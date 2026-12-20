@@ -1,9 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
+import { AutoMovieHumanSurfaceOperations } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -380,24 +380,49 @@ export namespace readPerformance {
           });
           if (!result.success)
             throw new Error(result.errors.map((error) => error.reason).join("\n"));
-          return { socket, bone: result.value.bone, point: result.value.point };
+          return {
+            socket,
+            index: AutoMovieGeometryBoneIndex[result.value.bone],
+            bone: result.value.bone,
+            resolve: AutoMovieHumanSurfaceOperations.prepareResolveHumanoidSurfacePoint(result.value),
+          };
         });
       } finally {
         compiler.close();
       }
     })();
     return (bones: IAutoMovieResolvedBones) =>
-      entries.map(({ socket, bone, point }) => {
-        const placed = bones.find((candidate) => candidate?.bone === bone);
+      entries.map(({ socket, index, bone, resolve }) => {
+        const placed = bones[index];
         if (placed === undefined) throw new Error(`Missing resolved bone "${bone}" for ${socket}.`);
-        return {
-          socket,
-          point: AutoMovieGeometryRigidTransform.preparePoint({
-            position: placed.worldPosition,
-            rotation: placed.worldRotation,
-          })(point),
-        };
+        return { socket, point: resolve(placed) };
       });
+  }
+
+  /** Read a body's canonical rest bone world positions through the compiler rig service. */
+  export function restPositions(
+    body: string,
+    id: string = body,
+  ): readonly (IAutoMovieVector3 | undefined)[] {
+    const source = PlaygroundBodies.source(body, id);
+    const compiler = new AutoMovieCompiler();
+    try {
+      const humanoid = compiler.model.product(source, { type: "humanoid" });
+      if (!humanoid.success)
+        throw new Error(humanoid.errors.map((error) => error.reason).join("\n"));
+      const rig = compiler.motion.prepareRig({ skeleton: humanoid.value.skeleton });
+      if (!rig.success)
+        throw new Error(rig.errors.map((error) => error.reason).join("\n"));
+      const rest = rig.value.read({ pose: {} });
+      if (!rest.success)
+        throw new Error(rest.errors.map((error) => error.reason).join("\n"));
+      const positions: (IAutoMovieVector3 | undefined)[] = [];
+      for (const bone of rest.value.bones)
+        positions[AutoMovieGeometryBoneIndex[bone.bone]] = bone.worldPosition;
+      return positions;
+    } finally {
+      compiler.close();
+    }
   }
 
   /** Resolve a performer's body archetype id from a composition. */
@@ -453,7 +478,7 @@ export namespace readPerformance {
     };
   }
 
-  /** Bind a compiler-measured humanoid material site once for repeated world-bone queries. */
+  /** Bind a compiler-measured humanoid material site once via `AutoMovieHumanSurfaceOperations`. */
   export function prepareBoneSite(
     body: string,
     siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
@@ -464,20 +489,14 @@ export namespace readPerformance {
   } {
     const site = humanoidSite(body, siteName, id);
     const index = AutoMovieGeometryBoneIndex[site.bone];
+    const place = AutoMovieHumanSurfaceOperations.prepareResolveHumanoidSurfacePlace(site);
     return {
       site,
       at(bones: IAutoMovieResolvedBones) {
         const resolved = bones[index];
         if (resolved === undefined)
           throw new Error(`Missing resolved bone "${site.bone}" for site "${siteName}".`);
-        const frame: IAutoMovieRigidTransform = {
-          position: resolved.worldPosition,
-          rotation: resolved.worldRotation,
-        };
-        return {
-          point: AutoMovieGeometryRigidTransform.preparePoint(frame)(site.point),
-          normal: AutoMovieGeometryQuaternion.rotateVector(frame.rotation, site.normal),
-        };
+        return place(resolved);
       },
     };
   }

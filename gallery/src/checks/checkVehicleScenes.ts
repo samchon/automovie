@@ -1,41 +1,32 @@
 import {
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanAuditTangle,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanRide,
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanFoot,
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanSignature,
-  AutoMovieMotionHumanVerdicts,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { requireSceneResult } from "./requireSceneResult";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../scenes/SceneTake";
 import { SCENES_VEHICLES } from "../scenes/data/SCENES_VEHICLES";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { IScene } from "../scenes/structures/IScene";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { requireSceneResult } from "./requireSceneResult";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
 
 /** The ride's sampled shares, through its start, cruise and stop. */
@@ -135,15 +126,18 @@ export namespace checkVehicleScenes {
 
 /** The carrier advances through the cue and the padded prop stays held. */
 function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
-  const trumpet = requireSceneResult(performance.time({ of: "charge", event: "charge" }));
+  const trumpet = readPerformance.instant(performance, "charge", "charge");
   for (const index of [0, 1, 2, 3, 4, 5]) {
-    const accent = requireSceneResult(performance.time({ of: `display-${index}`, event: "accent" }));
+    const accent = readPerformance.instant(performance, `display-${index}`, "accent");
     assert.equal(accent, trumpet);
-    assert.equal(performance.flights(`s${index}`).length, 0);
-    const prop = performance.prop(`s${index}`);
+    assert.equal(
+      performance.interactions.filter((event) => event.kind === "release" && event.object === `s${index}`).length,
+      0,
+    );
+    const prop = readPerformance.prop(performance, `s${index}`);
     const upright = AutoMovieGeometryQuaternion.rotateVector(prop(accent).rotation, { x: 0, y: 1, z: 0 });
     assert(upright.y > 0.8, "the padded display stays upright at the shared cue");
-    const bones = performance.bones(`r${index}`);
+    const bones = readPerformance.bones(performance, `r${index}`);
     const hips = AutoMovieGeometryBoneIndex.hips;
     assert(bones(accent)[hips]!.worldPosition.z > bones(accent - 0.5)[hips]!.worldPosition.z);
   }
@@ -151,8 +145,9 @@ function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
 
 /** Read the open joints and the support heights of both placed loads. */
 function readLoading({ composition, performance }: checkSceneTakes.IPlayed): void {
-  const van = performance.state("van")(performance.end);
-  const pickup = performance.state("pickup")(performance.end);
+  const end = performance.interval.end;
+  const van = readPerformance.state(performance, "van")(end);
+  const pickup = readPerformance.state(performance, "pickup")(end);
   assert(van["cargoLeftDoor"]! > 0 && van["cargoLeftDoor"] === van["cargoRightDoor"]);
   assert(van["bonnet"]! > 0 && pickup["tailgate"]! > 0);
   const model = (id: string): SceneArchetype.Model => {
@@ -160,19 +155,19 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
     assert(object);
     return SceneArchetype.model(object);
   };
-  const cargo: IAutoMovieRigidTransform = requireSceneResult(performance.site("van", "cargo")(performance.end));
-  const briefcase = performance.prop("case")(performance.end);
-  assert(Math.abs(briefcase.position.y - cargo.position.y) <= AutoMovieCoreFilmTolerance.SITE);
-  const hinge: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "tailgate")(performance.end));
-  const bed: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "bed")(performance.end));
-  const edge: IAutoMovieRigidTransform = requireSceneResult(performance.site("pickup", "tailgateGrip")(performance.end));
+  const cargo: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "van", "cargo")(end));
+  const briefcase = readPerformance.prop(performance, "case")(end);
+  assert(Math.abs(briefcase.position.y - cargo.position.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+  const hinge: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "pickup", "tailgate")(end));
+  const bed: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "pickup", "bed")(end));
+  const edge: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "pickup", "tailgateGrip")(end));
   const truck = model("pickup");
   const grip = truck.affordance("tailgateGrip");
-  const toolbox = performance.prop("toolbox")(performance.end);
-  assert(Math.abs(hinge.position.y - bed.position.y) <= AutoMovieCoreFilmTolerance.SITE);
-  assert(Math.abs(toolbox.position.y - bed.position.y) <= AutoMovieCoreFilmTolerance.SITE);
-  assert(Math.abs(toolbox.position.y - edge.position.y - grip.aperture!) <= AutoMovieCoreFilmTolerance.SITE);
-  assert(Math.abs(toolbox.position.z - (hinge.position.z + edge.position.z) / 2) <= AutoMovieCoreFilmTolerance.SITE);
+  const toolbox = readPerformance.prop(performance, "toolbox")(end);
+  assert(Math.abs(hinge.position.y - bed.position.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+  assert(Math.abs(toolbox.position.y - bed.position.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+  assert(Math.abs(toolbox.position.y - edge.position.y - grip.aperture!) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+  assert(Math.abs(toolbox.position.z - (hinge.position.z + edge.position.z) / 2) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
   // Both trucks are parked facing world +Z. Check the four feet of each
   // load in its final orientation, including any yaw chosen by the planner.
   const carrier = model("van");
@@ -196,32 +191,36 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
         );
         assert(Math.abs(corner.x - centre.x) <= width / 2, id + " width");
         assert(Math.abs(corner.z - centre.z) <= depth / 2, id + " depth");
-        assert(Math.abs(corner.y - centre.y) <= AutoMovieCoreFilmTolerance.SITE, id + " bearing");
+        assert(Math.abs(corner.y - centre.y) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, id + " bearing");
       }
   }
   for (const [loader, vehicle, handles] of [
     ["ann", "van", ["cargoRightDoorHandle", "cargoLeftDoorHandle"]],
     ["ben", "pickup", ["tailgateGrip"]],
   ] as const) {
-    const actor = performance.performers.find(({ subject }) => subject === loader);
-    assert(actor);
-    const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(actor.body);
-    const bonesAt = performance.bones(loader);
+    const body = readPerformance.bodyOf(composition, loader);
+    const handDistance = prepareBoneDistance(body, loader);
+    const bonesAt = readPerformance.bones(performance, loader);
     const vehicleAt = sceneAffordanceFrame.prepare(performance, vehicle === "van" ? carrier : truck, vehicle);
-    const strokes = performance.segments(loader).filter(({ name }) => name === "operate");
+    const strokes = readPerformance.actions(performance, loader, false).filter(
+      ({ program }) => program === "operate",
+    );
     assert.equal(strokes.length, handles.length);
     for (const [i, stroke] of strokes.entries()) {
-      const window = stroke.motion.contacts.find(({ kind, support }) =>
-        kind === "grip" && support.kind === "prop" && support.subject === vehicle);
+      const window = performance.contacts.find(
+        ({ performer, action, kind, support }) =>
+          performer === loader &&
+          action === stroke.action &&
+          kind === "grip" &&
+          support.kind === "prop" &&
+          support.subject === vehicle,
+      );
       assert(window && (window.part === "leftHand" || window.part === "rightHand"));
-      const slot = AutoMovieGeometryBoneIndex[window.part];
       for (const fraction of PUSH_FRACTIONS) {
-        const share = window.start + fraction * (window.end - window.start);
-        const at = stroke.offset + share * stroke.motion.end;
-        const hand: IAutoMovieResolvedBones = Object.assign([], { [slot]: bonesAt(at)[slot] });
+        const at = window.start + fraction * (window.end - window.start);
         const handle = vehicleAt(at)(handles[i]!);
         const point = handle.pose.translation;
-        assert(colliders(hand)(point, point).distance <= handle.site.aperture! / 2 + GRIP, handles[i]);
+        assert(handDistance(bonesAt(at), window.part, point) <= handle.site.aperture! / 2 + GRIP, handles[i]);
       }
     }
   }
@@ -236,17 +235,11 @@ function read(played: checkSceneTakes.IPlayed): void {
   const object: IPlaygroundComposition.IObject =
     played.composition.objects![0]!;
   const model: SceneArchetype.Model = SceneArchetype.model(object);
-  const performance: AutoMovieMotionHumanPerformance = played.performance;
-  for (const actor of performance.performers) {
-    const motion: readonly IAutoMovieMotionHumanSegment[] =
-      performance.segments(actor.subject);
-    const ride: IAutoMovieMotionHumanSegment | undefined = motion.find(
-      ({ name }: IAutoMovieMotionHumanSegment): boolean =>
-        name === "rideSeated",
-    );
-    const push: IAutoMovieMotionHumanSegment | undefined = motion.find(
-      ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pushCart",
-    );
+  const performance: IAutoMoviePerformanceReader = played.performance;
+  for (const actor of played.composition.performers) {
+    const motion = readPerformance.actions(performance, actor.subject, false);
+    const ride = motion.find(({ program }) => program === "rideSeated");
+    const push = motion.find(({ program }) => program === "pushCart");
     assert(ride !== undefined || push !== undefined, id);
     if (ride !== undefined)
       checkRide(performance, model, object.subject, actor, ride, id);
@@ -259,32 +252,68 @@ function read(played: checkSceneTakes.IPlayed): void {
 
 /** Observe both arm-to-leg directions as the rider takes and leaves the grips. */
 function checkBicycleClearance(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  actor: IAutoMovieMotionHumanPerformer,
-  ride: IAutoMovieMotionHumanSegment,
-  dismount: IAutoMovieMotionHumanSegment,
+  composition: IPlaygroundComposition,
+  actor: IPlaygroundComposition.IPerformer,
+  ride: IAutoMoviePerformanceReader.IAction,
+  dismount: IAutoMoviePerformanceReader.IAction,
 ): void {
   // The ride contract gives both hands 0.6 s to close on their grips.
   const acquisition = 0.6;
+  const duration = ride.interval.end - ride.interval.start;
   const times: number[] = [
-    ride.offset,
-    ride.offset + acquisition / 2,
-    ride.offset + acquisition,
-    ...RIDE_SHARES.map((share) => ride.offset + share * ride.motion.end),
-    dismount.entryTime,
+    ride.interval.start,
+    ride.interval.start + acquisition / 2,
+    ride.interval.start + acquisition,
+    ...RIDE_SHARES.map((share) => ride.interval.start + share * duration),
+    dismount.entry,
   ];
-  const arm = /UpperArm$|LowerArm$|Hand$/;
-  const leg = /UpperLeg$|LowerLeg$|Foot$/;
-  const bonesAt = performance.bones(actor.subject);
-  const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(actor.body);
-  const read = (at: number): IAutoMovieMotionHumanAuditTangle.IPair[] =>
-    tangle(bonesAt(at)).filter(
-      ({ a, b }) =>
-        (arm.test(a) && leg.test(b)) || (arm.test(b) && leg.test(a)),
-    );
-  const samples = times.map(read);
-  for (const [index, pairs] of samples.entries()) {
-    const overlap = pairs.find(({ depth }) => depth > AutoMovieCoreFilmTolerance.SELF);
+  const shaped = PlaygroundPerformance.prepare(composition, undefined, undefined, false, {
+    performers: [actor.subject],
+    keypoints: [actor.subject],
+    shapes: [actor.subject],
+    mass: [actor.subject],
+  });
+  assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
+  const armBones: readonly AutoMovieHumanoidBone[] = [
+    "leftUpperArm", "leftLowerArm", "leftHand",
+    "rightUpperArm", "rightLowerArm", "rightHand",
+  ];
+  const legBones: readonly AutoMovieHumanoidBone[] = [
+    "leftUpperLeg", "leftLowerLeg", "leftFoot",
+    "rightUpperLeg", "rightLowerLeg", "rightFoot",
+  ];
+  const segments = readPerformance.colliderSegments(actor.body, actor.subject);
+  const armSegments = segments.filter(({ bone }) => armBones.includes(bone));
+  const legSegments = segments.filter(({ bone }) => legBones.includes(bone));
+  const pairs = armSegments.flatMap((arm) =>
+    legSegments.flatMap((leg) =>
+      arm.shapes.flatMap((a) =>
+        leg.shapes.map((b) => ({
+          aBone: arm.bone,
+          bBone: leg.bone,
+          aIndex: AutoMovieGeometryBoneIndex[arm.bone],
+          bIndex: AutoMovieGeometryBoneIndex[leg.bone],
+          distance: AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(a, b),
+        })),
+      ),
+    ),
+  );
+  const bonesAt = readPerformance.bones(shaped.value.performance, actor.subject);
+  const readPairs = (at: number) => {
+    const bones = bonesAt(at);
+    return pairs.map(({ aBone, bBone, aIndex, bIndex, distance }) => {
+      const a = bones[aIndex]!;
+      const b = bones[bIndex]!;
+      const gap = distance(
+        { position: a.worldPosition, rotation: a.worldRotation },
+        { position: b.worldPosition, rotation: b.worldRotation },
+      );
+      return { a: aBone, b: bBone, depth: Math.max(0, -gap) };
+    });
+  };
+  const samples = times.map(readPairs);
+  for (const [index, samplePairs] of samples.entries()) {
+    const overlap = samplePairs.find(({ depth }) => depth > AutoMovieGeometryFilmToleranceOperations.FILM_SELF);
     assert.equal(
       overlap,
       undefined,
@@ -292,24 +321,26 @@ function checkBicycleClearance(
     );
   }
   for (let index = times.length - 1; index >= 0; index--)
-    assert.deepEqual(read(times[index]!), samples[index]);
-  assert.deepEqual(read(times[0]!), samples[0]);
+    assert.deepEqual(readPairs(times[index]!), samples[index]);
+  assert.deepEqual(readPairs(times[0]!), samples[0]);
 }
 
 /** Seat, foot rests and grips of one rider on the displayed vehicle. */
 function checkRide(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMoviePerformanceReader,
   model: SceneArchetype.Model,
   subject: string,
-  actor: IAutoMovieMotionHumanPerformer,
-  ride: IAutoMovieMotionHumanSegment,
+  actor: IPlaygroundComposition.IPerformer,
+  ride: IAutoMoviePerformanceReader.IAction,
   label: string,
 ): void {
-  const params: IAutoMovieMotionHumanRide.IParams =
-    ride.params as IAutoMovieMotionHumanRide.IParams;
-  const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(
-    actor.body,
+  const authored = actor.actions.find(
+    (action) => action.name === "rideSeated" && (action.anchor ?? action.name) === ride.action,
   );
+  assert(authored, `${label}: authored rideSeated params`);
+  const params: IAutoMovieMotionHumanRide.IParams =
+    authored.params as IAutoMovieMotionHumanRide.IParams;
+  const handDistance = prepareBoneDistance(actor.body, actor.subject);
   const sides = (["left", "right"] as const).map((side) => {
     const rest = params.feet?.[side];
     return {
@@ -319,35 +350,34 @@ function checkRide(
           ? undefined
           : {
               rest,
-              sockets: AutoMovieMotionHumanSignature.prepareFootSockets(
+              sockets: readPerformance.prepareBoneFootSockets(
                 actor.body,
                 side,
+                actor.subject,
               ),
             },
     };
   });
-  const bonesAt = performance.bones(actor.subject);
+  const bonesAt = readPerformance.bones(performance, actor.subject);
   const vehicleAt = sceneAffordanceFrame.prepare(performance, model, subject);
-  const socket: IAutoMovieHumanoidSurfaces.IFrame =
-    actor.body.surfaces.sockets.seat;
-  const seatSocketSlot: number = AutoMovieGeometryBoneIndex[socket.bone];
-  const resolveSeat =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
-  const { rest, measure } = actor.body;
+  const seatSite = readPerformance.prepareBoneSite(actor.body, "seat", actor.subject);
+  const seatSocketSlot: number = AutoMovieGeometryBoneIndex[seatSite.site.bone];
+  const rest = readPerformance.restPositions(actor.body, actor.subject);
+  const measure = readPerformance.measure(actor.body, actor.subject);
   // The seat bears on whichever hangs lower, the ischia or the thighs' backs.
   const lift: number = Math.max(
     0,
     rest[seatSocketSlot]!.y +
-      socket.point.y -
+      seatSite.site.point.y -
       (rest[AutoMovieGeometryBoneIndex.leftUpperLeg]!.y - measure.thighRadius),
   );
+  const duration = ride.interval.end - ride.interval.start;
   for (const share of RIDE_SHARES) {
-    const at: number = ride.offset + share * ride.motion.end;
-    const bones: IAutoMovieResolvedBones =
-      bonesAt(at);
+    const at: number = ride.interval.start + share * duration;
+    const bones: IAutoMovieResolvedBones = bonesAt(at);
     const siteAt: sceneAffordanceFrame.AtTime = vehicleAt(at);
     const support: sceneAffordanceFrame.IPlaced = siteAt(params.seat!);
-    const seatPoint: IAutoMovieVector3 = resolveSeat(bones[seatSocketSlot]!);
+    const seatPoint: IAutoMovieVector3 = seatSite.at(bones).point;
     const onSeat: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       AutoMovieGeometryQuaternion.inverse(support.pose.rotation),
       AutoMovieGeometryVector3.subtract(seatPoint, support.pose.translation),
@@ -363,7 +393,7 @@ function checkRide(
     for (const { side, foot } of sides) {
       if (foot !== undefined) {
         const ball: IAutoMovieVector3 = foot.sockets(bones).find(
-          ({ socket }: IAutoMovieMotionHumanFoot.ISocket): boolean =>
+          ({ socket }: Pick<IAutoMovieMotionHumanFoot.ISocket, "socket">): boolean =>
             socket === "ball",
         )!.point;
         const anchor: IAutoMovieVector3 = siteAt(foot.rest).pose.translation;
@@ -377,12 +407,8 @@ function checkRide(
         const hand: AutoMovieHumanoidBone =
           side === "left" ? "leftHand" : "rightHand";
         const anchor: sceneAffordanceFrame.IPlaced = siteAt(grip);
-        const index = AutoMovieGeometryBoneIndex[hand];
-        const selected: IAutoMovieResolvedBones = Object.assign([], {
-          [index]: bones[index],
-        });
         assert(
-          colliders(selected)(anchor.pose.translation, anchor.pose.translation).distance <=
+          handDistance(bones, hand, anchor.pose.translation) <=
             (anchor.site.aperture ?? 0) / 2 + GRIP,
           label + " " + grip,
         );
@@ -393,35 +419,28 @@ function checkRide(
 
 /** Both wrists stay on the trolley's two handle rods through the push. */
 function checkPush(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMoviePerformanceReader,
   model: SceneArchetype.Model,
   subject: string,
-  actor: IAutoMovieMotionHumanPerformer,
-  push: IAutoMovieMotionHumanSegment,
+  actor: IPlaygroundComposition.IPerformer,
+  push: IAutoMoviePerformanceReader.IAction,
 ): void {
-  const window: IAutoMovieMotionHumanPreparedContact = push.motion.contacts.find(
-    ({ part, kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
-      part === "leftHand" && kind === "grip",
+  const window = performance.contacts.find(
+    ({ performer, action, part, kind }) =>
+      performer === actor.subject && action === push.action && part === "leftHand" && kind === "grip",
   )!;
-  const bonesAt = performance.bones(actor.subject);
+  const bonesAt = readPerformance.bones(performance, actor.subject);
   const cartAt = sceneAffordanceFrame.prepare(performance, model, subject);
-  const handles = PUSH_HANDLES.map(({ id, socket: key }) => {
-    const hand: IAutoMovieHumanoidSurfaces.IFrame =
-      actor.body.surfaces.sockets[key];
-    return {
-      id,
-      slot: AutoMovieGeometryBoneIndex[hand.bone],
-      resolve: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand),
-    };
-  });
+  const handles = PUSH_HANDLES.map(({ id, socket: key }) => ({
+    id,
+    site: readPerformance.prepareBoneSite(actor.body, key, actor.subject),
+  }));
   for (const fraction of PUSH_FRACTIONS) {
-    const share: number = window.start + (window.end - window.start) * fraction;
-    const at: number = push.offset + push.motion.end * share;
-    const bones: IAutoMovieResolvedBones =
-      bonesAt(at);
+    const at: number = window.start + (window.end - window.start) * fraction;
+    const bones: IAutoMovieResolvedBones = bonesAt(at);
     const siteAt: sceneAffordanceFrame.AtTime = cartAt(at);
-    for (const { id, slot, resolve } of handles) {
-      const wrist: IAutoMovieVector3 = resolve(bones[slot]!);
+    for (const { id, site } of handles) {
+      const wrist: IAutoMovieVector3 = site.at(bones).point;
       const handle: sceneAffordanceFrame.IPlaced = siteAt(id);
       const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         AutoMovieGeometryQuaternion.inverse(handle.pose.rotation),
@@ -444,21 +463,20 @@ function checkPush(
  * the trip.
  */
 function checkTravel(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMoviePerformanceReader,
   subject: string,
   label: string,
 ): void {
-  const propAt = performance.prop(subject);
+  const propAt = readPerformance.prop(performance, subject);
   const start: IAutoMovieRigidTransform = propAt(0);
-  const stopped: IAutoMovieRigidTransform = propAt(
-    performance.end,
-  );
+  const end = performance.interval.end;
+  const stopped: IAutoMovieRigidTransform = propAt(end);
   assert(
     AutoMovieGeometryVector3.distance(start.position, stopped.position) > TRAVEL,
     label,
   );
   assert.deepEqual(
-    propAt(performance.end - STOPPED),
+    propAt(end - STOPPED),
     stopped,
     label,
   );
@@ -470,11 +488,12 @@ function checkTravel(
  * end.
  */
 function checkJoints(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  performance: IAutoMoviePerformanceReader,
   object: IPlaygroundComposition.IObject,
   label: string,
 ): void {
-  const state: (t: number) => Record<string, number> = performance.state(
+  const state: (t: number) => Record<string, number> = readPerformance.state(
+    performance,
     object.subject,
   );
   for (const [joint, keys] of Object.entries(object.joints ?? {})) {
@@ -482,7 +501,7 @@ function checkJoints(
       if (typeof seconds === "number")
         assert.equal(state(seconds)[joint], value, `${label} ${joint} at ${seconds} s`);
     assert.equal(
-      state(performance.end)[joint],
+      state(performance.interval.end)[joint],
       keys.at(-1)!.value,
       `${label} ${joint} at the end`,
     );
@@ -495,17 +514,36 @@ function checkJoints(
  */
 function readBicycle(played: checkSceneTakes.IPlayed): void {
   const label: string = played.take.label;
-  const performance: AutoMovieMotionHumanPerformance = played.performance;
-  for (const actor of performance.performers) {
-    const motion: readonly IAutoMovieMotionHumanSegment[] =
-      performance.segments(actor.subject);
-    assert.equal(motion[0]?.name, "bikeTransfer", `${label} stopped mount`);
-    assert.equal(motion.at(-1)?.name, "bikeTransfer", `${label} stopped dismount`);
-    const ride: IAutoMovieMotionHumanSegment | undefined = motion.find(
-      ({ name }: IAutoMovieMotionHumanSegment): boolean =>
-        name === "rideSeated",
-    );
+  const performance: IAutoMoviePerformanceReader = played.performance;
+  for (const actor of played.composition.performers) {
+    const motion = readPerformance.actions(performance, actor.subject, false);
+    assert.equal(motion[0]?.program, "bikeTransfer", `${label} stopped mount`);
+    assert.equal(motion.at(-1)?.program, "bikeTransfer", `${label} stopped dismount`);
+    const ride = motion.find(({ program }) => program === "rideSeated");
     assert(ride !== undefined, `${label} ride`);
-    checkBicycleClearance(performance, actor, ride, motion.at(-1)!);
+    checkBicycleClearance(played.composition, actor, ride, motion.at(-1)!);
   }
+}
+
+/** Bind compiler-owned bone collider shapes for point-distance checks on one bone. */
+function prepareBoneDistance(
+  body: string,
+  subject: string,
+): (bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone, point: IAutoMovieVector3) => number {
+  const probes = new Map(
+    readPerformance.colliderSegments(body, subject).map(({ bone, shapes }) => [
+      bone,
+      shapes.map((shape) => AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)),
+    ]),
+  );
+  return (bones, bone, point) => {
+    const resolved = bones[AutoMovieGeometryBoneIndex[bone]];
+    const readers = probes.get(bone);
+    assert(resolved !== undefined && readers !== undefined && readers.length > 0, `${subject} has ${bone} colliders`);
+    const frame: IAutoMovieRigidTransform = {
+      position: resolved.worldPosition,
+      rotation: resolved.worldRotation,
+    };
+    return Math.min(...readers.map((read) => read(frame)(point, point)));
+  };
 }

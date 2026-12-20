@@ -16,6 +16,7 @@ import { SceneTrack } from "../scenes/SceneTrack";
 import { SceneBuild } from "../scenes/data/SceneBuild";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { ITake } from "../takes/structures/ITake";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { sceneChecks } from "./sceneChecks";
@@ -226,13 +227,12 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
       assert.deepEqual(cause?.value, unavailable);
     }
     const film = prepared.value.performance;
-    const released = film.prop("released");
-    const held = film.prop("held");
+    const released = readPerformance.prop(film, "released");
+    const held = readPerformance.prop(film, "held");
     assert(released(2).position.z > released(0).position.z + 0.5);
     assert.deepEqual(held(2), held(0));
-    assert.deepEqual(film.segments("observer").map(({ id }) => id), ["still"]);
-    const departed = film.time({ of: "held:trajectory", event: "depart" });
-    assert(!departed.success && departed.value === null);
+    assert.deepEqual(readPerformance.actions(film, "observer", false).map(({ action }) => action), ["still"]);
+    assert.throws(() => readPerformance.instant(film, "held:trajectory", "depart"));
   }
 });
 
@@ -259,9 +259,9 @@ test("an unavailable overlay cue retains its base and the following action", ():
   });
   assert(!prepared.success && prepared.value !== null);
   const film = prepared.value.performance;
-  assert.equal(film.time({ of: "base", event: "start" }).value, 0);
-  assert.equal(film.time({ of: "following", event: "start" }).value, 1);
-  assert.equal(film.time({ of: "overlay", event: "start" }).value, null);
+  assert.equal(readPerformance.instant(film, "base", "start"), 0);
+  assert.equal(readPerformance.instant(film, "following", "start"), 1);
+  assert.throws(() => readPerformance.instant(film, "overlay", "start"));
   assert(prepared.errors.some(({ path }) => path === "object.cue"));
 });
 
@@ -296,14 +296,13 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
   const cause = prepared.errors.find((finding) => finding.domain === "constraint" && finding.path === "object.cue");
   assert.deepEqual(cause?.value, missing);
   const film = prepared.value.performance;
-  const depart = film.time({ of: "car:trajectory", event: "depart" });
-  const door = film.time(opened);
-  assert(depart.success && door.success);
-  assert(nclose(door.value - depart.value, 0.25, 1e-9));
-  assert(film.prop("car")(2).position.z > 0.5);
-  const state = film.state("car");
+  const depart = readPerformance.instant(film, "car:trajectory", "depart");
+  const door = readPerformance.instant(film, opened.of, opened.event);
+  assert(nclose(door - depart, 0.25, 1e-9));
+  assert(readPerformance.prop(film, "car")(2).position.z > 0.5);
+  const state = readPerformance.state(film, "car");
   assert.equal(state(0).driverDoor, 0);
-  assert.equal(state(door.value).driverDoor, 25);
+  assert.equal(state(door).driverDoor, 25);
   assert.equal(state(3).driverDoor, 25);
 });
 
@@ -334,10 +333,10 @@ test("two vehicles cannot create each other's departure cues", (): void => {
     );
     assert.equal(cause?.path, "object.cue");
     assert(cause?.reason.includes("east:trajectory") && cause.reason.includes("west:trajectory"));
-    const ride = film.prop(car);
+    const ride = readPerformance.prop(film, car);
     assert.deepEqual(ride(2), ride(0));
-    assert.equal(film.time({ of: `${car}:trajectory`, event: "depart" }).value, null);
-    assert.equal(film.time({ of: cue, event: "start" }).value, null);
+    assert.throws(() => readPerformance.instant(film, `${car}:trajectory`, "depart"));
+    assert.throws(() => readPerformance.instant(film, cue, "start"));
   }
 });
 

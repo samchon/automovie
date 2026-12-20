@@ -1,16 +1,11 @@
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanHandFrame,
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanSignature,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
@@ -18,6 +13,7 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import { SCENES } from "../scenes/SCENES";
 import { SceneTake } from "../scenes/SceneTake";
 import type { IScene } from "../scenes/structures/IScene";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** Where and when one athlete's displayed right palm arrives at the low five. */
@@ -82,73 +78,61 @@ export namespace checkVictoryLap {
 /** The low five and the next two beats on one played take. */
 function read(played: checkSceneTakes.IPlayed): void {
   const label: string = played.take.label;
-  const performance: AutoMovieMotionHumanPerformance = played.performance;
-  const winner: IArrival = arrival(performance, "w1");
-  const runnerUp: IArrival = arrival(performance, "w2");
+  const { composition, performance } = played;
+  const winner: IArrival = arrival(composition, performance, "w1");
+  const runnerUp: IArrival = arrival(composition, performance, "w2");
   assert(Math.abs(winner.time - runnerUp.time) <= 1e-7, label);
   assert(
     AutoMovieGeometryVector3.distance(winner.point, runnerUp.point) <= MEET,
     label,
   );
 
-  const thumbs: IAutoMovieMotionHumanSegment = performance
-    .segments("w2")
-    .find(
-      (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.name === "thumbsUp",
-    )!;
-  assert(thumbs.entryTime > runnerUp.time, label);
-  const pose: IAutoMovieResolvedBones =
-    performance.bones("w2")(
-      (cue(thumbs, "strokeStart") + cue(thumbs, "strokeEnd")) / 2,
-    );
-  const home: IAutoMovieResolvedBones =
-    performance.bones("w2")(performance.end);
+  const thumbs = readPerformance.actions(performance, "w2", false).find(
+    (segment) => segment.program === "thumbsUp",
+  )!;
+  assert(thumbs.entry > runnerUp.time, label);
+  const w2Bones = readPerformance.bones(performance, "w2");
+  const pose: IAutoMovieResolvedBones = w2Bones(
+    (readPerformance.eventTime(thumbs, "strokeStart") +
+      readPerformance.eventTime(thumbs, "strokeEnd")) / 2,
+  );
+  const home: IAutoMovieResolvedBones = w2Bones(performance.interval.end);
   assert(
     pose[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y >
       home[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y + RAISED,
     label,
   );
+  const w2Body = readPerformance.bodyOf(composition, "w2");
   for (const side of ["left", "right"] as const)
     assert(
-      AutoMovieMotionHumanSignature.prepareFootSockets(thumbs.context.body, side)(
-        pose,
-      ).some(
-        (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
+      readPerformance.prepareBoneFootSockets(w2Body, side, "w2")(pose).some(
+        (socket: Pick<IAutoMovieMotionHumanFoot.ISocket, "point">): boolean =>
           Math.abs(socket.point.y) <= PLANTED,
       ),
       label,
     );
-  assert.equal(performance.segments("w3").at(-1)!.name, "firmPress");
-  performance.bones("w3")(performance.end);
-}
-
-/** The film second of a segment's named event. */
-function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
-  return (
-    segment.offset +
-    segment.motion.events.find(
-      (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )!.time
-  );
+  assert.equal(readPerformance.actions(performance, "w3", false).at(-1)!.program, "firmPress");
+  readPerformance.bones(performance, "w3")(performance.interval.end);
 }
 
 /** Read one athlete's displayed right palm at the low five's meeting. */
 function arrival(
-  performance: AutoMovieMotionHumanPerformance,
+  composition: IPlaygroundComposition,
+  performance: IAutoMoviePerformanceReader,
   subject: string,
 ): IArrival {
-  const lowFive: IAutoMovieMotionHumanSegment = performance
-    .segments(subject)
-    .find(
-      (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.name === "lowFive",
-    )!;
-  const time: number = cue(lowFive, "meet");
+  const lowFive = readPerformance.actions(performance, subject, false).find(
+    (segment) => segment.program === "lowFive",
+  )!;
+  const time: number = readPerformance.eventTime(lowFive, "meet");
+  const body = readPerformance.bodyOf(composition, subject);
+  const palm = readPerformance.prepareBoneSite(
+    body,
+    AutoMovieMotionHumanHandFrame.site("right", "palm"),
+    subject,
+  );
   return {
     time,
-    point: AutoMovieMotionHumanHandFrame.prepareAt(
-      performance, subject, "right", "palm",
-    )(time).point,
+    point: palm.at(readPerformance.bones(performance, subject)(time)).point,
   };
 }
