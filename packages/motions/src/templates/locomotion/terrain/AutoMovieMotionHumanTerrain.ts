@@ -49,10 +49,14 @@ export namespace AutoMovieMotionHumanTerrain {
     on: IAutoMovieMotionTarget;
     /** Positive seconds to each successive support. */
     durations: readonly [number, number, number, number, number, number];
+    /** Seconds from the start of the knee and second-foot transfers until the new contact bears. */
+    bears: readonly [knee: number, feet: number];
+    /** Positive metres above the higher endpoint for the left foot's step onto the ledge. */
+    lift: number;
   }
 
   /** Plant both palms, bring the right knee and left foot up, then rise clear. */
-  export function scramble({ durations, ...p }: IScramble): Play {
+  export function scramble({ durations, bears, lift, ...p }: IScramble): Play {
     const palms: Contact[] = [top("leftHand"), top("rightHand")];
     const knee = top("rightKnee");
     const left = top("leftFoot");
@@ -61,9 +65,9 @@ export namespace AutoMovieMotionHumanTerrain {
       ...p, ends: { kind: "standing" },
       stances: [
         { contacts: [...floor, ...palms], duration: durations[0], event: "palms" },
-        { contacts: [floor[0], ...palms, knee], duration: durations[1], event: "knee" },
-        { contacts: [...palms, knee, left], duration: durations[2], event: "step" },
-        { contacts: [...palms, ...feet], duration: durations[3], event: "feet" },
+        { contacts: [floor[0], ...palms, knee], duration: durations[1], bear: bears[0], event: "knee" },
+        { contacts: [...palms, knee, { ...left, lift }], duration: durations[2], event: "step" },
+        { contacts: [...palms, ...feet], duration: durations[3], bear: bears[1], event: "feet" },
         { contacts: feet, free: ["leftHand", "rightHand"], duration: durations[4], event: "handsFree" },
         { contacts: feet, duration: durations[5], event: "stance3" },
       ],
@@ -74,18 +78,20 @@ export namespace AutoMovieMotionHumanTerrain {
     on: IAutoMovieMotionTarget;
     /** Positive seconds to brace, land and stand. */
     durations: readonly [number, number, number];
+    /** Seconds from the start of the landing transfer until both feet bear before releasing the seat. */
+    bear: number;
     /** Signed seat and palm offset in forearm-and-hand lengths. */
     inset: number;
   }
 
   /** Retain both hands on the ledge until both soles bear on the floor. */
-  export function slideOff({ durations, inset, ...p }: ISlideOff): Play {
+  export function slideOff({ durations, bear, inset, ...p }: ISlideOff): Play {
     const palms = [top("leftHand"), top("rightHand")].map((contact) => ({ ...contact, inset }));
     return stancePlay("slideOff", Base.support({
       ...p, ends: { kind: "standing" },
       stances: [
         { contacts: [{ ...top("seat"), inset }, ...palms], duration: durations[0], event: "braced" },
-        { contacts: [...palms, ...floor], duration: durations[1], event: "landed" },
+        { contacts: [...palms, ...floor], duration: durations[1], bear, event: "landed" },
         { contacts: floor, duration: durations[2], event: "standing" },
       ],
     }));

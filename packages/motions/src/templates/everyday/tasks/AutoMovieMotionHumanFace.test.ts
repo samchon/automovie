@@ -1,231 +1,143 @@
-import {
-  AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose } from "@automovie/config";
 
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHandToFace,
-  IAutoMovieMotionHumanLexiconHabitParams,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanFace as Face } from "./AutoMovieMotionHumanFace";
 
-import {
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanFace,
-} from "../../../index";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import {
-  motionActionContext,
-} from "../../../internal/test/motions/motionActionContext";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.test.ts",
+  line: 11,
+  column: 3,
+};
 
-describe("everyday hand to face", () => {
-  function instant(plan: IAutoMovieMotionHumanPrepared, name: string): number {
-    const events: readonly IAutoMovieMotionEvent[] = plan.events.filter(
-      (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    );
-    assert.equal(events.length, 1, name);
-    return events[0]!.time;
-  }
+const VISIT = { approach: 0.5, hold: 0.6, recover: 0.5 } as const;
 
-  /**
-   * An implied tool has no contact window, so over a carrier the task must
-   * still drive and claim its acting arm and hand.
-   */
-  test("A tool row over a carrier drives its acting arm and hand", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context = motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(
-      body,
-      { kind: "phone", hand: "left" },
-    );
-    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
-      name: "walk",
-      posture: (t: number) => ({
-        ...context.entry.posture,
-        root: { ...context.entry.posture.root, x: t },
-      }),
-      frame: (t: number) => ({
-        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-        velocity: { x: 1, y: 0, z: 0 },
-        angularVelocity: still,
-        acceleration: still,
-      }),
-    };
-    const phone: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanFace.handToFace({ ...context, carrier }),
-    );
-    assert.equal(phone.family, "handToFace");
-    assert.equal(phone.decisive, "atEar");
-    assert.equal(phone.overlay, true);
-    const posture = phone.tracks.find((track) => track.type === "posture");
-    assert.ok(posture?.type === "posture" && posture.over);
-    assert.deepEqual(posture.channels, ["leftHand", "leftArm"]);
-    assert.deepEqual(posture.driven, ["leftHand", "leftArm"]);
-    assert.ok(!phone.contacts.some(({ part }) => part === "leftHand"));
+function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
+
+function admit(play: Face.IPlay): void {
+  const [action] = humanPerformer(location, "a", [play]).actions;
+  assert.ok(action?.program.type === "program");
+  const result = motionSession().motion.program(action.program);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+}
+
+describe("AutoMovieMotionHumanFace", () => {
+  test("handToFace declares an overlay face reach with the authored arrival cue and free-hand entry", () => {
+    const phone = Face.handToFace({
+      ...VISIT,
+      hand: "left",
+      region: "earLeft",
+      contact: "frame",
+      arrival: "atEar",
+      strokeSeconds: 0,
+    });
+    assert.equal(phone.law.policy?.family, "handToFace");
+    assert.equal(phone.law.policy?.decisive, "atEar");
+    assert.equal(phone.law.policy?.overlay, true);
+    assert.deepEqual(phone.law.base, { type: "entered", props: { require: { free: ["left"] } } });
+    const face = phone.binding?.groups?.task?.[0];
+    assert.ok(face?.type === "reachFace");
+    assert.equal(face.props.side, "left");
+    assert.equal(face.props.region, "earLeft");
+    admit(phone);
   });
 
-  /**
-   * A paired row over a carrier claims both hands and arms in channel order,
-   * and refuses when its second hand is occupied.
-   */
-  test("A paired row over a carrier drives both arms and refuses a busy second hand", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
-      name: "walk",
-      posture: (t: number) => ({
-        ...context.entry.posture,
-        root: { ...context.entry.posture.root, x: t },
-      }),
-      frame: (t: number) => ({
-        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-        velocity: { x: 1, y: 0, z: 0 },
-        angularVelocity: still,
-        acceleration: still,
-      }),
-    };
-    const cream: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.applyCream({
-      ...context,
-      carrier,
-      params: { hand: "left" },
-    }));
-    assert.equal(cream.decisive, "atFace");
-    assert.equal(cream.overlay, true);
-    const posture = cream.tracks.find((track) => track.type === "posture");
-    assert.ok(posture?.type === "posture" && posture.over);
-    assert.deepEqual(posture.channels, ["leftHand", "rightHand", "leftArm", "rightArm"]);
-    assert.deepEqual(posture.driven, ["leftHand", "rightHand", "leftArm", "rightArm"]);
-
-    const busy: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanFace.applyCream(
-      motionActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyCream"]>(
-        body,
-        { hand: "left" },
-        { holds: { right: "bag" } },
-      ),
-    ));
-    assert.deepStrictEqual([busy.kind, busy.axis, busy.value], ["affordance", "hand", "bag"]);
+  test("applyCream requires both hands free, shapes flat palms and strokes both cheeks", () => {
+    const cream = Face.applyCream({
+      ...VISIT,
+      subject: "actor",
+      left: world(0.08, 1.55, 0.2),
+      right: world(-0.08, 1.55, 0.2),
+      strokeSeconds: 0.8,
+    });
+    assert.equal(cream.law.policy?.decisive, "atFace");
+    assert.equal(cream.law.policy?.overlay, true);
+    assert.deepEqual(cream.law.base, {
+      type: "entered",
+      props: { require: { free: ["left", "right"] } },
+    });
+    const contacts = (cream.binding?.groups?.task ?? []).flatMap((op) =>
+      op.type === "contact" && op.props.support.kind === "person"
+        ? [`${op.props.part}:${op.props.support.region}`]
+        : [],
+    );
+    assert.deepEqual(contacts.sort(), ["leftHand:cheekLeft", "rightHand:cheekRight"]);
+    admit(cream);
   });
 
-  /**
-   * Phone, camera and grooming rows distinguish the cued presentation and the virtual lighter target.
-   */
-  test("Daily face actions keep their viewing and grooming cues", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    assert.equal(requireMotionValue(AutoMovieMotionHumanFace.checkPhone(context)).decisive, "atSheet");
-    assert.equal(requireMotionValue(AutoMovieMotionHumanFace.selfie(context)).decisive, "atCamera");
-    assert.equal(requireMotionValue(AutoMovieMotionHumanFace.applyLipstick(context)).decisive, "atMouth");
-    assert.equal(
-      requireMotionValue(AutoMovieMotionHumanFace.blowNose({ ...context, params: { head: 12 } })).decisive,
-      "atNose",
-    );
-    const lighter: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.lightCigarette(context));
-    assert.equal(lighter.decisive, "atFlame");
-    assert.ok(lighter.contacts.every(({ support }) => support.kind !== "person"));
-    assert.ok(((error: IAutoMovieMotionError) => error.axis === "prop")(readMotionFinding(AutoMovieMotionHumanFace.photograph({
-        ...context,
-        params: {
-          prop: "camera",
-          target: {
-            type: "world",
-            transform: {
-              position: { x: 0.5, y: body.measure.shoulderHeight, z: 2 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
-        },
-      }))));
+  test("viewing and grooming actions preserve their decisive cues and contact contracts", () => {
+    const phone = Face.checkPhone({ ...VISIT, hand: "right", target: world(-0.1, 1.25, 0.35), head: 18 });
+    const selfie = Face.selfie({ ...VISIT, hand: "right", target: world(-0.1, 1.55, 0.6) });
+    const lipstick = Face.applyLipstick({
+      ...VISIT,
+      hand: "right",
+      subject: "actor",
+      to: world(0.03, 1.52, 0.12),
+      strokeSeconds: 0.6,
+    });
+    const nose = Face.blowNose({ ...VISIT, hand: "right", subject: "actor", head: 12 });
+    const lighter = Face.lightCigarette({ ...VISIT, hand: "right", target: world(0, 1.52, 0.22) });
+    const camera = Face.photographPlaying({
+      ...VISIT,
+      prop: "camera",
+      target: world(0.5, 1.4, 2),
+    });
+
+    assert.equal(phone.law.policy?.decisive, "atSheet");
+    assert.equal(selfie.law.policy?.decisive, "atCamera");
+    assert.equal(lipstick.law.policy?.decisive, "atMouth");
+    assert.equal(nose.law.policy?.decisive, "atNose");
+    assert.equal(lighter.law.policy?.decisive, "atFlame");
+    assert.equal(camera.law.policy?.decisive, "atCamera");
+    assert.ok(lighter.binding?.groups?.task?.every((op) => op.type !== "contact"));
+    assert.equal(camera.presentation.prop, "camera");
+    assert.equal(camera.presentation.other, "support");
+    assert.ok(camera.binding?.groups?.task?.every((op) => op.type === "sided"));
+
+    const bow = nose.binding?.groups?.task?.[0];
+    assert.ok(bow?.type === "poseAdd");
+    assert.deepEqual(bow.props.angles.head, [12, 0, 0]);
+
+    for (const play of [phone, selfie, lipstick, nose, lighter, camera]) admit(play);
   });
 
-  /**
-   * A selfie reaches farther than reading and a bowed head moves into the tissue.
-   */
-  test("A selfie extends the acting arm and a nose wipe bows and returns", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    const display: ReturnType<typeof motionActionContext.prepareDisplay> =
-      motionActionContext.prepareDisplay(body);
-    function extension(plan: IAutoMovieMotionHumanPrepared): number {
-      const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-        AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      const { bones } = display(
-        read(instant(plan, "ready"), [], undefined, context.entry.posture),
-      );
-      return AutoMovieGeometryVector3.distance(
-        bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition,
-        bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
-      );
-    }
-    assert.ok(
-      extension(requireMotionValue(AutoMovieMotionHumanFace.selfie(context))) >
-        extension(requireMotionValue(AutoMovieMotionHumanFace.checkPhone(context))),
-      "the selfie extends the acting arm beyond the reading pose",
-    );
+  test("smoke uses the cited 1.6 to 2.1 s puff interval and fanSelf declares six strokes", () => {
+    const smoke = Face.smoke({
+      approach: 0.5,
+      recover: 0.5,
+      hand: "right",
+      target: world(0, 1.52, 0.14),
+    });
+    assert.equal(smoke.law.policy?.decisive, "atMouth");
+    const puff = smoke.binding?.timing?.phases[2]?.length;
+    assert.ok(typeof puff === "object" && puff.type === "between");
+    assert.equal(puff.minimum, 1.6);
+    assert.equal(puff.maximum, 2.1);
 
-    const bow: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.blowNose({
-      ...context,
-      params: { head: 12 },
-    }));
-    const readBow: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(body, bow);
-    function flexion(t: number): number {
-      const { joints }: IAutoMovieMotionHumanPosture = readBow(
-        t,
-        [],
-        undefined,
-        context.entry.posture,
-      );
-      return (joints.head?.[0] ?? 0) + (joints.neck?.[0] ?? 0);
-    }
-    assert.ok(nclose(flexion(instant(bow, "atNose")) - flexion(0), 12));
-    assert.ok(nclose(flexion(bow.end), flexion(0)));
-  });
+    const fan = Face.fanSelf({
+      ...VISIT,
+      hand: "right",
+      target: world(-0.18, 1.52, 0.18),
+      to: world(-0.22, 1.56, 0.22),
+      strokeSeconds: 1.5,
+    });
+    assert.equal(fan.law.policy?.decisive, "atFace");
+    const reach = fan.binding?.groups?.task?.[0];
+    assert.ok(reach?.type === "reachArm");
+    const stroke = reach.props.stages[1];
+    assert.ok(stroke?.type === "stroke");
+    assert.equal(stroke.count, 6);
 
-  /**
-   * Check the puff's dwell, bilateral face contact, and free-hand fanning.
-   */
-  test("Smoking, cream and fanning preserve their distinct timing and contacts", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    const smoke: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.smoke(context));
-    const dwell: number = instant(smoke, "relax") - instant(smoke, "strokeEnd");
-    assert.equal(smoke.decisive, "atMouth");
-    assert.ok(dwell >= 1.6 && dwell <= 2.1);
-    assert.deepEqual(requireMotionValue(AutoMovieMotionHumanFace.smoke(context)).events, smoke.events);
-
-    const cream: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.applyCream({
-      ...context,
-      params: { hand: "left" },
-    }));
-    assert.equal(cream.decisive, "atFace");
-    assert.deepEqual(
-      cream.contacts.flatMap(({ part, support }) =>
-        support.kind === "person" && (part === "leftHand" || part === "rightHand")
-          ? [`${part}:${support.region}`]
-          : [],
-      ).sort(),
-      ["leftHand:cheekLeft", "rightHand:cheekRight"],
-    );
-    const fan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.fanSelf(context));
-    const wave: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanEveryday.gesture({
-      ...context,
-      params: { kind: "wave", count: 6 },
-    }));
-    assert.deepEqual(fan.events, wave.events);
-    assert.equal(fan.end, wave.end);
-    assert.deepEqual(fan.holds, []);
+    admit(smoke);
+    admit(fan);
   });
 });

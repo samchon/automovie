@@ -10,5 +10,5 @@ The builder binds authored marks and named inputs. The compiler owns timing, geo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTerrain.test.ts checks the release of both palms after landing.
+AutoMovieMotionHumanTerrain.test.ts checks the release of both palms after landing and the explicit `bear` time on the feet-replacing-seat transfer.
 

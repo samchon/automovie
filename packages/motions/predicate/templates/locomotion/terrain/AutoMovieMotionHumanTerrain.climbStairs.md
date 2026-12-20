@@ -10,5 +10,5 @@ The builder binds authored marks and named inputs. The compiler owns timing, geo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTerrain.test.ts checks both spans of the named stair operand at arrived.
+AutoMovieMotionHumanTerrain.test.ts checks both spans of the named stair operand at arrived and the forwarded `steps` timing and sole-margin inputs.
 

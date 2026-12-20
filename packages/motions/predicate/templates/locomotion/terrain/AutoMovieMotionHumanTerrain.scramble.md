@@ -10,5 +10,5 @@ The builder binds authored marks and named inputs. The compiler owns timing, geo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTerrain.test.ts checks the four-point support before handsFree.
+AutoMovieMotionHumanTerrain.test.ts checks the four-point support before handsFree, explicit knee and second-foot bearing times (`bears`) and left-foot step `lift`.
 

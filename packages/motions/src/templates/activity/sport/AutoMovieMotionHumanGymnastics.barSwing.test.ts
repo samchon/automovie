@@ -1,95 +1,65 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type {
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanGymnastics,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
-import { stagedHangHoldName } from "../../../internal/suspension-exercise/stagedHangHoldName";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
-import { testAffordance } from "../../../internal/test/motions/testAffordance";
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanGymnastics.barSwing.test.ts",
+  line: 13,
+  column: 3,
+};
 
 /**
  * A bar routine keeps two held sites and times whole cycles after its draw.
  */
-test("draws off a dead hang on two offset grips and times complete bar cycles", async () => {
-  const body = await humanFixtureBody("m-average");
-  const posture: IAutoMovieMotionHumanPosture = {
-    root: { x: 0, y: 0.5, z: 0 },
-    yaw: 0,
-    pitch: 0,
-    roll: 0,
-    limbs: {},
-    joints: { leftUpperArm: [170, 0, 0], rightUpperArm: [170, 0, 0] },
-  };
+test("draws off a dead hang on two offset grips and times complete bar cycles", () => {
   const rotation = AutoMovieGeometryQuaternion.identity();
-  const sides = ["left", "right"] as const;
-  const entered = motionActionContext(body, {}, { posture });
-  const grasps = sides.map((side) => AutoMovieMotionHumanHandFrame.prepareOfPose(
-    body, side, "grip",
-  )(entered.entry.pose).point);
-  const centre = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(grasps[0]!, grasps[1]!), 0.5);
-  const bar: IAutoMovieMotionHumanProp = {
-    subject: "bar",
-    fixed: true,
-    frame: { position: centre, rotation },
-    points: {},
-    affordances: [testAffordance("bar", "bar", { x: 0, y: 0, z: 0 })],
-  };
-  const holds = sides.map((side, index): IAutoMovieMotionHumanBase.IHold => ({
-    effector: { type: "hand", side },
-    kind: "grip",
-    target: {
-      type: "offset",
-      of: { type: "site", entity: "bar", site: "bar" },
-      transform: { position: AutoMovieGeometryVector3.subtract(grasps[index]!, centre), rotation },
-    },
-  }));
-  const supports = sides.map((side, index): IAutoMovieMotionHumanEntryState.ISupport => ({
-    kind: "grip",
-    part: `${side}Hand`,
-    support: { kind: "prop", subject: "bar", point: stagedHangHoldName("bar", holds[index]!.target) },
-  }));
-  const params: IAutoMovieMotionHumanGymnastics.IBarSwing = {
+  const holds: readonly IAutoMovieMotionHumanBase.IHold[] = (["left", "right"] as const).map(
+    (side): IAutoMovieMotionHumanBase.IHold => ({
+      effector: { type: "hand", side },
+      kind: "grip",
+      target: {
+        type: "offset",
+        of: { type: "site", entity: "bar", site: "bar" },
+        transform: { position: { x: side === "left" ? 0.25 : -0.25, y: 0, z: 0 }, rotation },
+      },
+    }),
+  );
+  const play = AutoMovieMotionHumanGymnastics.barSwing({
     holds,
     amplitude: 25,
     count: 2,
     draw: 0.5,
     toward: "forward",
-  };
-  const context = motionActionContext(body, params, {
-    posture,
-    props: [bar],
-    supports,
-    base: { kind: "hanging" },
+    blend: 0.2,
   });
-  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
-    AutoMovieMotionHumanGymnastics.barSwing(context),
+  assert.equal(play.law.policy?.decisive, "bottom1");
+  assert.deepEqual(play.binding?.timing?.names, { end: "relax" });
+  const phases = play.binding?.timing?.phases ?? [];
+  assert.equal(phases.length, 5);
+  assert.deepEqual(phases[0], { name: "draw", length: 0.5, fixed: true, event: false });
+  assert.deepEqual(
+    phases.slice(1).map(({ name }) => name),
+    ["swing1", "swing2", "swing3", "swing4"],
   );
-  assert.equal(plan.events.find(({ name }) => name === "swing")?.time, 0.5);
-  assert.equal(plan.decisive, "bottom1");
-  const bottom = plan.events.filter(({ name }) => name.startsWith("bottom"));
-  assert.equal(bottom.length, 4);
-  assert.ok(Math.abs(bottom[1]!.time - bottom[0]!.time - (plan.end - 0.5) / 4) < 1e-9);
-  assert.deepEqual(plan.contacts.map(({ part, start, end }) => [part, start, end]), [
-    ["leftHand", 0, 1],
-    ["rightHand", 0, 1],
-  ]);
-  assert.equal(
-    readMotionFinding(
-      AutoMovieMotionHumanGymnastics.barSwing({ ...context, params: { ...params, count: 0.5 } }),
-    ).axis,
-    "count",
-  );
+  const swing = play.binding?.operands?.swing;
+  assert.ok(swing?.type === "swing");
+  assert.equal(swing.props.amplitude, 25);
+  assert.equal(swing.props.draw, "forward");
+  assert.equal(swing.props.start, "swing1");
+  assert.equal(swing.props.end, "end");
+  assert.equal(swing.props.holds.length, 2);
+  for (const phase of phases.slice(1)) {
+    assert.deepEqual(phase.length, { type: "operation", operation: swing });
+  }
+  const [action] = humanPerformer(location, "a", [play]).actions;
+  assert.ok(action?.program.type === "program");
+  const result = motionSession().motion.program(action.program);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
 });
