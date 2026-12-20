@@ -105,12 +105,20 @@ test("a planing hull advances at its authored speed and rises onto the plane", (
 });
 
 /** A wake rises behind a hull and fades ahead of it. */
-test("a prepared wake raises the bow crest behind the moving hull", (): void => {
+test("the bow crest and aft trough travel at hull speed", (): void => {
   const moved = playMovement(
     AutoMovieMotionSail.prepareWake({ speed: 4.8, length: 3.8, height: 0.08 }),
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.surface !== undefined);
   const at = moved.value.surface.at(0);
-  assert.ok(at(0, -1).height > at(0, 20).height);
+  // The origin is midships. Forward is +Z, so z = -1 is aft.
+  const bow = 3.8 / 2;
+  assert.ok(at(0, bow).height > at(0, 20).height);
+  assert.ok(at(0, -1).height < 0);
+  // The same far-field bound as Physics sailPrepareWake.test.ts.
+  assert.ok(Math.abs(at(0, 20).height) < 1e-9);
+  const later = moved.value.surface.at(1);
+  assert.ok(later(0, bow + 4.8).height > later(0, 20 + 4.8).height);
+  assert.ok(later(0, -1 + 4.8).height < 0);
 });
