@@ -1,11 +1,10 @@
 import type {
   IAutoMovieAffordance, IAutoMovieModelEntityPoseSample, IAutoMovieModelPart, IAutoMovieMotionPose,
-  IAutoMovieRigidTransform, IAutoMovieTransform,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
-import type { IPlacedPart } from "../entity-reader/IPlacedPart";
 import { prepareLines } from "../model-lines/prepareLines";
 import { compose, identity, of } from "../rigid-transforms/transform";
 import type { IModelRecord } from "./IModelRecord";
@@ -21,19 +20,22 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
   const links: Set<string> = new Set(owner.values());
   const model = record.model;
   const lines = model.spans.length ? prepareLines(model.spans, model.parts, model.affordances) : undefined;
-  const anchors: Map<string, IPlacedPart<string>> = new Map();
-  const demand: Set<string> = new Set(links);
+  const anchors: Map<string, number> = new Map();
   if (lines) {
-    const sites: Map<string, IPlacedPart<string>> = new Map(placed.sites.map((site) => [site.id, site]));
+    const sites: Map<string, IAutoMovieAffordance> = new Map(model.affordances.map((site) => [site.id, site]));
     for (const line of model.spans) for (const end of [line.from, line.to]) {
       if (end.type !== "affordance") continue;
-      const site: IPlacedPart<string> | undefined = sites.get(end.affordance);
+      const site: IAutoMovieAffordance | undefined = sites.get(end.affordance);
       if (!site) throw new RangeError(`Line ${line.id} is missing entity site ${end.affordance}`);
-      anchors.set(site.id, site);
-      demand.add(placed.links[site.at]!);
+      // Joint frames ride the parent, while the parts they carry also travel.
+      if (site.rides === undefined) continue;
+      const index: number | undefined = placed.places.get(site.rides);
+      if (index === undefined) throw new RangeError(`Line ${line.id} is missing carrier ${site.rides}`);
+      anchors.set(site.id, index);
+      links.add(site.rides);
     }
   }
-  const read = placed.demand([...demand]);
+  const read = placed.demand([...links]);
   const root = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
   const rest = read({ root, travels: {}, links: {} });
   const carriers = [...links].map((id: string) => {
@@ -65,9 +67,8 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
     }
 
     function moveSite(site: IAutoMovieAffordance): IAutoMovieAffordance {
-      const anchor: IPlacedPart<string> = anchors.get(site.id)!;
-      const frame: IAutoMovieRigidTransform = anchor.compose(frames[anchor.at]!);
-      return { ...site, frame: of(frame.position, frame.rotation) };
+      const index: number | undefined = anchors.get(site.id);
+      return index === undefined ? site : { ...site, frame: compose(changes[index]!, site.frame) };
     }
   };
 }
