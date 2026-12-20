@@ -139,6 +139,13 @@ export namespace IAutoMovieMotionHumanWeapon {
      */
     follow?: number;
 
+    /**
+     * Authored instant at the end of positive follow-through, after `time`
+     * and before a return `end`. With zero travel the turn is at contact.
+     * If the strike times its own `through` event, the two must agree.
+     */
+    throughTime?: Instant;
+
     /** The instant the strike launches. */
     start: Instant;
 
@@ -181,6 +188,13 @@ export namespace IAutoMovieMotionHumanWeapon {
      * wind); the limb strikes from where it is when absent.
      */
     windup?: IAutoMovieMotionHumanReach.IWindup;
+
+    /**
+     * Authored instant at which the staged windup ends and delivery begins.
+     * It precedes `time` and may equal `start` only when already in that
+     * pose. If the strike times its own `windup` event, the two must agree.
+     */
+    windupTime?: Instant;
 
     /**
      * How far a held weapon turns from its windup to the contact, degrees, its
