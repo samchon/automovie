@@ -20,6 +20,8 @@ test("the pen reaches each mark at its own authored second before lifting", () =
   assert.deepEqual(stroke.props.path.points, [
     ready, { ...ready, y: 0 }, { x: -0.015, y: 0, z: 0.02 }, { ...lifted, y: 0 }, lifted,
   ]);
+  assert.deepEqual(stroke.props.touch, ["strokeStart", "strokeEnd"]);
+  assert.equal(stroke.props.contact, undefined);
   assert.deepEqual(stroke.props.times, ["start", "strokeStart", "vertex1", "strokeEnd", "end"]);
   assert.deepEqual(binding?.timing?.phases.map((phase) => phase.length), [0.2, 0.23, 0.32, 0.25]);
 });

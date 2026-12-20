@@ -49,7 +49,7 @@ export namespace AutoMovieMotionHumanHeldTool {
           stroke: Trace.tool({
             effector: { type: "held", prop: p.tool, site: p.tip },
             path: { type: "polyline", points }, frame: p.surface,
-            start: "start", end: "end", times,
+            start: "start", end: "end", times, touch: ["strokeStart", "strokeEnd"],
           }),
         },
       },
