@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -13,17 +13,15 @@ export namespace AutoMovieArchetypeHorseCart {
    *
    * @param params The model's id, which read cart and shafts, and any free
    *   dimension the author fixes.
-   * @param seed Draws every choice and dimension left free; absent, the first
-   *   model and shafts and the middle of each band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeHorseCart.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHorseCart.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHorseCart.Affordance,
-    AutoMovieArchetypeHorseCart.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createHorseCartArchetype(params, seed);
   }
@@ -36,8 +34,7 @@ export namespace AutoMovieArchetypeHorseCart {
 
   /**
    * The cart's dimensions, metres and the mass in kilograms, each as
-   * `AutoMovieArchetypeCart.Dimension` documents it. `girth` follows
-   * `withersHeight`.
+   * `AutoMovieArchetypeCart.Dimension` documents it. Supply heart girth separately from height.
    */
   export type Dimension =
     | "clearance"
@@ -60,7 +57,7 @@ export namespace AutoMovieArchetypeHorseCart {
   /** The model's id, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "id" | "track" | "clearance" | "seatHeight" | "withersHeight" | "mass"
+    "location" | "measurements" | "id" | "girth" | "track" | "clearance" | "seatHeight" | "withersHeight" | "mass"
   > {
     /**
      * Which read cart; drawn from the seed when absent, with a clearance fixed

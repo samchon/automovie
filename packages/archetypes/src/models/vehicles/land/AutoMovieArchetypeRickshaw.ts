@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createRickshawArchetype } from "../../../internal/wheeled-carriages/createRickshawArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -12,17 +12,15 @@ export namespace AutoMovieArchetypeRickshaw {
    *
    * @param params The model's id, which read rickshaw, and any free dimension
    *   the author fixes.
-   * @param seed Draws every choice and dimension left free; absent, the first
-   *   model and the middle of each band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeRickshaw.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRickshaw.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRickshaw.Affordance,
-    AutoMovieArchetypeRickshaw.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createRickshawArchetype(params, seed);
   }
@@ -56,7 +54,7 @@ export namespace AutoMovieArchetypeRickshaw {
   /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "id" | "wheelDiameter" | "gripHeight" | "mass"
+    "location" | "measurements" | "id" | "wheelDiameter" | "gripHeight" | "mass"
   > {
     /** Which read rickshaw; drawn from the seed when absent. */
     model?: Model;

@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
@@ -12,44 +12,42 @@ import { declareCart } from "./declareCart";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShoppingTrolley.Affordance,
-  AutoMovieArchetypeShoppingTrolley.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("trolley", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(dimensions.value, params.id, [
-      declareTrolley(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ]),
-  );
+  return declareCart("trolley", params, drawCart("trolley", params, seed), [declareTrolley()]);
 }
 
 /**
  * A basket over a chassis on four castors, joined by an upright under each
  * rear corner, with an arm on each side to the one push bar across its back.
  */
-function declareTrolley(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm {
-  const grip: number = 0.5 * d.gripDiameter;
-  const wheel: number = 0.5 * d.wheelDiameter;
-  const half: number = 0.5 * d.width;
-  const floor: number = (d.wheelDiameter + 0.3);
-  const depth: number = (d.handleHeight - 0.08 - floor);
-  const run: number = (d.length - 0.15);
-  const back: number = (-0.5 * d.length + 0.15);
-  const bar: number = (-0.5 * d.length + grip);
+function declareTrolley(): ICartForm {
+  const d = {
+    handleSpacing: { dimension: "handleSpacing" },
+    gripDiameter: { dimension: "gripDiameter" },
+    handleHeight: { dimension: "handleHeight" },
+    length: { dimension: "length" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    width: { dimension: "width" },
+  } as const;
+  const grip = { operator: "*", left: 0.5, right: d.gripDiameter } as const;
+  const wheel = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
+  const half = { operator: "*", left: 0.5, right: d.handleSpacing } as const;
+  const floor = { operator: "+", left: d.wheelDiameter, right: 0.3 } as const;
+  const depth = { operator: "-", left: { operator: "-", left: d.handleHeight, right: 0.08 }, right: floor } as const;
+  const run = { operator: "-", left: d.length, right: 0.15 } as const;
+  const back = { operator: "+", left: { operator: "*", left: -0.5, right: d.length }, right: 0.15 } as const;
+  const bar = { operator: "+", left: { operator: "*", left: -0.5, right: d.length }, right: grip } as const;
   const steel = { color: "#8a8d91" };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "basket",
       size: [d.width, depth, run],
@@ -69,9 +67,9 @@ function declareTrolley(
   return {
     parts: [
       ...parts,
-      ...declareBars([
+      ...declareBars<AutoMovieArchetypeCart.Dimension>([
         ...(["front", "rear"] as const).flatMap((end) =>
-          CART_SIDES.map(({ side, sign }): IBarRow => {
+          CART_SIDES.map(({ side, sign }): Bind<IBarRow> => {
             // Under the chassis, 50 mm in from its side and 125 mm in from its end.
             const corner: IAutoMovieModelAnchor = {
               part: "chassis",
@@ -84,7 +82,7 @@ function declareTrolley(
             };
             const inset = {
               x: -sign * 0.05,
-              y: -wheel,
+              y: { operator: "*", left: -1, right: wheel } as const,
               z: (end === "front" ? -1 : 1) * 0.125,
             };
             return {
@@ -99,18 +97,18 @@ function declareTrolley(
             };
           }),
         ),
-        ...CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {
+        ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
           // A bar's width in from the side, on the faces it joins.
           const edge = (
             part: string,
             y: "min" | "max",
             z: "min" | "max",
-            ahead: number,
-          ): IAutoMovieModelAnchor => ({
+            ahead: Bind<number>,
+          ): Bind<IAutoMovieModelAnchor> => ({
             part,
             align: { x: sign > 0 ? "max" : "min", y, z },
             axes: "model",
-            offset: { x: -sign * grip, z: ahead },
+            offset: { x: { operator: "*", left: { operator: "*", left: -1, right: sign }, right: grip }, z: ahead },
           });
           return [
             {
@@ -128,7 +126,7 @@ function declareTrolley(
                 part: "handle",
                 align: { x: sign > 0 ? "max" : "min" },
                 axes: "model",
-                offset: { x: -sign * grip },
+                offset: { x: { operator: "*", left: { operator: "*", left: -1, right: sign }, right: grip } },
               },
               ...steel,
             },
@@ -137,7 +135,7 @@ function declareTrolley(
         {
           id: "handle",
           radius: grip,
-          from: placeCart(-half, d.handleHeight, bar),
+          from: placeCart({ operator: "*", left: -1, right: half }, d.handleHeight, bar),
           to: placeCart(half, d.handleHeight, bar),
           color: "#c0392b",
         },
@@ -152,14 +150,14 @@ function declareTrolley(
         at: placeCart(0, d.handleHeight, bar),
         grip: "power",
         aperture: d.gripDiameter,
-        length: d.width,
+        length: d.handleSpacing,
       },
       ...CART_SIDES.map(({ side, sign }) => ({
         id: `${side}Handle` as const,
         kind: "bar" as const,
         symmetry: "round" as const,
         at: placeCart(
-          (sign / 2) * half,
+          { operator: "*", left: { operator: "/", left: sign, right: 2 }, right: half },
           d.handleHeight,
           bar,
         ),

@@ -1,3 +1,4 @@
+import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieResult } from "@automovie/interface";
 
@@ -280,7 +281,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "cart",
           AutoMovieArchetypeCart.KINDS,
           (kind: AutoMovieArchetypeCart.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind })),
+            AutoMovieArchetypeCart.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 284, column: 13 },  kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS }, 1),
         ),
         ...archetypeCaptureKinds(
           "wheelchair",

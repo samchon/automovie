@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCarriageArchetype } from "../../../internal/wheeled-carriages/createCarriageArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -12,17 +12,15 @@ export namespace AutoMovieArchetypeCarriage {
    *
    * @param params The model's id, which read brougham, and any free dimension
    *   the author fixes.
-   * @param seed Draws every choice and dimension left free; absent, the first
-   *   model and the middle of each band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeCarriage.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCarriage.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCarriage.Affordance,
-    AutoMovieArchetypeCarriage.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createCarriageArchetype(params, seed);
   }
@@ -58,7 +56,7 @@ export namespace AutoMovieArchetypeCarriage {
   /** The model's id, its free dimensions and which brougham. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "id" | "wheelbase" | "mass"
+    "location" | "measurements" | "id" | "wheelbase" | "mass"
   > {
     /** Which read brougham; drawn from the seed when absent. */
     model?: Model;

@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -15,25 +15,13 @@ import { reachCartPole } from "./reachCartPole";
 
 /** Two-wheeled standing chariot. */
 export function createChariotArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeChariot.Affordance,
-  AutoMovieArchetypeChariot.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("chariot", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(
-      dimensions.value,
-      params.id,
-      declareChariot(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ),
-  );
+  return declareCart("chariot", params, drawCart("chariot", params, seed), declareChariot());
 }
 
 /** The middle of the axle, standing as the carrier does. */
@@ -43,13 +31,20 @@ const AXLE_MIDDLE: IAutoMovieModelAnchor = { part: "axle", axes: "model" };
  * A floor on the axle with a siding round its front, and a pole rising from
  * the axle to the yoke on the horses' withers.
  */
-function declareChariot(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm[] {
-  const radius: number = 0.5 * d.wheelDiameter;
+function declareChariot(): ICartForm[] {
+  const d = {
+    floorDepth: { dimension: "floorDepth" },
+    floorWidth: { dimension: "floorWidth" },
+    poleLength: { dimension: "poleLength" },
+    railHeight: { dimension: "railHeight" },
+    track: { dimension: "track" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    withersHeight: { dimension: "withersHeight" },
+  } as const;
+  const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   const siding = { color: AutoMovieArchetypeCart.COLORS.paint, density: 0.3 };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
       size: [d.floorWidth, 0.03, d.floorDepth],
@@ -82,7 +77,7 @@ function declareChariot(
     {
       parts: [
         ...parts,
-        ...declareBars([
+        ...declareBars<AutoMovieArchetypeCart.Dimension>([
           {
             id: "rim",
             radius: 0.015,

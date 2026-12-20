@@ -12,7 +12,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const chariotPoleCases: Readonly<Record<string, IArchetypeCase>> = {
   "chariot-carter-122-pole": {
     create: () =>
-      AutoMovieArchetypeCart.create({ kind: "chariot", model: "carter122" }, 1),
+      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/chariotPoleCases.ts", line: 15, column: 7 },  kind: "chariot", model: "carter122" }, 1),
     promises: [
       {
         name: "the coupling stands the pole's 256 cm from the axle, to the 1 cm of Carter's figure and the pole's own thickness",

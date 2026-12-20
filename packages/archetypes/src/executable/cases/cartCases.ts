@@ -28,8 +28,9 @@ function stands(
 export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wheelbarrow-m-130": {
     create: () =>
-      AutoMovieArchetypeCart.create({
+      AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 31, column: 7 },
         kind: "wheelbarrow",
+        gripDiameter: 0.038,
         handleSpacing: 0.59,
         handleHeight: 0.62,
       }),
@@ -56,7 +57,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-army-1882": {
-    create: () => AutoMovieArchetypeCart.create({ kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartCases.ts", line: 60, column: 19 },  kind: "wagon" }),
     promises: [
       stands("the bed is centred across the wagon", "bed", "x", 0),
       {

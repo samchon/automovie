@@ -1,4 +1,4 @@
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
+import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { AXLE } from "../vehicle-structures/AXLE";
@@ -14,15 +14,15 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
   const { track, radius, spokes, z, prefix, spins, rides, surface } = pair;
   const numbers: number[] = Array.from({ length: spokes }, (_, n) => n);
   return {
-    parts: declareBars([
+    parts: declareBars<AutoMovieArchetypeCart.Dimension>([
       {
         id: `${prefix}axle`,
         radius: 0.03,
-        from: placeCart(-0.5 * track, radius, z),
-        to: placeCart(0.5 * track, radius, z),
+        from: placeCart({ operator: "*", left: -0.5, right: track }, radius, z),
+        to: placeCart({ operator: "*", left: 0.5, right: track }, radius, z),
         color: AutoMovieArchetypeCart.COLORS.metal,
       },
-      ...CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {
+      ...CART_SIDES.flatMap(({ side, sign }): IAutoMovieModelDeclaration.IBind<IBarRow, AutoMovieArchetypeCart.Dimension>[] => {
         // The axle's end on this side, which the wheel and its spokes sit on.
         const end: IAutoMovieModelAnchor = {
           part: `${prefix}axle`,

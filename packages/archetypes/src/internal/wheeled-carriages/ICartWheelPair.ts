@@ -1,20 +1,23 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelMaterial } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
+type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.Dimension>;
+
 /** Where a pair of road wheels stands and what it is called. */
 export interface ICartWheelPair {
   /** Between the wheels, centre to centre, metres. */
-  track: number;
+  track: Measure;
 
   /** The wheels' radius, metres. */
-  radius: number;
+  radius: Measure;
 
   /** How many spokes each wheel shows; an even number. */
   spokes: number;
 
   /** The axle's station along `+Z`, metres. */
-  z: number;
+  z: Measure;
 
   /** The prefix of the pair's part ids, empty for a two-wheeler's one pair. */
   prefix: string;

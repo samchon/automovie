@@ -1,17 +1,16 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelFigures,
-  IAutoMovieVehicle,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { HORSE_BANDS } from "../../../internal/equine-animation-data/HORSE_BANDS";
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
-import { CART_TOWED } from "../../../internal/towing-geometry/CART_TOWED";
 import { CART_HARNESS_LINES } from "../../../internal/wheeled-carriages/CART_HARNESS_LINES";
 import { CART_LINE_LENGTH } from "../../../internal/wheeled-carriages/CART_LINE_LENGTH";
 import type { ICartCarriage } from "../../../internal/wheeled-carriages/ICartCarriage";
@@ -46,20 +45,17 @@ export namespace AutoMovieArchetypeCart {
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
    * ahead of the rear axle, carrying the pole. Each road wheel
-   * spins on a `knob`. {@link towed} gives a drawn kind's running gear.
+   * spins on a `knob`. The runningGear product gives a drawn kind's running gear.
    *
    * @param params The kind, its read model and options, and any dimension the
    *   author fixes.
-   * @param seed The seed that picks the model and its options and draws every
-   *   dimension left free inside its band; absent, the first model and option,
-   *   and each dimension the middle of its band.
-   * @returns The carrier with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
     params: AutoMovieArchetypeCart.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
@@ -69,74 +65,74 @@ export namespace AutoMovieArchetypeCart {
   /** Each kind's own family function. */
   export const PRODUCERS = {
     get trolley(): (
-      params?: AutoMovieArchetypeShoppingTrolley.IParams,
+      params: AutoMovieArchetypeShoppingTrolley.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeShoppingTrolley.Affordance,
-      AutoMovieArchetypeShoppingTrolley.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeShoppingTrolley.create;
     },
     get wheelbarrow(): (
-      params?: AutoMovieArchetypeWheelbarrow.IParams,
+      params: AutoMovieArchetypeWheelbarrow.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeWheelbarrow.Affordance,
-      AutoMovieArchetypeWheelbarrow.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeWheelbarrow.create;
     },
     get cart(): (
-      params?: AutoMovieArchetypeHorseCart.IParams,
+      params: AutoMovieArchetypeHorseCart.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHorseCart.Affordance,
-      AutoMovieArchetypeHorseCart.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeHorseCart.create;
     },
     get rickshaw(): (
-      params?: AutoMovieArchetypeRickshaw.IParams,
+      params: AutoMovieArchetypeRickshaw.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeRickshaw.Affordance,
-      AutoMovieArchetypeRickshaw.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeRickshaw.create;
     },
     get chariot(): (
-      params?: AutoMovieArchetypeChariot.IParams,
+      params: AutoMovieArchetypeChariot.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeChariot.Affordance,
-      AutoMovieArchetypeChariot.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeChariot.create;
     },
     get limber(): (
-      params?: AutoMovieArchetypeLimber.IParams,
+      params: AutoMovieArchetypeLimber.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeLimber.Affordance,
-      AutoMovieArchetypeLimber.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeLimber.create;
     },
     get wagon(): (
-      params?: AutoMovieArchetypeWagon.IParams,
+      params: AutoMovieArchetypeWagon.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeWagon.Affordance,
-      AutoMovieArchetypeWagon.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeWagon.create;
     },
     get carriage(): (
-      params?: AutoMovieArchetypeCarriage.IParams,
+      params: AutoMovieArchetypeCarriage.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCarriage.Affordance,
-      AutoMovieArchetypeCarriage.Dimension
+      AutoMovieArchetypeCart.Dimension
     > {
       return AutoMovieArchetypeCarriage.create;
     },
@@ -712,6 +708,15 @@ export namespace AutoMovieArchetypeCart {
    * dimension the kind has fixed to a value inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
+    /** Measurements supplied only if the named catalogue row is selected. */
+    readonly measurements?: {
+      readonly dennettGig?: { readonly track: number };
+      readonly edo90360001?: { readonly wheelDiameter: number };
+      readonly powerhouse245268?: { readonly wheelDiameter: number };
+      readonly peters?: { readonly wheelbase: number };
+    };
+
     /** Which carrier. */
     kind: Kind;
 
@@ -780,107 +785,30 @@ export namespace AutoMovieArchetypeCart {
    * The band of each free dimension of a cart, by kind, with the source it was
    * read at, a read model's own figures being `MODELS`'s and not bands. A
    * drawn vehicle sized for a horse draws the horse's withers height from the
-   * saddle horse's own band, and a cart takes the girth that height gives the
-   * horse, so the cart fits the horse `AutoMovieArchetypeHorse` builds.
+   * saddle horse's own band, and the cart takes the horse's measured girth separately.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>>
   > = {
-    trolley: {
-      length: AutoMovieArchetypeBand.metres(1.15, 1.15, SOURCES.trolley, true),
-      width: AutoMovieArchetypeBand.metres(0.61, 0.61, SOURCES.trolley, true),
-      handleHeight: AutoMovieArchetypeBand.metres(
-        35 * AutoMovieArchetypeUnits.INCH,
-        1.03,
-        `the 35 and 37 in middle push hand heights of the Liberty Mutual tables after Snook and Ciriello 1991 (https://www.gorbel.com/resources/blog/LibertyMutualTables manual materials handling guidelines.pdf) up to the trolley's 1030 mm height (${SOURCES.trolley})`,
-        true,
-      ),
-      handleSpacing: AutoMovieArchetypeBand.metres(
-        0.61,
-        0.61,
-        SOURCES.trolley,
-        true,
-      ),
-      gripDiameter: AutoMovieArchetypeBand.metres(
-        0.025,
-        0.032,
-        "the trolley's handle is a round tube whose diameter its maker does not state; an estimate",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        18,
-        28,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
+    trolley: {},
     wheelbarrow: {
       length: AutoMovieArchetypeBand.metres(1.45, 1.45, SOURCES.barrow),
       width: AutoMovieArchetypeBand.metres(0.59, 0.59, SOURCES.barrow),
-      handleHeight: AutoMovieArchetypeBand.metres(
-        0.62,
-        0.645,
-        `${SOURCES.barrow}: 620 mm overall height; 645 mm handle height of another model, seen only in search results`,
-        true,
-      ),
-      handleSpacing: AutoMovieArchetypeBand.metres(
-        0.59,
-        0.595,
-        `${SOURCES.barrow}: 590 mm overall width; 595 mm handle spacing of another model, seen only in search results`,
-        true,
-      ),
-      gripDiameter: AutoMovieArchetypeBand.metres(
-        0.038,
-        0.038,
-        `${SOURCES.barrow}: handgrip 38 mm, the column's label being ambiguous`,
-        true,
-      ),
       wheelDiameter: AutoMovieArchetypeBand.metres(0.4, 0.4, SOURCES.barrow),
       mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, SOURCES.barrow),
     },
     cart: {
-      track: AutoMovieArchetypeBand.across(
-        MODELS.figures.cart,
-        "track",
-        `${SOURCES.intro}; ${SOURCES.multi}: the read tracks, borrowed by the gig, whose page gives none and whose track no law gives from its wheels (searched: the Carriage Foundation's record)`,
-        { least: 1.37 },
-      ),
       clearance: AutoMovieArchetypeBand.metres(
         8 * AutoMovieArchetypeUnits.INCH,
         20 * AutoMovieArchetypeUnits.INCH,
         'IVC Carriage, Types of Horse Carriage Shafts: "there should be 8-20" of clearance from the horse to the closest part of the vehicle" (https://www.ivccarriage.com/blogs/ivc-carriage/types-of-horse-carriage-shafts)',
       ),
-      seatHeight: AutoMovieArchetypeBand.metres(
-        51 * AutoMovieArchetypeUnits.INCH,
-        51 * AutoMovieArchetypeUnits.INCH,
-        "a used Bennington two-wheeler's 51 in seat height, seen only in search results (the listing's page no longer answers)",
-        true,
-      ),
       withersHeight: HORSE_BANDS.withersHeight,
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        90,
-        110,
-        "the Bennington Intro 2 Wheeler's three sizes, 90, 98 and 110 kg (https://www.benningtoncarriages.co.uk/carriages/starter-carriage/bennington-intro-2-wheeler), borrowed by the multi-use cart and the gig, whose pages give no mass; no law gives a cart's mass from its read figures, its coarse parts' volume overstating its timber and its planks' thicknesses unread",
-        true,
-      ),
+
     },
     rickshaw: {
-      wheelDiameter: AutoMovieArchetypeBand.across(
-        MODELS.figures.rickshaw,
-        "wheelDiameter",
-        `${SOURCES.rickshaw}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
-        { least: 42 * AutoMovieArchetypeUnits.INCH },
-      ),
       gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, SOURCES.wrist),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        40,
-        60,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
+
     },
     chariot: {
       wheelDiameter: AutoMovieArchetypeBand.across(
@@ -991,39 +919,8 @@ export namespace AutoMovieArchetypeCart {
         `${SOURCES.wagon}: weight of wagon about 1,950 pounds`,
       ),
     },
-    carriage: {
-      wheelbase: AutoMovieArchetypeBand.across(
-        MODELS.figures.carriage,
-        "wheelbase",
-        `${SOURCES.brougham}: the two read wheelbases, borrowed by the Peters brougham, whose record gives none`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        400,
-        600,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
+    carriage: {},
   };
-
-  /**
-   * The drawn cart's running gear as `AutoMovieMotionVehicle.tow` reads it:
-   * its coupling, its axle and wheels, and a four-wheeled kind's front axle,
-   * which turns on `frontAxle` within that site's travel and carries the pole
-   * on `drawbarPitch`.
-   *
-   * @param cart A drawn kind from `create`.
-   * @returns The towed sheet, or the missing coupling of a pushed kind.
-   */
-  export function towed(
-    cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): AutoMovieArchetype.IAdmission<IAutoMovieVehicle.ITowed<Affordance>> {
-    // The command's type decides the sheet's.
-    return cart.vehicle(CART_TOWED) as AutoMovieArchetype.IAdmission<
-      IAutoMovieVehicle.ITowed<Affordance>
-    >;
-  }
 
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */
   export interface IRestsEntry {

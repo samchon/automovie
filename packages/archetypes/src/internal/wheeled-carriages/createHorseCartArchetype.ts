@@ -1,10 +1,9 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
 import { EQUINE_HARNESS_ESTIMATES } from "../equine-equipment/EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_SADDLE_BEHIND } from "../equine-equipment/EQUINE_SADDLE_BEHIND";
 import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
-import { HORSE_GIRTH } from "../quadruped-anatomy/HORSE_GIRTH";
 import { HORSE_SHOULDER } from "../quadruped-anatomy/HORSE_SHOULDER";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -17,37 +16,17 @@ import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
 /** Horse-drawn two-wheeled cart. */
 export function createHorseCartArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHorseCart.Affordance,
-  AutoMovieArchetypeHorseCart.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("cart", params, seed);
-  if (!dimensions.success) return dimensions;
-  const { values } = dimensions.value;
-  const withers: number = values.withersHeight!;
-  // Shafts no source measured reach past the horse's point of buttock by the
-  // clearance; read shafts leave the clearance they leave, so it cannot be
-  // stated beside them.
-  const derived = {
-    girth: HORSE_GIRTH * withers,
-    ...(values.shaftLength === undefined
-      ? { shaftLength: HORSE_BODY.buttock * withers + values.clearance! }
-      : {}),
-  };
-  return AutoMovieArchetype.compile(
-    declareCart(
-      dimensions.value,
-      params.id,
-      declareHorseCart({ ...values, ...derived } as Readonly<
-        Record<AutoMovieArchetypeCart.Dimension, number>
-      >),
-      derived,
-    ),
-  );
+  return declareCart("cart", params, drawCart("cart", params, seed), declareHorseCart());
 }
 
 /**
@@ -57,28 +36,34 @@ export function createHorseCartArchetype(
  * height above the seat, a third of the way from it to the single tree, which
  * is an estimate.
  */
-function declareHorseCart(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm[] {
+function declareHorseCart(): ICartForm[] {
+  const d = {
+    girth: { dimension: "girth" },
+    seatHeight: { dimension: "seatHeight" },
+    shaftLength: { dimension: "shaftLength" },
+    track: { dimension: "track" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    withersHeight: { dimension: "withersHeight" },
+  } as const;
   const { COLORS, LINE, REST, SHAFT_RADIUS, SINGLE_TREE } =
     AutoMovieArchetypeCart;
   const { terret } = EQUINE_HARNESS_ESTIMATES;
-  const back: number = HORSE_BODY.back * d.withersHeight;
-  const side: number = HORSE_BODY.section.across * d.girth;
-  const draft: number = HORSE_SHOULDER * d.withersHeight;
-  const radius: number = 0.5 * d.wheelDiameter;
-  const floorWidth: number = (d.track - 0.16);
-  const inner: number = (floorWidth - 0.1);
-  const seat: number = d.seatHeight;
+  const back = { operator: "*", left: HORSE_BODY.back, right: d.withersHeight } as const;
+  const side = { operator: "*", left: HORSE_BODY.section.across, right: d.girth } as const;
+  const draft = { operator: "*", left: HORSE_SHOULDER, right: d.withersHeight } as const;
+  const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
+  const floorWidth = { operator: "-", left: d.track, right: 0.16 } as const;
+  const inner = { operator: "-", left: floorWidth, right: 0.1 } as const;
+  const seat = d.seatHeight;
   const edge: number = 0.15;
   // The tugs hang at the barrel's axis, and the shafts pass either side of it.
-  const tug: number = (back - HORSE_BODY.section.along * d.girth);
-  const shaft: number = (side + SHAFT_RADIUS);
-  const tip: number = (SINGLE_TREE + d.shaftLength);
-  const coupling: number = (tip - EQUINE_SADDLE_BEHIND);
+  const tug = { operator: "-", left: back, right: { operator: "*", left: HORSE_BODY.section.along, right: d.girth } } as const;
+  const shaft = { operator: "+", left: side, right: SHAFT_RADIUS } as const;
+  const tip = { operator: "+", left: SINGLE_TREE, right: d.shaftLength } as const;
+  const coupling = { operator: "-", left: tip, right: EQUINE_SADDLE_BEHIND } as const;
   const paint = { color: COLORS.paint };
   const wood = { color: COLORS.wood };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
       size: [floorWidth, 0.04, SINGLE_TREE + 0.3],
@@ -98,7 +83,7 @@ function declareHorseCart(
       id: "seat-box",
       size: [
         floorWidth,
-        (seat - 0.05 - radius),
+        { operator: "-", left: { operator: "-", left: seat, right: 0.05 }, right: radius },
         0.4,
       ],
       on: placeCart(0, radius, edge),
@@ -118,17 +103,17 @@ function declareHorseCart(
     {
       parts: [
         ...parts,
-        ...declareBars([
-          ...CART_SIDES.flatMap(({ side: name, sign }): IBarRow[] => [
+        ...declareBars<AutoMovieArchetypeCart.Dimension>([
+          ...CART_SIDES.flatMap(({ side: name, sign }): Bind<IBarRow>[] => [
             {
               id: `shaft-${name}`,
               radius: SHAFT_RADIUS,
               from: placeCart(
-                sign * shaft,
+                { operator: "*", left: sign, right: shaft },
                 tug,
                 SINGLE_TREE,
               ),
-              to: placeCart(sign * shaft, tug, tip),
+              to: placeCart({ operator: "*", left: sign, right: shaft }, tug, tip),
               ...wood,
             },
             {
@@ -164,7 +149,7 @@ function declareHorseCart(
             id: "single-tree",
             radius: SHAFT_RADIUS,
             from: placeCart(
-              -side,
+              { operator: "*", left: -1, right: side },
               draft,
               SINGLE_TREE,
             ),
@@ -187,7 +172,7 @@ function declareHorseCart(
           kind: "surface",
           at: placeCart(
             0,
-            (radius + 0.04),
+            { operator: "+", left: radius, right: 0.04 },
             (SINGLE_TREE + edge) / 2,
           ),
           width: floorWidth,
@@ -213,7 +198,7 @@ function declareHorseCart(
               at: {
                 ...placeCart(
                   sign * terret.x,
-                  (seat + REST.elbow),
+                  { operator: "+", left: seat, right: REST.elbow },
                   edge + (SINGLE_TREE - edge) / 3,
                 ),
                 facing: {
@@ -221,7 +206,7 @@ function declareHorseCart(
                   along: {
                     to: placeCart(
                       sign * terret.x,
-                      (back + terret.rise),
+                      { operator: "+", left: back, right: terret.rise },
                       coupling,
                     ),
                   },
