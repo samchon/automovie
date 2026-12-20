@@ -35,7 +35,6 @@ import { toolCaseContact } from "./internal/toolCaseContact";
  * first taken up from a bench beside the right hand
  * (`AutoMovieMotionHumanHousehold`):
  *
- * - `household-laundry`: a folded cloth set into a basket on the counter;
  * - `household-dish`: a sponge scrubbed 80 mm across a plate on the counter;
  * - `household-chop`: a knife raised over a board and brought down on it;
  * - `household-medicine`: a cup's lip raised to the mouth, tipped 30 degrees
@@ -79,44 +78,6 @@ export function* householdActionCases(
       },
     );
   const rows: IHouseholdRow[] = [
-    {
-      row: "laundry",
-      prop: (): IAutoMovieMotionHumanProp => AutoMovieMotionHumanObject.prop(
-        "item",
-        requireArchetypeFixture(AutoMovieArchetypeCleaning.create({ kind: "cloth" })),
-        { at: shelf, yaw: 0 },
-      ),
-      handle: "grip",
-      decisive: "loaded",
-      plan: () => {
-        // The cloth's `face` points down out of its underside, so the frame
-        // it seats on is the basket's floor turned the same way.
-        const receiving: IAutoMovieMotionFrameTargetWorld = {
-          type: "world",
-          transform: {
-            position: { x: -0.15, y: counter + 0.05, z: 0.4 },
-            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
-          },
-        };
-        return {
-          check: { kind: "pose", pose: receiving.transform },
-          chain: (c) =>
-            c.play({
-              name: "loadLaundry",
-              template: AutoMovieMotionHumanHousehold.loadLaundry,
-              params: {
-                bundle: "item",
-                side: "right",
-                baseSite: "face",
-                receiving,
-                approachSeconds: 0.8,
-                dwellSeconds: 0.3,
-                retractSeconds: 0.6,
-              },
-            }),
-        };
-      },
-    },
     {
       row: "dish",
       prop: (): IAutoMovieMotionHumanProp => AutoMovieMotionHumanObject.prop(

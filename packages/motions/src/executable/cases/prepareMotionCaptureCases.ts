@@ -8,6 +8,7 @@ import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./feature
 
 /** Keep authored capture inputs distinct from similarly named feature cases. */
 export interface IMotionCaptureStaging extends IMotionFeatureStaging {
+  householdPlacement?: import("./householdPlacementCases").HouseholdPlacements;
   crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
   lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
   reactionCapture?: Parameters<typeof import("./reactionCases").reactionCases>[1];
@@ -158,9 +159,19 @@ export async function prepareMotionCaptureCases(
     case "tool-sweep":
       return (await import("./toolCases")).toolCases(CAPTURE_BODIES, only);
     case "household":
-      return (await import("./householdCases")).householdCases(undefined, only);
-    case "household-sweep":
-      return (await import("./householdCases")).householdCases(CAPTURE_BODIES, only);
+    case "household-sweep": {
+      const bodies = name === "household" ? undefined : CAPTURE_BODIES;
+      const { householdPlacementCases } = await import("./householdPlacementCases");
+      const placements = householdPlacementCases(bodies, only, stage?.householdPlacement);
+      const others = await import("./householdCases").then(
+        ({ householdOtherCases }) => householdOtherCases(bodies, only),
+        (error: unknown) => [refusedCapture(`${name}-work-and-care`, error)],
+      );
+      return (function* () {
+        yield* placements;
+        yield* others;
+      })();
+    }
     case "push-pull":
       return (await import("./pushPullCases")).pushPullCases(undefined, only);
     case "push-pull-sweep":

@@ -41,7 +41,6 @@ import { toolCaseContact } from "./internal/toolCaseContact";
  * - `household-infant`: an infant taken up by its seat and cradled, rocked;
  * - `household-paint`: a brush drawn 15 cm along a wall at chest height;
  * - `household-hoe`: a hoe lowered into a bed ahead, pulled 20 cm and lifted;
- * - `household-brick`: a brick bedded on a course at waist height and let go;
  * - `household-bandage`: a roll passed 12 cm round a post ahead;
  * - `household-sew`: a needle passed through cloth on the counter;
  * - `household-knit`: the right needle's stitch worked off the left needle;
@@ -145,13 +144,6 @@ export function* householdWorkCases(
     tilt(140),
   );
   const raised: IAutoMovieVector3 = { x: -0.15, y: 0.15, z: 1 };
-  const brick: IAutoMovieMotionHumanProp = slim(
-    "tool",
-    right,
-    0.2,
-    0.02,
-    "base",
-  );
   const lie = (c: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
     c.play({
       name: "lieDown",
@@ -234,32 +226,6 @@ export function* householdWorkCases(
             lowerSeconds: 0.4,
             pullSeconds: 0.6,
             liftSeconds: 0.4,
-          },
-        }),
-    },
-    {
-      row: "brick",
-      props: [brick],
-      chain: (c) =>
-        take(stand(c), "tool", "grip", "right").play({
-          name: "setBrick",
-          template: AutoMovieMotionHumanTasks.setBrick,
-          params: {
-            brick: "tool",
-            side: "right",
-            beddingSite: "base",
-            // The course seats the brick as it lay on the bench: its bedding
-            // face's frame, level, at waist height ahead.
-            course: {
-              type: "world",
-              transform: {
-                position: { x: -0.15, y: m.waistHeight - 0.1, z: 0.45 },
-                rotation: AutoMovieGeometryQuaternion.multiply(brick.frame.rotation, siteRotation(brick, "base")),
-              },
-            },
-            approachSeconds: 0.8,
-            bedSeconds: 0.3,
-            withdrawSeconds: 0.5,
           },
         }),
     },
