@@ -1,35 +1,26 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeDirection } from "../ArchetypeDirection";
-import { readArchetypePoint } from "./readArchetypePoint";
 
 /**
- * Read a named direction on the model at its joint values.
+ * Read a named direction on the model at the requested joint coordinates from
+ * a prepared model reader's direction query.
  *
- * @returns A unit vector.
- * @throws {Error} For two points that coincide, which give no direction.
+ * @param reader Prepared model reader with the `direction` table enabled.
+ * @param direction Model axis, site frame axis or directed segment.
+ * @param state Joint coordinates; at rest when absent.
+ * @returns A unit vector in model space.
  */
 export function readArchetypeDirection(
-  model: AutoMovieArchetype,
+  reader: IAutoMovieModelReader,
   direction: ArchetypeDirection,
+  state: IAutoMovieModelReader.IState = {},
 ): IAutoMovieVector3 {
-  if (typeof direction === "string") return unit(direction);
-  if ("site" in direction)
-    return AutoMovieGeometryQuaternion.rotateVector(
-      model.affordance(direction.site).frame.rotation,
-      unit(direction.axis),
-    );
-  const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-    readArchetypePoint(model, direction.to),
-    readArchetypePoint(model, direction.from),
-  );
-  if (!(AutoMovieGeometryVector3.length(way) > 0))
-    throw new Error("the two points of a direction coincide");
-  return AutoMovieGeometryVector3.normalize(way);
-}
-
-function unit(axis: "x" | "y" | "z"): IAutoMovieVector3 {
-  return { ...AutoMovieGeometryVector3.create(), [axis]: 1 };
+  return requireArchetypeFixture(
+    reader.read({ type: "direction", state, from: direction }),
+  ).unit;
 }

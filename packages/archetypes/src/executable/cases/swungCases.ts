@@ -1,4 +1,5 @@
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { MICROPHONE_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
@@ -200,7 +201,18 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-handheld-microphone": {
-    create: () => AutoMovieArchetypeMicrophone.create({ kind: "handheld" }),
+    create: () =>
+      AutoMovieArchetypeMicrophone.create(
+        {
+          location: {
+            file: "src/executable/cases/swungCases.ts",
+            line: 207,
+            column: 7,
+          },
+          ...MICROPHONE_INPUTS.handheld,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the singing tip is one microphone length from the tail",
