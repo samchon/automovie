@@ -14,6 +14,8 @@ test("keeps an off-grid origin, wraps and stops exactly at the closing limit", (
   const held: ReturnType<typeof playback> = playback(clock, 0.03);
   assert.equal(held.value?.second, 0.25);
   assert.equal(held.value?.next.second, 0.28);
+  assert.ok(held.success);
+  assert.equal(playback(held.value.next, 0.01).value?.second, 0.25);
   assert.equal(playback(clock, 0.05).value?.second, 0.3);
   assert.equal(playback({ ...clock, mode: "loop" }, 4).value?.second, 0.2);
   assert.deepEqual(playback(clock, 4).value, {

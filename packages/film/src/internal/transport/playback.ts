@@ -12,6 +12,7 @@ export function playback(
   const grid: IPreparedFrameClock | null = clock.grid && prepareFrameClock(clock.grid.rate);
   if (!(Number.isFinite(start) && Number.isFinite(end) && start < end &&
     Number.isFinite(end - start) && clock.second >= start && clock.second <= end &&
+    (clock.placed === undefined || (clock.placed >= start && clock.placed <= clock.second)) &&
     clock.rate > 0 && Number.isFinite(clock.rate) && elapsed >= 0 && Number.isFinite(elapsed)) ||
     (clock.grid && (!grid || !Number.isFinite(clock.grid.origin))))
     return refuse("film.playback", "clock", ["clock"], clock, "A bounded clock with a positive rate",
@@ -24,7 +25,7 @@ export function playback(
     return { success: true, value: { next: { ...clock, second: end, playing: false }, second: end, side: "left" } };
   const wrapped: boolean = reached >= end;
   const cursor: number = wrapped ? start + (reached - start) % (end - start) : reached;
-  const floor: number = wrapped ? start : clock.second;
+  const floor: number = wrapped ? start : clock.placed ?? clock.second;
   let second: number = cursor;
   if (grid && clock.grid) {
     const origin: number = clock.grid.origin;
@@ -38,5 +39,7 @@ export function playback(
     second = origin > cursor ? floor : Math.max(floor, origin +
       (next !== null && origin + next <= cursor ? next : grid.seconds(index)!));
   }
-  return { success: true, value: { next: { ...clock, second: cursor }, second } };
+  const next: IAutoMovieCompilerFilm.ITransport = grid ?
+    { ...clock, second: cursor, placed: second } : { ...clock, second: cursor };
+  return { success: true, value: { next, second } };
 }
