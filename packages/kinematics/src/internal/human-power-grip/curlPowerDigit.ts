@@ -80,9 +80,13 @@ export function curlPowerDigit(
     }
     let low: number = 0;
     while (open > 0 && low < limit) {
-      const advance: number = rate === 0 ? limit : Math.max(1, Math.floor(open / rate / step)) * step;
-      const high: number = Math.min(limit, low + advance);
-      if (!(high > low)) return null;
+      const clear: number = rate === 0 ? limit : open / rate;
+      // A subnormal step can overflow the count even for a short clear
+      // arc. Use the arc itself when whole steps cannot be represented.
+      const count: number = Math.floor(clear / step);
+      const advance: number = count > Number.MAX_SAFE_INTEGER ? clear : Math.max(1, count) * step;
+      const trial: number = low + advance;
+      const high: number = trial > low ? Math.min(limit, trial) : Math3.adjacentFloat64(low, true);
       const next: number = gap(high);
       if (!(Math.abs(next) < Infinity)) return null;
       if (next <= 0) {
