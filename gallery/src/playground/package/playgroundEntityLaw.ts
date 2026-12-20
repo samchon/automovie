@@ -1,5 +1,4 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations as Kinematics, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeFish,
   AutoMovieArchetypeSnake,
@@ -50,7 +49,7 @@ export function playgroundEntityLaw(
 ): playgroundEntityLaw.IPlan {
   const placed = (): IAutoMovieRigidTransform => playgroundEntityLaw.placement(object);
   const reference = playMovement.reference(object.subject);
-  const shape = (): IAutoMovieEntity => ({ ...AutoMovieCoreEntity.fromModel(model), id: object.subject });
+  const shape = (): IAutoMovieEntity => ({ ...Kinematics.entityFromModel(model), id: object.subject });
   function locate(finding: IAutoMovieError, at: IAutoMovieRigidTransform): IAutoMovieError {
     if (finding.domain !== "constraint") return finding;
     return {
@@ -115,7 +114,7 @@ export function playgroundEntityLaw(
       if (object.producer !== "createBird")
         return requires("The walk needs a stock bird with two foot effectors.", "Place a createBird model as this subject.");
       const entity: IAutoMovieEntity = shape();
-      const prepared: IAutoMovieEntity.IPrepared = AutoMovieCoreEntity.prepare(entity);
+      const prepared: IAutoMovieEntity.IPrepared = Kinematics.prepareEntity(entity);
       const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
       const knee: number = rest.leftKnee!.position.y;
       return play(AutoMovieMotionBird.walk({
@@ -256,7 +255,7 @@ export namespace playgroundEntityLaw {
   /** Whether the placed model is a four-legged animal's, with its dimensions. */
   export function quadruped(model: SceneArchetype.Model): boolean {
     return SceneArchetype.physical(model) && model.dimensions.withersHeight !== undefined &&
-      AutoMovieCoreEntity.fromModel(model).profile === "quadruped";
+      Kinematics.entityFromModel(model).profile === "quadruped";
   }
 
   /** Prepare the named display channels of an admitted entity plan. */
@@ -321,8 +320,8 @@ function draw<Link extends string>(
   const parts: IAutoMovieModelPart[] = model.parts.filter((part) => partIds.has(part.id));
   let drawParts: ((pose: IAutoMovieMotionPose<Link>) => readonly IAutoMovieModelPart[]) | undefined;
   if (parts.length !== 0) {
-    const admitted: IAutoMovieEntity.IPrepared<Link> = prepared ?? AutoMovieCoreEntity.prepare(plan.entity);
-    const project = AutoMovieCoreEntity.prepareDrawFromLinks(
+    const admitted: IAutoMovieEntity.IPrepared<Link> = prepared ?? Kinematics.prepareEntity(plan.entity);
+    const project = Kinematics.prepareEntityDrawFromLinks(
       { ...model, parts },
       admitted.entity,
       restLinks ?? admitted.pose({ root: ORIGIN, links: {}, travels: {} }).links,

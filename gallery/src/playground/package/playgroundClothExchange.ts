@@ -1,8 +1,7 @@
-import {
+import { AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryGravity,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
-import { AutoMovieCoreEntity } from "@automovie/core";
 import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
 
@@ -57,7 +56,7 @@ export function playgroundClothExchange(
       "The cloth exchange needs a stock rounded capsule tip.",
       "Name a placed stock prop whose ornament is a rounded capsule.",
     );
-  const modelEntity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);
+  const modelEntity: IAutoMovieEntity = Kinematics.entityFromModel(model);
   const body = modelEntity.bodies[0];
   if (modelEntity.bodies.length !== 1 || body === undefined)
     return PlaygroundConstraintRefusal.unavailable(

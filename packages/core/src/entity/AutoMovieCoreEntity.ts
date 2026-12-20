@@ -7,11 +7,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareEntityInternal = SharedKinematics.prepareEntity;
-import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
-import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
+
 import { prepareEntityReader as prepareEntityReaderInternal } from "../internal/entity-reader/prepareEntityReader";
 
 /**
@@ -83,7 +81,7 @@ export namespace AutoMovieCoreEntity {
     model: IAutoMovieModel,
     prepared: IAutoMovieEntity.IPrepared<Link, Site>,
   ): (pose: IAutoMovieMotionPose<Link>) => IAutoMovieModel {
-    return prepareEntityDrawInternal(model, prepared);
+    return SharedKinematics.prepareEntityDraw(model, prepared);
   }
 
   /**
@@ -100,7 +98,7 @@ export namespace AutoMovieCoreEntity {
   ): (
     links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ) => IAutoMovieModel {
-    return prepareEntityDrawFromLinksInternal(model, entity, rest);
+    return SharedKinematics.prepareEntityDrawFromLinks(model, entity, rest);
   }
 
   /**
@@ -137,7 +135,7 @@ export namespace AutoMovieCoreEntity {
    * @returns The entity, with the model's id.
    */
   export function fromModel(model: IAutoMovieModel): IAutoMovieEntity {
-    return entityFromModelInternal(model);
+    return SharedKinematics.entityFromModel(model);
   }
 
   /**

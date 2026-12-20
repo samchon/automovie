@@ -1,7 +1,3 @@
-import {
-  AutoMovieGeometryHumanoidRomOperations,
-  AutoMovieGeometryKinematicsOperations,
-} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRig,
@@ -12,7 +8,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { IDENTITY_TRANSFORM } from "../keyframes/motion-sampling/IDENTITY_TRANSFORM";
+import { identity } from "../rigid-transforms/transform";
 
 import { humanoidLimit } from "./humanoidLimit";
 import { lowerArticulations } from "./lowerArticulations";
@@ -20,9 +16,9 @@ import { lowerContacts } from "./lowerContacts";
 import type { ILoweredContacts } from "./ILoweredContacts";
 import type { ILoweredJoint } from "./ILoweredJoint";
 
-const DEFAULT_HUMANOID_ROM = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM;
-const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
-const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 
 export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   if (model.entity !== undefined) return model.entity;
@@ -38,7 +34,7 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
     bones.push({
       bone: root,
       parent: null,
-      rest: IDENTITY_TRANSFORM,
+      rest: identity(),
       joint: { type: "fixed" },
     });
   else
@@ -61,7 +57,7 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   const affordances: readonly IAutoMovieAffordance[] = model.affordances ?? [];
   const joints: ILoweredJoint[] = lowerArticulations(affordances);
   const lowered: ILoweredContacts = lowerContacts(
-    { link: root, frame: IDENTITY_TRANSFORM },
+    { link: root, frame: identity() },
     joints,
     affordances.map((affordance: IAutoMovieAffordance) => [
       affordance,

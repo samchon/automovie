@@ -3,8 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { articulationJoint } from "./articulationJoint";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const couplingOf = SharedKinematics.couplingOf;
+import { couplingOf } from "./couplingOf";
 
 const FRAME = {
   translation: { x: 0, y: 0, z: 0 },

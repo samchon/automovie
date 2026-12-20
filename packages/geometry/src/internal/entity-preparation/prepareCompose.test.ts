@@ -1,9 +1,8 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const prepareCompose = SharedKinematics.prepareCompose;
+import { prepareCompose } from "./prepareCompose";
 import { relativeRigidTransform } from "./relativeRigidTransform";
 
 const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;

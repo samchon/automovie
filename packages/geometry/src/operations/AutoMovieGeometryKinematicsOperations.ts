@@ -1,3 +1,6 @@
+import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
+import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
+import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
 import type { IDigitTaskDescentProps as DigitTaskProps } from "../internal/kinematics/digit-fit/IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult as DigitTaskResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks as descendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
@@ -81,6 +84,9 @@ import { validateClinicalJointAxesBasis as internalValidateClinicalJointAxesBasi
 
 /** Shared kinematics operations. */
 export namespace AutoMovieGeometryKinematicsOperations {
+  export const entityFromModel = entityFromModelInternal;
+  export const prepareEntityDrawFromLinks = prepareEntityDrawFromLinksInternal;
+  export const prepareEntityDraw = prepareEntityDrawInternal;
   export type IDigitTaskDescentProps = DigitTaskProps;
   export type IDigitTaskDescentResult = DigitTaskResult;
 

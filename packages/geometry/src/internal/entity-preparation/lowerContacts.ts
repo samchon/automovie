@@ -1,8 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieMotionSlot, IAutoMovieSite, IAutoMovieTransform } from "@automovie/interface";
 
 import { relativeRigidTransform } from "./relativeRigidTransform";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const slotOf = SharedKinematics.slotOf;
+import { slotOf } from "./slotOf";
 import type { ILoweredContacts } from "./ILoweredContacts";
 import type { ILoweredJoint } from "./ILoweredJoint";
 

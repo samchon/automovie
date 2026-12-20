@@ -1,4 +1,4 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryKinematicsOperations as Kinematics } from "@automovie/geometry";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieAffordance,
@@ -33,7 +33,7 @@ import { playMovement } from "./playMovement";
  * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose
- * (`AutoMovieCoreEntity.prepareDraw`), its neck nodding, as an archetype re-posed
+ * (`Kinematics.prepareEntityDraw`), its neck nodding, as an archetype re-posed
  * with its contacts moved by the links their sites ride, so a rider reads the
  * saddle where the animal carries it. The ride's instants are the plan's: the
  * trajectory's and the footfalls'.
@@ -51,7 +51,7 @@ export function playgroundLeggedMove(
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
   if (!result.success) return result;
   const { plan, movement, models, prepared, restLinks } = result.value;
-  const draw = AutoMovieCoreEntity.prepareDrawFromLinks(
+  const draw = Kinematics.prepareEntityDrawFromLinks(
     animal,
     prepared.entity,
     restLinks,
@@ -183,7 +183,7 @@ export namespace playgroundLeggedMove {
       PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);
     if (!moved.success) return { ...moved, value: null };
     const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
-    const prepared = AutoMovieCoreEntity.prepare(plan.entity);
+    const prepared = Kinematics.prepareEntity(plan.entity);
     const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
     return { ...moved, value: { plan, movement, models, prepared, restLinks } };
   }
