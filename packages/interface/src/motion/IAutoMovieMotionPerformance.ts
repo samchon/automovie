@@ -1,9 +1,8 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
-import type { IAutoMovieRigidTransform } from "../geometry";
-import type { IAutoMovieHumanInput } from "../human";
-import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../model";
 import type { IAutoMoviePose } from "../pose";
+import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
+import type { IAutoMovieMotionSpawn } from "./IAutoMovieMotionSpawn";
 import type { IAutoMovieMotionBinding } from "./command/IAutoMovieMotionBinding";
 import type { IAutoMovieMotionDefinition } from "./command/IAutoMovieMotionDefinition";
 import type { IAutoMovieMotionHumanSimulationWindow } from "./human/performance/IAutoMovieMotionHumanSimulationWindow";
@@ -21,9 +20,8 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
 export namespace IAutoMovieMotionPerformance {
   /** A placement owns initial conditions and stream identity independently. */
   export interface IPerformer extends IAutoMovieCompilerNode {
-    readonly subject: IAutoMovieCompilerUse<IAutoMovieHumanInput | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel>;
-    /** Subject to world at entry in metres. */
-    readonly frame: IAutoMovieRigidTransform;
+    /** Refuse duplicate control of one placement or motion of a welded part. */
+    readonly source: IAutoMovieMotionSpawn | IAutoMovieMotionPlacement;
     /** Omit for the subject's rest pose. */
     readonly pose?: IAutoMoviePose;
     /** No stochastic variation without a declared stream. */

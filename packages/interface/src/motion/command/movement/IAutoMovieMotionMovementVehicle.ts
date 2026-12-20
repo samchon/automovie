@@ -7,7 +7,7 @@ export interface IAutoMovieMotionMovementVehicle {
   readonly type: "vehicle";
 
   /** The compiler reads the rig and vehicle data from one model. */
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
 
   /** What it follows: an authored trajectory or the entity that draws it. */
   readonly guide: IAutoMovieMotionGuide;

@@ -28,7 +28,7 @@ export interface IAutoMovieMotionMovementLegged
   /** The walking, trotting or running entity. */
   readonly type: "legged";
   /** Omit for footfall timing alone. */
-  readonly model?: IAutoMovieCompilerReference;
+  readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
   /** Required when fitting feet to a placed support. */
   readonly ground?: IAutoMovieMotionGroundSource;
 

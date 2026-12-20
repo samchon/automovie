@@ -1,9 +1,14 @@
 import type { IAutoMovieCompilerNode } from "./IAutoMovieCompilerNode";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
+import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /** A use of a named declaration at the authored reference location. */
-export interface IAutoMovieCompilerReference extends IAutoMovieCompilerNode {
+export interface IAutoMovieCompilerReference<
+  Target extends IAutoMovieDeclaration["type"],
+> extends IAutoMovieCompilerNode {
   readonly type: "reference";
+  /** Distinguish, for example, a Human and a model with the same id. */
+  readonly target: Target;
 
   /** Explicit owner ids from the root. Omission searches outward from the use. */
   readonly scope?: readonly IAutoMovieCompilerOwner[];

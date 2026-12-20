@@ -1,7 +1,7 @@
-import type { IAutoMovieCompilerNode } from "./IAutoMovieCompilerNode";
 import type { IAutoMovieCompilerReference } from "./IAutoMovieCompilerReference";
+import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /** Own an inline declaration or refer to a shared one in the requested family. */
-export type IAutoMovieCompilerUse<Node extends IAutoMovieCompilerNode> =
+export type IAutoMovieCompilerUse<Node extends IAutoMovieDeclaration> =
   | Node
-  | IAutoMovieCompilerReference;
+  | IAutoMovieCompilerReference<Node["type"]>;

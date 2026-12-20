@@ -9,5 +9,5 @@ export interface IAutoMovieMotionAckermannVehicleBinding {
   readonly name: string;
 
   /** Resolve both the rig and the steering geometry from one model. */
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
 }

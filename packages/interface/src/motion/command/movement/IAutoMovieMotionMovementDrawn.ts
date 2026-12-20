@@ -15,7 +15,7 @@ export interface IAutoMovieMotionMovementDrawn {
   readonly type: "drawn";
 
   /** The load. */
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
 
   /** The load's site the draught is hooked to. */
   readonly coupling: string;

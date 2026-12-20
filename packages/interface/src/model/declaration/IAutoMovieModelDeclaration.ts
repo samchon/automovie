@@ -52,7 +52,7 @@ export interface IAutoMovieModelDeclaration<
 
   /** Armour attachment in joint-local rest metres. Absent means unattached. */
   attachment?: {
-    readonly wearer: IAutoMovieCompilerReference;
+    readonly wearer: IAutoMovieCompilerReference<"human" | "model" | "supplied-model">;
     readonly bone: AutoMovieHumanJointName;
     readonly frame: IAutoMovieTransform;
   };
@@ -146,7 +146,7 @@ export namespace IAutoMovieModelDeclaration {
     /** Named dimension, resolved in the declared model's draw. */
     readonly dimension: Dimension;
     /** Omission refers to the local draw. */
-    readonly model?: IAutoMovieCompilerReference;
+    readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
     /** Authored parameter use, distinct from its definition. */
     readonly location: IAutoMovieCompilerLocation;
   }

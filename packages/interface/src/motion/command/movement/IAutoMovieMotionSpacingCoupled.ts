@@ -23,7 +23,7 @@ export namespace IAutoMovieMotionSpacingCoupled {
   /** One member and the stretch of path it occupies. */
   export interface IMember {
     /** The displayed entity. */
-    readonly model: IAutoMovieCompilerReference;
+    readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
 
     /**
      * Path distance between its leading and trailing points, metres.

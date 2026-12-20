@@ -9,7 +9,7 @@ export interface IAutoMovieMotionDraftCartBinding {
   readonly name: string;
 
   /** Resolve the cart's links, wheels and drawbar as one towed model. */
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
   /** Material site on the moving leader, evaluated on its film clock. */
   readonly site: string;
 }

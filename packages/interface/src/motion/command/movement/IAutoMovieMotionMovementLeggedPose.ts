@@ -8,7 +8,7 @@ import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovi
 /** A legged entity passing through keyed postures over its planted feet. */
 export interface IAutoMovieMotionMovementLeggedPose
   extends Omit<IAutoMovieMotionLegged.IPose<string, string, string>, "entity" | "ground"> {
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
   readonly ground: IAutoMovieMotionGroundSource;
   /** The keyed postures. */
   readonly type: "leggedPose";

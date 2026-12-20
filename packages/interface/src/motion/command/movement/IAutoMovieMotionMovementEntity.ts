@@ -9,7 +9,7 @@ export interface IAutoMovieMotionMovementEntity {
   readonly type: "entity";
 
   /** The moving rig. Absent to move a body frame without a displayed rig. */
-  readonly model?: IAutoMovieCompilerReference;
+  readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
 
   /** What the root follows. The origin when absent. */
   readonly course?: IAutoMovieMotionCourse;

@@ -1,5 +1,7 @@
 export type * from "./IAutoMovieMotionGroundSource";
 export type * from "./IAutoMovieMotionPerformance";
+export type * from "./IAutoMovieMotionPlacement";
+export type * from "./IAutoMovieMotionSpawn";
 export type * from "./IAutoMoviePerformanceReader";
 export type * from "./chain";
 export type * from "./command";

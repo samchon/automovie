@@ -7,7 +7,7 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
  */
 export interface IAutoMovieMotionLoad {
   /** The carried entity. */
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
 
   /** Its world pose before it is taken. */
   readonly placement: IAutoMovieRigidTransform;

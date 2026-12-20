@@ -10,7 +10,7 @@ export interface IAutoMovieMotionLeggedSupportBinding {
   /** Name in the binding environment. */
   readonly name: string;
 
-  readonly model: IAutoMovieCompilerReference;
+  readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
   /** Omit for unsupported motion. A contact requiring terrain then refuses. */
   readonly ground?: IAutoMovieMotionGroundSource;
   /** Omit for no additional neck, tail or lean requests. */

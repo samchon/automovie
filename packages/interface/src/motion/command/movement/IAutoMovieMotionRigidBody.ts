@@ -8,7 +8,7 @@ import type { IAutoMovieMotionRigidShape } from "./IAutoMovieMotionRigidShape";
 /** One loose or fixed body at the second it is let go. */
 export interface IAutoMovieMotionRigidBody {
   /** The displayed prop. Absent for a body without a rig. */
-  readonly model?: IAutoMovieCompilerReference;
+  readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
 
   /** What its contact and its mass come from. */
   readonly shape: IAutoMovieMotionRigidShape;
