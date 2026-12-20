@@ -1,30 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import { declareObstacleDraw } from "./declareObstacleDraw";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { declareSandbag } from "./declareSandbag";
 
-/** Draw and compile a filled sandbag. */
+/** Declare a filled sandbag. */
 export function createSandbagArchetype(
-  params: AutoMovieArchetypeSandbag.IParams = {},
+  params: AutoMovieArchetypeSandbag.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSandbag.Affordance,
-  AutoMovieArchetypeSandbag.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSandbag.Dimension,
-    object
-  >({
-    family: "obstacle",
-    units: { length: "m", height: "m", width: "m", mass: "kg" },
-    seed,
-    fixed: params,
-    bands: OBSTACLE_BANDS.sandbag,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareSandbag(dimensions.value, params.id),
-  );
+  return declareSandbag(params, declareObstacleDraw({ ...params, kind: "sandbag" }, seed));
 }

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { JERSEY_BARRIER_LOWER_FACE } from "../../../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { createJerseyBarrierArchetype } from "../../../internal/street-fixtures/createJerseyBarrierArchetype";
 
@@ -9,21 +10,21 @@ export namespace AutoMovieArchetypeJerseyBarrier {
    * for crossing checks.
    *
    * The documented section fixes the high top and projected footprint. The
-   * barrier keeps the three-box approximation of the original sloped section.
+   * barrier keeps the curb and both convex sloped sections.
    * The object stands on Y = 0 and is approached from +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration with its physical inputs.
 
    */
   export function create(
-    params: AutoMovieArchetypeJerseyBarrier.IParams | undefined = undefined,
+    params: AutoMovieArchetypeJerseyBarrier.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeJerseyBarrier.Affordance,
-    AutoMovieArchetypeJerseyBarrier.Dimension
+    AutoMovieArchetypeObstacle.Dimension
   > {
     return createJerseyBarrierArchetype(params, seed);
   }
@@ -52,6 +53,7 @@ export namespace AutoMovieArchetypeJerseyBarrier {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

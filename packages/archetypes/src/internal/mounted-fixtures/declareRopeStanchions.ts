@@ -1,58 +1,52 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
-import { ROPE_STANCHIONS_BASE_THICKNESS } from "../street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 
 /**
  * Two posts on round bases and a straight rope between their shafts, level with
  * their tops.
  */
 export function declareRopeStanchions(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeRopeStanchions.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeRopeStanchions.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRopeStanchions.Affordance,
-  AutoMovieArchetypeRopeStanchions.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const { length, height, post, base, ropeDiameter, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeRopeStanchions.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { length, height, post, base, ropeDiameter },
-    );
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const post = { dimension: "post" } as const;
+  const base = { dimension: "base" } as const;
+  const ropeDiameter = { dimension: "ropeDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const plate = { dimension: "plate" } as const;
   const sides = [
-    { id: "leftPost", x: law([{ factor: 0.5, powers: { length: 1 } }]) },
-    { id: "rightPost", x: law([{ factor: -0.5, powers: { length: 1 } }]) },
+    { id: "leftPost", x: { operator: "*", left: 0.5, right: length } as const },
+    { id: "rightPost", x: { operator: "*", left: -0.5, right: length } as const },
   ] as const;
-  const hang: number = law([{ factor: -0.5, powers: { ropeDiameter: 1 } }]);
+  const hang = { operator: "*", left: -0.5, right: ropeDiameter } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "ropeAndPosts",
     name: "rope and posts",
-    dimensions,
+    draw,
     parts: [
-      ...sides.flatMap(({ id: side }): IAutoMovieModelElement[] => [
+      ...sides.flatMap(({ id: side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
         {
           id: `${side}-base`,
           color: "#55595f",
           shape: {
             type: "cylinder",
-            radius: law([{ factor: 0.5, powers: { base: 1 } }]),
-            height: ROPE_STANCHIONS_BASE_THICKNESS,
+            radius: { operator: "*", left: 0.5, right: base } as const,
+            height: plate,
           },
         },
         {
@@ -60,11 +54,8 @@ export function declareRopeStanchions(
           color: "#c9a845",
           shape: {
             type: "cylinder",
-            radius: law([{ factor: 0.5, powers: { post: 1 } }]),
-            height: law([
-              { factor: 1, powers: { height: 1 } },
-              { factor: -ROPE_STANCHIONS_BASE_THICKNESS },
-            ]),
+            radius: { operator: "*", left: 0.5, right: post } as const,
+            height: { operator: "-", left: height, right: plate },
           },
         },
       ]),
@@ -73,7 +64,7 @@ export function declareRopeStanchions(
         color: "#8a1c2b",
         shape: {
           type: "strut",
-          radius: law([{ factor: 0.5, powers: { ropeDiameter: 1 } }]),
+          radius: { operator: "*", left: 0.5, right: ropeDiameter } as const,
           from: {
             part: "rightPost-post",
             align: { x: "max", y: "max" },
@@ -88,7 +79,7 @@ export function declareRopeStanchions(
       },
     ],
     connections: sides.flatMap(
-      ({ id: side, x }): IAutoMovieModelConnection[] => [
+      ({ id: side, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeObstacle.Dimension>[] => [
         {
           parent: { part: null, offset: { x } },
           child: { part: `${side}-base`, align: { y: "min", z: "min" } },
@@ -103,7 +94,7 @@ export function declareRopeStanchions(
       ...sides.map(
         ({
           id: side,
-        }): IAutoMovieModelSite<AutoMovieArchetypeRopeStanchions.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRopeStanchions.Affordance>, AutoMovieArchetypeObstacle.Dimension> => ({
           id: side,
           kind: "bar",
           symmetry: "round",
@@ -111,7 +102,7 @@ export function declareRopeStanchions(
           at: {
             part: `${side}-base`,
             align: { y: "min" },
-            offset: { y: law([{ factor: 0.5, powers: { height: 1 } }]) },
+            offset: { y: { operator: "*", left: 0.5, right: height } as const },
             facing: {
               out: { x: 0, y: 0, z: 1 },
               along: { x: 0, y: 1, z: 0 },
@@ -132,10 +123,7 @@ export function declareRopeStanchions(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         aperture: ropeDiameter,
-        length: law([
-          { factor: 1, powers: { length: 1 } },
-          { factor: -1, powers: { post: 1 } },
-        ]),
+        length: { operator: "-", left: length, right: post },
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

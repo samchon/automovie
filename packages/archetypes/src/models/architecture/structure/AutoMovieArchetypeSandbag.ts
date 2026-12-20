@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createSandbagArchetype } from "../../../internal/mounted-fixtures/createSandbagArchetype";
 
 /** Public operations for Auto Movie Archetype Sandbag. */
@@ -13,15 +14,15 @@ export namespace AutoMovieArchetypeSandbag {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration with its physical inputs.
 
    */
   export function create(
-    params: AutoMovieArchetypeSandbag.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSandbag.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSandbag.Affordance,
-    AutoMovieArchetypeSandbag.Dimension
+    AutoMovieArchetypeObstacle.Dimension
   > {
     return createSandbagArchetype(params, seed);
   }
@@ -46,6 +47,7 @@ export namespace AutoMovieArchetypeSandbag {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

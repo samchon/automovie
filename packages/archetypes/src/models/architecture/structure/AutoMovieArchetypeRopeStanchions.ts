@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createRopeStanchionsArchetype } from "../../../internal/mounted-fixtures/createRopeStanchionsArchetype";
-import { ROPE_STANCHIONS_BASE_THICKNESS } from "../../../internal/street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 
 /** Public operations for Auto Movie Archetype Rope Stanchions. */
 export namespace AutoMovieArchetypeRopeStanchions {
@@ -15,15 +15,15 @@ export namespace AutoMovieArchetypeRopeStanchions {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration with its physical inputs.
 
    */
   export function create(
-    params: AutoMovieArchetypeRopeStanchions.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRopeStanchions.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRopeStanchions.Affordance,
-    AutoMovieArchetypeRopeStanchions.Dimension
+    AutoMovieArchetypeObstacle.Dimension
   > {
     return createRopeStanchionsArchetype(params, seed);
   }
@@ -49,15 +49,14 @@ export namespace AutoMovieArchetypeRopeStanchions {
     | "height"
     | "length"
     | "mass"
+    | "plate"
     | "post"
     | "ropeDiameter";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
-
-  /** The estimated round base thickness, metres. */
-  export const BASE_THICKNESS: number = ROPE_STANCHIONS_BASE_THICKNESS;
 }

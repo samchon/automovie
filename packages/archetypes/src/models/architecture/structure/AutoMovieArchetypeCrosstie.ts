@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
 import { type AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
@@ -14,15 +15,15 @@ export namespace AutoMovieArchetypeCrosstie {
    * @param params The scene identifier, optional section and length choices,
    *   and free mass.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration with its physical inputs.
 
    */
   export function create(
-    params: AutoMovieArchetypeCrosstie.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCrosstie.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCrosstie.Affordance,
-    AutoMovieArchetypeCrosstie.Dimension
+    AutoMovieArchetypeObstacle.Dimension
   > {
     return createCrosstieArchetype(params, seed);
   }
@@ -48,6 +49,7 @@ export namespace AutoMovieArchetypeCrosstie {
    * each select a complete measured profile.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
     /** The measured section, drawn from the seed when omitted. */

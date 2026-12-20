@@ -1,32 +1,33 @@
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
 
 /** A laid bag, stepped on or over and lifted by the top edges of its ends. */
 export function declareSandbag(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSandbag.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeSandbag.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSandbag.Affordance,
-  AutoMovieArchetypeSandbag.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const { length, height, width, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSandbag.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
   const grasp = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
   } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "sandbag",
     name: "sandbag",
-    dimensions,
+    draw,
     parts: [
       {
         id: "sandbag",

@@ -1,8 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
@@ -13,19 +13,19 @@ import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
  * their angle and the upper faces running on to the top's depth.
  */
 export function declareJerseyBarrier(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeJerseyBarrier.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeJerseyBarrier.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJerseyBarrier.Affordance,
-  AutoMovieArchetypeJerseyBarrier.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const { length, height, width, top, curb, lowerFace, massPerMetre } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeJerseyBarrier.Dimension, number>
-    >;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const top = { dimension: "top" } as const;
+  const curb = { dimension: "curb" } as const;
+  const lowerFace = { dimension: "lowerFace" } as const;
+  const massPerMetre = { dimension: "massPerMetre" } as const;
   const color: string = "#b5b2aa";
   // The lower face's edges: the curb's top edges, and where a line from each at
   // the face's angle reaches the face's height.
@@ -34,7 +34,7 @@ export function declareJerseyBarrier(
   const head = (
     x: "min" | "max",
     z: "min" | "max",
-  ): IAutoMovieModelAnchor => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
     part: "curb",
     cast: {
       from: foot(x, z),
@@ -61,20 +61,18 @@ export function declareJerseyBarrier(
     },
   });
   // Half the top's depth, from the barrier's middle to each top edge.
-  const edge = (side: 1 | -1): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: side * 0.5, powers: { top: 1 } }] },
-      { top },
-    );
-  const crown = (x: "min" | "max", side: 1 | -1): IAutoMovieModelAnchor => ({
+  const edge = (side: 1 | -1) => ({ operator: "*", left: side * 0.5, right: top } as const);
+  const crown = (x: "min" | "max", side: 1 | -1): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
     part: "curb",
     align: { x, y: "min" },
     offset: { y: height, z: edge(side) },
   });
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "jerseyBarrier",
     name: "concrete barrier",
-    dimensions,
+    draw,
     parts: [
       {
         id: "curb",
