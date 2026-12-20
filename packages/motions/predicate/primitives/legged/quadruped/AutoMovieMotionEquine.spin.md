@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a keyed heading declaration turning the horse in place in authored degree rounds; the compiler orders and places the stepping hooves.
+Name the turning supports and the hoof transfer order.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Picks outside and inside limb names from the sign of authored degrees and writes literal heading fields with round 15 and chosen pivot list, without computing paths.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquine.spin: Returns a keyed heading declaration turning the horse in place in authored degree rounds; the compiler orders and places the stepping hooves. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `spin`) exercises `AutoMovieMotionEquine.spin` directly and asserts that equine act spin compiles over its authored phases.
+`AutoMovieMotionEquine.test.ts` reads trunk frames to compare the requested angle or translation. Execution is pending.

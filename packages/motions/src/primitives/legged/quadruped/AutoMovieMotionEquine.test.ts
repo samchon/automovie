@@ -1,4 +1,3 @@
-import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionEntityPlan,
@@ -16,7 +15,12 @@ import { AutoMovieMotionEquineFace } from "./AutoMovieMotionEquineFace";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 import { AutoMovieMotionQuadruped } from "./AutoMovieMotionQuadruped";
 import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { horseSubject } from "../../../internal/test/motions/leggedSubject";
+import { HORSE, horseRoute, horseSubject } from "../../../internal/test/motions/leggedSubject";
+
+// Preserve the film contact limits in metres and degrees.
+const SITE: number = 0.005;
+const ANGLE: number = 5;
+const pinned = { leftEar: { x: 0, y: 0, z: -1 }, rightEar: { x: 0, y: 0, z: -1 } };
 
 const TARGET: IAutoMovieMotionFrameTargetWorld = {
   type: "world",
@@ -47,25 +51,26 @@ type ActCase = readonly [
 ];
 
 const EQUINE_ACTS: readonly ActCase[] = [
-  ["rear", () => AutoMovieMotionEquine.rear({ ...phases(), pitch: 30 })],
-  ["buck", () => AutoMovieMotionEquine.buck({ ...phases(), pitch: 12, count: 2 })],
+  ["rear", () => AutoMovieMotionEquine.rear({ ...phases(), gather: 0.06, pitch: 30 })],
+  ["buck", () => AutoMovieMotionEquine.buck({ ...phases(), gather: 0.06, pitch: 12, count: 2 })],
   ["shift", () => AutoMovieMotionEquine.shift({ ...phases(), shift: { x: 0.1, y: 0, z: 0.05 } })],
-  ["startle", () => AutoMovieMotionEquine.startle(phases())],
-  ["baulk", () => AutoMovieMotionEquine.baulk(phases())],
+  ["startle", () => AutoMovieMotionEquine.startle({ ...phases(), drop: 0.05, back: 0.06 })],
+  ["baulk", () => AutoMovieMotionEquine.baulk({ ...phases(), drop: 0.02, back: 0.12 })],
   ["setBack", () => AutoMovieMotionEquine.setBack({ ...phases(), pitch: 20 })],
-  ["air", () => AutoMovieMotionEquine.air({ ...phases(), air: "pesade" })],
-  ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2 })],
-  ["capriole", () => AutoMovieMotionEquine.capriole(phases())],
+  ["air", () => AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, air: "pesade" })],
+  ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, gather: 0.06, tuckHind: [20, -55, 35, 0] })],
+  ["capriole", () => AutoMovieMotionEquine.capriole({ ...phases(), gather: 0.06, tuckFore: [-20, 50, 70, 0], kick: [20, -15, 5, 0] })],
   ["bow", () => AutoMovieMotionEquine.bow({ ...sided(), stretch: 0.3 })],
-  ["stepAside", () => AutoMovieMotionEquine.stepAside({ ...sided(), width: 0.4 })],
-  ["hop", () => AutoMovieMotionEquine.hop({ ...phases(), count: 2, length: 0.2 })],
-  ["spin", () => AutoMovieMotionEquine.spin({ ...phases(), degrees: 30, about: "haunches" })],
-  ["strike", () => AutoMovieMotionEquine.strike({ ...sided(), point: { x: 0, y: 1, z: 1 } })],
+  ["stepAside", () => AutoMovieMotionEquine.stepAside({ ...sided(), lift: 0.08, width: 0.4 })],
+  ["hop", () => AutoMovieMotionEquine.hop({ ...phases(), lift: 0.08, pitch: 6, count: 2, length: 0.2 })],
+  ["spin", () => AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees: 30, about: "haunches" })],
+  ["strike", () => AutoMovieMotionEquine.strike({ ...sided(), pitch: 30, point: { x: 0, y: 1, z: 1 } })],
   [
     "kick",
     () =>
       AutoMovieMotionEquine.kick({
         ...phases(),
+        pitch: 15,
         points: { left: { x: -0.2, y: 0.9, z: -0.8 }, right: { x: 0.2, y: 0.9, z: -0.8 } },
       }),
   ],
@@ -75,7 +80,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
       const horse = horseSubject();
       return AutoMovieMotionEquine.fall({
         ...horse,
-        trajectory: horse.route(6),
+        trajectory: horseRoute(6),
         side: "left",
         start: 0,
         drop: 0.5,
@@ -87,15 +92,15 @@ const EQUINE_ACTS: readonly ActCase[] = [
   ["rise", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, end: 1, side: "left" })],
   ["kneel", () => AutoMovieMotionEquine.kneel(phases())],
   ["lie", () => AutoMovieMotionEquine.lie({ ...phases(), side: "left" })],
-  ["lift", () => AutoMovieMotionEquine.lift(limbed())],
-  ["cowKick", () => AutoMovieMotionEquine.cowKick(sided())],
-  ["rest", () => AutoMovieMotionEquine.rest(sided())],
-  ["paw", () => AutoMovieMotionEquine.paw({ ...sided(), strokes: 2 })],
-  ["stamp", () => AutoMovieMotionEquine.stamp(limbed())],
-  ["campOut", () => AutoMovieMotionEquine.campOut(phases())],
-  ["carry", () => AutoMovieMotionEquine.carry({ ...phases(), carriage: "flehmen" })],
-  ["tail", () => AutoMovieMotionEquine.tail({ ...phases(), carriage: "swish" })],
-  ["shake", () => AutoMovieMotionEquine.shake(phases())],
+  ["lift", () => AutoMovieMotionEquine.lift({ ...limbed(), fold: [-20, 35, 50, 0] })],
+  ["cowKick", () => AutoMovieMotionEquine.cowKick({ ...sided(), fold: [-20, -45, 25, 0] })],
+  ["rest", () => AutoMovieMotionEquine.rest({ ...sided(), forward: 0.05 })],
+  ["paw", () => AutoMovieMotionEquine.paw({ ...sided(), strokes: 2, ahead: 0.12, behind: 0.08 })],
+  ["stamp", () => AutoMovieMotionEquine.stamp({ ...limbed(), height: 0.12 })],
+  ["campOut", () => AutoMovieMotionEquine.campOut({ ...phases(), back: 0.2, tail: 40 })],
+  ["carry", () => AutoMovieMotionEquine.carry({ ...phases(), neck: -25, head: -10 })],
+  ["tail", () => AutoMovieMotionEquine.tail({ ...phases(), carriage: "swish", amplitude: 30, rate: 1 })],
+  ["shake", () => AutoMovieMotionEquine.shake({ ...phases(), neck: 25, trunk: 6, rate: 3 })],
   [
     "twitch",
     () =>
@@ -111,17 +116,18 @@ const EQUINE_ACTS: readonly ActCase[] = [
 
 test.each(EQUINE_ACTS)("equine act %s compiles over its authored phases", (name, build): void => {
   const movement = build();
-  assert.equal(movement.type, "leggedPose", name);
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement);
+  assert.equal(movement.type, name === "twitch" ? "leggedPose" : name === "fall" || name === "rise" ? "leggedSpans" : "leggedAct", name);
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement, HORSE);
   assert.ok(plan.end > plan.start, `${name}: ${plan.start}..${plan.end}`);
 });
 
 test("equine acts carry the trunk by the authored pitch, shift, turn and hops, the airs at their cited angles", (): void => {
-  const posed = AutoMovieCoreEntity.prepare(horseSubject().entity);
   /** The trunk's world frame at a second of the played act. */
   const trunk = (movement: IAutoMovieMotionMovement, at: (plan: IAutoMovieMotionEntityPlan) => number) => {
-    const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement);
-    return posed.pose(plan.pose(at(plan))).links.trunk;
+    const plan = playMovementRig(movement, HORSE);
+    const frame = plan.frame("link", "trunk", at(plan));
+    assert.ok(frame);
+    return frame;
   };
   const forward = (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
     AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
@@ -144,22 +150,21 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
   };
   const near = (actual: number, expected: number, tolerance: number): boolean => Math.abs(actual - expected) <= tolerance;
   const nearVector = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): boolean =>
-    AutoMovieGeometryVector3.distance(actual, expected) <= AutoMovieCoreFilmTolerance.SITE;
-  const ANGLE: number = AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
+    AutoMovieGeometryVector3.distance(actual, expected) <= SITE;
   assert.deepEqual(
     {
-      rear: [30, 15].map((pitch) => near(pitched(AutoMovieMotionEquine.rear({ ...phases(), pitch })), pitch, ANGLE)),
+      rear: [30, 15].map((pitch) => near(pitched(AutoMovieMotionEquine.rear({ ...phases(), gather: 0.06, pitch })), pitch, ANGLE)),
       // Pesade 45 degrees, levade the middle of its 30 to 35 (IFCE Equipedia).
-      air: ([["pesade", 45], ["levade", 32.5]] as const).map(([air, pitch]) => near(pitched(AutoMovieMotionEquine.air({ ...phases(), air })), pitch, ANGLE)),
+      air: ([["pesade", 45], ["levade", 32.5]] as const).map(([air, pitch]) => near(pitched(AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, air })), pitch, ANGLE)),
       shift: [{ x: 0.1, y: 0, z: 0.05 }, { x: -0.05, y: -0.03, z: 0 }].map((shift) => nearVector(shifted(AutoMovieMotionEquine.shift({ ...phases(), shift })), shift)),
       // The startle's cited drop and draw back (doi:10.5187/jast.2021.e51).
-      startle: nearVector(shifted(AutoMovieMotionEquine.startle(phases())), { x: 0, y: -0.05, z: -0.06 }),
+      startle: nearVector(shifted(AutoMovieMotionEquine.startle({ ...phases(), drop: 0.05, back: 0.06 })), { x: 0, y: -0.05, z: -0.06 }),
       // The baulk braces back and down against going forward, never sideways.
-      baulk: ((brace: IAutoMovieVector3) => brace.z < -AutoMovieCoreFilmTolerance.SITE && brace.y < 0 && Math.abs(brace.x) <= AutoMovieCoreFilmTolerance.SITE)(
-        shifted(AutoMovieMotionEquine.baulk(phases())),
+      baulk: ((brace: IAutoMovieVector3) => brace.z < -SITE && brace.y < 0 && Math.abs(brace.x) <= SITE)(
+        shifted(AutoMovieMotionEquine.baulk({ ...phases(), drop: 0.02, back: 0.12 })),
       ),
-      spin: [30, -15].map((degrees) => near(ended(AutoMovieMotionEquine.spin({ ...phases(), degrees, about: "haunches" })).turn, degrees, ANGLE)),
-      hop: [[2, 0.2], [1, 0.3]].map(([count, length]) => near(ended(AutoMovieMotionEquine.hop({ ...phases(), count: count!, length: length! })).ahead, count! * length!, AutoMovieCoreFilmTolerance.SITE)),
+      spin: [30, -15].map((degrees) => near(ended(AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees, about: "haunches" })).turn, degrees, ANGLE)),
+      hop: [[2, 0.2], [1, 0.3]].map(([count, length]) => near(ended(AutoMovieMotionEquine.hop({ ...phases(), lift: 0.08, pitch: 6, count: count!, length: length! })).ahead, count! * length!, SITE)),
     },
     {
       rear: [true, true],
@@ -177,13 +182,13 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
 test("equine act idle compiles recurring habits over its window", (): void => {
   const subject = horseSubject();
   const movement = AutoMovieMotionEquine.idle({
-    ...subject,
-    seed: "idle",
-    start: 0,
-    end: 4,
-    acts: {
-      rest: [AutoMovieMotionEquine.rest({ ...subject, start: 0, entry: 0.5, hold: 1, exit: 0.5, side: "left" })],
-    },
+    seed: "idle", start: 0, end: 4,
+    acts: [{
+      forms: [AutoMovieMotionEquine.rest({
+        ...subject, start: 0, entry: 0.5, hold: 1, exit: 0.5, side: "left", forward: 0.05,
+      })],
+      often: { type: "rate", rate: 10 },
+    }],
   });
   assert.equal(movement.type, "recurring");
   assert.equal(movement.acts.length, 1);
@@ -201,30 +206,30 @@ test("equine act tie declares a locked halter hitch with the authored passes", (
     between: 0.7,
     start: 0,
     locked: true,
+    pass: 1,
   });
   assert.equal(movement.type, "hitch");
   assert.equal(movement.passes.length, 5);
+  assert.deepEqual(movement.passes.map(({ end }) => end), [1, 2, 3, 4, 5]);
   const moved = playMovement(movement);
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
 });
 
 const FACE_ACTS: readonly ActCase[] = [
-  ["ears", () => AutoMovieMotionEquineFace.ears({ ...phases(), ears: { left: "forward", right: "pinned" } })],
-  ["jaw-chew", () => AutoMovieMotionEquineFace.jaw({ ...phases(), action: "chew" })],
-  ["jaw-yawn", () => AutoMovieMotionEquineFace.jaw({ ...phases(), action: "yawn" })],
-  ["lip", () => AutoMovieMotionEquineFace.lip({ ...phases(), action: "curl" })],
+  ["ears", () => AutoMovieMotionEquineFace.ears({ ...phases(), ears: { leftEar: { x: 0, y: 0, z: 1 }, rightEar: pinned.rightEar } })],
+  ["jaw-chew", () => AutoMovieMotionEquineFace.jaw({ ...phases(), action: "chew", degrees: 6, perMinute: 47.1 })],
+  ["jaw-yawn", () => AutoMovieMotionEquineFace.jaw({ ...phases(), action: "yawn", degrees: 35 })],
+  ["lip", () => AutoMovieMotionEquineFace.lip({ ...phases(), action: "curl", degrees: 45 })],
   ["muzzle", () => AutoMovieMotionEquineFace.muzzle({ ...phases(), point: { x: 0.3, y: 0.8, z: 0.6 } })],
   [
     "threaten",
-    () => AutoMovieMotionEquineFace.threaten({ ...phases(), turns: { neck: [0, 10, 0], head: [0, 5, 0] } }),
+    () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, turns: { neck: [0, 10, 0], head: [0, 5, 0] } }),
   ],
   [
     "respond",
     () => {
-      const { start, entry: _entry, hold: _hold, exit: _exit, ...subject } = phases();
       return AutoMovieMotionEquineFace.respond({
-        ...subject,
-        start,
+        ...horseSubject(), cue: 0, latency: 0.2, entry: 0.2, hold: 0.8, exit: 0.2, pinned,
         turns: { neck: [0, 10, 0], head: [0, 5, 0] },
       });
     },
@@ -233,8 +238,8 @@ const FACE_ACTS: readonly ActCase[] = [
 
 test.each(FACE_ACTS)("equine face %s compiles its authored expression", (name, build): void => {
   const movement = build();
-  assert.equal(movement.type, "leggedPose", name);
-  const plan = playMovementRig(movement);
+  assert.equal(movement.type, "leggedAct", name);
+  const plan = playMovementRig(movement, HORSE);
   assert.ok(plan.end > plan.start, `${name}: ${plan.start}..${plan.end}`);
 });
 
@@ -271,7 +276,7 @@ const QUADRUPED_ACTS: readonly QuadCase[] = [
 test.each(QUADRUPED_ACTS)("quadruped act %s compiles its posture keys", (name, build): void => {
   const movement = build();
   assert.equal(movement.type, "leggedPose", name);
-  const plan = playMovementRig(movement);
+  const plan = playMovementRig(movement, HORSE);
   assert.ok(plan.end > plan.start, `${name}: ${plan.start}..${plan.end}`);
 });
 
@@ -287,17 +292,19 @@ test("quadruped act face adds the authored attention to a movement", (): void =>
   ]);
   assert.deepEqual(faced.keys, movement.keys);
   assert.equal(faced.attention?.length, 1);
-  const plan = playMovementRig(faced);
+  const plan = playMovementRig(faced, HORSE);
   assert.ok(plan.end > plan.start);
 });
 
 /** Positioned legged planning publishes the walk's footfalls along the route. */
 test("legged plan compiles the horse walk route", (): void => {
   const horse = horseSubject();
-  const plan = playMovementRig(
-    AutoMovieMotionLegged.plan({ ...horse, trajectory: horse.route(6) }),
-  );
-  assert.ok(plan.end > 0);
+  const moved = playMovement(AutoMovieMotionLegged.plan({
+    table: horse.table, body: { withers: 1.6, hip: 0.9, mass: 600 }, trajectory: horseRoute(6),
+  }));
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  const plan = moved.value.bodies[0];
+  assert.ok(plan && plan.end > 0);
   assert.ok(plan.cycles.some(({ name }) => name === "stride"));
 });
 
@@ -310,7 +317,7 @@ test("legged pose compiles authored keys on the horse rig", (): void => {
       { time: 1, posture: "stand", turns: { head: [0, 12, 0] } },
     ],
   });
-  const plan = playMovementRig(movement);
+  const plan = playMovementRig(movement, HORSE);
   assert.ok(plan.end >= 1);
   assert.ok(AutoMovieGeometryVector3.length(plan.pose(1).root.position) >= 0);
 });
@@ -318,7 +325,7 @@ test("legged pose compiles authored keys on the horse rig", (): void => {
 /** A legged imprint declares lasting ground marks from the walk's stances. */
 test("legged imprint compiles a footprint surface from the walk", (): void => {
   const horse = horseSubject();
-  const source = AutoMovieMotionLegged.plan({ ...horse, trajectory: horse.route(6) });
+  const source = AutoMovieMotionLegged.move({ ...horse, trajectory: horseRoute(6) });
   const moved = playMovement(
     AutoMovieMotionLegged.imprint({
       source,
@@ -334,6 +341,7 @@ test("legged imprint compiles a footprint surface from the walk", (): void => {
         ],
       }],
     }),
+    HORSE,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.surface !== undefined);

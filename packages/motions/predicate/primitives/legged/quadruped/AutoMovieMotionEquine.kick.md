@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a keyed legged-pose declaration kicking both hind hooves from a bucked hindquarter rise; the compiler fits both hind legs.
+Reach both hind hooves to world targets during a buck.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Maps left and right hind limbs to literal world-frame reaches at the authored points with pitch -15, solving no kick trajectory.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquine.kick: Returns a keyed legged-pose declaration kicking both hind hooves from a bucked hindquarter rise; the compiler fits both hind legs. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `kick`) exercises `AutoMovieMotionEquine.kick` directly and asserts that equine act kick compiles over its authored phases.
+`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.

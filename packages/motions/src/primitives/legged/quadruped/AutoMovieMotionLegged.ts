@@ -5,11 +5,39 @@ import type {
   IAutoMovieMotionMovementGait,
   IAutoMovieMotionMovementLegged,
   IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementLeggedAct,
   IAutoMovieMotionMovementSurface,
 } from "@automovie/interface";
 
 /** Locomotion and postures of any entity with a gait table. */
 export namespace AutoMovieMotionLegged {
+  /** A model with an authored entry, working interval and exit. */
+  export type IAct = Omit<IAutoMovieMotionMovementLeggedAct, "type" | "program">;
+
+  /** Bind a relative posture program to the animal and the act's own clock. */
+  export function act(
+    props: IAct,
+    program: IAutoMovieMotionMovementLeggedAct.IProgram,
+  ): IAutoMovieMotionMovementLeggedAct {
+    const { model, table, ground, trajectory, start, entry, hold, exit, attention, breath, twitches } = props;
+    return {
+      type: "leggedAct", model, table, ground, start, entry, hold, exit, program,
+      ...(trajectory === undefined ? {} : { trajectory }),
+      ...(attention === undefined ? {} : { attention }),
+      ...(breath === undefined ? {} : { breath }),
+      ...(twitches === undefined ? {} : { twitches }),
+    };
+  }
+
+  /** Name postures at shares of the hold and optionally gather before the hold. */
+  export function keyed(
+    props: IAct,
+    keys: Extract<IAutoMovieMotionMovementLeggedAct.IProgram, { type: "keyed" }>["keys"],
+    gather?: Omit<IAutoMovieMotionLegged.IPoseKey, "time">,
+  ): IAutoMovieMotionMovementLeggedAct {
+    return act(props, { type: "keyed", keys, ...(gather === undefined ? {} : { gather }) });
+  }
+
   /** Standalone timing uses measured dimensions and an authored path. */
   export interface IPlan<Gait extends string, Effector extends string>
     extends Omit<IAutoMovieMotionLegged.IProps<Gait, Effector, string>, "trajectory"> {
