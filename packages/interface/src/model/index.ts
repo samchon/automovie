@@ -56,6 +56,8 @@ export type * from "./IAutoMovieModelBrokenRequest";
 export type * from "./IAutoMovieModelBrokenSample";
 export type * from "./IAutoMovieModelCavityRequest";
 export type * from "./IAutoMovieModelCavitySample";
+export type * from "./IAutoMovieModelDirectionRequest";
+export type * from "./IAutoMovieModelDirectionSample";
 export type * from "./IAutoMovieModelEstimate";
 export type * from "./IAutoMovieModelExtentRequest";
 export type * from "./IAutoMovieModelExtentSample";
