@@ -12,6 +12,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 }
 import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
 import type { IAutoMovieCompiledModel, IAutoMovieMesh } from "../model";
 import type { IAutoMovieProjectileState } from "../physics";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
@@ -182,7 +183,8 @@ export namespace IAutoMoviePerformanceReader {
     /**
      * Performers whose reachable humanoid keypoint joints should be included.
      *
-     * Append available joint frames after explicit requests in performer and
+     * Retain local and world bone rotations in canonical slots. Append
+     * available joint frames after explicit requests in performer and
      * skeleton order, skipping repeats. Missing optional bones are omitted.
      * An absent performer refuses the request.
      */
@@ -221,6 +223,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly placement: IAutoMovieMotionPlacement | null;
     /** Requested part, site and joint transformations in request order. */
     readonly frames: readonly IAutoMoviePerformanceReader.IFrame[];
+    /** Reachable humanoid bones for a keypoint request, null without that projection. */
+    readonly bones: IAutoMovieResolvedBones | null;
     /** Local to world, in metres. */
     readonly root: IAutoMovieRigidTransform;
     /** Null for rigid objects without an articulated pose. */

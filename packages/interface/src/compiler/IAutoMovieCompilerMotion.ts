@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
+  IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieFormationPoseTake,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult,
   IAutoMovieImportedNodeMotionProps,
+  IAutoMovieLowerWaterFeature,
   IAutoMovieMotion,
   IAutoMovieMotionCondition,
   IAutoMovieMotionConditionVerdict,
@@ -31,10 +33,13 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePose,
   IAutoMovieProductionFrameRate,
+  IAutoMovieResolveInput,
+  IAutoMovieResolveOutput,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSampledChannel,
   IAutoMovieSkeleton,
+  IAutoMovieWaterFeatureFrame,
 } from "..";
 
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
@@ -44,6 +49,36 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 export interface IAutoMovieCompilerMotion {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
+
+  /**
+   * Bind local transforms, clips, limits and drivers once for repeated reads.
+   * Keep clamped violations and deferred drivers visible on each resolved frame.
+   */
+  prepareScene(
+    input: Omit<IAutoMovieResolveInput, "seconds">,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerReader<
+      number,
+      IAutoMovieResult<IAutoMovieResolveOutput, IAutoMovieConstraintError, null>
+    >,
+    IAutoMovieConstraintError,
+    null
+  >;
+
+  /**
+   * Bind a water feature to its domain. Reuse the domain step across views.
+   * Camera distance selects spray detail independently of the physical solve.
+   */
+  water(
+    input: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerReader<
+      Pick<IAutoMovieLowerWaterFeature.IProps, "time" | "cameraDistance">,
+      IAutoMovieResult<IAutoMovieWaterFeatureFrame, IAutoMovieCompilerFinding, null>
+    >,
+    IAutoMovieCompilerFinding,
+    null
+  >;
 
   /** Check authored pose channels and ranges against the supplied skeleton. */
   validatePose(
@@ -314,7 +349,10 @@ export declare namespace IAutoMovieCompilerMotion {
   }
 
   export interface ICheck {
-    readonly condition: string;
+    /** Individual support checks apply even when there is no second subject. */
+    readonly condition:
+      | readonly ["human-balance", performer: string]
+      | readonly ["clearance", first: string, second: string];
     readonly interval: IAutoMovieMotionInterval;
     readonly samples: readonly number[];
     readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
@@ -340,6 +378,7 @@ export declare namespace IAutoMovieCompilerMotion {
     /** Identity of the bound source and this schedule, verifiable in a separate session. */
     readonly source: string;
     readonly rate: IAutoMovieProductionFrameRate;
+    /** Root and articulated joints for each recorded performer at exact scheduled instants. */
     readonly tracks: readonly IAutoMovieCompilerMotion.ITrack[];
     readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
     /** Independently decoded meshes and spray. Check every scheduled frame and domain step. */

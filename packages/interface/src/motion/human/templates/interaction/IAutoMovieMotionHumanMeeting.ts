@@ -100,8 +100,8 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The contact's width, metres, the goal of an `aimed` approach. */
     width: number;
 
-    /** How long the hands stay together, at the performer's skill. */
-    dwell: IAutoMovieMotionHumanPhasesRanged;
+    /** Positive authored contact seconds or a cited range resolved at the performer's skill. */
+    dwell: number | IAutoMovieMotionHumanPhasesRanged;
 
     /**
      * How far the held contact moves either way, metres, as a handshake pumps;
