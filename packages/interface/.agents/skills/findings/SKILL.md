@@ -13,11 +13,15 @@ When the producer can compute what would work, give it in the author's terms: a 
 
 Mark a finding as a warning only when the requested result is still usable.
 
+Return all independent findings of the first refusing stage in deterministic input order. Preserve their occurrence and current source location on repeated reads. Keep execution counters and cache diagnostics separate from authored events and findings.
+
 ## Causes
 
 When an operation fails because of an upstream finding, carry that finding as typed data instead of copying its text into the reason. When an action fails because an earlier one was dropped, name the first dropped action, so the author repairs that one.
 
 Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. Exhausted work does not prove the request impossible.
+
+When a required law lacks evidence, identify the unsupported request at the compiler service that owns it. A declaration or consumer cannot supply an inferred replacement. Represent an explicitly authored recovery choice in the contract and let the compiler evaluate it.
 
 ## Verdicts
 

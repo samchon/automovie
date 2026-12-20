@@ -21,7 +21,7 @@ For a rigid grasp, capture the relative transform at contact and carry it until 
 
 ## Meet a partner or a moving surface
 
-Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Weight translation and rotation corrections separately for each role. Give a fixed role zero correction. Reject any residual the movable roles cannot absorb within their limits.
+Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Apply only declared or sourced correction shares. Give a fixed role zero correction. Check translation and rotation separately. Reject any residual the movable roles cannot absorb within their limits.
 
 For a moving impact surface, resolve the response relative to the surface velocity at the contact point, then add that velocity back. A speed bound alone cannot supply the velocity.
 

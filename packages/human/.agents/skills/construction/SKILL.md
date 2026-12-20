@@ -5,7 +5,7 @@ description: Parameterizes anatomical inputs and formulas, and builds body geome
 
 # Construction
 
-Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the resolved person.
+Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the resolved person inside the compiler's Human services. Expose the requested products through the SDK. Keep anatomical inference, fitting, contact checks and reuse out of presets, declarations and consumers.
 
 | Read | To |
 | --- | --- |
@@ -21,7 +21,7 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 
 Inject measurements through parameter structures. Restrict F1 and other specimen values to pure numeric presets and provenance comments. Keep specimen names and assumptions out of general builders, branches, fallback values and public helpers.
 
-Ground each equation and coefficient in a scientific, anatomical, mathematical or algorithmic relation. Record its basis and provisional terms beside the formula and parameter structure under [formula maturity](../research/SKILL.md#formula-maturity).
+Ground each equation and coefficient in the relation it models. Cite the implementation and checks under [formula maturity](../research/SKILL.md#formula-maturity). Keep provisional terms out of executable laws.
 
 A first trial on one specimen establishes only that case. Generalize by replacing presets or refining the relation.
 

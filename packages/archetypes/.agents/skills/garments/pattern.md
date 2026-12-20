@@ -1,6 +1,6 @@
 # Pattern
 
-These rules govern the shared drafting services and the measurements a garment passes to them.
+These checks apply to the compiler's wearer and cut queries. Check the source and assumptions of each drafting relation before applying it to a cut. A garment references measurements without copying or estimating them.
 
 ## Size
 

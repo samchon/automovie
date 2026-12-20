@@ -1,3 +1,5 @@
 # Reproducible draws
 
-A counter stream returns the value at an index, so its result does not depend on how many values were read before. Derive each stream's seed from the film seed and ordered stable IDs, outermost owner first. Two quantities with different IDs then never share or shift each other's values.
+The compiler resolves each declared draw from its seed, stream and ordered stable identifiers, outermost owner first. Include the repetition index when the contract requests an independent draw per repeat. Keep evaluation order and the number of previous reads out of the key.
+
+Check that reordering independent declarations, skipping an unused output and requesting a subset leave each retained draw unchanged.

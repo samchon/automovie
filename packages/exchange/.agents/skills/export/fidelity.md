@@ -2,7 +2,7 @@
 
 ## Measure the encoded value
 
-Encode first, then measure. Compare the source with the value a reader decodes after float32 rounding, quantization or packing.
+Encode first, then measure. Give the compiler the value a reader decodes after float32 rounding, quantization or packing. Verify its comparison against the source under the following conditions.
 
 State each error in the requested unit where a consumer observes it. Use world-space displacement for geometry, posed displacement for changed skin weights and projected landmarks for cameras.
 

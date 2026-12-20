@@ -7,7 +7,7 @@ description: Decides numerical results in binary64 at film tolerance and certifi
 
 Read the root `optimization` skill first.
 
-Give a value measured for one case its own constant instead of a [film tolerance](../../../src/constants/AutoMovieCoreFilmTolerance.ts).
+The owning compiler service sets each tolerance and iteration budget under [Algorithms](../../../../../.agents/skills/development/convention.md#algorithms). State the units, applicable range and source. Keep measurements for a single case with that case. A missing bound cannot justify a clearance certificate.
 
 ## Keep values representable
 

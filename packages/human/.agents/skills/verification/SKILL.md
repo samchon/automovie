@@ -13,7 +13,7 @@ Use synthetic or analytic inputs for [unit tests](../../../../../.agents/skills/
 
 Test general builders beside their implementations. Check continuity, monotonicity, clearance, frame maps, inverse round trips and refusals. Require bilateral symmetry only under symmetric inputs.
 
-Test shared operators in Core and the rigid polygon figure with its owner. Inspect realistic skin in the viewer and tracked capture tools.
+Test shared geometry operators with their owner. Verify the rigid polygon figure and realistic skin against the same joint table. A polygon-only request must leave detailed skin preparation unused. Inspect realistic skin in the viewer and tracked capture tools.
 
 Run affected suites with `pnpm --filter @automovie/human test <path>`. For skeleton, placement or contact changes, include the affected motion suites.
 
@@ -39,7 +39,7 @@ For intermediate iterations, capture only the affected regions and unaffected ne
 
 Set `$env:AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1"` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
 
-Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the [cache line](../../../docs/inspection.md#reusing-a-prepared-skin) reads `prepared: host`, because a cache hit or a preparation in the page reports no profile.
+Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the [cache line](../../../docs/inspection.md#reusing-a-prepared-skin) reads `prepared: host`. A reused archive gives no measurement of preparation cost.
 
 ## Choose a replacement
 
@@ -49,7 +49,7 @@ Require a stronger basis and visible improvement without regression in adjacent 
 
 ## Shared connections
 
-Before full-figure captures, inspect curves, transverse derivatives, clearances and Core findings on both sides of the [connection](../construction/SKILL.md#connections).
+Before full-figure captures, inspect curves, transverse derivatives, clearances and compiler findings on both sides of the [connection](../construction/SKILL.md#connections).
 
 Compare matched views at nominal inputs and at perturbations near each boundary of the supported range.
 

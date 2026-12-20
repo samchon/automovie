@@ -24,7 +24,7 @@ Name the source of every scale:
 | --- | --- | --- |
 | Reference | A known length between registered sites in the measured plane | Metric lengths in that plane |
 | Stature | Supplied stature, or the mean that referenced views measure | Lengths relative to that stature |
-| Assumed | An author's baseline width or seed | A provisional preview only |
+| Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption, without metric evidence |
 | Relative | The model's own height | Ratios; no metric evidence |
 
 Refuse an invalid explicit reference instead of falling back to another scale. A span never measures the scale it establishes.

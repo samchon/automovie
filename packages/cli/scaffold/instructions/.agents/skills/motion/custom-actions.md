@@ -4,25 +4,25 @@ Write an action only when no installed action and no combination of them express
 
 ## What the source may hold
 
-<!-- @reference Published @automovie/motions package guide, The compiler computes all motion. AutoMovieMotionCompiler. -->
+<!-- @reference Published @automovie/motions package guide and action design skill. -->
 
-Every motion goes through the motion compiler and the primitives. A template, which is one action, only combines primitives. A primitive only declares goals, contacts, constraints, freedoms, clocks and effects. The compiler computes the motion from them.
+Read the motion guide at `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation. Declare goals, contacts, constraints, freedoms, clocks and effects in primitives. Compose primitives into a template for the action.
 
-Before writing, open the motion guide, `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation, and read its page "The compiler computes all motion". It lists what production source must leave to the compiler, such as a solver, inverse kinematics, a fit, retiming, a check or a cache. It also gives the test that finds such a calculation in a function or its helpers.
+Use simple arithmetic to express an authored choice, such as mirroring a declared offset with `-offset`. Leave reach, inverse kinematics, physical response, retiming, checks and reuse to the compiler. Never hide those decisions in helpers or callbacks.
 
 ## Order of work
 
-<!-- @reference Published @automovie/motions package guide, Action design and Verification. AutoMovieMotionCompiler.human and compile. -->
+<!-- @reference Published @automovie/motions package guide, action design and verification skills. -->
 
 1. Describe the beat's outcome in terms an observer can check, from the screenplay and the studied performance.
 2. Search the [installed declarations](../development/sdk.md) for a primitive that states each goal, contact and effect of that outcome.
-3. Write each missing primitive under the guide's "Write a primitive".
-4. Combine the primitives in a template under the guide's "Write a template", and compile it with `AutoMovieMotionCompiler`.
+3. Check each primitive's meaning, units, frames and contact ownership against the beat. Declare only the missing outcomes.
+4. Check the template's ordering, overlaps and handoffs. Compile the composition through the installed SDK outside the declaration.
 5. Place the files under the [source layout](../development/source-layout.md#laws-interactions-and-consequences).
-6. Check the declarations under "Expose the work" in the guide's verification skill.
+6. Vary a target or a starting pose and verify the resulting contacts and timing against the intended performance.
 7. [Test](../development/testing.md#motion-checks) the action. Then play it in the beat as an installed action and [watch the passage](playback.md#watch-the-passage).
 
-Decide which results to request and when to prepare them under [Choose the work](../optimization/work.md).
+Request only the [results the beat needs](../optimization/work.md). The compiler decides what to prepare and reuse.
 
 ## Missing capability
 

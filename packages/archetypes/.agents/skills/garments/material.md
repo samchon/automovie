@@ -1,6 +1,6 @@
 # Material
 
-These rules govern the shared cloth services.
+These checks apply to the compiler's cloth services. Trace each material law and coefficient to its source and test. Leave unsupported responses unavailable and report the missing evidence.
 
 ## Rest shape
 

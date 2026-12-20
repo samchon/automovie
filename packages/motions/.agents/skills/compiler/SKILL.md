@@ -1,9 +1,11 @@
 ---
 name: compiler
-description: Plans, orders, times and shares the work that motion declarations describe.
+description: Traces motion declarations to the compiler services that execute them.
 ---
 
 # Motion compiler
+
+Apply these rules in the [owning compiler services](../action-design/principle.md#owners). Kinematics owns motion queries. Physics owns simulation, sweeps and continuous clearance. Keep the motion declaration package independent of execution.
 
 | Task | Read |
 | --- | --- |

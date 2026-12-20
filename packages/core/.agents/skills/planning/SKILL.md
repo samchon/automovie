@@ -5,7 +5,7 @@ description: Orders shared calculations by declared dependencies for the package
 
 # Dependency planning
 
-Core orders results without knowing what they mean. A producer package declares its results as dense ordinals with prerequisite rows. It keeps the laws, execution state, caches and diagnostic paths. Core depends on no producer and stores no computed values.
+The compiler translates active dependencies to dense ordinals and prerequisite rows for the ordering algorithm. Keep execution, diagnostics and reuse in the compiler. The ordering algorithm takes data and returns an order or findings.
 
 ## Declare
 
@@ -17,6 +17,6 @@ Supply only the active branch when alternatives have different dependencies, and
 
 `select(roots)` returns the requested results and their prerequisites. `affected(changed)` returns the changed results and their consumers. Both return subsequences of one deterministic order, with declaration order breaking ties among ready results.
 
-`affected` is an upper bound. The producer decides where propagation stops, because only it can prove a recomputed result unchanged.
+`affected` is an upper bound. The compiler verifies actual reads, including unsuccessful lookups. Stop propagation only when the result and its findings remain equivalent for every affected reader and the reuse conditions still hold.
 
 Report every malformed reference, then one cycle per strongly connected component with a witness path. Read declarations as data.

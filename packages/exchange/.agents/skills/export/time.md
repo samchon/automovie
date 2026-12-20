@@ -1,5 +1,7 @@
 # Encode time
 
+Request segments, keys and evaluation times from the compiler. Encode them and return decoded values to the same service for refinement or refusal. Check the resulting plan against the following requirements. Exchange never chooses substitute samples or changes an authored boundary.
+
 ## Keep key times exact
 
 A float32 time keeps 24 significant bits, so resolution falls with magnitude. At 3600 s a microsecond rounds away. At 2^20 s the spacing is 0.125 s, coarser than one 24000/1001 frame.

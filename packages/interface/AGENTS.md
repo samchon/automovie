@@ -1,10 +1,14 @@
 # Interface
 
-`@automovie/interface` owns the authoring AST and the shared TypeScript contracts. Implementation and frontend types belong to their consumers. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/interface` owns the authoring AST, compiler SDK signatures and shared TypeScript contracts. Compiler services implement domain behavior. Frontend types stay with their consumers. [Compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership)
 
 Read the [domains](.agents/skills/domains/SKILL.md), [stages](.agents/skills/stages/SKILL.md) and [findings](.agents/skills/findings/SKILL.md) skills before designing or changing a contract.
 
 ## Contracts
+
+Start each primitive, template, environment and model contract from the behavior an author needs. Trace a representative use, the physical meaning of each input, the result a real reader requests and the failures an author can correct. Reconsider redundant variants, missing choices and unsourced defaults before mapping any existing call to the SDK.
+
+Allow simple arithmetic that expresses authored parameters directly, such as doubling an authored repeat count. The same multiplication used to infer physical travel from speed and elapsed time belongs to the compiler. A helper or an arithmetic expression tree cannot turn a domain algorithm into a declaration.
 
 Document [constraints with JSDoc tags](../../.agents/skills/development/convention.md#comments) directly on shared fields. Keep the [Human schema types](../human/src/schema/README.md) aligned with those contracts. Consumers configure typia in their own projects.
 
@@ -16,4 +20,4 @@ This package has no runtime suite. Check changed contracts with the type-check w
 
 Update [validationContract.ts](src/internal/test/validationContract.ts) when you intend to change a result branch, an error domain or a discriminant it asserts. If an assertion fails without such an intent, fix the contract.
 
-The type check cannot see a changed unit, frame, clock, missing-value meaning or failure policy. Trace every producer and reader of the field and check the value in the suite of the package that computes it.
+The type check cannot see a changed unit, frame, clock, missing-value meaning or failure policy. Trace every producer and reader of the field and check the value in the suite of the package that computes it. Verify the declared outcome and refusal against independent cases, including edits that should leave it unchanged.

@@ -5,7 +5,9 @@ description: Solves kinematic chains and constrained systems and integrates phys
 
 # Dynamics
 
-Return what a kernel could not do as data. A solve that clamps, stops at a joint limit or runs out of budget says so in its result, so the caller can refuse or choose another plan.
+The compiler owns every physical solve, including contact, timing and joint constraints that take only one arithmetic operation. Check the requested physical outcome and the solver's assumptions against the source implementation and its tests.
+
+Return the achieved state, residuals and termination as data. The owning compiler service reports a clamp, joint limit or exhausted budget and applies only a recovery authorized by the contract. A consumer cannot infer success from the presence of a pose.
 
 | Task | Read |
 | --- | --- |

@@ -40,11 +40,23 @@ Put authorable types in `interface` as closed unions and parameters. Add a new k
 
 Product packages and the scaffold provide only general capability. Keep finished content in productions to preserve the subject-independence benchmark. Extend the owning package when the product cannot express commissioned work.
 
+## Compiler ownership
+
+Primitives, templates, models and environments describe the intended result by composing SDK declarations. A declaration may use simple arithmetic on authored parameters. For example, mirror a declared offset with `-offset` or express a design dimension as `width / 2`. Keep the expression readable. Never replace arithmetic with a wrapper to satisfy a syntactic check.
+
+Judge an expression by what it decides. Even a single multiplication belongs to the compiler when it derives a physical result such as mass from density and volume. The compiler owns domain algorithms, physical calculations, admission, selection, solving, sampling, validation, optimization and reuse. A helper, callback, table or SDK-shaped wrapper cannot move that responsibility into a declaration or consumer.
+
+Consumers compose public SDK operations and use their results. The host supplies declarations and I/O. The compiler decides what changed, what to recompute, whether an archive is reusable and how to handle failure. If a capability is missing, extend its compiler service. Never substitute a local heuristic, cache or fallback.
+
+Review each primitive, template, model and environment from its intended use before adapting an API. Establish the action, composition, shape or spatial relation it promises. Check its parameters, units, frames, contacts, limits and variation where applicable. Correct mistaken declarations and remove unjustified choices. Verify the compiled result against the intended behavior and independent evidence, including boundary cases. A successful API migration alone proves none of these properties.
+
+Trace domain algorithms, solvers and their numerical coefficients to the relevant open-source implementations and tests. Cite the revision and source location. Authored proportions such as half a width express design intent and need no algorithm citation. If evidence for a law is missing, record the gap, leave the unsupported behavior unavailable and continue independent work. Never invent a provisional value.
+
 ## Out of scope
 
 Record each decided exclusion, with its reopening condition, in the JSDoc of the closest type.
 
-Procedural Human covers numerically authored face, body, brow, surface hair and skin regions. Archetypes drafts, fits and dresses patterned garments on it. Recovery turns photo measurements the user confirms into editable Human parameters and reports its automatic estimates separately. Human excludes automatic likeness from photographs, strand physics and photographed skin texture. A production can commission such detail through supported external or crafted assets.
+Procedural Human covers numerically authored face, body, brow, surface hair and skin regions. Archetypes declares patterned garments. Human queries fit and dress them on the wearer. Recovery turns photo measurements the user confirms into editable Human parameters and reports its automatic estimates separately. Human excludes automatic likeness from photographs, strand physics and photographed skin texture. A production can commission such detail through supported external or crafted assets.
 
 Elsewhere the product covers only:
 
@@ -56,31 +68,29 @@ Elsewhere the product covers only:
 
 ## Packages
 
+The table assigns responsibility. Check the workspace for available packages and public exports before importing. While a library remains in `core`, follow its local instructions and preserve its callers when transferring it. Register each new package with its instructions when its directory is created.
+
 | Package | Owns |
 | --- | --- |
-| `interface` | Pure contracts, with the authoring AST |
-| `core` | Deterministic computation, admission and universal machinery |
-| `motions` | Action laws for every entity, and what runs them |
-| `human` | The human figure generated from typed parameters by code |
-| `archetypes` | Entity production: geometry, physical properties, joints and contact sites |
+| `interface` | Authoring AST, compiler SDK signatures and shared type contracts |
+| `geometry` | Compiler database, dependency tracking, shared numerical and geometric operations, model and environment queries |
+| `human` | Human generation and queries, shared skeleton, skin binding and garment queries |
+| `physics` | Collision, contact, continuous clearance and physical integration services |
+| `kinematics` | Motion compilation, timing, retargeting, simulation orchestration and motion checks |
+| `film` | Compiler facade, edit layout, camera, optics, shot checks, take admission and production playback |
+| `motions` | Primitive and template declarations for every entity and their declaration builders |
+| `archetypes` | Model, garment and environment declarations, including authored joint and contact data |
 | `recovery` | Reference-mesh reconstruction and editable Human parameters from photos |
 | `exchange` | Deterministic media decoding, inspection, glTF and GLB conversion, loss reports and output bytes |
-| `render` | Scene building, drawing, passes, inspection and capture plans |
+| `render` | Drawing compiler products, passes, inspection, capture requests and GPU resources |
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator, production scaffold and launcher |
-| `host` | Node APIs and production commands, including browser and encoder processes, checks and file publication |
+| `host` | Node APIs and production commands, including browser and encoder processes, SDK check requests and file publication |
 | `evidence` | Optional integration for projects with existing review data |
-
-Motion splits three ways:
-
-- `motions` owns every action law and its vocabulary, whatever the entity.
-- `core` keeps universal primitives and machinery, such as retargeting.
-- `archetypes` supplies entities with their joints and contact sites, and holds no motion.
-
-The motion SDK is the public motion API of `core` and `motions`, typed by `interface`. An action template composes that API with entity data. Add a reusable operation it needs at the owning package.
 
 Dependency and import boundaries:
 
+- Compiler imports may reach any lower layer. From highest to lowest these are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each family can expose a narrower public reader. Declaration packages depend only on `interface` in shipped source.
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.
   - A subject module outside the barrel may import it to build what is drawn.

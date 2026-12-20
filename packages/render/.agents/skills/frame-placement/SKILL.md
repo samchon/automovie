@@ -1,34 +1,32 @@
 ---
 name: frame-placement
-description: Chooses frame seconds, places poses at them and limits per-frame work to what changed.
+description: Draws compiler frame samples consistently during playback, seeking and capture.
 ---
 
 # Frame placement
 
-Place a frame from its second alone, so playback, a seek, a capture and the encoder draw the same picture.
+Request the same [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) sample for playback, seeking, capture and encoding. Only the compiler maps output time to shots and evaluates motion.
 
 ## Choose the frame grid
 
-| Grid | Use for | Seconds |
+| SDK request | Use for | Check |
 | --- | --- | --- |
-| Encoded, `buildEncodedFrameTimes` | Captions, sidecars, sequences and interval stills | `index / fps` for `round(duration × fps)` frames, without the endpoint |
-| Cut schedule, `AutoMovieCoreFrameClock.preparePlayback(fps).schedule(cut)` | Drawn video of a hard cut | `seconds(index)`, which keeps each shot's authored opening |
-| Presentation, `AutoMovieRenderFrameGrid` | Takes and timeline controls | `index / fps`, with the last frame at the exact end |
+| Encoded | Captions, sidecars, sequences and interval stills | Check `round(duration × fps)` samples at `index / fps`, excluding the endpoint |
+| Edited production | Drawn video with cuts or transitions | Each output sample carries the active entries and their mapped times |
+| Presentation | Takes and timeline controls | The final sample includes the exact end |
 
-- Use the cut schedule only when the cut's runtime equals the subject's duration. When `schedule` returns `null`, use `index / fps`.
-- The last presentation interval can be shorter than `1 / fps`. Interpolate it over its actual length.
-- Take the frame count and the seconds from the same grid. A whole-frame duration has one more presentation frame than encoded frames.
+Take the frame count and seconds from the same published grid. Test a shortened last presentation interval and a cut between output samples. Report an incompatible duration through the SDK. Never substitute a uniform grid for a refused schedule.
 
 ## Place one second
 
-- Bind the sampler, joint readers, morph dictionaries and pose writer once per target, and traverse the scene only then. A clip swap replaces the sampler and resets its cursor. [Preparation by input](../../../../motions/.agents/skills/optimization/SKILL.md#prepare-by-input)
-- Write the expression before the pose. Contact projection reads the morph influences while the pose is applied.
+- Bind the supplied reader, morph dictionaries and pose writer when mounting the target. Traverse the scene only then. A clip swap replaces the reader and resets its cursor.
+- Apply the supplied expression before the pose. Contact projection belongs to the compiler and must include the expression's effect.
 - After writing bones or morph influences outside `applyPose`, call `invalidatePose` on each affected `PosedSkinnedMesh`.
 - Place the drawn second again after sampling shutter times or trails, before reading marks, diagnostics or labels.
-- Share one placement between passes only while the second, cut entry and shot match and no other seek has run.
+- Use the same issued placement for its passes. A seek replaces the active placement even if a pass is still pending.
 
 ## Skip unchanged work
 
-- On a mesh without strain, decide contact from region bounds before skinning a vertex or building a projector. When a pose leaves contact, restore the vertices the previous projection moved.
-- Read a skin's bounding sphere, derived from its joints, for per-frame culling. After a pose change, its bounding box and `tolerance()` skin every vertex on the CPU. The sphere does too while an absolute morph is live or the weighted rotations lie too far apart.
-- Leave instance buffers and their versions untouched while placements hold, including under a moving camera. Upload only the slots that moved.
+- Apply the compiler's changed regions, including restorations when contact ends. Report missing restorations to the projection owner.
+- Use published culling bounds. Avoid CPU skinning to reconstruct them, including during absolute morphs or divergent joint rotations.
+- Upload only issued instance changes. A camera move alone leaves unchanged placements and their buffer versions intact.

@@ -5,6 +5,8 @@ description: Solves poses, paths and playback inside the motion compiler's servi
 
 # Motion optimization
 
+Apply this skill to compiler services. Use the [compiler ownership rules](../action-design/principle.md#owners) for algorithms, evidence and unsupported inputs. Check each method's assumptions against the requested motion before using it.
+
 ## Solve and play
 
 | Task | Read |

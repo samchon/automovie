@@ -5,7 +5,7 @@ description: Turns a registered mesh into saved curve, chart and metaball coeffi
 
 # Reconstruction
 
-The saved coefficients are the model. Generated meshes are derived from them, and the source mesh stays as the comparison.
+The saved coefficients define the recovered model. Retain the source mesh for comparison. Supply the recovered model to the compiler for admission and any derived physical properties.
 
 ## Observe sections
 

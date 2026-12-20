@@ -4,7 +4,7 @@
 
 Identify where the same item rests on a hanger, where a hand can grip it and which regions support it when worn. For each closure state, specify the joined edges, free opening and fastener load limits.
 
-Motions owns the timing of grip, release and fastening, the transfers between supports and the drape over time.
+Declare grip, release, fastening and support transfers in the motion SDK. The compiler resolves timing and drape over time.
 
 ## Check passage
 

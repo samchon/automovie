@@ -1,8 +1,10 @@
 # Scene records
 
-## Data, not computation
+## Compose declarations
 
-Limit a record to its cast, placements, composition, takes, camera and status. A page, the bake, a check and a profile each compute from the same record; computation inside it could run differently for each of them.
+Limit a record to its cast, placements, composition, takes, camera and status. Use ordinary arithmetic to compose authored parameters, such as placing two chosen marks at `center - offset` and `center + offset`. The [compiler](../../../../.agents/skills/project/SKILL.md#compiler-ownership) determines reach, contact, clearance, motion timing and framing. Wrapping arithmetic in a helper cannot change who owns the result.
+
+Before keeping a primitive, template, environment or model in a scene, check the intended action or object, units, reference frame and interaction against the authored outcome. A new API call alone cannot establish that the old choice was meaningful. Report an incorrect declaration to its owner and test the corrected behavior in the scene.
 
 Import each package by its root. A record that reaches internal paths passes in the repository yet describes nothing a production can stage.
 

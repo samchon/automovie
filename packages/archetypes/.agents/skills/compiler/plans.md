@@ -1,18 +1,16 @@
-# Construction plans
+# Compiler inputs
 
-These rules govern the model compiler and the plans it receives.
+Trace an incorrect SDK result to the first compiler query that produces it. Correct a mistaken authored value in the declaration and a mistaken calculation in the service.
 
-## Declare a result
+## Trace a result
 
-Declare each result as one [operation](../../../src/internal/model-assembly/IArchetypeOperation.ts). Let a shared base compute it. State every input and every other result it reads.
-
-Compute an edit and a delivery by the same operations.
+Check that editing and delivery request the same result from the same service. Verify that the compiler records every input and result it reads, including missing references.
 
 ## Plan a layout
 
 Identify each result by occurrence and role. A part and a contact can share a name.
 
-Compile the layout once for each set of parts and connections. Share its immutable order across instances. Bind dimensions and seeded choices per instance. Reject a pose input used as a layout constant.
+Share immutable ordering for equal layouts. Resolve draws with the entry's seed. Share forms for equal resolved service inputs. Reject a pose input used as a layout constant.
 
 Prepare a wearer once for all its section cuts and once for all its contact queries. Query the contacts again as the cloth settles.
 
@@ -20,7 +18,7 @@ Prepare a wearer once for all its section cuts and once for all its contact quer
 
 Key each measurement by whether it was supplied or drawn. Equal numbers can carry different constraints.
 
-Rebind references after a layout change.
+Rebind references after a layout change. Move a parent without changing the model. Verify that child placements and clearances follow it and that findings disappear when the obstruction leaves.
 
 Compare a rebuilt part per consumer. Relocating a solid can preserve the weight used in normalization while changing its contribution to the first moment.
 

@@ -19,9 +19,9 @@ When no installed action or combination expresses the beat, [write an action](cu
 
 ## Compose the passage
 
-<!-- @reference AutoMovieMotionHumanChainCore.play, over, sync and until. AutoMovieMotionHumanPerformance.prepare, time and prop. -->
+<!-- @reference Installed motion composition and performance declarations. -->
 
-Start each performer's chain with `AutoMovieMotionHumanChain.subject` and add each action with `play`. Give an action an `anchor` when another action or a reader refers to it. Pass the chain's `node` as the `composition` of `AutoMovieMotionHumanPerformance.prepare`, with the film's seed and every performer and prop the passage uses.
+Declare each performer's chain in play order. Give an action an anchor when another action or a reader refers to it. Supply the composition, film seed and every performer and prop to the installed compiler.
 
 Choose a handle by its position on the prop, independently of the hand.
 
@@ -31,6 +31,6 @@ Use `over` for a gesture the underlying action leaves free. Apply cuts with `unt
 
 ## Physical response
 
-<!-- @reference AutoMovieMotionHumanPerformance.simulate and IAutoMovieMotionHumanSimulationWindow. -->
+<!-- @reference Installed motion simulation window contract. -->
 
-Use the authored path for a known result. If a fall needs a physical response, call `simulate` only for the affected performers and interval. Check the result and play the returned performance through both boundaries.
+Use the authored path for a known result. If a fall needs a physical response, request simulation through the compiler for the affected performers and interval. Check the result and play the returned performance through both boundaries.

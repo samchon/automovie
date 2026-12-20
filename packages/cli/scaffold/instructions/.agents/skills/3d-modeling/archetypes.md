@@ -8,21 +8,21 @@ On `AutoMovieArchetypeBox`, `left` names a wall by default. Choose `sideHandles:
 
 ## Configure the subject
 
-<!-- @reference AutoMovieArchetypeTable.create, AutoMovieArchetypeTable.prepare and AutoMovieArchetype.articulate in @automovie/archetypes. -->
+<!-- @reference Published @automovie/archetypes guide and installed model declarations. -->
 
 Fix known dimensions, load and options. Seed only permitted variation. Preserve these choices across shots.
 
-Use `create` for a complete model. For measurements or repeated edits, prefer a selective reader when available. For example, call `AutoMovieArchetypeTable.prepare()` once per table and read each required site from one `edit` with the full settings and seed.
+Give the compiler the model declaration, settings and seed. For measurements or repeated edits, request only the required sites and dimensions through the installed readers.
 
 Check success even when a pose comes back. A refused articulation can return the original. Compare reported limits with the subject record before changing inputs.
 
 ## Stage and verify
 
-<!-- @reference AutoMovieMotionHumanObject.prop in @automovie/motions, AutoMovieRenderSceneLayout.buildModel in @automovie/render and AutoMovieArchetype.articulate in @automovie/archetypes. -->
+<!-- @reference Installed motion, model and rendering declarations. -->
 
-Give `AutoMovieMotionHumanObject.prop` the subject ID, model and initial placement. Build the same model once with `AutoMovieRenderSceneLayout.buildModel` from `@automovie/render`. Mount its `object` and apply the sampled prop placement.
+Declare the subject ID, model and initial placement. Mount the same compiled model in the renderer and apply the sampled prop placement.
 
-Articulate the original model. Serialized poses lose their controls. Drive each moving part and its contact together so the hand follows a sliding drawer's pull.
+Keep the original model's controls available. Verify that the moving part and its contact stay together so the hand follows a sliding drawer's pull.
 
 [Measure](inspection.md#measures) clearance and contact through the full travel. Seek into the hold and back to the start. Compare the visible contacts with continuous playback.
 

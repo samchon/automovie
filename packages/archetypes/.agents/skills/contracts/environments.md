@@ -2,11 +2,11 @@
 
 ## Environment compiler boundary
 
-An environment declaration returns layout data only. The Environment compiler computes placement, passages, support and shared environment results; the declaration and its helpers keep no `use` callback, layout solver, cache or check.
+Identify the intended use of each space, connection and prop. Check that each option changes an intended layout choice and that every required relation can be expressed. Declare references, frames, openings, surfaces and clearances through the SDK. The compiler resolves placements and computes support, passages, routes and collision results.
 
 ## No hidden calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder, or renamed to hide one. Every compiler-owned path reached from the declaration is a genuine compiler service.
+Apply the [ownership test](../construction/principle.md#recognize-a-bypass) to the entire layout. A callback that searches for a free position or checks a passage still owns that decision even if it returns SDK data.
 
 ## Feature promise test
 

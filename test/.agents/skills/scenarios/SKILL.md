@@ -26,6 +26,8 @@ Derive expected bytes and values without the code path under test, such as encod
 
 Assert the observable contract, including refusals and partial results, rather than an internal intermediate the boundary does not publish.
 
+For a [declaration](../../../../.agents/skills/project/SKILL.md#compiler-ownership) exercised through an installed SDK, check the intended action, shape or spatial relation on the compiled result. Choose an input variation that would expose a mistaken unit, frame or contact. Successful loading alone verifies only packaging.
+
 ## Leave nothing behind
 
 Release every process, server, browser and temporary path the scenario created in `finally`, so a failing assertion still cleans up. Stop only processes the scenario itself started.

@@ -24,7 +24,7 @@ Check the speed limit at the midpoint, where the peak occurs.
 ### Moving endpoints
 
 - Use Hermite tangents for prescribed velocities. Separate incoming and outgoing rates at impact.
-- Estimate intermediate tangents with modified Akima. Limit overshoot.
+- When the supported interpolation uses modified Akima, check its intermediate tangents for overshoot.
 
 ## Check the interval
 
@@ -46,7 +46,7 @@ Integrate a simulated response with all coupled participants. Specify how to int
 
 For a garment passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
 
-Start each cloth time step from the last accepted pose and its velocities. Move the skin and the held band over the same interval. Then check contact along the straight path between the two delivered poses.
+Start each cloth time step from the last accepted pose and its velocities. Move the skin and the held band over the same interval. Then check contact along the delivered interpolation, including the straight segment when playback is linear.
 
 ## Use recorded motion
 
@@ -60,6 +60,6 @@ Test a crouch and a jump on the source and target rigs. Check the rates where th
 
 ### Select a clip
 
-Use motion matching only with a licensed corpus covering the required entries, exits and contacts. Keep a deterministic fallback for uncovered queries.
+Use motion matching only with a licensed corpus covering the required entries, exits and contacts. Report uncovered queries. Select an alternative only when the declaration explicitly defines that outcome.
 
 Compare transition errors and search cost with the procedural action on held-out performances.

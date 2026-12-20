@@ -4,8 +4,6 @@ Declare related sections and guides, and let a [shared operation](construction.m
 
 ## One section family
 
-<!-- @reference AutoMovieCoreViewChain and AutoMovieCoreLoftSectionSource. -->
-
 Define the path, section planes, frames and stations from independent [dimensions](construction.md#dimensions). Derive guides from the family and spans from corresponding feature parameters. Constrain the joins.
 
 A bone-relative family can take sections normal to its path, carried by a rotation-minimizing frame. On closed sections, align the starting landmark and traversal direction before matching corresponding features. Trace the guides for unintended twist.
@@ -54,8 +52,6 @@ Seed a traced intersection from shared landmarks. Near a closed end, carry the t
 
 ## Sampling
 
-<!-- @reference AutoMovieCoreContourLoftCurves64 and AutoMovieCorePlanarRegion. -->
-
 For physical spacing, place samples by arc length. Equal parameter steps need not cover equal distances. Retain feature boundaries and refine high-curvature spans until the chords meet the error budget.
 
 Place spline-net controls at their Greville abscissae, the averages of their knots.
@@ -66,7 +62,7 @@ Sample edge rolls at intervals of at most one quarter of the roll width across n
 
 ## Fitting and verification
 
-<!-- @reference AutoMovieCoreViewChain checks the minimum phase derivative numerator over each arc. -->
+Check the minimum phase derivative numerator over each arc through the loft operation.
 
 Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
 

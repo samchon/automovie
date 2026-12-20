@@ -16,4 +16,4 @@ Saved scenes and addresses outlive renames. Resolve a stable authored ID through
 
 ## Bodies prepared as a production prepares them
 
-Register a body as public Human parameters and a mass. Prepare it through the public Human and Motions entry points once, when a composition first names it, and keep it for the life of the page. A body built by a gallery-only path proves nothing about a production's.
+Register a body with its public Human parameters and any authored mass. Submit it through the same compiler entry point as a production. The compiler owns resolution, derived physical properties and reuse across requests. Never retain a second body cache in the page.

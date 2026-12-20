@@ -2,11 +2,11 @@
 
 ## Shared operations
 
-Declare each model's dimensions, curves, parts, joints and densities to the project's shared modeling operations. They compute the surfaces, the mass and the checks. A calculation that this page or a lofting or rigging page describes belongs in a shared operation, never in one model's source.
+Declare dimensions, curves, parts, joints and densities through the modeling SDK. Simple arithmetic may express authored relationships, such as half a declared width. The compiler's shared operations own the algorithms, physical calculations, optimization and checks described here and in lofting and rigging. Ask for the missing operation if the SDK cannot express a requirement.
 
 ## Representation
 
-<!-- @reference IAutoMovieRevolveProfile, revolveProfile and AutoMovieCoreViewChain. -->
+<!-- @reference IAutoMovieRevolveProfile and revolveProfile. -->
 
 Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Optimize each part within that representation. Before adding a control, identify the required degree of freedom missing under the existing constraints.
 
@@ -28,23 +28,23 @@ Use an established kernel for Booleans and offsets. Generate faces from the dime
 
 ## Mass properties
 
-<!-- @reference AutoMovieCorePhysicalInertiaTensor.prepareCompute and the parallel-axis theorem. -->
+<!-- @reference The parallel-axis theorem. -->
 
-Identify which geometry supplies mass, collision and contact sites. To derive mass, integrate density over the occupied volume, excluding cavities and counting shared material once. For a thin shell use mass per area over its surface.
+Identify which geometry supplies mass, collision and contact sites. The compiler integrates density over the occupied volume, excluding cavities and counting shared material once. For a thin shell it uses mass per area over its surface.
 
-Divide the first mass moment by positive mass to find the centre. Derive inertia there from second mass moments.
+The mass service divides the first mass moment by positive mass to find the centre and derives inertia there from second mass moments.
 
-Weight placed centres by mass. Rotate and shift inertia tensors to a common frame and origin before adding them.
+For assemblies the service weights placed centres by mass and rotates and shifts inertia tensors to a common frame and origin before adding them.
 
 ## Metaballs
 
-<!-- @reference AutoMovieCoreMetaball.prepare returns the field for AutoMovieCoreMetaball.IPrepared.extract. [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
+<!-- @reference [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
 
 Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section or guide must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
 
-Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing. For an isolated ball of strength 8, set the support radius to `Math.SQRT2 * surfaceRadius`.
+Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing. Verify the field operation on an isolated ball of strength 8 whose support radius is `Math.SQRT2 * surfaceRadius`.
 
-Call `AutoMovieCoreMetaball.prepare({ version: 1, balls })` after each edit. Overlapping supports add density. Check the intended boundary points with `sample(point)` on the prepared field. The surface lies where density equals one.
+After each edit, request the prepared field through the SDK. Overlapping supports add density. Sample the intended boundary points on the prepared field. The surface lies where density equals one.
 
 Extract each resolution from the same prepared field. Use a failed mesh only for diagnosis. Report the errors.
 

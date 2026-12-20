@@ -7,5 +7,5 @@ description: States the contract clauses that archetype models and environment l
 
 | Task | Read |
 | --- | --- |
-| Declare an archetype family or shared base | [Models](models.md) |
+| Declare an archetype family or shared model component | [Models](models.md) |
 | Declare an environment layout | [Environments](environments.md) |

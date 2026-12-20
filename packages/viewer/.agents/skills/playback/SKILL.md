@@ -1,11 +1,11 @@
 ---
 name: playback
-description: Maps wall time to the second a producer places on each viewer clock, schedules audio from it and releases a mount completely.
+description: Connects viewer clocks and audio output to compiler playback plans and releases a mount completely.
 ---
 
 # Playback
 
-The viewer shows a second that the producer placed. Wall time only chooses which second to place.
+Send elapsed wall time, the selected interval, speed and user actions to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Display the second the producer actually placed. The rules below describe observable behavior. Keep frame selection, cut mapping and cue arithmetic inside the SDK.
 
 ## Choose the clock
 
@@ -21,14 +21,14 @@ Read wall time through the host's clock or frame callback, so a test sets every 
 
 ### Transport
 
-- Derive the second from the play origin: origin + (now − wall at origin) × rate. Snap it down to the frame grid but never before the origin. Show the interval end exactly, then pause.
+- Send the play origin and elapsed time to the transport reader. Check that its sample rounds down to the presentation grid without preceding the origin. Show the interval end exactly, then pause.
 - Start sound first and anchor the origin once it sounds. Drop a start that a later action superseded, including its failure.
 - Commit a second only after the producer has placed it. When placement throws, keep the previous second, record the message, stay paused and rethrow.
 - Refuse an unlisted speed or an out-of-range second or interval before pausing. Pause before applying an accepted one.
 
 ### Inspector playhead
 
-- Add each frame's elapsed wall time × rate. A seek or rate change leaves playback running.
+- Request continuous time with the current rate. A seek or rate change leaves playback running.
 - Count every seek to another second and every restart in `jump`. The diagnostic log joins samples with equal counts into one span, so an uncounted move reports frames that were never played.
 - The playhead holds the requested second, and placement is asynchronous. Keep one placement pending, then place the newest second. Draw and report with the second that was placed, never the playhead's current one.
 - When placement or drawing fails, pause and report the error. The playhead keeps the requested second.
@@ -42,11 +42,11 @@ Read wall time through the host's clock or frame callback, so a test sets every 
 
 ## Schedule audio from the same instant
 
-Plan each cue from the film second and the transport rate.
+Use the audio plan published for the displayed instant and transport rate. Verify these relationships at the Web Audio boundary.
 
-- Delay a future cue by its distance over the transport rate.
-- Enter a sounding cue at its offset plus the elapsed film time × its own rate, and divide the remaining film duration by the transport rate. Skip a cue that has ended.
-- Play the source at its own rate × the transport rate. Web Audio's `start` takes the duration in source seconds, so multiply the planned wall duration by that product.
+- A future cue's delay equals its distance over the transport rate.
+- A sounding cue starts at its offset plus elapsed film time times its own rate. Its remaining wall duration equals remaining film duration divided by transport rate. Ended cues produce no start.
+- The source rate equals cue rate times transport rate. Web Audio's `start` receives duration in source seconds, equal to wall duration times that product.
 - Report a cue whose asset has no decoded length, and still play the admitted cues.
 
 ## Release once

@@ -1,12 +1,12 @@
 # Render
 
-`@automovie/render` builds and draws scenes, guide passes and the draw-only page, and owns inspection, capture plans and records, frame schedules and encoding plans. `viewer` hosts the interactive display. `host` serves production pages and handles files and processes. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/render` draws compiler products, guide passes and the draw-only page. It owns inspection, capture requests and records, GPU resources and encoding instructions. The [compiler](../../.agents/skills/project/SKILL.md#compiler-ownership) supplies geometry, poses, optics, schedules and update plans. `viewer` hosts the interactive display. `host` serves pages and manages files and processes.
 
 ## Code
 
 Reach files, processes and pages only through injected hosts, with no React imports in `src/`. Add views, passes, marks and request keys here for both the viewer and the capture host. Keep `AutoMovieRenderInspectionRequest.parseRequest`, the [instrument](docs/instrument.md) and the [request keys](docs/capture-requests.md) in step.
 
-Compute a frame's second from its index on the [grid its consumer uses](.agents/skills/frame-placement/SKILL.md#choose-the-frame-grid), never by accumulating intervals.
+Request the [frame grid](.agents/skills/frame-placement/SKILL.md#choose-the-frame-grid) for the intended output. Apply the published values directly. A draw adapter must never mask a missing result with a local pose, camera or schedule.
 
 ## Skills
 
