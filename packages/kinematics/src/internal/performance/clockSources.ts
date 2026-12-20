@@ -36,6 +36,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       } else selected.add(name);
       names.set(actor, selected);
     }
+    if (part.type === "stepClimb") {
+      need("heel");
+      need("footLength");
+    }
     if (part.type === "stepOver") {
       select(part.props.obstacle, "edge");
       select(part.props.obstacle, "top");

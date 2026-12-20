@@ -137,7 +137,7 @@ export function prepareSubject(
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
     part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
-  if (steps.length) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
+  if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
   for (const action of ownActions) {
     for (const name of supportSites(action)) names.add(name);

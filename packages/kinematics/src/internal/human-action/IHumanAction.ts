@@ -7,11 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IAerialClock } from "../human-aerial/IAerialClock";
+import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 
 export interface IHumanAction {
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
+  readonly climb?: IClimbClock;
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
   readonly travel?: ITravelClock;

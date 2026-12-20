@@ -12,6 +12,7 @@ import type {
 import { isMount } from "../human-mount/isMount";
 import { contactHands } from "../human-hand/handSites";
 import { prepareHandKeys } from "../human-hand/prepareHandKeys";
+import { prepareClimbTrack } from "../human-step-climb/prepareClimbTrack";
 import { prepareStepTrack } from "../human-step-over/prepareStepTrack";
 import { prepareAerialTrack } from "../human-aerial/prepareAerialTrack";
 import { prepareSupport } from "../human-support/prepareSupport";
@@ -113,21 +114,22 @@ export function prepareHumanTracks(
       const air = part.type === "flight" || part.type === "flightTakeoff" ||
         part.type === "flightFall" || part.type === "flightLand";
       if (air && flying) continue;
-      if ((part.type === "support" || part.type === "footwork" || part.type === "stepOver" || air) &&
+      if ((part.type === "support" || part.type === "footwork" || part.type === "stepOver" || part.type === "stepClimb" || air) &&
           rig?.skeleton && rig.resolve) {
-        if (part.type === "stepOver" && (subject.clinical || subject.motion?.pose.root ||
+        if ((part.type === "stepOver" || part.type === "stepClimb") && (subject.clinical || subject.motion?.pose.root ||
             entered.some(({ bone }) => /Leg|Foot|Toes/.test(bone) || bone === "hips")))
-          return motionFailure("motion.stepOver", "base", row.action, "a measured standing pose",
+          return motionFailure("motion." + part.type, "base", row.action, "a measured standing pose",
             "The crossing must start in the standing stance.");
         const result = part.type === "support" || part.type === "footwork"
           ? prepareSupport(action, part, rig, placement, entered, contacts, fixed)
+          : part.type === "stepClimb" && action.climb ? prepareClimbTrack(action.climb, rig, action)
           : part.type === "stepOver" && action.step ? prepareStepTrack(action.step, rig, action)
           : air && action.aerial ? prepareAerialTrack(action.aerial, rig, action, entered, fixed)
           : motionFailure("motion.action", "reference", part.type, "a placed operation clock",
             "The action did not retain its measured clock.");
         flying ||= air;
         if (!result.success) return result;
-        if ((part.type === "stepOver" || air) && (!bindFit("leftLeg") || !bindFit("rightLeg")))
+        if ((part.type === "stepOver" || part.type === "stepClimb" || air) && (!bindFit("leftLeg") || !bindFit("rightLeg")))
           return motionFailure("motion.fit", "reference", row.action, "both articulated legs",
             "A moving stance needs two complete leg chains.");
         const track = result.value;
