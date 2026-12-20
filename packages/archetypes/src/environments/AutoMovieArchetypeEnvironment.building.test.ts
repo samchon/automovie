@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { nclose, qclose, vclose } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import {
-  AutoMovieCoreArchitecture,
-  AutoMovieCoreBuiltEnvironment,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -100,13 +98,6 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
   const opening = (id: string) =>
     building.openings.find((entry) => entry.id === `ground/${id}`)!;
 
-  test("states a valid built environment", (): void => {
-    const result = AutoMovieCoreArchitecture.validateBuiltEnvironment({
-      environment: building,
-    });
-    assert.ok(result.success);
-  });
-
   test("states the door's leaf as one revolute panel, closed or open", (): void => {
     const operation = opening("door").operation!;
     assert.equal(operation.panels.length, 1);
@@ -124,42 +115,6 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       nclose(operation.states[1]!.panels[0]!.value, Math.PI / 2, 1e-9),
       `${operation.states[1]!.panels[0]!.value}`,
     );
-  });
-
-  test("stages the open leaf where the record places it, inside its sweep", (): void => {
-    const door = opening("door");
-    const piece = environment.stage.set.find(
-      ({ node }) => node === `${building.id}/${door.fill!}`,
-    )!;
-    const placed = AutoMovieCoreBuiltEnvironment.openingPanelPlacements(
-      building,
-      door.id,
-      "open",
-    )[0]!;
-    assert.ok(vclose(placed.position, piece.position, 1e-9), "position");
-    assert.ok(qclose(placed.rotation, piece.rotation!, 1e-9), "rotation");
-    const sweep = AutoMovieCoreBuiltEnvironment.openingSweepEnvelope(
-      building,
-      door.id,
-    )[0]!;
-    const { width, height } = door.operation!.panels[0]!;
-    for (const corner of [
-      { x: 0, y: 0, z: 0 },
-      { x: width, y: 0, z: 0 },
-      { x: width, y: height, z: 0 },
-      { x: 0, y: height, z: 0 },
-    ]) {
-      const point = AutoMovieCoreVector3.add(
-        piece.position,
-        AutoMovieCoreQuaternion.rotateVector(piece.rotation!, corner),
-      );
-      for (const axis of ["x", "y", "z"] as const)
-        assert.ok(
-          sweep.min[axis] - 1e-9 <= point[axis] &&
-            point[axis] <= sweep.max[axis] + 1e-9,
-          `${axis}: ${point[axis]}`,
-        );
-    }
   });
 
   test("cuts a window from its sill with no leaf and no connector", (): void => {

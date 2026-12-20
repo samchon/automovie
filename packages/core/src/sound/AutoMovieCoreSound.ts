@@ -1,10 +1,8 @@
 import {
-  IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundEvent,
   type IAutoMovieApplyInteriorAcousticResponse,
   type IAutoMovieConstraintError,
-  type IAutoMovieDeriveInteriorAcousticResponse,
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueExpressionLayers,
   type IAutoMovieDialogueMouth,
@@ -34,7 +32,6 @@ import { sampleDialogueExpression as sampleDialogueExpressionInternal } from "..
 import { sampleDialogueMouth as sampleDialogueMouthInternal } from "../internal/dialogue-visemes/sampleDialogueMouth";
 import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsInternal } from "../internal/dialogue-visemes/sampleDialogueVisemeWeights";
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
-import { deriveInteriorAcousticResponse as deriveInteriorAcousticResponseInternal } from "../internal/interior-acoustics/deriveInteriorAcousticResponse";
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
@@ -100,13 +97,6 @@ export namespace AutoMovieCoreSound {
   /** Computes a dialogue jaw opening from one frame's linear RMS level. */
   export function dialogueEnvelopeJaw(level: number): number {
     return dialogueEnvelopeJawInternal(level);
-  }
-
-  /** Derives the selected room-path response from a request and profile. */
-  export function deriveInteriorAcousticResponse(
-    props: IAutoMovieDeriveInteriorAcousticResponse.IProps,
-  ): IAutoMovieProductionAcousticResponse {
-    return deriveInteriorAcousticResponseInternal(props);
   }
 
   /** Derives distance, arrival and spectral propagation for a sound cue. */

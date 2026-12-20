@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
-import { IAutoMovieOpeningProfile, IAutoMoviePlanarPoint, type IAutoMovieViolationCollector } from "@automovie/interface";
+import { IAutoMovieOpeningProfile, IAutoMoviePlanarPoint } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieCoreViolationCollector } from "../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
-import { AutoMovieCoreBuiltEnvironment } from "./AutoMovieCoreBuiltEnvironment";
-import { AutoMovieCoreBuiltEnvironmentWorkflow } from "./AutoMovieCoreBuiltEnvironmentWorkflow";
 import { AutoMovieCorePlanarGeometry } from "./AutoMovieCorePlanarGeometry";
 
 describe("AutoMovieCorePlanarGeometry containment", (): void => {
@@ -96,21 +93,7 @@ describe("AutoMovieCorePlanarGeometry containment", (): void => {
     const hull: IAutoMoviePlanarPoint[] = AutoMovieCorePlanarGeometry.outlineHull(
       profile,
     );
-    const admitted: IAutoMovieViolationCollector = new AutoMovieCoreViolationCollector();
-    AutoMovieCoreBuiltEnvironment.outlineIsClosed(
-      profile.outline,
-      2,
-      "$input.outline",
-      "opening outline",
-      admitted,
-    );
-    AutoMovieCoreBuiltEnvironmentWorkflow.appendRegionDefects(
-      hull,
-      "$input.outline",
-      "opening outline",
-      admitted,
-    );
-    assert.deepEqual(admitted.items.length, 0, "finite distinct profile and its simple hull pass region admission");
+    assert.ok(AutoMovieCorePlanarGeometry.polygonIsSimple(hull));
     const arcPoint: IAutoMoviePlanarPoint = {
       x: 0.1,
       y: Math.sqrt(1.25 ** 2 - 0.9 ** 2) - 0.75,

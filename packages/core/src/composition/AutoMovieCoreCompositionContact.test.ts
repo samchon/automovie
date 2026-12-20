@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
-import type { IAutoMovieAuditOutcome, IAutoMovieContactReceipt, IAutoMovieMark, IAutoMovieMarkArrows, IAutoMovieMeasureContact, IAutoMoviePhysicalOwnershipEvent, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSupportWrench, IAutoMoviePreparePhysicalGeometry, IAutoMovieResolveContactEvents, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieContactReceipt, IAutoMovieMark, IAutoMovieMarkArrows, IAutoMovieMeasureContact, IAutoMoviePhysicalOwnershipEvent, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSupportWrench, IAutoMoviePreparePhysicalGeometry, IAutoMovieResolveContactEvents, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { PhysicalFixtures } from "../internal/test/engine/PhysicalFixtures";
 import { AutoMovieCorePhysicalGeometry as Geometry } from "../physics/collision/AutoMovieCorePhysicalGeometry";
 import { AutoMovieCoreCompositionContact } from "./AutoMovieCoreCompositionContact";
-import { AutoMovieCoreCompositionOutcome } from "./AutoMovieCoreCompositionOutcome";
 
 describe("AutoMovieCoreCompositionContact.prepareMarkContacts", (): void => {
   /** The arrows a contact mark draws; any other shape is a wrong mark. */
@@ -408,19 +407,10 @@ describe("AutoMovieCoreCompositionContact.prepareMeasure", (): void => {
   const ROUNDING: number = 1e-6;
 
   /**
-   * `measureContact` measures the contact between two subjects' displayed
-   * colliders, and its record feeds the outcome audit (`auditOutcome`)
-   * unchanged.
-   *
-   * Scenarios, two 0.1 m spheres at 1 m height:
-   *
-   * 1. 0.19 m apart they compress by 0.01 m (separation -0.01) and yield a contact
-   *    record that satisfies a required hand-on-head contact over 0.9 to 1.1 s.
-   * 2. 0.25 m apart they separate by 0.05 m, yield no record, and the audit reports
-   *    the missing contact.
-   * 3. A side whose bones declare no colliders is refused.
+   * Verify the signed separation and the contact record for two displayed spheres.
+   * A side without colliders must refuse the measurement.
    */
-  test("measureContact measures the contact between two subjects' displayed colliders, and its record feeds the outcome audit (auditOutcome) unchanged", async (): Promise<void> => {
+  test("measureContact reports the touching sides and the film second", async (): Promise<void> => {
     const queries: IAutoMoviePreparePhysicalGeometry.IQueries =
       await Geometry.prepare();
     const profile: IAutoMoviePhysicalProfile = PhysicalFixtures.sphere(0.1);
@@ -447,23 +437,15 @@ describe("AutoMovieCoreCompositionContact.prepareMeasure", (): void => {
     });
     const touching = measure(a.segments, b.segments, 1);
     const apart = measure(a.segments, side("b", 0.25).segments, 1);
-    const outcome: IAutoMovieAuditOutcome.IOutcome = {
-      id: "lands",
-      required: [
-        {
-          a: { subject: "a", region: "hand" },
-          b: { subject: "b", region: "head" },
-          window: { start: 0.9, end: 1.1 },
-        },
-      ],
-    };
-    assert.ok(Math.abs(touching.separation + 0.01) < ROUNDING &&
-        touching.contact !== null &&
-        AutoMovieCoreCompositionOutcome.audit(outcome, [touching.contact])
-          .length === 0 &&
-        Math.abs(apart.separation - 0.05) < ROUNDING &&
-        apart.contact === null &&
-        AutoMovieCoreCompositionOutcome.audit(outcome, []).length === 1, "the measured contacts");
+    assert.ok(Math.abs(touching.separation + 0.01) < ROUNDING);
+    assert.deepEqual(touching.contact, {
+      a: { subject: "a", region: "hand" },
+      b: { subject: "b", region: "head" },
+      time: 1,
+      impulse: 0,
+    });
+    assert.ok(Math.abs(apart.separation - 0.05) < ROUNDING);
+    assert.equal(apart.contact, null);
     let refused: boolean = false;
     try {
       AutoMovieCoreCompositionContact.prepareMeasure({

@@ -13,7 +13,6 @@ import { describe, test } from "vitest";
 
 import { joinDialogueVisemes } from "../dialogue-visemes/joinDialogueVisemes";
 import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
-import { deriveInteriorAcousticResponse } from "../interior-acoustics/deriveInteriorAcousticResponse";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { deriveSoundPropagation } from "../sound-propagation/deriveSoundPropagation";
@@ -539,25 +538,8 @@ describe("renderProductionSound", (): void => {
   });
 
   test("the actual 48000 Hz renderer consumes the different-room gain at the event impulse, with no unrelated silent film span", (): void => {
-    const {
-      digest,
-      profile,
-      request,
-      soundPlan,
-    }: ReturnType<typeof createInteriorAcousticTestInputs> =
-      createInteriorAcousticTestInputs();
-
-    const across: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-b",
-      inputRevision: digest,
-      request: request(),
-      profile,
-    });
-
-    if (!across.success) throw new Error("positive response unavailable");
+    const { response, soundPlan } = createInteriorAcousticTestInputs();
+    const across = response("different-room", null, null, 0.1);
     const dry: ReturnType<typeof renderProductionSound> =
       renderProductionSound({
         plan: soundPlan(),

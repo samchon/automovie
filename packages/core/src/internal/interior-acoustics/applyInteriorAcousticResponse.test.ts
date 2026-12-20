@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { applyInteriorAcousticResponse as outcome } from "./applyInteriorAcousticResponse";
-import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 
 function applyInteriorAcousticResponse(props: Parameters<typeof outcome>[0]): Float32Array {
@@ -20,33 +19,12 @@ function roomRefused(props: Parameters<typeof outcome>[0], reason: string): bool
 }
 
 describe("applyInteriorAcousticResponse", (): void => {
-  test("material absorption changes the derived T60 and the complete bounded impulse tail on the existing 100 Hz kernel clock", (): void => {
-    const {
-      digest,
-      profile,
-      request,
-    }: ReturnType<typeof createInteriorAcousticTestInputs> =
-      createInteriorAcousticTestInputs();
+  test("a longer supplied T60 extends the bounded impulse tail at 100 Hz", (): void => {
+    const { response } = createInteriorAcousticTestInputs();
 
-    const reflective: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-a",
-      inputRevision: digest,
-      request: request(0.2),
-      profile,
-    });
+    const reflective = response("same-room", 0.805, 1, null);
 
-    const absorptive: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-a",
-      inputRevision: digest,
-      request: request(0.8),
-      profile,
-    });
+    const absorptive = response("same-room", 0.20125, 1, null);
 
     if (reflective.value.type !== "available" || absorptive.value.type !== "available")
       throw new Error("positive material twins unexpectedly lacked responses");
@@ -92,36 +70,15 @@ describe("applyInteriorAcousticResponse", (): void => {
         ordered: true,
         longerTail: true,
         greaterTailEnergy: true,
-      }, "material absorption changes both the Sabine result and the audible bounded tail");
+      }, "a longer reverberation time increases the audible tail");
   });
 
   test("PCM clock, shape and path-specific facts refuse their invalid boundaries while the response basis remains supported", (): void => {
-    const {
-      digest,
-      profile,
-      request,
-    }: ReturnType<typeof createInteriorAcousticTestInputs> =
-      createInteriorAcousticTestInputs();
+    const { response } = createInteriorAcousticTestInputs();
 
-    const same: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-a",
-      inputRevision: digest,
-      request: request(),
-      profile,
-    });
+    const same = response("same-room", 0.322, 1, null);
 
-    const across: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-b",
-      inputRevision: digest,
-      request: request(),
-      profile,
-    });
+    const across = response("different-room", null, null, 0.1);
 
     const dry: Float32Array = Float32Array.from([1, 0]);
 
@@ -251,42 +208,13 @@ describe("applyInteriorAcousticResponse", (): void => {
   });
 
   test("supported room paths retain an impulse onset and add a delayed tail without changing the caller's dry buffer", (): void => {
-    const {
-      digest,
-      profile,
-      request,
-    }: ReturnType<typeof createInteriorAcousticTestInputs> =
-      createInteriorAcousticTestInputs();
+    const { response } = createInteriorAcousticTestInputs();
 
-    const same: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-a",
-      inputRevision: digest,
-      request: request(),
-      profile,
-    });
+    const same = response("same-room", 0.322, 1, null);
 
-    const across: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: "room-a",
-      listenerSpace: "room-b",
-      inputRevision: digest,
-      request: request(),
-      profile,
-    });
+    const across = response("different-room", null, null, 0.1);
 
-    const outdoor: ReturnType<
-      typeof deriveInteriorAcousticResponse
-    > = deriveInteriorAcousticResponse({
-      sourceSpace: null,
-      listenerSpace: null,
-      inputRevision: digest,
-      request: null,
-      profile,
-    });
+    const outdoor = response("outdoor", null, null, null);
 
     if (!same.success || !across.success)
       throw new Error("positive acoustic responses unexpectedly unavailable");

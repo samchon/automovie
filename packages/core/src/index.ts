@@ -3,7 +3,6 @@ export * from "./architecture";
 export * from "./buildup";
 export * from "./composition";
 export * from "./constants";
-export * from "./drawing";
 export * from "./effectRuntime";
 export * from "./entity";
 export * from "./fluid";

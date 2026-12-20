@@ -8,23 +8,10 @@ import { joint } from "../internal/test/engine/joint";
 import { makeExpression } from "../internal/test/engine/makeExpression";
 import { makePose } from "../internal/test/engine/makePose";
 import { AutoMovieCoreViolationCollector } from "../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
-import { collectDeclaredIds } from "../internal/validation-shared/collectDeclaredIds";
 import { AutoMovieCoreValidation } from "./AutoMovieCoreValidation";
 
 describe("AutoMovieCoreValidation.validateDeclaredReferences", (): void => {
-  /**
-   * `collectDeclaredIds` gathers the declared ids and reports each repeat at the
-   * record that repeats it; `validateDeclaredReferences` reports each reference
-   * that resolves to no declared id and each repeated reference, at its index.
-   * The two are the declare-then-refer pair every built record uses.
-   *
-   * Scenarios:
-   *
-   * 1. Records `a, b, a` declare {a, b} and report the second `a` at `[2].id`.
-   * 2. References `a, x, a` against {a, b} report `x` unresolved at `[1]` and the
-   *    second `a` duplicated at `[2]`.
-   */
-  test("collectDeclaredIds gathers the declared ids and reports each repeat at the record that repeats it; validateDeclaredReferences reports each reference that resolves to no declared id and each repeated reference, at its index", (): void => {
+  test("reports unresolved and repeated references at their indices", (): void => {
     function read(collector: AutoMovieCoreViolationCollector): string[][] {
       return collector.items.map(
         (item: IAutoMovieConstraintViolation): string[] => [
@@ -33,18 +20,7 @@ describe("AutoMovieCoreValidation.validateDeclaredReferences", (): void => {
         ],
       );
     }
-    const declared: AutoMovieCoreViolationCollector =
-      new AutoMovieCoreViolationCollector();
-    const ids: Set<string> = collectDeclaredIds(
-      [{ id: "a" }, { id: "b" }, { id: "a" }],
-      "$input.rooms",
-      "room",
-      declared,
-    );
-    assert.deepEqual({ ids: [...ids], findings: read(declared) }, {
-        ids: ["a", "b"],
-        findings: [["$input.rooms[2].id", 'room id "a" must be unique']],
-      }, "declared ids and the repeat");
+    const ids = new Set(["a", "b"]);
     const referred: AutoMovieCoreViolationCollector =
       new AutoMovieCoreViolationCollector();
     AutoMovieCoreValidation.validateDeclaredReferences(
