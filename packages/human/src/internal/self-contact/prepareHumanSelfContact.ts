@@ -9,6 +9,7 @@ import type {
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { humanSkinPhysicalRows } from "../skin-rig/humanSkinPhysicalRows";
 import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanContactSource } from "./IHumanContactSource";
 import type { IHumanContactTrace } from "./IHumanContactTrace";
@@ -111,17 +112,15 @@ export function prepareHumanSelfContact(
     }
     vertexAt += count;
   });
-  // The parts weld by position alone; a body vertex keeps its seam source.
-  const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
-    body.physicalVertices === undefined
-      ? undefined
-      : {
-          sources: body.physicalVertices.sources,
-          vertices: [
-            ...body.physicalVertices.vertices,
-            ...new Array<null>(vertexCount - bodyCount).fill(null),
-          ],
-        };
+  // Geometry interns (domain, id) across parts. Only the references into
+  // the concatenated source table change, including for rigid eye pieces.
+  const physicalVertices: IAutoMovieMeshPhysicalVertices = { sources: [], vertices: [] };
+  for (const { mesh, name } of [{ mesh: body, name: "body" }, ...parts]) {
+    const rows: IAutoMovieMeshPhysicalVertices = humanSkinPhysicalRows(mesh, name);
+    const offset: number = physicalVertices.sources.length;
+    for (const source of rows.sources) physicalVertices.sources.push(source);
+    for (const row of rows.vertices) physicalVertices.vertices.push(offset + row!);
+  }
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,
     helpers: prepared.skeleton.helpers,
@@ -137,7 +136,7 @@ export function prepareHumanSelfContact(
     {
       positions,
       indices,
-      ...(physicalVertices === undefined ? {} : { physicalVertices }),
+      physicalVertices,
       regions,
       vertexRegions,
     },

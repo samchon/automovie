@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieMeshPhysicalSource,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
@@ -25,10 +26,21 @@ export function registeredSkinMesh(
   const aliases: IAutoMovieMesh["physicalVertices"] = mesh.physicalVertices;
   let physicalVertices: number[] = rows;
   if (aliases) {
-    const first: number[] = [];
+    const domains: Map<string, Map<number, number>> = new Map();
     physicalVertices = rows.map((raw: number, v: number): number => {
-      const id: number | null = aliases.vertices[v] ?? null;
-      return id === null ? raw : (first[id] ??= raw);
+      const reference: number | null = aliases.vertices[v]!;
+      if (reference === null) return raw;
+      const source: IAutoMovieMeshPhysicalSource | undefined = aliases.sources[reference];
+      if (!source) throw new Error(`Missing physical source for ${part} row ${raw}.`);
+      let first: Map<number, number> | undefined = domains.get(source.domain);
+      if (!first) {
+        first = new Map();
+        domains.set(source.domain, first);
+      }
+      const previous: number | undefined = first.get(source.id);
+      if (previous !== undefined) return previous;
+      first.set(source.id, raw);
+      return raw;
     });
   }
   return {

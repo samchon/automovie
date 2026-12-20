@@ -109,12 +109,17 @@ test("toe charts retain separate pivots without changing the normalized drawing 
 
 test("compaction preserves shared rows while touching sheets remain independent", (): void => {
   const mesh: IAutoMovieMesh = {
-    positions: [0, 0, 0, 0, 0, 0, 0, 0, 0], normals: null, uvs: null, skin: null, indices: [],
-    physicalVertices: { sources: [{ domain: "seam", id: 7 }], vertices: [0, null, 0] },
+    positions: new Array<number>(15).fill(0), normals: null, uvs: null, skin: null, indices: [],
+    physicalVertices: {
+      sources: [{ domain: "seam", id: 7 }, { domain: "tip", id: 7 }, { domain: "seam", id: 7 }],
+      vertices: [2, null, 0, 1, 2],
+    },
   };
   const map: IAutoMovieModelProducts.IBindMesh = registeredSkinMesh(
-    "body", mesh, new Int32Array([-1, 0, 1, -1, 2]),
+    "body", mesh, new Int32Array([-1, 0, 1, -1, 2, 3, 4]),
   );
-  assert.deepEqual(map.rows, [1, 2, 4]);
-  assert.deepEqual(map.physicalVertices, [1, 2, 1]);
+  assert.deepEqual(map.rows, [1, 2, 4, 5, 6]);
+  assert.deepEqual(map.physicalVertices, [1, 2, 1, 5, 1]);
+  mesh.physicalVertices!.vertices[0] = 3;
+  assert.throws(() => registeredSkinMesh("body", mesh, null), /physical source/u);
 });
