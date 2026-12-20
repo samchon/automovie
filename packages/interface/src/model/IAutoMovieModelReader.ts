@@ -16,6 +16,8 @@ import type { IAutoMovieModelExtentRequest } from "./IAutoMovieModelExtentReques
 import type { IAutoMovieModelExtentSample } from "./IAutoMovieModelExtentSample";
 import type { IAutoMovieModelGapRequest } from "./IAutoMovieModelGapRequest";
 import type { IAutoMovieModelGapSample } from "./IAutoMovieModelGapSample";
+import type { IAutoMovieModelMeshRequest } from "./IAutoMovieModelMeshRequest";
+import type { IAutoMovieModelMeshSample } from "./IAutoMovieModelMeshSample";
 import type { IAutoMovieModelPoseRequest } from "./IAutoMovieModelPoseRequest";
 import type { IAutoMovieModelPoseSample } from "./IAutoMovieModelPoseSample";
 import type { IAutoMovieModelReposeRequest } from "./IAutoMovieModelReposeRequest";
@@ -99,6 +101,7 @@ export namespace IAutoMovieModelReader {
     | IAutoMovieModelDirectionRequest
     | IAutoMovieModelDistanceRequest
     | IAutoMovieModelGapRequest
+    | IAutoMovieModelMeshRequest
     | IAutoMovieModelCrossingsRequest
     | IAutoMovieModelSpanRequest
     | IAutoMovieModelExtentRequest
@@ -117,6 +120,7 @@ export namespace IAutoMovieModelReader {
     | IAutoMovieModelDirectionSample
     | IAutoMovieModelDistanceSample
     | IAutoMovieModelGapSample
+    | IAutoMovieModelMeshSample
     | IAutoMovieModelCrossingsSample
     | IAutoMovieModelSpanSample
     | IAutoMovieModelExtentSample

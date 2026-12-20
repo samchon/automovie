@@ -69,6 +69,8 @@ export type * from "./IAutoMovieModelExtentRequest";
 export type * from "./IAutoMovieModelExtentSample";
 export type * from "./IAutoMovieModelGapRequest";
 export type * from "./IAutoMovieModelGapSample";
+export type * from "./IAutoMovieModelMeshRequest";
+export type * from "./IAutoMovieModelMeshSample";
 export type * from "./IAutoMovieModelMissingMeasure";
 export type * from "./IAutoMovieModelObservation";
 export type * from "./IAutoMovieModelPart";
