@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmConstruction,
@@ -5,6 +9,7 @@ import type {
   IAutoMovieHumanArmWalk,
   IAutoMovieHumanHandMeasures,
   IAutoMovieHumanReferenceOutlineTypes,
+  IAutoMovieViewSection,
 } from "@automovie/interface";
 
 import { HUMAN_REFERENCE_OUTLINES_PALM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_PALM";
@@ -30,6 +35,8 @@ import { humanArmInterimEllipseDepth } from "./humanArmInterimEllipseDepth";
  * @param crease Include the independent public palm-crease path.
  * @param radialCenter The palm breadth-centre offset from MCP3 along radial
  *   u, mm; zero for a caller without the source hand record.
+ * @param ulnarShare Station of MCP5 along the wrist-to-MCP3 axis as a
+ *   fraction of that run, when the hand skeleton is available.
  * @returns The site laws.
  */
 export function humanArmInterimSites(
@@ -40,6 +47,7 @@ export function humanArmInterimSites(
   placement: IAutoMovieHumanArmInterim.ISitesPlacement,
   crease: boolean = false,
   radialCenter: number = 0,
+  ulnarShare?: number,
 ): IAutoMovieHumanArmWalk.ISiteLaw[] {
   const biceps: number =
     (inputs.upper / 2 - placement.projection) / placement.humerus;
@@ -83,6 +91,8 @@ export function humanArmInterimSites(
     -hand.breadth / 2 + radialCenter,
     -minus * depth,
   ];
+  const carpus: [number, number, number, number] =
+    box(HUMAN_REFERENCE_OUTLINES_FOREARM, 0, inputs.wrist);
   return [
     {
       site: "deltoid",
@@ -131,7 +141,7 @@ export function humanArmInterimSites(
       site: "wrist",
       bone: 2,
       share: 1 - HUMAN_ARM_BONES_STYLION_WRIST / forearm,
-      edges: box(HUMAN_REFERENCE_OUTLINES_FOREARM, 0, inputs.wrist),
+      edges: carpus,
       fullness: { type: "girth", girth: inputs.wrist },
     },
     // The palm between them with the thenar flesh round the thumb's CMC, as
@@ -141,11 +151,43 @@ export function humanArmInterimSites(
       (row: IAutoMovieHumanReferenceOutlineTypes.IRow): IAutoMovieHumanArmWalk.ISiteLaw => {
         const girth: number =
           humanReferenceOutlinesAt(HUMAN_REFERENCE_OUTLINES_PALM, "girth", row.share) * inputs.wrist;
+        const edges: [number, number, number, number] =
+          box(HUMAN_REFERENCE_OUTLINES_PALM, row.share, girth);
+        // The little knuckle reaches the ulnar edge of the knuckle row
+        // before MCP3. A wrist-scaled outline alone can miss that joint.
+        // Interpolate the two signed supports (mm) with zero slope and
+        // curvature at each end, keeping any wider hypothenar contour.
+        if (ulnarShare !== undefined) {
+          const t: number = AutoMovieGeometryUnitStepOperations.smootherstep(
+            Math.min(1, row.share / ulnarShare),
+          );
+          const ulnar: number = carpus[2] * (1 - t) + palm[2] * t;
+          if (ulnar < edges[2]) {
+            // This intermediate girth is a reference proportion. Read
+            // its conic fullness before extending the ulnar side, so
+            // the radial wall that carries the thumb keeps its shape.
+            const solved: IAutoMovieViewSection.ISolved = AutoMovieGeometryViewSection.solve(
+              `palm ${row.share}`,
+              { extents: [edges[0], -edges[3], -edges[2], edges[1]] },
+              girth,
+            );
+            if (solved.section === null || solved.diagnostics.length > 0)
+              throw new Error(`The palm outline at ${row.share} cannot fit its reference girth`);
+            edges[2] = ulnar;
+            return {
+              site: `palm ${row.share}`,
+              bone: 3,
+              share: row.share,
+              edges,
+              fullness: { type: "shoulder", shoulder: solved.section.shoulders[0] },
+            };
+          }
+        }
         return {
           site: `palm ${row.share}`,
           bone: 3,
           share: row.share,
-          edges: box(HUMAN_REFERENCE_OUTLINES_PALM, row.share, girth),
+          edges,
           fullness: { type: "girth", girth },
         };
       },

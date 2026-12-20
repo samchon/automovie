@@ -30,6 +30,17 @@ export function humanArmFrameCreate(
     order,
   }: IAutoMovieHumanArmFrame.IInput = input;
   const laws: IAutoMovieHumanArmWalk.ISiteLaw[] = sites;
+  // The crease follows the middle phalanx's spread as well as flexion.
+  // Bound the inward reach at the turn by the farthest knuckle-box
+  // corner. The cap's axial reach alone misses the ulnar side, where
+  // a section beyond the bend radius reverses its longitudinal tangent.
+  const bendRadius: number = laws.reduce(
+    (radius: number, { site, edges }: IAutoMovieHumanArmWalk.ISiteLaw): number =>
+      site === "knuckles"
+        ? Math.max(radius, Math.hypot(Math.max(edges[0], -edges[2]), Math.max(edges[1], -edges[3])))
+        : radius,
+    reach,
+  );
   const first: IAutoMovieHumanArmWalk.ISiteLaw = laws[0]!;
   const run: number = Math.max(...first.edges.map(Math.abs));
   const d: number = Math.hypot(
@@ -76,7 +87,7 @@ export function humanArmFrameCreate(
                   bones.wrist,
                   knuckle,
                   crease,
-                  reach,
+                  bendRadius,
                 ),
               },
             ]),
