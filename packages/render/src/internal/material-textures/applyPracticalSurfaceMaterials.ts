@@ -1,5 +1,4 @@
-import { AutoMovieCorePractical } from "@automovie/core";
-import type { IAutoMovieShotDisplay } from "@automovie/interface";
+import type { IAutoMovieFilmView } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -11,8 +10,7 @@ import { isMesh } from "../three-kinds/isMesh";
 /**
  * Apply an admitted shot's practical surface cues to built prop instances.
  *
- * Before drawing a frame of the shot, call this with its shot-local seconds
- * in [0, duration). Resolve scene node ids to the distinct model objects
+ * Use the surfaces selected by the film reader. Resolve scene node ids to the distinct model objects
  * mounted for those placements, for example by keeping the results supplied
  * to buildScene. Resolve each model-scoped material id to a prepared,
  * geometry- compatible material for that node and part. The host can use
@@ -24,13 +22,11 @@ import { isMesh } from "../three-kinds/isMesh";
  * restore its staged materials or author opening tracks for parts whose prior
  * shot changed their material.
  *
- * @throws {RangeError} The tracked shot sample is outside its local interval.
  * @throws {Error} A target has no distinct single-material mesh, or its
  *   selected variant is unavailable.
  */
 export function applyPracticalSurfaceMaterials(
-  shot: IAutoMovieShotDisplay,
-  seconds: number,
+  view: Pick<IAutoMovieFilmView, "practicalSurfaces">,
   resolveNode: (node: string) => IAutoMovieRenderModelObject | undefined,
   resolveMaterial: (
     node: string,
@@ -38,12 +34,8 @@ export function applyPracticalSurfaceMaterials(
     material: string,
   ) => THREE.Material | undefined,
 ): void {
-  if (!shot.practicalSurfaces?.length) return;
-  if (seconds < 0 || seconds >= shot.duration)
-    throw new RangeError("Practical surface sample must be inside the shot");
-
   const assignments: Map<THREE.Mesh, THREE.Material> = new Map();
-  for (const track of shot.practicalSurfaces) {
+  for (const track of view.practicalSurfaces) {
     const target: THREE.Object3D | undefined = resolveNode(
       track.node,
     )?.parts.get(track.part);
@@ -57,10 +49,7 @@ export function applyPracticalSurfaceMaterials(
         `Practical surface "${track.node}" part "${track.part}" has no distinct single-material mesh`,
       );
 
-    const selected: string = AutoMovieCorePractical.samplePracticalSurfaceTrackMaterial(
-      track,
-      seconds,
-    );
+    const selected: string = track.material;
     const material: THREE.Material | undefined = resolveMaterial(
       track.node,
       track.part,

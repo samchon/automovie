@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryAffordanceArticulation,
   AutoMovieGeometryRenderTexture,
 } from "@automovie/geometry";
-import { AutoMovieCorePractical } from "@automovie/core";
 import { AutoMovieFilmRenderNode } from "@automovie/film";
 import type {
   IAutoMovieAffordance,
@@ -296,17 +295,17 @@ export async function prepare(
 
   let disposed: boolean = false;
   const mounted: IAutoMovieRenderSurfaceGraphicsObject = {
-    apply: (seconds: number): void => {
-      if (seconds < 0 || seconds >= props.shot.duration)
-        throw new RangeError(
-          `Surface graphics sample ${seconds} s must be inside the shot`,
-        );
-      activeTracks.forEach(
-        (track: IAutoMovieSurfaceGraphicTrack, index: number): void => {
-          const shown: number = AutoMovieCorePractical.sampleSurfaceGraphicKey(
-            track,
-            seconds,
-          );
+    apply: (view): void => {
+      if (view.shotId !== props.shot.id) throw new RangeError("Unexpected surface graphic shot");
+      const selected: number[] = activeTracks.map((track, index: number): number => {
+        const key: number | undefined = view.surfaceGraphics.find((item) =>
+          item.node === track.node && item.surface === track.surface)?.key;
+        if (key === undefined || !keyGroups[index]![key])
+          throw new RangeError("Unknown key for surface " + track.surface);
+        return key;
+      });
+      selected.forEach(
+        (shown: number, index: number): void => {
           keyGroups[index]!.forEach((group: THREE.Group, key: number): void => {
             group.visible = key === shown;
           });

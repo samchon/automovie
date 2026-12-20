@@ -13,7 +13,7 @@ export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
    * The admitted shot: its surface graphic tracks, its duration and the font
    * sources its text layers name.
    */
-  shot: Pick<IAutoMovieShotDisplay, "surfaceGraphics" | "duration" | "fonts">;
+  shot: Pick<IAutoMovieShotDisplay, "id" | "surfaceGraphics" | "duration" | "fonts">;
 
   /** The shot's staged scene, which maps each node to its model id. */
   scene: Pick<IAutoMovieSceneDisplay, "nodes">;

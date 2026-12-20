@@ -1,4 +1,4 @@
-import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type { IAutoMovieFilmOptics, IAutoMovieFilmView } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../lighting/IAutoMovieRenderFilmResponseRenderer";
@@ -12,12 +12,8 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "../lighting/IAutoMovi
  * in the scene it mounted, as the semantic mask does.
  */
 export interface IAutoMovieRenderSurfaceGraphicsObject {
-  /**
-   * Show every track's key in force at shot-local `seconds` and hide its other
-   * keys. Call it before drawing each frame. A time outside [0, duration)
-   * throws a `RangeError` and changes nothing.
-   */
-  apply(seconds: number): void;
+  /** Apply the selected keys of the same retained shot before drawing its feeds. */
+  apply(view: Pick<IAutoMovieFilmView, "shotId" | "surfaceGraphics">): void;
 
   /**
    * Draw every shown feed layer's camera view into its own render target, at

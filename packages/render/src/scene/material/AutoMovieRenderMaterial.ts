@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMaterial,
   IAutoMovieRenderTextureResidency,
-  IAutoMovieShotDisplay,
+  IAutoMovieFilmView,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -75,8 +75,7 @@ export namespace AutoMovieRenderMaterial {
   /**
    * Apply an admitted shot's practical surface cues to built prop instances.
    *
-   * Before drawing a frame of the shot, call this with its shot-local seconds
-   * in [0, duration). Resolve scene node ids to the distinct model objects
+   * Use the surfaces selected by the film reader. Resolve scene node ids to the distinct model objects
    * mounted for those placements, for example by keeping the results supplied
    * to buildScene. Resolve each model-scoped material id to a prepared,
    * geometry- compatible material for that node and part. The host can use
@@ -88,13 +87,11 @@ export namespace AutoMovieRenderMaterial {
    * restore its staged materials or author opening tracks for parts whose prior
    * shot changed their material.
    *
-   * @throws {RangeError} The tracked shot sample is outside its local interval.
    * @throws {Error} A target has no distinct single-material mesh, or its
    *   selected variant is unavailable.
    */
   export function applyPracticalSurfaceMaterials(
-    shot: IAutoMovieShotDisplay,
-    seconds: number,
+    view: Pick<IAutoMovieFilmView, "practicalSurfaces">,
     resolveNode: (node: string) => IAutoMovieRenderModelObject | undefined,
     resolveMaterial: (
       node: string,
@@ -103,8 +100,7 @@ export namespace AutoMovieRenderMaterial {
     ) => THREE.Material | undefined,
   ): void {
     applyPracticalSurfaceMaterialsImplementation(
-      shot,
-      seconds,
+      view,
       resolveNode,
       resolveMaterial,
     );

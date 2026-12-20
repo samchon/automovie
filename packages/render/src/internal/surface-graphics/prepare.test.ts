@@ -40,7 +40,7 @@ function setup(
   for (const part of parts.values()) prop.object.add(part);
   return [
     {
-      shot: { surfaceGraphics: [{ node: "booth", surface: "screen", keys }], duration: 2 },
+      shot: { id: "test", surfaceGraphics: [{ node: "booth", surface: "screen", keys }], duration: 2 },
       scene: { nodes: [{ id: "booth", model: "kiosk", transform: identity, motion: null, pose: null }] },
       models: [model],
       resolveNode: (id: string): IAutoMovieRenderModelObject | undefined => (id === "booth" ? prop : undefined),
@@ -124,15 +124,15 @@ describe("prepare", (): void => {
     assert.ok([1, 0.01, -0.5].every((value: number, axis: number): boolean => Math.abs(turned[axis]! - value) < 1e-12), String(turned));
   });
 
-  test("shows the key in force at each time inside the shot and refuses times outside it", async (): Promise<void> => {
+  test("shows the resolved graphic and refuses unknown keys", async (): Promise<void> => {
     const [props, prop] = setup([{ time: 0, graphic: plain }, { time: 1, graphic: plain }]);
     const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
-    graphics.apply(0.5);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: plain }] });
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [true, false]);
-    graphics.apply(1.5);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 1, graphic: plain }] });
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, true]);
-    assert.throws((): void => graphics.apply(2), RangeError);
-    assert.throws((): void => graphics.apply(-0.25), RangeError);
+    assert.throws((): void => graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 2, graphic: plain }] }), RangeError);
+    assert.throws((): void => graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: -0.25, graphic: plain }] }), RangeError);
   });
 
   test("refuses a track whose affordance is not a sized surface, and an image nothing can load", async (): Promise<void> => {
@@ -158,7 +158,7 @@ describe("prepare", (): void => {
     // Hidden keys draw nothing.
     graphics.renderFeeds(host, new THREE.Scene(), (): THREE.Camera => lobby);
     assert.equal(drawn.length, 0);
-    graphics.apply(0);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });
     graphics.renderFeeds(host, new THREE.Scene(), (id: string): THREE.Camera | undefined => (id === "lobby" ? lobby : undefined));
     assert.equal(drawn.length, 1);
     assert.equal(drawn[0][0], drawn[0][1]);
@@ -168,7 +168,7 @@ describe("prepare", (): void => {
   test("refuses an unbuilt feed camera and still restores the render target", async (): Promise<void> => {
     const [props] = setup([{ time: 0, graphic: fed }]);
     const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
-    graphics.apply(0);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });
     const host: IAutoMovieRenderFilmResponseRenderer = renderer((): void => {});
     assert.throws((): void => graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined), /Surface feed camera "lobby" is not built/u);
     assert.equal(host.getRenderTarget(), null);

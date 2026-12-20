@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieShotDisplay } from "@automovie/interface";
+import type { IAutoMovieFilmView } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
@@ -29,21 +29,9 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     };
     const materials: Record<string, THREE.Material> = { idle, active };
     const lookups: string[] = [];
-    const apply = (surfaces: IAutoMovieShotDisplay["practicalSurfaces"], seconds: number): void =>
+    const apply = (surfaces: IAutoMovieFilmView["practicalSurfaces"]): void =>
       applyPracticalSurfaceMaterials(
-        {
-          id: "shot",
-          name: null,
-          scene: "set",
-          camera: "fixed",
-          cameraMotion: null,
-          duration: 1,
-          performances: [],
-          interactions: [],
-          objectMotions: [],
-          practicalSurfaces: surfaces,
-        },
-        seconds,
+        { practicalSurfaces: surfaces },
         (node: string) => {
           lookups.push(node);
           return node === "display" ? model : undefined;
@@ -56,17 +44,14 @@ describe("applyPracticalSurfaceMaterials", (): void => {
   const switching = {
     node: "display",
     part: "panel",
-    keys: [
-      { time: 0, material: "idle" },
-      { time: 0.5, material: "active" },
-    ],
+    material: "active",
   };
 
   test("assigns each tracked part the material its key selects at the second", (): void => {
     const { idle, active, panel, frame, apply } = fixture();
-    apply([switching], 0.25);
+    apply([{ ...switching, material: "idle" }]);
     assert.equal(panel.material, idle);
-    apply([switching], 0.5);
+    apply([switching]);
     assert.equal(panel.material, active);
     assert.equal(frame.material, idle);
   });
@@ -78,12 +63,12 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     applyShadowParticipation(panel);
     assert.equal(panel.castShadow, false);
     const previous = panel.onBeforeShadow;
-    apply([switching], 0.5);
+    apply([switching]);
     const mask = panel.onBeforeShadow;
     assert.notEqual(mask, previous);
     assert.equal(panel.castShadow, true);
     for (const time of [0.75, 0, 0.5, 0.25]) {
-      apply([switching], time);
+      apply([{ ...switching, material: time >= 0.5 ? "active" : "idle" }]);
       assert.equal(panel.castShadow, time >= 0.5);
       assert.equal(panel.receiveShadow, true);
       assert.equal(panel.onBeforeShadow, mask);
@@ -92,7 +77,7 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     ground.name = SPACE_GROUP_NAME;
     ground.add(panel);
     applyShadowParticipation(ground);
-    apply([switching], 0.5);
+    apply([switching]);
     assert.equal(panel.castShadow, false);
     assert.equal(panel.receiveShadow, false);
   });
@@ -108,7 +93,7 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     for (const [part, message] of cases) {
       const { idle, panel, apply } = fixture();
       assert.throws(
-        (): void => apply([switching, { node: "display", part, keys: [{ time: 0, material: "active" }] }], 0.5),
+        (): void => apply([switching, { node: "display", part, material: "active" }]),
         { message },
         part,
       );
@@ -119,19 +104,15 @@ describe("applyPracticalSurfaceMaterials", (): void => {
   test("refuses an unprepared material by name, assigning nothing", (): void => {
     const { idle, panel, apply } = fixture();
     assert.throws(
-      (): void => apply([switching, { node: "display", part: "frame", keys: [{ time: 0, material: "lost" }] }], 0.5),
+      (): void => apply([switching, { node: "display", part: "frame", material: "lost" }]),
       { message: 'Practical surface "display" part "frame" has no prepared material "lost"' },
     );
     assert.equal(panel.material, idle);
   });
 
-  test("samples only inside [0, duration) and skips a shot without tracks", (): void => {
+  test("does not touch unrelated parts when no surfaces are selected", (): void => {
     const { apply, lookups } = fixture();
-    for (const seconds of [-0.25, 1])
-      assert.throws((): void => apply([switching], seconds), RangeError, String(seconds));
-    assert.deepEqual(lookups, []);
-    apply(undefined, 1);
-    apply([], 1);
+    apply([]);
     assert.deepEqual(lookups, []);
   });
 });
