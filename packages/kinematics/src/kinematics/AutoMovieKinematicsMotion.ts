@@ -22,6 +22,7 @@ import { preparePlayback } from "../internal/rig/preparePlayback";
 import { prepareRig } from "../internal/rig/prepareRig";
 import { validatePose } from "../internal/rig/validatePose";
 import { visemeChannels } from "../internal/rig/visemeChannels";
+import { prepareScene } from "../internal/scene-graph/resolve/prepareScene";
 
 function movements(
   source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
@@ -46,6 +47,7 @@ export namespace AutoMovieKinematicsMotion {
         validatePose,
         prepareRig,
         preparePlayback,
+        prepareScene,
         visemes: (input) => constraintResult("$input.visemes", () => visemeChannels(input)),
         expression: (input) => constraintResult("$input.expression",
           () => prepareExpression(input)(input.expression, input.visemes).weights),
