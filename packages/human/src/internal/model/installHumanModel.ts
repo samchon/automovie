@@ -40,7 +40,7 @@ import { suppliedWearer } from "./suppliedWearer";
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
-): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
+): (request: IAutoMovieCompilerRequest) => Omit<IAutoMovieCompilerModel, "tangents"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
     name: "human.anthropometry", keying: "content",
@@ -85,7 +85,7 @@ export function installHumanModel(
       return suppliedSection(input.wearer, input.vertices, input.name, input.center);
     },
   });
-  return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
+  return (request: IAutoMovieCompilerRequest): Omit<IAutoMovieCompilerModel, "tangents"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {

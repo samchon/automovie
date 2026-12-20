@@ -29,7 +29,7 @@ export namespace AutoMovieHumanModel {
 
   export function install(
     registry: IAutoMovieCompilerRegistry,
-  ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
+  ): (request: IAutoMovieCompilerRequest) => Omit<IAutoMovieCompilerModel, "tangents"> {
     return installHumanModel(registry);
   }
 }
