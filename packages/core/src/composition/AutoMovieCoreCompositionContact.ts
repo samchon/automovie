@@ -5,7 +5,6 @@ import type {
   IAutoMovieMarkContacts,
   IAutoMovieMarkSupportWrenches,
   IAutoMovieMeasureContact,
-  IAutoMovieMotionInterval,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
@@ -17,64 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
-import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
-import type { IAutoMovieCoreKernelError } from "../motion/evaluation/IAutoMovieCoreKernelError";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieCoreCompositionContact {
-  /** One oriented pair of collider slots and its half-open active windows. */
-  export interface IContinuousPair {
-    /** The first collider's slot in the props' `shapes`. */
-    readonly a: number;
-    /** The second collider's slot in the props' `shapes`. */
-    readonly b: number;
-    /**
-     * Nonempty, ascending, disjoint windows of positive width in seconds.
-     *
-     * @minItems 1
-     */
-    readonly windows: readonly IAutoMovieMotionInterval[];
-  }
-
-  /** Collider and pair slots fixed before binding the displayed paths. */
-  export interface IContinuousProps {
-    /** The colliders, one per slot. */
-    readonly shapes: readonly IAutoMoviePhysicalShape[];
-    /** The oriented slot pairs to resolve, each with its active windows. */
-    readonly pairs: readonly IContinuousPair[];
-  }
-
-  /** Fixed pair geometry ready for the current world paths. */
-  export interface IContinuousBinding {
-    /** Binds one path per shape slot, in seconds on the windows' clock. */
-    preparePaths(
-      paths: readonly IAutoMovieResolveContactEvents.IContinuousPath[],
-    ): IAutoMovieResult<
-      IAutoMovieResolveContactEvents.IContinuousRead,
-      IAutoMovieCoreKernelError<"count" | "path">,
-      null
-    >;
-  }
-
-  /**
-   * Binds unique sphere or capsule pairs for earliest continuous contact.
-   *
-   * The declared orientation sets the witness direction. Hits identify the
-   * input pair slots and include every proved tie in that order. An unresolved
-   * pair that can precede or tie the earliest hit prevents a hit result.
-   *
-   * Each ordinary search intersects the active windows. A terminal query
-   * selects closing states with `start < time && time <= end`.
-   * Unsupported geometry and missing coverage become issues in relevant windows.
-   */
-  export function prepareContinuous(
-    props: IContinuousProps,
-  ): IAutoMovieResult<IContinuousBinding, IAutoMovieCoreKernelError<"pair" | "times">, null> {
-    return admitKernelResult(prepareContinuousContact(props));
-  }
-
   /**
    * Prepare to measure whether two displayed bodies meet: the least signed separation, in
    * metres, between every declared collider of one body's named segments (an
