@@ -1,10 +1,9 @@
 import type {
   IAutoMovieProductionFrameBoundaryToGridTick,
-  IAutoMovieProductionFrameRate,
+  IAutoMovieFilmFrameClock,
 } from "@automovie/interface";
 
-import { canonicalProductionFrameRate } from "./canonicalProductionFrameRate";
-import { roundProductionGridTick } from "./roundProductionGridTick";
+import { readClock } from "./readClock";
 
 /**
  * Map a film-frame boundary to an integer clock tick.
@@ -16,31 +15,8 @@ import { roundProductionGridTick } from "./roundProductionGridTick";
 export function productionFrameBoundaryToGridTick(
   props: IAutoMovieProductionFrameBoundaryToGridTick.IProps,
 ): number {
-  if (props.frame < 0)
-    throw new Error(
-      `Production frame boundary ${props.frame} must be a nonnegative safe integer.`,
-    );
-  if (props.ticksPerSecond <= 0)
-    throw new Error(
-      `Destination clock ${props.ticksPerSecond} must be a positive safe integer.`,
-    );
-  const rate: IAutoMovieProductionFrameRate = canonicalProductionFrameRate(
-    props.frameRate,
-  );
-  const numerator: bigint =
-    BigInt(props.frame) *
-    BigInt(rate.denominator) *
-    BigInt(props.ticksPerSecond);
-  const denominator: bigint = BigInt(rate.numerator);
-  const tick: bigint =
-    props.rounding === "floor"
-      ? numerator / denominator
-      : props.rounding === "ceiling"
-        ? (numerator + denominator - 1n) / denominator
-        : roundProductionGridTick(numerator, denominator);
-  if (tick > BigInt(Number.MAX_SAFE_INTEGER))
-    throw new Error(
-      `Production frame boundary ${props.frame} exceeds the safe ${props.ticksPerSecond}-tick destination clock.`,
-    );
-  return Number(tick);
+  const result: ReturnType<IAutoMovieFilmFrameClock["gridTick"]> =
+    readClock().gridTick(props);
+  if (result.success) return result.value;
+  throw new Error(`${result.errors[0]!.expected}. ${result.errors[0]!.reason}`);
 }
