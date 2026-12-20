@@ -16,6 +16,7 @@ import { modelTangents } from "../model-tangents/modelTangents";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
+import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
 import { detachModelData } from "./detachModelData";
@@ -23,6 +24,7 @@ import { modelAttempt } from "./modelAttempt";
 import { modelCut } from "./modelCut";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
+import { placeModel } from "./placeModel";
 import { modelState } from "./modelState";
 import { suppliedModel } from "./suppliedModel";
 
@@ -36,7 +38,7 @@ export function installModel(
   type Product = IAutoMovieCompilerModel.IProduct;
   type Result<Value> = IAutoMovieResult<Value, IAutoMovieCompilerFinding<Finding | "stale">, null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, null>;
-  type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"] };
+  type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"]; asset?: boolean };
   const publications: WeakMap<IAutoMovieModelPublication, IModelRecord> = new WeakMap();
   const cut = installCut(registry);
   const projection = registry.register<{
@@ -61,20 +63,18 @@ export function installModel(
   });
   const supplied = registry.register<Asset, IModelRecord, Finding, "content">({
     name: "model.supplied", keying: "content",
-    execute: (context, { input }) => modelAttempt("model.supplied", () =>
-      suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value))),
+    execute: (context, { input }) => modelAttempt("model.supplied", (issues) => {
+      if (input.asset) admitModelAsset(input.scene, issues);
+      return suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value));
+    }),
   });
   const assembly = registry.register<IModelInput, IModelRecord, Finding, "content">({
     name: "model.assembly", keying: "content",
     execute(context, { input }): Relative<IModelRecord> {
-      const errors = finiteInputs("model.assembly", input);
-      if (errors.length) return { success: false, value: null, errors };
-      return modelAttempt("model.assembly", (): IModelRecord => {
-        const record: IModelRecord = assembleModel(input, (shape, physical) => {
-          const result = form(context, { type: "content", input: { shape, physical } });
-          if (!result.success) throw new RangeError(result.errors[0]!.reason);
-          return result.value;
-        }, (value: unknown): string => context.digest(value));
+      return modelAttempt("model.assembly", (issues): IModelRecord => {
+        const record: IModelRecord = assembleModel(input, (shape, physical, index) =>
+          issues.take(form(context, { type: "content", input: { shape, physical } }),
+            ["parts", index, "shape"]), (value: unknown): string => context.digest(value), issues);
         modelState(record)({});
         return record;
       });
@@ -93,7 +93,7 @@ export function installModel(
           key: result.value.key, model: structuredClone(result.value.model),
         };
         publications.set(publication, result.value);
-        return { success: true, value: publication };
+        return { ...result, value: publication };
       },
       prepare(source, preparation): Result<IAutoMovieModelReader> {
         const result = resolve(source);
@@ -156,16 +156,25 @@ export function installModel(
           const raw = member.field("draw")!.value;
           const selected = draw(context, { type: "content",
             input: raw.seed === undefined && seed !== undefined ? { ...raw, seed } : raw });
-          if (!selected.success) return { success: false, value: null,
-            errors: selected.errors.map((e) => ({ ...e, segments: ["draw", ...e.segments] })) };
-          const bound = modelAttempt("model.bind", () => bindModel(context, member, scope, selected.value,
-            (input: IAutoMovieModelDraw): IModelDraw => {
-              const dependency = draw(context, { type: "content", input });
-              if (!dependency.success) throw new RangeError(dependency.errors[0]!.reason);
-              return dependency.value;
+          return modelAttempt("model.bind", (issues): IModelRecord => {
+            let own: IModelDraw | null = null;
+            try {
+              own = issues.take(selected, ["draw"]);
+            } catch (error) {
+              issues.collect(error, "model.draw", ["draw"]);
+            }
+            const bound: IModelInput = bindModel(context, member, scope, own,
+              (input, path, dependency) => issues.take(draw(context, { type: "content", input }), path, dependency),
+              issues);
+            issues.errors.push(...finiteInputs("model.bind", {
+              materials: bound.materials, images: bound.images, correction: bound.correction,
             }));
-          if (!bound.success) return bound;
-          return assembly(context, { type: "content", input: bound.value });
+            if (issues.errors.length)
+              placeModel(bound, (shape, physical, index) =>
+                issues.take(form(context, { type: "content", input: { shape, physical } }),
+                  ["parts", index, "shape"]), issues);
+            return issues.take(assembly(context, { type: "content", input: bound }));
+          });
         }
         const asset = (tag === "supplied-model" || typeof source === "string") &&
           context.member("supplied-model", id, scope);
@@ -178,7 +187,7 @@ export function installModel(
           id, name: id, origin: "generated", parts: [], materials: [], skeleton: null, body: null, asset: null,
           entity: { ...input.entity, id },
         };
-        return supplied(context, { type: "content", input: { scene, runningGear } });
+        return supplied(context, { type: "content", input: { scene, runningGear, asset: input.type === "asset" } });
       });
     }
   };

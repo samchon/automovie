@@ -18,6 +18,18 @@ export function modelForms({ shape, physical }: {
   readonly shape: IAutoMovieModelShape;
   readonly physical: boolean;
 }): IAutoMovieResult<readonly IModelForm[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+  if (shape.type === "box" || shape.type === "cone" || shape.type === "sphere" ||
+    shape.type === "capsule" || shape.type === "cylinder") {
+    const errors: IAutoMovieCompilerRegistry.IRelative<"range">[] = [];
+    for (const name of ["width", "height", "depth", "radius"] as const) {
+      if (!(name in shape)) continue;
+      const value: unknown = Reflect.get(shape, name);
+      if (typeof value !== "number" || !(value > 0 && Number.isFinite(value)))
+        errors.push(familyFinding("model.form", "range", [name], null,
+          `Expected a finite positive ${name}.`, "Supply a positive measurement in metres."));
+    }
+    if (errors.length) return { success: false, value: null, errors };
+  }
   try {
     switch (shape.type) {
       case "box":
@@ -52,7 +64,7 @@ export function modelForms({ shape, physical }: {
         "Supply its resolved drawing and physical cells separately.")] };
     }
   } catch (error) {
-    if (!(error instanceof Error)) throw error;
+    if (!(error instanceof RangeError)) throw error;
     return { success: false, value: null, errors: [familyFinding("model.form", "range", [], shape.type,
       error.message, "Correct the dimensions, topology or placement of this form.")] };
   }

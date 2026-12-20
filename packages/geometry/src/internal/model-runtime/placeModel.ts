@@ -3,12 +3,14 @@ import type {
   IAutoMovieModelPoint, IAutoMovieModelShape, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { familyFinding } from "../family/familyFinding";
 import type { IModelForm } from "../model-form/IModelForm";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
+import { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
 import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
@@ -17,7 +19,8 @@ import { placementExtent } from "./placementExtent";
 
 export function placeModel(
   input: IModelInput,
-  build: (shape: IAutoMovieModelShape, physical: boolean) => readonly IModelForm[],
+  build: (shape: IAutoMovieModelShape, physical: boolean, index: number) => readonly IModelForm[],
+  issues: ModelIssues = new ModelIssues(),
 ): {
   placed: Map<string, IModelPlacement>;
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform;
@@ -27,24 +30,47 @@ export function placeModel(
   const contacts: Map<string, IAutoMovieModelJoint | IAutoMovieModelSite> = new Map();
   const placed: Map<string, IModelPlacement> = new Map();
   const stack: Set<string> = new Set();
-  for (const element of input.parts) {
-    if (!element.id || elements.has(element.id)) throw new RangeError(`Duplicate part ${element.id}`);
+  const indices: Map<string, number> = new Map();
+  for (const [i, element] of input.parts.entries()) {
+    const index: number = input.partIndices?.[i] ?? i;
+    if (!element.id || elements.has(element.id)) {
+      issues.errors.push(familyFinding("model.assembly", "duplicate", ["parts", index, "id"], element.id,
+        "A part needs a unique name.", "Name the part uniquely."));
+      continue;
+    }
+    indices.set(element.id, index);
     elements.set(element.id, element);
   }
-  for (const link of input.connections) {
+  for (const [i, link] of input.connections.entries()) {
     const name: string = modelPartName(link.child.part)!;
-    if (!elements.has(name) || connections.has(name)) throw new RangeError(`Invalid connection child ${name}`);
+    if (issues.blocked.has(name)) continue;
+    if (!elements.has(name) || connections.has(name)) {
+      issues.errors.push(familyFinding("model.assembly", elements.has(name) ? "duplicate" : "reference",
+        ["connections", i, "child", "part"], name, "Invalid connection child.", "Connect each child once."));
+      continue;
+    }
     connections.set(name, link);
   }
-  for (const value of [...input.joints, ...input.sites]) {
-    if (!value.id || contacts.has(value.id)) throw new RangeError(`Duplicate joint or site ${value.id}`);
-    contacts.set(value.id, value);
+  for (const field of ["joints", "sites"] as const) {
+    for (const [index, value] of input[field].entries()) {
+      if (!value.id || contacts.has(value.id)) {
+        issues.errors.push(familyFinding("model.assembly", "duplicate", [field, index, "id"], value.id,
+          "Joint and site names must be unique.", "Use a distinct name."));
+        continue;
+      }
+      contacts.set(value.id, value);
+    }
   }
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
-    const result: IModelPlacement = place(name);
-    if (result.forms.length) ordered.set(name, result);
+    try {
+      const result: IModelPlacement = placed.get(name) ?? place(name);
+      if (result.forms.length) ordered.set(name, result);
+    } catch (error) {
+      issues.collect(error, "model.assembly", ["parts", indices.get(name)!]);
+    }
   }
+  if (issues.errors.length) throw issues;
   if (input.origin || input.stands) {
     const origin: IAutoMovieVector3 = input.origin ? anchor(input.origin).translation : { x: 0, y: 0, z: 0 };
     const shift: IAutoMovieVector3 = {
@@ -63,9 +89,11 @@ export function placeModel(
     const value = contacts.get(name);
     if (!value || stack.has("contact:" + name)) throw new RangeError(`Missing or cyclic contact ${name}`);
     stack.add("contact:" + name);
-    const result: IAutoMovieTransform = anchor(value.at);
-    stack.delete("contact:" + name);
-    return result;
+    try {
+      return anchor(value.at);
+    } finally {
+      stack.delete("contact:" + name);
+    }
   }
 
   function place(name: string): IModelPlacement {
@@ -75,11 +103,27 @@ export function placeModel(
       return known;
     }
     const element: IAutoMovieModelElement | undefined = elements.get(name);
-    if (!element || stack.has("part:" + name)) throw new RangeError(`Missing or cyclic part ${name}`);
+    if (issues.blocked.has(name)) throw issues;
+    if (!element) throw new RangeError(`Missing part ${name}`);
+    const index: number = indices.get(name)!;
+    if (stack.has("part:" + name))
+      return issues.fail("model.assembly", "cycle", ["parts", index], "Cyclic placement.", name);
     stack.add("part:" + name);
+    try {
+      return buildOne(name, element, index);
+    } catch (error) {
+      issues.blocked.add(name);
+      issues.collect(error, "model.assembly", ["parts", index, "shape"]);
+      throw issues;
+    } finally {
+      stack.delete("part:" + name);
+    }
+  }
+
+  function buildOne(name: string, element: IAutoMovieModelElement, index: number): IModelPlacement {
     const link = connections.get(name);
     const shape: IAutoMovieModelShape = resolve(element.shape);
-    const forms: readonly IModelForm[] = build(shape, !!input.physics && !element.drawn);
+    const forms: readonly IModelForm[] = build(shape, !!input.physics && !element.drawn, index);
     const item: IModelPlacement = { element, forms, frame: identity() };
     if (link) {
       if (shape.type === "strut" || shape.type === "plate" || shape.type === "oval" || link.child.axes === "model")
@@ -103,7 +147,6 @@ export function placeModel(
         item.frame.translation = add(item.frame.translation, scale(direction, Math.max(0, stop + link.clear.gap - near)));
       }
     }
-    stack.delete("part:" + name);
     placed.set(name, item);
     return item;
   }

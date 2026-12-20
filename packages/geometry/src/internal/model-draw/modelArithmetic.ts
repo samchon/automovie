@@ -4,15 +4,16 @@ import type { IModelMeasure } from "./IModelMeasure";
 
 export function modelArithmetic(
   input: IAutoMovieModelDeclaration.IArithmetic<string>["left"],
-  read: (quantity: IAutoMovieModelDeclaration.IQuantity) => IModelMeasure,
+  read: (quantity: IAutoMovieModelDeclaration.IQuantity, path: readonly (string | number)[]) => IModelMeasure,
+  path: readonly (string | number)[] = [],
 ): IModelMeasure {
   if (typeof input === "number" || "dimension" in input) {
-    const operand: IModelMeasure = typeof input === "number" ? { value: input } : read(input);
+    const operand: IModelMeasure = typeof input === "number" ? { value: input } : read(input, path);
     if (!Number.isFinite(operand.value)) throw new RangeError("Nonfinite arithmetic operand");
     return operand;
   }
-  const a: IModelMeasure = modelArithmetic(input.left, read);
-  const b: IModelMeasure = modelArithmetic(input.right, read);
+  const a: IModelMeasure = modelArithmetic(input.left, read, [...path, "left"]);
+  const b: IModelMeasure = modelArithmetic(input.right, read, [...path, "right"]);
   let unit: AutoMovieModelUnit | undefined;
   let value: number;
   switch (input.operator) {

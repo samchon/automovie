@@ -10,6 +10,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
+import { modelAttempt } from "./modelAttempt";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 
@@ -39,6 +40,27 @@ test("a hinged panel includes the parallel axis term and the pull site's lever a
   assert.deepEqual(modelProduct(record, { type: "drivenParts" }), { hinge: ["leaf"] });
   assert.deepEqual(modelProduct(record, { type: "fixedParts" }), []);
   assert.equal(modelProduct(record, { type: "acoustic" }), "wood");
+});
+
+test("independent failed forms keep each authored slot and block dependent placement only", (): void => {
+  const invalid: IModelInput = {
+    ...panel,
+    parts: [
+      { id: "leaf", shape: { type: "box", width: 0, height: -1, depth: 1 } },
+      { id: "handle", shape: { type: "sphere", radius: 1 } },
+      { id: "pin", shape: { type: "sphere", radius: -1 } },
+    ],
+    partIndices: [1, 3, 4],
+    connections: [{ parent: { part: "leaf" }, child: { part: "handle" } }],
+  };
+  const result = modelAttempt("model.assembly", (issues) =>
+    assembleModel(invalid, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
+      ["parts", index, "shape"]), (): never => assert.fail("No partial model may be published"), issues));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => [...error.via![0]!.segments, ...error.segments]), [
+    ["parts", 1, "shape", "width"], ["parts", 1, "shape", "height"], ["parts", 4, "shape", "radius"],
+  ]);
+  assert.equal(compile(panel).model.id, panel.id);
 });
 
 test("a directed comparison measures the posed pull arm and rejects a vanished projection", (): void => {

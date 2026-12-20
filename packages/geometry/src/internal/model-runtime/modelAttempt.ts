@@ -1,15 +1,18 @@
 import type { IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieResult } from "@automovie/interface";
 
-import { familyFinding } from "../family/familyFinding";
+import { ModelIssues } from "./ModelIssues";
 
-export function modelAttempt<Value>(producer: string, read: () => Value): IAutoMovieResult<
+export function modelAttempt<Value>(producer: string, read: (issues: ModelIssues) => Value): IAutoMovieResult<
   Value, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
+  const issues: ModelIssues = new ModelIssues();
   try {
-    return { success: true, value: read() };
+    const value = read(issues);
+    if (issues.errors.length) throw issues;
+    return { success: true, value, ...(issues.warnings.length ? { warnings: issues.warnings } : {}) };
   } catch (error) {
-    if (!(error instanceof Error)) throw error;
-    return { success: false, value: null, errors: [familyFinding(producer, "range", [], null,
-      error.message, "Correct the referenced model inputs or request a supported measurement.")] };
+    issues.collect(error, producer, []);
+    return { success: false, value: null, errors: issues.errors,
+      ...(issues.warnings.length ? { warnings: issues.warnings } : {}) };
   }
 }

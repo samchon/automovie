@@ -12,6 +12,7 @@ export interface IModelInput extends IModelDraw {
   readonly name: string;
   readonly family: string;
   readonly parts: readonly IAutoMovieModelElement[];
+  readonly partIndices?: readonly number[];
   readonly connections: readonly IAutoMovieModelConnection[];
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly sites: readonly IAutoMovieModelSite[];

@@ -12,6 +12,7 @@ import { rotateVector } from "../rotation/quaternion";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
+import { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
 import { modelFragments } from "./modelFragments";
 import { modelJoints } from "./modelJoints";
@@ -23,10 +24,11 @@ import { placeModel } from "./placeModel";
 
 export function assembleModel(
   input: IModelInput,
-  build: (shape: IAutoMovieModelShape, physical: boolean) => readonly IModelForm[],
+  build: (shape: IAutoMovieModelShape, physical: boolean, index: number) => readonly IModelForm[],
   digest: (value: unknown) => string,
+  issues: ModelIssues = new ModelIssues(),
 ): IModelRecord {
-  const layout: ReturnType<typeof placeModel> = placeModel(input, build);
+  const layout: ReturnType<typeof placeModel> = placeModel(input, build, issues);
   const materials: IAutoMovieMaterial[] = [...input.materials];
   const used: Set<string> = new Set(layout.placed.keys());
   const pieces: IModelPiece[] = [];
@@ -68,13 +70,20 @@ export function assembleModel(
   const { masses, properties, moments } = modelMass(input, layout, pieces);
   const { joints, affordances, owners } = modelJoints(input, layout, pieces);
   const contacts: IAutoMovieModelProducts.IContact[] = [];
-  for (const site of input.sites) {
-    const value: IAutoMovieAffordance = modelSite(site, layout, owners);
+  for (const [i, site] of input.sites.entries()) {
+    let value: IAutoMovieAffordance;
+    try {
+      value = modelSite(site, layout, owners);
+    } catch (error) {
+      issues.collect(error, "model.site", ["sites", i]);
+      continue;
+    }
     affordances.push(value);
     const part: string | null = modelPartName(site.at.part);
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
+  if (issues.errors.length) throw issues;
   const parts: IAutoMovieModelPart[] = pieces.map((piece: IModelPiece): IAutoMovieModelPart => piece.part);
   const links: Map<string, string> = new Map();
   for (const joint of joints) for (const id of joint.parts) links.set(id, joint.id);
