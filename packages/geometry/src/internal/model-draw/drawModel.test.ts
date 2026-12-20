@@ -48,6 +48,16 @@ test("legacy provisional ranges cannot fix or narrow a measurement", (): void =>
   }).success);
 });
 
+test("an invalid option cannot hide missing required author measurements", (): void => {
+  const result: ReturnType<typeof drawModel> = drawModel({
+    family: "mounted", units: { mass: "kg" },
+    choices: { variant: { value: "missing", options: { measured: {} } } },
+    limits: { mass: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "kg", source: "scale" } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments), [["choices", "variant", "value"], ["fixed", "mass"]]);
+});
+
 test("constraints on arithmetic results are checked after resolving their inputs", (): void => {
   const result: ReturnType<typeof drawModel> = drawModel({
     ...box, fixed: { width: 2, height: 2 },

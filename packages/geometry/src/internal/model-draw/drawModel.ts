@@ -50,7 +50,10 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
       continue;
     }
     if (limit) {
-      if (fixed === undefined) continue;
+      if (fixed === undefined) {
+        if (limit.required) refuse(["fixed", name], `Supply the required measurement from ${limit.source}`);
+        continue;
+      }
       values.set(name, fixed);
       limits.set(name, limit);
       continue;
