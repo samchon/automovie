@@ -58,6 +58,8 @@ export namespace IAutoMovieMotionHumanWeapon {
     IAutoMovieMotionHumanPhasesReaction,
     "against" | "reading" | "movement" | "outcome"
   > {
+    /** Duration from contact to release, independent of the approach. */
+    hold: IAutoMovieMotionHumanPhases.Length;
     /** How long the return takes. */
     recovery: IAutoMovieMotionHumanPhases.Length;
   }

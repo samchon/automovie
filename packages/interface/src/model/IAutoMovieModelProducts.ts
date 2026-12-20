@@ -81,7 +81,11 @@ export interface IAutoMovieModelProducts {
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
 
-  /** Rest solids by physical part. Empty for a visual-only model. */
+  /**
+   * Rest solids by physical part. Empty for a visual-only model.
+   * For a Human, map each physical rig carrier to its bone-local query
+   * shapes. Include articulated digits. Require no mass or drive evidence.
+   */
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
 
   /** Qualified parts welded directly or transitively to the root. */

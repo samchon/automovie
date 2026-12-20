@@ -224,6 +224,12 @@ export namespace IAutoMoviePerformanceReader {
     readonly polygon?: readonly string[];
     /** Select physical shapes independently of visible surfaces. */
     readonly shapes?: readonly string[];
+    /**
+     * Retain complete segment masses and local centres for these performers.
+     * Required for centre of mass and balance observations. Selecting shapes
+     * or keypoints alone does not request mass. No drive evidence is needed.
+     */
+    readonly mass?: readonly string[];
   }
 
   export type IFrameRequest =
