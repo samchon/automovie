@@ -1,28 +1,32 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
-import { BALANCE_POLE_BANDS } from "./BALANCE_POLE_BANDS";
 import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
 import { declareBalancePole } from "./declareBalancePole";
 
-/** Draw and compile a wire walker's balancing pole. */
+/** Declare a wire walker's balancing pole. */
 export function createBalancePole(
-  params: AutoMovieArchetypeBalancePole.IParams = {},
+  params: AutoMovieArchetypeBalancePole.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { id, location, ...fixed } = params;
+  return declareBalancePole({
     family: "balancePole",
     units: BALANCE_POLE_UNITS,
     seed,
-    fixed: params,
-    bands: BALANCE_POLE_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBalancePole(dimensions.value, params.id),
-  );
+    fixed,
+    limits: {
+      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
+      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the installed apparatus." },
+      grip: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured grip of the installed apparatus." },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
+      hand: { required: true, minimum: 0, maximum: "grip", open: "minimum", unit: "m", source: "Measured hand of the installed apparatus." },
+    },
+    constraints: [{
+      terms: { length: 1, grip: -1, hand: -1 }, minimum: 0,
+      reason: "Both handholds must fit entirely on the pole.",
+    }],
+  }, { id, location });
 }

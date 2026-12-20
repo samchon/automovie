@@ -1,8 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { TIGHTROPE_BANDS } from "../../internal/balance-apparatus/TIGHTROPE_BANDS";
-import { TIGHTROPE_POST } from "../../internal/balance-apparatus/TIGHTROPE_POST";
 import { TIGHTROPE_UNITS } from "../../internal/balance-apparatus/TIGHTROPE_UNITS";
 import { createTightrope } from "../../internal/balance-apparatus/createTightrope";
 
@@ -16,22 +14,19 @@ export namespace AutoMovieArchetypeTightrope {
    * stands on it anywhere along its length (`lineWalk`, which also takes the
    * sag its load gives it).
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The installed measurements and source.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeTightrope.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTightrope.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTightrope.Affordance,
     AutoMovieArchetypeTightrope.Dimension
   > {
     return createTightrope(params, seed);
   }
-
-  /** A post's radius, metres. An estimate, not read at a source. */
-  export const POST: number = TIGHTROPE_POST;
 
   /**
    * The affordance ids: `bar`, the wire's middle on its axis, `+Y` up, stood on
@@ -47,20 +42,20 @@ export namespace AutoMovieArchetypeTightrope {
    * - `diameter`: the wire's thickness.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "span" | "diameter" | "mass";
+  export type Dimension = "height" | "span" | "diameter" | "postRadius" | "overhang" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = TIGHTROPE_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measurements of one specimen. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `tightrope` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    TIGHTROPE_BANDS;
+  /** This apparatus has no measured sampling bands. */
+  export const BANDS = {} as const;
 }

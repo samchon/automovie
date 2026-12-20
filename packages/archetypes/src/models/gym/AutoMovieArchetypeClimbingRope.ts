@@ -1,7 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { CLIMBING_ROPE_BANDS } from "../../internal/suspended-apparatus/CLIMBING_ROPE_BANDS";
 import { CLIMBING_ROPE_UNITS } from "../../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRope } from "../../internal/suspended-apparatus/createClimbingRope";
 
@@ -12,20 +11,19 @@ export namespace AutoMovieArchetypeClimbingRope {
    * hovering helicopter's boom.
    *
    * It hangs above the origin along `+Y`, its anchor `anchor` metres up and its
-   * free end `length` below that, a rope longer than its anchor is high lying
-   * no lower than the floor. `line` is the rope's middle on its axis, its `+X`
+   * free end `length` below that, with no slack allowed below the floor. `line` is the rope's middle on its axis, its `+X`
    * along the rope pointing up to the anchor, with the rope's length and
    * radius: a climber grips and locks the feet anywhere along it, and a swinger
    * hangs from it about the anchor.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The installed measurements and source.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeClimbingRope.IParams | undefined = undefined,
+    params: AutoMovieArchetypeClimbingRope.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeClimbingRope.Affordance,
     AutoMovieArchetypeClimbingRope.Dimension
   > {
@@ -53,13 +51,13 @@ export namespace AutoMovieArchetypeClimbingRope {
     Record<Dimension, AutoMovieModelUnit>
   > = CLIMBING_ROPE_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measurements of one specimen. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `climbingRope` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    CLIMBING_ROPE_BANDS;
+  /** This apparatus has no measured sampling bands. */
+  export const BANDS = {} as const;
 }

@@ -1,9 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { STILT_BANDS } from "../../internal/balance-apparatus/STILT_BANDS";
-import { STILT_PLATFORM } from "../../internal/balance-apparatus/STILT_PLATFORM";
-import { STILT_POLE } from "../../internal/balance-apparatus/STILT_POLE";
 import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
 import { createStilt } from "../../internal/balance-apparatus/createStilt";
 
@@ -17,25 +14,19 @@ export namespace AutoMovieArchetypeStilt {
    * platform's top at the pole's head, `+Y` up, `+Z` the toes' way: the sole
    * stands there. `tip` is the pole's foot on the floor.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The installed measurements and source.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeStilt.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStilt.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStilt.Affordance,
     AutoMovieArchetypeStilt.Dimension
   > {
     return createStilt(params, seed);
   }
-
-  /** The pole's radius, metres. An estimate, not read at a source. */
-  export const POLE: number = STILT_POLE;
-
-  /** The platform's thickness, metres. An estimate. */
-  export const PLATFORM: number = STILT_PLATFORM;
 
   /**
    * The affordance ids: `foot`, the platform's top; `tip`, the pole's foot on
@@ -50,20 +41,20 @@ export namespace AutoMovieArchetypeStilt {
    * - `length`: the platform's, heel to toe.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "length" | "mass";
+  export type Dimension = "height" | "length" | "width" | "platform" | "poleDiameter" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = STILT_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measurements of one specimen. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `stilt` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    STILT_BANDS;
+  /** This apparatus has no measured sampling bands. */
+  export const BANDS = {} as const;
 }

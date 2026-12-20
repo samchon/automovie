@@ -9,5 +9,7 @@ export const TIGHTROPE_UNITS: Readonly<
   height: "m",
   span: "m",
   diameter: "m",
+  postRadius: "m",
+  overhang: "m",
   mass: "kg",
 };

@@ -1,63 +1,54 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 
 /** A long rod along X with a grip for each hand, mirrored about its middle. */
 export function declareBalancePole(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBalancePole.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeBalancePole.Dimension>,
+  params: Pick<AutoMovieArchetypeBalancePole.IParams, "location" | "id">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBalancePole.Dimension, number>
-  >;
-  const { diameter, mass } = values;
-  /** Half a drawn figure to one side, in metres. */
-  const half = (
-    name: "length" | "grip" | "diameter",
-    factor: 0.5 | -0.5 = 0.5,
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { [name]: 1 } }] },
-      values,
-    );
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const grip = { dimension: "grip" } as const;
+  const mass = { dimension: "mass" } as const;
+  const hand = { dimension: "hand" } as const;
   const hands = [
-    { id: "leftGrip", x: half("grip") },
-    { id: "rightGrip", x: half("grip", -0.5) },
+    { id: "leftGrip", x: { operator: "*", left: 0.5, right: grip } },
+    { id: "rightGrip", x: { operator: "*", left: -0.5, right: grip } },
   ] as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "balancePole",
     name: "balancing pole",
-    dimensions,
+    draw,
     parts: [
       {
         id: "pole",
         color: "#a07a4c",
         shape: {
           type: "strut",
-          radius: half("diameter"),
-          from: { part: null, offset: { x: half("length", -0.5) } },
-          to: { part: null, offset: { x: half("length") } },
+          radius: { operator: "*", left: 0.5, right: diameter },
+          from: { part: null, offset: { x: { operator: "*", left: -0.5, right: length } } },
+          to: { part: null, offset: { x: { operator: "*", left: 0.5, right: length } } },
         },
       },
     ],
-    sites: hands.map((hand) => ({
-      id: hand.id,
+    sites: hands.map((hold) => ({
+      id: hold.id,
       kind: "handle",
       symmetry: "round",
       at: {
         part: "pole",
         axes: "model",
-        offset: { x: hand.x },
+        offset: { x: hold.x },
         facing: { out: { x: 0, y: 1, z: 0 } },
       },
-      length: 0.12,
+      length: hand,
       aperture: diameter,
     })),
     physics: { mass, material: "wood" },

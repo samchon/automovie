@@ -1,26 +1,33 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
-import { STILT_BANDS } from "./STILT_BANDS";
 import { STILT_UNITS } from "./STILT_UNITS";
 import { declareStilt } from "./declareStilt";
 
-/** Draw and compile a walking stilt. */
+/** Declare a walking stilt. */
 export function createStilt(
-  params: AutoMovieArchetypeStilt.IParams = {},
+  params: AutoMovieArchetypeStilt.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { id, location, ...fixed } = params;
+  return declareStilt({
     family: "stilt",
     units: STILT_UNITS,
     seed,
-    fixed: params,
-    bands: STILT_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareStilt(dimensions.value, params.id));
+    fixed,
+    limits: {
+      height: { required: true, minimum: "platform", maximum: null, open: "minimum", unit: "m", source: "Measured height of the installed apparatus." },
+      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
+      width: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured width of the installed apparatus." },
+      platform: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured platform of the installed apparatus." },
+      poleDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured poleDiameter of the installed apparatus." },
+    },
+    constraints: [
+      { terms: { width: 1, poleDiameter: -1 }, minimum: 0, reason: "The platform covers the pole across its width." },
+      { terms: { length: 1, poleDiameter: -1 }, minimum: 0, reason: "The platform covers the pole heel to toe." },
+    ],
+  }, { id, location });
 }
