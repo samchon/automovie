@@ -28,7 +28,8 @@ import { suppliedModel } from "./suppliedModel";
 
 export function installModel(
   registry: IAutoMovieCompilerRegistry,
-  human: (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings">,
+  human: (request: IAutoMovieCompilerRequest) =>
+    Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts">,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
   type Finding = IAutoMovieModelReader.Finding;
   type Source = IAutoMovieCompilerModel.ISource;
@@ -101,6 +102,7 @@ export function installModel(
       },
       product,
       rings: (bones) => people().rings(bones),
+      polygonContacts: (profile, partIds) => people().polygonContacts(profile, partIds),
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
       encodeSkin: (input) => people().encodeSkin(input),
     };
