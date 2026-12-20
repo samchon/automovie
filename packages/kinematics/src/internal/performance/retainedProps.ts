@@ -1,10 +1,12 @@
 import type { IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
 
+import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
 export const retainedProps: unique symbol = Symbol("retainedProps");
 
 export interface IRetainedProps {
+  readonly releases?: IPreparedFlights["releases"];
   readonly terminal?: number;
   readonly placed?: (id: string, instant: Reader.IInstant) => IAutoMovieRigidTransform | null;
   readonly carrier?: (

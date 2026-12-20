@@ -136,7 +136,7 @@ export function bindKinematicReader(
         flights: flights?.read(instant) ?? [], inHand, effects: [],
         groupContacts: groups?.read(instant, sampled) ?? [],
       } };
-    }, undefined, { ...material, terminal, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
+    }, undefined, { ...material, terminal, releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
   const initial = prepareGoalFits(grips.value, rigs, terminal);
   if (!initial.success) return initial;

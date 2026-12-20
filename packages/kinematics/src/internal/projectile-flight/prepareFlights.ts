@@ -37,6 +37,7 @@ export function prepareFlights(
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
   const paths: IPath[] = [];
+  const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number }>();
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const release of releases.value.values()) {
     const { prop, row, time } = release;
@@ -65,7 +66,9 @@ export function prepareFlights(
       continue;
     }
     paths.push({ prop, time, trajectory: trajectory.value });
-    launches.push({ performer, action, launch: structuredClone(launch.value) });
+    const flight = structuredClone(launch.value);
+    launches.push({ performer, action, launch: flight });
+    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? timing.interval.end });
     // ECMAScript array length must be strictly below 2^32. Avoid passing
     // event counts as function argument counts when a take is long.
     if (interactions.length + trajectory.value.interactions.length >= 2 ** 32)
@@ -75,7 +78,7 @@ export function prepareFlights(
   }
   if (errors.length) return { success: false, errors, value: null };
   return { success: true, value: {
-    launches, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
+    releases: receipts, launches, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
     read(instant) {
       const flights: Reader.IFlight[] = [];
       for (const { prop, time, trajectory } of paths)
