@@ -1,13 +1,10 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionGuideLeader,
   IAutoMovieMotionGuideTrajectory,
   IAutoMovieMotionImprint,
   IAutoMovieMotionMovementSurface,
   IAutoMovieMotionMovementVehicle,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieVehicle,
-  IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
 /**
@@ -15,40 +12,29 @@ import type {
  * wheeled, ridden or rowed along a trajectory, or drawn by another entity.
  */
 export namespace AutoMovieMotionVehicle {
-  /** A vehicle, its sheet and the trajectory it follows. */
-  export interface IDrive<Link extends string>
+  /** A vehicle and the trajectory it follows. */
+  export interface IDrive
     extends Omit<IAutoMovieMotionGuideTrajectory, "type"> {
-    /** The rig that names every link of the sheet. */
-    entity: IAutoMovieEntity<Link>;
-
-    /** The vehicle's kinematic sheet. */
-    vehicle: IAutoMovieVehicle<Link>;
+    /** The model supplies both the rig and the kinematic sheet. */
+    model: IAutoMovieMotionMovementVehicle["model"];
   }
 
   /** A car and the path interval on which it slides. */
-  export interface ISlide<Link extends string>
-    extends Omit<IDrive<Link>, "vehicle" | "slips"> {
-    /** The steered car and its wheel links. */
-    vehicle: IAutoMovieVehicleAckermann<Link>;
-
+  export interface ISlide extends Omit<IDrive, "slips"> {
     /** The entry and exit stations, chassis angle, ramps and tyre data. */
     slide: Omit<IAutoMovieMotionVehicleDrive.ISlip, "handbrake">;
   }
 
   /** A straight skid with the chassis aligned to the course. */
-  export interface ISkid<Link extends string> extends Omit<ISlide<Link>, "slide"> {
+  export interface ISkid extends Omit<ISlide, "slide"> {
     /** The rear axle locks between these stations. */
-    slide: Omit<ISlide<Link>["slide"], "angle">;
+    slide: Omit<ISlide["slide"], "angle">;
   }
 
-  /** A towed vehicle, its sheet and the movement that draws it. */
-  export interface ITow<Link extends string>
+  /** A towed vehicle and the movement that draws it. */
+  export interface ITow
     extends Omit<IAutoMovieMotionGuideLeader, "type"> {
-    /** The towed rig. */
-    entity: IAutoMovieEntity<Link>;
-
-    /** The towed vehicle's sheet. */
-    vehicle: IAutoMovieVehicle.ITowed<Link>;
+    model: IAutoMovieMotionMovementVehicle["model"];
   }
 
   /** A drive and the tyre tracks it presses into its road. */
@@ -61,24 +47,24 @@ export namespace AutoMovieMotionVehicle {
   }
 
   /** Countersteer through a slide with the rear wheels rolling. */
-  export function drift<Link extends string>(
-    props: ISlide<Link>,
+  export function drift(
+    props: ISlide,
   ): IAutoMovieMotionMovementVehicle {
     const { slide, ...ride } = props;
     return drive({ ...ride, slips: [{ ...slide, handbrake: false }] });
   }
 
   /** Lock the rear wheels with the chassis aligned to the course. */
-  export function skid<Link extends string>(
-    props: ISkid<Link>,
+  export function skid(
+    props: ISkid,
   ): IAutoMovieMotionMovementVehicle {
     const { slide, ...ride } = props;
     return drive({ ...ride, slips: [{ ...slide, angle: 0, handbrake: true }] });
   }
 
   /** Lock the rear wheels and yaw the chassis through the authored turn. */
-  export function handbrakeTurn<Link extends string>(
-    props: ISlide<Link>,
+  export function handbrakeTurn(
+    props: ISlide,
   ): IAutoMovieMotionMovementVehicle {
     const { slide, ...ride } = props;
     return drive({ ...ride, slips: [{ ...slide, handbrake: true }] });
@@ -90,11 +76,11 @@ export namespace AutoMovieMotionVehicle {
    * It publishes each wheel's spin, a chain drive's crank and a hull's stroke
    * as cycles, with the crank's top dead centres and the oars' catches.
    */
-  export function drive<Link extends string>(
-    props: IDrive<Link>,
+  export function drive(
+    props: IDrive,
   ): IAutoMovieMotionMovementVehicle {
-    const { entity, vehicle, ...guide } = props;
-    return { type: "vehicle", entity, vehicle, guide: { type: "trajectory", ...guide } };
+    const { model, ...guide } = props;
+    return { type: "vehicle", model, guide: { type: "trajectory", ...guide } };
   }
 
   /**
@@ -113,10 +99,10 @@ export namespace AutoMovieMotionVehicle {
    * The coupling stays on the leader's `site` and every axle rolls without
    * sideways slip. The vehicle starts straight behind the leader.
    */
-  export function tow<Link extends string>(
-    props: ITow<Link>,
+  export function tow(
+    props: ITow,
   ): IAutoMovieMotionMovementVehicle {
-    const { entity, vehicle, ...guide } = props;
-    return { type: "vehicle", entity, vehicle, guide: { type: "leader", ...guide } };
+    const { model, ...guide } = props;
+    return { type: "vehicle", model, guide: { type: "leader", ...guide } };
   }
 }

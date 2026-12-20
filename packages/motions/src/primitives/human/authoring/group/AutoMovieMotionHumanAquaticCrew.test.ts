@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDoubleScull } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -17,10 +17,8 @@ import {
 } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
-import { playMovementRig } from "../../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovementRig } from "../../../../internal/test/motions/entity/playMovement";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
-import { vehicleEntities } from "../../../../internal/test/motions/vehicleEntities";
-import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 
 /** The rowed interval's instants. */
 type Instant = "catch" | "extract" | "nextCatch";
@@ -47,24 +45,32 @@ interface IHull {
 
 /** A double scull rowed at a steady 3 m/s along 30 m of straight water. */
 function hull(): IHull {
-  const shell = requireArchetypeFixture(AutoMovieArchetypeDoubleScull.create());
-  const model: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(shell);
+  const shell: IMovementModel = movementModel(AutoMovieArchetypeDoubleScull.create());
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRowing.scull({
-      entity: model,
-      vehicle: AutoMovieArchetypeDoubleScull.vehicle(shell),
-      trajectory: vehicleEntities.plan({
+      model: shell.reference,
+      trajectory: {
         start: { x: 0, z: 0, heading: 0 },
         time: 0,
         cruise: 3,
         startSpeed: 3,
         endSpeed: 3,
         legs: [{ kind: "straight", length: 30 }],
-      }),
-      stroke: { stroke: 3, clearance: 0.12, slide: { driveEnd: 0.5, recoveryStart: 0.5 } },
+      },
+      stroke: {
+        stroke: 3,
+        clearance: 0.12,
+        // Holt et al. 2020, Table 1, and Kleshnev 1996, p. 321.
+        catch: 62,
+        finish: 43.5,
+        slip: { catch: 7.7, finish: 14.1 },
+        rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
+        slide: { driveEnd: 0.5, recoveryStart: 0.5 },
+      },
     }),
+    shell,
   );
-  return { model, plan };
+  return { model: plan.entity, plan };
 }
 
 /** The film second of an instant the hull's plan publishes, such as `catch2`. */

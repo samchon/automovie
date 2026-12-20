@@ -1,43 +1,87 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerReference,
+  IAutoMovieEntity,
   IAutoMovieError,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMoved,
   IAutoMovieMotionMovement,
   IAutoMovieMotionOutput,
   IAutoMovieMotionPlan,
   IAutoMovieResult,
+  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { onTestFinished } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
+export interface IMovementModel {
+  readonly reference: IAutoMovieCompilerReference<"model" | "supplied-model">;
+  readonly declaration: IAutoMovieModelDeclaration | IAutoMovieSuppliedModel;
+}
+
+export function movementModel(
+  model: IAutoMovieEntity | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel,
+  runningGear?: IAutoMovieSuppliedModel["runningGear"],
+): IMovementModel {
+  let declaration: IAutoMovieModelDeclaration | IAutoMovieSuppliedModel;
+  if ("type" in model) declaration = model;
+  else {
+    const { id, ...entity } = model;
+    declaration = {
+      type: "supplied-model",
+      id,
+      location: { file: "playMovement.ts", line: 26, column: 7 },
+      source: { type: "rig", entity },
+      ...(runningGear === undefined ? {} : { runningGear }),
+    };
+  }
+  return {
+    declaration,
+    reference: {
+      type: "reference",
+      target: declaration.type,
+      id: declaration.id,
+      location: { file: "playMovement.ts", line: 34, column: 7 },
+    },
+  };
+}
 
 /**
  * Compile a declared movement through the motion compiler, the way every
  * production plays it.
  *
- * One admitted program serves every declaration; each call binds its own.
- *
  * @param movement What a motion primitive returned.
+ * @param models Rest assets referenced by the movement.
  * @returns The bodies and surfaces, or the findings with whatever can play.
  */
 export function playMovement(
   movement: IAutoMovieMotionMovement,
+  ...models: IMovementModel[]
 ): IAutoMovieResult<IAutoMovieMotionMoved, IAutoMovieError, IAutoMovieMotionMoved | null> {
-  program ??= AutoMovieMotionCompiler.compile({
-    roots: [
-      {
-        name: "movement",
-        parameters: [{ type: "movement", name: "movement" }],
-        commands: [
-          { type: "solve", source: "move", law: { type: "movement", movement: "movement" } },
-        ],
-        outputs: [0],
-      },
-    ],
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const submitted: ReturnType<AutoMovieCompiler["replace"]> = compiler.replace(
+    models.map(({ declaration }) => declaration),
+  );
+  if (!submitted.success) return submitted;
+  const program: ReturnType<AutoMovieCompiler["motion"]["program"]> = compiler.motion.program({
+    type: "program",
+    id: "movement",
+    location: { file: "playMovement.ts", line: 57, column: 5 },
+    parameters: [{ type: "movement", name: "movement" }],
+    commands: [{
+      type: "solve",
+      id: "move",
+      location: { file: "playMovement.ts", line: 62, column: 7 },
+      source: "move",
+      law: { type: "movement", movement: "movement" },
+    }],
+    outputs: ["move"],
   });
-  if (!program.success) return { ...program, value: null };
+  if (!program.success) return program;
   const bound: ReturnType<IAutoMovieMotionPlan["bind"]> = program.value.bind([
-    { type: "movement", name: "movement", generation: ++generation, value: movement },
+    { type: "movement", name: "movement", value: movement },
   ]);
   if (!bound.success) return { ...bound, value: null };
   const outcome: IAutoMovieMotionOutput | undefined = bound.value[0];
@@ -48,8 +92,9 @@ export function playMovement(
 /** The movement, compiled and required to play; the moved rig's plan. */
 export function playMovementRig(
   movement: IAutoMovieMotionMovement,
+  ...models: IMovementModel[]
 ): IAutoMovieMotionEntityPlan {
-  const moved: ReturnType<typeof playMovement> = playMovement(movement);
+  const moved: ReturnType<typeof playMovement> = playMovement(movement, ...models);
   if (!moved.success)
     assert.fail(moved.errors.map((error) => JSON.stringify(error)).join("\n"));
   const plans: IAutoMovieMotionEntityPlan[] = moved.value.bodies.flatMap(
@@ -60,5 +105,3 @@ export function playMovementRig(
   return plan;
 }
 
-let program: ReturnType<typeof AutoMovieMotionCompiler.compile> | undefined;
-let generation: number = 0;

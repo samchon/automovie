@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionCoursePath,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementGroup,
@@ -28,9 +27,9 @@ export namespace AutoMovieMotionRail {
   }
 
   /** One cable car following a guide point along its cable. */
-  export interface ICableCar<Link extends string> extends ITrip {
+  export interface ICableCar extends ITrip {
     /** The carriage and its authored suspension rig. */
-    entity: IAutoMovieEntity<Link>;
+    model: ICar["model"];
 
     /** The entity's root in the cable frame, with +Z along the cable. */
     mount?: IAutoMovieRigidTransform;
@@ -53,7 +52,7 @@ export namespace AutoMovieMotionRail {
     const { car, path, run } = props;
     return {
       type: "entity",
-      entity: car.entity,
+      model: car.model,
       course: {
         type: "path",
         path,
@@ -65,10 +64,10 @@ export namespace AutoMovieMotionRail {
   }
 
   /** Drive a cable carriage along its authored cable centreline. */
-  export function cableCar<Link extends string>(
-    props: ICableCar<Link>,
+  export function cableCar(
+    props: ICableCar,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, ...course } = props;
-    return { type: "entity", entity, course: { type: "path", ...course } };
+    const { model, ...course } = props;
+    return { type: "entity", model, course: { type: "path", ...course } };
   }
 }

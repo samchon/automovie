@@ -1,9 +1,6 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,18 +8,17 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSail } from "./AutoMovieMotionSail";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
 /** On a beam reach a hull makes way along its heading and drifts to leeward. */
 test("a hull on a beam reach sails ahead and makes leeway downwind", (): void => {
-  // Any rigid model stands for the boat: only its root sails.
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+  const model: IMovementModel = movementModel(movementRig.entity("Sail", [
+    movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ]));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSail.steady({
-      entity,
+      model: model.reference,
       start: 0,
       end: 10,
       hull: {
@@ -40,6 +36,7 @@ test("a hull on a beam reach sails ahead and makes leeway downwind", (): void =>
       wind: { x: 5, y: 0, z: 0 },
       heading: 0,
     }),
+    model,
   );
   const from: IAutoMovieVector3 = plan.pose(5).root.position;
   const to: IAutoMovieVector3 = plan.pose(10).root.position;
@@ -61,12 +58,12 @@ const HULL = {
 
 /** A tack turns a sailing hull toward the new heading through the wind. */
 test("a sail turn brings the hull around to the authored heading", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+  const model: IMovementModel = movementModel(movementRig.entity("Sail", [
+    movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ]));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSail.turn({
-      entity,
+      model: model.reference,
       start: 0,
       end: 6,
       hull: HULL,
@@ -75,6 +72,7 @@ test("a sail turn brings the hull around to the authored heading", (): void => {
       heading: 135,
       turn: { heading: 225, start: 1, rate: 30, acceleration: 45 },
     }),
+    model,
   );
   const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     plan.pose(6).root.rotation,
@@ -85,12 +83,12 @@ test("a sail turn brings the hull around to the authored heading", (): void => {
 
 /** A planing hull runs ahead on its plane and rises onto its trim. */
 test("a planing hull advances at its authored speed and rises onto the plane", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+  const model: IMovementModel = movementModel(movementRig.entity("Sail", [
+    movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ]));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSail.plane({
-      entity,
+      model: model.reference,
       start: 0,
       end: 3,
       mass: 146,
@@ -100,6 +98,7 @@ test("a planing hull advances at its authored speed and rises onto the plane", (
       centre: 1.65,
       speed: 4.8,
     }),
+    model,
   );
   assert.ok(plan.pose(3).root.position.z - plan.pose(0).root.position.z > 10);
   assert.ok(plan.pose(3).root.position.y > 0);

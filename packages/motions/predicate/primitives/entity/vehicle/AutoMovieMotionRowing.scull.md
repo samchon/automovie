@@ -6,7 +6,7 @@ Returns a vehicle movement declaring a sculling shell's stroke settings along it
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Merges authored stroke fields over the cited ROWING_SCULLS data record and assembles the trajectory guide literal, without computing oar angles.
+The guide carries the authored stroke, model reference and course. The compiler binds the hull and resolves blade and seat motion.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
