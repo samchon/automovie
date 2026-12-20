@@ -44,7 +44,14 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   readonly performers: readonly IAutoMovieMotionPerformance.IPerformer[];
   /** Named film-clock tracks independent of any action or edit. */
   readonly cues?: Readonly<Record<string, readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack>>;
-  /** Passive or manipulated objects. Ids share the performer namespace. */
+  /**
+   * Passive or manipulated objects. Ids share the performer namespace.
+   *
+   * A seat, prop point or socket may name a moving performer directly.
+   * Resolve it on the performer's posed model, including joint travel.
+   * Refuse missing sites, dependency cycles and competing root drivers.
+   * Never declare a second prop to mirror an existing performer.
+   */
   readonly props?: readonly IAutoMovieMotionPerformance.IProp[];
   /** World impulses and forces, independent of an action's lifetime. */
   readonly forces?: readonly (
