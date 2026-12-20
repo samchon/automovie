@@ -72,7 +72,7 @@ export function declareVaultingPole(
         id: "tip",
         kind: "surface",
         direction: "along",
-        materialPart: "link-0",
+        materialPart: "link",
         at: {
           part: "link",
           align: { y: "min" },
