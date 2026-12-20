@@ -11,10 +11,13 @@ export function supportLength(
   if ("stature" in value) return rig.stature === undefined ? undefined : rig.stature * value.stature;
   if ((value.person !== undefined && value.person !== id) || value.radii || value.factor) return undefined;
   let sum: number = value.metres ?? 0;
-  for (const [name, share] of Object.entries(value.shares ?? {})) {
-    const measure = rig.measures && [...rig.measures].find(([key]) => key === name);
-    if (!measure) return undefined;
-    sum += share * measure[1];
+  const shares = value.shares;
+  if (shares) for (const name of Object.keys(shares) as (keyof typeof shares)[]) {
+    const share = shares[name];
+    if (!share) continue;
+    const measure = rig.measures?.get(name);
+    if (measure === undefined) return undefined;
+    sum += share * measure;
   }
   return sum;
 }

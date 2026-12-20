@@ -1,0 +1,20 @@
+import type {
+  AutoMovieHumanLimb,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+export interface IBearing {
+  readonly site: string;
+  readonly part: Reader.IContact["part"];
+  readonly limb?: AutoMovieHumanLimb;
+  readonly region?: Reader.IContact["region"];
+  lift?: number;
+  readonly start: number;
+  end: number;
+  frame?: Frame;
+  support?: Reader.IContact["support"];
+  socket?: Vector;
+  goal?: Frame;
+}

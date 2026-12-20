@@ -20,6 +20,7 @@ import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { sameAttitude } from "./sameAttitude";
 import { supportLength } from "./supportLength";
 import { supportSocket } from "./supportSocket";
 import { supportSwing } from "./supportSwing";
@@ -27,7 +28,6 @@ import { supportSwing } from "./supportSwing";
 interface IStep {
   start: number;
   end: number;
-  slide: boolean;
   swing: NonNullable<ReturnType<typeof supportSwing>>;
   socket: Vector;
 }
@@ -128,7 +128,7 @@ export function prepareFootwork(
       Q.multiply(Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 }), Q.inverse(socket.rotation));
     const next = { rotation, position: V.subtract(frame.position, Q.rotateVector(rotation, socket.position)) };
     if (frame.rotation.x || frame.rotation.z || frame.position.y !== root.position.y ||
-        (slide && (next.position.y !== foot.frame.position.y || Q.angle(rotation, foot.frame.rotation) !== 0)))
+        (slide && (next.position.y !== foot.frame.position.y || !sameAttitude(rotation, foot.frame.rotation))))
       return fail("steps", "Only level contacts and fixed-attitude slides are supported.", "service", index);
     if (!slide && clearance === undefined) {
       if (props.lift !== undefined) clearance = supportLength(props.lift, rig, performer);
@@ -144,7 +144,7 @@ export function prepareFootwork(
     const swing = supportSwing(foot.frame, next, leave, touch, lift);
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
     liftBound = Math.max(liftBound, lift);
-    foot.move({ start: leave, end: touch, slide: !!slide, swing, socket: socket.position }, next,
+    foot.move({ start: leave, end: touch, swing, socket: socket.position }, next,
       platform?.support ?? target.support);
     knots.add(leave).add(leave + (touch - leave) / 2).add(touch);
     if (!slide) footfalls.push({
