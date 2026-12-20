@@ -13,5 +13,6 @@ export interface IPerformanceSnapshot {
   readonly environment: Context.IData<Performance["environment"]>;
   readonly simulations: Context.IData<NonNullable<Performance["simulations"]>>;
   readonly props: Context.IData<NonNullable<Performance["props"]>>;
+  readonly groupContacts: Context.IData<NonNullable<Performance["groupContacts"]>>;
   readonly forces: Context.IData<NonNullable<Performance["forces"]>>;
 }

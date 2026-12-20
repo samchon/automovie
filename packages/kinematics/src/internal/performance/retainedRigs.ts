@@ -4,12 +4,19 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
+  IAutoMoviePhysicalProfile,
+  IAutoMovieSkeleton,
+  IAutoMoviePose,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
+  readonly human?: boolean;
+  readonly skeleton?: IAutoMovieSkeleton;
+  readonly resolve?: (pose: IAutoMoviePose) => IAutoMovieResolvedBones;
+  readonly profile?: IAutoMoviePhysicalProfile;
   readonly parents: ReadonlyMap<Bone, Bone | null>;
   readonly sites: ReadonlyMap<string, { bone: Bone; frame: Frame }>;
   readonly display?: ReturnType<typeof AutoMovieHumanModel.prepareDisplay>;

@@ -36,6 +36,9 @@ export function prepareSnapshot(
   const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
     ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
+  const groupContacts = root.field("groupContacts")?.value ?? [];
+  for (const group of groupContacts)
+    for (const member of group.members) dependencies.add(member);
   for (const { held, worn, mate } of props) {
     if (held) dependencies.add(held.subject);
     if (worn) dependencies.add(worn.subject);
@@ -60,7 +63,7 @@ export function prepareSnapshot(
     selection, timing: timing.value, performers,
     environment: performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations: root.field("simulations")?.value ?? [],
-    props,
+    props, groupContacts,
     forces: root.field("forces")?.value ?? [],
   } };
 }

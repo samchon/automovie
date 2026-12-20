@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
@@ -23,6 +24,7 @@ export function schedulePerformance(
   cues: readonly Reader.ICue[],
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const errors: Registry.IRelative<string>[] = [];
+  const humans: IHumanAction[] = [];
   const entities: IPerformanceTiming.IEntity[] = [];
   const tracks: IPlacedTrack[] = [];
   const active: Set<IPerformanceCall> = new Set();
@@ -88,7 +90,7 @@ export function schedulePerformance(
     if (action.until?.type === "instant") lookup({ performer: action.until.performer, action: action.until.anchor });
     const prior: Reader.IAction[] = calls.flatMap((item) => done.get(item) ?? []);
     const placed: ReturnType<typeof placeAction> = placeAction(context, clock, call, start,
-      { actions: prior, cues, interactions: [] }, tracks, entities);
+      { actions: prior, cues, interactions: [] }, tracks, entities, humans);
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);
@@ -129,7 +131,7 @@ export function schedulePerformance(
     .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
     .sort((a, b) => a.filmSecond - b.filmSecond);
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [],
-    entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+    humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }

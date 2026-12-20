@@ -1,0 +1,15 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPart,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
+
+export interface IHumanAction {
+  readonly row: Reader.IAction;
+  readonly parts: readonly IHumanAction.Part[];
+}
+
+export namespace IHumanAction {
+  export type Part = Context.IData<IAutoMovieMotionHumanOperand | Exclude<IAutoMovieMotionHumanPart, { type: "input" }>>;
+}

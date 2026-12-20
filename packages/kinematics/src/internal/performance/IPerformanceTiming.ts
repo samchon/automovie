@@ -1,9 +1,11 @@
 import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IEntityClock } from "../movement/IEntityClock";
 import type { IPlacedTrack } from "./IPlacedTrack";
 
 export interface IPerformanceTiming {
+  readonly humans?: readonly IHumanAction[];
   readonly entities?: readonly IPerformanceTiming.IEntity[];
   readonly tracks: readonly IPlacedTrack[];
   readonly calls: readonly { index: number; ordinal: number; action: string }[];

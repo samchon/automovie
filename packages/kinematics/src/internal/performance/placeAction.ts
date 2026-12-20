@@ -11,6 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
 import { prepareMovementClock } from "../movement/prepareMovementClock";
@@ -30,6 +31,7 @@ export function placeAction(
   prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
   tracks: IPlacedTrack[] = [],
   entities: IPerformanceTiming.IEntity[] = [],
+  humans: IHumanAction[] = [],
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -58,6 +60,7 @@ export function placeAction(
   const sources: Map<IAutoMovieMotionTrack, IPlacedTrack["command"]> = new Map();
   const pending: IPlacedTrack[] = [];
   const movements = new Map<IAutoMovieMotionMovementOutput, IEntityClock>();
+  const placed = new Map<IAutoMovieMotionOccurrence, readonly IHumanAction.Part[]>();
   const pendingBodies: IEntityClock[] = [];
   const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
     track: (track, command) => { sources.set(track, command); },
@@ -87,13 +90,14 @@ export function placeAction(
       }
       const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
         context, clock, command, human, occurrence,
-        { start: cursor, parameters, cues: prior.cues, prior: prior.actions },
+        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true,
       );
       if (!prepared.success) {
         errors.push(...prepared.errors);
         return null;
       }
       const { output, clock: phases } = prepared.value;
+      placed.set(occurrence, prepared.value.parts);
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) append(occurrence, cursor + part.end, phases.instants,
         part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
@@ -167,6 +171,21 @@ export function placeAction(
         events: row.events.filter((event) => event.filmSecond < limit),
       };
     }
+  }
+  const entry = prior.actions.filter((item) => item.performer === performer && item.overlay === null &&
+    item.interval.end <= start).sort((a, b) => b.interval.end - a.interval.end)[0];
+  let base = entry?.exitBase ?? "standing";
+  for (const [index, row] of rows.entries()) {
+    const parts = placed.get(row.occurrence);
+    if (!parts) continue;
+    const kind = parts[0]?.type;
+    const exit = kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
+      : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    const resolved = { ...row, entryBase: base, exitBase: exit,
+      defaults: parts.flatMap((part) => part.type === "add" ? part.defaults ?? [] : []) };
+    rows[index] = resolved;
+    humans.push({ row: resolved, parts });
+    base = exit;
   }
   const closing: number = rows[rows.length - 1]?.interval.end ?? start;
   for (const clock of pendingBodies) if (clock.start <= closing)

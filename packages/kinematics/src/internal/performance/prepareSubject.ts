@@ -112,8 +112,17 @@ export function prepareSubject(
   let bones: Reader.ISubject["bones"] = null;
   let retained: IRig | undefined;
   const polygon = demand.polygon?.includes(id);
+  const groups = snapshot.groupContacts.filter((group) => group.members.includes(id));
+  const marker = groups.find((group) => group.material)?.material;
+  const shaped = demand.shapes?.includes(id) || groups.length > 0;
+  const animated = snapshot.timing.humans?.some((part) => part.row.performer === id &&
+    part.parts.some((p) => p.type !== "entered" && p.type !== "claim" && p.type !== "contact"));
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
+  for (const group of groups)
+    for (const { a, b } of group.contacts)
+      for (const end of [a, b])
+        if (end.subject === id && "region" in end && end.region) names.add(end.region);
   const carries = snapshot.props.some((p) => p.worn?.subject === id || p.held?.subject === id ||
     (p.mate && p.mate.type !== "socket" && p.mate.wearer === id));
   for (const { mate } of snapshot.props)
@@ -124,7 +133,7 @@ export function prepareSubject(
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
   if (polygon && !human) return motionFailure("motion.frame", "parameter", id,
     "a canonical human", "Only Human supplies polygon bind slots.");
-  if (recording || keypoints || polygon || carries || (human && names.size) || requests.some((frame) => frame.type === "joint")) {
+  if (animated || (shaped && human) || recording || keypoints || polygon || carries || (human && names.size) || requests.some((frame) => frame.type === "joint")) {
     let display: IRig["display"];
     let skeleton: IAutoMovieSkeleton | null | undefined;
     if (human) {
@@ -151,13 +160,14 @@ export function prepareSubject(
       skeleton = scene.value.skeleton;
     }
     if (skeleton) {
+      const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
       const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection)
-        : K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame)(
-          motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
+        : resolve(motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
       bones = K.indexResolvedBones(posed);
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
-      retained = { parents, sites, display };
+      retained = { parents, sites, display, skeleton, human: !!human,
+        resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
       for (const bone of posed)
         projected.set(bone.bone, { position: bone.worldPosition, rotation: bone.worldRotation });
     }
@@ -217,7 +227,28 @@ export function prepareSubject(
     }
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
-  if (demand.shapes?.includes(id)) {
+  if (shaped && retained && human && bones) {
+    const profile = marker ? undefined : request.model.product(human, { type: "profile" });
+    if (profile && !profile.success) return profile;
+    retained = { ...retained, profile: profile?.value };
+    const segments = marker ? [{ bone: marker.bone, shapes: [{
+      id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }] }] : profile!.value.segments;
+    for (const segment of segments) {
+      const local = rigSite(retained, bones, segment.bone);
+      if (!local && segment.shapes.length) return motionFailure("motion.frame", "reference", segment.bone,
+        "a reachable collider carrier", "The physical segment is absent from this pose.");
+      if (!local) continue;
+      const frame = Rigid.prepareCompose(root)(local);
+      for (const shape of segment.shapes) {
+        const { id: key, transform, material, ...geometry } = shape;
+        shapes.push({ id: JSON.stringify([id, segment.bone, key]), entryId: id, partId: segment.bone,
+          bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(frame),
+          frame: Rigid.prepareCompose(frame)(transform), anchored: false, geometry, material: null });
+      }
+    }
+  } else if (shaped) {
     const result: IAutoMovieResult<IAutoMovieModelProducts["solids"], IAutoMovieCompilerFinding, null> =
       request.model.product(model, { type: "solids" });
     if (!result.success) return result;
