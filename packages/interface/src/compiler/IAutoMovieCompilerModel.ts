@@ -29,6 +29,16 @@ export interface IAutoMovieCompilerModel {
     ...request: Request
   ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
+  /**
+   * Derive a four-component tangent and handedness per vertex.
+   *
+   * Refuse singular or nonconformal UV charts and conflicting frames at a
+   * shared vertex. An exported basis must agree with derivative shading.
+   */
+  tangents(
+    request: IAutoMovieCompilerModel.ITangents,
+  ): IAutoMovieResult<Float32Array, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
   /** Verify the preparation identity and encode the skin with its supplied skeleton. */
   encodeSkin(
     preparation: IAutoMovieModelProducts.ISkinPreparation,
@@ -42,6 +52,18 @@ export interface IAutoMovieCompilerModel {
 }
 
 export declare namespace IAutoMovieCompilerModel {
+  /** Binary32 mesh attributes in shared vertex order before splitting the surface. */
+  export interface ITangents {
+    /** XYZ triples in metres. */
+    readonly positions: Float32Array;
+    /** Unit XYZ triples. */
+    readonly normals: Float32Array;
+    /** One UV pair per vertex. */
+    readonly uvs: Float32Array;
+    /** Triangle indices or null for successive triples of vertices. */
+    readonly indices: readonly number[] | null;
+  }
+
   /** A string selects the shared model id space. Other roots keep their tag. */
   export type ISource =
     | string
@@ -112,6 +134,12 @@ export declare namespace IAutoMovieCompilerModel {
     readonly joint: string;
     readonly channel: string;
     readonly site: string;
+    /**
+     * Tangential force overcoming dry friction at the named site, in newtons.
+     *
+     * @minimum 0
+     */
+    readonly force: number;
   }
 
   /** Only products with distinct source requirements narrow the common input. */
