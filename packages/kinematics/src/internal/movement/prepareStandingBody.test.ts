@@ -22,12 +22,13 @@ const subject: Context.IData<Act.ISubject> = {
 };
 const act = { ...subject, type: "leggedAct" as const, entry: 4, hold: 6, exit: 1 };
 
+function at(x: number, y: number, z: number): IAutoMovieTransform {
+  return { translation: { x, y, z }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } };
+}
+
 function animal(): IAutoMovieEntity {
   const free: IAutoMovieJoint = { type: "spherical", limit: { type: "free" },
     axes: { flexion: { x: 1, y: 0, z: 0 }, abduction: { x: 0, y: 0, z: 1 }, twist: { x: 0, y: 1, z: 0 } } };
-  function at(x: number, y: number, z: number): IAutoMovieTransform {
-    return { translation: { x, y, z }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } };
-  }
   const entity: IAutoMovieEntity = { id: "rig", profile: null, sites: [], slots: [], effectors: [], bodies: [],
     rig: { id: "rig", bones: [
       { bone: "body", parent: null, rest: at(0, 0, 0), joint: { type: "fixed" } },
