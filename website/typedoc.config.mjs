@@ -12,7 +12,7 @@ const config = {
   entryPointStrategy: "packages",
   entryPoints: ["../packages/*"],
   // The `automovie` command is a program and `core` is retired, so both are left out.
-  exclude: ["../packages/cli", "../packages/core"],
+  exclude: ["../packages/cli"],
   packageOptions: {
     entryPoints: ["src/index.ts"],
     skipErrorChecking: true,

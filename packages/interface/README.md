@@ -28,7 +28,7 @@ export const script: IAutoMovieScript = {
 };
 ```
 
-A type checks nothing at runtime. `@automovie/core` validates these records.
+A type checks nothing at runtime. The compiler validates these records through the owning domain services.
 
 ## Learn more
 

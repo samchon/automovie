@@ -68,7 +68,7 @@ Elsewhere the product covers only:
 
 ## Packages
 
-The table assigns responsibility. Check the workspace for available packages and public exports before importing. While a library remains in `core`, follow its local instructions and preserve its callers when transferring it. Register each new package with its instructions when its directory is created.
+The table assigns responsibility. Check the workspace for available packages and public exports before importing. Register each new package with its instructions when its directory is created.
 
 | Package | Owns |
 | --- | --- |

@@ -25,7 +25,6 @@
   "dependencies": {
     "@automovie/archetypes": "catalog:automovie",
     "@automovie/compiler": "catalog:automovie",
-    "@automovie/core": "catalog:automovie",
     "@automovie/human": "catalog:automovie",
     "@automovie/exchange": "catalog:automovie",
     "@automovie/interface": "catalog:automovie",
