@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
 import type { AutoMovieSurfaceKind } from "../scene/AutoMovieSurfaceKind";
 
@@ -24,6 +25,8 @@ export interface IAutoMovieEnvironmentSupport {
 
   /** Null leaves the physical material unknown. */
   readonly material: AutoMovieModelMaterial | null;
+  /** Explicit acoustic finish takes precedence over a known material mapping. */
+  readonly acoustic: AutoMovieAcousticMaterial | null;
   /** First eligible departure in film seconds, null if unrestricted. */
   readonly availableStart: number | null;
 }

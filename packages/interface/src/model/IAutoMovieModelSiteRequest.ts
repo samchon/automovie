@@ -7,4 +7,19 @@ export interface IAutoMovieModelSiteRequest {
   readonly state: IAutoMovieModelReader.IState;
   readonly id: string;
   readonly placement: IAutoMovieTransform;
+  /**
+   * Share along the first site extent. Omit both shares for the frame origin.
+   * Refuse an unsupported extent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly u?: number;
+  /**
+   * Share along the second site extent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly v?: number;
 }

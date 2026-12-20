@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerVerdict,
   IAutoMovieDeliveryCrop,
+  IAutoMovieExportError,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
@@ -198,13 +199,17 @@ export interface IAutoMovieCompilerFilm {
   /** Reserve captures and bind destination channels before exchange writes bytes. */
   planDelivery(
     request: IAutoMovieFilmDeliveryPlan.IRequest,
-  ): IAutoMovieResult<IAutoMovieFilmDeliveryPlan, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  ): IAutoMovieResult<IAutoMovieFilmDeliveryPlan, IAutoMovieCompilerLocated<IAutoMovieExportError>, null>;
 
   /** Check decoded knots and source probes. Return a revised plan if refinement is needed. */
   assessDelivery(
     plan: IAutoMovieFilmDeliveryPlan,
     decoded: IAutoMovieFilmDeliveryPlan.IContent,
-  ): IAutoMovieResult<IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  ): IAutoMovieResult<
+    IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan,
+    IAutoMovieCompilerLocated<IAutoMovieExportError>,
+    null
+  >;
 }
 
 export declare namespace IAutoMovieCompilerFilm {

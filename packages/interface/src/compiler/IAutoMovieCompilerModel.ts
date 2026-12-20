@@ -19,6 +19,9 @@ export interface IAutoMovieCompilerModel {
    * Compile a registered model or an independent declaration.
    *
    * Resolve local dependencies in the current module without changing it.
+   * For meshes used as solids for mass or collision, refuse open boundaries,
+   * inconsistent winding and nonpositive volume. A display mesh alone makes
+   * no claim of being a solid.
    */
   compile(
     model: IAutoMovieCompilerModel.ISource,
@@ -96,6 +99,13 @@ export declare namespace IAutoMovieCompilerModel {
 
   export interface IKinematics {
     readonly pose: IAutoMovieHumanInput.IPose;
+    /**
+     * Request these joint frames or omit for the full skeleton.
+     *
+     * Require observed pivots, parents and frame references for the requested
+     * chains and validate all supplied pose channels. An unrelated branch,
+     * bind registration and skin measurements are not prerequisites.
+     */
     readonly joints?: readonly AutoMovieHumanJointName[];
   }
 

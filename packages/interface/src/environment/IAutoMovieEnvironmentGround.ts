@@ -1,3 +1,4 @@
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
 
 /** Exact surface observation. O3DE TerrainSystem.cpp:583–613 and TerrainSystemTest.cpp:362–414. */
@@ -25,6 +26,8 @@ export interface IAutoMovieEnvironmentGround {
 
   /** Unidentified finishes have no inferred friction or impact sound. */
   readonly material: AutoMovieModelMaterial | null;
+  /** Selected finish's acoustic class. Null if neither declared nor established. */
+  readonly acoustic: AutoMovieAcousticMaterial | null;
 }
 
 /** Inputs to a prepared layer read. */
