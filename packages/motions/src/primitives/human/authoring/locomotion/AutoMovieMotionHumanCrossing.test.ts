@@ -31,14 +31,15 @@ describe("AutoMovieMotionHumanCrossing", () => {
       );
       assert.equal(timed.operation.type, "support");
       assert.equal(timed.operation.props.ends, "standing");
-      assert.equal(timed.operation.props.contacts.length, 6);
+      const contacts = timed.operation.props.contacts ?? [];
+      assert.equal(contacts.length, 6);
       assert.deepEqual(timed.operation.props.keys, [{ time: "end", posture: { trunk: { pitch: 0 } } }]);
 
       const opposite = hand === "left" ? "right" : "left";
-      const palm = timed.operation.props.contacts.find(
+      const palm = contacts.find(
         (c) => c.effector.type === "hand" && c.effector.side === hand,
       );
-      const step = timed.operation.props.contacts.find(
+      const step = contacts.find(
         (c) => c.effector.type === "foot" && c.effector.side === opposite && c.start === "stepBearing",
       );
       assert.ok(palm !== undefined && palm.start === "palmBearing" && palm.end === "end");

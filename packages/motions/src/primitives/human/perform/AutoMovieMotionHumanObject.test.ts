@@ -92,11 +92,22 @@ function standing(
 
 test("the chain stays on the cuffs and within its rest length at both resolutions", () => {
   const compiler: AutoMovieCompiler = session();
-  const model = AutoMovieArchetypeHandcuffs.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 88, column: 17 }, id: "handcuffs" });
+  const model = AutoMovieArchetypeHandcuffs.create({
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 88, column: 17 },
+    id: "handcuffs",
+    model: "700C",
+    perimeter: 0.18,
+    strand: 0.0035,
+    boxHeight: 0.012,
+    boxWidth: 0.028,
+    boxLength: 0.0145,
+    link: 0.003,
+    chain: 0.048,
+  });
   const lines = compiler.model.product(model, { type: "lines" });
   if (!lines.success) assert.fail(JSON.stringify(lines.errors));
   const length = lines.value.find(({ id }) => id === "chain")?.length;
-  assert.ok(length !== undefined);
+  assert.ok(length !== undefined && length !== null);
   const reader = compiler.model.prepare(model, { tables: ["span"], sites: [] });
   if (!reader.success) assert.fail(JSON.stringify(reader.errors));
   const span = reader.value.read({ type: "span", state: {}, line: "chain" });
@@ -130,14 +141,10 @@ test("the chain stays on the cuffs and within its rest length at both resolution
 
 test("the thumb ring moves around the pivot while the finger ring remains fixed", () => {
   const compiler: AutoMovieCompiler = session();
-  const built = AutoMovieArchetypeScissors.create({ id: "scissors" });
-  if (!built.success) assert.fail(JSON.stringify(built.errors));
-  const scissors = {
-    type: "supplied-model" as const,
+  const scissors = AutoMovieArchetypeScissors.create({
     id: "scissors",
     location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 135, column: 15 },
-    source: { type: "rig" as const, entity: built.value },
-  };
+  });
   const reader = compiler.model.prepare(scissors, {
     tables: ["site"], sites: ["pivot", "thumbRing", "fingerRing"],
   });
@@ -240,9 +247,9 @@ test("object firstBlock names the nearest obstacle a body of its size cannot pas
 test("grip sockets turn with their own hands and worn objects follow their named bones", () => {
   const grip = AutoMovieMotionHumanObject.prepareGrip({ side: "left" }, "a");
   const worn = AutoMovieMotionHumanObject.prepareGrip({ side: "right", bone: "head" });
+  assert.ok(grip.type === "site" && worn.type === "link");
   assert.deepEqual(grip, { type: "site", entity: "a", site: "gripLeft" });
   assert.deepEqual(worn, { type: "link", link: "head" });
-  assert.ok(grip.type === "site" && worn.type === "link");
   const film = standing(session(), [], [
     { type: "site", performer: "a", path: ["gripRight"] },
     { type: "site", performer: "a", path: [grip.site] },

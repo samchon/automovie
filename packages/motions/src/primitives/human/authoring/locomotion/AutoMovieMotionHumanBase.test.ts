@@ -2,6 +2,8 @@ import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } fr
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartEntered,
+  IAutoMovieMotionHumanPartEnteredStanding,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
@@ -28,9 +30,13 @@ function world(position: IAutoMovieVector3) {
 }
 
 function admit<P extends string>(
-  operation: IAutoMovieMotionHumanOperand<P | "start" | "end">,
+  operation:
+    | IAutoMovieMotionHumanOperand<P | "start" | "end">
+    | IAutoMovieMotionHumanPartEntered
+    | IAutoMovieMotionHumanPartEnteredStanding,
   phases: readonly IAutoMovieMotionHumanPhases.IPhase<P>[],
 ): IAutoMovieMotionPerformance {
+  const direct = operation.type === "entered" || operation.type === "enteredStanding";
   const performance: IAutoMovieMotionPerformance = {
     type: "performance",
     id: `base-${operation.type}`,
@@ -41,11 +47,11 @@ function admit<P extends string>(
         law: {
           type: "human",
           timing: { type: "input" },
-          base: { type: "input", operation: operation.type, name: "base" },
+          base: direct ? operation : { type: "input", operation: operation.type, name: "base" },
           parts: [],
           policy: {},
         },
-        binding: { timing: { phases }, operands: { base: operation } },
+        binding: direct ? { timing: { phases } } : { timing: { phases }, operands: { base: operation } },
       }]),
     ],
   };
@@ -110,7 +116,7 @@ describe("AutoMovieMotionHumanBase", () => {
     const target = world({ x: 0, y: 0, z: 1.2 });
     const travel = Base.travel<"walk" | "start" | "end">({
       target,
-      steps: { length: 0.6, period: 0.6, swing: 0.4, lift: 0.05 },
+      steps: { lead: "right", length: 0.6, period: 0.6, swing: 0.4, lift: 0.05 },
       start: "start",
       end: "end",
     });
@@ -188,8 +194,8 @@ describe("AutoMovieMotionHumanBase", () => {
       stances: [
         {
           contacts: [
-            { part: "leftFoot", target: { kind: "point", at: { x: 0.1, y: 0, z: 0 }, frame: "world" } },
-            { part: "rightFoot", target: { kind: "point", at: { x: -0.1, y: 0, z: 0 }, frame: "world" } },
+            { part: "leftFoot", kind: "bear", target: { kind: "point", at: { x: 0.1, y: 0, z: 0 }, frame: "world" } },
+            { part: "rightFoot", kind: "bear", target: { kind: "point", at: { x: -0.1, y: 0, z: 0 }, frame: "world" } },
           ],
           duration: 0.5,
         },
@@ -203,10 +209,9 @@ describe("AutoMovieMotionHumanBase", () => {
   test("movement, apparatus, climbing, rolling and swimming base builders declare valid operations", () => {
     const hold = [{ name: "hold", length: 1, fixed: true }] as const;
     const scoot = Base.scoot<"hold" | "start" | "end">({
-      direction: "left",
-      distance: 0.2,
-      start: "start",
-      end: "end",
+      side: "left",
+      by: 0.2,
+      times: { seatOff: "start", seatContact: "end" },
     });
     assert.equal(Base.measureScoot(scoot).type, "operation");
     admit(scoot, hold);
@@ -225,8 +230,8 @@ describe("AutoMovieMotionHumanBase", () => {
     }), hold);
     admit(Base.nestle<"hold" | "start" | "end">({
       partner: "b",
-      region: "chest",
-      partnerRegion: "chest",
+      region: "sternum",
+      partnerRegion: "sternum",
       start: "start",
       end: "end",
     }), hold);
@@ -239,20 +244,18 @@ describe("AutoMovieMotionHumanBase", () => {
     admit(Base.ride<"hold" | "start" | "end">({
       site: { type: "site", entity: "deck", site: "stand" },
       posture: "stand",
-      start: "start",
-      end: "end",
     }), hold);
     admit(Base.hang<"hold" | "start" | "end">({
       stances: [{
         time: "hold",
         holds: [
-          { effector: { type: "hand", side: "left" }, kind: "grip", target: world({ x: 0.3, y: 2.2, z: 0 }) },
-          { effector: { type: "hand", side: "right" }, kind: "grip", target: world({ x: -0.3, y: 2.2, z: 0 }) },
+          { effector: { type: "hand", side: "left" }, kind: "grip", target: { type: "site", entity: "bar", site: "left" } },
+          { effector: { type: "hand", side: "right" }, kind: "grip", target: { type: "site", entity: "bar", site: "right" } },
         ],
       }],
     }), hold);
 
-    const rope = Base.prepareRopeTraverse({ rope: "rope", line: "line", along: 1, style: "monkey" });
+    const rope = Base.prepareRopeTraverse({ kind: "traverse", rope: "rope", line: "line", along: 1, style: "monkey" });
     assert.equal(rope.operation.type, "climb");
     assert.equal(Base.measureClimb(rope.operation).type, "operation");
     admit(rope.operation, rope.clock.phases);
@@ -285,11 +288,11 @@ describe("AutoMovieMotionHumanBase", () => {
       { name: "risen", length: 0.3, fixed: true },
     ]);
 
-    const logRoll = Base.prepareLogRoll({ type: "turns", toward: "left", halfTurns: 2 });
+    const logRoll = Base.prepareLogRoll({ type: "halfTurns", toward: "left", halfTurns: 2 });
     assert.equal(logRoll.operation.type, "tumble");
     admit(logRoll.operation, logRoll.clock.phases);
 
-    const crab = Base.prepareCrabWalk({ travel: { x: 0, y: 0, z: 1 }, lead: "feet", arch: 15, height: 0.45 });
+    const crab = Base.prepareCrabWalk({ to: { x: 0, y: 0, z: 1 }, lead: "feet", backbend: false, height: 0.22 });
     assert.equal(crab.operation.type, "crawl");
     admit(crab.operation, crab.clock.phases);
 
@@ -301,17 +304,17 @@ describe("AutoMovieMotionHumanBase", () => {
     }), hold);
     admit(Base.slide<"hold" | "start" | "end">({
       part: "soles",
-      plane: { origin: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+      plane: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       friction: 0.2,
       start: "start",
       end: "end",
     }), hold);
-    admit(Base.coast<"hold" | "start" | "end">({ start: "start", end: "end" }), hold);
+    admit(Base.coast<"hold" | "start" | "end">({}), hold);
 
     const swing = Base.prepareSwing({
       holds: [
-        { effector: { type: "hand", side: "left" }, kind: "grip", target: world({ x: 0.3, y: 2.5, z: 0 }) },
-        { effector: { type: "hand", side: "right" }, kind: "grip", target: world({ x: -0.3, y: 2.5, z: 0 }) },
+        { effector: { type: "hand", side: "left" }, kind: "grip", target: { type: "site", entity: "bar", site: "left" } },
+        { effector: { type: "hand", side: "right" }, kind: "grip", target: { type: "site", entity: "bar", site: "right" } },
       ],
       amplitude: 30,
     });

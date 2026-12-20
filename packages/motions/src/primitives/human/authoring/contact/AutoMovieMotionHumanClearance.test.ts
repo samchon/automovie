@@ -99,7 +99,7 @@ function chest(film: IAutoMoviePerformanceReader, filmSecond: number): number[] 
   const actor = sample.value.performers.find(({ id }) => id === "a");
   if (!actor) return "missing performer a";
   return CHEST.map((site) => {
-    const frame = actor.frames.find((item) => item.type === "site" && item.site === site);
+    const frame = actor.frames.find((item) => item.type === "site" && item.path[0] === site);
     return frame ? frame.world.translation.z : Number.NaN;
   });
 }

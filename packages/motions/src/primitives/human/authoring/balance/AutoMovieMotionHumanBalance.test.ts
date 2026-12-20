@@ -70,9 +70,9 @@ describe("AutoMovieMotionHumanBalance declarations", () => {
       rise: { start: "start", end: "shifted" },
       fall: { start: "return", end: "end" },
     });
-    assert.equal(left.type, "balanceLateralShift");
-    assert.equal(left.props.by, 0.1);
-    assert.equal(right.props.by, -0.1);
+    assert.equal(left.type, "trunkLean");
+    assert.equal(left.props.shift, 0.1);
+    assert.equal(right.props.shift, -0.1);
     admit(left, phases);
     admit(right, phases);
   });

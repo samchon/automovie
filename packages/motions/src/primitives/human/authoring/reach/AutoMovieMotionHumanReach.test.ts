@@ -136,7 +136,9 @@ describe("AutoMovieMotionHumanReach", () => {
       side: "right",
       region: "chin",
       contact: "touch",
-      times: { contact: "hold", release: "back", back: "end" },
+      start: "hold",
+      end: "back",
+      back: "end",
     });
     assert.equal(face.type, "reachFace");
     admit(face, hold);
@@ -162,7 +164,8 @@ describe("AutoMovieMotionHumanReach", () => {
     const openPalm = Reach.openPalmReturn<string>({
       side: "right",
       target: { type: "world", transform: { position: RIGHT_POINT, rotation: IDENTITY } },
-      times: { contact: "hold", release: "back", back: "end" },
+      time: "hold",
+      holdEnd: "back",
     });
     assert.equal(openPalm.type, "reachOpenPalmReturn");
     admit(openPalm, hold);

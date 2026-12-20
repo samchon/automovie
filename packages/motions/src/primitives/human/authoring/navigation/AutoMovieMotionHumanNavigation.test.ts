@@ -69,7 +69,7 @@ describe("AutoMovieMotionHumanNavigation", () => {
             operands: {
               route: Base.travel<"walk" | "start" | "end">({
                 ...route,
-                steps: { length: 0.6, period: 0.6, swing: 0.4, lift: 0.05 },
+                steps: { lead: "right", length: 0.6, period: 0.6, swing: 0.4, lift: 0.05 },
                 start: "start",
                 end: "end",
               }),

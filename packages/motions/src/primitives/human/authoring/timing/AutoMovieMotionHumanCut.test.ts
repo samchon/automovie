@@ -81,7 +81,7 @@ describe("AutoMovieMotionHumanCut", () => {
     assert.equal(table.walk![0]!.blend, AutoMovieMotionHumanCut.blend("smooth", blends));
     assert.equal(table.walk![1]!.blend, undefined);
     assert.deepEqual(table.any, [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }]);
-    assert.deepEqual(AutoMovieMotionHumanCut.table({ rows: [] }), {}, blends);
+    assert.deepEqual(AutoMovieMotionHumanCut.table({ rows: [] }, blends), {});
   });
 
   test("builds a phase cut with its default marker, blend and keep, admitting overrides", () => {

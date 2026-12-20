@@ -36,8 +36,8 @@ const HIGH_FIVE_FRAME: IAutoMovieRigidTransform = {
 
 const KIND_ENTRY: IAutoMovieMotionHumanMeeting.IKind = {
   roles: [
-    { name: "initiator", contact: { type: "hand", surface: "palm", facing: "partner", height: [1.1, 1.5] } },
-    { name: "responder", contact: { type: "hand", surface: "palm", facing: "partner", height: [1.1, 1.5] } },
+    { name: "initiator", contact: { type: "hand", surface: "palm", shape: "flat", facing: "partner", height: "shoulder" } },
+    { name: "responder", contact: { type: "hand", surface: "palm", shape: "flat", facing: "partner", height: "shoulder" } },
   ],
   timing: {
     width: 0.1,
@@ -84,7 +84,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
     assert.equal(Meeting.dwell(shared), 0.15);
     assert.deepEqual(Object.keys(shared.frames).sort(), ["initiator", "responder"]);
 
-    const agreed = (role: "initiator" | "responder"): IAutoMovieMotionHumanAgreedRole<string, string> => ({
+    const agreed = (): IAutoMovieMotionHumanAgreedRole<string, string> => ({
       action: "highFive",
       props: {
         phases: [
@@ -94,7 +94,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
         ],
       },
     });
-    const roles = { initiator: agreed("initiator"), responder: agreed("responder") };
+    const roles = { initiator: agreed(), responder: agreed() };
     const track = (subject: "a" | "b", role: "initiator" | "responder") =>
       AutoMovieMotionHumanChain.subject(subject).play({
         id: "highFive",
@@ -219,8 +219,8 @@ describe("AutoMovieMotionHumanMeeting", () => {
   });
 
   test("cue delivers the named cue to the receiver track on the film clock", () => {
-    const operation = Meeting.cue<string>({ entity: "horse", cue: "trot", at: "signal" });
-    assert.deepEqual(operation, { type: "cue", props: { entity: "horse", cue: "trot", at: "signal" } });
+    const operation = Meeting.cue<string>({ entity: "horse", name: "trot", time: "signal" });
+    assert.deepEqual(operation, { type: "cue", props: { entity: "horse", name: "trot", time: "signal" } });
 
     const performance: IAutoMovieMotionPerformance = {
       type: "performance",
@@ -301,11 +301,11 @@ describe("AutoMovieMotionHumanMeeting", () => {
             during: { type: "between", from: "held", to: { type: "film", bound: "end" } },
           },
         ]),
-        linked(`meeting-link-no-holds-${body}`, body, { holds: [] }, [{ type: "refuse" }]),
-        linked(`meeting-link-self-${body}`, body, { partner: "a" }, [{ type: "refuse" }]),
+        linked(`meeting-link-no-holds-${body}`, body, { holds: [] }, [{ type: "refuse", axis: "holds" }]),
+        linked(`meeting-link-self-${body}`, body, { partner: "a" }, [{ type: "refuse", axis: "partner" }]),
         linked(`meeting-link-compliant-lead-${body}`, body, {
           compliance: { delay: 0.1, frequency: 2, damping: 0.5 },
-        }, [{ type: "refuse" }]),
+        }, [{ type: "refuse", axis: "compliance" }]),
       ]),
     );
   });

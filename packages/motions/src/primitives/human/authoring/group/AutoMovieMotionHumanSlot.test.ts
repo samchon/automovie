@@ -32,13 +32,13 @@ describe("AutoMovieMotionHumanSlot", () => {
       entity: "trolley",
       site: "handle",
       role: "grip",
-      hand: "right",
+      side: "right",
       start: "hold",
       end: "after",
     });
     assert.deepEqual(gripClaim, {
       type: "claim",
-      props: { entity: "trolley", site: "handle", role: "grip", hand: "right", start: "hold", end: "after" },
+      props: { entity: "trolley", site: "handle", role: "grip", side: "right", start: "hold", end: "after" },
     });
 
     const station = Slot.frame({ entity: "trolley", site: "handle", posture: "stand" });
@@ -51,12 +51,11 @@ describe("AutoMovieMotionHumanSlot", () => {
           type: "human",
           timing: { type: "input" },
           base: { type: "entered", props: {} },
-          parts: [{ type: "input", operation: "claim", name: "slot" }],
+          parts: [op],
           policy: {},
         },
         binding: {
           timing: { phases: [{ name: "wait", length: 0.2, fixed: true, event: false }, { name: "hold", length: 1, fixed: true }] },
-          operands: { slot: op },
         },
       }]).actions;
       assert.ok(action?.program.type === "program");
@@ -77,14 +76,11 @@ describe("AutoMovieMotionHumanSlot", () => {
             type: "human",
             timing: { type: "input" },
             base: { type: "entered", props: {} },
-            parts: [{ type: "input", operation: "claim", name: "slot" }],
+            parts: [Slot.claim<string>({ entity: "trolley", site: "handle", role: "grip", side: "right", start: "start", end: "end" })],
             policy: {},
           },
           binding: {
             timing: { phases: [{ name: "hold", length: 1, fixed: true }] },
-            operands: {
-              slot: Slot.claim<string>({ entity: "trolley", site: "handle", role: "grip", hand: "right", start: "start", end: "end" }),
-            },
           },
         }]),
       ],

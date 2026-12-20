@@ -79,6 +79,8 @@ describe("AutoMovieMotionHumanStep", () => {
     const over = Step.over<"leadToeOff" | "leadContact" | "trailToeOff" | "trailContact">({
       obstacle: "kerb",
       lead: "left",
+      advance: 0.7,
+      timing: { prepare: 0.1, leadSwing: 0.4, transfer: 0.2, trailSwing: 0.4, settle: 0.2 },
       times: {
         leadToeOff: "leadToeOff",
         leadContact: "leadContact",
@@ -146,7 +148,6 @@ describe("AutoMovieMotionHumanStep", () => {
     const target = world({ x: 0, y: 0, z: 1.2 });
     const operation = Step.toward<"walk" | "start" | "end">({
       target,
-      steps: { length: 0.6, period: 0.6, swing: 0.4, lift: 0.05 },
       start: "start",
       end: "end",
     });
@@ -165,7 +166,7 @@ describe("AutoMovieMotionHumanStep", () => {
     const climb = Step.climb<"ascend" | "arrived" | "end">({
       stairs: { count: 4, riser: 0.17, tread: 0.28, width: 1.1 },
       direction: "up",
-      pattern: "alternating",
+      pattern: "stepOverStep",
       lead: "left",
       steps: { period: 0.6, swing: 0.4, settle: 0.3, clearance: 0.03, edge: 0.02 },
       end: "arrived",
@@ -246,7 +247,10 @@ describe("AutoMovieMotionHumanStep", () => {
     admit(locomoted.operation, locomoted.clock.phases);
 
     const slip = Step.slip<"slide" | "start" | "end">({
-      plane: { origin: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0.98, z: 0.2 } },
+      plane: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(12),
+      },
       friction: 0.1,
       start: "start",
       end: "end",

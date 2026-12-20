@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionKinematicWindow,
   IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -147,7 +148,8 @@ test("the dial turns at its keyed rate and holds its final angle", (): void => {
   });
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   for (const [second, degrees] of [[0, 0], [0.5, 22.5], [2, 45]] as const) {
-    const subject = readPerformance(prepared.value, second).performers[0]!;
+    const sample: IAutoMoviePerformanceReader.ISample = readPerformance(prepared.value, second);
+    const subject = sample.performers[0]!;
     const dialTravel = subject.travel.find(({ joint }) => joint === "turn");
     assert.equal(dialTravel?.unit, "deg");
     assert.equal(dialTravel?.value, degrees);

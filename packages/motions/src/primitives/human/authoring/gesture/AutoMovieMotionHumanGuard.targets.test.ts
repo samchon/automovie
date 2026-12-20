@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanOperand,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -22,8 +25,8 @@ test("the entered lead selects the two landing targets, their order and the shou
   assert.ok(neck?.type === "add");
   assert.deepEqual(neck.props.angles.neck, [10, 0, 0]);
   for (const side of ["left", "right"] as const) {
-    const steps = feet[side];
-    const turn = shoulders[side];
+    const steps: IAutoMovieMotionHumanOperand<string> = feet[side];
+    const turn: IAutoMovieMotionHumanOperand<string> = shoulders[side];
     assert.ok(steps.type === "footwork" && turn.type === "trunkTurn");
     const left = side === "left";
     assert.deepEqual(steps.props.lift, { stature: 0.02 });

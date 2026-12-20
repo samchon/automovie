@@ -93,10 +93,10 @@ describe("AutoMovieMotionHumanForce declarations", () => {
       start: "start",
       end: "end",
     });
-    assert.equal(enter.type, "forceEnter");
-    assert.equal(enter.props.fulcrum, "hipRight");
-    assert.equal(pivot.type, "forcePivot");
-    assert.equal(pivot.props.by, "b");
+    assert.equal(enter.type, "warpRoot");
+    assert.deepEqual(enter.props.point, { type: "site", site: "hipRight" });
+    assert.equal(pivot.type, "answerForce");
+    assert.equal(pivot.props.over?.by, "b");
     admit(enter, [{ name: "enter", length: 1, fixed: true, event: false }]);
     admit(pivot, [{ name: "turn", length: 2, fixed: true, event: false }]);
   });

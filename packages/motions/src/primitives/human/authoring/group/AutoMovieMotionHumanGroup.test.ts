@@ -169,7 +169,7 @@ describe("AutoMovieMotionHumanGroup", () => {
       });
       const base = pair.helped.binding?.operands?.support;
       assert.ok(base?.type === "support");
-      assert.deepEqual(base.props.contacts[1]?.effector, { type: "foot", side: lead });
+      assert.deepEqual(base.props.contacts?.[1]?.effector, { type: "foot", side: lead });
       assert.deepEqual(base.props.keys?.[1]?.posture, params.upright);
       assert.deepEqual(base.props.keys?.[4]?.posture, params.seated);
 
@@ -183,9 +183,24 @@ describe("AutoMovieMotionHumanGroup", () => {
   });
 
   test("bearPerson, borne, bearing and reactToCue declare valid human action programs", () => {
+    const couple = {
+      partners: { bearer: "bearer", borne: "borne" },
+      key: {
+        rests: "abdomen" as const,
+        on: "back" as const,
+        turn: 0,
+        pitch: 20,
+        legs: [70, 90, 20] as const,
+        straddles: true,
+        clings: ["shoulderLeft", "shoulderRight"] as const,
+        holds: [
+          { grips: { type: "borne" as const, region: "thighLeft" as const } },
+          { grips: { type: "borne" as const, region: "thighRight" as const } },
+        ] as const,
+      },
+    };
     const weight = Group.bearPerson<string>({
-      partner: "bearer",
-      carry: "piggyback",
+      ...couple,
       role: "borne",
       start: "held",
       end: "setDown",
@@ -194,11 +209,11 @@ describe("AutoMovieMotionHumanGroup", () => {
     });
     assert.equal(weight.type, "bearPerson");
 
-    const borne = Group.borne({ partner: "bearer", carry: "piggyback", lift: 0.5, hold: 2, setDown: 0.5 });
+    const borne = Group.borne({ ...couple, lift: 0.5, hold: 2, setDown: 0.5 });
     assert.deepEqual(borne.law.policy?.yields, ["head"]);
     assert.equal(borne.binding?.operands?.weight?.type, "bearPerson");
 
-    const bearing = Group.bearing({ partner: "borne", carry: "piggyback", lift: 0, hold: 2, setDown: 0 }, "bearer");
+    const bearing = Group.bearing({ ...couple, lift: 0, hold: 2, setDown: 0 }, "bearer");
     assert.equal(bearing.law.policy?.overlay, true);
     const bearingWeight = bearing.binding?.operands?.weight;
     assert.ok(bearingWeight?.type === "bearPerson");

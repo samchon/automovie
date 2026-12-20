@@ -36,7 +36,7 @@ function ballModel(id: string): IAutoMovieModelDeclaration {
     id,
     location,
     name: id,
-    draw: {},
+    draw: { family: "ball", units: {} },
     parts: [{ id: "body", color: "#d06030", shape: { type: "sphere", radius: 0.085 } }],
     sites: [{
       id: "grip",
@@ -152,6 +152,7 @@ describe("compiler performance reader", (): void => {
       height: 2.5,
       length: 2.4384,
       thickness: 0.2,
+      mass: 1250,
       breach: { centre: 0, bottom: 0.8, width: 0.9, height: 0.85 },
       fractureEnergy: 2000,
     });
@@ -184,9 +185,9 @@ describe("compiler performance reader", (): void => {
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const reader = prepared.value;
 
-    const launch = reader.interactions.find((event) => event.kind === "launch" && event.object === "ball");
+    const release = reader.interactions.find((event) => event.kind === "release" && event.object === "ball");
     const hit = reader.interactions.find((event) => event.kind === "hit" && event.target === "wall");
-    assert.ok(launch !== undefined, JSON.stringify(reader.interactions));
+    assert.ok(release !== undefined, JSON.stringify(reader.interactions));
     assert.ok(hit !== undefined, JSON.stringify(reader.interactions));
     assert.equal(hit.object, "ball");
 
