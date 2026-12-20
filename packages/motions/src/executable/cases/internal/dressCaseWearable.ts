@@ -6,10 +6,13 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanDress,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieBody,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { rigidCaptureProp } from "./rigidCaptureProp";
 
 /*
  * An item to put on, shaped as `AutoMovieArchetypeWearable.create` shapes it and
@@ -23,7 +26,8 @@ import type {
 export function dressCaseWearable(
   item: IAutoMovieMotionHumanDress.Item,
   at: IAutoMovieVector3,
-): IAutoMovieMotionHumanProp {
+  body: IAutoMovieBody,
+): IAutoMovieMotionPerformance.IProp {
   const hat: boolean = item === "hat";
   const hold: IAutoMovieAffordance = {
     id: "hold",
@@ -47,14 +51,15 @@ export function dressCaseWearable(
     grip: "precision",
     aperture: 0.004,
   };
-  return {
-    subject: "item",
-    frame: {
-      position: at,
-      rotation: FACING(hat ? 0 : 180),
+  return rigidCaptureProp(
+    {
+      id: "item",
+      location: { file: "packages/motions/src/executable/cases/internal/dressCaseWearable.ts", line: 56, column: 7 },
+      frame: { position: at, rotation: FACING(hat ? 0 : 180) },
+      points: {},
     },
-    points: {},
-    shapes: [
+    item, body,
+    [
       {
         id: "body",
         material: hat ? "felt" : "acetate",
@@ -68,7 +73,7 @@ export function dressCaseWearable(
           : { x: 0.07, y: 0.02, z: 0.002 },
       },
     ],
-    affordances: [
+    [
       hold,
       {
         id: "wear",
@@ -77,7 +82,7 @@ export function dressCaseWearable(
         extent: null,
       },
     ],
-  };
+  );
 }
 
 /*

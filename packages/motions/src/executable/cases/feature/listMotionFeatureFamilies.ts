@@ -3,6 +3,8 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  helmet?: Parameters<typeof import("./helmetFeatures").helmetFeatures>[0];
+  dress?: Parameters<typeof import("./dressFeatures").dressFeatures>[0];
   writing?: Parameters<typeof import("./writingFeatures").writingFeatures>[0];
   ride?: Parameters<typeof import("./rideFeatures").rideFeatures>[0];
   juggling?: Parameters<typeof import("./jugglingFeatures").jugglingFeatures>[0];
@@ -86,7 +88,7 @@ const FAMILIES: readonly Family[] = [
   ["stretch", async () => (await import("./stretchFeatures")).stretchFeatures()],
   ["swim", async () => (await import("./swimFeatures")).swimFeatures()],
   ["crouch", async () => (await import("./crouchFeatures")).crouchFeatures()],
-  ["dress", async () => (await import("./dressFeatures")).dressFeatures()],
+  ["dress", async (stage) => (await import("./dressFeatures")).dressFeatures(stage.dress)],
   ["gesture", async () => (await import("./gestureFeatures")).gestureFeatures()],
   ["reaction", async (stage) => (await import("./reactionFeatures")).reactionFeatures(stage.reaction)],
   ["group", async () => (await import("./groupFeatures")).groupFeatures()],
@@ -117,7 +119,7 @@ const FAMILIES: readonly Family[] = [
   ["music", async () => (await import("./musicFeatures")).musicFeatures()],
   ["bench", async () => (await import("./benchFeatures")).benchFeatures()],
   ["scene", async () => (await import("./sceneFeatures")).sceneFeatures()],
-  ["helmet", async () => (await import("./helmetFeatures")).helmetFeatures()],
+  ["helmet", async (stage) => (await import("./helmetFeatures")).helmetFeatures(stage.helmet)],
   ["medal", async () => (await import("./medalFeatures")).medalFeatures()],
   ["floor", async () => (await import("./floorStationFeatures")).floorStationFeatures()],
   ["lineWalk", async () => (await import("./lineWalkFeatures")).lineWalkFeatures()],

@@ -4,6 +4,8 @@ import { test } from "vitest";
 
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
+import { dressFeatures } from "./dressFeatures";
+import { helmetFeatures } from "./helmetFeatures";
 import { floorFeatures } from "./floorFeatures";
 import { householdFeatures } from "./householdFeatures";
 import { rideFeatures } from "./rideFeatures";
@@ -114,6 +116,30 @@ test("model-dependent cases list before their placements are requested", () => {
       assert.equal(verdict.name, "missing authored input");
       assert.equal(verdict.passed, false);
       assert.match(verdict.detail, reason);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("headwear and hand presentation report their own missing inputs", () => {
+  const rows = [...dressFeatures(), ...helmetFeatures()];
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [name, missing] of [
+      ["dress-hat", /hat body/],
+      ["dress-glasses", /glasses body/],
+      ["dress-tip-hat", /hat body/],
+      ["dress-present-hand", /left palm/],
+      ["helmet-put-on", /shell thickness/],
+    ] as const) {
+      const row = rows.find((feature) => feature.name === name);
+      assert.ok(row, name);
+      const verdict = checkMotionFeatureCase(compiler, row).verdicts?.[0];
+      assert.ok(verdict);
+      assert.equal(verdict.passed, false);
+      assert.equal(verdict.name, "missing authored input");
+      assert.match(verdict.detail, missing);
     }
   } finally {
     compiler.close();
