@@ -13,6 +13,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
+import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundRefusal } from "../../playground/package/playgroundRefusal";
@@ -140,6 +141,7 @@ export namespace TakeCompute {
    * @param retain An optional consumer that will read the completed human
    *   performance again, such as a subsequent browser verdict request.
    * @param enter Observe stage transitions even when the take is refused.
+   * @param demand Optional reader observations requested alongside playback.
    * @returns The take, or the refusal the packages gave while planning it or
    *   posing a frame.
    */
@@ -149,8 +151,9 @@ export namespace TakeCompute {
     observe?: Observe,
     retain?: Retain,
     enter?: Enter,
+    demand?: IAutoMoviePerformanceReader.IRequest,
   ): ITake | IPlaygroundRefusal {
-    return prepare(composition, observe, retain, enter).record(fps);
+    return prepare(composition, observe, retain, enter, demand).record(fps);
   }
 
   /**
@@ -163,6 +166,7 @@ export namespace TakeCompute {
    * @param retain An optional consumer of the completed human performance,
    *   called by the first recording only.
    * @param enter Observe the preparation and the first recording's stages.
+   * @param demand Optional reader observations requested alongside playback.
    * @returns The prepared composition.
    */
   export function prepare(
@@ -170,8 +174,9 @@ export namespace TakeCompute {
     observe?: Observe,
     retain?: Retain,
     enter?: Enter,
+    demand?: IAutoMoviePerformanceReader.IRequest,
   ): IPrepared {
-    const recorder: Recorder = compute(composition, false, observe, retain, enter);
+    const recorder: Recorder = compute(composition, false, observe, retain, enter, demand);
     return {
       record(fps: number): ITake | IPlaygroundRefusal {
         const result: ITake | IRefusedTake = recorder(fps);
@@ -187,6 +192,7 @@ export namespace TakeCompute {
     observe?: Observe,
     retain?: Retain,
     enter?: Enter,
+    demand?: IAutoMoviePerformanceReader.IRequest,
   ): Recorder {
     enter?.("preparation");
     if (composition.entityMotion !== undefined) {
@@ -263,6 +269,7 @@ export namespace TakeCompute {
         oceans,
         sample,
         true,
+        demand,
       );
       warnings.push(...(result.warnings ?? []));
       const preparationWarnings: number = warnings.length;
@@ -346,13 +353,15 @@ export namespace TakeCompute {
               }
               textiles?.sample(seconds, frameSample.value.effects);
               if (oceans.size > 0) waterTimes.push(seconds);
-              const byId = new Map(
-                frameSample.value.performers.map((actor) => [actor.id, actor]),
-              );
+              const actors = frameSample.value.performers;
               const figurePlacements: SceneTrack.IPlacement[][] = ready.figures.map(
-                (figure: PlaygroundPerformance.IFigure): SceneTrack.IPlacement[] => {
+                (figure: PlaygroundPerformance.IFigure, index: number): SceneTrack.IPlacement[] => {
+                  const candidate = actors[index];
+                  const actor = candidate?.id === figure.subject
+                    ? candidate
+                    : actors.find((entry) => entry.id === figure.subject);
                   const polygon: readonly IAutoMovieHumanBonePlacement[] | null | undefined =
-                    byId.get(figure.subject)?.polygon;
+                    actor?.polygon;
                   if (polygon === null || polygon === undefined)
                     throw new Error(`Missing polygon placements for ${figure.subject} at ${seconds} s.`);
                   return polygon.map((placement) => ({
@@ -586,7 +595,9 @@ export namespace TakeCompute {
     const key: string = JSON.stringify(composition);
     if (last?.key !== key) {
       last = null;
-      const people: string[] = composition.performers.map(({ subject }) => subject);
+      const people: string[] = composition.performers
+        .filter(({ body }) => PlaygroundBodies.has(body))
+        .map(({ subject }) => subject);
       const prepared = PlaygroundPerformance.prepare(
         composition,
         undefined,

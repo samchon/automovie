@@ -57,7 +57,10 @@ export namespace checkReadOrder {
         else held.push(...window);
       }
       channels.set(`pose:${subject}`, {
-        read: readPerformance.pose(performance, subject),
+        read: (filmSecond: number) => {
+          const row = readPerformance.subject(performance, subject, filmSecond);
+          return { root: row.root, motion: row.motion, bones: row.bones };
+        },
         edges,
       });
     }

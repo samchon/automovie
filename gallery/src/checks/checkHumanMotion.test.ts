@@ -8,7 +8,7 @@ import type { checkSceneTakes } from "./checkSceneTakes";
 
 test("a stored performer drawn two centimetres lower fails the floor bound its own performance holds", (): void => {
   const played: checkSceneTakes.IPlayed = checkPickupTakes.play("column-to-square", 0);
-  checkHumanMotion.read(played);
+  checkHumanMotion.read({ performance: played.performance, baked: played.baked });
   const { track, figures } = played.baked;
   const { offsets, width } = SceneTrack.prepare(track);
   const values: SceneTrack.Values = track.values.slice();

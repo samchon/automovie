@@ -115,7 +115,7 @@ describe("pickup custody from the real entry", () => {
           approachSeconds: 0.7, outSeconds: 0.4, backSeconds: 0.4, liftSeconds: 0.5,
         }),
       ])],
-      objects: [object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf)],
+      objects: [object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf, { mass: 0.05 })],
       mutuals: [],
     });
     const entry = readPerformance.actions(film.performance, "a", false)[1]!;
