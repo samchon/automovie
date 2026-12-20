@@ -1,5 +1,6 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
+import type { IAutoMovieExportOptions } from "../export/IAutoMovieExportOptions";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentMeasurements,
@@ -131,7 +132,10 @@ export interface IAutoMovieModelProducts {
   readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
   /** Resolve the neutral subject and construction before starting a skin worker. */
   readonly skinPreparation: IAutoMovieModelProducts.ISkinPreparation;
+  /** Neutral binding independent of surface choices and garments. */
   readonly skin: IAutoMovieModelProducts.ISkin;
+  /** Pigmentation, skin finish, irises, scalp hair, brows and lashes. */
+  readonly appearance: IAutoMovieModelProducts.IAppearance;
 
   /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
@@ -283,6 +287,30 @@ export namespace IAutoMovieModelProducts {
     /** Every render row has one physical source. Never weld by proximity. */
     readonly meshes: readonly IAutoMovieModelProducts.IBindMesh[];
     readonly coordinates: Pick<IAutoMovieHumanPreparedSkin, "coordinate" | "locate"> | null;
+  }
+
+  /**
+   * Apply the authored appearance and pigmentation to the registered skin.
+   * Omitted choices retain the neutral drawing. Resolve the material charts
+   * needed for attachment even for draw detail. Underwear and other garments
+   * belong to the separate dressing.
+   */
+  export interface IAppearance {
+    /** Self-contained drawing with its own material and image references. */
+    readonly model: IAutoMovieModel;
+    /** Qualities the drawing cannot carry. Reporting a loss grants no export permission. */
+    readonly losses: readonly IAutoMovieModelProducts.IAppearanceLoss[];
+  }
+
+  /** One authored quality changed in the drawing before export. */
+  export interface IAppearanceLoss {
+    /** Identifier of the affected model part. */
+    readonly part: string;
+    readonly feature: IAutoMovieExportOptions.IGrant["feature"];
+    readonly loss: IAutoMovieExportOptions.IGrant["loss"];
+    /** Whether the difference appears at rest or only in motion. */
+    readonly profile: "rest" | "motion";
+    readonly reason: string;
   }
 
   export interface ILayer {

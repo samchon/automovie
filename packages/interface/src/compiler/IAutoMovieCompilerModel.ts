@@ -109,6 +109,7 @@ export declare namespace IAutoMovieCompilerModel {
     readonly kinematics: IAutoMovieCompilerModel.IKinematics;
     readonly humanoidSite: IAutoMovieCompilerModel.IHumanoidSite;
     readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
+    readonly appearance: IAutoMovieCompilerModel.IAppearance;
     readonly dressed: IAutoMovieCompilerModel.IDressed;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
@@ -140,6 +141,19 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IPolygonModules {
     /** Sparse canonical pose. Omit to request the T-pose bind. */
     readonly pose?: IAutoMoviePose;
+  }
+
+  /** Apply the subject's surface choices to the neutral skin. */
+  export interface IAppearance {
+    /**
+     * Square skin image edge in pixels. Refuse an image too small for the
+     * face charts. Changing this size leaves the anatomical bind unchanged.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     * @default 4096
+     */
+    readonly size?: number;
   }
 
   export interface IKinematics {
@@ -224,7 +238,7 @@ export declare namespace IAutoMovieCompilerModel {
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
     Name extends "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
       ? IAutoMovieCompilerModel.IInput<"human">
-      : Name extends "skin" | "skinPreparation"
+      : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">
         : Name extends "cut"
           ? IAutoMovieCompilerModel.IInput<"garment">
