@@ -18,6 +18,7 @@ import type { ITravelClock } from "./ITravelClock";
 import type { ITravelLeg } from "./ITravelLeg";
 import type { ITravelPose } from "./ITravelPose";
 import type { ITravelTrack } from "./ITravelTrack";
+import { prepareRunningTrack } from "./prepareRunningTrack";
 import { prepareTravelLeg } from "./prepareTravelLeg";
 import { prepareTravelTurn } from "./prepareTravelTurn";
 
@@ -71,6 +72,7 @@ function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<t
         "The folded reach bound does not cover the swing.", ["props", "steps", "lift"]);
 
   const legs: Record<"left" | "right", ITravelLeg> = { left, right };
+  if (clock.duty) return prepareRunningTrack(clock, legs, clock.duty);
   const { entry, footfalls: steps, advance, period } = clock;
   const last: number = steps.length - 1;
   const footfalls: ITravelTrack["footfalls"][number][] = [];

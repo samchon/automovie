@@ -196,6 +196,36 @@ test("one measured rig binds a waypoint, two turns and opposed arm swing for arb
   assert.equal(reads, 1);
 });
 
+test("each running stance gives way to projectile flight without stepping through earlier samples", () => {
+  for (const [pace, duty] of [["jog", 0.4], ["run", 0.35], ["sprint", 0.25]] as const) {
+    const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+      part: { type: "travel", props: { start: "start", end: "end", pace, arrivalFacing: "path",
+        target: { type: "world", transform: { ...entry, position: { ...entry.position, z: 4 } } } } } });
+    assert.ok(plan.success);
+    let reads = 0;
+    const track = prepareTravelTrack(plan.value, rig(() => ++reads));
+    assert.ok(track.success);
+    const { footfalls, period, seconds } = plan.value;
+    const { at } = track.value;
+    assert.ok(vclose(at(seconds).root.position, plan.value.exit.position, rounding));
+    for (let i = footfalls.length - 1; i > 0; --i) {
+      const start = footfalls[i]!.leave, end = footfalls[i - 1]!.time;
+      assert.ok(nclose(end - start, period * (1 - 2 * duty), rounding));
+      const apex = at((start + end) / 2);
+      assert.ok(!apex.limbs.leftLeg!.planted && !apex.limbs.rightLeg!.planted);
+      assert.ok(nclose(apex.root.position.y - at(start).root.position.y,
+        9.80665 * (end - start) * (end - start) / 8, rounding));
+      assert.ok(nclose(apex.velocity!.z, plan.value.advance / period, rounding));
+    }
+    for (let j = 500; j >= 0; --j) {
+      const pose = at(seconds * j / 500);
+      for (const [leg, length] of [[pose.limbs.leftLeg!, 0.8], [pose.limbs.rightLeg!, 0.82]] as const)
+        assert.ok(Math.hypot(pose.root.position.y + 0.9 - leg.point.y, pose.root.position.z - leg.point.z) <= length + rounding);
+    }
+    assert.equal(reads, 1);
+  }
+});
+
 test("missing legs, excessive lift and a step beyond the legs' reach refuse before sampling", () => {
   const walker: IRig = rig(() => {});
   assert.ok(!prepareTravelTrack(plan(0.6, steps), { ...walker, resolve: () => [] }).success);

@@ -24,7 +24,10 @@ const FROUDE = {
   slow: 0.82 ** 2 / (Gravity.STANDARD * 0.93),
   normal: 0.25,
   fast: 1.72 ** 2 / (Gravity.STANDARD * 0.93),
+  jog: 0.6, run: 1.3, sprint: 5,
 };
+// Alexander (1984), Novacheck (1998), as specified by the running gait.
+const DUTY = { jog: 0.4, run: 0.35, sprint: 0.25 };
 // Perry & Burnfield sagittal excursions and Winter segment proportions.
 const LONGEST = Math.sin(28 * Math.PI / 180) + Math.sin(20 * Math.PI / 180);
 const LIFT = ((0.53 - 0.285) * (1 - Math.cos(20 * Math.PI / 180)) +
@@ -68,15 +71,15 @@ export function prepareTravelClock(
       "a straight level walk from rest with regular steps", reason,
       "Supply regular steps or a measured walking pace."));
   }
-  const fr = pace === "normal" || pace === "slow" || pace === "fast" ? FROUDE[pace] : undefined;
+  const fr = FROUDE[pace];
   if (agreed !== undefined && (authored || route.pace !== undefined || !(agreed > 0 && Number.isFinite(agreed))))
     return motionFailure(owner, "timing", agreed, "one positive walking duration",
       "Shared timing requires an unpaced route without an independent step clock.");
   if (!authored) {
     if (!(hip && hip > 0 && Number.isFinite(hip)))
       unsupported("steps", null, "A walking pace requires a positive measured hip height.");
-    if (fr === undefined)
-      unsupported("pace", pace, "This pace needs a separate gait law.");
+    if (fr === undefined || (pace in DUTY && !(measure?.thigh && measure.shank)))
+      unsupported("pace", pace, "Running needs both measured leg segments.");
     if (!(stride >= 0.6 && stride <= 1.3))
       unsupported("stride", stride, "The stride is outside the walking domain.");
     for (const key of ["station", "cadence"] as const)
@@ -201,7 +204,8 @@ function straight(
   fr: number | undefined, agreed?: number,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const owner = "motion.travel";
-  const { steps: authored, stride = 1 } = route;
+  const { steps: authored, stride = 1, pace } = route;
+  const duty = pace === "jog" || pace === "run" || pace === "sprint" ? DUTY[pace] : undefined;
   let count: number;
   let steps = authored;
   let delayedLift = false;
@@ -219,9 +223,15 @@ function straight(
       if (!(thigh && shank && thigh > 0 && shank > 0 && flat.length > 0 && flat.lift > FOOT_BEARING))
         return motionFailure(owner, "reach", hip!, "measured legs with flat-foot clearance",
           "The trailing ankle cannot clear the floor within its unloaded range.", ["props", "steps"]);
-      count = Math.max(count, Math.ceil(distance / flat.length));
-      lift = Math.min(lift, flat.lift);
-      delayedLift = true;
+      if (duty) {
+        // The stance extends duty * advance either side of the planted
+        // foot. Fit the complete ground phase inside the flat ankle range.
+        count = Math.max(count, Math.ceil(distance * (2 * duty) / flat.length));
+      } else {
+        count = Math.max(count, Math.ceil(distance / flat.length));
+        lift = Math.min(lift, flat.lift);
+        delayedLift = true;
+      }
     }
     const period = agreed === undefined ? distance / count / speed : agreed / (count + 1);
     if (agreed !== undefined && distance / count / period > Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!))
@@ -230,7 +240,7 @@ function straight(
     steps = { length, period, swing: 0.8, lift, lead: "right" };
   }
   const advance: number = distance / count;
-  const seconds: number = agreed ?? (count + 1) * steps.period;
+  const seconds: number = agreed ?? (count + (duty ? 2 * duty : 1)) * steps.period;
   // The closing contact occupies one more array element.
   if (!(count > 0 && count + 1 < 0x1_0000_0000 && advance > 0 && seconds <= Number.MAX_VALUE))
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
@@ -240,9 +250,10 @@ function straight(
   for (let i = 0; i <= count; ++i) {
     const start: number = i * steps.period;
     const time: number = i === count ? seconds : (i + 1) * steps.period;
-    const leave: number = start + (1 - steps.swing) * steps.period;
+    const leave: number = duty ? i === 0 ? 0 : (i - 1 + 2 * duty) * steps.period
+      : start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
-    if (!(leave < apex && apex < time && (steps.swing === 1 || leave > start) &&
+    if (!(leave < apex && apex < time && (duty || steps.swing === 1 || leave > start) &&
         3 / (time - leave) <= Number.MAX_VALUE))
       return motionFailure(owner, "timing", i, "separate support and swing boundaries",
         "The step clock cannot distinguish the authored phases.", ["props", "steps", "swing"]);
@@ -254,6 +265,7 @@ function straight(
   return { success: true, value: {
     entry: structuredClone(entry), exit: { position: V.copy(goal), rotation: Q.copy(entry.rotation) },
     armSwing: route.armSwing ?? (authored ? 0 : 1), elbows: route.elbows ?? 0,
+    ...(duty && { duty }),
     seconds, period: steps.period, lift: steps.lift, advance, footfalls, ...(delayedLift && { delayedLift }),
   } };
 }

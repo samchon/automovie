@@ -54,6 +54,7 @@ const chains = ["leftLeg", "rightLeg", "leftArm", "rightArm"] as const;
 const zero = { x: 0, y: 0, z: 0 };
 
 type Walk = { track: ITravelTrack; row: Reader.IAction; start: number; stop: number;
+  flights: readonly { start: number; end: number }[];
   offset: number; knots: ReadonlyMap<number, number> };
 type Goal = Pick<IAutoMovieHumanLimbGoal, "point" | "bend" | "rotation" | "reach" | "contact" | "limits">;
 type Hold = { limb: AutoMovieHumanLimb; start: number; end: number; action: string; goal: Goal };
@@ -232,8 +233,13 @@ export function prepareHumanTracks(
             entered.some((joint) => {
               if (!/Leg|Foot|Toes/.test(joint.bone) && joint.bone !== "hips") return false;
               const basis = AutoMovieHumanoidRestFrame[joint.bone];
-              return (["flexion", "abduction", "twist"] as const).some((axis) =>
-                joint[axis] !== null && joint[axis] !== (basis?.[axis]?.neutral ?? 0));
+              // Rest recovered by FK/IK can differ by roundoff. Compare
+              // the axis dot product against identity at machine precision.
+              return (["flexion", "abduction", "twist"] as const).some((axis) => {
+                const value = joint[axis], neutral = basis?.[axis]?.neutral ?? 0;
+                return value !== null && value !== neutral &&
+                  (Math.abs(value - neutral) >= 180 || Math.cos((value - neutral) * Q.DEG2RAD) !== 1);
+              });
             }) ||
             !bindFit("leftLeg") || !bindFit("rightLeg"))
           return motionFailure("motion.travel", "base", row.action, "two standing legs",
@@ -246,6 +252,7 @@ export function prepareHumanTracks(
         const stop = Math.min(film(travel.seconds), row.interval.end);
         const knots = new Map<number, number>([[start, 0]]);
         const plants = { left: row.interval.start, right: row.interval.start };
+        const flights: { start: number; end: number }[] = [];
         function plant(side: "left" | "right", until: number): void {
           const end = Math.min(row.interval.end, until);
           if (plants[side] > end || (plants[side] === end && end !== row.interval.end)) return;
@@ -260,13 +267,15 @@ export function prepareHumanTracks(
             return motionFailure("motion.travel", "timing", row.action, "distinct footfall instants",
               "Film time cannot distinguish these steps.");
           plant(step.side, leave);
+          const opposite = plants[step.side === "left" ? "right" : "left"];
+          if (leave < opposite) flights.push({ start: leave, end: Math.min(opposite, stop) });
           plants[step.side] = touch;
           knots.set(leave, step.leave);
           if (touch <= stop) knots.set(touch, step.time);
         }
         plant("left", row.interval.end);
         plant("right", row.interval.end);
-        walk.push({ row, track: track.value, start, stop, offset: travelOffset, knots });
+        walk.push({ row, track: track.value, start, stop, offset: travelOffset, knots, flights });
         root = stop === film(travel.seconds) ? travel.exit : track.value.at(knots.get(stop) ?? stop - start).root;
         continue;
       }
@@ -511,6 +520,7 @@ function bind(
   const airborne = supports.flatMap(({ row, track }) => (track.airborne ?? [])
     .filter(({ start }) => start < row.interval.end)
     .map(({ start, end }) => ({ start, end: Math.min(end, row.interval.end) })));
+  for (const walkSpan of walk) for (const flight of walkSpan.flights) airborne.push(flight);
   return { at, contacts, footfalls, footSpeed, airborne, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates } : null };
 }

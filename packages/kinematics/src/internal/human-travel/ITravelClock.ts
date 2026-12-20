@@ -9,6 +9,8 @@ export interface ITravelClock {
   readonly spans?: readonly ITravelClock[];
   /** Signed yaw in degrees for two alternating placements about a fixed station. */
   readonly turn?: number;
+  /** Fraction of a two-step running stride spent on one supporting foot. */
+  readonly duty?: number;
   readonly armSwing?: number;
   readonly elbows?: number;
   readonly entry: IAutoMovieRigidTransform;
