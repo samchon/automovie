@@ -16,6 +16,12 @@ on:
       - "packages/*/package.json"
       - "packages/cli/build/**"
       - "packages/recovery/build/**"
+      - "packages/core/src/random/**"
+      - "packages/geometry/src/random/**"
+      - "packages/geometry/src/internal/counter-random/**"
+      - "packages/recovery/src/internal/photo-training/**"
+      - "packages/recovery/src/internal/photo-runtime/face-fit/**"
+      - "packages/recovery/src/internal/photo-runtime/photo-fit/tensor/**"
       - "packages/cli/scaffold/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -30,6 +36,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  face-coefficients:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check whether the sampler, coefficients or decoder changed
+        id: inputs
+        run: |
+          git diff --quiet HEAD^1 HEAD -- .github/workflows/build.yml packages/core/src/random packages/geometry/src/random packages/geometry/src/internal/counter-random packages/recovery/build packages/recovery/src/internal/photo-training packages/recovery/src/internal/photo-runtime/face-fit packages/recovery/src/internal/photo-runtime/photo-fit/tensor
+          if ($LASTEXITCODE -gt 1) { throw "Cannot compare the pull request with its base." }
+          "changed=$LASTEXITCODE" >> $env:GITHUB_OUTPUT
+          exit 0
+      - if: steps.inputs.outputs.changed == '1'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.18.0
+      - if: steps.inputs.outputs.changed == '1'
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - if: steps.inputs.outputs.changed == '1'
+        run: pnpm install --frozen-lockfile
+      - name: Read the pinned synthetic training assets
+        if: steps.inputs.outputs.changed == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: makehumancommunity/mpfb2
+          ref: d9648f3257a0b9712281d466245f30d656250154
+          path: mpfb-assets
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE.md
+            /LICENSE.ASSETS.md
+            /src/mpfb/data/3dobjs/base.obj
+            /src/mpfb/data/targets/macrodetails/
+            /src/mpfb/data/targets/eyes/
+            /src/mpfb/data/targets/mouth/
+            /src/mpfb/data/targets/nose/
+      - name: Reproduce the packaged face coefficients and independent evaluation
+        if: steps.inputs.outputs.changed == '1'
+        run: pnpm --filter @automovie/recovery exec ttsx --no-plugins -P build/tsconfig.json build/checkFaceAsset.ts "$env:GITHUB_WORKSPACE/mpfb-assets"
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -39,6 +93,9 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
+      - name: Check recovery asset tooling
+        shell: pwsh
+        run: pnpm --filter @automovie/recovery exec ttsc --noEmit -p build/tsconfig.json
       - id: ttsc-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

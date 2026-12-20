@@ -3,7 +3,7 @@
 //   node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 //
 // The package supplies the face projection trained for this decoder.
-// Body coefficients come from the separate photo-fit workflow. Each file
+// The installer pins the published body coefficients by revision and digest. Each file
 // `PHOTO_MODEL_GRAPHS` pins comes from MediaPipe's TensorFlow.js
 // model on Kaggle, at the same path after `mediapipe/`. Kaggle's record of
 // each model instance names the Apache License 2.0, so its text goes beside
