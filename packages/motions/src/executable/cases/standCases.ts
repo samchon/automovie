@@ -1,163 +1,102 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import { captureBodies, captureFigure, capturePerformance, requireValue } from "./capturePerformance";
 
-/*
- * The capture case of quiet standing on the polygon man (`stand`): the named
- * bodies, by default the smallest, the average and the tallest of the sweep,
- * stand for 2 s on a diagonal, 0.8 m apart along each axis, drawn at the start,
- * after settling and at the end.
- *
- * The verdicts are the clinical standing alignment the stand law claims, read
- * on the displayed bones at the end: the shoulder joints' midpoint and the head
- * joint (the ear's proxy) each within 3 cm of the hip joints' vertical along
- * the heading (Kendall's plumb line, fitted on the simplified neck); the head's
- * forward axis level within 2°; the centre of mass 2 to 6 cm in front of the
- * ankles' midpoint (Winter 1995); and each heel and toe on the floor within 5
- * mm.
- * Parameter names: The bodies that stand.
- * Parameter label: The case's name.
- * Returns: The case.
- */
-export function standCases(
+const soles = ["heelLeft", "toeLeft", "heelRight", "toeRight"] as const;
+const floor: Motion.ComparisonFrame = {
+  type: "point", point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 },
+};
+
+/** Stand on a diagonal for two seconds and check each displayed body at rest. */
+export function* standCases(
   names: readonly string[] = ["f-small", "m-average", "m-tall"],
   label: string = "stand",
-): IMotionCaptureCase[] {
-  const men = names.map((name) => MotionBodies.population(name));
-  const bodies: IAutoMovieMotionHumanBody[] = men.map((man) =>
-    AutoMovieMotionHumanBody.create(man.body.skeleton, man.body.profile),
-  );
-  let chain: AutoMovieMotionHumanChain | undefined;
-  names.forEach((_, i: number): void => {
-    const one: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
-      `s${i}`,
-    ).play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 2 },
+): Generator<IMotionCaptureCase> {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const location = { file: "packages/motions/src/executable/cases/standCases.ts", line: 31, column: 19 };
+    const performers = names.map((body, i) => {
+      const offset = (i - (names.length - 1) / 2) * 0.8;
+      return { subject: `s${i}`, body, at: { x: offset, y: 0, z: offset } };
     });
-    chain = chain === undefined ? one : chain.with(one);
-  });
-  const performance: IAutoMovieMotionHumanPerformance.IView =
-    requireCapturePerformance({
-      seed: "stand",
-      performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
-        subject: `s${i}`,
-        body,
-        // A diagonal lane, so the bodies part in the front and the side views alike.
-        at: {
-          x: (i - (names.length - 1) / 2) * 0.8,
-          y: 0,
-          z: (i - (names.length - 1) / 2) * 0.8,
-        },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" as const },
+    const bodies = captureBodies({ location, performers });
+    const ids = performers.map(({ subject }) => subject);
+    const stand = AutoMovieMotionHumanEveryday.stand({ hold: 2 });
+    const source = capturePerformance({
+      location, name: label, seed: "stand", performers,
+      composition: ids.map((id) => AutoMovieMotionHumanChain.subject(id).play({
+        id: "stand", location, ...stand,
       })),
-      composition: chain!.node,
+    }, bodies);
+    const played = compiler.motion.prepare(source, { polygon: ids, keypoints: ids, shapes: ids });
+    const reader = requireValue(played);
+    const at = { filmSecond: reader.interval.end };
+    // An unavailable sole socket must not hide the independent alignment readings.
+    const feet = compiler.motion.prepare(source, {
+      frames: ids.flatMap((performer) => soles.map((site): Reader.IFrameRequest =>
+        ({ type: "site", performer, path: [site] }))),
     });
-  const end: number = performance.end;
-  const plumb: string[] = [];
-  const level: string[] = [];
-  const lean: string[] = [];
-  const floor: string[] = [];
-  let plumbOk: boolean = true;
-  let levelOk: boolean = true;
-  let leanOk: boolean = true;
-  let floorOk: boolean = true;
-  names.forEach((name, i: number): void => {
-    const body: IAutoMovieMotionHumanBody = bodies[i]!;
-    const bones: IAutoMovieResolvedBones = performance.bones(`s${i}`)(end);
-    function z(bone: AutoMovieHumanoidBone): number {
-      return bones[AutoMovieGeometryBoneIndex[bone]]!.worldPosition.z;
-    }
-    const hips: number = (z("leftUpperLeg") + z("rightUpperLeg")) / 2;
-    const shoulders: number = (z("leftUpperArm") + z("rightUpperArm")) / 2;
-    const ear: number = z("head");
-    plumb.push(
-      `${name} shoulders ${((shoulders - hips) * 1000).toFixed(1)} mm, ear ${((ear - hips) * 1000).toFixed(1)} mm`,
-    );
-    if (Math.abs(shoulders - hips) > 0.03 || Math.abs(ear - hips) > 0.03)
-      plumbOk = false;
-    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-      bones[AutoMovieGeometryBoneIndex.head]!.worldRotation,
-      { x: 0, y: 0, z: 1 },
-    );
-    const pitch: number = (Math.asin(forward.y) * 180) / Math.PI;
-    level.push(`${name} ${pitch.toFixed(1)} deg`);
-    if (Math.abs(pitch) > 2) levelOk = false;
-    const com: IAutoMovieVector3 =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
-        AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
-          body.skeleton,
-          body.profile,
-        ),
-      )(bones);
-    const ahead: number = com.z - (z("leftFoot") + z("rightFoot")) / 2;
-    lean.push(`${name} ${(ahead * 100).toFixed(1)} cm`);
-    if (ahead < 0.02 || ahead > 0.06) leanOk = false;
-    for (const side of ["left", "right"] as const)
-      for (const { socket, point } of prepareHumanFootSockets(
-        body,
-        side,
-      )(bones)) {
-        if (socket === "ball" || Math.abs(point.y) <= 0.005) continue;
-        floorOk = false;
-        floor.push(
-          `${name} ${side} ${socket} ${(point.y * 1000).toFixed(1)} mm`,
-        );
+    const verdicts: IMotionCaptureCase.IVerdict[] = [];
+    for (const [index, performer] of ids.entries()) {
+      function check(
+        label: string, first: Motion.ComparisonFrame, second: Motion.ComparisonFrame,
+        measure: Motion.IFrameComparison["measure"], low: number, high: number,
+        film: Reader,
+      ): void {
+        const result = compiler.motion.compareFrames(film, { first, second, measure, at });
+        verdicts.push({
+          name: `${names[index]} ${label}`,
+          passed: result.success && result.value.value >= low && result.value.value <= high,
+          detail: result.success ? `${result.value.value} in [${low}, ${high}]` : JSON.stringify(result.errors),
+        });
       }
-  });
-  return [
-    {
+      const hips: Motion.ComparisonFrame = {
+        type: "midpoint", performer, bones: ["leftUpperLeg", "rightUpperLeg"],
+      };
+      const head: Motion.ComparisonFrame = { type: "joint", performer, path: ["head"] };
+      // Kendall's plumb line, with the head joint as the ear proxy.
+      check("shoulders within 3 cm of the hips' vertical", hips,
+        { type: "midpoint", performer, bones: ["leftUpperArm", "rightUpperArm"] },
+        "depth", -0.03, 0.03, reader);
+      check("ear within 3 cm of the hips' vertical", hips, head, "depth", -0.03, 0.03, reader);
+      check("head level within 2 degrees", head, floor, "elevation", -2, 2, reader);
+      // Winter (1995), quiet standing.
+      check("centre of mass 2 to 6 cm ahead of the ankles",
+        { type: "midpoint", performer, bones: ["leftFoot", "rightFoot"] },
+        { type: "centerOfMass", performer }, "depth", 0.02, 0.06, reader);
+      if (feet.success)
+        for (const site of soles)
+          check(`${site} within 5 mm of the floor`, floor,
+            { type: "site", performer, path: [site] }, "rise", -0.005, 0.005, feet.value);
+      else verdicts.push({
+        name: `${names[index]} heel and toe heights`, passed: false, detail: JSON.stringify(feet.errors),
+      });
+    }
+    yield {
       name: label,
       times: [
-        { time: 0, label: "start" },
+        { time: reader.interval.start, label: "start" },
         { time: 0.5, label: "settled" },
-        { time: end, label: "end" },
+        { time: at.filmSecond, label: "end" },
       ],
-      performers: names.map(
-        (_, i: number): IMotionCaptureCase.IPerformer => ({
-          id: `s${i}`,
-          body: men[i]!.body,
-          pose: performance.pose(`s${i}`),
-        }),
-      ),
-      verdicts: [
-        {
-          name: "shoulders and ear within 3 cm of the hips' vertical",
-          passed: plumbOk,
-          detail: plumb.join("; "),
-        },
-        {
-          name: "head level within 2 degrees",
-          passed: levelOk,
-          detail: level.join("; "),
-        },
-        {
-          name: "centre of mass 2 to 6 cm ahead of the ankles",
-          passed: leanOk,
-          detail: lean.join("; "),
-        },
-        {
-          name: "heels and toes on the floor within 5 mm",
-          passed: floorOk,
-          detail: floor.join("; ") || "all within 5 mm",
-        },
-      ],
-    },
-  ];
+      performers: ids.map((id, i) => captureFigure(compiler, reader, id, bodies[i]!)),
+      verdicts,
+      diagnostics: [...(played.warnings ?? []), ...(feet.warnings ?? []), ...(feet.success ? [] : feet.errors)],
+    };
+  } catch (error) {
+    yield {
+      name: label, times: [], performers: [],
+      verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+      ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+    };
+  } finally {
+    compiler.close();
+  }
 }
