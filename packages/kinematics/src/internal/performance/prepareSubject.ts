@@ -206,9 +206,15 @@ export function prepareSubject(
   if (human) for (const frame of requests)
     if (frame.type === "display-site" && terminal.test(frame.path[0])) names.add(frame.path[0]);
   const first = human && ownActions.find(({ row }) => row.overlay === null);
-  const resting = !pose && first?.row.entryBase === "standing" && first.parts.some((part) =>
+  // A passive upper-arm target starts at the wearer's side. A T-pose
+  // would move the named surface by an entire upper-arm radius and swing.
+  const gripped = actions.some(({ parts }) => parts.some((part) => part.type === "gripOn" &&
+    part.props.target.type === "site" && part.props.target.entity === id &&
+    (part.props.target.site === "upperArmLeft" || part.props.target.site === "upperArmRight")));
+  const resting = !pose && first?.row.entryBase === "standing" && (gripped || first.parts.some((part) =>
     part.type === "stand" || part.type === "standingEntry" || part.type === "enteredStanding" ||
-    part.type === "trunkCrouch" || (part.type === "support" && part.props.ends === "seated"));
+    part.type === "trunkCrouch" || (part.type === "support" &&
+      (part.props.ends === "seated" || part.props.contacts?.some((c) => c.effector.type === "knee" && !c.target)))));
   let standingBody: IAutoMovieModelProducts.IHumanSegments | undefined;
   let standingGeometry: IRig["geometry"];
   if (first?.row.entryBase === "standing" && first.parts.some((part) =>
