@@ -1,12 +1,15 @@
 import type { AutoMovieHumanSide as Side } from "@automovie/interface";
 
+import type { IEnteredHands } from "./IEnteredHands";
 import type { IHumanSelection } from "./IHumanSelection";
+import { incomingHandSupport } from "./incomingHandSupport";
 
 export function enteredHands(
   state: Pick<IHumanSelection, "props" | "previous" | "start">,
   performer: string,
-): Readonly<Record<Side, ReadonlySet<string>>> {
+): IEnteredHands {
   const hands: Record<Side, Set<string>> = { left: new Set(), right: new Set() };
+  const bearing: Set<Side> = new Set();
   for (const { id, held } of state.props)
     if (held?.subject === performer) hands[held.side].add(id);
 
@@ -21,8 +24,10 @@ export function enteredHands(
     hands.left.delete(prop);
     hands.right.delete(prop);
   }
-  for (const { row, parts } of state.previous) {
+  for (const action of state.previous) {
+    const { row, parts } = action;
     if (row.entry > state.start) continue;
+    if (row.performer === performer) incomingHandSupport(action, state.start, bearing);
     function at(name: string, apply: () => void): void {
       const time: number | undefined = row.instants.find((instant) => instant.name === name)?.filmSecond;
       if (time !== undefined && time <= row.interval.end && time <= state.start)
@@ -47,12 +52,11 @@ export function enteredHands(
         if (part.type === "gripOn") {
           const { side, target, time, take, release: open } = part.props;
           const prop: string | undefined = target.entity;
-          if (prop === undefined || !state.props.some((item) => item.id === prop)) continue;
+          if (open !== undefined || prop === undefined || !state.props.some((item) => item.id === prop)) continue;
           at(time, () => {
-            if ((take !== false && open === undefined) || hands.left.has(prop) || hands.right.has(prop))
+            if (take !== false || hands.left.has(prop) || hands.right.has(prop))
               hands[side].add(prop);
           });
-          if (open !== undefined) at(open, () => hands[side].delete(prop));
         } else if (part.type === "custodyPlace") {
           const { prop, time, holdEnd } = part.props;
           at(holdEnd ?? time, () => release(prop));
@@ -87,5 +91,5 @@ export function enteredHands(
     }
   }
   for (const change of changes.sort((a, b) => a.time - b.time)) change.apply();
-  return hands;
+  return { ...hands, bearing };
 }

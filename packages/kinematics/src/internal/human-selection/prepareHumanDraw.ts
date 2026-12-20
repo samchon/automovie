@@ -49,11 +49,12 @@ export function prepareHumanDraw(digest: Context["digest"]) {
     const group: string = JSON.stringify([seed, key, among, count]);
     let selected: Set<string> | undefined = groups.get(group);
     if (!selected) {
-      if (new Set(among).size !== among.length)
+      const subjects: Set<string> = new Set(among);
+      if (subjects.size !== among.length)
         return motionFailure("motion.chance", "conflict", key, "distinct group subjects",
           "A subject occurs more than once in the draw.", ["among"]);
-      const pool: string[] = [...among];
-      selected = new Set();
+      const pool: string[] = count === 0 || count === among.length ? [] : [...among];
+      selected = count === among.length ? subjects : new Set();
       // Partial Fisher-Yates. Stop once the selected suffix is complete.
       // curv 710fc10895, extern/googletest/googletest/src/gtest-internal-inl.h:307-329
       // and test/gtest_unittest.cc:933-960,973-989.

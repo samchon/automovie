@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieHumanSide,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IEnteredHands } from "./IEnteredHands";
 import type { prepareHumanDraw } from "./prepareHumanDraw";
 
 export interface IHumanSelection {
@@ -18,7 +18,7 @@ export interface IHumanSelection {
   readonly props: readonly Context.IData<Pick<Performance.IProp, "id" | "held">>[];
   readonly previous: readonly IHumanAction[];
   readonly draw: ReturnType<typeof prepareHumanDraw>;
-  hands(performer: string): Readonly<Record<AutoMovieHumanSide, ReadonlySet<string>>>;
+  hands(performer: string): IEnteredHands;
   against(key: Performance.IActionKey): readonly IHumanAction[];
   siteBone?(performer: string, site: string): AutoMovieHumanoidBone | undefined;
 }

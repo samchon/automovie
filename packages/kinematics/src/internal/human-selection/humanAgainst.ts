@@ -1,5 +1,9 @@
-import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryKinematicsOperations as Kinematics,
+} from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidRegion,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanAgainst,
   IAutoMovieResult,
@@ -64,8 +68,12 @@ export function humanAgainst(
       (target.type === "site" && (target.along ?? 0) !== 0))
     return refuse("The strike does not land on a named region of this performer.");
   const name: string = target.type === "site" ? target.site : target.link;
-  const bone: string = (target.type === "site" ? state.siteBone?.(state.performer, name) : undefined) ?? name;
+  const regions = Kinematics.HUMANOID_SURFACE_REGION_TABLE;
+  const region = target.type === "site" && Object.hasOwn(regions, name)
+    ? regions[name as AutoMovieHumanoidRegion] : undefined;
+  const bone: string = (target.type === "site" ? state.siteBone?.(state.performer, name) : undefined)
+    ?? region?.station.bone ?? name;
   if (!Object.hasOwn(Index, bone)) return refuse("The struck region has no identified bone.");
   return { success: true, value: when.region === "head" ? bone === "head" :
-    !bone.startsWith("left") && !bone.startsWith("right") };
+    !bone.startsWith("left") && !bone.startsWith("right") && (region === undefined || region.direction.x === 0) };
 }

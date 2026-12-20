@@ -26,7 +26,8 @@ export function selectHumanPart(
       path.push(branch);
       current = current[branch];
     } else if (current.type === "freeHand") {
-      if (state.hands(state.performer)[current.side].size) return { success: true, value: undefined };
+      const hands: ReturnType<IHumanSelection["hands"]> = state.hands(state.performer);
+      if (hands[current.side].size || hands.bearing.has(current.side)) return { success: true, value: undefined };
       path.push("operation");
       current = current.operation;
     } else break;
