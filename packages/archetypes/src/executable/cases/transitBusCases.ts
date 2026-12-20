@@ -4,7 +4,14 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 /** The transit bus with its stated aisle, its two doorways and their leaves. */
 export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-default": {
-    create: () => AutoMovieArchetypeTransitBus.create(),
+    create: () =>
+      AutoMovieArchetypeTransitBus.create({
+        location: {
+          file: "src/executable/cases/transitBusCases.ts",
+          line: 7,
+          column: 19,
+        },
+      }),
     promises: [
       {
         name: "the aisle is the gap between the opposing cushions",
@@ -48,7 +55,14 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "transit-bus-front-door-open": {
-    create: () => AutoMovieArchetypeTransitBus.create(),
+    create: () =>
+      AutoMovieArchetypeTransitBus.create({
+        location: {
+          file: "src/executable/cases/transitBusCases.ts",
+          line: 60,
+          column: 7,
+        },
+      }),
     state: { frontDoor: 0.45 },
     promises: [
       {
@@ -74,7 +88,14 @@ export const transitBusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "transit-bus-rear-door-open": {
-    create: () => AutoMovieArchetypeTransitBus.create(),
+    create: () =>
+      AutoMovieArchetypeTransitBus.create({
+        location: {
+          file: "src/executable/cases/transitBusCases.ts",
+          line: 93,
+          column: 7,
+        },
+      }),
     state: { rearDoor: 0.45 },
     promises: [
       {

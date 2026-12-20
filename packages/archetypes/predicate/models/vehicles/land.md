@@ -170,15 +170,15 @@ The source function `AutoMovieArchetypeShoppingTrolley.create` builds the four-c
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the aisle width through `AutoMovieCoreModelCompiler.draw` and compiles only declared body, window-bay repeat, door, seat, bar, joint, site and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated bays, mass and contacts.
+The producer returns an `IAutoMovieModelDeclaration` directly with the `aisleWidth` draw band, fixed body/door/seat/bar parts, window-bay repeats, slider joints, sites and curb mass; the model compiler draws the aisle width and computes placed geometry, repeated bays, mass and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble fixed recipe declaration rows and repeat rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+Its helpers assemble declarative box, bar and window-bay rows and bind seat support offsets and aisle width to `aisleWidth`; no loft, sweep, boolean, mass sum, solver or placement routine runs in the producer.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeTransitBus.create` builds the transit bus's floor aisle, doors, poles, seats and deck strips; `passengerVehicleModels.test.ts` checks the bus mass, aisle band, door operation, pole clearances, seats and deck strips, and `transitBusCases.ts` checks its public case promises with the shared model laws.
+The source function `AutoMovieArchetypeTransitBus.create` declares the transit bus's floor aisle, doors, poles, seats and deck strips; `passengerVehicleModels.test.ts` compiles and inspects the bus mass, aisle band, door operation, pole clearances, seats and deck strips through prepared model reads, and `transitBusCases.ts` checks its public case promises with the shared model laws.
 
 # src/models/vehicles/land/AutoMovieArchetypeWagon.ts#AutoMovieArchetypeWagon.create
 

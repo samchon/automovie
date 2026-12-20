@@ -86,10 +86,14 @@ export const barrierPlatformCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "rail-platform-beside-the-carriage": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeRailCarriage.createPlatform(),
-    }),
+    create: () =>
+      AutoMovieArchetypeRailCarriage.createPlatform({
+        location: {
+          file: "src/executable/cases/barrierPlatformCases.ts",
+          line: 89,
+          column: 19,
+        },
+      }),
     promises: [
       {
         name: "its edge strip stands 75 mm off the carriage's side",
