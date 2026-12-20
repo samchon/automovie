@@ -359,7 +359,11 @@ function sliding(l: ICarLayout): ICarGroup {
   return {
     ...declareBoxes<CarDimension>([
       jamb("sliding-jamb-front", "min", 0),
-      jamb("sliding-jamb-rear", "max", -width),
+      jamb("sliding-jamb-rear", "max", {
+        operator: "*",
+        left: -1,
+        right: width,
+      }),
       {
         id: "sliding-sill",
         size: [depth, PANEL, width],

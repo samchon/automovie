@@ -41,7 +41,8 @@ export namespace AutoMovieArchetypeStageAtlatl {
    * `width` at the spur end, the spur's setback from the far end and the length
    * of the handle from the butt.
    */
-  export type Dimension = "thickness" | 
+  export type Dimension =
+    | "thickness"
     | "gripSetback"
     | "length"
     | "mass"

@@ -40,7 +40,13 @@ export function createEquidArchetype(
   const fixed: Record<string, number | undefined> = { withersHeight, girth, mass, saddleBehind, tempo };
   fixed.torsoAcross = body.section.across;
   fixed.torsoAlong = body.section.along;
-  limits.torsoAcross = limits.torsoAlong = { ...length, unit: "", source: "Barrel section proportions" };
+  const torsoProportions = {
+    ...length,
+    unit: "" as const,
+    source: "Barrel section proportions",
+  };
+  limits.torsoAcross = torsoProportions;
+  limits.torsoAlong = torsoProportions;
   if (params.udder) {
     fixed.udderStation = params.udder.station;
     fixed.udderDrop = params.udder.drop;
@@ -62,7 +68,8 @@ export function createEquidArchetype(
   if ("maneGrip" in params) {
     fixed.maneGrip = params.maneGrip;
     fixed.maneRun = params.maneRun;
-    limits.maneGrip = limits.maneRun = length;
+    limits.maneGrip = length;
+    limits.maneRun = length;
   }
   if ("reinWidth" in params) {
     fixed.reinWidth = params.reinWidth;
@@ -99,7 +106,8 @@ export function createEquidArchetype(
   if (ears) {
     fixed.earWidth = ears.width * withersHeight;
     fixed.earThickness = ears.plateThickness * withersHeight;
-    limits.earWidth = limits.earThickness = length;
+    limits.earWidth = length;
+    limits.earThickness = length;
   }
   return {
     type: "model", id: params.id ?? family, name: family, location: params.location,
