@@ -65,16 +65,22 @@ test("a staged slider holds its entry coordinate until driven to either absolute
     joints: [{ ...hinge, kind: "slider", id: "zip", axes: [
       { channel: "travel", unit: "m", range: [0, 0.12], direction: { x: 1, y: 0, z: 0 } },
     ] }],
-    affordances: [{ id: "zip", kind: "slider", frame: Transform.identity(), extent: null }],
+    affordances: [
+      { id: "zip", kind: "slider", frame: Transform.identity(), extent: null },
+      { id: "tab", kind: "handle", frame: Transform.identity(), extent: null, rides: "zip" },
+    ],
     frames(ids, state, root) {
-      return { state, frames: ids.map(() => ({ ...root, position: { x: state.zip![0]!, y: 0, z: 0 } })) };
+      return { state, frames: ids.map((id) => id === "zip" ? root : {
+        ...root, position: { ...root.position, x: root.position.x + state.zip![0]! },
+      }) };
     },
   };
   const prop = { id: "jacket", points: {}, frame, travels: { zip: 0.05 } };
   const rest = bindDrivenProp(prop, slider, new Map());
   assert.ok(rest.success);
   assert.equal(rest.value.travels(10).zip, 0.05);
-  assert.equal(rest.value.station("zip")?.({ filmSecond: 0 })?.root.position.x, 0.05);
+  assert.equal(rest.value.station("zip")?.({ filmSecond: 0 })?.root.position.x, frame.position.x);
+  assert.equal(rest.value.station("tab")?.({ filmSecond: 0 })?.root.position.x, frame.position.x + 0.05);
   for (const travel of ["forwardStop", "rest"] as const) {
     const grip = bindGripMechanism(slider, row, {
       ...swing, target: { type: "site", entity: "jacket", site: "zip" }, mechanism: { type: "slide", travel },
@@ -84,6 +90,11 @@ test("a staged slider holds its entry coordinate until driven to either absolute
     assert.ok(result.success);
     assert.equal(result.value.travels(4).zip, travel === "rest" ? 0 : 0.12);
     assert.equal(result.value.travels(1).zip, 0.05);
+    const tab = result.value.station("tab");
+    assert.ok(tab);
+    assert.equal(tab({ filmSecond: 1 })?.velocity?.x, 0);
+    assert.equal(Math.sign(tab({ filmSecond: 2 })!.velocity!.x), travel === "rest" ? -1 : 1);
+    assert.equal(tab({ filmSecond: 3 })?.velocity?.x, 0);
   }
   for (const travels of [{ zip: 0.13 }, { unknown: 0 }])
     assert.ok(!bindDrivenProp({ ...prop, travels }, slider, new Map()).success);

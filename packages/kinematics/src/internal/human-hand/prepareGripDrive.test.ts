@@ -81,3 +81,30 @@ test("a free slide uses the rotated target axis and has no model stop", () => {
   });
   assert.ok(!stop.success && stop.errors[0]?.kind === "affordance");
 });
+
+test("a slider's wrist follows the entered coordinate once in the joint's local frame", () => {
+  const jacket = { id: "jacket", points: {}, frame, travels: { zip: 0.05 } };
+  const pivot = { ...frame, rotation: { ...zero, z: 1, w: 0 } };
+  const slider: IGoalContext = {
+    ...context, declarations: new Map([[jacket.id, jacket]]),
+    props: {
+      declarations: [jacket], sites: new Map(),
+      carrier: (_id, name) => name === "zip" ? pivot : frame,
+      drives: {
+        ...context.props.drives!, has: (id) => id === jacket.id,
+        pose: (_id, instant) => ({ root: frame, links: {},
+          travels: { zip: instant.filmSecond === 1 ? jacket.travels.zip : 0.12 } }),
+      },
+    },
+  };
+  const result = prepareGripDrive(slider, new Map(), row, {
+    ...grip, target: { type: "site", entity: jacket.id, site: "zip" },
+    mechanism: { type: "slide", travel: "forwardStop" },
+  });
+  assert.ok(result.success);
+  for (const [filmSecond, coordinate] of [[1, 0.05], [3, 0.12]] as const) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.equal(goal.value.point.x, offset.x - coordinate);
+  }
+});
