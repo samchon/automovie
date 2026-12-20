@@ -24,7 +24,7 @@ export function closureState(
   travel: number,
 ): Closures.IState {
   const stop: number = track.at(-1)!.distance;
-  const state: Closures.IState = { engaged: [...held], travel, stop, step };
+  const state: Closures.IState = { track, engaged: [...held], travel, stop, step };
   return state;
 
   function step(

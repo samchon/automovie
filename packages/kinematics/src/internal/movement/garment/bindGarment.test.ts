@@ -11,6 +11,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../../performance/preparePerformanceReader";
+import { retainedPropsOf } from "../../performance/retainedProps";
+import { prepareMaterials } from "../../playback/prepareMaterials";
 import type { Rigs } from "../../performance/retainedRigs";
 import { bindGarment } from "./bindGarment";
 
@@ -30,12 +32,12 @@ const topology: IAutoMovieGarmentTopology = {
   })),
 };
 
-function placed(breadth: number, misses: boolean = false, zip: boolean = false): Reader {
+function placed(breadth: number, misses: boolean = false, zip: boolean = false, gravity: number = 0): Reader {
   const soft: IAutoMovieMotionIndexedCloth = {
     type: "indexed-cloth", version: 1, units: "meter", id: "coat",
     rest: topology.flat.flatMap(({ x, y }, i) => [i < 4 ? x - 2 : x, y, i < 4 ? -0.004 : 0]),
     mass: [...topology.masses], indices: [...topology.indices],
-    solver: { fixedStepDuration: 1, gravity: zero, drag: 0, iterations: 4,
+    solver: { fixedStepDuration: 1, gravity: { ...zero, y: gravity }, drag: 0, iterations: 4,
       referenceSpeed: 1, maxSteps: 12, stretchCompliance: 0.001 },
     anchors: [], states: [], colliders: [], wind: null, selfCollision: false,
   };
@@ -97,6 +99,27 @@ test("a button joins the two panels only after passage, retaining the balanced j
   assert.ok(!bindGarment(model, occurrence, { ...movement, strokes: [{ ...press, aperture: 0.007 }] }, placed(0.1)).success);
 });
 
+test("engaging the button pulls both surrounding panels without changing the source or material clock", () => {
+  const base = placed(0.1);
+  const staged = prepareMaterials(base, retainedPropsOf(base)!.declarations, ["actor"]);
+  if (!staged.success) assert.fail(JSON.stringify(staged.errors));
+  const result = bindGarment(model, occurrence, {
+    type: "clothClosure", garment: "coat", performer: "actor", topology,
+    sites: [{ id: "button", left: { panel: "L", point: { x: 2, y: 0 } },
+      right: { panel: "R", point: { x: 0, y: 0 } } }],
+    mechanism: { type: "buttons", radius: 0.008 },
+    strokes: [{ type: "button", start: 0, end: 0.75, grip: "left", brace: "right",
+      id: "button", close: true, aperture: 0.009 }],
+  }, staged.value);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const at = result.value.cloth!;
+  assert.equal(at(1).positions[5], at(1).positions[14]);
+  assert.ok(at(1).positions[0]! > -2 && at(1).positions[15]! < 2);
+  assert.equal(at(0.75).step, 0);
+  assert.equal(at(12).step, 12);
+  assert.equal(staged.value.soft("coat", { filmSecond: 1 }).value![5], -0.004);
+});
+
 for (const garment of ["shirt", "trousers"] as const) test(garment + " requires both oriented passages and continuous supports", () => {
   const support = (owner: Dressing.Owner, start: number, end: number): Dressing.ISupport => ({
     owner, start, end, particle: { panel: "R", point: { x: 0, y: 0 } },
@@ -115,6 +138,21 @@ for (const garment of ["shirt", "trousers"] as const) test(garment + " requires 
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   assert.equal(result.value.cloth!(7).step, 7);
   assert.equal(result.value.cloth!(3).step, 3);
+  const base = placed(0.1, false, false, -0.001);
+  const staged = prepareMaterials(base, retainedPropsOf(base)!.declarations, ["actor"]);
+  if (!staged.success) assert.fail(JSON.stringify(staged.errors));
+  const dressed = bindGarment(model, occurrence, movement, staged.value);
+  if (!dressed.success) assert.fail(JSON.stringify(dressed.errors));
+  for (const time of [1, 3, 5, 7, 8, 10, 12]) {
+    assert.equal(dressed.value.cloth!(time).positions[13], 0);
+    assert.ok(staged.value.soft("coat", { filmSecond: time }).value![13]! < 0);
+  }
+  const distant = { ...support("grip", 1, 6), anchor: {
+    type: "world" as const, transform: { ...frame, position: { ...zero, x: 1 } },
+  } };
+  assert.ok(!bindGarment(model, occurrence, { ...movement,
+    supports: [movement.supports[0]!, distant, ...movement.supports.slice(2)],
+  }, staged.value).success);
   assert.ok(!bindGarment(model, occurrence, movement, placed(2.2)).success);
   const slips = placed(0.1);
   const read = slips.soft;

@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionOccurrence,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
+import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
 import { retainedPropsOf } from "../../performance/retainedProps";
 import { movementFinding } from "../movementFinding";
@@ -28,7 +29,9 @@ export function bindGarment(
     return { success: false, value: null, errors: [movementFinding(occurrence, axis, value, reason)] };
   }
   const subject = movement.type === "clothClosure" ? movement.garment : movement.item;
-  const soft = retainedPropsOf(reader)?.declarations.find((prop) => prop.id === subject)?.soft;
+  const props = retainedPropsOf(reader);
+  const soft = props?.declarations.find((prop) => prop.id === subject)?.soft;
+  const input = props?.materials?.get(subject);
   const cloth = soft?.type === "clothFollow" ? soft.cloth : soft;
   if (!cloth || (cloth.type !== "indexed-cloth" && cloth.type !== "layer"))
     return fail("garment", subject, "Select a staged garment with indexed particles.");
@@ -53,15 +56,18 @@ export function bindGarment(
       topology.particles.some((index) => !(Number.isInteger(index) && index >= 0 && index < topology.masses.length)) ||
       topology.indices.some((index) => !(Number.isInteger(index) && index >= 0 && index < topology.flat.length)))
     return fail("topology", subject, "Supply a sewn chart with complete physical rows and positive particle masses.");
-  if (cloth.type === "indexed-cloth" && (cloth.mass.length !== topology.masses.length ||
-      cloth.mass.some((mass, i) => topology.masses[i] !== mass) ||
-      cloth.indices.length !== topology.indices.length ||
-      cloth.indices.some((particle, i) => topology.particles[topology.indices[i]!] !== particle)))
+  const indexed = input?.domain ?? cloth;
+  if (indexed.type === "indexed-cloth" && (indexed.mass.length !== topology.masses.length ||
+      indexed.mass.some((mass, i) => topology.masses[i] !== mass) ||
+      indexed.indices.length !== topology.indices.length ||
+      indexed.indices.some((particle, i) => topology.particles[topology.indices[i]!] !== particle)))
     return fail("topology", subject, "Match the staged particles, masses and triangles to the declared cut.");
   const { start, end } = reader.interval;
   const { fixedStepDuration: dt, maxSteps } = cloth.solver;
-  const last: number = Math.floor(end / dt);
-  if (!(start === 0 && dt > 0 && Number.isFinite(dt) && Number.isSafeInteger(last) && last >= 0 && last <= maxSteps))
+  const stepAt = input ? Soft.prepareSoftBodyStepAt(input.domain) : (time: number) => Math.floor(time / dt);
+  const last: number = stepAt(end);
+  if (!(start === 0 && dt > 0 && Number.isFinite(dt) && Number.isSafeInteger(last) &&
+      last >= 0 && last <= maxSteps && last < 0xffff_ffff && (!input || last < input.boundaries.length)))
     return fail("garment", subject, "Supply the complete material clock from film zero.");
   const times: Set<number> = new Set([end]);
   for (let i: number = 0; i <= last; ++i) times.add(Math.min(end, i * dt));
@@ -82,10 +88,10 @@ export function bindGarment(
     if (!result.success) return result;
     if (result.value.length !== 3 * topology.masses.length || !result.value.every(Number.isFinite))
       return fail("garment", subject, "The material history must retain every physical particle in cut order.");
-    keys.push({ time, step: keys.length, positions: result.value });
+    keys.push({ time, step: stepAt(time), positions: result.value });
   }
   const solved = movement.type === "clothClosure"
-    ? closeGarment(reader, movement, topology, closures, keys)
+    ? closeGarment(reader, movement, topology, closures, keys, input)
     : dressGarment(reader, movement, topology, keys, soft?.type === "clothFollow" ? soft.wearer : undefined);
   if (!solved.success) return { success: false, value: null, errors: solved.errors.map((error) =>
     error.domain === "motion" ? {

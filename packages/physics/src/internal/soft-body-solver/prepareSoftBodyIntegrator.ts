@@ -22,6 +22,7 @@ import type {
 import {
   prepareSoftBodyAerodynamics,
 } from "../soft-body-aerodynamics/prepareSoftBodyAerodynamics";
+import { projectSoftBodyJoins } from "./projectSoftBodyJoins";
 import {
   prepareSoftBodyDihedralAngle,
 } from "../soft-body-bending/prepareSoftBodyDihedralAngle";
@@ -631,6 +632,8 @@ export function prepareSoftBodyIntegrator(
         tethered.project(predicted, inverseMass, tetherLambda);
         projectSelfContact?.();
         skinProjection?.project(predicted, inverseMass, posed!.target);
+        if (boundary?.joins?.length)
+          projectSoftBodyJoins(domainId, boundary.joins, predicted, inverseMass, sweep === 0);
       }
 
       const capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null =
@@ -736,6 +739,12 @@ export function prepareSoftBodyIntegrator(
         skinProjection!.particles[slot]!.project(predicted, posed!.target);
       }
 
+      // A contact or skin correction must never silently tear an engaged pair.
+      if (boundary?.joins)
+        for (const { left, right } of boundary.joins)
+          for (let axis = 0; axis < 3; ++axis)
+            if (predicted[3 * left + axis] !== predicted[3 * right + axis])
+              throw new Error(`soft body "${domainId}" contact separated join ${left},${right}`);
       for (let particle: number = 0; particle < count; ++particle) {
         const base: number = particle * 3;
         const held: boolean = inverseMass[particle] === 0;

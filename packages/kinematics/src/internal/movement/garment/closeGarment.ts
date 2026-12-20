@@ -12,10 +12,12 @@ import type {
 
 import { gripFrame } from "../../human-custody/gripFrame";
 import { rigsOf } from "../../performance/retainedRigs";
+import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IGarmentKey } from "./IGarmentKey";
 import { closureError } from "./closureError";
 import type { ICommand, IState } from "./contracts";
 import { prepareGarmentClosures } from "./prepareGarmentClosures";
+import { replayClosures } from "./replayClosures";
 
 /** Project engaged pairs at every displayed key. A release drops contacts only. */
 export function closeGarment(
@@ -23,7 +25,8 @@ export function closeGarment(
   movement: Pick<Closure, "strokes" | "sites" | "performer" | "mechanism">,
   topology: IAutoMovieGarmentTopology,
   declared: readonly IAutoMovieGarmentClosure[],
-  keys: readonly IGarmentKey[],
+  initial: readonly IGarmentKey[],
+  source?: IReplayInput,
 ): IAutoMovieResult<readonly IGarmentKey[], IAutoMovieConstraintError, null> {
   const { strokes, performer, mechanism } = movement;
   const sites: IAutoMovieGarmentClosure[] = [];
@@ -37,6 +40,9 @@ export function closeGarment(
   if (!strokes.length || strokes.some((stroke, i) => (i > 0 && stroke.start < strokes[i - 1]!.end) ||
       (stroke.type !== "release" && stroke.grip === stroke.brace)))
     return closureError("strokes", performer, "ordered nonoverlapping strokes with distinct hands");
+  const replay = source && replayClosures(source, bound.value.track, movement, initial);
+  if (replay && !replay.success) return replay;
+  const keys = replay?.value ?? initial;
   const rigs = rigsOf(reader);
   function hands(filmSecond: number) {
     const sample = reader.read({ filmSecond });

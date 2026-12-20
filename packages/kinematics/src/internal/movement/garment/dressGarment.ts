@@ -22,6 +22,7 @@ import { rigSite, rigsOf } from "../../performance/retainedRigs";
 import type { IGarmentKey } from "./IGarmentKey";
 import { checkGarmentPassage } from "./checkGarmentPassage";
 import { dressingFailure } from "./dressingFailure";
+import { replayDressing } from "./replayDressing";
 
 /**
  * Custody and cuff checks from 1c4241bff8 prepareGarmentDressing.
@@ -67,7 +68,9 @@ export function dressGarment(
     return dressingFailure("wearer", wearer, "Retain the wearer's extremity breadth and keypoints.");
   const seen: Set<string> = new Set();
   const rims: (readonly number[])[] = [];
-  const soft = retainedPropsOf(reader)?.declarations.find((row) => row.id === item)?.soft;
+  const props = retainedPropsOf(reader);
+  const material = props?.materials?.get(item);
+  const soft = props?.declarations.find((row) => row.id === item)?.soft;
   const cloth = soft?.type === "clothFollow" ? soft.cloth : soft;
   for (const p of passages) {
     const side = p.limb.startsWith("left") ? "left" : "right";
@@ -88,10 +91,14 @@ export function dressGarment(
     rims.push(matches[0]!.particles);
   }
   if (seen.size !== 4) return dressingFailure("passages", item, "Pass both cuffs in both directions.");
-  const prior: Vector[] = [];
-  const priorAnchor: Vector[] = [];
+  const targets: Vector[][] = [];
+  const limbs: Vector[][] = [];
   for (const [i, key] of keys.entries()) {
-    const { time, positions } = key;
+    const { time } = key;
+    const anchors: Vector[] = [];
+    const points: Vector[] = [];
+    targets.push(anchors);
+    limbs.push(points);
     const sample = reader.read({ filmSecond: time });
     const actors = sample.value?.performers;
     const actor = actors?.find((row) => row.id === wearer);
@@ -114,31 +121,44 @@ export function dressGarment(
     }
     for (const [j, support] of supports.entries()) {
       if (time > support.end || (time < support.start && keys[i + 1]?.time !== support.start)) continue;
-      const anchor = resolveFrame(actor, support.anchor as IAutoMovieMotionFrameTarget, locate, rigs, retainedPropsOf(reader));
+      const anchor = resolveFrame(actor, support.anchor as IAutoMovieMotionFrameTarget, locate, rigs, props);
       if (!anchor.success) return dressingFailure("supports", j, anchor.errors[0]!.reason, time);
+      anchors[j] = anchor.value.position;
+    }
+    for (const [j, p] of passages.entries()) {
+      if (time < p.start || time > p.end) continue;
+      const limb = rigSite(rig, actor.bones, p.limb);
+      if (limb) points[j] = Rigid.preparePoint(actor.root)(limb.position);
+    }
+  }
+  const prepared = material && replayDressing(material, keys, supports, particles, targets);
+  if (prepared && !prepared.success) return prepared;
+  const frames = prepared?.value ?? keys;
+  const prior: Vector[] = [];
+  for (const [i, { time, positions }] of frames.entries()) {
+    for (const [j, support] of supports.entries()) {
+      const anchor = targets[i]![j];
+      if (!anchor) continue;
       const base: number = 3 * particles[j]!;
       const delta: Vector = V.subtract({ x: positions[base]!, y: positions[base + 1]!, z: positions[base + 2]! },
-        anchor.value.position);
+        anchor);
       const previous = prior[j];
       if (time >= support.start && !(V.length(delta) <= Film.FILM_SITE))
         return dressingFailure("supports", j, "Match the held point through pickup.", time);
       if (previous) {
         // Multiply the source's rate tolerance by the shared key interval.
-        const travel = V.distance(anchor.value.position, priorAnchor[j]!);
+        const travel = V.distance(anchor, targets[i - 1]![j]!);
         const roundoff = Number.EPSILON * Math.max(time - keys[i - 1]!.time, travel);
         if (!(Number.isFinite(roundoff) && V.distance(delta, previous) <= roundoff))
           return dressingFailure("supports", j, "Match the held particle's displacement through pickup.", time);
       }
       prior[j] = delta;
-      priorAnchor[j] = anchor.value.position;
     }
     for (const [j, p] of passages.entries()) {
       if (time < p.start || time > p.end) continue;
-      const limb = rigSite(rig, actor.bones, p.limb);
-      const failure = checkGarmentPassage(p, rims[j]!, positions, time,
-        limb && Rigid.preparePoint(actor.root)(limb.position), breadth / 2);
+      const failure = checkGarmentPassage(p, rims[j]!, positions, time, limbs[i]![j], breadth / 2);
       if (failure) return failure;
     }
   }
-  return { success: true, value: keys };
+  return { success: true, value: frames };
 }

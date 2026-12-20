@@ -1,9 +1,11 @@
 import type { IAutoMovieResult, IAutoMovieConstraintError } from "@automovie/interface";
 import type { ICommand } from "./ICommand";
 import type { IFrame } from "./IFrame";
+import type { IClosurePair } from "../IClosurePair";
 
 /** The engaged sites and the next stroke. */
 export interface IState {
+  readonly track: readonly IClosurePair[];
   readonly engaged: readonly string[];
   /** Current slider travel and upper stop in metres, zero for buttons. */
   readonly travel: number;
