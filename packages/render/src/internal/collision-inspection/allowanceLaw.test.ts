@@ -31,3 +31,9 @@ test("admits a joint-scoped allowance only for the named joints on each side", (
   assert.equal(law("hand", "index", "rim"), 0);
   assert.equal(law("hand", "thumb", undefined), 0);
 });
+
+test("applies scoped terminal contact at the endpoint only", () => {
+  const terminal = { ...allowances[2]!, endInclusive: true };
+  assert.equal(allowanceLaw([terminal], 3, terminal)("hand", "thumb", "rim"), 0.02);
+  assert.equal(allowanceLaw([terminal], 3.0000000000000004, terminal)("hand", "thumb", "rim"), 0);
+});

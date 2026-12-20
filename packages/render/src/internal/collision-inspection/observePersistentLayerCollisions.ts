@@ -1,3 +1,4 @@
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { inspectPlacement } from "./inspectPlacement";
 import type {
@@ -151,7 +152,7 @@ function readPersistentLayerCollisions(
       continue;
     if (
       layer.localSeconds < entry.startSeconds ||
-      layer.localSeconds >= entry.endSeconds
+      !beforeAllowanceEnd(entry, layer.localSeconds)
     )
       continue;
     const ordered: boolean = entry.first < entry.second;

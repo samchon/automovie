@@ -1,3 +1,4 @@
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 /**
@@ -17,7 +18,7 @@ export function contactAllowancesAtLayer(
   return [
     ...authored,
     ...film.filter((role) => !authored.some((named) =>
-      named.startSeconds <= lastSecond && named.endSeconds > firstSecond &&
+      named.startSeconds <= lastSecond && beforeAllowanceEnd(named, firstSecond) &&
       ((role.first === named.first && role.second === named.second) ||
         (role.first === named.second && role.second === named.first)),
     )).map((role) =>

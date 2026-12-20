@@ -1,3 +1,4 @@
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 /**
@@ -22,8 +23,8 @@ export function cellAllowance(
       entry.secondJoints !== undefined
     )
       continue;
-    if (entry.endSeconds <= start || entry.startSeconds > end) continue;
-    if (entry.startSeconds > start || entry.endSeconds <= end) return "split";
+    if (!beforeAllowanceEnd(entry, start) || entry.startSeconds > end) continue;
+    if (entry.startSeconds > start || !beforeAllowanceEnd(entry, end)) return "split";
     limit =
       limit === null
         ? entry.maxPenetration
