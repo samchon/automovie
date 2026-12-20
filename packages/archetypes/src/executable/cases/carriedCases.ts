@@ -121,7 +121,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-bow-longbow": {
-    create: () => AutoMovieArchetypeBow.create({ kind: "longbow" }, 1),
+    create: () => AutoMovieArchetypeBow.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 124, column: 19 }, kind: "longbow", nockHeight: 0.012 }, 1),
     promises: [
       {
         name: "the longbow stands braced on its lower tip",
@@ -432,7 +432,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-hand-bow": {
     create: () =>
-      AutoMovieArchetypeStageHandBowProp.create({ kind: "longbow" }, 1),
+      AutoMovieArchetypeStageHandBowProp.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 435, column: 7 }, kind: "longbow", nockHeight: 0.012 }, 1),
     promises: [
       {
         name: "the display bow stands on its lower tip",
@@ -454,7 +454,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-stock-bow": {
-    create: () => AutoMovieArchetypeStageStockBowProp.create({}, 1),
+    create: () => AutoMovieArchetypeStageStockBowProp.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 457, column: 19 }, triggerTravel: 0.004 }, 1),
     promises: [
       {
         name: "the crossbow's stock butt stands at the origin along the stock",

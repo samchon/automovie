@@ -77,29 +77,61 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
     })),
   ]) assert.equal(requireArchetypeFixture(strike(subject, 1000)).split, null, subject.model.id);
 });
-test("reads a measured friction for a part's surface and refuses an unmeasured pair", (): void => {
-  const crossbow = requireArchetypeFixture(
-    AutoMovieArchetypeBow.create({ kind: "crossbow" }),
-  );
-  const part = (material: string): string =>
-    crossbow.parts.find(({ id }) => crossbow.surface(id) === material)!.id;
+
+function stockBow() {
+  return requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeBow.create({
+      location: { file: "src/executable/cases/modelReaders.test.ts", line: 83, column: 5 },
+      kind: "crossbow", triggerTravel: 0.004,
+    }, 7),
+  ));
+}
+
+test("reads a measured friction for a part's surface and refuses an unmeasured pair", () => {
+  const crossbow = stockBow();
+  const part = "upperLimb";
+  assert.equal(requireArchetypeFixture(
+    compiler.model.product(crossbow, { type: "surface", part }),
+  ), "steel");
   // OpenStax University Physics, Table 6.1: dry steel on steel, 0.6 and 0.3.
   const pair = requireArchetypeFixture(
-    crossbow.friction(part("steel"), "steel"),
+    compiler.model.product(crossbow, { type: "friction", part, against: "steel" }),
   );
   assert.equal(pair.static, 0.6);
   assert.equal(pair.kinetic, 0.3);
-
-  const unmeasured = crossbow.friction(part("steel"), "glass");
+  const unmeasured = compiler.model.product(crossbow, { type: "friction", part, against: "glass" });
   assert.ok(!unmeasured.success);
   assert.equal(unmeasured.errors[0]!.value, "glass");
   assert.ok(unmeasured.errors[0]!.path.endsWith("friction"));
 });
 
+test("both string spans keep their rest lengths as the crank drives the display", () => {
+  const model = stockBow();
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(model, { tables: ["state", "span"], sites: [] }),
+  );
+  const { turns, travel } = AutoMovieArchetypeBow.CROSSBOW;
+  for (const line of ["string-upper", "string-lower"]) {
+    const at = (angle: number) => requireArchetypeFixture(reader.read({
+      type: "span", line, state: { crank: [angle] },
+    })).span.length;
+    const rest = at(0);
+    assert.ok(rest > 0);
+    for (const fraction of [0.25, 0.5, 0.75, 1]) {
+      const angle = 360 * turns * fraction;
+      const { state } = requireArchetypeFixture(reader.read({ type: "state", state: { crank: [angle] } }));
+      near(state.string![0]!, travel * fraction, "string travel");
+      near(at(angle), rest, line);
+    }
+    assert.ok(!reader.read({ type: "span", line, state: { string: [travel] } }).success);
+    near(at(0), rest, "rest after refused follower");
+  }
+});
+
 /** A barrier: one top surface of a stated size and a stated mass. */
 function barrier() {
   return requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeJerseyBarrier.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 102, column: 28 }, length: 3 }, 4)),
+    compiler.model.compile(AutoMovieArchetypeJerseyBarrier.create({ location: { file: "src/executable/cases/modelReaders.test.ts", line: 134, column: 28 }, length: 3 }, 4)),
   );
 }
 
