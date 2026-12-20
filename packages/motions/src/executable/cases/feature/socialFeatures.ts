@@ -625,7 +625,7 @@ const DEFAULT_SUPPORT_WALK: NonNullable<ISocialStage["supportWalk"]> = {
     steps: { lead: "left", length: 0.4, period: 0.5, swing: 0.8, lift: 0.04 },
   },
   sites: {
-    helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "kidneyLeft" },
-    second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "kidneyRight" },
+    helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "backLeft" },
+    second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "backRight" },
   },
 };

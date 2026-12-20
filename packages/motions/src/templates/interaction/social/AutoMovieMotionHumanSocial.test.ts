@@ -31,8 +31,8 @@ test("two helpers take different wrists and follow the same walking occurrence",
     ...timing, helped: first, helper: second, second: { performer: "cam", action: "support" },
     route: { target: { type: "root", entity: "door" } },
     sites: {
-      helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "kidneyLeft" },
-      second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "kidneyRight" },
+      helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "backLeft" },
+      second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "backRight" },
     },
   });
   admit(plays);

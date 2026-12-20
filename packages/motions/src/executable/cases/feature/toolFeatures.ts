@@ -260,6 +260,10 @@ const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMo
     side: "right",
     on: { type: "site", entity: "pot", site: "inside" },
     path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+    offset: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: Math.sqrt(3) / 2, y: 0, z: 0, w: 0.5 },
+    },
     count: 4,
     cycleSeconds: 0.7,
     approach: 0.4,

@@ -35,7 +35,12 @@ export namespace AutoMovieMotionHumanTool {
     | { tool: "hammer"; windup: number }
     | { tool: "saw"; from: IAutoMovieMotionFrameTarget; to: IAutoMovieMotionFrameTarget }
     | { tool: "screwdriver"; turn: number }
-    | { tool: "stir"; path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"] }
+    | {
+        tool: "stir";
+        path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"];
+        /** Authored working-point orientation/position offset in the `on` frame (e.g. +120° X for a downward-inclined shaft). */
+        offset?: IAutoMovieRigidTransform;
+      }
   );
 
   /** A shared stroke drives the work phase and its numbered contacts. */
@@ -226,12 +231,6 @@ interface IHumanToolStroke {
   cycleSeconds: number;
 }
 
-/** Local +90° X rotation aligning the tool's +Z axis (grip -> face) downward along -Y into the vessel. */
-const STIR_SHAFT_DOWN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-};
-
 /** Bind the same physical face to the work mark and the repeated stroke. */
 function describeStroke(props: AutoMovieMotionHumanTool.ICycles): IHumanToolStroke {
   const { prop, on, count, cycleSeconds } = props;
@@ -241,7 +240,7 @@ function describeStroke(props: AutoMovieMotionHumanTool.ICycles): IHumanToolStro
   };
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector, target: on, align: props.tool === "stir" ? "frame" : "contact",
-    ...(props.tool === "stir" ? { offset: STIR_SHAFT_DOWN } : {}),
+    ...(props.tool === "stir" && props.offset !== undefined ? { offset: props.offset } : {}),
   };
   const work = { goal, count, cycleSeconds };
   switch (props.tool) {
