@@ -2,30 +2,34 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
 
+type Dim = AutoMovieArchetypeInsect.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
+
 /** A standing honey bee with its wings spread level on two hinges. */
 export function declareInsect(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeInsect.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeInsect.Affordance,
-  AutoMovieArchetypeInsect.Dimension
-> {
-  const { length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeInsect.Dimension, number>
-  >;
-  const axis: number = (ABDOMEN + CLEARANCE) * length;
-  const head: number = HEAD * length;
-  const thorax: number = THORAX * length;
-  const middle: number = THORAX_AT * length;
-  const leg: number = LEG_RADIUS * length;
-  const parts: IAutoMovieModelElement[] = [
+  draw: IAutoMovieModelDraw<Dim>,
+  params: AutoMovieArchetypeInsect.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeInsect.Affordance, Dim> {
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const scale = (factor: number): Bind<number> => ({
+    operator: "*",
+    left: factor,
+    right: length,
+  });
+  const axis: Bind<number> = scale(ABDOMEN + CLEARANCE);
+  const head: Bind<number> = scale(HEAD);
+  const thorax: Bind<number> = scale(THORAX);
+  const middle: Bind<number> = scale(THORAX_AT);
+  const leg: Bind<number> = scale(LEG_RADIUS);
+  const parts: Bind<IAutoMovieModelElement>[] = [
     { id: "head", color: DARK, shape: { type: "sphere", radius: head } },
     { id: "thorax", color: DARK, shape: { type: "sphere", radius: thorax } },
     {
@@ -35,19 +39,19 @@ export function declareInsect(
         type: "ring",
         profile: ABDOMEN_PROFILE.map(
           ([radius, z]: readonly [number, number]) => ({
-            x: radius * length,
-            y: z * length,
+            x: scale(radius),
+            y: scale(z),
           }),
         ),
         segments: 8,
       },
     },
   ];
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: Bind<IAutoMovieModelConnection>[] = [
     {
       parent: {
         part: null,
-        offset: { y: axis, z: 0.5 * length },
+        offset: { y: axis, z: scale(0.5) },
       },
       child: { part: "head", align: { z: "max" } },
     },
@@ -60,16 +64,16 @@ export function declareInsect(
       child: { part: "abdomen" },
     },
   ];
-  const joints: IAutoMovieModelJoint<AutoMovieArchetypeInsect.Affordance>[] =
+  const joints: Bind<IAutoMovieModelJoint<AutoMovieArchetypeInsect.Affordance>>[] =
     [];
 
   for (const [side, x] of SIDES) {
     LEGS.forEach(([root, foot]: readonly [number, number], k: number): void => {
-      const knee: IAutoMovieModelAnchor = {
+      const knee: Bind<IAutoMovieModelAnchor> = {
         part: "thorax",
         offset: {
-          x: x * KNEE_OUT * length,
-          z: ((root + foot) / 2) * length,
+          x: scale(x * KNEE_OUT),
+          z: scale((root + foot) / 2),
         },
       };
       parts.push(
@@ -82,9 +86,9 @@ export function declareInsect(
             from: {
               part: "thorax",
               offset: {
-                x: x * HIP_OUT * length,
-                y: -HIP_DOWN * length,
-                z: root * length,
+                x: scale(x * HIP_OUT),
+                y: scale(-HIP_DOWN),
+                z: scale(root),
               },
             },
             to: knee,
@@ -100,8 +104,8 @@ export function declareInsect(
             to: {
               part: null,
               offset: {
-                x: x * FOOT_OUT * length,
-                z: middle + foot * length,
+                x: scale(x * FOOT_OUT),
+                z: scale(THORAX_AT + foot),
               },
             },
           },
@@ -113,21 +117,21 @@ export function declareInsect(
       color: DARK,
       shape: {
         type: "strut",
-        radius: ANTENNA_RADIUS * length,
+        radius: scale(ANTENNA_RADIUS),
         from: {
           part: "head",
           offset: {
-            x: x * ANTENNA_ROOT * length,
-            y: ANTENNA_ROOT * length,
-            z: 0.5 * head,
+            x: scale(x * ANTENNA_ROOT),
+            y: scale(ANTENNA_ROOT),
+            z: scale(0.5 * HEAD),
           },
         },
         to: {
           part: null,
           offset: {
-            x: x * ANTENNA_TIP[0] * length,
-            y: axis + ANTENNA_TIP[1] * length,
-            z: ANTENNA_TIP[2] * length,
+            x: scale(x * ANTENNA_TIP[0]),
+            y: scale(ABDOMEN + CLEARANCE + ANTENNA_TIP[1]),
+            z: scale(ANTENNA_TIP[2]),
           },
         },
       },
@@ -135,18 +139,18 @@ export function declareInsect(
   }
 
   // The outlines run out from the root along X and ahead along Y.
-  const fore: number = FOREWING * length;
-  const chord: number = CHORD * fore;
-  const hind: number = HINDWING * fore;
-  const hindChord: number = HIND_CHORD * chord;
-  const thickness: number = WING_THICKNESS * length;
-  const trail: number = -TRAIL * chord;
-  const hindTrail: number = trail - hindChord;
+  const chordFactor: number = CHORD * FOREWING;
+  const hindFactor: number = HINDWING * FOREWING;
+  const hindChordFactor: number = HIND_CHORD * chordFactor;
+  const trailFactor: number = -TRAIL * chordFactor;
+  const hindTrailFactor: number = trailFactor - hindChordFactor;
+  const thickness: Bind<number> = scale(WING_THICKNESS);
   for (const [side, x] of SIDES) {
+    const rootYFactor: number = WING_HEIGHT * THORAX;
     const root = {
-      x: x * WING_INSET * length,
-      y: WING_HEIGHT * thorax,
-      z: WING_ROOT * length,
+      x: scale(x * WING_INSET),
+      y: scale(rootYFactor),
+      z: scale(WING_ROOT),
     } as const;
     parts.push(
       {
@@ -156,16 +160,13 @@ export function declareInsect(
         shape: {
           type: "extrusion",
           outer: [
-            { x: 0, y: LEAD * chord },
+            { x: 0, y: scale(LEAD * chordFactor) },
+            { x: scale(x * FOREWING), y: scale(TIP_LEAD * chordFactor) },
             {
-              x: x * fore,
-              y: TIP_LEAD * chord,
+              x: scale(x * TIP_BACK * FOREWING),
+              y: scale(-TIP_TRAIL * chordFactor),
             },
-            {
-              x: x * TIP_BACK * fore,
-              y: -TIP_TRAIL * chord,
-            },
-            { x: 0, y: trail },
+            { x: 0, y: scale(trailFactor) },
           ],
           holes: [],
           depth: thickness,
@@ -178,13 +179,16 @@ export function declareInsect(
         shape: {
           type: "extrusion",
           outer: [
-            { x: 0, y: trail },
+            { x: 0, y: scale(trailFactor) },
             {
-              x: x * hind,
-              y: trail - TIP_LEAD * hindChord,
+              x: scale(x * hindFactor),
+              y: scale(trailFactor - TIP_LEAD * hindChordFactor),
             },
-            { x: x * TIP_BACK * hind, y: hindTrail },
-            { x: 0, y: hindTrail },
+            {
+              x: scale(x * TIP_BACK * hindFactor),
+              y: scale(hindTrailFactor),
+            },
+            { x: 0, y: scale(hindTrailFactor) },
           ],
           holes: [],
           depth: thickness,
@@ -196,8 +200,9 @@ export function declareInsect(
         parent: {
           part: "thorax",
           offset: {
-            ...root,
-            y: root.y - 0.5 * thickness,
+            x: root.x,
+            y: scale(rootYFactor - 0.5 * WING_THICKNESS),
+            z: root.z,
           },
           turn: { x: 90 },
         },
@@ -223,9 +228,11 @@ export function declareInsect(
     });
   }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "insect",
     name: "insect",
-    dimensions,
+    draw,
     parts,
     connections,
     joints,
@@ -251,28 +258,15 @@ const FOLD: number = 90;
 const STROKE: number = 90;
 
 /**
- * Shares of the body length, provisional, read off a worker's outline: the
- * abdomen's greatest radius and its clearance over the ground standing, the
- * head's and thorax's radii, and the thorax's centre ahead of the middle.
+ * Authored silhouette shares of body length: abdomen radius and clearance,
+ * head and thorax radii, and thorax offset ahead of the middle.
  */
 const ABDOMEN: number = 0.17;
-
-/** See `ABDOMEN`. */
 const CLEARANCE: number = 0.1;
-
-/** See `ABDOMEN`. */
 const HEAD: number = 0.13;
-
-/** See `ABDOMEN`. */
 const THORAX: number = 0.16;
-
-/** See `ABDOMEN`. */
 const THORAX_AT: number = 0.16;
 
-/**
- * The abdomen's outline, provisional, as shares of the body length: the radius
- * at each place ahead of the body's middle, from the sting to the waist.
- */
 const ABDOMEN_PROFILE: readonly (readonly [number, number])[] = [
   [0, -0.5],
   [0.03, -0.5],
@@ -281,99 +275,37 @@ const ABDOMEN_PROFILE: readonly (readonly [number, number])[] = [
   [0, 0.02],
 ];
 
-/**
- * The legs, provisional, as shares of the body length: each pair's hip and
- * foot along the body from the thorax's centre, fore to hind, and the hips',
- * knees' and feet's spread from the midline, the hips' drop under the axis
- * and a leg's radius.
- */
 const LEGS: readonly (readonly [number, number])[] = [
   [0.07, 0.22],
   [0, 0.02],
   [-0.07, -0.3],
 ];
 
-/** See `LEGS`. */
 const HIP_OUT: number = 0.06;
-
-/** See `LEGS`. */
 const HIP_DOWN: number = 0.1;
-
-/** See `LEGS`. */
 const KNEE_OUT: number = 0.22;
-
-/** See `LEGS`. */
 const FOOT_OUT: number = 0.32;
-
-/** See `LEGS`. */
 const LEG_RADIUS: number = 0.012;
 
-/**
- * The antennae, provisional, as shares of the body length: the root's offset
- * from the head's centre line, the tip's place across, up and along, and the
- * radius.
- */
 const ANTENNA_ROOT: number = 0.04;
-
-/** See `ANTENNA_ROOT`. */
 const ANTENNA_TIP = [0.12, 0.25, 0.62] as const;
-
-/** See `ANTENNA_ROOT`. */
 const ANTENNA_RADIUS: number = 0.008;
 
-/**
- * The wings, provisional: the forewing's length as a share of the body's,
- * the hindwing's as a share of the forewing's, the chords as shares of the
- * forewing's length and of its chord, the outline's corners as shares of the
- * chord and span, the root's place on the thorax, the plate's thickness as
- * a share of the body length and its opacity.
- */
 const FOREWING: number = 0.75;
-
-/** See `FOREWING`. */
 const HINDWING: number = 0.7;
-
-/** See `FOREWING`. */
 const CHORD: number = 0.3;
-
-/** See `FOREWING`. */
 const HIND_CHORD: number = 0.6;
-
-/** See `FOREWING`. */
 const LEAD: number = 0.3;
-
-/** See `FOREWING`. */
 const TRAIL: number = 0.5;
-
-/** See `FOREWING`. */
 const TIP_LEAD: number = 0.05;
-
-/** See `FOREWING`. */
 const TIP_TRAIL: number = 0.35;
-
-/** See `FOREWING`. */
 const TIP_BACK: number = 0.9;
-
-/** See `FOREWING`. */
 const WING_INSET: number = 0.08;
-
-/** See `FOREWING`. */
 const WING_ROOT: number = 0.04;
-
-/** See `FOREWING`. */
 const WING_HEIGHT: number = 0.8;
-
-/** See `FOREWING`. */
 const WING_THICKNESS: number = 0.004;
-
-/** See `FOREWING`. */
 const WING_OPACITY: number = 0.35;
 
-/** Colours: a worker's dark head, thorax and legs, amber abdomen and clear wings. */
 const DARK: string = "#3a2a1c";
-
-/** See `DARK`. */
 const AMBER: string = "#b8862f";
-
-/** See `DARK`. */
 const WING: string = "#dfe9ee";

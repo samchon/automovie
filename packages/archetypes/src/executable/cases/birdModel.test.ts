@@ -1,31 +1,59 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 const SIDES = ["left", "right"] as const;
+const MID = {
+  location: {
+    file: "src/executable/cases/birdModel.test.ts",
+    line: 14,
+    column: 15,
+  },
+  length: 0.33,
+  span: 0.585,
+  mass: 0.3225,
+} as const;
+
+function buildMid() {
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(AutoMovieArchetypeBird.create(MID)),
+  );
+  const { model } = publication;
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["pose", "extent", "direction", "distance"],
+      sites: model.model.affordances.map(({ id }) => id),
+    }),
+  );
+  return { publication, model, reader };
+}
 
 describe("a pigeon", (): void => {
   test("reports a length, a span and a mass of nothing together", (): void => {
-    const result = AutoMovieArchetypeBird.create({
-      length: 0,
-      span: 0,
-      mass: 0,
-    });
+    const result = compiler.model.compile(
+      AutoMovieArchetypeBird.create({
+        location: MID.location,
+        length: 0,
+        span: 0,
+        mass: 0,
+      }),
+    );
     assert.ok(!result.success, "admitted");
-    assert.deepEqual(result.errors.map(({ path }) => path).sort(), [
-      "length",
-      "mass",
-      "span",
-    ]);
+    const fields = result.errors
+      .map(({ segments }) => segments[segments.length - 1])
+      .sort();
+    assert.deepEqual(fields, ["length", "mass", "span"]);
   });
 
   test("swings each shoulder 90 degrees each way and sweeps each wrist up to 90", (): void => {
-    const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create({}));
+    const { reader } = buildMid();
     for (const side of SIDES)
       for (const [joint, inside, outside] of [
         [`${side}Shoulder`, [-90, 90], [-91, 91]],
@@ -33,22 +61,24 @@ describe("a pigeon", (): void => {
       ] as const) {
         for (const travel of inside)
           assert.ok(
-            bird.articulate({ [joint]: travel }).success,
+            reader.read({ type: "pose", state: { [joint]: [travel] } }).success,
             `${joint} at ${travel}`,
           );
         for (const travel of outside)
           assert.ok(
-            !bird.articulate({ [joint]: travel }).success,
+            !reader.read({ type: "pose", state: { [joint]: [travel] } }).success,
             `${joint} at ${travel}`,
           );
       }
   });
 
   test("lays the arm wing on Johnston's 45.4 mm humerus and 54.9 mm ulna at the band's middle", (): void => {
-    const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create({}));
+    const { model } = buildMid();
+    const site = (id: AutoMovieArchetypeBird.Affordance) =>
+      model.model.affordances.find((contact) => contact.id === id)!;
     for (const side of SIDES) {
-      const shoulder = bird.affordance(`${side}Shoulder`).frame.translation;
-      const wrist = bird.affordance(`${side}Wrist`).frame.translation;
+      const shoulder = site(`${side}Shoulder`).frame.translation;
+      const wrist = site(`${side}Wrist`).frame.translation;
       assert.ok(
         Math.abs(Math.abs(wrist.x - shoulder.x) - (0.0454 + 0.0549)) <= 1e-12,
         side,
@@ -57,86 +87,72 @@ describe("a pigeon", (): void => {
   });
 
   test("lays each hand wing under its arm wing and turns the wrist about the wings' normal", (): void => {
-    const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create({}));
+    const { reader } = buildMid();
     for (const side of SIDES) {
       assert.ok(
-        archetypeExtent(bird, "y", [`${side}-hand-wing`]).high <=
-          archetypeExtent(bird, "y", [`${side}-arm-wing`]).low + 1e-12,
+        archetypeExtent(reader, "y", [`${side}-hand-wing`]).high <=
+          archetypeExtent(reader, "y", [`${side}-arm-wing`]).low + 1e-12,
         `${side} hand wing under the arm wing`,
       );
-      const normal = AutoMovieGeometryQuaternion.rotateVector(
-        bird.affordance(`${side}Wrist`).frame.rotation,
-        { x: 0, y: 1, z: 0 },
-      );
+      const normal = requireArchetypeFixture(
+        reader.read({
+          type: "direction",
+          state: {},
+          from: { site: `${side}Wrist`, axis: "y" },
+        }),
+      ).unit;
       assert.ok(Math.abs(Math.abs(normal.y) - 1) <= 1e-12, `${side} wrist axis`);
     }
   });
 
   test("raises each wing on a positive shoulder travel and sweeps each hand back on a positive wrist travel", (): void => {
-    const prepared = AutoMovieCoreEntity.prepare(
-      AutoMovieCoreEntity.fromModel(
-        requireArchetypeFixture(AutoMovieArchetypeBird.create({})),
-      ),
-    );
-    const root = {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    };
-    const rest = prepared.pose({ root, links: {}, travels: {} }).links;
+    const { model, reader } = buildMid();
+    const restY = (id: string): number =>
+      model.model.affordances.find((contact) => contact.id === id)!.frame
+        .translation.y;
     for (const side of SIDES) {
-      const raised = prepared.pose({
-        root,
-        links: {},
-        travels: { [`${side}Shoulder`]: 40 },
-      }).links;
-      assert.ok(
-        raised[`${side}Wrist`]!.position.y >
-          rest[`${side}Wrist`]!.position.y + 0.05,
-        `${side} wrist rises`,
+      const raised = requireArchetypeFixture(
+        reader.read({ type: "pose", state: { [`${side}Shoulder`]: [40] } }),
       );
-      const tucked = prepared.pose({
-        root,
-        links: {},
-        travels: { [`${side}Wrist`]: 60 },
-      }).links;
-      // The wrist frame's +X runs out along the hand; tucked, it points back.
-      const along = AutoMovieGeometryQuaternion.rotateVector(
-        tucked[`${side}Wrist`]!.rotation,
-        { x: 1, y: 0, z: 0 },
-      );
+      const wristY = raised.affordances.find(
+        ({ id }) => id === `${side}Wrist`,
+      )!.frame.translation.y;
+      assert.ok(wristY > restY(`${side}Wrist`) + 0.05, `${side} wrist rises`);
+      const along = requireArchetypeFixture(
+        reader.read({
+          type: "direction",
+          state: { [`${side}Wrist`]: [60] },
+          from: { site: `${side}Wrist`, axis: "x" },
+        }),
+      ).unit;
       assert.ok(along.z < -0.8, `${side} hand sweeps back: ${along.z}`);
     }
   });
 
   test("is an entity whose legs have Johnston's bones and stand their soles on the floor", (): void => {
-    const entity = AutoMovieCoreEntity.fromModel(
-      requireArchetypeFixture(AutoMovieArchetypeBird.create({})),
-    );
-    const rest = AutoMovieCoreEntity.prepare(entity).pose({
-      root: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-      links: {},
-      travels: {},
-    });
+    const { model, reader } = buildMid();
+    const entity = model.model.entity!;
     assert.equal(entity.effectors.length, 2);
     for (const side of SIDES) {
       const chain = entity.effectors.find(
         ({ id }) => id === `${side}Foot`,
       )!.chain;
       assert.deepEqual(chain, [`${side}Knee`, `${side}Hock`, `${side}Foot`]);
-      // The unseeded bird is the band's middle, so the measured bones are unscaled.
       for (const [step, length] of [0.0581, 0.0317].entries()) {
-        const a = rest.links[chain[step]!]!.position;
-        const b = rest.links[chain[step + 1]!]!.position;
+        const span = requireArchetypeFixture(
+          reader.read({
+            type: "distance",
+            state: {},
+            from: { site: chain[step]! },
+            to: { site: chain[step + 1]! },
+          }),
+        ).metres;
         assert.ok(
-          Math.abs(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) - length) <
-            1e-12,
-          `${side} bone ${step}`,
+          Math.abs(span - length) < 1e-12,
+          `${side} bone ${step}: ${span}`,
         );
       }
-      assert.ok(Math.abs(rest.effectors[`${side}Foot`]!.position.y) < 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "y", [`${side}-toes`]).low) < 1e-12);
     }
   });
 });

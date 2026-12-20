@@ -33,27 +33,6 @@ const near = (
     `${label}: ${actual} is not ${expected}`,
   );
 
-const rounded = (values: object) =>
-  Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [
-      key,
-      Math.round((value as number) * 1e9) / 1e9,
-    ]),
-  );
-
-/** A hinge takes its limits and refuses a degree beyond either. */
-function limits(
-  model: { articulate: (state: Record<string, number>) => { success: boolean } },
-  joint: string,
-  low: number,
-  high: number,
-): void {
-  assert.ok(model.articulate({ [joint]: low }).success, `${joint} ${low}`);
-  assert.ok(model.articulate({ [joint]: high }).success, `${joint} ${high}`);
-  assert.ok(!model.articulate({ [joint]: low - 1 }).success, `${joint} low`);
-  assert.ok(!model.articulate({ [joint]: high + 1 }).success, `${joint} high`);
-}
-
 describe("an aircraft and a helicopter", (): void => {
   // AOPA and EASA dimensions and the 172S POH.
   test("takes the Cessna 172S's figures, wing and propeller, which turns without end", (): void => {
@@ -160,12 +139,32 @@ describe("wild animals' hinges", (): void => {
   });
 
   test("strokes the honey bee's wings 45 ahead and folds them 90 back", (): void => {
-    const bee = requireArchetypeFixture(AutoMovieArchetypeInsect.create({}));
-    assert.deepEqual(rounded(bee.dimensions), {
-      length: 0.0125,
-      mass: 0.0001,
-    });
-    for (const side of ["left", "right"]) limits(bee, `${side}Wing`, -45, 90);
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeInsect.create({
+          location,
+          length: 0.0125,
+          mass: 0.0001,
+        }),
+      ),
+    );
+    near(publication.model.dimensions.length!, 0.0125, "bee length");
+    near(publication.model.dimensions.mass!, 0.0001, "bee mass");
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
+    );
+    for (const side of ["left", "right"] as const)
+      for (const [angle, allowed] of [
+        [-45, true],
+        [90, true],
+        [-46, false],
+        [91, false],
+      ] as const)
+        assert.equal(
+          reader.read({ type: "pose", state: { [`${side}Wing`]: [angle] } }).success,
+          allowed,
+          `${side}Wing at ${angle}`,
+        );
   });
 });
 

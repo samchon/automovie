@@ -327,13 +327,22 @@ export function archetypeCaptureCatalog(): Readonly<
       // The bird at rest, and with both wings raised 40 degrees and the hands
       // swept 60 degrees back, so a still shows each hinge's sense.
       bird: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        bird: AutoMovieArchetypeBird.create(),
-        "bird-raised": { declaration: AutoMovieArchetypeBird.create(), state: {
-          leftShoulder: [40],
-          rightShoulder: [40],
-          leftWrist: [60],
-          rightWrist: [60],
-        } },
+        bird: AutoMovieArchetypeBird.create(
+          { location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 325, column: 15 } },
+          1,
+        ),
+        "bird-raised": {
+          declaration: AutoMovieArchetypeBird.create(
+            { location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 330, column: 24 } },
+            1,
+          ),
+          state: {
+            leftShoulder: [40],
+            rightShoulder: [40],
+            leftWrist: [60],
+            rightWrist: [60],
+          },
+        },
       }),
     // The snake straight, and bent 30 degrees at every third joint.
     snake: (): IArchetypeCaptureSubject =>
@@ -403,11 +412,20 @@ export function archetypeCaptureCatalog(): Readonly<
     // The honey bee at mid-stroke, and with its wings folded back.
     insect: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        insect: AutoMovieArchetypeInsect.create(),
-        "insect-folded": { declaration: AutoMovieArchetypeInsect.create(), state: {
-          leftWing: [90],
-          rightWing: [90],
-        } },
+        insect: AutoMovieArchetypeInsect.create(
+          { location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 405, column: 17 } },
+          1,
+        ),
+        "insect-folded": {
+          declaration: AutoMovieArchetypeInsect.create(
+            { location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 410, column: 24 } },
+            1,
+          ),
+          state: {
+            leftWing: [90],
+            rightWing: [90],
+          },
+        },
       }),
     // The aircraft at rest, and its propeller a quarter turn round.
     aircraft: (): IArchetypeCaptureSubject =>

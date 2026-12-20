@@ -1,75 +1,63 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelEntity,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 
+type Dim = AutoMovieArchetypeBird.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
+
 /**
  * A standing pigeon with its wings spread level on four hinges. Each leg has
  * three free ball joints and a sole under the base of its toes.
  */
 export function declareBird(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBird.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBird.Affordance,
-  AutoMovieArchetypeBird.Dimension
-> {
-  const { length, span, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBird.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dim>,
+  params: AutoMovieArchetypeBird.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBird.Affordance, Dim> {
+  const length = { dimension: "length" } as const;
+  const span = { dimension: "span" } as const;
+  const mass = { dimension: "mass" } as const;
   const { minimum, maximum } = BIRD_BANDS.length;
-  /** A share of the drawn length. */
-  const lengthOf = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { length: 1 } }] },
-      { length },
-    );
-  /** A share of the drawn span. */
-  const spanOf = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { span: 1 } }] },
-      { span },
-    );
+  const lengthOf = (factor: number): Bind<number> => ({
+    operator: "*",
+    left: factor,
+    right: length,
+  });
+  const spanOf = (factor: number): Bind<number> => ({
+    operator: "*",
+    left: factor,
+    right: span,
+  });
 
   // The bones are Johnston's at the middle of the length band.
   const BONE: number = 2 / (minimum + maximum);
-  const arm: number = lengthOf((HUMERUS + ULNA) * BONE);
+  const arm: Bind<number> = lengthOf((HUMERUS + ULNA) * BONE);
 
-  const radius: number = lengthOf(TRUNK_RADIUS);
-  const head: number = lengthOf(HEAD_RADIUS);
-  /** The bill's tip ahead of the breast, as a share of the length. */
+  const radius: Bind<number> = lengthOf(TRUNK_RADIUS);
+  const head: Bind<number> = lengthOf(HEAD_RADIUS);
   const AHEAD: number = NECK_REACH + BILL + HEAD_RADIUS;
 
   const CHORD: number = 1 / ASPECT_RATIO;
-  const armChord: number = spanOf(ARM_CHORD * CHORD);
+  const armChord: Bind<number> = spanOf(ARM_CHORD * CHORD);
   const LEAD: number = LEAD_SHARE * ARM_CHORD * CHORD;
-  const lead: number = spanOf(LEAD);
-  const thickness: number = lengthOf(WING_THICKNESS);
-  /** What half the span leaves beyond the shoulder and the arm, on a side. */
-  const hand = (x: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 0.5 * x, powers: { span: 1 } },
-          {
-            factor: -x * (SHOULDER_INSET * TRUNK_RADIUS + (HUMERUS + ULNA) * BONE),
-            powers: { length: 1 },
-          },
-        ],
-      },
-      { span, length },
-    );
-  const leg: number = lengthOf(LEG_RADIUS);
+  const lead: Bind<number> = spanOf(LEAD);
+  const thickness: Bind<number> = lengthOf(WING_THICKNESS);
+  const hand = (x: number): Bind<number> => ({
+    operator: "+",
+    left: spanOf(0.5 * x),
+    right: lengthOf(-x * (SHOULDER_INSET * TRUNK_RADIUS + (HUMERUS + ULNA) * BONE)),
+  });
+  const leg: Bind<number> = lengthOf(LEG_RADIUS);
 
-  const parts: IAutoMovieModelElement[] = [
+  const parts: Bind<IAutoMovieModelElement>[] = [
     {
       id: "trunk",
       color: PLUMAGE,
@@ -129,7 +117,7 @@ export function declareBird(
   ];
   const breast: IAutoMovieModelAnchor = { part: "trunk", align: { y: "max" } };
   const rump: IAutoMovieModelAnchor = { part: "trunk", align: { y: "min" } };
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: Bind<IAutoMovieModelConnection>[] = [
     { parent: { part: null, turn: { x: 90 } }, child: { part: "trunk" } },
     { parent: breast, child: { part: "breast" } },
     { parent: rump, child: { part: "rump" } },
@@ -154,16 +142,14 @@ export function declareBird(
       child: { part: "tail", align: { z: "max" } },
     },
   ];
-  const joints: IAutoMovieModelJoint<AutoMovieArchetypeBird.Affordance>[] = [];
-  const effectors: NonNullable<
-    IAutoMovieModelDeclaration["entity"]
-  >["effectors"][number][] = [];
+  const joints: Bind<IAutoMovieModelJoint<AutoMovieArchetypeBird.Affordance>>[] = [];
+  const effectors: Bind<IAutoMovieModelEntity>["effectors"][number][] = [];
 
   for (const [side, x, inner, outer] of SIDES) {
     const tibia: string = `${side}-tibiotarsus`;
     const shank: string = `${side}-tarsometatarsus`;
     const toes: string = `${side}-toes`;
-    const belly: IAutoMovieModelAnchor = {
+    const belly: Bind<IAutoMovieModelAnchor> = {
       part: "trunk",
       axes: "model",
       offset: {
@@ -264,13 +250,13 @@ export function declareBird(
     const handWing: string = `${side}-hand-wing`;
     const shoulder = {
       part: "trunk",
-      axes: "model",
+      axes: "model" as const,
       offset: {
         x: lengthOf(x * SHOULDER_INSET * TRUNK_RADIUS),
         y: lengthOf(0.5 * TRUNK_RADIUS),
         z: lengthOf(SHOULDER_AHEAD),
       },
-    } as const;
+    };
     const out = { x, y: 0, z: 0 };
     parts.push(
       {
@@ -286,10 +272,7 @@ export function declareBird(
           outer: [
             { x: 0, y: lead },
             { x: hand(x), y: 0 },
-            {
-              x: hand(x),
-              y: spanOf(-TIP_CHORD * CHORD),
-            },
+            { x: hand(x), y: spanOf(-TIP_CHORD * CHORD) },
             { x: 0, y: spanOf(LEAD - ARM_CHORD * CHORD) },
           ],
           holes: [],
@@ -306,7 +289,7 @@ export function declareBird(
         child: { part: armWing, align: { x: inner, z: "max" } },
       },
       {
-        // One thickness under the arm wing, as the primaries tuck beneath the secondaries: a swept hand slides under the arm.
+        // One thickness under the arm wing, as the primaries tuck beneath the secondaries.
         parent: {
           part: armWing,
           align: { x: outer, z: "max" },
@@ -343,9 +326,11 @@ export function declareBird(
     );
   }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bird",
     name: "bird",
-    dimensions,
+    draw,
     stands: true,
     parts,
     connections,
@@ -368,14 +353,8 @@ const SIDES = [
  * (https://sora.unm.edu/sites/default/files/journals/wilson/v102n02/p0213-p0225.pdf).
  */
 const HUMERUS: number = 0.0454;
-
-/** See `HUMERUS`. */
 const ULNA: number = 0.0549;
-
-/** See `HUMERUS`. */
 const TIBIOTARSUS: number = 0.0581;
-
-/** See `HUMERUS`. */
 const TARSOMETATARSUS: number = 0.0317;
 
 /**
@@ -385,13 +364,7 @@ const TARSOMETATARSUS: number = 0.0317;
  */
 const MIDDLE_TOE: number = 0.029;
 
-/**
- * The authored standing silhouette's tarsus angle from vertical, degrees.
- * The ankle sits behind the toe, with the concealed knee ahead of the ankle.
- */
 const TARSUS_SLOPE: number = 22.5;
-
-/** The corresponding tibiotarsus angle of the standing silhouette. */
 const TIBIA_SLOPE: number = 30;
 
 /**
@@ -402,89 +375,31 @@ const TIBIA_SLOPE: number = 30;
  */
 const ASPECT_RATIO: number = (0.647 * 0.647) / 0.064;
 
-/**
- * Drawing shares of the length, read off a standing pigeon's side profile;
- * provisional, no measurement supports them: the trunk's radius and the
- * half-length between its end balls, the neck's rise and reach ahead of the
- * breast, the head's radius and the bill's reach beyond it, the tail's width,
- * the wing's thickness and the shoulder's place ahead of the trunk's middle.
- */
 const TRUNK_RADIUS: number = 0.1;
-
-/** See `TRUNK_RADIUS`. */
 const TRUNK_REACH: number = 0.21;
-
-/** See `TRUNK_RADIUS`. */
 const NECK_RISE: number = 0.1;
-
-/** See `TRUNK_RADIUS`. */
 const NECK_REACH: number = 0.08;
-
-/** See `TRUNK_RADIUS`. */
 const NECK_RADIUS: number = 0.045;
-
-/** See `TRUNK_RADIUS`. */
 const HEAD_RADIUS: number = 0.07;
-
-/** See `TRUNK_RADIUS`. */
 const BILL: number = 0.07;
-
-/** See `TRUNK_RADIUS`. */
 const BILL_RADIUS: number = 0.012;
-
-/** See `TRUNK_RADIUS`. */
 const TAIL_WIDTH: number = 0.22;
-
-/** See `TRUNK_RADIUS`. */
 const WING_THICKNESS: number = 0.012;
-
-/** See `TRUNK_RADIUS`. */
 const SHOULDER_AHEAD: number = 0.12;
-
-/** See `TRUNK_RADIUS`. */
 const LEG_RADIUS: number = 0.012;
 
-/**
- * Shares of the trunk's radius, provisional: the shoulder's and the leg's
- * distance from the midline.
- */
 const SHOULDER_INSET: number = 0.7;
-
-/** See `SHOULDER_INSET`. */
 const LEG_INSET: number = 0.25;
 
-/**
- * Shares of the mean chord, provisional: the arm wing's chord, the tip's, and
- * the share of the arm's chord ahead of the bone line.
- */
 const ARM_CHORD: number = 1.15;
-
-/** See `ARM_CHORD`. */
 const TIP_CHORD: number = 0.45;
-
-/** See `ARM_CHORD`. */
 const LEAD_SHARE: number = 0.15;
 
-/**
- * Degrees each shoulder travels either way: the wing from straight down to
- * straight up, the widest a drawn stroke reaches.
- */
 const STROKE: number = 90;
-
-/** Degrees a wrist sweeps its hand back: laid along the body, tucked. */
 const TUCK: number = 90;
 
-/** Colours: a feral pigeon's grey plumage, its darker hood and primaries, horn and skin. */
 const PLUMAGE: string = "#8f949e";
-
-/** See `PLUMAGE`. */
 const HOOD: string = "#5f6774";
-
-/** See `PLUMAGE`. */
 const PRIMARIES: string = "#4a4f58";
-
-/** See `PLUMAGE`. */
 const HORN: string = "#3b3936";
-
-/** See `PLUMAGE`. */
 const SKIN: string = "#b5605a";

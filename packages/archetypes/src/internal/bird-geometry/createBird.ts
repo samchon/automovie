@@ -1,26 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 import { BIRD_UNITS } from "./BIRD_UNITS";
 import { declareBird } from "./declareBird";
 
-/** Draw and compile the standing bird with its wings spread on their hinges. */
+/** Declare the standing bird with its wings spread on their hinges. */
 export function createBird(
   params: AutoMovieArchetypeBird.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBird.Affordance,
   AutoMovieArchetypeBird.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { location: _location, id: _id, ...fixed } = params;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeBird.Dimension> = {
     family: "bird",
     units: BIRD_UNITS,
     seed,
-    fixed: params,
+    fixed,
     bands: BIRD_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareBird(dimensions.value, params.id));
+  };
+  return declareBird(draw, params);
 }

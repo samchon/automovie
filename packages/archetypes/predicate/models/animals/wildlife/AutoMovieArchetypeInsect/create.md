@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeInsect.create` builds the honey bee's length, mass, wings and leg bars with their hinge joints; `archetypeFamilies.test.ts` checks its sound default, band extremes and refusals under the shared model laws, and `animalAndAircraftModels.test.ts` checks each wing's -45 to 90 degree stroke limits and the dimension values.
+`AutoMovieArchetypeInsect.create` declares the worker honey bee's body, legs, antennae and articulated wings from its drawn length and mass; `archetypeFamilies.test.ts` checks its sound default, band extremes and refusals under the shared model laws, `wildlifeCases.ts` checks wing root alignment and 90-degree folded wings, and `animalAndAircraftModels.test.ts` checks wing stroke limits (-45 to 90 degrees) and dimensions.
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory `AutoMovieArchetypeInsect.create` delegates to `createInsect`, which draws the bee's length and mass with `AutoMovieCoreModelCompiler.draw`, declares the body, wings, leg bars, hinges and limits in `declareInsect`, and compiles the declaration with `AutoMovieArchetype.compile`.
+`AutoMovieArchetypeInsect.create` forwards to `createInsect`, which returns an `IAutoMovieModelDeclaration` from `declareInsect` with `INSECT_BANDS`, parts, connections, wing hinges and mass; the model compiler computes all draws, geometry, placement, mass properties and posed frames.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration helper `declareInsect` only holds cited outline data, own-dimension shares, shape directives, anchors and joint limits; geometry, placement, mass and checks are computed by the Core model compiler and shared services.
+`createInsect` and `declareInsect` emit plain declaration nodes and arithmetic expressions over named dimensions only; no local draw, derive, compilation or solver routine remains.
