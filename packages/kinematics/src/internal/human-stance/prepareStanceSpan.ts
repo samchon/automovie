@@ -32,8 +32,8 @@ export function prepareStanceSpan(
   const n = model.middle.length;
   const offsets = new Map(rig.skeleton!.bones.map((b) => [b.bone, V.length(b.rest.translation)]));
   const variables = new Map(model.links.map((link) => [link.bone, link.active.map((_, i) => link.from + i)]));
-  function chain(site: string, reach?: number) {
-    const socket = rig.sites.get(site)!;
+  function chain(site: string | NonNullable<IStanceTask["relative"]>, reach?: number) {
+    const socket = typeof site === "string" ? rig.sites.get(site)! : site;
     const links = [];
     let length = reach ?? V.length(socket.frame.position);
     for (let bone: Bone | null = socket.bone; bone; bone = rig.parents.get(bone) ?? null) {

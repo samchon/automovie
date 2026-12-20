@@ -85,7 +85,8 @@ export function prepareStanceFit(
       let where: string = "";
       for (const task of tasks) {
         const { bearing, moving, shin, patch, relative } = task;
-        const target = relative ? world(rigSite(rig, bones, relative)!) : task.target;
+        const target = relative
+          ? world(Rigid.prepareCompose(Rigid.bone(bones[Index[relative.bone]]!))(relative.frame)) : task.target;
         const actual = world(task === first ? local : site(task, bones));
         const goal = target?.position ?? { ...actual.position, y: floor };
         const delta = V.subtract(actual.position, goal);
@@ -97,6 +98,13 @@ export function prepareStanceFit(
           const angle = V.scale(V.add(normal, face), lever);
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
+          if (task.tangent) {
+            const forward = { x: 0, y: 0, z: 1 };
+            const tangent = task.tangent === "relative" ? Q.rotateVector(target!.rotation, forward) : task.tangent;
+            const drift = V.scale(V.subtract(Q.rotateVector(actual.rotation, forward), tangent), lever);
+            primary.push(drift.x, drift.y, drift.z);
+            error = Math.max(error, V.length(drift));
+          }
           if (!relative) points.push(goal);
           if (shin) {
             // Even a small tilt can put a different solid below the
@@ -164,7 +172,7 @@ export function prepareStanceFit(
     if (!entered && !valid(result)) {
       const seeds: (readonly number[])[] = [];
       if (equilibrium) {
-        if (tasks.some((t) => t.relative)) seeds.push(x);
+        if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent)) seeds.push(x);
         // At full extension a knee has zero derivative along the leg.
         // Solve the sagittal triangle to the lifted socket. Removing
         // its horizontal travel would seed a vertical lift even when

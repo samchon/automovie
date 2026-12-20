@@ -22,6 +22,7 @@ interface IWindows {
 export function supportWindows(
   input: ISupportInput,
   props: Support<string>["props"],
+  coupled = false,
 ): IAutoMovieResult<IWindows, IAutoMovieCompilerFinding, null> {
   const { row, times, end } = input;
   const start = row.interval.start;
@@ -69,7 +70,7 @@ export function supportWindows(
     if (lift !== undefined && !(lift >= 0 && lift <= Number.MAX_VALUE))
       return fail("contacts", "Invalid transfer height.", i, "range");
     const site = supportSite(effector);
-    if (!site || (effector.type === "knee" && !("minimumJerk" in props && props.minimumJerk)) ||
+    if (!site || (effector.type === "knee" && !coupled) ||
         contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
         (contact.kind && contact.kind !== "bear"))
       return fail("contacts", "The requested effector or physical constraint needs another support law.", i, "service");
