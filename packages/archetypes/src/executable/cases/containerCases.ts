@@ -1,4 +1,5 @@
 import { CUP_INPUTS } from "./internal/DRINKWARE_INPUTS";
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
@@ -102,7 +103,16 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-tray-smula": {
-    create: () => AutoMovieArchetypeTray.create({ kind: "tray", model: "smula" }, 4),
+    create: () =>
+      AutoMovieArchetypeTray.create(
+        {
+          location: { file: "src/executable/cases/containerCases.ts", line: 109, column: 7 },
+          kind: "tray",
+          model: "smula",
+          ...TABLETOP_INPUTS.tray,
+        },
+        4,
+      ),
     promises: [
       {
         name: "the tray is IKEA's 520 mm wide (SMULA)",
@@ -126,7 +136,15 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-basket-handle": {
     create: () =>
-      AutoMovieArchetypeTray.create({ kind: "basket", model: "risatorp42" }, 2),
+      AutoMovieArchetypeTray.create(
+        {
+          location: { file: "src/executable/cases/containerCases.ts", line: 141, column: 7 },
+          kind: "basket",
+          model: "risatorp42",
+          ...TABLETOP_INPUTS.basket,
+        },
+        2,
+      ),
     promises: [
       {
         name: "each wall stands on the floor",

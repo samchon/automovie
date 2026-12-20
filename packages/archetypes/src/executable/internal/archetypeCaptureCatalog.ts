@@ -194,7 +194,13 @@ export function archetypeCaptureCatalog(): Readonly<
           "tableware",
           AutoMovieArchetypeTableware.KINDS,
           (kind: AutoMovieArchetypeTableware.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeTableware.create({ kind }),
+            AutoMovieArchetypeTableware.create(
+              {
+                location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 199, column: 13 },
+                kind,
+              },
+              1,
+            ),
         ),
         ...archetypeCaptureKinds(
           "food",

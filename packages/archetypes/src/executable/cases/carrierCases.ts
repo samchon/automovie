@@ -1,4 +1,5 @@
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
@@ -71,7 +72,15 @@ function tabAt(side: -1 | 1): IArchetypePromise {
 /** The facts that make each carried container right. */
 export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   "carrier-serving-tray": {
-    create: () => AutoMovieArchetypeServingTray.create(),
+    create: () =>
+      AutoMovieArchetypeServingTray.create(
+        {
+          location: { file: "src/executable/cases/carrierCases.ts", line: 77, column: 7 },
+          model: "smorling",
+          ...TABLETOP_INPUTS.tray,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -80,7 +89,15 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-basket-under-bar": {
-    create: () => AutoMovieArchetypeCarryBasket.create(),
+    create: () =>
+      AutoMovieArchetypeCarryBasket.create(
+        {
+          location: { file: "src/executable/cases/carrierCases.ts", line: 96, column: 7 },
+          model: "risatorp25",
+          ...TABLETOP_INPUTS.basket,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "width"),

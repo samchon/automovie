@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { createCarryBasketArchetype } from "./createCarryBasketArchetype";
 import { createServingTrayArchetype } from "./createServingTrayArchetype";
@@ -7,7 +8,7 @@ import { createServingTrayArchetype } from "./createServingTrayArchetype";
 export function createTrayArchetype(
   params: AutoMovieArchetypeTray.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTray.Affordance,
   AutoMovieArchetypeTray.Dimension
 > {

@@ -46,11 +46,25 @@ const TOP_AT_HEIGHT: IArchetypePromise = {
 /** The facts that make each table object right. */
 export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-plate": {
-    create: () => AutoMovieArchetypeTableware.create({ kind: "plate" }),
+    create: () =>
+      AutoMovieArchetypeTableware.create(
+        {
+          location: { file: "src/executable/cases/tabletopCases.ts", line: 51, column: 7 },
+          kind: "plate",
+          model: "sidePlate",
+        },
+      ),
     promises: [RESTING, TOP_AT_HEIGHT],
   },
   "tabletop-platter": {
-    create: () => AutoMovieArchetypeTableware.create({ kind: "platter" }),
+    create: () =>
+      AutoMovieArchetypeTableware.create(
+        {
+          location: { file: "src/executable/cases/tabletopCases.ts", line: 63, column: 7 },
+          kind: "platter",
+          model: "serving27",
+        },
+      ),
     promises: [
       RESTING,
       TOP_AT_HEIGHT,
@@ -63,7 +77,11 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tabletop-saucer": {
-    create: () => AutoMovieArchetypeTableware.create({ kind: "saucer" }),
+    create: () =>
+      AutoMovieArchetypeTableware.create({
+        location: { file: "src/executable/cases/tabletopCases.ts", line: 84, column: 7 },
+        kind: "saucer",
+      }),
     promises: [RESTING, TOP_AT_HEIGHT],
   },
   "tabletop-bread": {

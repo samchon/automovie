@@ -1,4 +1,9 @@
+import { AIR_INPUTS } from "./AIR_INPUTS";
+import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
+import { LOAD_INPUTS } from "./LOAD_INPUTS";
+import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
 import { STATIONERY_INPUTS } from "./STATIONERY_INPUTS";
+import { TABLETOP_INPUTS } from "./TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./TEXTILE_INPUTS";
 import { GYM_INPUTS } from "./GYM_INPUTS";
 import { MIRROR_INPUTS } from "./MIRROR_INPUTS";
@@ -39,6 +44,29 @@ const VARIANTS: Readonly<
 > = {
   AutoMovieArchetypeParallelBars: GYM_INPUTS.parallel,
   AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
+  AutoMovieArchetypeInstrument: INSTRUMENT_INPUTS,
+  AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
+  AutoMovieArchetypeBarrel: {
+    steelDrum: LOAD_INPUTS.steelDrum,
+    keg: LOAD_INPUTS.keg,
+  },
+  AutoMovieArchetypeLoad: {
+    crate: LOAD_INPUTS.crate,
+    sack: LOAD_INPUTS.sack,
+  },
+  AutoMovieArchetypeProjectile: {
+    ball: { kind: "ball", ...PROJECTILE_INPUTS.ball },
+    arrow: { kind: "arrow", ...PROJECTILE_INPUTS.arrow },
+    bolt: { kind: "bolt", ...PROJECTILE_INPUTS.boltNmm11461 },
+    roundShot: { kind: "roundShot", ...PROJECTILE_INPUTS.roundShot },
+    grenade: { kind: "grenade", ...PROJECTILE_INPUTS.grenade },
+    cartridge: { kind: "cartridge", ...PROJECTILE_INPUTS.cartridge },
+    stone: { kind: "stone", ...PROJECTILE_INPUTS.stone },
+  },
+  AutoMovieArchetypeTray: {
+    tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
+    basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
+  },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
   AutoMovieArchetypeStreetFixture: byKind(STREET_INPUTS),
@@ -117,6 +145,8 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 
 /** Complete only the measurements absent from a catalogue entry. */
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
+  AutoMovieArchetypeHelicopter: AIR_INPUTS.helicopter,
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
   AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },

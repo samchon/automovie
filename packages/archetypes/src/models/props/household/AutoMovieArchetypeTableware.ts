@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { TABLEWARE_BANDS } from "../../../internal/tableware-geometry/TABLEWARE_BANDS";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_UNITS } from "../../../internal/tableware-geometry/TABLEWARE_UNITS";
@@ -22,17 +23,15 @@ export namespace AutoMovieArchetypeTableware {
    * outline has its long side along X. The model uses a level slab across the
    * whole face, including the rim and centre.
    *
-   * @param params Shape, optional scene ID, applicable finite fixed values and
-   *   a model where the shape uses catalogue figures. The ID defaults to
-   *   `tableware`.
-   * @param seed Numeric seed for an omitted model or band value. Omit it for
-   *   the side plate, 27 cm serving platter or recorded saucer.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, shape, optional scene ID, applicable finite
+   *   fixed values and a model where the shape uses catalogue figures.
+   * @param seed Numeric seed for an omitted model or band value.
+   * @returns The tableware model declaration.
    */
   export function create(
     params: AutoMovieArchetypeTableware.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTableware.Affordance,
     AutoMovieArchetypeTableware.Dimension
   > {
@@ -79,8 +78,8 @@ export namespace AutoMovieArchetypeTableware {
     TABLEWARE_UNITS;
 
   /**
-   * Shape and optional scene ID, model and applicable finite fixed
-   * measurements.
+   * Source location, shape and optional scene ID, model and applicable finite
+   * fixed measurements.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -90,6 +89,9 @@ export namespace AutoMovieArchetypeTableware {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Selects the body footprint and the applicable measurement table. */
     kind: K;
 
@@ -126,16 +128,7 @@ export namespace AutoMovieArchetypeTableware {
 
   /**
    * Whole round-plate and platter measurements. Each row keeps one model's
-   * dimensions with its recorded mass. The first entry by shape is the seedless
-   * default. IKEA masses use the recorded packed weights.
-   *
-   * @see https://www.ikea.com/gb/en/p/ikea-365-side-plate-white-90621364/
-   * @see https://www.ikea.com/gb/en/p/ikea-365-plate-white-70258949
-   * @see https://www.ikea.com/gb/en/p/ikea-365-serving-plate-white-70607364
-   * @see https://www.rosenthal.de/en-gb/plate-27-cm-flat/44020-640202-10867.html
-   * @see https://thomas-porzellan.de/de-at/speiseteller-27-cm/10850-800001-10227.html
-   * @see https://thomas-porzellan.de/fr-fr/plat-34-cm/11900-800001-12734.html
-   * @see https://www.rosenthal.de/en-gb/platter-33-cm/10480-408684-12733.html
+   * dimensions with its recorded mass.
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;

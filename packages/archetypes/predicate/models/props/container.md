@@ -40,13 +40,13 @@ The `AutoMovieArchetypeCargoPod.create` builds a faceted fictional pod with a ca
 
 # src/models/props/container/AutoMovieArchetypeCarryBasket.ts#AutoMovieArchetypeCarryBasket.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createCarryBasketArchetype` declares the carry-basket family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createCarryBasketArchetype` returns an `IAutoMovieModelDeclaration` directly using `drawTray` and `declareTrayWell`, requiring explicit mass, wall thickness, grip diameter and handle clearance; the model compiler computes geometry, connections, contacts and mass properties.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeCarryBasket.create` path through `createCarryBasketArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `AutoMovieArchetypeCarryBasket.create` reaches only `createCarryBasketArchetype`, `drawTray` and `declareTrayWell`, emitting plain declaration nodes and dimension arithmetic with no local draw, derive, compile calls or hardcoded thickness, grip or clearance estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCarryBasket.create` builds a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar.
+`AutoMovieArchetypeCarryBasket.create` declares a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing or infeasible grip, clearance and mass inputs.
 
 # src/models/props/container/AutoMovieArchetypeDrinkware.ts#AutoMovieArchetypeDrinkware.create
 

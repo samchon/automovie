@@ -10,4 +10,7 @@ export const TRAY_UNITS: Readonly<
   depth: "m",
   height: "m",
   mass: "kg",
+  wall: "m",
+  grip: "m",
+  clearance: "m",
 };

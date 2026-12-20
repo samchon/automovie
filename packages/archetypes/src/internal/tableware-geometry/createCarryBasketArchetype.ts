@@ -1,82 +1,82 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
-  IAutoMovieModelElement,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
-import { TRAY_CLEARANCE } from "./TRAY_CLEARANCE";
-import { TRAY_GRIP } from "./TRAY_GRIP";
-import { TRAY_WALL } from "./TRAY_WALL";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
 const WICKER: string = "#b08d57";
 
-/** The middle of a wall's top edge, and the bar's end over it. */
+/** The middle of a wall's top edge. */
 const FRONT: IAutoMovieModelAnchor = {
   part: "wallFront",
   align: { y: "max" },
 };
 const BACK: IAutoMovieModelAnchor = { part: "wallBack", align: { y: "max" } };
-const RISE = { y: TRAY_CLEARANCE };
-
-const BAR: readonly IAutoMovieModelElement[] = [
-  {
-    id: "frontPost",
-    shape: {
-      type: "strut",
-      radius: TRAY_GRIP / 2,
-      from: FRONT,
-      to: { ...FRONT, offset: RISE },
-    },
-    color: WICKER,
-  },
-  {
-    id: "backPost",
-    shape: {
-      type: "strut",
-      radius: TRAY_GRIP / 2,
-      from: BACK,
-      to: { ...BACK, offset: RISE },
-    },
-    color: WICKER,
-  },
-  {
-    id: "handle",
-    shape: {
-      type: "strut",
-      radius: TRAY_GRIP / 2,
-      from: { ...BACK, offset: RISE },
-      to: { ...FRONT, offset: RISE },
-    },
-    color: WICKER,
-  },
-];
 
 /** A deep basket under a carrying bar on two posts. */
 export function createCarryBasketArchetype(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCarryBasket.Affordance,
   AutoMovieArchetypeCarryBasket.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawTray("basket", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeCarryBasket.Dimension, number>
-  >;
-  const well = declareTrayWell(width, depth, height, WICKER);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const well = declareTrayWell<AutoMovieArchetypeCarryBasket.Dimension>(WICKER);
+  const depth = { dimension: "depth" } as const;
+  const wall = { dimension: "wall" } as const;
+  const grip = { dimension: "grip" } as const;
+  const clearance = { dimension: "clearance" } as const;
+  const mass = { dimension: "mass" } as const;
+  const gripRadius = { operator: "*", left: 0.5, right: grip } as const;
+  const rise = { y: clearance } as const;
+  const clearBar = {
+    operator: "-",
+    left: depth,
+    right: { operator: "+", left: wall, right: grip },
+  } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "tray",
     name: "basket",
-    dimensions: dimensions.value,
-    parts: [...well.parts, ...BAR],
+    draw: drawTray("basket", params, seed),
+    parts: [
+      ...well.parts,
+      {
+        id: "frontPost",
+        shape: {
+          type: "strut",
+          radius: gripRadius,
+          from: FRONT,
+          to: { ...FRONT, offset: rise },
+        },
+        color: WICKER,
+      },
+      {
+        id: "backPost",
+        shape: {
+          type: "strut",
+          radius: gripRadius,
+          from: BACK,
+          to: { ...BACK, offset: rise },
+        },
+        color: WICKER,
+      },
+      {
+        id: "handle",
+        shape: {
+          type: "strut",
+          radius: gripRadius,
+          from: { ...BACK, offset: rise },
+          to: { ...FRONT, offset: rise },
+        },
+        color: WICKER,
+      },
+    ],
     connections: well.connections,
     sites: [
       well.inside,
@@ -90,20 +90,10 @@ export function createCarryBasketArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: TRAY_GRIP,
-        // The clear bar between the posts, which stand on the walls' middles.
-        length: AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { depth: 1 } },
-              { factor: -TRAY_WALL },
-              { factor: -TRAY_GRIP },
-            ],
-          },
-          { depth },
-        ),
+        aperture: grip,
+        length: clearBar,
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }
