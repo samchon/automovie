@@ -1,110 +1,87 @@
-﻿import assert from "node:assert/strict";
-import { test } from "vitest";
 import type {
-  IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
 import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanPerformance,
-} from "../../../index";
+  heldPose,
+  humanPerformer,
+  motionSession,
+  readPerformance,
+} from "../../../internal/test/motions/humanPerformance";
+import { movementRig } from "../../../internal/test/motions/movementRig";
 
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.frameBinding.test.ts",
+  line: 24,
+  column: 12,
+};
 
-test("binds each displayed person in constant work and preserves request order", async () => {
-  const body = await humanFixtureBody("m-average");
-  const subjects: string[] = Array.from(
-    { length: 16 },
-    (_, index): string => `performer-${index}`,
-  );
-  let subjectReads: number = 0;
-  const performers: IAutoMovieMotionHumanPerformer[] = subjects.map(
-    (subject, index): IAutoMovieMotionHumanPerformer => ({
-      get subject(): string {
-        ++subjectReads;
-        return subject;
-      },
-      body,
-      at: { x: index * 2, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
+test("binds a displayed performer in constant work and preserves request order", () => {
+  const compiler = motionSession();
+  const subjects = Array.from({ length: 16 }, (_, index) => `performer-${index}`);
+  let reads: number = 0;
+  const performers = subjects.map((id, index): IAutoMovieMotionPerformance.IPerformer => ({
+    ...humanPerformer(location, id, [heldPose("stand", 1)], {
+      position: { x: index * 2, y: 0, z: 0 },
+      rotation: movementRig.ORIGIN.rotation,
     }),
-  );
-  const performance: AutoMovieMotionHumanPerformance =
-    new AutoMovieMotionHumanPerformance({
-      seed: "display-lookup",
-      performers,
-      composition: AutoMovieMotionHumanChain.subject(subjects[0]!).play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 1, sway: 0 },
-      }).node,
-    });
-  const reversed: string[] = [...subjects].reverse();
-  subjectReads = 0;
-  const bound = performance.frame({
-    people: [
-      ...reversed.map((subject) => ({ subject, pose: true as const })),
-      { subject: reversed[0]!, bones: ["head"] },
-    ],
+    get id(): string {
+      ++reads;
+      return id;
+    },
+  }));
+  const original = compiler.motion.prepare({ type: "performance", id: "line", location, performers });
+  if (!original.success) assert.fail(JSON.stringify(original.errors));
+  const reversed = [...subjects].reverse();
+  const requested = [...reversed, reversed[0]!];
+  reads = 0;
+  const projection = compiler.motion.prepare(original.value, {
+    performers: requested,
+    frames: [{ type: "joint", performer: reversed[0]!, path: ["head"] }],
   });
-  assert.ok(bound.success && bound.value !== null);
-  assert.ok(subjectReads <= 2 * subjects.length, `${subjectReads} subject reads`);
-  const frame = bound.value(0.5);
-  assert.deepEqual(
-    frame.people.map(({ subject }) => subject),
-    [...reversed, reversed[0]],
-  );
-  assert.ok(frame.people[0]!.pose);
-  assert.ok(frame.people[0]!.bones?.some((bone) => bone?.bone === "head"));
-  assert.equal(frame.people[0], frame.people.at(-1));
+  if (!projection.success) assert.fail(JSON.stringify(projection.errors));
+  assert.ok(reads <= 2 * subjects.length, `${reads} subject reads`);
+  const frame = readPerformance(projection.value, 0.5);
+  assert.deepEqual(frame.performers.map(({ id }) => id), requested);
+  assert.ok(frame.performers[0]!.clinical);
+  assert.deepEqual(frame.performers[0]!.frames[0]?.path, ["head"]);
+  assert.deepEqual(frame.performers[0], frame.performers.at(-1));
 });
 
-test("keeps the first prop position and resolves the last declaration", async () => {
-  const body = await humanFixtureBody("m-average");
-  function prop(subject: string, x: number): IAutoMovieMotionHumanProp {
+test("duplicate prop ids refuse without corrupting the last admitted placement", () => {
+  const compiler = motionSession();
+  function prop(id: string, x: number): IAutoMovieMotionPerformance.IProp {
     return {
-      subject,
-      frame: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      points: {},
+      id, location, points: {},
+      frame: { position: { x, y: 0, z: 0 }, rotation: movementRig.ORIGIN.rotation },
     };
   }
-  const performance: AutoMovieMotionHumanPerformance =
-    new AutoMovieMotionHumanPerformance({
-      seed: "prop-lookup",
-      performers: [
-        {
-          subject: "actor",
-          body,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { type: "level", level: "trained" },
-        },
-      ],
-      props: [prop("tray", 1), prop("cup", 2), prop("tray", 3)],
-      composition: AutoMovieMotionHumanChain.subject("actor").play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 1, sway: 0 },
-      }).node,
-    });
-  const bound = performance.frame({
-    props: [
-      { subject: "cup", frame: true },
-      { subject: "tray", frame: true },
-    ],
+  const source: IAutoMovieMotionPerformance = {
+    type: "performance", id: "lookup", location,
+    performers: [humanPerformer(location, "actor", [heldPose("stand", 1)])],
+    props: [prop("tray", 3), prop("cup", 2)],
+  };
+  const bound = compiler.motion.prepare(source, { performers: ["cup", "tray"] });
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  const duplicate = compiler.motion.prepare({
+    ...source, props: [prop("tray", 1), prop("cup", 2), prop("tray", 3)],
   });
-  assert.ok(bound.success && bound.value !== null);
+  assert.ok(!duplicate.success);
+  assert.ok(duplicate.errors.some((error) => error.value === "tray"));
+  const collision = compiler.motion.prepare({ ...source, props: [prop("actor", 0)] });
+  assert.ok(!collision.success);
   assert.deepEqual(
-    bound.value(0.5).props.map(({ frame }) => frame?.position.x),
+    readPerformance(bound.value, 0.5).performers.map(({ root }) => root.position.x),
     [2, 3],
   );
-  const refusal = performance.frame({ props: [{ subject: "saucer" }] });
-  assert.ok(!refusal.success);
-  assert.equal(refusal.errors[0]?.value, "saucer");
-  assert.deepEqual(refusal.errors[0]?.feasible, {
+  const missing = compiler.motion.prepare(source, { performers: ["saucer"] });
+  assert.ok(!missing.success);
+  assert.equal(missing.errors[0]?.value, "saucer");
+  assert.deepEqual(missing.errors[0]?.feasible, {
     kind: "alternatives",
-    values: ["tray", "cup"],
+    values: ["actor", "tray", "cup"],
   });
 });

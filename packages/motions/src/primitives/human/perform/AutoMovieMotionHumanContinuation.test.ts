@@ -1,99 +1,85 @@
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { beforeAll, describe, test } from "vitest";
+import { test } from "vitest";
 
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
 import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanContinuation,
-  AutoMovieMotionHumanEveryday,
-} from "../../../index";
+  heldPose,
+  humanPerformer,
+  motionSession,
+  readPerformance,
+} from "../../../internal/test/motions/humanPerformance";
 
-let body: IAutoMovieMotionHumanBody;
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanContinuation.test.ts",
+  line: 20,
+  column: 3,
+};
 
-beforeAll(async (): Promise<void> => {
-  body = await humanFixtureBody("m-average");
-});
-
-function stand(name: string, hold: number): AutoMovieMotionHumanChain {
-  return AutoMovieMotionHumanChain.subject("a").play({
-    name,
-    template: AutoMovieMotionHumanEveryday.stand,
-    params: { hold, sway: 0 },
-  });
-}
-
-function input(): IAutoMovieMotionHumanPerformance.IInput {
+function sourceTake(): IAutoMovieMotionPerformance {
   return {
-    seed: "continuation",
-    performers: [{
-      subject: "a",
-      body,
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    }],
-    composition: stand("first", 1).play({
-      name: "second",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 2, sway: 0 },
-    }).node,
+    type: "performance",
+    id: "original",
+    location,
+    performers: [humanPerformer(location, "a", [heldPose("first", 1), heldPose("second", 2)])],
   };
 }
 
-describe("AutoMovieMotionHumanContinuation", (): void => {
-  test("keeps every source frame before the join and plays the replacement after it", (): void => {
-    const sourceInput = input();
-    const suffix = stand("replacement", 3).node;
-    const joined = AutoMovieMotionHumanContinuation.compile(sourceInput, 0.5, 1, suffix);
-    assert.ok(joined.success, joined.success ? undefined : JSON.stringify(joined.errors));
-    assert.ok(joined.value !== null);
-    const { source, branch, branchStart } = joined.value;
-    assert.equal(branchStart, 1);
-    assert.equal(branch.end, 4);
-    assert.deepEqual(
-      branch.schedule.entries.map(({ start, end }) => [start, end]),
-      [[0, 1], [1, 4]],
-    );
-    assert.equal(branch.segments("a")[1]?.name, "replacement");
-    for (const t of [0, 0.4, 0.9])
-      assert.deepEqual(branch.pose("a")(t), source.pose("a")(t));
-    assert.equal(source.end, 3);
-    assert.equal(source.segments("a")[1]?.end, 3);
-    assert.equal(branch.segments("a")[1]?.end, 4);
-    assert.deepEqual(
-      source.segments("a").map(({ name }) => name),
-      ["first", "second"],
-    );
-  });
+function replacement() {
+  return humanPerformer(location, "a", [heldPose("replacement", 3)]).actions;
+}
 
-  test("refuses a join without a head, a tail, a replacement or a valid saved second and keeps the source", (): void => {
-    const sourceInput = input();
-    const suffix = stand("replacement", 3).node;
-    const empty = { type: "sequence" as const, parts: [] };
-    for (const [sourceTime, retainedParts, replacement, axis] of [
-      [0.5, 0, suffix, "retainedParts"],
-      [0.5, 2, suffix, "retainedParts"],
-      [-0.5, 1, suffix, "sourceTime"],
-      [0.5, 1, empty, "suffix"],
-      [1, 1, suffix, "sourceTime"],
-    ] as const) {
-      const refused = AutoMovieMotionHumanContinuation.compile(
-        sourceInput,
-        sourceTime,
-        retainedParts,
-        replacement,
-      );
-      assert.ok(!refused.success, `${axis} refused`);
-      assert.equal(readMotionFinding(refused).axis, axis);
-      assert.ok(refused.value !== null);
-      assert.equal(refused.value.branch, null);
-      assert.equal(refused.value.source.segments("a")[0]?.name, "first");
-      assert.equal(refused.value.source.segments("a")[1]?.name, "second");
-    }
+test("the replacement owns the join while the source retains every earlier frame", () => {
+  const compiler = motionSession();
+  const joined = compiler.motion.branch(sourceTake(), {
+    savedSecond: 0.5,
+    after: { performer: "a", action: "first" },
+    suffix: [{ performer: "a", actions: replacement() }],
   });
+  if (!joined.success) assert.fail(JSON.stringify(joined.errors));
+  const { source, branch, branchStart } = joined.value;
+  assert.equal(branchStart, 1);
+  assert.equal(branch.interval.end, 4);
+  assert.deepEqual(
+    branch.actions.map(({ action, interval }) => [action, interval.start, interval.end]),
+    [["first", 0, 1], ["replacement", 1, 4]],
+  );
+  for (const time of [0, 0.4, 0.9])
+    assert.deepEqual(readPerformance(branch, time), readPerformance(source, time));
+  assert.equal(source.interval.end, 3);
+  assert.deepEqual(
+    source.actions.map(({ action, interval }) => [action, interval.start, interval.end]),
+    [["first", 0, 1], ["second", 1, 3]],
+  );
+  assert.ok(!source.read({ filmSecond: 3.5 }).success);
+  assert.equal(readPerformance(branch, 3.5).filmSecond, 3.5);
+});
+
+test("a missing head, tail, replacement or saved frame refuses and preserves the source", () => {
+  const compiler = motionSession();
+  const original = compiler.motion.prepare(sourceTake());
+  if (!original.success) assert.fail(JSON.stringify(original.errors));
+  const suffix = replacement();
+  for (const [savedSecond, action, actions, field] of [
+    [0.5, "absent", suffix, "after"],
+    [0.5, "second", suffix, "after"],
+    [-0.5, "first", suffix, "savedSecond"],
+    [0.5, "first", [], "suffix"],
+    [1, "first", suffix, "savedSecond"],
+  ] as const) {
+    const refused = compiler.motion.branch(original.value, {
+      savedSecond,
+      after: { performer: "a", action },
+      suffix: [{ performer: "a", actions }],
+    });
+    assert.ok(!refused.success, field);
+    assert.ok(refused.errors.some((finding) =>
+      finding.segments.includes(field) || ("axis" in finding && finding.axis === field),
+    ), JSON.stringify(refused.errors));
+    assert.ok(refused.value);
+    assert.deepEqual(refused.value.actions.map(({ action }) => action), ["first", "second"]);
+    assert.deepEqual(readPerformance(refused.value, 2), readPerformance(original.value, 2));
+  }
 });
