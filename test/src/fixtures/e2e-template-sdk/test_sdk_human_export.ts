@@ -1,4 +1,4 @@
-import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import {
   AutoMovieExport,
@@ -18,7 +18,9 @@ import type {
   IAutoMovieExternalMotionNodeInspection,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,
+  IAutoMovieCompilerFinding,
   IAutoMovieModel,
+  IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMoviePose,
   IAutoMovieTrack,
@@ -179,8 +181,7 @@ export async function test_sdk_human_export(): Promise<void> {
     },
   );
 
-  const model: IAutoMovieModel = {
-    id: subject,
+  const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
     skeleton: rig.skeleton,
@@ -201,7 +202,16 @@ export async function test_sdk_human_export(): Promise<void> {
       }),
     ),
   };
-  assert.ok(AutoMovieCoreModelValidation.validateModel({ model }).success);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product({
+    type: "supplied-model",
+    id: subject,
+    location: { file: "test_sdk_human_export.ts", line: 184, column: 3 },
+    source: { type: "asset", model: asset },
+  }, { type: "scene" });
+  compiler.close();
+  assert.ok(scene.success);
+  const model: IAutoMovieModel = scene.value;
   // Each endpoint has one inward limit, and every interior knot has two.
   const calls: number = 3 * times.length - 2;
   assert.ok(calls <= 1024);
