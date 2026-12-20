@@ -568,9 +568,12 @@ export namespace IAutoMovieMotionHumanBase {
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 
+    /** Explicit walking steps and closing contact on one regular clock. */
+    steps?: IAutoMovieMotionHumanWalkParams.ISteps;
+
     /**
      * The pace: a walking pace (`slow`, `normal`, `fast`) walks and a running
-     * pace (`jog`, `run`, `sprint`) runs; `normal` when absent.
+     * pace (`jog`, `run`, `sprint`) runs. Use `normal` when both pace and steps are absent.
      */
     pace?:
       | IAutoMovieMotionHumanGait.WalkPace
