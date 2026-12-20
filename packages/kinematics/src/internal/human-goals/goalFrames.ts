@@ -72,11 +72,13 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
       if (part.type === "reachArm") {
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
         for (const stage of part.props.stages) {
-          if (stage.type !== "goal") continue;
-          const { effector, target } = stage.goal;
-          if (row.performer === id && effector.type === "hand")
+          if (stage.type === "course") continue;
+          const effector = stage.type === "goal" ? stage.goal.effector : stage.effector;
+          if (row.performer === id && effector?.type === "hand")
             sites.add(handSite(effector.side, effector.surface));
-          visit(target, row.performer);
+          if (stage.type === "goal") visit(stage.goal.target, row.performer);
+          else if (stage.type === "trace") visit(stage.frame, row.performer);
+          else if (stage.stroke.type === "trace") visit(stage.stroke.frame, row.performer);
         }
       }
       if (part.type === "meetingLink") {

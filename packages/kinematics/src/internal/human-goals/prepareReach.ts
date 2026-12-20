@@ -20,6 +20,7 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
 import { prepareHandStage } from "./prepareHandStage";
+import { prepareTraceStage } from "./prepareTraceStage";
 import type { MeetingFrames } from "./MeetingFrames";
 
 interface IReachTrack extends IGoalTrack {
@@ -34,8 +35,16 @@ export function prepareReach(
   enteredWrist?: Frame,
 ): IAutoMovieResult<IReachTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
-  const { stages, side, elbow } = props;
-  if (props.beneath !== undefined || props.recourse?.length || props.carrierRecourse?.length ||
+  const { side, elbow } = props;
+  const [first, second] = props.stages;
+  // A stroke's setup names its frame and effector. With no hold between
+  // them, approach the first point of the path directly.
+  const setup = first?.type === "goal" && !first.end && !first.touch && !first.fixedWrist &&
+    second?.type === "stroke" && second.stroke.type === "trace" && first.start === second.start
+    ? first : undefined;
+  const stages = setup ? props.stages.slice(1) : props.stages;
+  const unassisted = first?.type === "trace" && props.recourse?.every((step) => step === "lean");
+  if (props.beneath !== undefined || (props.recourse?.length && !unassisted) || props.carrierRecourse?.length ||
       (props.shape && props.shape !== "flat" && props.shape !== "point") || props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole"))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
@@ -53,8 +62,10 @@ export function prepareReach(
       "The arm is missing a stage or boundary instant.", [action, side]);
   const end = Math.min(back ?? row.interval.end, row.interval.end);
   const opening = stages[0]!;
-  const held = opening.type === "goal" && opening.goal.effector.type === "held"
-    ? opening.goal.effector.prop : undefined;
+  const effector = opening.type === "goal" ? opening.goal.effector :
+    opening.type === "stroke" && opening.stroke.type === "trace" ? opening.stroke.effector :
+    opening.type === "trace" ? opening.effector : undefined;
+  const held = effector?.type === "held" ? effector.prop : undefined;
   const prepared: IHandStage[] = [];
   const contacts: Reader.IContact[] = [];
   const released: Frame[] = [];
@@ -69,7 +80,7 @@ export function prepareReach(
   const departures: Frame[] = [];
   let departure = start;
   for (const [i, stage] of stages.entries()) {
-    if (stage.type !== "goal") return motionFailure("motion.reach", "service", stage.type,
+    if (stage.type === "course") return motionFailure("motion.reach", "service", stage.type,
       "a held goal stage", "The requested continuous stroke or trace has no bound path.", [action, side, i]);
     const arrival = times.get(stage.start);
     const leave = stage.end ?? stages[i + 1]?.start;
@@ -79,11 +90,13 @@ export function prepareReach(
       return motionFailure("motion.reach", "timing", stage.start, "ordered reach and hold instants",
         "A stage overlaps another stage or lies outside the reach.", [action, side, i]);
     const previous: Frame | undefined = i ? released[i - 1] : enteredWrist;
-    const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
-      props.shape === "point");
+    const bound = stage.type === "goal"
+      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point")
+      : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
+          props.shape === "point", i === 0 ? setup : undefined);
     if (!bound.success) return bound;
     prepared.push(bound.value);
-    if (stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
+    if (stage.type === "goal" && stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
         arrival <= end) contacts.push({
       performer, action, counterpart: null, start: arrival, end: Math.min(stop, end),
       part: `${side}Hand`, kind: "bear", load: 0, region: side === "left" ? "palmLeft" : "palmRight",
@@ -136,14 +149,19 @@ export function prepareReach(
     return { position: V.prepareLerp(a.position, b.position)(u), rotation: Q.prepareSlerp(a.rotation, b.rotation)(u) };
   }
   const target = opening.type === "goal" ? opening.goal.target : undefined;
-  const free = stages.length === 1 && !elbow && !enteredWrist && !held &&
+  const local =
     target?.type === "proportional" && target.of.type === "link" &&
     (target.of.entity === undefined || target.of.entity === performer) &&
-    !target.toward && !target.x?.from && !target.y?.from && !target.z?.from &&
+    !target.toward && !target.x?.from && !target.y?.from && !target.z?.from;
+  const offer = opening.type === "goal" && !opening.touch && target?.type === "meeting" &&
+    target.meeting.kind === "handshake" && target.meeting.at?.type === "world" &&
+    prepared[0]!.start < release;
+  const free = stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer) &&
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free ? { arrival: prepared[0]!.start, release, base: (instant) => context.base(performer, instant) } : undefined,
+    freeArm: free ? { arrival: prepared[0]!.start, release, fixed: offer,
+      base: (instant) => context.base(performer, instant) } : undefined,
     at(instant, owner) {
       const t = instant.filmSecond;
       if (t < start || t > end) return { success: true, value: null };

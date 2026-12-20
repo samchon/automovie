@@ -7,6 +7,16 @@ import type {
 export function repeatSeconds(
   { operation, start, end }: Context.IData<IAutoMovieMotionHumanOperationLength>,
 ): number | "timing" | "service" {
+  if (operation.type === "traceAlong") {
+    const { path, speed } = operation.props;
+    if (start !== undefined || end !== undefined || path.type !== "circle" || typeof speed !== "number")
+      return "service";
+    const { radius, turns = 1 } = path;
+    if (typeof radius !== "number" || typeof turns !== "number") return "service";
+    if (!(radius > 0 && speed > 0 && Number.isSafeInteger(turns) && turns >= 1)) return "timing";
+    const seconds = 2 * Math.PI * (radius / speed) * turns;
+    return seconds > 0 && Number.isFinite(seconds) ? seconds : "timing";
+  }
   if (operation.type !== "of") return "service";
   const { count, events, stroke, speed, cycleSeconds, envelope } = operation.props;
   if (!Number.isSafeInteger(count) || count <= 0) return "timing";

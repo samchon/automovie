@@ -37,6 +37,22 @@ test("transport rejects unrepresentable times but preserves finite spans at extr
   }
 });
 
+test("a paced circular trace uses one circumference for any number of turns", () => {
+  let reads = 0;
+  function plan(turns: number, speed: number) {
+    return preparePhaseClock({ phases: [{ name: "wipe", length: {
+      type: "operation", operation: { type: "traceAlong", props: {
+        path: { type: "circle", turns, get radius() { ++reads; return 0.25; } },
+        frame: { type: "root" }, effector: { type: "hand", side: "left" }, start: "start", end: "end", speed,
+      } },
+    } }] }, { start: 0 });
+  }
+  assert.equal(plan(1000000, 0.5).value?.seconds, Math.PI * 1000000);
+  assert.equal(reads, 1);
+  assert.ok(!plan(1.5, 1).success);
+  assert.ok(!plan(1, 0).success);
+});
+
 test("a paced insertion times the outward turn and return without enumerating cycles", () => {
   const target = { type: "site", entity: "socket", site: "mouth" } as const;
   const from = { effector: { type: "held", prop: "rod", site: "tip" }, target, align: "contact" } as const;

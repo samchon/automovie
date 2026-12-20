@@ -66,6 +66,49 @@ function prepare(...actions: IHumanAction[]) {
   return prepareGoals(snapshot(...actions), props, rigs, [actor("a"), actor("b")], (id) => actor(id));
 }
 
+test("a wiping palm arrives at the nearest circle point and stays on its slab in random seeks", () => {
+  const frame = { type: "world", transform: { position: forward, rotation } } as const;
+  const wipe = action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [{ type: "trace", start: "meet", end: "next",
+      effector: right, frame, path: { type: "circle", radius: 0.25, turns: 2 }, align: "contact",
+      contact: { type: "slab", normal: { ...zero, y: -1 }, of: frame },
+    }],
+  } });
+  assert.deepEqual(goalSites([wipe], "a"), ["palmRight"]);
+  const result = prepare(wipe);
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  for (const t of [3, 1, 2, 1]) {
+    const goal = read(track, t);
+    assert.ok(goal.touch && vclose(goal.point, { x: 0, y: 0.04, z: 0.75 }, precision));
+  }
+  assert.ok(vclose(read(track, 1.25).point, { x: 0.25, y: 0.04, z: 1 }, precision));
+  assert.ok(vclose(read(track, 4).point, zero, precision));
+});
+
+test("a repeated circle approaches its first point and never revisits the base during seeks", () => {
+  const frame = { type: "world", transform: { position: forward, rotation } } as const;
+  const stroke = action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [
+      { type: "goal", start: "meet", goal: { effector: right, target: frame } },
+      { type: "stroke", start: "meet", end: "next", count: 1048576, effector: right,
+        stroke: { type: "trace", effector: right, frame, path: { type: "circle", radius: 0.25, start: 0 } } },
+    ],
+  } });
+  let reads = 0;
+  const result = prepareGoals(snapshot(stroke), props, rigs, [actor("a")], (id) => {
+    ++reads;
+    return actor(id);
+  });
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const prepared = reads;
+  for (const t of [3, 1, 2, 1])
+    assert.ok(vclose(read(track, t).point, { x: 0.25, y: -0.04, z: 1 }, precision));
+  assert.ok(vclose(read(track, 2 + 2 ** -21).point, { x: 0, y: -0.04, z: 1.25 }, precision));
+  assert.equal(reads, prepared);
+});
+
 test("a point reach binds the posed distal contact once in wrist coordinates", () => {
   const press = action("a", { type: "reachArm", props: {
     side: "right", shape: "point", start: "start", back: "end",
@@ -171,6 +214,8 @@ test("a declined handshake reaches the authored offer without claiming the respo
   assert.ok(result.success);
   assert.equal(result.value.arms.length, 1);
   const goal = read(result.value.arms[0]!, 1);
+  const free = result.value.arms[0]!.freeArm;
+  assert.ok(free && free.arrival === 1 && free.release === 2);
   assert.ok(!goal.touch && vclose(goal.point, { ...point, y: point.y - 0.04 }, precision));
   assert.ok(!prepare(offer(true)).success);
 });
