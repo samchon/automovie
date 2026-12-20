@@ -26,6 +26,7 @@ export function bindDressingFit(
   placed: IAutoMovieModelProducts["layers"],
   coverage: IAutoMovieDressing["coverage"],
   vertices?: readonly number[],
+  covered?: (triangle: number, layer: string) => void,
 ): IAutoMovieResult<IAutoMovieGarmentStretchFit, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const layers: IAutoMovieGarmentStretchFit.ILayer[] = [];
@@ -95,7 +96,7 @@ export function bindDressingFit(
       )) return failure;
       boxes.push(box);
     }
-    return requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected)
+    return requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected, covered)
       : { success: true, regions: [] };
   }
   return { success: true, value: { layers, update } };

@@ -46,11 +46,13 @@ test("coverage uses the actual draw buffers, accepts closed standoff and never d
 test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {
   const posed: number[] = [0, 0, 0, 2, 0, 0, 0, 1, 0];
   const chart: number[] = [0, 0, 0.5, 2, 0, 0.5, 0, 1, 0.5];
+  const contributors: [number, string][] = [];
   const result: IAutoMovieGarmentStretchFit.IReport = measureDressingCoverage(wearer, posed, [layer], [chart], {
     ...coverage, regions: [{ name: "half", by: ["panel"], parts: [{
       ...part, bounds: [{ type: "within", width: 0.5 }],
     }] }],
-  });
+  }, undefined, (triangle: number, name: string): void => { contributors.push([triangle, name]); });
   assert.ok(result.success);
+  assert.deepEqual(contributors, [[0, "panel"]]);
   assert.equal(result.regions[0]!.required, 0.75);
 });

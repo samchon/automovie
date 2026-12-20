@@ -36,7 +36,7 @@ import { humanPolygon } from "./humanPolygon";
 import { humanResult } from "./humanResult";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
-import { placeDressingLayers } from "./placeDressingLayers";
+import { bounds, placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
@@ -230,9 +230,15 @@ export function installHumanModel(
               const member: ReturnType<typeof dressing> = dressing()!;
               const coverage: IAutoMovieDressing["coverage"] = member.field("coverage")?.value;
               let report: IAutoMovieGarmentStretchFit.IReport | null = null;
+              const contributors: Map<number, Set<string>> = new Map();
+              let layers: IAutoMovieModelProducts["layers"] = placed.value;
               if (coverage) {
                 const binding: IProjection<"fit"> = bindDressingFit(neutral.value, member.field("layers")!.value,
-                  placed.value, coverage, surface()?.vertices);
+                  placed.value, coverage, surface()?.vertices, (triangle: number, layer: string): void => {
+                    const names: Set<string> = contributors.get(triangle) ?? new Set<string>();
+                    names.add(layer);
+                    contributors.set(triangle, names);
+                  });
                 if (!binding.success) return binding;
                 const buffers: Float32Array[] = binding.value.layers.map(
                   (layer: IAutoMovieGarmentStretchFit.ILayer): Float32Array => new Float32Array(layer.positions.length),
@@ -246,13 +252,20 @@ export function installHumanModel(
                         region.reason ?? `${region.name}: uncovered ${region.uncovered}, unresolved ${region.unresolved} square metres.`)
                       .join(" ") || "The draw buffers do not preserve the admitted fit.")],
                 };
+                layers = placed.value.map((layer: IAutoMovieModelProducts.ILayer, i: number): IAutoMovieModelProducts.ILayer => ({
+                  ...layer, surface: {
+                    ...layer.surface, bounds: bounds(buffers[i]!),
+                    mesh: { ...layer.surface.mesh, positions: Array.from(buffers[i]!), normals: null },
+                  },
+                }));
               }
               return { success: true, value: {
                 body: [{
                   positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
                   ...(physicalVertices ? { physicalVertices } : {}),
                 }],
-                layers: placed.value, report, coverage: [],
+                layers, report, coverage: Array.from(contributors, ([triangle, names]): IAutoMovieModelProducts.ICoverage =>
+                  ({ mesh: "body.0", triangle, layers: [...names] })),
               } };
             },
             anthropometry: (): IProjection<"anthropometry"> => {

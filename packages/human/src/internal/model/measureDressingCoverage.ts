@@ -20,6 +20,7 @@ export function measureDressingCoverage(
   buffers: readonly ArrayLike<number>[],
   coverage: IAutoMovieGarmentStretchSet.ICoverage,
   selected?: ReadonlySet<number>,
+  covered?: (triangle: number, layer: string) => void,
 ): IAutoMovieGarmentStretchFit.IReport {
   const { minimum, maximum } = coverage.standoff;
   function triangle(positions: ArrayLike<number>, indices: ArrayLike<number>, at: number): number[] {
@@ -73,10 +74,12 @@ export function measureDressingCoverage(
           if (patches.every((patch: GarmentCoverageMask): boolean => patch.empty())) break;
           const cloth: number[] = triangle(buffers[layer]!, triangles, j);
           if (!cloth.every(Number.isFinite)) return refuse("Nonfinite garment triangle.");
+          if (outside(face, cloth, maximum)) continue;
           const projection: ReturnType<typeof garmentProjection> = garmentProjection(face, cloth, coverage.standoff);
           if (projection === null) continue;
           if (!projection.certain) pending.push(projection);
-          else for (const patch of patches) patch.take(projection.planes);
+          else for (const patch of patches)
+            if (!patch.take(projection.planes).empty()) covered?.(i / 3, layers[layer]!.name);
         }
       }
       for (const patch of patches) {
@@ -100,4 +103,16 @@ export function measureDressingCoverage(
   }
   const regions: IAutoMovieGarmentStretchFit.IRegion[] = coverage.regions.map(measure);
   return { regions, success: regions.every((region: IAutoMovieGarmentStretchFit.IRegion): boolean => region.success) };
+}
+
+/** A projection no longer than the standoff cannot span a larger axis gap. */
+function outside(face: readonly number[], cloth: readonly number[], maximum: number): boolean {
+  for (let i: number = 0; i < 3; ++i) {
+    const a: number = Math.min(face[i]!, face[i + 3]!, face[i + 6]!);
+    const b: number = Math.max(face[i]!, face[i + 3]!, face[i + 6]!);
+    const c: number = Math.min(cloth[i]!, cloth[i + 3]!, cloth[i + 6]!);
+    const d: number = Math.max(cloth[i]!, cloth[i + 3]!, cloth[i + 6]!);
+    if (c - b > maximum || a - d > maximum) return true;
+  }
+  return false;
 }
