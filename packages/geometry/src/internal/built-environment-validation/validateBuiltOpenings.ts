@@ -83,11 +83,18 @@ export function validateBuiltOpenings(
         const earlier: IAutoMovieBuiltOpening = environment.openings[other]!;
         const against: [number, number][][] | undefined =
           triangulated.get(other);
-        if (
-          against !== undefined &&
-          earlier.boundary === opening.boundary &&
-          polygonTrianglesOverlapInterior(subject, against)
-        )
+        if (against === undefined || earlier.boundary !== opening.boundary) continue;
+        const overlap: ReturnType<typeof polygonTrianglesOverlapInterior> =
+          polygonTrianglesOverlapInterior(subject, against);
+        if (!overlap.success) {
+          for (const error of overlap.errors)
+            collector.push(
+              "range",
+              `${root}.openings[${index}].profile.outline`,
+              `cannot compare openings "${earlier.id}" and "${opening.id}". ${error.reason}`,
+              opening.profile!.outline,
+            );
+        } else if (overlap.value)
           collector.push(
             "range",
             `${root}.openings[${index}].profile.outline`,

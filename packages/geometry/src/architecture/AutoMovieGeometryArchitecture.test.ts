@@ -17,6 +17,25 @@ import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { builtOpeningTestPartition } from "../internal/test/engine/builtOpeningTestPartition";
 import { AutoMovieGeometryArchitecture } from "./AutoMovieGeometryArchitecture";
 
+test("two openings on one boundary cannot share interior area", (): void => {
+  const environment: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
+  const opening: IAutoMovieBuiltOpening = environment.openings[0]!;
+  environment.openings = [opening, {
+    id: "duplicate-cut",
+    boundary: opening.boundary,
+    kind: "passage",
+    fill: null,
+    profile: opening.profile!,
+  }];
+  const result: IAutoMovieConstraintValidation =
+    AutoMovieGeometryArchitecture.validateBuiltEnvironment({ environment });
+  assert.ok(!result.success && result.errors.some(
+    (error: IAutoMovieConstraintViolation): boolean =>
+      error.path === "$input.openings[1].profile.outline" &&
+      error.expected.includes("occupy the same part"),
+  ));
+});
+
 describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refusals", (): void => {
   function population(
     input: Partial<IAutoMovieInstanceSetDesign> = {},
