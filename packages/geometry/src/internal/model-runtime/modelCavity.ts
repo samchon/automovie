@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { familyFinding } from "../family/familyFinding";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
@@ -13,6 +12,7 @@ import { rotateVector } from "../rotation/quaternion";
 import { add } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
+import { admitModelSolid } from "./admitModelSolid";
 import { modelSolidCore } from "./modelSolidCore";
 import type { poseModel } from "./poseModel";
 import { posedSolids } from "./posedSolids";
@@ -35,7 +35,7 @@ export function modelCavity(
   const closed = joint && state[joint.id]!.every((value) => value === 0);
   const parent: IAutoMovieTransform = frame(load.pose);
   const pose = { position: parent.translation, rotation: parent.rotation };
-  const shapes: IAutoMoviePhysicalShape[] = load.shapes.map(admit);
+  const shapes: IAutoMoviePhysicalShape[] = load.shapes.map(admitModelSolid);
   const room = { width: Infinity, height: Infinity, depth: Infinity };
   let floor: number = Infinity;
   for (const shape of shapes) {
@@ -82,16 +82,5 @@ export function modelCavity(
 
   function frame(raw: IAutoMovieRigidTransform): IAutoMovieTransform {
     return admitRigidTransform(of(raw.position, raw.rotation));
-  }
-
-  function admit(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
-    if (shape.kind === "hull") {
-      const hull = buildPhysicalHullFaces(shape.points, false);
-      if (!hull.faces.length || hull.buried > hull.tolerance) throw new RangeError(`Invalid hull ${shape.id}`);
-    } else if (shape.kind === "box" ? !Object.values(shape.halfExtents).every((v) => v > 0)
-      : !(shape.radius > 0) || (shape.kind === "capsule" && !(shape.halfLength >= 0)))
-      throw new RangeError(`Invalid dimensions for ${shape.id}`);
-    const value = frame(shape.transform);
-    return { ...shape, transform: { position: value.translation, rotation: value.rotation } };
   }
 }
