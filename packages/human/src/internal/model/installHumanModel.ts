@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerContentKey,
   IAutoMovieCompilerFinding,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { dressingCuts } from "./dressingCuts";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanFinding } from "./humanFinding";
 import { humanJointTable } from "./humanJointTable";
@@ -28,6 +30,7 @@ import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
@@ -36,6 +39,7 @@ import { suppliedWearer } from "./suppliedWearer";
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
+  const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
     name: "human.anthropometry", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>): IProjection<"anthropometry"> =>
@@ -93,6 +97,20 @@ export function installHumanModel(
               dressing()?.field("wearer")?.value;
             return input?.type === "surface" ? input : undefined;
           }
+          function readSection(
+            name: string, target?: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]>,
+          ): IProjection<"section"> {
+            const input: ISurface | undefined = target === undefined ? surface() : target.type === "surface" ? target : undefined;
+            if (!input) return unavailable("section", "a neutral surface");
+            const center: IAutoMovieVector3 | undefined = input.sections && Object.hasOwn(input.sections, name)
+              ? input.sections[name] : undefined;
+            if (!center) return unavailable("section", `a measured centre for ${name}`);
+            const neutral: IProjection<"wearer"> = wearer(context, { type: "content", input });
+            if (!neutral.success) return neutral;
+            return section(context, { type: "content", input: {
+              wearer: neutral.value, vertices: input.vertices, name, center,
+            } });
+          }
           const results: IProjections = {
             skinPreparation: (): IProjection<"skinPreparation"> =>
               prepareModelSkin(context, source, skeleton),
@@ -106,24 +124,42 @@ export function installHumanModel(
               return input ? wearer(context, { type: "content", input })
                 : unavailable("wearer", "an indexed neutral surface");
             },
-            section: (): IProjection<"section"> => {
-              const input: ISurface | undefined = surface();
-              if (!input || demand.type !== "section") return unavailable("section", "a neutral surface and section name");
-              const center: IAutoMovieVector3 | undefined = input.sections && Object.hasOwn(input.sections, demand.name)
-                ? input.sections[demand.name] : undefined;
-              if (!center) return unavailable("section", `a measured centre for ${demand.name}`);
-              const neutral: IProjection<"wearer"> = wearer(context, { type: "content", input });
-              if (!neutral.success) return neutral;
-              return section(context, { type: "content", input: {
-                wearer: neutral.value, vertices: input.vertices, name: demand.name, center,
-              } });
-            },
+            section: (): IProjection<"section"> => demand.type === "section"
+              ? readSection(demand.name) : unavailable("section", "a section name"),
             layers: (): IProjection<"layers"> => {
+              const member: ReturnType<typeof dressing> = dressing();
               const layers: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["layers"]> | undefined =
-                dressing()?.field("layers")?.value;
-              if (!layers) return unavailable("layers", "a registered dressing");
+                member?.field("layers")?.value;
+              if (!member || !layers) return unavailable("layers", "a registered dressing");
               if (!layers.length) return { success: true, value: [] };
-              return unavailable("layers", "a supported sewn rest domain and contact law");
+              const cuts: ReturnType<typeof dressingCuts> = dressingCuts(context, [
+                ...(typeof source !== "string" && "target" in source ? source.scope ?? [] : []),
+                { type: "dressing", id: member.id },
+              ], layers, cut, readSection);
+              const neutral: IProjection<"wearer"> = results.wearer!();
+              if (!cuts.success || !neutral.success) return {
+                success: false, value: null,
+                errors: [...(cuts.success ? [] : cuts.errors), ...(neutral.success ? [] : neutral.errors)],
+              };
+              return placeDressingLayers(neutral.value, layers, cuts.value, surface()?.sections ?? {});
+            },
+            dressed: (): IProjection<"dressed"> => {
+              const placed: IProjection<"layers"> = results.layers!();
+              if (!placed.success) return placed;
+              const neutral: IProjection<"wearer"> = results.wearer!();
+              if (!neutral.success) return neutral;
+              if (demand.type !== "dressed" || Object.keys(demand.pose).length)
+                return unavailable("dressed", "a posed surface binding");
+              if (dressing()?.field("coverage")?.value)
+                return unavailable("dressed", "certified coverage over each requested region");
+              const { positions, indices, physicalVertices }: IAutoMovieModelProducts["wearer"] = neutral.value;
+              return { success: true, value: {
+                body: [{
+                  positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
+                  ...(physicalVertices ? { physicalVertices } : {}),
+                }],
+                layers: placed.value, report: null, coverage: [],
+              } };
             },
             anthropometry: (): IProjection<"anthropometry"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
