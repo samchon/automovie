@@ -26,7 +26,6 @@ export * from "./skinning";
 export * from "./soft";
 export * from "./sound";
 export * from "./space";
-export * from "./subject";
 export * from "./text";
 export * from "./typography";
 export * from "./validation";
