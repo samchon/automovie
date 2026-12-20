@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreArticulation } from "@automovie/core";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
@@ -90,7 +90,7 @@ function openArm(
   );
   const pairs = limbs.flatMap((limb: IAutoMoviePhysicalSegment) =>
     rest.flatMap((other: IAutoMoviePhysicalSegment) =>
-      AutoMovieCoreArticulation.isPhysicalProfilePairExcluded(
+      Articulation.isPhysicalProfilePairExcluded(
         profile,
         limb.bone,
         other.bone,

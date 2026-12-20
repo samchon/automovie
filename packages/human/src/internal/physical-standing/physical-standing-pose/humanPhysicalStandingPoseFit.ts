@@ -1,10 +1,10 @@
 import {
+  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryMath,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreArticulation, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
@@ -304,7 +304,7 @@ export function humanPhysicalStandingPoseFit(
     if (!swingHumanPhysicalShank(profile, seeded, plan.side, plan.foot))
       return refuse("fit", "$input.targets", plan.side, "a shank target that reaches its planted ankle");
 
-  const solve = AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets({
+  const solve = Articulation.prepareSolvePhysicalArticulationTargets({
     profile,
     bones,
   });
@@ -341,7 +341,7 @@ export function humanPhysicalStandingPoseFit(
     return refuse("anchor", "$input.targets", posed, "coincident fitted joint anchors", residual);
   if (
     profile.joints.some((joint: IAutoMoviePhysicalJoint): boolean =>
-      AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint)(
+      Articulation.prepareMeasurePhysicalJointLimits(joint)(
         posed[joint.parent]!,
         posed[joint.child]!,
       ).some(
@@ -391,7 +391,7 @@ export function humanPhysicalStandingPoseFit(
   );
   if (
     AutoMovieGeometryMath.prepareConvexHull2D()(base).length < 3 ||
-    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+    Articulation.prepareResolveAutoMovieCenterOfMassMargin(
       base,
     )(center) < 0
   )

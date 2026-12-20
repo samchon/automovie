@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryPhysicalHull,
   AutoMovieGeometryPhysicalHullFaces,
   AutoMovieGeometryPhysicalShapeOperations,
@@ -7,7 +8,6 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreArticulation } from "./AutoMovieCoreArticulation";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMoviePhysicalHullFaces,
@@ -575,7 +575,7 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
   });
 });
 
-describe("AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets", (): void => {
+describe("Articulation.prepareSolvePhysicalArticulationTargets", (): void => {
   /** A rotating carrier must preserve both fixed branches and every published candidate. */
   test("rotates the carrier to place the source on the unit arc", (): void => {
     const SOLVE: number = 1e-8;
@@ -594,7 +594,7 @@ describe("AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets", ()
     );
     const original: string = JSON.stringify(targets);
     const published: { poses: Poses; before: string }[] = [];
-    const result = requirePhysicalSimulationFixture(AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets(
+    const result = requirePhysicalSimulationFixture(Articulation.prepareSolvePhysicalArticulationTargets(
       {
         profile,
         bones: ["carrier"],
@@ -711,7 +711,7 @@ describe("AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets", ()
         },
       ],
     };
-    const solve = AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets({
+    const solve = Articulation.prepareSolvePhysicalArticulationTargets({
       profile,
       bones: ["child"],
     });

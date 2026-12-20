@@ -1,16 +1,14 @@
 import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkeletonPose,
-  AutoMovieCoreValidation,
-} from "@automovie/core";
-import {
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryText,
   AutoMovieGeometryViolationCollector,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieExpressionPreset, AutoMovieHumanoidBone, IAutoMovieAngleRange, type IAutoMovieArticulatedRig, type IAutoMovieArticulatedRigReader, IAutoMovieBlendshapeChannel, IAutoMovieBone, type IAutoMovieConstraintViolation, IAutoMovieExpression, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, type IAutoMovieJointSpherical, type IAutoMovieLookAtBone, type IAutoMovieMotionSample, IAutoMoviePose, type IAutoMovieQuaternion, type IAutoMovieResolvedBone, IAutoMovieSkeleton, type IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieExpressionPreset, AutoMovieHumanoidBone, IAutoMovieAngleRange, type IAutoMovieArticulatedRig, type IAutoMovieArticulatedRigReader, IAutoMovieBlendshapeChannel, IAutoMovieBone, type IAutoMovieConstraintViolation, IAutoMovieExpression, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, type IAutoMovieJointSpherical, type IAutoMovieLookAtBone, type IAutoMovieMotionSample, IAutoMoviePose, type IAutoMovieResolvedBone, IAutoMovieSkeleton, type IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { joint } from "../../internal/test/engine/joint";
 import { makePose } from "../../internal/test/engine/makePose";
@@ -20,7 +18,13 @@ import { uniform } from "../../internal/test/kinematics/uniform";
 import { AutoMovieHumanDefaultHumanoidRom } from "../../rom/AutoMovieHumanDefaultHumanoidRom";
 import { AutoMovieHumanoidRestFrame } from "../../rom/AutoMovieHumanoidRestFrame";
 
-describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
+describe("prepareArticulatedRig", (): void => {
+  function prepareArticulatedRig<Name extends string>(
+    source: IAutoMovieArticulatedRig<Name>,
+  ): IAutoMovieArticulatedRigReader<Name> {
+    return Kinematics.prepareArticulatedRigReader(Kinematics.prepareArticulatedRigBinding(source));
+  }
+
   /** Closed non-humanoid controls for the independent planar fixture. */
   type Bone = "base" | "link" | "tip";
 
@@ -103,7 +107,7 @@ describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
     const findings: string[] = [];
     const source: IAutoMovieArticulatedRig<Bone> = rig();
     const prepared: IAutoMovieArticulatedRigReader<Bone> =
-      AutoMovieCoreKinematics.prepareArticulatedRig(source);
+      prepareArticulatedRig(source);
     assert.deepEqual(
       prepared.bones,
       [
@@ -164,7 +168,7 @@ describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
     assert.equal(prepared.prepareSphericalPath?.("base", []), undefined);
     const mixed = rig();
     mixed.bones.find(({ bone }) => bone === "tip")!.joint = { type: "fixed" };
-    assert.equal(AutoMovieCoreKinematics.prepareArticulatedRig(mixed)
+    assert.equal(prepareArticulatedRig(mixed)
       .prepareSphericalPath?.("base", ["link", "tip"]), undefined);
     source.bones[2]!.rest.translation.x = 1000;
     spherical(source.bones[2]!).axes.flexion.x = 0;
@@ -215,14 +219,14 @@ describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
       const invalid: IAutoMovieArticulatedRig<Bone> = rig();
       damage(invalid);
       refuses("malformed rig", (): unknown =>
-        AutoMovieCoreKinematics.prepareArticulatedRig(invalid),
+        prepareArticulatedRig(invalid),
       );
     }
     const skewed: IAutoMovieArticulatedRig<Bone> = rig();
     spherical(skewed.bones[0]!).axes.abduction.x = 1;
     refuses(
       "nonorthogonal basis",
-      (): unknown => AutoMovieCoreKinematics.prepareArticulatedRig(skewed),
+      (): unknown => prepareArticulatedRig(skewed),
       "planar-links/tip.axes.abduction flexion and abduction axes must be orthogonal",
     );
     const names = { base: "__proto__", link: "constructor", tip: "toString" };
@@ -235,8 +239,8 @@ describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
         joint,
       })),
     };
-    const indexed = AutoMovieCoreKinematics.prepareArticulatedRig(renamed);
-    const reordered = AutoMovieCoreKinematics.prepareArticulatedRig({
+    const indexed = prepareArticulatedRig(renamed);
+    const reordered = prepareArticulatedRig({
       ...renamed,
       bones: renamed.bones.slice().reverse(),
     });
@@ -297,7 +301,7 @@ describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
   });
 });
 
-describe("AutoMovieCoreKinematics.prepareResolveLookAt", (): void => {
+describe("Rig.prepareResolveLookAt", (): void => {
   const LOOK_AT: IAutoMovieLookAtBone = {
     type: "bone",
     horizontalInner: 20,
@@ -405,8 +409,8 @@ describe("AutoMovieCoreKinematics.prepareResolveLookAt", (): void => {
    *    refuses an eye roll on their abduction.
    */
   test("pins how a bone gaze turns the eye joints: which channels move which eye, along which clinical axis and sign, by how much, and what is left on the expression", (): void => {
-    const resolveGaze = AutoMovieCoreKinematics.prepareResolveLookAt(LOOK_AT);
-    const resolveEyes = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(
+    const resolveGaze = Rig.prepareResolveLookAt(LOOK_AT);
+    const resolveEyes = Rig.prepareSkeletonPoseResolution(
       RIG,
     ).prepareBones(["leftEye", "rightEye"]).resolve;
     function gaze(
@@ -491,9 +495,9 @@ describe("AutoMovieCoreKinematics.prepareResolveLookAt", (): void => {
       expression: null,
     };
     assert.deepEqual([
-        AutoMovieCoreKinematics.prepareResolveLookAt(undefined)(plain) ===
+        Rig.prepareResolveLookAt(undefined)(plain) ===
           plain,
-        AutoMovieCoreKinematics.prepareResolveLookAt({ type: "expression" })(
+        Rig.prepareResolveLookAt({ type: "expression" })(
           plain,
         ) === plain,
         resolveGaze(silent) === silent,
@@ -502,8 +506,8 @@ describe("AutoMovieCoreKinematics.prepareResolveLookAt", (): void => {
     assert.deepEqual(gaze("lookLeft", 0).pose.joints, [], "a zero-weight gaze adds no eye joint");
 
     // 7. the default eye rows hold a horizontal gaze and refuse a roll
-    const admitted = AutoMovieCoreValidation.validatePoseResult(left.pose, RIG);
-    const rolled = AutoMovieCoreValidation.validatePoseResult(
+    const admitted = Rig.validatePose(left.pose, RIG);
+    const rolled = Rig.validatePose(
       makePose([joint("leftEye", { abduction: 5 })]),
       RIG,
     );
@@ -518,7 +522,7 @@ describe("AutoMovieCoreKinematics.prepareResolveLookAt", (): void => {
   });
 });
 
-describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
+describe("Rig.prepareClampJointRom", (): void => {
   /**
    * The cap pull is closed to the joint resolution, a hundredth of a degree of
    * swing (`AutoMovieGeometryRomTolerance`); its landing agrees to that.
@@ -561,7 +565,7 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
    * 6. An immobile axis is forced to 0 and the lone flexion is pulled to 100.
    */
   test("prepareClampJointRom clamps angles to declared intervals and an optional swing cone", (): void => {
-    const clampHinge = AutoMovieCoreKinematics.prepareClampJointRom(
+    const clampHinge = Rig.prepareClampJointRom(
       "leftLowerArm",
       RANGE,
     );
@@ -574,7 +578,7 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
       twist: null,
       swingDeg: 100,
     };
-    const clampCone = AutoMovieCoreKinematics.prepareClampJointRom(
+    const clampCone = Rig.prepareClampJointRom(
       "leftUpperArm",
       cone,
     );
@@ -606,7 +610,7 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
     ): boolean {
       const collector: AutoMovieGeometryViolationCollector =
         new AutoMovieGeometryViolationCollector();
-      AutoMovieCoreKinematics.prepareValidateJointRom(joint.bone, constraint)(
+      Rig.prepareValidateJointRom(joint.bone, constraint)(
         joint,
         "$input",
         collector,
@@ -625,11 +629,11 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
       twist: null,
       swingDeg: 20,
     };
-    const pulledAbove = AutoMovieCoreKinematics.prepareClampJointRom(
+    const pulledAbove = Rig.prepareClampJointRom(
       "leftUpperArm",
       above,
     )(swung(10, 90));
-    const pulledBelow = AutoMovieCoreKinematics.prepareClampJointRom(
+    const pulledBelow = Rig.prepareClampJointRom(
       "leftUpperArm",
       below,
     )(swung(90, -10));
@@ -642,7 +646,7 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
         nclose(pulledBelow.abduction!, -10, CAP) &&
         nclose(pulledBelow.flexion!, otherAngle, CAP) &&
         valid(pulledBelow, below), "boxes that exclude neutral");
-    const hinge: IAutoMovieJointPose = AutoMovieCoreKinematics.prepareClampJointRom(
+    const hinge: IAutoMovieJointPose = Rig.prepareClampJointRom(
       "leftUpperArm",
       {
         flexion: { min: -180, max: 180 },
@@ -655,7 +659,7 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
   });
 });
 
-describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
+describe("Rig.prepareClampPose", (): void => {
   const REST: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -729,7 +733,7 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
       { bone: "leftLowerArm", flexion: -40, abduction: -3, twist: 10 },
       { bone: "leftLowerArm", flexion: 4, abduction: null, twist: null },
     ]);
-    const prepared = AutoMovieCoreKinematics.prepareClampPose(skeleton);
+    const prepared = Rig.prepareClampPose(skeleton);
     const a: IAutoMoviePose = prepared(input);
     assert.deepEqual([0, 2, 3].map((index: number): (number | null)[] =>
         angles(a.joints[index]!),
@@ -788,7 +792,7 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
       { bone: "leftLowerArm", flexion: -40, abduction: null, twist: null },
     ]);
     function read(): (number | null)[] {
-      return AutoMovieCoreKinematics.prepareClampPose(skeleton)(input).joints.map(
+      return Rig.prepareClampPose(skeleton)(input).joints.map(
         (joint: IAutoMovieJointPose): number | null => joint.flexion,
       );
     }
@@ -828,7 +832,7 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
         withAxes("chest", gated, { ...valid, abduction: { x: 0, y: 0, z: 0 } }),
       ],
     };
-    const clamp = AutoMovieCoreKinematics.prepareClampPose(ordered);
+    const clamp = Rig.prepareClampPose(ordered);
     const spine: IAutoMovieJointPose = {
       bone: "spine",
       flexion: 0,
@@ -851,7 +855,7 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
       twist: null,
     };
     const empty: IAutoMoviePose = pose([]);
-    assert.ok(AutoMovieCoreKinematics.prepareClampPose({
+    assert.ok(Rig.prepareClampPose({
         id: "current-rig",
         bones: [
           withAxes("hips", null, { ...valid, flexion: { x: 0, y: 0, z: 0 } }),
@@ -910,7 +914,7 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
         { bone: "hips", flexion: 999, abduction: null, twist: null },
       ],
     };
-    const clamp = AutoMovieCoreKinematics.prepareClampPose(SKELETON);
+    const clamp = Rig.prepareClampPose(SKELETON);
     const out: IAutoMoviePose = clamp(pose);
     function byBone(b: string): IAutoMovieJointPose {
       return out.joints.find((j: IAutoMovieJointPose): boolean => j.bone === b)!;
@@ -968,7 +972,7 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
   });
 });
 
-describe("AutoMovieCoreKinematics.getConstraint", (): void => {
+describe("Rom.readJointRomConstraint", (): void => {
   /** A constraint unlike any default. */
   const OVERRIDE: IAutoMovieJointConstraint = {
     flexion: { min: 0, max: 1 },
@@ -992,15 +996,15 @@ describe("AutoMovieCoreKinematics.getConstraint", (): void => {
    *    corner of maximal flexion and abduction exceeds.
    */
   test("getConstraint answers the override when given, else the default humanoid table entry, else null", (): void => {
-    assert.ok(AutoMovieCoreKinematics.getConstraint("leftUpperArm", OVERRIDE) === OVERRIDE, "the override");
-    assert.ok(AutoMovieCoreKinematics.getConstraint("leftUpperArm", null) === AutoMovieHumanDefaultHumanoidRom.leftUpperArm, "the table entry");
+    assert.ok(Rom.readJointRomConstraint("leftUpperArm", OVERRIDE) === OVERRIDE, "the override");
+    assert.ok(Rom.readJointRomConstraint("leftUpperArm", null) === AutoMovieHumanDefaultHumanoidRom.leftUpperArm, "the table entry");
     assert.ok(AutoMovieHumanDefaultHumanoidRom.hips !== undefined ||
-        AutoMovieCoreKinematics.getConstraint("hips", null) === null, "no entry");
-    const elbow: IAutoMovieJointConstraint = AutoMovieCoreKinematics.getConstraint(
+        Rom.readJointRomConstraint("hips", null) === null, "no entry");
+    const elbow: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
       "leftLowerArm",
       null,
     )!;
-    const knee: IAutoMovieJointConstraint = AutoMovieCoreKinematics.getConstraint(
+    const knee: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
       "leftLowerLeg",
       null,
     )!;
@@ -1010,27 +1014,27 @@ describe("AutoMovieCoreKinematics.getConstraint", (): void => {
         nclose(knee.flexion!.min, 0, 0) &&
         knee.abduction === null &&
         knee.twist === null, "elbow and knee");
-    const shoulder: IAutoMovieJointConstraint = AutoMovieCoreKinematics.getConstraint(
+    const shoulder: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
       "leftUpperArm",
       null,
     )!;
     assert.ok(nclose(shoulder.swingDeg!, 180, 0) &&
-        nclose(AutoMovieCoreKinematics.getConstraint("rightUpperArm", null)!.swingDeg!, 180, 0) &&
-        AutoMovieCoreKinematics.swingConeAngle(shoulder.flexion!.max, shoulder.abduction!.max) <=
+        nclose(Rom.readJointRomConstraint("rightUpperArm", null)!.swingDeg!, 180, 0) &&
+        Rom.swingConeAngle(shoulder.flexion!.max, shoulder.abduction!.max) <=
           shoulder.swingDeg! &&
-        nclose(AutoMovieCoreKinematics.swingConeAngle(shoulder.flexion!.max, 0), 180, 1e-9), "the shoulder cone");
-    const hip: IAutoMovieJointConstraint = AutoMovieCoreKinematics.getConstraint(
+        nclose(Rom.swingConeAngle(shoulder.flexion!.max, 0), 180, 1e-9), "the shoulder cone");
+    const hip: IAutoMovieJointConstraint = Rom.readJointRomConstraint(
       "leftUpperLeg",
       null,
     )!;
     assert.ok(nclose(hip.swingDeg!, 120, 0) &&
-        nclose(AutoMovieCoreKinematics.getConstraint("rightUpperLeg", null)!.swingDeg!, 120, 0) &&
-        nclose(AutoMovieCoreKinematics.swingConeAngle(hip.flexion!.max, 0), hip.swingDeg!, 1e-9) &&
-        AutoMovieCoreKinematics.swingConeAngle(hip.flexion!.max, hip.abduction!.max) > hip.swingDeg!, "the hip cone");
+        nclose(Rom.readJointRomConstraint("rightUpperLeg", null)!.swingDeg!, 120, 0) &&
+        nclose(Rom.swingConeAngle(hip.flexion!.max, 0), hip.swingDeg!, 1e-9) &&
+        Rom.swingConeAngle(hip.flexion!.max, hip.abduction!.max) > hip.swingDeg!, "the hip cone");
   });
 });
 
-describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
+describe("Rig.restRelativeConstraint", (): void => {
   const CLINICAL: IAutoMovieJointConstraint = {
     flexion: { min: -60, max: 180 },
     abduction: { min: -30, max: 180 },
@@ -1060,7 +1064,7 @@ describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
    */
   test("reconcile declared degree intervals into rest-relative coordinates using clinical = sign * pose + neutral, while retaining the existing rest-deviation cone policy", (): void => {
     // 1. sign +1
-    const left: IAutoMovieJointConstraint = AutoMovieCoreKinematics.restRelativeConstraint(
+    const left: IAutoMovieJointConstraint = Rig.restRelativeConstraint(
       CLINICAL,
       {
         abduction: { sign: 1, neutral: 90 },
@@ -1071,7 +1075,7 @@ describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
         nclose(left.abduction.max, 90, 0), "left abduction shifted");
 
     // 2. sign −1 mirrors + re-sorts
-    const right: IAutoMovieJointConstraint = AutoMovieCoreKinematics.restRelativeConstraint(
+    const right: IAutoMovieJointConstraint = Rig.restRelativeConstraint(
       CLINICAL,
       {
         abduction: { sign: -1, neutral: 90 },
@@ -1097,7 +1101,7 @@ describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
         nclose(AutoMovieHumanoidRestFrame.rightUpperArm.abduction.neutral, 90, 0), "right shoulder mirrored");
 
     // 5. Preserve the existing rest-relative cap policy without asserting clinical metric invariance.
-    const coned: IAutoMovieJointConstraint = AutoMovieCoreKinematics.restRelativeConstraint(
+    const coned: IAutoMovieJointConstraint = Rig.restRelativeConstraint(
       { ...CLINICAL, swingDeg: 180 },
       { abduction: { sign: 1, neutral: 90 } },
     );
@@ -1105,12 +1109,12 @@ describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
     assert.ok(coned.abduction !== null &&
         nclose(coned.abduction.min, -120, 0) &&
         nclose(coned.abduction.max, 90, 0), "abduction still shifts under the cone");
-    const nullCone: IAutoMovieJointConstraint = AutoMovieCoreKinematics.restRelativeConstraint(
+    const nullCone: IAutoMovieJointConstraint = Rig.restRelativeConstraint(
       { ...CLINICAL, swingDeg: null },
       { abduction: { sign: 1, neutral: 90 } },
     );
     assert.deepEqual(nullCone.swingDeg, null, "null cone stays null");
-    const shifted: IAutoMovieJointConstraint = AutoMovieCoreKinematics.restRelativeConstraint(
+    const shifted: IAutoMovieJointConstraint = Rig.restRelativeConstraint(
       {
         flexion: { min: -180, max: 180 },
         abduction: { min: -180, max: 180 },
@@ -1125,7 +1129,7 @@ describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
   });
 });
 
-describe("AutoMovieCoreKinematics.prepareValidateJointRom", (): void => {
+describe("Rig.prepareValidateJointRom", (): void => {
   /** The swing metric is a trigonometric closed form, to rounding. */
   const SWING: number = 1e-9;
 
@@ -1156,7 +1160,7 @@ describe("AutoMovieCoreKinematics.prepareValidateJointRom", (): void => {
     bone: IAutoMovieJointPose["bone"],
     constraint: IAutoMovieJointConstraint,
   ): (joint: IAutoMovieJointPose) => IAutoMovieConstraintViolation[] {
-    const validate = AutoMovieCoreKinematics.prepareValidateJointRom(
+    const validate = Rig.prepareValidateJointRom(
       bone,
       constraint,
     );
@@ -1253,7 +1257,7 @@ describe("AutoMovieCoreKinematics.prepareValidateJointRom", (): void => {
         resting[0]!.path === zero[0]!.path &&
         nclose(resting[0]!.overshoot!, zero[0]!.overshoot!, EXACT), "a resting axis reads as zero");
     const shoulder: IAutoMovieJointConstraint =
-      AutoMovieCoreKinematics.getConstraint("leftUpperArm", null)!;
+      Rom.readJointRomConstraint("leftUpperArm", null)!;
     const shoulderFaults = prepareFaults("leftUpperArm", shoulder);
     const boxFaults = prepareFaults("leftUpperArm", {
       ...shoulder,

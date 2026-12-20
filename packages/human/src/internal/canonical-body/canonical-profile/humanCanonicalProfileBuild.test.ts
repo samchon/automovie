@@ -1,14 +1,16 @@
 import {
+  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPoseResolutionOperations as Pose,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import {
   AutoMovieHumanDefaultHumanoidRom,
 } from "../../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { AutoMovieCoreArticulation, AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -218,14 +220,14 @@ test("holds each displayed clinical range end on its native joint limit", () => 
     const rom: IAutoMovieJointConstraint | undefined =
       AutoMovieHumanDefaultHumanoidRom[bone];
     if (rom === undefined) continue;
-    const displayed = AutoMovieCoreKinematics.prepareJointRomOvershoot(
+    const displayed = Rom.prepareJointRomOvershoot(
       bone,
       rom,
     );
-    const measure = AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(
+    const measure = Articulation.prepareMeasurePhysicalJointLimits(
       joint,
     );
-    const rotate = AutoMovieCoreKinematics.prepareJointToQuaternion(
+    const rotate = Pose.prepareJointToQuaternion(
       AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes,
       AutoMovieHumanoidRestFrame[bone],
     );
