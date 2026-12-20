@@ -1,15 +1,16 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportSource,
   IAutoMovieGarmentLayer,
 } from "@automovie/interface";
-import { AutoMovieMotionGarmentPose as Pose } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { garmentRequest } from "./garmentRequest";
 
 /** Two physical triangles share an edge across separate panel charts. */
-function layer(subject: string, height: number): IAutoMovieGarmentLayer {
-  const result: Pose.Result = Pose.prepare({
+function layer(compiler: AutoMovieCompiler, subject: string, height: number): IAutoMovieGarmentLayer {
+  const result = compiler.motion.garment({
     subject, item: subject, cut: "panels", material: "cloth",
     topology: {
       masses: [1, 1, 1, 1], particles: [0, 1, 2, 2, 1, 3], indices: [0, 1, 2, 3, 4, 5],
@@ -19,21 +20,22 @@ function layer(subject: string, height: number): IAutoMovieGarmentLayer {
         { x: 2, y: 1 }, { x: 3, y: 0 }, { x: 3, y: 1 },
       ],
     },
-    boundaries: [{ time: 0, support: "hanger" }, { time: 1, support: "hand" }],
-    limit: { bytes: 1024, observations: 16 },
-    fit({ time }) {
-      const z: number = height + time;
-      return { success: true, value: { positions: [0, 0, z, 1, 0, z, 0, 1, z, 1, 1, z] } };
-    },
-    check(_start, _end, a, b) {
-      // Both panels translate together by one metre without changing shape.
-      for (let i: number = 0; i < a.length; ++i)
-        if (b[i]! - a[i]! !== (i % 3 === 2 ? 1 : 0))
-          throw new Error("Unexpected panel deformation");
-      return { success: true, value: null };
-    },
+    samples: [
+      { time: 0, support: "hanger", positions: square(height) },
+      { time: 1, support: "hand", positions: square(height + 1) },
+    ],
   });
   if (!result.success) throw new Error(JSON.stringify(result.errors));
+  for (const time of [0, 0.5, 1]) {
+    const frame = result.value.sample(time);
+    assert.ok(frame);
+    assert.equal(frame.support, time < 1 ? "hanger" : "hand");
+    const z = height + time;
+    assert.deepEqual(frame.surface.mesh.positions, [
+       0, 0, z, 1, 0, z, 0, 1, z,
+       0, 1, z, 1, 0, z, 1, 1, z,
+    ]);
+  }
   return {
     history: result.value,
     finish: {
@@ -45,9 +47,22 @@ function layer(subject: string, height: number): IAutoMovieGarmentLayer {
   };
 }
 
+function square(z: number): number[] {
+  return [0, 0, z, 1, 0, z, 0, 1, z, 1, 1, z];
+}
+
 /** Capture the shared chart edge halfway through the translation. */
-export const garmentSource: IAutoMovieExportSource = AutoMovieExport.garmentSource(
-  garmentRequest,
-  [layer("outer", 0.25), layer("inner", 0)],
-  0.5,
-);
+export const garmentSource: IAutoMovieExportSource = capture();
+
+function capture(): IAutoMovieExportSource {
+  const compiler = new AutoMovieCompiler();
+  try {
+    return AutoMovieExport.garmentSource(
+      garmentRequest,
+      [layer(compiler, "outer", 0.25), layer(compiler, "inner", 0)],
+      0.5,
+    );
+  } finally {
+    compiler.close();
+  }
+}

@@ -332,14 +332,14 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
         check(AutoMovieGeometryVector3.distance(seam[index]!.worldPosition, nearby[index]!.worldPosition) <= 0.005,
           `${bone} jumps within ${subframe} s of the join`);
     }
-    const seamReader = compiler.motion.prepare(take, {
-      interval: { start: resumed.entry - 2 / 30, end: resumed.entry + 2 / 30 },
-    });
-    if (!seamReader.success) assert.fail(JSON.stringify(seamReader.errors));
-    const audit = compiler.motion.audit(seamReader.value, { numerator: 30, denominator: 1 });
-    if (!audit.success) assert.fail(JSON.stringify(audit.errors));
-    for (const row of audit.value)
-      for (const finding of row.findings) failures.push(JSON.stringify(finding));
+    const continuity = compiler.motion.continuity(
+      take,
+      subject,
+      { start: resumed.entry - 2 / 30, end: resumed.entry + 2 / 30 },
+      { numerator: 30, denominator: 1 },
+    );
+    if (!continuity.success) assert.fail(JSON.stringify(continuity.errors));
+    for (const finding of continuity.value) failures.push(JSON.stringify(finding));
 
     const rear = read("leftHand", span).x < read("rightHand", span).x
       ? "leftHand"
