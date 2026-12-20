@@ -1,7 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HEAVY_BAG_BANDS } from "../../internal/training-apparatus/HEAVY_BAG_BANDS";
 import { HEAVY_BAG_UNITS } from "../../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../../internal/training-apparatus/createHeavyBagArchetype";
 
@@ -21,14 +20,14 @@ export namespace AutoMovieArchetypeHeavyBag {
    *
    * A bag swinging after a hit is a force law's work, not this archetype's.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measurements and source for one apparatus.
+   * @param seed Selects any unspecified catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeHeavyBag.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHeavyBag.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHeavyBag.Affordance,
     AutoMovieArchetypeHeavyBag.Dimension
   > {
@@ -57,13 +56,13 @@ export namespace AutoMovieArchetypeHeavyBag {
     Record<Dimension, AutoMovieModelUnit>
   > = HEAVY_BAG_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measurements of the installed apparatus. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `heavyBag` when absent. */
     id?: string;
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    HEAVY_BAG_BANDS;
+  export const BANDS = {} as const;
 }

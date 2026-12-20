@@ -6,7 +6,7 @@ import { RING_AIBA_SOURCE } from "./RING_AIBA_SOURCE";
 
 /** The band of each free ring dimension. */
 export const RING_BANDS: Readonly<
-  Record<AutoMovieArchetypeRing.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeRing.Dimension, IAutoMovieModelBand>>
 > = {
   size: AutoMovieArchetypeBand.metres(
     6.1,
@@ -22,12 +22,5 @@ export const RING_BANDS: Readonly<
     1.3,
     1.3,
     `${RING_AIBA_SOURCE}, ropes: the four at 40, 70, 100 and 130 cm from the canvas`,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    800,
-    2000,
-    "the AIBA guide states no mass; an estimate",
-    true,
   ),
 };

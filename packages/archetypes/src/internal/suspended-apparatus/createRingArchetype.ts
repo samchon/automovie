@@ -1,26 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { RING_APRON } from "./RING_APRON";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { RING_BANDS } from "./RING_BANDS";
 import { RING_UNITS } from "./RING_UNITS";
 import { declareRing } from "./declareRing";
 
-/** Draw and compile a boxing or kickboxing ring. */
+/** Declare a boxing or kickboxing ring. */
 export function createRingArchetype(
-  params: AutoMovieArchetypeRing.IParams = {},
+  params: AutoMovieArchetypeRing.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { id, location, ...fixed } = params;
+  return declareRing({
     family: "ring",
     units: RING_UNITS,
     seed,
-    fixed: params,
+    fixed,
+    limits: {
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the apparatus." },
+      postDiameter: { required: true, minimum: 0, maximum: 2 * RING_APRON, open: "minimum", unit: "m", source: "Measured postDiameter of the apparatus." },
+    },
     bands: RING_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareRing(dimensions.value, params.id));
+  }, { id, location });
 }

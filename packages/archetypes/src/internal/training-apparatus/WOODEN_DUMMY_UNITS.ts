@@ -11,5 +11,12 @@ export const WOODEN_DUMMY_UNITS: Readonly<
   arm: "m",
   leg: "m",
   shoulder: "m",
+  upperDrop: "m",
+  lowerDrop: "m",
+  armRadius: "m",
+  legRadius: "m",
+  root: "m",
+  tip: "m",
+  kneeReach: "m",
   mass: "kg",
 };

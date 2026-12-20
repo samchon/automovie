@@ -1,64 +1,57 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
-import { SLED_BASE } from "./SLED_BASE";
-import { SLED_HAND } from "./SLED_HAND";
-import { SLED_POLE } from "./SLED_POLE";
 
 /** A weighted base running from the origin along Z, with two upright poles. */
 export function declareSled(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSled.Dimension,
-    { model: AutoMovieArchetypeSled.Model }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeSled.Dimension>,
+  params: Pick<AutoMovieArchetypeSled.IParams, "id" | "location">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSled.Affordance,
   AutoMovieArchetypeSled.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSled.Dimension, number>
-  >;
-  const { height, length, width, mass } = values;
-  const across = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { spacing: 1 } }] },
-      values,
-    );
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const spacing = { dimension: "spacing" } as const;
+  const base = { dimension: "base" } as const;
+  const pole = { dimension: "pole" } as const;
+  const hand = { dimension: "hand" } as const;
+  const poleMass = { dimension: "poleMass" } as const;
   const sides = [
-    { name: "left", x: across(1 / 2) },
-    { name: "right", x: across(-1 / 2) },
+    { name: "left", x: { operator: "*", left: 0.5, right: spacing } },
+    { name: "right", x: { operator: "*", left: -0.5, right: spacing } },
   ] as const;
   return {
-    id,
-    name: `push sled ${dimensions.choices.model}`,
-    dimensions,
+    type: "model", location: params.location, id: params.id ?? "sled",
+    name: "push sled",
+    draw,
     parts: [
       {
         id: "base",
         color: "#2c2f33",
-        density: 3,
-        shape: { type: "box", width, height: SLED_BASE, depth: length },
+        shape: { type: "box", width, height: base, depth: length },
       },
       ...sides.map(
-        ({ name, x }): IAutoMovieModelElement => ({
+        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSled.Dimension> => ({
           id: `${name}Pole`,
+          mass: poleMass,
           color: "#8a8d91",
           shape: {
             type: "strut",
-            radius: SLED_POLE / 2,
+            radius: { operator: "*", left: 0.5, right: pole },
             from: {
               part: "base",
               align: { y: "max", z: "min" },
-              offset: { x, z: SLED_POLE },
+              offset: { x, z: pole },
             },
-            to: { part: null, offset: { x, y: height, z: SLED_POLE } },
+            to: { part: null, offset: { x, y: height, z: pole } },
           },
         }),
       ),
@@ -71,7 +64,7 @@ export function declareSled(
     ],
     sites: [
       ...sides.map(
-        ({ name }): IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance> => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
           id: name,
           kind: "handle",
           symmetry: "round",
@@ -79,15 +72,15 @@ export function declareSled(
             part: `${name}Pole`,
             align: { y: "max" },
             axes: "model",
-            offset: { y: -SLED_HAND },
+            offset: { y: { operator: "*", left: -1, right: hand } },
             facing: {
               out: { x: 0, y: 0, z: -1 },
               along: { x: 0, y: 1, z: 0 },
             },
           },
           grip: "power",
-          aperture: SLED_POLE,
-          length: SLED_HAND,
+          aperture: pole,
+          length: hand,
         }),
       ),
       {

@@ -1,92 +1,70 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
-import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "./WOODEN_DUMMY_MIDDLE_TO_LEG";
-import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "./WOODEN_DUMMY_UPPER_TO_MIDDLE";
 
 /**
  * An upright trunk with two upper arms, a middle arm below them and one leg
  * that leaves the trunk level and bends down to the floor, all toward `+Z`.
  */
 export function declareWoodenDummy(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeWoodenDummy.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeWoodenDummy.Dimension>,
+  params: Pick<AutoMovieArchetypeWoodenDummy.IParams, "id" | "location">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeWoodenDummy.Dimension, number>
-  >;
-  const { height, diameter, shoulder, mass } = values;
-  const color: string = "#7a4a26";
-  const radius: number = 0.025;
-  const thigh: number = 1.4 * radius;
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeWoodenDummy.Dimension>[]
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, values);
-  // The middle arm and the leg hang their stated drops below the upper arms.
-  const below = (drop: number): number =>
-    sum({ factor: 1, powers: { shoulder: 1 } }, { factor: -drop });
-  const middle: number = below(WOODEN_DUMMY_UPPER_TO_MIDDLE);
-  const knee: number = below(
-    WOODEN_DUMMY_UPPER_TO_MIDDLE + WOODEN_DUMMY_MIDDLE_TO_LEG,
-  );
-  // The arms' ends and the foot, forward of the trunk's face.
-  const reach: number = sum(
-    { factor: 1 / 2, powers: { diameter: 1 } },
-    { factor: 1, powers: { arm: 1 } },
-  );
-  const foot: number = sum(
-    { factor: 1 / 2, powers: { diameter: 1 } },
-    { factor: 1, powers: { leg: 1 } },
-  );
-  const bend: number = sum(
-    { factor: 0.55 / 2, powers: { diameter: 1 } },
-    { factor: 0.55, powers: { leg: 1 } },
-  );
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const arm = { dimension: "arm" } as const;
+  const leg = { dimension: "leg" } as const;
+  const shoulder = { dimension: "shoulder" } as const;
+  const mass = { dimension: "mass" } as const;
+  const upperDrop = { dimension: "upperDrop" } as const;
+  const lowerDrop = { dimension: "lowerDrop" } as const;
+  const armRadius = { dimension: "armRadius" } as const;
+  const legRadius = { dimension: "legRadius" } as const;
+  const root = { dimension: "root" } as const;
+  const tip = { dimension: "tip" } as const;
+  const kneeReach = { dimension: "kneeReach" } as const;
+  const color = "#7a4a26";
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const middle = { operator: "-", left: shoulder, right: upperDrop } as const;
+  const knee = { operator: "-", left: middle, right: lowerDrop } as const;
+  const reach = { operator: "+", left: radius, right: arm } as const;
+  const foot = { operator: "+", left: radius, right: leg } as const;
+  const bend = { operator: "+", left: radius, right: kneeReach } as const;
   const along = { x: 1, y: 0, z: 0 };
-  // The upper arms leave the trunk 6 cm off its middle and splay to 12 cm.
   const arms = [
-    { name: "armLeft", from: 0.06, to: 0.12, y: shoulder, drop: 0 },
-    { name: "armRight", from: -0.06, to: -0.12, y: shoulder, drop: 0 },
-    {
-      name: "armMiddle",
-      from: 0,
-      to: 0,
-      y: middle,
-      drop: WOODEN_DUMMY_UPPER_TO_MIDDLE,
-    },
+    { name: "armLeft", from: root, to: tip, y: shoulder },
+    { name: "armRight", from: { operator: "*", left: -1, right: root }, to: { operator: "*", left: -1, right: tip }, y: shoulder },
+    { name: "armMiddle", from: 0, to: 0, y: middle },
   ] as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "woodenDummy",
     name: "wooden dummy",
-    dimensions,
+    draw,
     parts: [
       {
         id: "trunk",
         color,
         shape: {
           type: "cylinder",
-          radius: sum({ factor: 1 / 2, powers: { diameter: 1 } }),
+          radius,
           height,
         },
       },
       ...arms.map(
-        ({ name, from, to, y }): IAutoMovieModelElement => ({
+        ({ name, from, to, y }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWoodenDummy.Dimension> => ({
           id: name,
           color,
           shape: {
             type: "strut",
-            radius,
+            radius: armRadius,
             from: { part: null, offset: { x: from, y } },
             to: { part: null, offset: { x: to, y, z: reach } },
           },
@@ -97,7 +75,7 @@ export function declareWoodenDummy(
         color,
         shape: {
           type: "strut",
-          radius: thigh,
+          radius: legRadius,
           from: { part: null, offset: { y: knee } },
           to: { part: null, offset: { y: knee, z: bend } },
         },
@@ -107,7 +85,7 @@ export function declareWoodenDummy(
         color,
         shape: {
           type: "strut",
-          radius: thigh,
+          radius: legRadius,
           from: { part: null, offset: { y: knee, z: bend } },
           to: { part: null, offset: { z: foot } },
           // Its flat end's rim, not its axis, meets the floor.
@@ -129,8 +107,8 @@ export function declareWoodenDummy(
         at: {
           part: null,
           offset: {
-            y: below(WOODEN_DUMMY_UPPER_TO_MIDDLE / 2),
-            z: sum({ factor: 1 / 2, powers: { diameter: 1 } }),
+            y: { operator: "-", left: shoulder, right: { operator: "*", left: 0.5, right: upperDrop } },
+            z: radius,
           },
           facing: { out: { x: 0, y: 0, z: 1 }, along },
         },
@@ -140,25 +118,18 @@ export function declareWoodenDummy(
       ...arms.map(
         ({
           name,
-          to,
-          drop,
-        }): IAutoMovieModelSite<AutoMovieArchetypeWoodenDummy.Affordance> => ({
+
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeWoodenDummy.Affordance>, AutoMovieArchetypeWoodenDummy.Dimension> => ({
           id: name,
           kind: "surface",
           at: {
-            part: null,
-            offset: {
-              x: to,
-              y: below(drop - radius),
-              z: sum(
-                { factor: 1 / 2, powers: { diameter: 1 } },
-                { factor: 1, powers: { arm: 1 } },
-                { factor: -0.05 },
-              ),
-            },
+            part: name,
+            axes: "model",
+            align: { y: "max" },
+            offset: { y: armRadius },
           },
-          width: 2 * radius,
-          depth: 2 * radius,
+          width: { operator: "*", left: 2, right: armRadius },
+          depth: { operator: "*", left: 2, right: armRadius },
         }),
       ),
       {
@@ -176,8 +147,8 @@ export function declareWoodenDummy(
           },
           facing: { out: { x: 0, y: 0.4, z: 1 }, along },
         },
-        width: 2 * thigh,
-        depth: 2 * thigh,
+        width: { operator: "*", left: 2, right: legRadius },
+        depth: { operator: "*", left: 2, right: legRadius },
       },
     ],
     physics: { mass, material: "wood" },

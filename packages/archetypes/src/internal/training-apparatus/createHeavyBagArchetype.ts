@@ -1,28 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
-import { HEAVY_BAG_BANDS } from "./HEAVY_BAG_BANDS";
 import { HEAVY_BAG_UNITS } from "./HEAVY_BAG_UNITS";
 import { declareHeavyBag } from "./declareHeavyBag";
 
-/** Draw and compile a hanging heavy bag. */
+/** Declare a hanging heavy bag. */
 export function createHeavyBagArchetype(
-  params: AutoMovieArchetypeHeavyBag.IParams = {},
+  params: AutoMovieArchetypeHeavyBag.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHeavyBag.Affordance,
   AutoMovieArchetypeHeavyBag.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { id, location, ...fixed } = params;
+  return declareHeavyBag({
     family: "heavyBag",
     units: HEAVY_BAG_UNITS,
     seed,
-    fixed: params,
-    bands: HEAVY_BAG_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareHeavyBag(dimensions.value, params.id),
-  );
+    fixed,
+    limits: {
+      height: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured height of the apparatus." },
+      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the apparatus." },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the apparatus." },
+    },
+  }, { id, location });
 }
