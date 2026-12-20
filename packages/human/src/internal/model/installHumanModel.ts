@@ -305,6 +305,15 @@ export function installHumanModel(
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(member: Member): ReturnType<typeof calibration.generate> {
             if (cached) return cached;
+            // A measured carrier identifies a registered subject. Never
+            // attach its mass to a generated replacement for missing joints.
+            if (member.child("segmentMasses")?.child(0))
+              return {
+                success: false, value: null,
+                errors: [humanFinding("human.skeleton", "unsupported", ["observations"],
+                  "T landmarks for the measured carriers",
+                  "Carrier mass observations require the same subject's joint landmarks.")],
+              };
             const admitted = calibration.admit(context, member);
             if (!admitted.success) return admitted;
             cached = calibration.generate(context, admitted.value);
