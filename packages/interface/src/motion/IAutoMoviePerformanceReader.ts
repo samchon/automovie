@@ -208,10 +208,19 @@ export namespace IAutoMoviePerformanceReader {
     readonly side?: AutoMovieCompilerSide;
   }
 
-  /** Empty selects no performers. Omit the list for all. */
+  /** Select the playback window and the observations to retain. */
   export interface IRequest {
+    /**
+     * Select the performers returned by each sample. Omit for all. An empty
+     * list still permits prop reads and retains the grips and flights needed
+     * to reconstruct them, including a carrier outside the selected cast.
+     */
     readonly performers?: readonly string[];
-    /** Omit for the full performance. */
+    /**
+     * Restrict reads to these film seconds. Omit for the full performance.
+     * Preserve the original clock and any earlier causes of the opening
+     * state. A custody interval can start before this window.
+     */
     readonly interval?: IAutoMovieMotionInterval;
     /** Omit or supply an empty list for pose-only output. */
     readonly display?: readonly string[];
