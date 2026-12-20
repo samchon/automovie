@@ -13,7 +13,7 @@ export function finding<Kind extends string>(
 ): IAutoMovieCompilerFinding<Kind> {
   return {
     domain: "compiler", producer: "compiler", kind, severity: "error",
-    segments, path: renderPath(segments), sources, iterations: [],
+    segments: [...segments], path: renderPath(segments), sources: structuredClone(sources), iterations: [],
     value, expected, reason, fix,
   };
 }

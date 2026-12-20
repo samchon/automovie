@@ -85,13 +85,24 @@ export function snapshotRoot(
       const located: boolean = source !== null && typeof source === "object"
         && "file" in source && "line" in source && "column" in source;
       const data: Record<string, unknown> = Object.create(null);
-      const owner: IAutoMovieCompilerOwner | undefined = inlineOwner(record, field, located);
+      const owner: IAutoMovieCompilerOwner | undefined = path.length
+        ? inlineOwner(record, field, located) : { type: node.type, id: node.id };
+      if (!path.length && !located)
+        errors.push(finding("range", [...segments, "location"], [], null,
+          "An authored file, line and column", "The root has no source position.", "Supply the declaration location."));
       if (located) {
         const { file, line, column } = source as IAutoMovieCompilerLocation;
         const location: IAutoMovieCompilerLocation = { file, line, column };
-        positions.push([[...path], location]);
-        locations.set(data, location);
-        sources.push(location);
+        if (typeof file !== "string" || !Number.isSafeInteger(line) || line < 1
+            || !Number.isSafeInteger(column) || column < 1)
+          errors.push(finding("range", [...segments, ...path, "location"], [...sources], null,
+            "A file with one-based integer line and column", "The source position is invalid.",
+            "Use the declaration's file and its one-based position."));
+        else {
+          positions.push([[...path], location]);
+          locations.set(data, location);
+          sources.push(location);
+        }
       }
       if (owner !== undefined) {
         scope.push(owner);
@@ -125,7 +136,7 @@ export function snapshotRoot(
           else children.push(member);
         }
       }
-      if (located) sources.pop();
+      if (locations.has(data)) sources.pop();
       return data;
     } finally {
       active.delete(value);

@@ -63,6 +63,12 @@ test("an invalid batch preserves the accepted forest and reports independent con
   assert.equal(stage(original, {}).value, original);
   assert.equal(stage(original, [program]).value, original);
   assert.equal(stage(original, []).value?.roots.size, 0);
+  const misplaced: ReturnType<typeof stage> = stage(original, {
+    update: [{ ...program, location: { file: "bad", line: 0, column: 1 } }],
+  });
+  assert.ok(!misplaced.success);
+  assert.equal(misplaced.errors[0].path, "$.update[0].location");
+  assert.equal(stage(original, [program]).value, original);
 });
 
 test("edits and replacement preserve the same lexical and root order", () => {

@@ -38,6 +38,7 @@ export function report<Value, Kind extends string, Fallback>(
     const at: ICursor = advance(forest, cursor, input.segments);
     return {
       ...relative, path: renderPath(at.segments), segments: at.segments, sources: at.sources, iterations: at.iterations,
+      value: input.value === null && input.segments.length && at.data !== undefined ? at.data : input.value,
       ...(causes && { causes: causes.map((cause) => locate(cause, cursor)).sort(orderFindings) }),
     };
   }
