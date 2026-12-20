@@ -40,9 +40,24 @@ test("a shoulder glance recruits the trunk while an ordinary look defaults to th
   assert.equal(ordinaryLook.props.field, 60);
   assert.equal(ordinaryLook.props.recruit, undefined);
   assert.equal(glanceLook.props.recruit, "trunk");
+  assert.equal(ordinary.law.policy?.decisive, "settled");
   assert.equal(glance.law.policy?.decisive, "settled");
+  assert.deepEqual(ordinary.binding?.timing?.names, { dwell: "settled" });
+  assert.deepEqual(glance.binding?.timing?.names, { dwell: "settled" });
   admit(ordinary);
   admit(glance);
+  const prepared = motionSession().motion.prepare({
+    type: "performance",
+    id: "everyday-look-settled",
+    location,
+    performers: [
+      humanPerformer(location, "a", [
+        Everyday.look({ target: world({ x: 0.4, y: 1.55, z: 2 }), rise: 0.4, hold: 0.7, fall: 0.4 }),
+        glance,
+      ]),
+    ],
+  });
+  assert.equal(prepared.success, true, prepared.success ? undefined : JSON.stringify(prepared.errors));
 });
 
 test("seatedHold shares one turn and return across trunk, gaze and tilt and refuses a standing entry", () => {

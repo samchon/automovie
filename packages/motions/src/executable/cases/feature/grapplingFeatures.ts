@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeSword } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
@@ -11,7 +12,6 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHumanHostage";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -44,7 +44,7 @@ export function grapplingFeatures(stage: IGrapplingStage = {}): readonly IMotion
       location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 30, column: 7 },
       performers: FACING_PAIR,
       get composition() {
-        return clinched(2, need(stage.clinchTiming, "Clinch cases need authored approach and withdraw seconds."));
+        return clinched(2, stage.clinchTiming ?? DEFAULT_CLINCH_TIMING);
       },
       promises: [
         ...gripped(2),
@@ -68,7 +68,7 @@ export function grapplingFeatures(stage: IGrapplingStage = {}): readonly IMotion
       location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 52, column: 7 },
       performers: FACING_PAIR,
       get composition() {
-        return clinched(3.5, need(stage.clinchTiming, "Clinch cases need authored approach and withdraw seconds."));
+        return clinched(3.5, stage.clinchTiming ?? DEFAULT_CLINCH_TIMING);
       },
       promises: gripped(3.5),
     },
@@ -78,7 +78,7 @@ export function grapplingFeatures(stage: IGrapplingStage = {}): readonly IMotion
       "palmRight",
       "shoulderLeft",
       () => AutoMovieMotionHumanGrappling.grab({
-        ...need(stage.grabTiming, "Grab needs authored approach, hold, and withdraw seconds."),
+        ...(stage.grabTiming ?? DEFAULT_GRAB_TIMING),
         target: { type: "site", entity: "b", site: "shoulderLeft" },
         side: "right",
       }),
@@ -88,7 +88,7 @@ export function grapplingFeatures(stage: IGrapplingStage = {}): readonly IMotion
       "indexTipRight",
       "crown",
       () => AutoMovieMotionHumanGrappling.hairPull({
-        ...need(stage.hairPull, "Hair pull needs authored timing and pull stage."),
+        ...(stage.hairPull ?? DEFAULT_HAIR_PULL),
         target: { type: "site", entity: "b", site: "crown" },
         side: "right",
       }),
@@ -100,7 +100,7 @@ export function grapplingFeatures(stage: IGrapplingStage = {}): readonly IMotion
       location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 64, column: 7 },
       performers: BEHIND_PAIR,
       get composition() {
-        const timing = need(stage.headlockTiming, "Headlock needs authored approach, hold, and withdraw seconds.");
+        const timing = stage.headlockTiming ?? DEFAULT_HEADLOCK_TIMING;
         return [
           AutoMovieMotionHumanChain.subject("a")
             .play({
@@ -183,7 +183,7 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
       location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 139, column: 7 },
       performers: FACING_PAIR,
       get props() {
-        return [armedKnife(need(stage.knife, "Yielding a weapon needs a knife model declaration with a grip site."))];
+        return [armedKnife(stage.knife ?? defaultKnife())];
       },
       get composition() {
         return [
@@ -225,7 +225,7 @@ function escort(
   spec?: IGrapplingStage["hostageHold"],
 ): AutoMovieMotionHumanHostage.IHold {
   return {
-    ...need(spec, "Hostage hold cases need authored timing, route, holds, and follower holds."),
+    ...(spec ?? DEFAULT_HOSTAGE_HOLD),
     holder: { performer: "a", action },
     hostage: { performer, action: "held" },
   };
@@ -234,7 +234,7 @@ function escort(
 /** The defender takes the knife from the armed actor's right hand. */
 function disarm(spec?: IGrapplingStage["disarm"]): AutoMovieMotionHumanHostage.IDisarm {
   return {
-    ...need(spec, "Disarm cases need authored timing, wrist site, and forearm site."),
+    ...(spec ?? DEFAULT_DISARM),
     defender: { performer: "a", action: "disarm" },
     armed: { performer: "b", action: "yieldWeapon" },
     weapon: "knife", handle: "grip", hand: "right", armedHand: "right", outcome: "taken",
@@ -327,7 +327,7 @@ function hostageDisarmed(
     location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 266, column: 5 },
     performers: FACING_PAIR,
     get props() {
-      return [armedKnife(need(knife, "Disarming needs a knife model declaration with a grip site."))];
+      return [armedKnife(knife ?? defaultKnife())];
     },
     get composition() {
       const armedDisarm = disarm(spec);
@@ -394,7 +394,7 @@ function staged(spec?: IGrapplingStage["staged"]): IMotionFeatureCase {
     ],
     get composition() {
       const roles = AutoMovieMotionHumanSocial.grappling({
-        ...need(spec, "Staged grappling needs authored timing and initiator/responder blocking."),
+        ...(spec ?? DEFAULT_STAGED),
         first: { performer: "a", action: "grapple" },
         second: { performer: "b", action: "grapple" },
       });
@@ -435,7 +435,7 @@ function restrained(spec?: IGrapplingStage["restrain"]): IMotionFeatureCase {
             id: "restrain",
             location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 369, column: 11 },
             ...AutoMovieMotionHumanGrappling.restrain({
-              ...need(spec, "Restraint needs authored timing and partner hold pair."),
+              ...(spec ?? DEFAULT_RESTRAIN),
               partner: "b",
             }),
           }),
@@ -582,3 +582,95 @@ const BEHIND_PAIR: IMotionFeatureCase["performers"] = [
 
 /** The seconds a clock reading may differ by, as the lead cases allow. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
+
+const DEFAULT_CLINCH_TIMING: Pick<Timing, "approach" | "withdraw"> = {
+  approach: 0.45,
+  withdraw: 0.45,
+};
+
+const DEFAULT_GRAB_TIMING: Timing = {
+  approach: 0.45,
+  hold: 0.8,
+  withdraw: 0.45,
+};
+
+const DEFAULT_HEADLOCK_TIMING: Timing = {
+  approach: 0.5,
+  hold: 2,
+  withdraw: 0.5,
+};
+
+const DEFAULT_HAIR_PULL: NonNullable<IGrapplingStage["hairPull"]> = {
+  approach: 0.45,
+  hold: 0.8,
+  withdraw: 0.45,
+  pull: {
+    type: "goal",
+    start: "strokeEnd",
+    touch: true,
+    goal: {
+      effector: { type: "hand", side: "right", surface: "indexTip" },
+      target: {
+        type: "offset",
+        of: { type: "site", entity: "b", site: "crown" },
+        axes: "world",
+        transform: { position: { x: 0, y: 0.04, z: -0.06 }, rotation: IDENTITY },
+      },
+      align: "contact",
+    },
+  },
+};
+
+const DEFAULT_RESTRAIN: NonNullable<IGrapplingStage["restrain"]> = {
+  approach: 0.45,
+  hold: 3,
+  withdraw: 0.45,
+  holds: [
+    { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: { type: "site", entity: "b", site: "shoulderRight" } },
+    { kind: "bear", effector: { type: "hand", side: "right", surface: "palm" }, on: { type: "site", entity: "b", site: "shoulderLeft" } },
+  ],
+};
+
+const DEFAULT_STAGED: NonNullable<IGrapplingStage["staged"]> = {
+  approach: 0.5,
+  hold: 0.8,
+  withdraw: 0.5,
+  blocking: {
+    initiator: { blocking: { type: "turn", degrees: 90 } },
+    responder: { blocking: { type: "dip", depth: 0.2, pitch: 25 } },
+  },
+};
+
+const DEFAULT_HOSTAGE_HOLD: NonNullable<IGrapplingStage["hostageHold"]> = {
+  approach: 0.5,
+  hold: 1.5,
+  withdraw: 0.5,
+  route: { target: { type: "world", transform: { position: { x: 0, y: 0, z: 0.4 }, rotation: IDENTITY } } },
+  holds: [
+    { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: { type: "site", entity: "b", site: "shoulderLeft" } },
+  ],
+  follows: [
+    { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: { type: "site", entity: "a", site: "shoulderLeft" } },
+  ],
+};
+
+const DEFAULT_DISARM: NonNullable<IGrapplingStage["disarm"]> = {
+  approach: 0.45,
+  hold: 0.6,
+  withdraw: 0.45,
+  wrist: "wristRight",
+  forearm: "forearmRight",
+};
+
+function defaultKnife(): IAutoMovieModelDeclaration {
+  return AutoMovieArchetypeSword.create({
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 655, column: 5 },
+    kind: "knife",
+    id: "knife",
+    bladeLength: 0.14,
+    bladeWidth: 0.025,
+    hiltLength: 0.11,
+    balance: 0.04,
+    mass: 0.22,
+  });
+}

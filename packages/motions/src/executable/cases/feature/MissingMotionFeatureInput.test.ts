@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { affordanceFeatures } from "./affordanceFeatures";
 import { archeryFeatures } from "./archeryFeatures";
+import { armWrestleFeatures } from "./armWrestleFeatures";
 import { benchFeatures } from "./benchFeatures";
 import { bringFeatures } from "./bringFeatures";
 import { carrierFeatures } from "./carrierFeatures";
@@ -14,21 +15,28 @@ import { crossbowFeatures } from "./crossbowFeatures";
 import { crouchFeatures } from "./crouchFeatures";
 import { custodyFeatures } from "./custodyFeatures";
 import { dartFeatures } from "./dartFeatures";
+import { dogPartnerFeatures } from "./dogPartnerFeatures";
 import { dressFeatures } from "./dressFeatures";
 import { exchangeFeatures } from "./exchangeFeatures";
 import { faceRestFeatures } from "./faceRestFeatures";
 import { fastenFeatures } from "./fastenFeatures";
+import { fingerFeatures } from "./fingerFeatures";
 import { firearmFeatures } from "./firearmFeatures";
 import { floorFeatures } from "./floorFeatures";
+import { gazeFeatures } from "./gazeFeatures";
 import { gestureFeatures } from "./gestureFeatures";
+import { grapplingFeatures } from "./grapplingFeatures";
 import { groupFeatures } from "./groupFeatures";
 import { handlingFeatures } from "./handlingFeatures";
 import { helmetFeatures } from "./helmetFeatures";
 import { householdFeatures } from "./householdFeatures";
+import { jumpFeatures } from "./jumpFeatures";
 import { mannerFeatures } from "./mannerFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
 import { matFeatures } from "./matFeatures";
+import { medalFeatures } from "./medalFeatures";
 import { musicFeatures } from "./musicFeatures";
+import { percussionFeatures } from "./percussionFeatures";
 import { playFeatures } from "./playFeatures";
 import { pourFeatures } from "./pourFeatures";
 import { propCueFeatures } from "./propCueFeatures";
@@ -38,17 +46,21 @@ import { reactionFeatures } from "./reactionFeatures";
 import { releaseFeatures } from "./releaseFeatures";
 import { rideFeatures } from "./rideFeatures";
 import { rifleFeatures } from "./rifleFeatures";
+import { ringFeatures } from "./ringFeatures";
 import { sceneFeatures } from "./sceneFeatures";
+import { selectiveSetDownFeatures } from "./selectiveSetDownFeatures";
 import { socialFeatures } from "./socialFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
 import { sportStrikeFeatures } from "./sportStrikeFeatures";
 import { stageFightFeatures } from "./stageFightFeatures";
+import { stretchFeatures } from "./stretchFeatures";
 import { strikeFeatures } from "./strikeFeatures";
 import { surfaceFeatures } from "./surfaceFeatures";
 import { throwFeatures } from "./throwFeatures";
 import { toolFeatures } from "./toolFeatures";
 import { touchFeatures } from "./touchFeatures";
+import { violinFeatures } from "./violinFeatures";
 import { weaponFeatures } from "./weaponFeatures";
 import { writingFeatures } from "./writingFeatures";
 
@@ -241,6 +253,18 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...sceneFeatures(),
     ...bringFeatures(),
     ...carrierTakeFeatures(),
+    ...gazeFeatures(),
+    ...stretchFeatures(),
+    ...grapplingFeatures(),
+    ...jumpFeatures(),
+    ...fingerFeatures(),
+    ...ringFeatures(),
+    ...medalFeatures(),
+    ...armWrestleFeatures(),
+    ...dogPartnerFeatures(),
+    ...selectiveSetDownFeatures(),
+    ...percussionFeatures(),
+    ...violinFeatures(),
   ];
   assert.ok(rows.length > 100);
   const compiler = new AutoMovieCompiler();

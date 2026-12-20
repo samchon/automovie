@@ -7,7 +7,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 interface IArmWrestleStage {
   sit?: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0], "seat">;
@@ -20,8 +19,8 @@ interface IArmWrestleStage {
  * author's winner is the one who presses the other's hand down.
  */
 export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMotionFeatureCase[] {
-  const sit = need(stage.sit, "armWrestleFeatures needs authored sit descent, forward, settle and hold durations.");
-  const reversals = need(stage.reversals, "armWrestleFeatures needs authored struggle reversal timings.");
+  const sit = stage.sit ?? DEFAULT_SIT;
+  const reversals = stage.reversals ?? DEFAULT_REVERSALS;
   return (["one", "other"] as const).map(
     (winner): IMotionFeatureCase => ({
       name: `social-arm-wrestle-${winner}-wins`,
@@ -107,7 +106,10 @@ function chair(subject: string, z: number, yaw: number): IAutoMovieMotionPerform
   return AutoMovieMotionHumanObject.prop({
     id: subject,
     location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 99, column: 5 },
-    subject: AutoMovieArchetypeSeat.create({ location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 100, column: 46 }, kind: "dining" }),
+    subject: AutoMovieArchetypeSeat.create(
+      { location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 100, column: 46 }, kind: "dining", mass: 5 },
+      1,
+    ),
     frame: { position: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw) },
     fixed: true,
   });
@@ -118,7 +120,10 @@ function table(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "table",
     location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 110, column: 5 },
-    subject: AutoMovieArchetypeTable.create({ location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 111, column: 47 }, kind: "dining" }),
+    subject: AutoMovieArchetypeTable.create(
+      { location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 111, column: 47 }, kind: "dining", mass: 25 },
+      1,
+    ),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }
@@ -141,3 +146,15 @@ const TIMING: IAutoMovieMotionHumanArmWrestle.ITiming = {
 
 /** The seconds a clock reading may differ by, as the lead cases allow. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
+
+const DEFAULT_SIT: NonNullable<IArmWrestleStage["sit"]> = {
+  descent: 0.4,
+  forward: 0.3,
+  settle: 0.4,
+  hold: 0.3,
+};
+
+const DEFAULT_REVERSALS: NonNullable<IArmWrestleStage["reversals"]> = [
+  { second: 1, toward: "one" },
+  { second: 2, toward: "other" },
+];

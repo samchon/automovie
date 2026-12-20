@@ -327,11 +327,14 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   function gaze(name: string, { hold, ...props }: ILook): IPlay {
-    return action(name, { phases: [
-      { name: "turn", length: props.rise, fixed: true, event: false },
-      { name: "dwell", length: hold, fixed: true, still: true },
-      { name: "relax", length: props.fall, fixed: true },
-    ] }, AutoMovieMotionHumanBase.entered(), [{
+    return action(name, {
+      phases: [
+        { name: "turn", length: props.rise, fixed: true, event: false },
+        { name: "dwell", length: hold, fixed: true, still: true },
+        { name: "relax", length: props.fall, fixed: true },
+      ],
+      names: { dwell: "settled" },
+    }, AutoMovieMotionHumanBase.entered(), [{
       type: "lookAt", props: { ...props, start: "start", end: "end" },
     }], { family: "look", decisive: "settled" });
   }

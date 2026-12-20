@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanInstrumentStroke } from "@automovie/interface";
-
 import { AutoMovieMotionHumanInstrumentStroke as Stroke } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -8,7 +6,7 @@ type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding
 
 /** Strike an instrument with the face of an already held stick. */
 export namespace AutoMovieMotionHumanPercussion {
-  export type IStick = Omit<IAutoMovieMotionHumanInstrumentStroke.IStickStroke, "surface">;
+  export type IStick = Omit<Parameters<typeof Stroke.stickStroke>[0], "surface">;
 
   /** Raise, contact the near edge, rebound and return. */
   export function cymbalStrike({ cymbal, ...stick }: IStick & { cymbal: string }): Play {

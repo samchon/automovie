@@ -14,7 +14,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPercussion } from "../../../templates/performance/percussion/AutoMovieMotionHumanPercussion";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IPercussionStage {
@@ -29,7 +28,7 @@ interface IPercussionStage {
  */
 export function percussionFeatures(stage: IPercussionStage = {}): readonly IMotionFeatureCase[] {
   const heldStick = (): IAutoMovieMotionPerformance.IProp => stick(
-    need(stage.stick, "Percussion needs drumstick dimensions and mass."),
+    stage.stick ?? DEFAULT_STICK,
   );
   return [
     {
@@ -37,7 +36,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
       location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 36, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const { seed, ...drumParams } = stage.drum ?? {};
+        const { seed, ...drumParams } = stage.drum ?? { seed: 1 };
         const model = AutoMovieArchetypeSideDrum.create(
           {
             ...drumParams,
@@ -74,7 +73,11 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
             drum: "drum",
             stick: "stick",
             hand: "right",
-            height: need(stage.height, "Drum strike needs a raised stick height above the head."),
+            height: stage.height ?? 0.12,
+            raise: 0.25,
+            fall: 0.15,
+            rebound: 0.15,
+            recover: 0.3,
           }),
         });
       },
@@ -116,7 +119,11 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
             cymbal: "cymbal",
             stick: "stick",
             hand: "right",
-            height: need(stage.height, "Cymbal strike needs a raised stick height above the edge."),
+            height: stage.height ?? 0.12,
+            raise: 0.25,
+            fall: 0.15,
+            rebound: 0.15,
+            recover: 0.3,
           }),
         });
       },
@@ -207,3 +214,11 @@ function stick(
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const DEFAULT_STICK: NonNullable<IPercussionStage["stick"]> = {
+  bead: 0.009,
+  grip: 0.105,
+  shaftFraction: 0.8,
+  neckRatio: 0.55,
+  mass: 0.05,
+};

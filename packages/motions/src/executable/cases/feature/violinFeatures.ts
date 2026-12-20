@@ -8,7 +8,6 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IViolinStage {
@@ -28,8 +27,8 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
       location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 27, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        const { seed, ...violinParams } = need(stage.violin, "Violin bowing needs violin mass, scroll and optional dimensions.");
-        const bowParams = need(stage.bow, "Violin bowing needs bow stick, frog, tip and ribbon dimensions.");
+        const { seed, ...violinParams } = stage.violin ?? DEFAULT_VIOLIN;
+        const bowParams = stage.bow ?? DEFAULT_BOW;
         return [
           AutoMovieMotionHumanObject.prop({
             id: "violin",
@@ -65,7 +64,7 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
           id: "bow",
           location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 63, column: 11 },
           ...AutoMovieMotionHumanMusic.bowViolin({
-            ...need(stage.stroke, "Violin bowing needs tilt, sounding point, hair travel, clearance and phase durations."),
+            ...(stage.stroke ?? DEFAULT_STROKE),
             bow: "bow",
             violin: "violin",
             string: "string1",
@@ -96,3 +95,30 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const DEFAULT_VIOLIN: NonNullable<IViolinStage["violin"]> = {
+  scroll: 0.09,
+  mass: 0.45,
+  seed: 1,
+};
+
+const DEFAULT_BOW: NonNullable<IViolinStage["bow"]> = {
+  radius: 0.004,
+  grip: 0.042,
+  frogWidth: 0.038,
+  frogDepth: 0.013,
+  tipWidth: 0.01,
+  ribbonThickness: 0.001,
+  ribbonWidth: 0.008,
+};
+
+const DEFAULT_STROKE: NonNullable<IViolinStage["stroke"]> = {
+  tilt: 15,
+  sounding: 0.5,
+  travel: [0.15, 0.85],
+  clearance: 0.03,
+  approach: 0.4,
+  lower: 0.25,
+  duration: 0.8,
+  recover: 0.35,
+};

@@ -10,7 +10,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
@@ -48,11 +47,8 @@ export function selectiveSetDownFeatures(
       location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 56, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const blockBody = need(stage.block, "Selective set-down needs a measured block body.");
-        const { seed, ...tableParams } = need(
-          stage.table,
-          "Selective set-down needs dining table mass and optional dimensions.",
-        );
+        const blockBody = stage.block ?? DEFAULT_BLOCK;
+        const { seed, ...tableParams } = stage.table ?? DEFAULT_TABLE;
         const location = { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 64, column: 9 };
         const table = AutoMovieArchetypeTable.create(
           { ...tableParams, kind: "dining", id: "table", location },
@@ -87,7 +83,7 @@ export function selectiveSetDownFeatures(
           selected: { prop: "selected", grip: "grip" },
           retained: { prop: "retained", grip: "grip" },
           table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
-          timing: need(stage.timing, "handling-selective-set-down needs authored phase timing."),
+          timing: stage.timing ?? DEFAULT_TIMING,
         });
       },
       promises: [
@@ -172,3 +168,22 @@ function block(
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const DEFAULT_TABLE: NonNullable<ISelectiveSetDownStage["table"]> = {
+  mass: 25,
+  seed: 1,
+};
+
+const DEFAULT_BLOCK: IAutoMovieBody = {
+  mass: 0.05,
+  centerOfMass: { x: 0, y: 0.01, z: 0 },
+};
+
+const DEFAULT_TIMING: NonNullable<ISelectiveSetDownStage["timing"]> = {
+  reach: 0.45,
+  load: 0.12,
+  stow: 0.35,
+  carry: 0.4,
+  open: 0.15,
+  withdraw: 0.35,
+};
