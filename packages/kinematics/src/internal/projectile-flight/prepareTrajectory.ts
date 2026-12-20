@@ -48,6 +48,7 @@ export function prepareTrajectory(
   let origin: Vector = offset ? V.add(launch.point, offset) : launch.point;
   let velocity: Vector = launch.velocity;
   let angular: Vector = zero;
+  let gyration: number | undefined = body.body?.contact?.gyration;
   const friction: Map<string, number> = new Map();
   for (;;) {
     const path = { origin, velocity, gravity, scope: { start, end } };
@@ -66,8 +67,13 @@ export function prepareTrajectory(
     if (stopped && (incoming.x !== 0 || incoming.z !== 0))
       return motionFailure("motion.flight", "service", prop, "a resolved rolling or sliding contact",
         "Horizontal contact begins without an approaching normal speed.");
-    const restitution = body.body?.restitution;
-    if (!stopped && (restitution === undefined || !(restitution >= 0 && restitution <= 1)))
+    if (stopped) {
+      const position: Vector = before.position;
+      arcs.push({ interval: { start: time, end }, at: () => ({ position: { ...position }, velocity: { ...zero } }) });
+      break;
+    }
+    const restitution: number | undefined = body.body?.restitution;
+    if (restitution === undefined || !(restitution >= 0 && restitution <= 1))
       return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
         "The body has no admitted contact response.");
     const contact = body.body?.contact;
@@ -80,14 +86,19 @@ export function prepareTrajectory(
     // requires neither a tangent material pair nor an inertia estimate.
     origin = before.position;
     start = time;
-    if (stopped) velocity = zero;
-    else if (incoming.x === 0 && incoming.z === 0 && angular.x === 0 && angular.z === 0)
-      velocity = { x: 0, y: -restitution! * incoming.y, z: 0 };
+    if (incoming.x === 0 && incoming.z === 0 && angular.x === 0 && angular.z === 0)
+      velocity = { x: 0, y: -restitution * incoming.y, z: 0 };
     else {
-      const gyration = contact?.gyration;
-      if (!gyration) return motionFailure("motion.flight", "reference", prop, "the sphere's measured inertia ratio",
-        "A tangential contact changes both speed and spin.");
-      let coefficient = sphere.tangentialFriction ?? body.body?.kineticFriction ?? friction.get(shape.id);
+      if (gyration === undefined) {
+        if (!body.inertia) return motionFailure("motion.flight", "reference", prop,
+          "the sphere's measured inertia ratio", "A tangential contact changes both speed and spin.");
+        const ratio = body.inertia();
+        if (!ratio.success) return ratio;
+        gyration = ratio.value;
+      }
+      // A model's prebound pair can refer to another support. Resolve the
+      // actual contacted finish once, and only when there is tangential motion.
+      let coefficient: number | undefined = sphere.tangentialFriction ?? friction.get(shape.id);
       if (coefficient === undefined) {
         if (!body.friction) return motionFailure("motion.flight", "reference", shape.id,
           "kinetic friction for this material pair", "The incident sphere has a tangential rate.");
@@ -97,7 +108,7 @@ export function prepareTrajectory(
         friction.set(shape.id, coefficient);
       }
       const response = sphereResponse(impact, zero, sphere.radius, {
-        restitution: restitution!, friction: coefficient, gyration,
+        restitution, friction: coefficient, gyration,
       }, angular);
       if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",
         "The material pair or incident relative velocity is inadmissible.");
@@ -107,10 +118,10 @@ export function prepareTrajectory(
     if (velocity.y === 0 && (velocity.x !== 0 || velocity.z !== 0 || angular.x !== 0 || angular.z !== 0))
       return motionFailure("motion.flight", "service", prop, "a rolling or sliding law after contact",
         "The sphere retains tangential motion while supported.");
-    if (!stopped && restitution! > 0 && !(velocity.y > 0))
+    if (restitution > 0 && !(velocity.y > 0))
       return motionFailure("motion.flight", "range", prop, "a resolvable outgoing normal speed",
         "The reflected velocity is too small to separate from the surface.");
-    if (!stopped) interactions.push({
+    interactions.push({
       ...release, id: JSON.stringify(["contact", prop, shape.id, time]), kind: "contact",
       source: "collisionSolver", filmSecond: time, target: shape.entryId, velocity: incoming,
       point, normal, exit: velocity, outcome: velocity.y === 0 ? "stick" : "bounce",
@@ -122,8 +133,8 @@ export function prepareTrajectory(
     }
     // Each vertical return takes 2v/g, then restitution scales the next
     // duration. An infinite series cannot produce a finite interaction list.
-    if (velocity.x === 0 && velocity.z === 0 && restitution! < 1 &&
-        2 * velocity.y / Gravity.STANDARD <= (end - start) * (1 - restitution!))
+    if (velocity.x === 0 && velocity.z === 0 && restitution < 1 &&
+        2 * velocity.y / Gravity.STANDARD <= (end - start) * (1 - restitution))
       return motionFailure("motion.flight", "service", prop, "a finite sequence of isolated impacts",
         "The normal returns accumulate within playback without a settling law.");
   }

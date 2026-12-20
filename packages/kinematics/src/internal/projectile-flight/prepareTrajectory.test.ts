@@ -31,9 +31,10 @@ function court(inside: boolean = true) {
   const floor: IFloor = {
     within(bound) {
       reads++;
-      assert.ok(bound.min.x <= centre.x - radius && bound.max.x >= centre.x + radius);
+      if (reads === 1) assert.ok(bound.min.x <= centre.x - radius && bound.max.x >= centre.x + radius);
+      assert.ok(bound.max.x - bound.min.x >= 2 * radius);
       return { success: true, value: [{
-        id: "court", entryId: "court", partId: null, anchored: true, material: null,
+        id: "court", entryId: "court", partId: null, anchored: true, material: "concrete",
         frame: { position: zero, rotation }, bounds: {
           min: { x: -10, y: floorY, z: -10 }, max: { x: 10, y: floorY, z: 10 },
         },
@@ -46,7 +47,7 @@ function court(inside: boolean = true) {
       reads++;
       return { success: true, value: inside ? {
         spaceId: "gym", surfaceId: "court", height: floorY, risePerX: 0, risePerZ: 0, facets: [],
-        availableStart: null, material: null, acoustic: null,
+        availableStart: null, material: "concrete", acoustic: null,
       } : null };
     },
   };
@@ -95,4 +96,43 @@ test("no implicit restitution, invented floor extension or settling threshold", 
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.producer, "motion.flight");
   }
+});
+
+test("oblique returns read the actual finish and solid inertia once, retaining spin across impacts", () => {
+  let pairs: number = 0;
+  let moments: number = 0;
+  const velocity = { x: 1.4, y: 0, z: 0 };
+  const source: IFlightBody = {
+    body: { mass: 1, centerOfMass: centre, restitution: 1, kineticFriction: 0, friction: 0 },
+    sphere: launch.sphere,
+    inertia() {
+      moments++;
+      return { success: true, value: 2 / 5 };
+    },
+    friction(surface) {
+      pairs++;
+      assert.equal(surface.material, "concrete");
+      return { success: true, value: 0.7 };
+    },
+  };
+  const result = prepareTrajectory({ ...launch, velocity }, source, { ...release, velocity }, 8, court().floor);
+  assert.ok(result.success);
+  // With a solid sphere, no slip partitions the 1.4 m/s into 1 m/s of
+  // translation and 0.4 m/s of tangential impulse per unit mass. The next
+  // bounce has matching surface velocities and cannot spend that slip again.
+  const { read, interactions } = result.value;
+  assert.equal(interactions.length, 3);
+  assert.ok(nclose(read({ filmSecond: 7 }).velocity.x, 1, 1e-12));
+  assert.ok(nclose(read({ filmSecond: 5 }).velocity.x, 1, 1e-12));
+  assert.ok(nclose(read({ filmSecond: 5, side: "left" }).velocity.x, 1.4, 1e-12));
+  assert.equal(pairs, 1);
+  assert.equal(moments, 1);
+});
+
+test("an initially stationary support needs neither restitution nor an impact receipt", () => {
+  const point = { x: 0, y: floorY + radius, z: 0 };
+  const result = prepareTrajectory({ ...launch, point }, body(), { ...release, point }, 6, court().floor);
+  assert.ok(result.success);
+  assert.equal(result.value.interactions.length, 1);
+  assert.ok(vclose(result.value.read({ filmSecond: 6 }).position, point, 0));
 });

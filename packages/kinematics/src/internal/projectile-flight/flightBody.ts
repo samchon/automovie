@@ -40,16 +40,29 @@ export function flightBody(
   const shape = shapes[0];
   if (shapes.length !== 1 || shape?.kind !== "sphere") return { success: true, value: { body } };
   const centre = shape.transform.position;
+  if (!(shape.radius > 0 && shape.radius <= Number.MAX_VALUE))
+    return motionFailure("motion.flight", "range", id, "a finite positive collision radius",
+      "The released sphere has no representable extent.");
   if (body?.centerOfMass && (centre.x !== body.centerOfMass.x ||
       centre.y !== body.centerOfMass.y || centre.z !== body.centerOfMass.z))
     return motionFailure("motion.flight", "service", id, "a sphere centred on its mass",
       "An eccentric body needs an angular contact law.");
   return { success: true, value: {
     body, sphere: { centre: { ...centre }, radius: shape.radius },
+    inertia() {
+      // Newton f895949fd4a4 newton/_src/geometry/inertia.py:169-205,
+      // newton/tests/test_inertia.py:109-133. A solid sphere has the same
+      // moment about every diameter. Read the model's own compiled tensor.
+      const moment = request.model.product(model, { type: "moment", point: centre, direction: { x: 1, y: 0, z: 0 } });
+      if (!moment.success) return moment;
+      if (!body || !(body.mass > 0)) return motionFailure("motion.flight", "reference", id,
+        "positive sphere mass", "The contact inertia has no mass basis.");
+      return { success: true, value: moment.value / body.mass / shape.radius / shape.radius };
+    },
     friction(surface) {
       if (surface.material === null) return motionFailure("motion.flight", "reference", surface.id,
         "a measured surface material", "The contact pair has no finish.");
-      const pair = request.model.product(model, { type: "friction", part: shape.id, against: surface.material });
+      const pair = request.model.product(model, { type: "friction", part: null, against: surface.material });
       return pair.success ? { success: true, value: pair.value.kinetic } : pair;
     },
   } };
