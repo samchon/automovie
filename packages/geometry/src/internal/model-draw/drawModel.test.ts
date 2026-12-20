@@ -168,9 +168,25 @@ test("lesser spans retain units and both operands must be valid", (): void => {
 test("a draw reports both fixed range errors, missing seeds and incompatible units", (): void => {
   const invalid: ReturnType<typeof drawModel> = drawModel({ ...box, fixed: { width: 0, height: 4 } });
   assert.ok(!invalid.success);
-  assert.deepEqual(invalid.errors.slice(0, 2).map((e) => e.segments), [["fixed", "height"], ["fixed", "width"]]);
+  assert.deepEqual(invalid.errors.map((e) => e.segments), [["fixed", "height"], ["fixed", "width"]]);
   assert.ok(!drawModel(box).success);
   assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
+});
+
+test("independent options never probe a fixed measurement outside their branches", (): void => {
+  let reads: number = 0;
+  const input: IAutoMovieModelDraw = {
+    family: "door", seed: 9, units: { width: "m", height: "m" },
+    fixed: { get width(): number { ++reads; return 0; } },
+    choices: {
+      kind: { value: "panel", options: { panel: { bands: box.bands } } },
+      trim: { options: { plain: {}, glazed: {} } },
+    },
+  };
+  const result = drawModel(input);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments), [["fixed", "width"]]);
+  assert.equal(reads, 2); // Finite input validation and measurement binding.
 });
 
 test("equivalent steel gauge uses full developed area and three independent roles", (): void => {

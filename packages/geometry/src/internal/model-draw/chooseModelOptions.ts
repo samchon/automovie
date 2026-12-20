@@ -22,7 +22,11 @@ export function chooseModelOptions(
   const selected: Map<string, { name: string; option: Option }> = new Map();
   const pending: Axis[] = axes(draw.choices);
   const local: Set<string> = new Set();
+  const variable: Set<string> = new Set();
   collect(pending);
+  // Only dimensions a pending choice can change affect eligibility.
+  // Validate invariant measurements once at their source in drawModel.
+  const keys: string[] = Object.keys(draw.units).filter((key: string) => variable.has(key)).sort(compareCodeUnits);
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
     const names: string[] = Object.keys(choice.options).sort(compareCodeUnits);
@@ -71,11 +75,17 @@ export function chooseModelOptions(
     return Object.entries(choices ?? {}).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1);
   }
 
-  function collect(rows: Axis[]): void {
-    for (const [, choice] of rows) for (const option of Object.values(choice.options)) {
+  function collect(rows: Axis[], conditional: boolean = false): void {
+    for (const [, choice] of rows) for (const [name, option] of Object.entries(choice.options)) {
+      const varies: boolean = conditional || choice.value === undefined;
+      const possible: boolean = varies || choice.value === name;
       for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed])
-        for (const key of Object.keys(group ?? {})) local.add(key);
-      collect(axes(option.choices));
+        for (const key of Object.keys(group ?? {})) {
+          local.add(key);
+          if (varies) variable.add(key);
+        }
+      if (varies) for (const key of Object.keys(option.narrows ?? {})) variable.add(key);
+      if (possible) collect(axes(option.choices), varies);
     }
   }
 
@@ -104,7 +114,7 @@ export function chooseModelOptions(
   }
 
   function conflict(): string | null {
-    for (const key of Object.keys(draw.units).sort(compareCodeUnits)) {
+    for (const key of keys) {
       let fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, key) ? draw.fixed?.[key] : undefined;
       let spec = Object.hasOwn(draw.bands ?? {}, key) ? draw.bands?.[key] : undefined;
       let limit = Object.hasOwn(draw.limits ?? {}, key) ? draw.limits?.[key] : undefined;
