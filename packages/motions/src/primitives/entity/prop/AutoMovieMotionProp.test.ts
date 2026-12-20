@@ -33,7 +33,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
  * holds where it stands and the stem leans downwind.
  */
 test("a wind leans the stock flower's stem downwind about its held base", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeFlower.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 36, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFlower.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 36, column: 47 }, mass: 0.00213 }));
   const height: number | undefined = movementDimensions(model).height;
   assert.ok(height !== undefined);
   const placement: IAutoMovieRigidTransform = {

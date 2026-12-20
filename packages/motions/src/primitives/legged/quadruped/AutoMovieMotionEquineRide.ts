@@ -207,6 +207,23 @@ export namespace AutoMovieMotionEquineRide {
     };
   }
 
+  /** Follow at the mare's flank in the foal's own gaits. */
+  export function follow(
+    props: Omit<IAutoMovieMotionMovementGait, "type" | "trajectory"> &
+      Pick<IAutoMovieMotionEquine.IFollow, "mare" | "side" | "out" | "back">,
+  ): IAutoMovieMotionMovementGait {
+    const { mare, side, out, back, ...foal } = props;
+    return {
+      ...foal,
+      type: "legged",
+      trajectory: {
+        type: "beside",
+        leader: mare,
+        offset: { x: side === "left" ? out : -out, z: -back },
+      },
+    };
+  }
+
   /**
    * Cut a cow: stay between it and the herd and answer every start, stop and
    * turn of it.

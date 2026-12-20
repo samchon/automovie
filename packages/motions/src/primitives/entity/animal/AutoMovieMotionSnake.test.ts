@@ -21,8 +21,18 @@ import {
  * hinges over time about the upright axis, keeps every link's length, and holds
  * its first and last poses outside its span.
  */
+const SNAKE_INPUT = {
+  length: 0.99,
+  mass: 0.45,
+  headRadius: 0.012,
+  radii: [
+    0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013,
+    0.013, 0.013, 0.013, 0.013, 0.008, 0.002,
+  ],
+} as const;
+
 test("the serpentine pose undulates the stock snake archetype on its own hinges", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionSnake.test.ts", line: 25, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ ...SNAKE_INPUT, location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionSnake.test.ts", line: 25, column: 47 } }));
   const length: number | undefined = movementDimensions(model).length;
   assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeSnake.SEGMENTS;

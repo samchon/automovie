@@ -23,7 +23,7 @@ test("a wheel push reuses its plan across reads and edits outside the selected p
   const work: IAutoMovieCompilerExecution[] = [];
   const compiler = new AutoMovieCompiler({ observe: (event) => work.push(event) });
   onTestFinished(() => compiler.close());
-  const wheel = movementModel(AutoMovieArchetypePotteryWheel.create({ id: "wheel" }));
+  const wheel = movementModel(AutoMovieArchetypePotteryWheel.create({ id: "wheel", location }));
   function film(id: string, degrees: number): IAutoMovieMotionPerformance {
     const performer = placedRig(location, "potter", wheel, 2);
     const action = performer.actions[0]!;

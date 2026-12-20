@@ -92,16 +92,17 @@ const PROP: IAutoMovieEntity<"root"> = {
  * away and is slowed by it.
  */
 test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
   const pins = [
-    { particle: 1, position: { x: 1, y: 0, z: 0 } },
-    { particle: 2, position: { x: 1, y: 0, z: 1 } },
+    { particle: 1, target: { type: "world" as const, transform: { position: { x: 1, y: 0, z: 0 }, rotation: identity } } },
+    { particle: 2, target: { type: "world" as const, transform: { position: { x: 1, y: 0, z: 1 }, rotation: identity } } },
   ];
   const prop: IMovementModel = movementModel(PROP);
   const moved: ReturnType<typeof playMovement> = playMovement(
     AutoMovieMotionCloth.capsuleExchange({
       domain: PATCH,
       start: 0,
-      pins: [pins, pins, pins, pins],
+      pins,
       prop: prop.reference,
       from: {
         position: { x: -0.5, y: 0, z: 0 },

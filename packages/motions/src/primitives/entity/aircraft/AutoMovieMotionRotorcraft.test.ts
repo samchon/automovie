@@ -19,8 +19,33 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
  * its skids on the floor, its rotor turning the asked way all the way, and the
  * hub stays on the mast.
  */
+const HELICOPTER_INPUT = {
+  noseAheadRatio: 0.16,
+  shoulderBehindRatio: 0.07,
+  cabinBackRatio: 0.06,
+  skidAheadRatio: 0.03,
+  finRatio: 0.05,
+  floorRatio: 0.15,
+  roofRatio: 0.64,
+  boomRatio: 0.42,
+  chinRatio: 0.15,
+  noseTopRatio: 0.6,
+  noseHalfRatio: 0.4,
+  boomHalfRatio: 0.25,
+  boomTaperRatio: 0.4,
+  treadRatio: 1.7,
+  hubRadius: 0.15,
+  mastRadius: 0.07,
+  skidRadius: 0.04,
+  mainChord: 0.254,
+  tailChord: 0.1,
+  bladeThickness: 0.03,
+  tailHubOffset: 0.12,
+  finThickness: 0.05,
+} as const;
+
 test("the autorotation lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts", line: 23, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ ...HELICOPTER_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts", line: 23, column: 47 } }));
   const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionRotorcraft.autorotate({
       model: model.reference,

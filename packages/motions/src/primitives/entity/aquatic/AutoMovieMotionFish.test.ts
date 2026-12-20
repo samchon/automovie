@@ -21,8 +21,19 @@ import {
  * over time about the upright axis, none past the archetype's 45 degree bend,
  * and the first and last poses hold outside the wave's span.
  */
+const FISH_INPUT = {
+  length: 0.3175,
+  peduncle: 0.269875,
+  widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
+  depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
+  caudalSpread: 0.076,
+  dorsalHeight: 0.025,
+  pectoralLength: 0.025,
+  finThickness: 0.002,
+} as const;
+
 test("the body-and-tail pose swims the stock fish archetype on its own hinges", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ location: { file: "packages/motions/src/primitives/entity/aquatic/AutoMovieMotionFish.test.ts", line: 25, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...FISH_INPUT, location: { file: "packages/motions/src/primitives/entity/aquatic/AutoMovieMotionFish.test.ts", line: 25, column: 47 } }));
   const length: number | undefined = movementDimensions(model).length;
   assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeFish.SEGMENTS;

@@ -17,8 +17,41 @@ import { type IMovementModel, movementModel, playMovementRig } from "../../../in
  * nothing but the body moves. The run follows the POH: a 172S lifts off about
  * 960 ft from brake release, near 1.3 m/s^2 to a 55 KIAS rotation.
  */
+const AIRCRAFT_INPUT = {
+  spinnerAheadRatio: 0.3,
+  firewallAheadRatio: 0.18,
+  wingLeadAheadRatio: 0.1,
+  fuselageBottomRatio: 0.25,
+  roofRatio: 0.72,
+  tailBottomRatio: 0.42,
+  tailTopRatio: 0.53,
+  fuselageWidthRatio: 0.1,
+  tailHalfWidthRatio: 0.15,
+  cowlHalfWidthRatio: 0.55,
+  cowlHalfHeight: 0.25,
+  wingThicknessRatio: 0.12,
+  strutChordRatio: 0.3,
+  strutRootRatio: 0.2,
+  strutReachRatio: 0.55,
+  strutRadius: 0.04,
+  tailplaneSpanRatio: 0.42,
+  tailplaneChordRatio: 0.13,
+  tailplaneThicknessRatio: 0.08,
+  finRootRatio: 0.17,
+  finTipRatio: 0.07,
+  finThickness: 0.08,
+  trackRatio: 0.23,
+  mainTyreRadius: 0.22,
+  noseTyreRadius: 0.18,
+  tyreWidth: 0.15,
+  gearLegRadius: 0.03,
+  spinnerRadius: 0.17,
+  bladeChord: 0.12,
+  bladeThickness: 0.03,
+} as const;
+
 test("the flight takes the stock aircraft archetype off the runway", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 21, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 21, column: 47 } }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionAircraft.flight({
       model: model.reference,
@@ -63,7 +96,7 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
 
 /** A powered aircraft flies its timed trajectory at cruise power and banks in the turn. */
 test("along carries the aircraft along its trajectory at cruise propeller speed", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 66, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 66, column: 47 } }));
   const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: -10, heading: 0 },
     time: 0,

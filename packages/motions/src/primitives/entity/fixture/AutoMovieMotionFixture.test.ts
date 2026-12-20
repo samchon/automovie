@@ -77,7 +77,9 @@ test("a seesaw drops on release and each push sends it to the other stop", (): v
 
 /** A turntable follows the push and coasts on at the release's speed. */
 test("a turntable coasts on at the speed it is let go with", (): void => {
-  const wheel: IMovementModel = movementModel(AutoMovieArchetypePotteryWheel.create());
+  const wheel: IMovementModel = movementModel(AutoMovieArchetypePotteryWheel.create({
+    location: { file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts", line: 80, column: 47 },
+  }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionFixture.turntable({
       // A potter's wheel head turns without end.
