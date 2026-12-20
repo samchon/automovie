@@ -28,8 +28,13 @@ export interface IAutoMovieShotDisplay {
   fonts?: IAutoMovieFontSource[];
   flames?: IAutoMovieFlameCue[];
   /** Physical evidence retains its film time and any missing speed. */
-  interactions: readonly {
+  interactions: readonly IAutoMovieShotDisplay.IInteraction[];
+}
+
+export namespace IAutoMovieShotDisplay {
+
+  export interface IInteraction {
     readonly shotSecond: number;
     readonly interaction: IAutoMoviePerformanceReader.IInteraction;
-  }[];
+  }
 }

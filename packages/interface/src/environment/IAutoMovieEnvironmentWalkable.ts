@@ -34,17 +34,9 @@ export namespace IAutoMovieEnvironmentWalkable {
     readonly id: string;
 
     /** Erode the union across traversable seams, keeping individual availability. */
-    readonly patches: readonly {
-      readonly surfaceId: string;
-      readonly availableStart: number | null;
-      readonly boundary: readonly IAutoMovieVector3[];
-      readonly holes: readonly (readonly IAutoMovieVector3[])[];
-    }[];
+    readonly patches: readonly IAutoMovieEnvironmentWalkable.IPatch[];
     /** Crossing a finish seam does not require a new clearance radius. */
-    readonly seams: readonly {
-      readonly surfaces: readonly [string, string];
-      readonly points: readonly IAutoMovieVector3[];
-    }[];
+    readonly seams: readonly IAutoMovieEnvironmentWalkable.ISeam[];
 
     /** Eroded outer ring, with no repeated final point. */
     readonly boundary: readonly IAutoMovieVector3[];
@@ -66,5 +58,17 @@ export namespace IAutoMovieEnvironmentWalkable {
 
     /** Last usable world point in metres. */
     readonly to: IAutoMovieVector3;
+  }
+
+  export interface IPatch {
+    readonly surfaceId: string;
+    readonly availableStart: number | null;
+    readonly boundary: readonly IAutoMovieVector3[];
+    readonly holes: readonly (readonly IAutoMovieVector3[])[];
+  }
+
+  export interface ISeam {
+    readonly surfaces: readonly [string, string];
+    readonly points: readonly IAutoMovieVector3[];
   }
 }

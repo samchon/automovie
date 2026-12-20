@@ -18,11 +18,7 @@ export interface IAutoMovieEnvironmentGround {
   readonly risePerZ: number | null;
 
   /** Incident patch limits, including both derivatives at a crease. */
-  readonly facets: readonly {
-    readonly surfaceId: string;
-    readonly risePerX: number;
-    readonly risePerZ: number;
-  }[];
+  readonly facets: readonly IAutoMovieEnvironmentGround.IFacet[];
 
   /** First eligible departure in film seconds, null if unrestricted. */
   readonly availableStart: number | null;
@@ -49,5 +45,11 @@ export namespace IAutoMovieEnvironmentGround {
 
     /** Finite world Z in metres. */
     readonly z: number;
+  }
+
+  export interface IFacet {
+    readonly surfaceId: string;
+    readonly risePerX: number;
+    readonly risePerZ: number;
   }
 }

@@ -1,6 +1,8 @@
 import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmDeliveryPlan,
+  IAutoMovieFilmDeliveryPointer,
+  IAutoMovieFilmDeliveryScene,
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelDeclaration,
@@ -371,26 +373,30 @@ compiler.film.view({ ...shot, placement: {
 } }, 0);
 // @ts-expect-error A flat string loses the distinction between two literal paths.
 compiler.film.view({ ...shot, placement: { type: "fixed", location, anchor: "west/door/hinge", frame: { position: { x: 0, y: 0, z: 0 }, rotation: truck.rotation } } }, 0);
-const snapshot = { type: "snapshot", clip: "at", seconds: 0.5 } as const;
-const optics = {
-  type: "scene", scene: shot.scene, camera: shot, evaluation: snapshot,
-  crop: { left: 0.2, right: 1, top: 0, bottom: 0.75 },
-} as const;
-compiler.film.planDelivery({ ...transfer, ...optics, aspectRatio: 16 / 9 });
+const optics: Omit<IAutoMovieFilmDeliveryScene.ICamera, "aspectRatio"> = {
+  shot, crop: { left: 0.2, right: 1, top: 0, bottom: 0.75 },
+};
+const exportScene: IAutoMovieFilmDeliveryScene = {
+  type: "scene", scene: shot.scene, evaluation: { type: "snapshot", clip: "at", seconds: 0.5 },
+  camera: { ...optics, aspectRatio: 16 / 9 },
+};
+compiler.film.planDelivery({ ...transfer, ...exportScene });
 // @ts-expect-error Camera delivery requires a defined gate aspect.
-optics satisfies IAutoMovieFilmDeliveryPlan.IScene;
+optics satisfies IAutoMovieFilmDeliveryScene.ICamera;
 declare const stream: IAutoMovieFilmDeliveryPlan.IStream;
-const lensChannel = { ...stream, property: "pointer", pointer: "/cameras/0/perspective/yfov" } as const;
-const lightChannel = { ...stream, property: "pointer", pointer: "/extensions/KHR_lights_punctual/lights/1/intensity" } as const;
-[lensChannel, lightChannel, { ...stream, node: 0, property: "rotation" }] satisfies IAutoMovieFilmDeliveryPlan.IChannel[];
-const mixed = { ...lensChannel, node: 0 };
+const lensChannel: IAutoMovieFilmDeliveryPointer = { ...stream, type: "pointer", pointer: "/cameras/0/perspective/yfov" };
+const lightChannel: IAutoMovieFilmDeliveryPointer = { ...stream, type: "pointer", pointer: "/extensions/KHR_lights_punctual/lights/1/intensity" };
+[lensChannel, lightChannel, { ...stream, type: "node", node: 0, property: "rotation" }] satisfies IAutoMovieFilmDeliveryPlan.IChannel[];
+const mixed: Omit<IAutoMovieFilmDeliveryPointer, "node"> & Record<"node", number> = { ...lensChannel, node: 0 };
 // @ts-expect-error Pointer targets cannot carry a node even via a variable.
 mixed satisfies IAutoMovieFilmDeliveryPlan.IChannel;
 const delivery = compiler.film.planDelivery(transfer);
 if (model.success)
   compiler.film.planDelivery({ ...transfer, type: "model", model: model.value, evaluation: { type: "rest" } });
 if (delivery.success) {
-  delivery.value.expected.channels.map(channel => [channel.node, channel.property, channel.interpolation]);
+  for (const channel of delivery.value.expected.channels)
+    if (channel.type === "node") [channel.node, channel.property, channel.interpolation];
+    else [channel.pointer, channel.interpolation];
   // @ts-expect-error Channels alone cannot verify static geometry or materials.
   compiler.film.assessDelivery(delivery.value, decoded.channels);
   const assessment = compiler.film.assessDelivery(delivery.value, decoded);

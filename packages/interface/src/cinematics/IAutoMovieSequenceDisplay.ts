@@ -1,5 +1,6 @@
 import type { IAutoMovieProductionFrameRate } from "../production";
-import type { IAutoMovieSequenceGap } from "./IAutoMovieSequenceGap";
+import type { IAutoMovieSequenceDisplayGap } from "./IAutoMovieSequenceDisplayGap";
+import type { IAutoMovieSequenceDisplayPlay } from "./IAutoMovieSequenceDisplayPlay";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
 
 /** Resolved edit shared by playback and exchange, independent of rendered frames. */
@@ -14,10 +15,7 @@ export interface IAutoMovieSequenceDisplay {
 
 export namespace IAutoMovieSequenceDisplay {
   /** Entry identity survives repeated shots, gaps and overlapping handles. */
-  export type IEntry = ISpan & (
-    | { readonly play: null; readonly filler: IAutoMovieSequenceGap["filler"]; readonly frames: number }
-    | { readonly play: IPlay; readonly filler: null }
-  );
+  export type IEntry = IAutoMovieSequenceDisplayPlay | IAutoMovieSequenceDisplayGap;
 
   export interface ISpan {
     readonly entryId: string;
@@ -31,11 +29,16 @@ export namespace IAutoMovieSequenceDisplay {
 
   export interface IPlay {
     readonly shotId: string;
+    /**
+     * Source seconds per production second.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly playbackRate: number;
     /** Central shot-local seconds before extending either handle. */
-    readonly central: IRange;
+    readonly central: IAutoMovieSequenceDisplay.IRange;
     /** Whole visible source including both handles. */
-    readonly trim: IRange;
+    readonly trim: IAutoMovieSequenceDisplay.IRange;
     /** Active length in production seconds including both handles. */
     readonly played: number;
     /** The outgoing transition, in production seconds. */
