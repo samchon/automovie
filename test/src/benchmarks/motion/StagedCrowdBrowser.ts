@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
@@ -56,26 +57,42 @@ async function play(options: IOptions) {
   const { performance: staged, people, groupPeople } = StagedCrowdScenario.buildStagedCrowdPerformance(
     spec,
     options.representation,
-    contact,
+    contact, true,
   );
   const prepared = performance.now();
-  const readers = people.map(({ subject, body }) => {
-    const display = AutoMovieHumanCanonicalBody.prepareDisplay(
-      PlaygroundBodies.get(body).canonical,
-    );
-    const pose = staged.pose(subject);
-    const drawing = AutoMovieRenderHumanPolygon.build({
-      bones: display.bones,
-      posed: display.posed(pose(0)),
-    });
-    const reflected = new THREE.Group();
-    reflected.applyMatrix4(
-      new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]),
-    );
-    reflected.add(drawing.object);
-    scene.add(reflected);
-    return { drawing, read: (time: number) => pose(time), display };
-  });
+  const read = (filmSecond: number) => {
+    const result = staged.read({ filmSecond });
+    if (!result.success) throw new Error(JSON.stringify(result.errors));
+    return result.value.performers;
+  };
+  const opening = read(0);
+  const compiler = new AutoMovieCompiler();
+  function bind() {
+    try {
+      return people.map(({ subject, body }, index) => {
+        const source = PlaygroundBodies.source(body, body);
+        const bones = compiler.model.product(source, { type: "polygonBind" });
+        if (!bones.success) throw new Error(JSON.stringify(bones.errors));
+        const actor = opening[index]!;
+        if (actor.id !== subject || !actor.polygon)
+          throw new Error(`Missing polygon for ${subject}`);
+        const drawing = AutoMovieRenderHumanPolygon.build({
+          bones: bones.value, posed: actor.polygon,
+        });
+        // The reader has already applied spawn and pose.root in Human axes.
+        const reflected = new THREE.Group();
+        reflected.applyMatrix4(
+          new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]),
+        );
+        reflected.add(drawing.object);
+        scene.add(reflected);
+        return { subject, drawing };
+      });
+    } finally {
+      compiler.close();
+    }
+  }
+  const readers = bind();
   const formations = options.representation === "instanced"
     ? StagedCrowdScenario.buildStagedFormations(spec)
     : [];
@@ -84,7 +101,7 @@ async function play(options: IOptions) {
 
   const featured = spec.motion.performers.length + groupPeople.length;
   const punches = spec.motion.performers.map(
-    ({ subject }) => staged.segments(subject).at(-1)!,
+    ({ subject }) => staged.actions.findLast(({ performer }) => performer === subject)!,
   );
   const projection = new THREE.Vector3();
   const overlappingVisible = { choreographyAndContact: 0, withFormation: 0 };
@@ -158,13 +175,16 @@ async function play(options: IOptions) {
           }
           camera.updateMatrixWorld();
           const poseStarted = performance.now();
-          const values = readers.map(({ read }) => read(shown));
+          const values = read(shown);
           const sampled = performance.now();
-          for (const [index, { drawing, display }] of readers.entries()) {
-            const pose = values[index]!;
+          for (const [index, { drawing, subject }] of readers.entries()) {
+            const actor = values[index]!;
+            if (actor.id !== subject || !actor.polygon)
+              throw new Error(`Missing polygon for ${subject} at ${shown}`);
+            const compression = actor.motion?.pose.compression;
             drawing.setPose({
-              posed: display.posed(pose),
-              ...(pose.compression === undefined ? {} : { compression: pose.compression }),
+              posed: actor.polygon,
+              ...(compression === undefined ? {} : { compression }),
             });
           }
           const materialized = performance.now();
@@ -199,8 +219,7 @@ async function play(options: IOptions) {
             let framed = 0;
             let framedFeatured = 0;
             for (const [index, { root }] of values.entries()) {
-              if (root === null) continue;
-              const { x, y, z } = root.translation;
+              const { x, y, z } = root.position;
               projection.set(x, y + 1, z).project(camera);
               if (
                 Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1 || Math.abs(projection.z) > 1
@@ -211,7 +230,7 @@ async function play(options: IOptions) {
             }
             minimumFramed = Math.min(minimumFramed, framed);
             if (shown >= 2 && shown < 7 && framedFeatured === featured &&
-                punches.some(({ entryTime, end }) => shown >= entryTime && shown < end)) {
+                punches.some(({ entry, interval }) => shown >= entry && shown < interval.end)) {
               ++overlappingVisible.choreographyAndContact;
               if (nearby + distant + framed - framedFeatured > 0)
                 ++overlappingVisible.withFormation;
@@ -259,6 +278,7 @@ async function play(options: IOptions) {
       overlappingVisible,
       callbackIntervalsMs: percentiles(callbacks),
       poseMs: percentiles(poses),
+      poseScope: "Cast read including world polygon placements",
       fkPlacementMs: percentiles(fkPlacements),
       formationPlacementCullMs: percentiles(formationUpdates),
       cpuSubmissionMs: percentiles(submissions),

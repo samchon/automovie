@@ -24,7 +24,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieHumanSkeleton,
   IAutoMoviePerformanceReader,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieResolveContactEvents,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -2203,30 +2202,49 @@ function measureStagedCrowd(
     ),
   );
   const { performance: staged, people, groupPeople, groups, articulated } = cold.value;
-  const bind = measure(() =>
-    people.map(({ subject }) =>
-      staged.preparePerformer(subject).prepareBones(bones),
-    ),
-  );
-  const contacts = staged.frame({
-    people: groupPeople.map(({ subject }) => ({ subject, contacts: true })),
+  const bind = measure(() => {
+    const slots = bones.map((bone) => engine.geometry.AutoMovieGeometryBoneIndex[bone]);
+    const roster = people.map(({ subject }) => subject);
+    return (filmSecond: number) => {
+      const result = staged.read({ filmSecond });
+      if (!result.success) throw new Error(JSON.stringify(result.errors));
+      const frame = result.value;
+      assert.equal(frame.performers.length, roster.length);
+      const observed = frame.performers.map((actor, index) => {
+        assert.equal(actor.id, roster[index]);
+        const pose = actor.bones;
+        assert.ok(pose);
+        return slots.map((slot) => {
+          const bone = pose[slot];
+          assert.ok(bone);
+          return bone;
+        });
+      });
+      return { frame, observed };
+    };
   });
-  assert.equal(contacts.success, true, JSON.stringify(contacts));
-  const expectedWindows = groups.flatMap(({ contacts }) => contacts);
-  assert.equal(contacts.value.contacts.length, 2 * expectedWindows.length);
+  const expectedWindows = groups.flatMap(({ contacts }, group) =>
+    contacts.map(({ start, end }, contact) => ({ start, end, group, contact })),
+  );
   const edges = [
     ...new Set(expectedWindows.flatMap(({ start, end }) => [start, end])),
   ];
   let maxSiteGap = 0;
   let minimumHeadTurn = Infinity;
+  const opening = bind.value(0).frame;
+  const middle = bind.value(4.5).frame;
+  const contactShapeCount = opening.shapes.filter(
+    ({ entryId }) => entryId === groupPeople[0]!.subject,
+  ).length;
+  assert.ok(contactShapeCount > 0);
+  if (specification.groupMaterial === "markers") assert.equal(contactShapeCount, 1);
   for (const subject of articulated) {
-    const read = staged.preparePerformer(subject).prepareBones(["head"]);
-    const rotation = (time: number) => read(
-      time,
-    )[engine.geometry.AutoMovieGeometryBoneIndex.head]!.worldRotation;
+    const rotation = (frame: IAutoMoviePerformanceReader.ISample) =>
+      frame.performers.find(({ id }) => id === subject)!.bones![
+        engine.geometry.AutoMovieGeometryBoneIndex.head
+      ]!.worldRotation;
     const angle = engine.geometry.AutoMovieGeometryQuaternion.angle(
-      rotation(0),
-      rotation(4.5),
+      rotation(opening), rotation(middle),
     );
     assert.ok(
       Math.abs(angle - 0.8 * Math.PI / 180) <= 1e-8,
@@ -2234,41 +2252,30 @@ function measureStagedCrowd(
     );
     minimumHeadTurn = Math.min(minimumHeadTurn, angle);
   }
-  for (const time of [
+  for (const time of new Set([
     ...edges,
     ...expectedWindows.map(({ start, end }) => (start + end) / 2),
-  ]) {
-    const active: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] = contacts.value(time).people.flatMap(
-      (person) => person.contacts?.active ?? [],
+  ])) {
+    const active = (time === 4.5 ? middle : bind.value(time).frame).groupContacts;
+    const expected = expectedWindows.filter(({ start, end }) => start <= time && time < end);
+    assert.deepEqual(
+      active.map(({ group, contact }) => [group, contact]),
+      expected.map(({ group, contact }) => [group, contact]),
     );
-    const expected = expectedWindows.filter(
-      ({ start, end }) => start <= time && time < end,
-    );
-    assert.equal(active.length, 2 * expected.length);
-    for (const { effector, support } of active) {
-      assert.equal(effector.geometry.type, "normal");
-      assert.equal(support.geometry.type, "normal");
-      const gap = engine.geometry.AutoMovieGeometryVector3.distance(
-        effector.geometry.point,
-        support.geometry.point,
-      );
-      assert.ok(gap <= 0.005);
-      assert.ok(
-        engine.geometry.AutoMovieGeometryVector3.dot(effector.geometry.normal, support.geometry.normal) < 0,
-      );
-      maxSiteGap = Math.max(maxSiteGap, gap);
+    for (const { a, b, gap } of active) {
+      const distance = engine.geometry.AutoMovieGeometryVector3.distance(a.point, b.point);
+      assert.ok(distance <= 0.005 && gap <= 0.005);
+      assert.ok(engine.geometry.AutoMovieGeometryVector3.dot(a.normal, b.normal) < 0);
+      maxSiteGap = Math.max(maxSiteGap, distance);
     }
   }
-  const sample = measureFrames((time) => {
-    for (const read of bind.value) read(time);
-  }, frames(specification.duration));
+  const sample = measureFrames(bind.value, frames(specification.duration));
   const cues = people.map(({ subject }): [string, number[]] => [
     subject,
-    staged.segments(subject).flatMap(({ entryTime, end, offset, motion }) => [
-      entryTime,
-      end,
-      ...motion.events.map(({ time }) => offset + time),
-    ]),
+    staged.actions.filter(({ performer }) => performer === subject)
+      .flatMap(({ entry, interval, events }) => [
+        entry, interval.end, ...events.map(({ filmSecond }) => filmSecond),
+      ]),
   ]);
   // Sample all actors together at the featured actors' boundaries and the
   // formation phases. Hash every actor's own boundaries once to avoid an N² replay.
@@ -2283,13 +2290,10 @@ function measureStagedCrowd(
   );
   const verify = measure(() =>
     verifySeekOrder(
-      (time) =>
-        hash(
-          evidenceJson({
-            bones: bind.value.map((read) => read(time)),
-            contacts: contacts.value(time),
-          }),
-        ),
+      (time) => {
+        const { observed, frame } = bind.value(time);
+        return hash(evidenceJson({ bones: observed, contacts: frame.groupContacts }));
+      },
       specification.duration,
       [...bounds, ...edges, ...phases],
       specification.seed,
@@ -2309,10 +2313,7 @@ function measureStagedCrowd(
     stageChoreography: "Published Dojo opening, two non-mutual martial-art performers",
     groupMaterial: specification.groupMaterial,
     groupSizes: groups.map(({ members }) => members.length),
-    contactShapeCount: fixture.value.body.colliders.segments.reduce(
-      (sum, { shapes }) => sum + shapes.length,
-      0,
-    ),
+    contactShapeCount,
     maxSiteGap,
     articulatedPeople: articulated.length,
     minimumHeadTurnRadians: minimumHeadTurn,
@@ -2325,10 +2326,7 @@ function measureStagedCrowd(
   if (representation === "instanced") {
     verifyStagedFormations(specification, source, inputHash);
     const refusal = measure(() =>
-      stagedCrowd.verifyStagedCrowdRefusal(
-        fixture.value,
-        specification.duration,
-      ),
+      stagedCrowd.verifyStagedCrowdRefusal(specification, staged),
     );
     assert.equal(refusal.value.time, 4.5);
     assert(
