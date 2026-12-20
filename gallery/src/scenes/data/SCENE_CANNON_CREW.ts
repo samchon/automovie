@@ -55,33 +55,46 @@ export const SCENE_CANNON_CREW: IScene = scene(
   [
     // No. 1: sponges the bore.
     person("n1", "m1", 0.45, MUZZLE.z + RAMMER_SHAFT_Y + 0.12, -90, [
-      act("pickUp", { prop: "sponge-staff", handle: "shaft", hand: "right", lift: 0 }),
-      act("sponge", { gun: "gun", rammer: "sponge-staff", hand: "right", depth: 0.25 }, { anchor: "cannon-sponge" }),
+      act("pickUp", { prop: "sponge-staff", handle: "shaft", hand: "right", lift: 0, reach: 0.35 }),
+      act(
+        "sponge",
+        { gun: "gun", rammer: "sponge-staff", hand: "right", depth: 0.25, reach: 0.35, stroke: 0.7, relax: 0.35 },
+        { anchor: "cannon-sponge" },
+      ),
     ]),
     // No. 2: loads the cartridge into the muzzle once sponging clears.
     person("n2", "m2", -0.45, MUZZLE.z - 0.16, 90, [
-      act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0, reach: 0.35 }),
       act(
         "load",
-        { gun: "gun", charge: "charge", hand: "right" },
+        {
+          gun: "gun",
+          charge: "charge",
+          hand: "right",
+          carry: 0.4,
+          releaseSeconds: 0.18,
+          release: 0.35,
+          setback: 0.04,
+          retreat: 0.04,
+        },
         { anchor: "cannon-load", sync: { of: "cannon-sponge", event: "relax" } },
       ),
     ]),
     // Rammer assistant: rams the seated charge home once loading finishes.
     person("n5", "m1", -0.45, MUZZLE.z + RAMMER_SHAFT_Y + 0.12, 90, [
-      act("pickUp", { prop: "rammer-staff", handle: "shaft", hand: "left", lift: 0 }),
+      act("pickUp", { prop: "rammer-staff", handle: "shaft", hand: "left", lift: 0, reach: 0.35 }),
       act(
         "ram",
-        { gun: "gun", rammer: "rammer-staff", hand: "left", depth: 0.25 },
+        { gun: "gun", rammer: "rammer-staff", hand: "left", depth: 0.25, reach: 0.35, stroke: 0.7, relax: 0.35 },
         { anchor: "cannon-ram", sync: { of: "cannon-load", event: "end" } },
       ),
     ]),
     // No. 3: pricks the cartridge through the breech vent once ramming finishes.
     person("n3", "m1", 0.45, VENT.z + 0.16, -90, [
-      act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0, reach: 0.35 }),
       act(
         "prime",
-        { kind: "prick", gun: "gun", wire: "wire", hand: "right" },
+        { kind: "prick", gun: "gun", wire: "wire", hand: "right", reach: 0.3, stroke: 0.4, relax: 0.3 },
         { anchor: "cannon-prime", sync: { of: "cannon-ram", event: "relax" } },
       ),
     ]),
@@ -89,7 +102,7 @@ export const SCENE_CANNON_CREW: IScene = scene(
     person("gunner", "f1", SCREW.x + 0.35, SCREW.z - 0.35, -45, [
       act(
         "point",
-        { kind: "elevate", gun: "gun", hand: "right", turn: 90 },
+        { kind: "elevate", gun: "gun", hand: "right", turn: 90, reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 },
         { anchor: "cannon-point", sync: { of: "cannon-prime", event: "relax" } },
       ),
     ]),
@@ -97,7 +110,7 @@ export const SCENE_CANNON_CREW: IScene = scene(
     person("n4", "m2", LANYARD.x + 0.35, LANYARD.z - 0.35, -45, [
       act(
         "pullLanyard",
-        { gun: "gun", hand: "right" },
+        { gun: "gun", hand: "right", reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 },
         { anchor: "cannon-fire", sync: { of: "cannon-point", event: "relax" } },
       ),
     ]),

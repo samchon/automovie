@@ -125,6 +125,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
                   origin: to(0, 0),
                   reach: 0.45,
                   clearance: 0.06,
+                  footLift: 0.06,
                   stations: bracedStations(WALKER_ROUTE, load),
                 }
               : {
@@ -134,6 +135,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
                   origin: to(0, 0),
                   reach: 0.45,
                   clearance: 0.06,
+                  footLift: 0.06,
                   stations: bracedStations(ROUTE, load),
                 },
             { anchor: "aided-walk" },

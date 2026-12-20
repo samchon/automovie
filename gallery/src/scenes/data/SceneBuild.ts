@@ -414,6 +414,10 @@ export namespace SceneBuild {
       prop: blade,
       hand,
       onto: { prop: holder, aperture: "sheathEntry", point: "sheathSeat" },
+      carry: 0.4,
+      releaseSeconds: 0.2,
+      release: 0.35,
+      retreat: 0.08,
     });
   }
 

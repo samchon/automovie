@@ -91,6 +91,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          gripClosed: 0.12,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
@@ -100,6 +101,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           on: { type: "site", entity: "pan", site: "inside" },
           count: 2,
           cycleSeconds: 0.7,
+          approach: 0.45,
+          recover: 0.45,
           path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
         }),
         act("putDown", {
@@ -108,6 +111,9 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           hand: "right",
           to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
           yaw: 0,
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         act("wipe", {
           hand: "left",
@@ -167,6 +173,10 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.29,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.25,
+          lifted: 0.35,
         }),
         // Far enough back that the cloth's crossing to the port clears every
         // stock body's chest; a shorter arm stoops to the drum floor.

@@ -67,6 +67,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
           hand: "right",
           handle: "grip",
           lift: 0.08,
+          gripClosed: 0.12,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
@@ -76,6 +77,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
           on: PAN,
           count: 3,
           cycleSeconds: 0.7,
+          approach: 0.45,
+          recover: 0.45,
           path: STIR_PATH,
           manner: { pace: 0.4 },
         }),
@@ -88,6 +91,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
           on: PAN,
           count: 6,
           cycleSeconds: 0.7,
+          approach: 0.45,
+          recover: 0.45,
           path: STIR_PATH,
           manner: { pace: 0.4 },
         }),
@@ -99,6 +104,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
           on: PAN,
           count: 6,
           cycleSeconds: 0.7,
+          approach: 0.45,
+          recover: 0.45,
           path: STIR_PATH,
           manner: { pace: 0.4 },
         }),
@@ -138,8 +145,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
       // carry's 4 s outlasting the 3.4 m walk at a comfortable pace so they
       // hang still until he stands, and sets them down before his feet.
       person("mak", "m2", 2, -1, 0, [
-        act("pickUp", { prop: "caseR", handle: "handle", hand: "right", lift: 0.08 }),
-        act("pickUp", { prop: "caseL", handle: "handle", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "caseR", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "caseL", handle: "handle", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act(
           "walk",
           { to: to(2, 2.4) },
@@ -164,8 +171,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
             ],
           },
         ),
-        act("putDown", { type: "world", prop: "caseR", hand: "right", to: { x: 1.74, y: 0, z: 2.75 } }),
-        act("putDown", { type: "world", prop: "caseL", hand: "left", to: { x: 2.26, y: 0, z: 2.75 } }),
+        act("putDown", { type: "world", prop: "caseR", hand: "right", to: { x: 1.74, y: 0, z: 2.75 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+        act("putDown", { type: "world", prop: "caseL", hand: "left", to: { x: 2.26, y: 0, z: 2.75 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
         act("gesture", galleryGestureStroke({ kind: "touchFace" })),
         act("gesture", galleryGestureStroke({ kind: "raiseHand" }), { anchor: "ky-ready" }),
         // The right hand takes the apple 0.5 s after its release, a little
@@ -182,7 +189,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("gesture", galleryGestureStroke({ kind: "rubHands" })),
         act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
-        act("pickUp", { prop: "apple", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "apple", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("stand", { hold: 1.5 }),
         // She answers the porter's raised hand once it is down, so his hand
         // is free to take the apple.

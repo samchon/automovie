@@ -345,6 +345,10 @@ function taken(subject: string, kind: string): ReturnType<typeof act> {
     handle: "grip",
     hand: "right",
     lift: 0.08,
+    reach: 0.45,
+    gripClosed: 0.12,
+    liftOff: 0.2,
+    lifted: 0.35,
     use: use(kind),
   });
 }
@@ -1188,7 +1192,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         trooper.z - 0.2,
         0,
         [
-          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08 }),
+          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
           act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
@@ -1340,12 +1344,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-1.05),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
         act("putDown", {
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         taken("sawA", "saw"),
         act("useTool", {
@@ -1357,11 +1366,16 @@ export const SCENES_PARTNER: readonly IScene[] = [
           to: work(-1.05, 0.5),
           count: 5,
           cycleSeconds: 0.7,
+          approach: 0.45,
+          recover: 0.45,
         }),
         act("putDown", {
           prop: "sawA",
           hand: "right",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         taken("hammerA", "hammer"),
         act("useTool", {
@@ -1371,12 +1385,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-1.05),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
         act("putDown", {
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
       ]),
       person("w2", "f1", -0.05, 0, 0, [
@@ -1388,12 +1407,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-0.15),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
         act("putDown", {
           prop: "hammerB",
           hand: "right",
           to: { ...HAMMER_B, y: SceneBuild.COUNTER_TOP },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         act("wipe", {
           on: work(-0.05),
@@ -1416,6 +1440,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: work(-0.15),
           count: 4,
           cycleSeconds: 0.65,
+          approach: 0.45,
+          recover: 0.45,
           windup: 45,
         }),
       ]),
@@ -1444,12 +1470,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // ahead, turns and carries it to the counter behind, setting it down in
       // line with the right shoulder.
       person("w4", "f2", -2.5, 1, 0, [
-        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
           prop: "basket",
           hand: "right",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         act(
           "gesture",
@@ -1514,6 +1543,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           on: { type: "site", entity: "bench", site: "top" },
           count: 4,
           cycleSeconds: 0.6,
+          approach: 0.45,
+          recover: 0.45,
           turn: 90,
         }),
       ]),

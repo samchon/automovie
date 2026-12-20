@@ -167,6 +167,7 @@ export namespace playgroundLeggedMove {
       table: gaitTable(animal.archetype),
       model: playMovement.reference(subject),
       trajectory,
+      ground: { type: "plane", height: 0 },
       neck: "neck",
     };
   }

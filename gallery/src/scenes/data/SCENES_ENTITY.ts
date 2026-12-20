@@ -437,6 +437,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   }, 2),
   study("bird-walk", "Pigeon walking", "The pigeon alternates its two contacts along a straight course.", "createBird", {
     name: "AutoMovieMotionBird.walk", params: {
+      ground: { type: "plane", height: 0 },
       trajectory: {
         start: { x: 0, z: -0.12, heading: 0 },
         legs: [{ kind: "straight", length: 0.24 }],
