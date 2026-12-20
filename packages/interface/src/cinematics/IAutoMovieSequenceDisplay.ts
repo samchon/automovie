@@ -1,22 +1,51 @@
-import type { IAutoMovieNamedId } from "../core/IAutoMovieNamedId";
+import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieSequenceGap } from "./IAutoMovieSequenceGap";
+import type { IAutoMovieTransition } from "./IAutoMovieTransition";
 
-/**
- * Contiguous playback list with visible trims including handles. A gap
- * requires the full production reader. Repeated shots retain list order.
- */
-export interface IAutoMovieSequenceDisplay extends IAutoMovieNamedId {
-  fps: number;
-  shots: IAutoMovieSequenceDisplay.IEntry[];
+/** Resolved edit shared by playback and exchange, independent of rendered frames. */
+export interface IAutoMovieSequenceDisplay {
+  readonly id: string;
+  readonly name: string | null;
+  readonly rate: IAutoMovieProductionFrameRate;
+  /** Half-open output span in production seconds, starting at zero. */
+  readonly duration: number;
+  readonly entries: readonly IAutoMovieSequenceDisplay.IEntry[];
 }
 
 export namespace IAutoMovieSequenceDisplay {
-  export interface IEntry {
-    shot: string;
-    /** Null selects the full shot in shot seconds. */
-    trim: { start: number; duration: number } | null;
-    /** Source seconds per playback second, omitted for natural speed. */
-    playbackRate?: number;
-    /** Overlap with the preceding shot in playback seconds. */
-    transition: { kind: "crossDissolve" | "fade"; duration: number } | null;
+  /** Entry identity survives repeated shots, gaps and overlapping handles. */
+  export type IEntry = ISpan & (
+    | { readonly play: null; readonly filler: IAutoMovieSequenceGap["filler"]; readonly frames: number }
+    | { readonly play: IPlay; readonly filler: null }
+  );
+
+  export interface ISpan {
+    readonly entryId: string;
+    /** Central production span in seconds, excluding handles. */
+    readonly start: number;
+    readonly end: number;
+    /** Active interval including the transition handles. */
+    readonly activeStart: number;
+    readonly activeEnd: number;
+  }
+
+  export interface IPlay {
+    readonly shotId: string;
+    readonly playbackRate: number;
+    /** Central shot-local seconds before extending either handle. */
+    readonly central: IRange;
+    /** Whole visible source including both handles. */
+    readonly trim: IRange;
+    /** Active length in production seconds including both handles. */
+    readonly played: number;
+    /** The outgoing transition, in production seconds. */
+    readonly transition: Omit<IAutoMovieTransition, "location"> | null;
+  }
+
+  /** Keep the resolved end even when start + duration would round differently. */
+  export interface IRange {
+    readonly start: number;
+    readonly end: number;
+    readonly duration: number;
   }
 }

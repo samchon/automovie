@@ -1,9 +1,12 @@
-import type { AutoMovieCompilerSide, IAutoMovieCompilerResult } from "../compiler";
+import type { IAutoMovieDeliveryCrop, IAutoMovieShot } from "../cinematics";
+import type { AutoMovieCompilerSide, IAutoMovieCompilerResult, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieExportEvaluation, IAutoMovieExportOptions, IAutoMovieExportProduction, IAutoMovieExportSelection, IAutoMovieExportTimeline } from "../export";
 import type { IAutoMovieGarmentCut } from "../garment";
 import type { IAutoMovieModelPublication } from "../model";
 import type { IAutoMoviePerformanceReader } from "../motion";
+import type { IAutoMovieScene } from "../scene";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
+import type { IAutoMovieFilmShotKey } from "./IAutoMovieFilmShotKey";
 import type { IAutoMovieProductionReader } from "./IAutoMovieProductionReader";
 
 /**
@@ -25,6 +28,7 @@ export namespace IAutoMovieFilmDeliveryPlan {
   /** Source identity comes from the retained subject, never a caller version. */
   export type IRequest = Omit<IAutoMovieExportOptions, "revision"> & (
     | IProduction
+    | IScene
     | { readonly type: "model"; readonly model: IAutoMovieModelPublication; readonly evaluation: IAutoMovieExportEvaluation }
     | { readonly type: "garment"; readonly cut: IAutoMovieGarmentCut }
     | {
@@ -32,6 +36,24 @@ export namespace IAutoMovieFilmDeliveryPlan {
         readonly performance: IAutoMoviePerformanceReader;
         readonly evaluation: IAutoMovieExportEvaluation;
         readonly placements?: IAutoMovieExportSelection["placements"];
+      }
+  );
+
+  /**
+   * A staged scene can be exported without a cut. A selected camera comes
+   * from one shot on this scene. Reject mismatched owners and invalid crops.
+   */
+  export type IScene = {
+    readonly type: "scene";
+    readonly scene: IAutoMovieCompilerUse<IAutoMovieScene>;
+    readonly evaluation: IAutoMovieExportEvaluation;
+  } & (
+    | { readonly camera?: never; readonly aspectRatio?: never; readonly crop?: never }
+    | {
+        readonly camera: string | IAutoMovieFilmShotKey | IAutoMovieShot;
+        /** Positive width divided by height before applying the crop. */
+        readonly aspectRatio: number;
+        readonly crop?: Readonly<IAutoMovieDeliveryCrop>;
       }
   );
 
@@ -82,12 +104,23 @@ export namespace IAutoMovieFilmDeliveryPlan {
     capture(probe: IProbe): IAutoMovieCompilerResult<readonly Float64Array[], AutoMovieFilmFindingKind | "stale">;
   }
 
-  /** Ordered source binding and destination node/property, including displaced knots. */
-  export interface IChannel {
+  /**
+   * glTF-Validator 40a561dad1bf khr_animation_pointer.dart lines 52–59.
+   * A pointer must resolve to a supported property of a bound destination.
+   */
+  export type IChannel = IStream & (
+    | {
+        readonly node: number;
+        readonly property: "translation" | "rotation" | "scale" | "weights";
+        readonly pointer?: never;
+      }
+    | { readonly property: "pointer"; readonly pointer: `/${string}`; readonly node?: never }
+  );
+
+  /** Ordered source binding and encoded knots shared by both target forms. */
+  export interface IStream {
     readonly entryId: string;
     readonly path: readonly string[];
-    readonly node: number;
-    readonly property: "translation" | "rotation" | "scale" | "weights";
     readonly interpolation: "STEP" | "LINEAR" | "CUBICSPLINE";
     /** Encoded seconds relative to segment origin. */
     readonly times: readonly number[];

@@ -29,6 +29,12 @@ export interface IAutoMovieFilmFrameClock {
     ticksPerFrame: number,
   ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
 
+  /** Decode an exact nonnegative stream boundary. Reject a partial frame. */
+  frame(
+    tick: number,
+    ticksPerFrame: number,
+  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+
   /** Round once on the destination grid. Nearest sends ties upward. */
   gridTick(
     request: IAutoMovieProductionFrameBoundaryToGridTick.IProps,

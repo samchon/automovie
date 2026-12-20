@@ -32,10 +32,8 @@ export interface IAutoMovieCompilerFilm {
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
     grid?: IAutoMovieCompilerFilm.IGrid,
   ): IAutoMovieCompilerFilm.IResult<IAutoMovieShotSourceOutput>;
-  /** Refuse gaps or conflicting shot ids that a contiguous list cannot carry. */
-  playlist(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieSequenceDisplay>;
   /** Resolve the edit clock without preparing display surfaces. */
-  layout(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.ILayout>;
+  layout(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieSequenceDisplay>;
   /** A standalone view. A push requiring a grid refuses without one. */
   view(
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
@@ -158,34 +156,6 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly duration: number;
     /** Source seconds per wall second. */
     readonly playbackRate: number;
-  }
-
-  interface ILayout {
-    readonly rate: IAutoMovieProductionFrameRate;
-    /** Half-open output span in production seconds, starting at zero. */
-    readonly duration: number;
-    /** Entries remain distinct when the same shot is played twice. */
-    readonly entries: readonly IEntry[];
-  }
-
-  interface IEntry {
-    readonly entryId: string;
-    /** Central production span in seconds, excluding handles. */
-    readonly start: number;
-    readonly end: number;
-    /** Active interval including the transition handles. */
-    readonly activeStart: number;
-    readonly activeEnd: number;
-    /** Null for a gap. Both trims are in shot-local seconds. */
-    readonly play: {
-      readonly shotId: string;
-      readonly playbackRate: number;
-      readonly central: { readonly start: number; readonly duration: number };
-      /** Whole visible source including both handles. */
-      readonly trim: { readonly start: number; readonly duration: number };
-      /** Active length in production seconds including both handles. */
-      readonly played: number;
-    } | null;
   }
 
   interface ISchedule {

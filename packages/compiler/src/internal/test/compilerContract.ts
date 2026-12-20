@@ -25,6 +25,7 @@ declare const program: IAutoMovieMotionDefinition;
 declare const bindings: readonly IAutoMovieMotionBinding[];
 declare const performance: IAutoMovieMotionPerformance;
 declare const shot: IAutoMovieShot;
+declare const radius: number;
 declare const transfer: IAutoMovieFilmDeliveryPlan.IRequest;
 declare const decoded: IAutoMovieFilmDeliveryPlan.IContent;
 declare const provenance: IAutoMovieMotionTakeProvenance;
@@ -178,15 +179,54 @@ const film = compiler.film.prepare({
   }],
 });
 if (film.success) {
+  const edit = compiler.film.layout(film.value);
+  if (edit.success)
+    for (const row of edit.value.entries)
+      if (row.play === null) [row.filler.r, row.frames];
   const frame = film.value.read(0);
   if (frame.success && frame.value.picture.type === "gap")
     frame.value.picture.filler.r satisfies number;
   film.value.present(film.value.duration, "left");
 }
+const clock = compiler.film.clock;
+const fps24 = { numerator: 24, denominator: 1 };
+const ntsc = { numerator: 24000, denominator: 1001 };
+// Expect audio ticks 2000 and 18018 respectively. No display-seconds round trip.
+clock.gridTick({ frame: 1, frameRate: fps24, ticksPerSecond: 48000, rounding: "floor" });
+clock.gridTick({ frame: 9, frameRate: ntsc, ticksPerSecond: 48000, rounding: "ceiling" });
+const ticks = clock.ticksPerFrame([1, 48000], ntsc);
+if (ticks.success) {
+  const exact = clock.boundary(9, ticks.value);
+  if (exact.success) clock.frame(exact.value, ticks.value);
+  // Halfway to the next frame, so exact decoding must refuse.
+  const partial = clock.frame(19019, ticks.value);
+  if (!partial.success) partial.errors.map(error => error.kind);
+}
+const fps3 = { numerator: 3, denominator: 1 };
+// Distinct safe frame indices have identical binary64 display seconds here.
+for (const frame of [6755399441055745, 6755399441055746]) {
+  clock.seconds(frame, fps3);
+  clock.gridTick({ frame, frameRate: fps3, ticksPerSecond: 3, rounding: "nearest" });
+}
+const staged = compiler.film.display({
+  ...shot,
+  source: { ...shot.source, start: { type: "frame", frame: 1, rate: fps24, location } },
+  events: [{
+    id: "bell", location, kind: "contact", subjects: ["door"],
+    at: { type: "frame", frame: 9, rate: ntsc, location },
+    window: { from: 0.3, to: 0.4 },
+  }],
+});
+if (staged.success) {
+  staged.value.scene.nodes.map(node => node.id);
+  staged.value.shot.interactions.map(row => [row.shotSecond, row.interaction.filmSecond]);
+  // @ts-expect-error A detached display is not an authored shot.
+  compiler.add(staged.value.shot);
+}
 compiler.add(shot);
 const reference = { type: "reference", target: "shot", id: shot.id, location } as const;
 const trim = { location, start: 0.5, duration: 2 };
-const repeated = compiler.film.prepare({
+const replay = {
   type: "sequence",
   id: "replay",
   location,
@@ -203,7 +243,8 @@ const repeated = compiler.film.prepare({
       transition: null,
     },
   ],
-});
+} as const;
+const repeated = compiler.film.prepare(replay);
 if (repeated.success) {
   // Expected visible spans [0, 1) and [0.5, 4.5), source trims [0.5, 2.5) each.
   const spans = compiler.film.layout(repeated.value);
@@ -216,7 +257,7 @@ if (repeated.success) {
   const frame = repeated.value.read(0.75);
   if (frame.success && frame.value.picture.type === "blend") {
     frame.value.picture.incoming.view.shotSecond satisfies number;
-    frame.value.picture.outgoing.view.performance.filmSecond satisfies number;
+    frame.value.picture.outgoing.view.shotSecond satisfies number;
   }
   const play = { production: repeated.value, entryId: "slow" };
   const anchor = compiler.film.anchor(play, 0.75, "after");
@@ -226,11 +267,18 @@ if (repeated.success) {
       source: { module: "film.ts", export: "start" }, provenance, anchor: anchor.value,
     };
     compiler.film.save(first);
-    compiler.film.admit(prior);
-    compiler.film.branch({
-      ...first, parent: prior, take: "next", join: anchor.value,
-      source: { module: "branch.ts", export: "alternate" },
-    });
+    const parent = { ...prior, ...first };
+    compiler.film.admit(parent);
+    const child = compiler.film.prepare({ ...replay, id: "alternate" });
+    if (child.success) {
+      const join = compiler.film.anchor({ production: child.value, entryId: "slow" }, 0.75, "after");
+      if (join.success)
+        compiler.film.branch({
+          production: child.value, productionId: first.productionId, provenance,
+          parent, take: "next", join: join.value,
+          source: { module: "branch.ts", export: "alternate" },
+        });
+    }
     // @ts-expect-error A new save supplies no original bytes or independent file identity.
     compiler.film.admit(first);
   }
@@ -256,12 +304,28 @@ if (repeated.success) {
       row.interaction?.object, row.shotSecond, row.sound?.contact?.participants,
       row.sound?.distanceMeters]);
 }
-const subframe = compiler.film.inspect({
-  subject: { sequenceId: "seq", entryId: "short" }, target: "guest",
+const short = {
+  type: "play", location, playbackRate: 1, transition: null,
+  trim: { location, start: 0, duration: 0.01 },
+} as const;
+const pushed = compiler.film.prepare({
+  ...replay, id: "seq", rate: { numerator: 30, denominator: 1 },
+  entries: [
+    { ...short, id: "prelude", shot: reference },
+    { ...short, id: "short", shot: {
+      ...shot, id: "push", clearance: {
+        type: "push", location, radius,
+        safe: { type: "anchor", location, anchor: ["west/door", "hinge"] },
+      },
+    } },
+  ],
+});
+const subframe = pushed.success && compiler.film.inspect({
+  subject: { production: pushed.value, entryId: "short" }, target: "guest",
   check: "clearance", interval: [0.01, 0.02], representation: "proxy",
   grid: { origin: 0, rate: { numerator: 30, denominator: 1 } },
 });
-if (subframe.success) {
+if (subframe && subframe.success) {
   // A pushed play needs one start sample and zero encoded frames in this interval.
   const starts = subframe.value.samples.filter(sample => sample.origin.type === "start");
   const frames = subframe.value.samples.filter(sample => sample.origin.type === "frame");
@@ -298,6 +362,21 @@ compiler.film.view({ ...shot, placement: {
 } }, 0);
 // @ts-expect-error A flat string loses the distinction between two literal paths.
 compiler.film.view({ ...shot, placement: { type: "fixed", location, anchor: "west/door/hinge", frame: { position: { x: 0, y: 0, z: 0 }, rotation: truck.rotation } } }, 0);
+const snapshot = { type: "snapshot", clip: "at", seconds: 0.5 } as const;
+const optics = {
+  type: "scene", scene: shot.scene, camera: shot, evaluation: snapshot,
+  crop: { left: 0.2, right: 1, top: 0, bottom: 0.75 },
+} as const;
+compiler.film.planDelivery({ ...transfer, ...optics, aspectRatio: 16 / 9 });
+// @ts-expect-error Camera delivery requires a defined gate aspect.
+optics satisfies IAutoMovieFilmDeliveryPlan.IScene;
+declare const stream: IAutoMovieFilmDeliveryPlan.IStream;
+const lensChannel = { ...stream, property: "pointer", pointer: "/cameras/0/perspective/yfov" } as const;
+const lightChannel = { ...stream, property: "pointer", pointer: "/extensions/KHR_lights_punctual/lights/1/intensity" } as const;
+[lensChannel, lightChannel, { ...stream, node: 0, property: "rotation" }] satisfies IAutoMovieFilmDeliveryPlan.IChannel[];
+const mixed = { ...lensChannel, node: 0 };
+// @ts-expect-error Pointer targets cannot carry a node even via a variable.
+mixed satisfies IAutoMovieFilmDeliveryPlan.IChannel;
 const delivery = compiler.film.planDelivery(transfer);
 if (model.success)
   compiler.film.planDelivery({ ...transfer, type: "model", model: model.value, evaluation: { type: "rest" } });

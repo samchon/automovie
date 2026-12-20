@@ -16,7 +16,7 @@ export interface IAutoMovieShotDisplay {
   scene: string;
   duration: number;
   camera: string;
-  cameraIntent?: IAutoMovieCameraIntent | null;
+  cameraIntent?: IAutoMovieCameraIntent[];
   cameraMotion: IAutoMovieClip | null;
   objectMotions: IAutoMovieClip[];
   lightMotions?: IAutoMovieClip[];

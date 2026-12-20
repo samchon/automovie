@@ -42,6 +42,8 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
 export namespace IAutoMovieShot {
   export interface IEvent extends IAutoMovieCompilerNode {
     readonly at: IAutoMovieShotBound;
+    /** When supplied, the realized event must fall inside these inclusive shot seconds. */
+    readonly window?: Readonly<IAutoMovieShotEventContract.IWindow>;
     readonly kind: IAutoMovieShotEventContract["kind"];
     readonly subjects: readonly [string, ...string[]];
     readonly predicates?: IAutoMovieShotEventContract["predicates"];

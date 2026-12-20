@@ -1,4 +1,3 @@
-import type { IAutoMovieNamedId } from "../core/IAutoMovieNamedId";
 import type { IAutoMovieCamera } from "./IAutoMovieCamera";
 import type { IAutoMovieFog } from "./IAutoMovieFog";
 import type { IAutoMovieLight } from "./IAutoMovieLight";
@@ -7,8 +6,10 @@ import type { IAutoMovieSceneEnvironment } from "./IAutoMovieSceneEnvironment";
 import type { IAutoMovieSceneNode } from "./IAutoMovieSceneNode";
 import type { IAutoMovieSpace } from "./IAutoMovieSpace";
 
-/** Detached stage for drawing and exchange. An unnamed scene uses its id as label. */
-export interface IAutoMovieSceneDisplay extends IAutoMovieNamedId {
+/** Detached stage for drawing and exchange. Preserve an absent authored label. */
+export interface IAutoMovieSceneDisplay {
+  id: string;
+  name: string | null;
   nodes: IAutoMovieSceneNode[];
   cameras: IAutoMovieCamera[];
   lights: IAutoMovieLight[];
