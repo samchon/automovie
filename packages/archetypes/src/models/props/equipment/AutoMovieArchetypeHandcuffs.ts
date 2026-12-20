@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_MODELS } from "../../../internal/wearable-geometry/HANDCUFFS_MODELS";
 import { HANDCUFFS_UNITS } from "../../../internal/wearable-geometry/HANDCUFFS_UNITS";
@@ -18,17 +18,14 @@ export namespace AutoMovieArchetypeHandcuffs {
    * on the `+Z` side, the chain's middle over the origin. The lock boxes stand
    * on Y = 0.
    *
-   * @param params The model, the cuffs' closed inside perimeter and the scene
-   *   identifier.
-   * @param seed Draws the model when it is not given and the perimeter when it
-   *   is free; absent, the `700C` closed to the middle of its ratchet's range.
-   * @returns The admitted model or independent authored input findings.chain grip.
-
+   * @param params Source and measured specimen in metres and kilograms.
+   * @param seed Stream for open size or catalogue choices.
+   * @returns A model declaration with handling and wearing sites.
    */
   export function create(
-    params: AutoMovieArchetypeHandcuffs.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHandcuffs.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHandcuffs.Affordance,
     AutoMovieArchetypeHandcuffs.Dimension
   > {
@@ -68,7 +65,7 @@ export namespace AutoMovieArchetypeHandcuffs {
    * - `length`: the pair's overall length along `X`.
    * - `mass`: kilograms.
    */
-  export type Dimension = "perimeter" | "chain" | "length" | "mass";
+  export type Dimension = "perimeter" | "chain" | "length" | "mass" | "maximumLength" | "strand" | "boxLength" | "boxHeight" | "boxWidth" | "link";
 
   /** Each dimension's unit, which its band and any model's figure share. */
   export const UNITS: Readonly<
@@ -78,31 +75,27 @@ export namespace AutoMovieArchetypeHandcuffs {
   /**
    * Peerless chain handcuffs, each picked whole:
    *
-   * - `700C`: the Model 700C, its cuffs joined by a short chain; the default.
+   * - `700C`: the Model 700C, its cuffs joined by a short chain.
    * - `700C-6X`: the Model 700C-6X, its extended chain.
    */
   export type Model = "700C" | "700C-6X";
 
-  /**
-   * Each model's chain and mass, metres and kilograms, the default first.
-   * Retailers list the 700C at 10 oz and 9.3 in at most overall
-   * (https://gideontactical.com/Peerless-Model-700C-Chain-Handcuffs), and the
-   * 700C-6X at 10.5 oz and 12.5 in at most overall
-   * (https://www.opticsplanet.com/peerless-handcuff-700c-6x-extended-chainlink-security-handcuff.html)
-   * with 5.5 in between the cuffs
-   * (https://www.copquest.com/peerless-handcuffs-model-700c-6x-chain-link-handcuff_19-3002.htm).
-   * The 700C-6X's two cuffs therefore take 7 in at their widest, which leaves
-   * the 700C 2.3 in of chain. A listing of an unnamed Peerless chain cuff
-   * gives 8.9 in overall (https://curtisblueline.com/peerless-chain-link-handcuff),
-   * the 730C Superlite's figure; the 700C-named listing, which the Model 750
-   * on the same cuffs repeats, is taken.
-   */
-  export const MODELS: Readonly<
-    Record<Model, Readonly<Record<"chain" | "mass", number>>>
-  > = HANDCUFFS_MODELS;
+  /** Manufacturer masses, maximum overall lengths and published chain lengths. */
+  export const MODELS = HANDCUFFS_MODELS;
 
   /** The parameters: the model, and the perimeter fixed inside its band. */
-  export interface IParams extends Partial<Record<"perimeter", number>> {
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    perimeter?: number;
+    /** Clear length between lock boxes. Required on the 700C only. */
+    chain?: number;
+    /** Strand radius and chain radius in metres. */
+    strand: number;
+    link: number;
+    /** Lock dimensions along X, Y and Z. */
+    boxLength: number;
+    boxHeight: number;
+    boxWidth: number;
     /** The scene identifier, `handcuffs` when absent. */
     id?: string;
 

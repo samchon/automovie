@@ -1,20 +1,14 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
-/**
- * The band of the closed cuff's inside perimeter: the Peerless 700C's ratchet
- * from its last notch to its first, 5.9 to 8.3 in, read at a retailer's
- * listing, so provisional.
- */
+/** Peerless lists the same metric adjustment envelope for both models. */
 export const HANDCUFFS_BANDS: Readonly<
   Record<"perimeter", IAutoMovieModelBand>
 > = {
   perimeter: AutoMovieArchetypeBand.metres(
-    5.9 * AutoMovieArchetypeUnits.INCH,
-    8.3 * AutoMovieArchetypeUnits.INCH,
-    "Peerless Model 700C inside perimeter 5.9 to 8.3 in (https://gideontactical.com/Peerless-Model-700C-Chain-Handcuffs)",
-    true,
+    0.15,
+    0.211,
+    "Peerless 700C and 700C-6X, 150 to 211 mm inside perimeter (https://www.peerless.net/product-reader/m700c).",
   ),
 };
