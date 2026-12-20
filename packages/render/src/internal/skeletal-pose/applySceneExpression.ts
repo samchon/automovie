@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
@@ -32,5 +33,10 @@ export function applySceneExpression(
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
 ): void {
-  prepareApplySceneExpression(target)(expression, visemes);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    prepareApplySceneExpression(compiler.motion, target)(expression, visemes);
+  } finally {
+    compiler.close();
+  }
 }

@@ -1,10 +1,7 @@
-import type { AutoMovieCoreKinematics } from "@automovie/core";
-import type { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieMotionSample } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import type { prepareApplyPose } from "./prepareApplyPose";
-import type { prepareApplySceneExpression } from "./prepareApplySceneExpression";
+import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import type { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
 
 /**
@@ -22,25 +19,8 @@ export interface IPlayer {
   /** The prepared sampler of the clip being played. */
   sampleMotion: ReturnType<typeof prepareDeferredMotionSampler>;
 
-  /** The clip's read position, carried between frame-ordered samples. */
-  readonly cursor: AutoMovieGeometryMotionSampling.ISegmentCursor;
-
-  /** Adds the joint motions the target binds to expression channels. */
-  readonly express: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints
-  >;
-
-  /** Moves the gaze channels onto the eye bones when the target asks. */
-  readonly look: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveLookAt>;
-
-  /** The skeleton's ROM clamp, or undefined when poses are applied raw. */
-  readonly clamp: ReturnType<typeof AutoMovieCoreKinematics.prepareClampPose> | undefined;
-
-  /** Writes a pose onto the target's bones. */
-  readonly place: ReturnType<typeof prepareApplyPose>;
-
-  /** Writes sampled expression morphs, sinks and skinned invalidation without per-frame traversal. */
-  readonly applyExpression: ReturnType<typeof prepareApplySceneExpression>;
+  /** Commit one complete rig sample to the bound Three objects. */
+  readonly play: IRebindableApplyPose["play"];
 
   /** The last sample written, or null before the first update. */
   lastSample: IAutoMovieMotionSample | null;

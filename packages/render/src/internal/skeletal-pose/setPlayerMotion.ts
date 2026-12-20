@@ -9,6 +9,4 @@ export function setPlayerMotion(
   motion: IAutoMovieMotion,
 ): void {
   player.sampleMotion = prepareDeferredMotionSampler(motion);
-  // A cursor belongs to one clip; the new clip's search starts fresh.
-  player.cursor.segment = 0;
 }

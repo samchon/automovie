@@ -2,7 +2,8 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { prepareRenderRig } from "./prepareRenderRig";
+import { readRenderRig } from "./readRenderRig";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
@@ -50,11 +51,9 @@ export function prepareRenderContact(
   geometries: readonly THREE.BufferGeometry[],
 ): IPreparedRenderContact {
   const rest: readonly IAutoMovieResolvedBone[] =
-    AutoMovieCoreKinematics.prepareResolvePose(skeleton)({
-      skeleton: skeleton.id,
-      root: null,
-      joints: [],
-    });
+    readRenderRig(prepareRenderRig({ skeleton }), {
+      pose: { skeleton: skeleton.id, root: null, joints: [] },
+    }).bones;
   const buffers: IPreparedMeshBuffers | undefined =
     readPreparedMeshBuffers(source);
   const sourcePositions: Float32Array | readonly number[] =
@@ -582,13 +581,9 @@ export function prepareRenderContact(
         const start: number = onContact === undefined ? 0 : performance.now();
 
         if (dirtyRest) {
-          currentRest = AutoMovieCoreKinematics.prepareResolvePose(
-            currentSkeleton,
-          )({
-            skeleton: currentSkeleton.id,
-            root: null,
-            joints: [],
-          });
+          currentRest = readRenderRig(prepareRenderRig({ skeleton: currentSkeleton }), {
+            pose: { skeleton: currentSkeleton.id, root: null, joints: [] },
+          }).bones;
           dirtyRest = false;
         }
 

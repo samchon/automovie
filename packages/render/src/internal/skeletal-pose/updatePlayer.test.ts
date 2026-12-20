@@ -177,7 +177,7 @@ describe("setPlayerMotion", (): void => {
   });
 });
 
-describe("the player's read cursor", (): void => {
+describe("the player's clip reader", (): void => {
   /** A three-keyframe motion, so a read after the first second lands in segment 1. */
   function threeKeys(id: string): IAutoMovieMotion {
     const [first, last] = motion(id, 0, 2).keyframes;
@@ -185,16 +185,18 @@ describe("the player's read cursor", (): void => {
   }
 
   test("starts fresh, follows frame-ordered reads and restarts with a new clip", (): void => {
-    const { player } = fixture();
-    assert.equal(player.cursor.segment, 0);
+    const { player, object } = fixture();
+    updatePlayer(player, 0);
+    assert.equal(object.position.x, 0);
     setPlayerMotion(player, threeKeys("three"));
     updatePlayer(player, 1.5);
-    assert.equal(player.cursor.segment, 1);
+    assert.equal(object.position.x, 1.5);
     setPlayerMotion(player, threeKeys("again"));
-    assert.equal(player.cursor.segment, 0);
+    updatePlayer(player, 0);
+    assert.equal(object.position.x, 0);
   });
 
-  test("reads the same pose whatever segment the cursor holds", (): void => {
+  test("reads the same pose after crossing a segment boundary", (): void => {
     const { player, object } = fixture();
     setPlayerMotion(player, threeKeys("three"));
     updatePlayer(player, 0.5);
@@ -226,11 +228,10 @@ describe("the player's read cursor", (): void => {
       for (const offset of [0, 0.25, 0.5, 0.75]) queryTimes.push(i + offset);
     queryTimes.push(keyCount - 1);
 
-    // Reference: fresh player without carried cursor state (reset to 0 before each read).
+    // Prepare a fresh clip reader before each reference sample.
     const reference: IFixture = fixture();
-    setPlayerMotion(reference.player, dense);
     const expected: number[] = queryTimes.map((t: number): number => {
-      reference.player.cursor.segment = 0;
+      setPlayerMotion(reference.player, dense);
       updatePlayer(reference.player, t);
       return reference.object.position.x;
     });
@@ -242,7 +243,7 @@ describe("the player's read cursor", (): void => {
       updatePlayer(carried.player, queryTimes[i]!);
       assert.ok(Object.is(carried.object.position.x, expected[i]));
     }
-    assert.equal(carried.player.cursor.segment, keyCount - 2);
+    assert.equal(carried.object.position.x, (keyCount - 1) * 0.5);
     for (let i: number = queryTimes.length - 1; i >= 0; --i) {
       updatePlayer(carried.player, queryTimes[i]!);
       assert.ok(Object.is(carried.object.position.x, expected[i]));
@@ -252,12 +253,12 @@ describe("the player's read cursor", (): void => {
       updatePlayer(carried.player, queryTimes[idx]!);
       assert.ok(Object.is(carried.object.position.x, expected[idx]));
     }
-    // Repeated reads at the exact same interior second leave the cursor and pose unchanged.
+    // Repeated reads at the exact same interior second leave the applied pose unchanged.
     updatePlayer(carried.player, 12.25);
-    const seg: number = carried.player.cursor.segment;
+    const position: number = carried.object.position.x;
     for (let r: number = 0; r < 5; ++r) {
       updatePlayer(carried.player, 12.25);
-      assert.equal(carried.player.cursor.segment, seg);
+      assert.equal(carried.object.position.x, position);
       assert.ok(Object.is(carried.object.position.x, 12.25 * 0.5));
     }
   });
@@ -329,8 +330,8 @@ describe("the player's read cursor", (): void => {
       undefined,
     );
 
-    // Prepare traverses once for pose binding + once for expression binding.
-    assert.equal(sentinelVisits, 2);
+    // Pose and expression bindings share a single traversal.
+    assert.equal(sentinelVisits, 1);
     assert.ok(skeletonBonesReads > 0);
     assert.ok(boneParentReads > 0);
     const bonesReadsAfterPrepare: number = skeletonBonesReads;
@@ -376,7 +377,7 @@ describe("the player's read cursor", (): void => {
     assert.equal(replacedSinkCalls, replacedCallsBeforeRemove);
     assert.ok(Math.abs(face.morphTargetInfluences[0]! - 0.35) <= 1e-12);
 
-    assert.equal(sentinelVisits, 2);
+    assert.equal(sentinelVisits, 1);
     assert.equal(skeletonBonesReads, bonesReadsAfterPrepare);
     assert.equal(boneParentReads, parentReadsAfterPrepare);
   });

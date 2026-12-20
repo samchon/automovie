@@ -1,5 +1,6 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 import type { IAutoMovieExpression, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -344,8 +345,10 @@ describe("applySceneExpression", (): void => {
 
     // Prepared expression writer traverses once during prepare and 0 times
     // across 25 subsequent varied expression + viseme frames.
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
     const applyPrepared: ReturnType<typeof prepareApplySceneExpression> =
-      prepareApplySceneExpression(model);
+      prepareApplySceneExpression(compiler.motion, model);
     assert.equal(sentinelVisits, 2);
 
     for (let frame: number = 0; frame < 25; ++frame) {
@@ -418,8 +421,10 @@ describe("applySceneExpression", (): void => {
       ],
     };
 
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
     const applyPrepared: ReturnType<typeof prepareApplySceneExpression> =
-      prepareApplySceneExpression(model);
+      prepareApplySceneExpression(compiler.motion, model);
     assert.equal(sentinelAVisits, 1);
 
     const smileExpr: IAutoMovieExpression = {

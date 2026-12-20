@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanVisemeWeights,
   IAutoMovieMotionSample,
-  IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IPlayer } from "./IPlayer";
@@ -26,18 +25,18 @@ export function updatePlayer(
     player.lastUpdateSeconds === null
       ? 0
       : Math.max(0, t - player.lastUpdateSeconds);
+  const sampled: IAutoMovieMotionSample = player.sampleMotion(t);
+  const sample: IAutoMovieMotionSample = player.play({
+    pose: sampled.pose,
+    expression: sampled.expression,
+    ...(visemes === undefined ? {} : { visemes }),
+  });
   player.lastUpdateSeconds = t;
-  const sample: IAutoMovieMotionSample = player.look(
-    player.express(player.sampleMotion(t, player.cursor), visemes),
-  );
   player.lastSample = sample;
-  const pose: IAutoMoviePose = player.clamp?.(sample.pose) ?? sample.pose;
-  player.applyExpression(sample.expression, visemes);
-  player.place(pose);
   player.target.afterAutoMovieFrame?.({
     seconds: t,
     deltaSeconds,
-    pose,
+    pose: sample.pose,
     expression: sample.expression,
   });
 }

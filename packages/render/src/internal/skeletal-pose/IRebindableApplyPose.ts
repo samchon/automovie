@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieRestFrame,
@@ -12,13 +13,14 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieR
  * topology, traversing the scene graph or re-instantiating contact projectors.
  */
 export interface IRebindableApplyPose {
+  /** Write one resolved expression, pose and helper sample together. */
+  readonly play: (input: IAutoMovieCompilerMotion.IRigPose) => IAutoMovieCompilerMotion.IRigSample;
+
   /** Apply a pose to the bound model instance. */
   readonly apply: IAutoMovieRenderModelInstance["applyPose"];
 
   /**
-   * Rebind only the rest-dependent pose readers (`resolve`, roll-helper rest
-   * rotations, driver follow weights when `restFrames` changes, and helper
-   * rest locals) in place over a patched skeleton definition.
+   * Replace the rig reader while retaining mesh and contact bindings.
    */
   readonly rebind: (
     skeleton: IAutoMovieSkeleton,
