@@ -17,7 +17,11 @@ import { AutoMovieMotionArcheryFlight } from "./AutoMovieMotionArcheryFlight";
  */
 test("archery flight prepare stops the arrow in the first target it strikes", (): void => {
   const arrow: IMovementModel = movementModel(
-    AutoMovieArchetypeArrow.create({ location: { file: "packages/motions/src/templates/archery/AutoMovieMotionArcheryFlight.test.ts", line: 20, column: 5 }, id: "arrow" }),
+    // Synthetic grip and circular-reference drag inputs for this trajectory case.
+    AutoMovieArchetypeArrow.create({
+      location: { file: "packages/motions/src/templates/archery/AutoMovieMotionArcheryFlight.test.ts", line: 21, column: 5 },
+      id: "arrow", model: "westminster", length: 0.78, pinch: 0.03, dragCoefficient: 1.5,
+    }),
   );
   const origin: IAutoMovieVector3 = { x: 0, y: 1.2, z: 0 };
   const moved = playMovement(
