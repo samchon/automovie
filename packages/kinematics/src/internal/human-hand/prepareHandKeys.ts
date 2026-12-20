@@ -69,6 +69,7 @@ export function prepareHandKeys(
 
   const { keys, back } = part.props;
   const poses: Map<Digit, Map<number, Joints>> = new Map();
+  const holds = new Map<Digit, Set<number>>();
   for (const [i, item] of keys.entries()) {
     if (item.event !== undefined) return motionFailure("motion.hand", "service", item.event,
       "an event bound on the action clock", "A finger event needs an emitted instant.", ["keys", i, "event"]);
@@ -93,6 +94,12 @@ export function prepareHandKeys(
         if (chain[name].some((bone) => !angles[bone])) return motionFailure("motion.hand", "reference", name,
           "a complete fitted digit", "The solved pose is missing a segment.", path);
         changes.set(i, angles);
+        if (digit.hold !== false && i + 1 < keys.length) {
+          const stops = holds.get(name) ?? new Set<number>();
+          stops.add(i);
+          stops.add(i + 1);
+          holds.set(name, stops);
+        }
       } else {
         const [first, second, third] = chain[name];
         changes.set(i, {
@@ -115,7 +122,7 @@ export function prepareHandKeys(
       // Both tangents of an omitted digit's hold must vanish. Other digits
       // can pass through the same instant without a stop.
       const hold: boolean = !pose || (i + 1 < keys.length && !changes.has(i + 1));
-      frames.push(key(item.time, joints, hold || !!item.stop));
+      frames.push(key(item.time, joints, hold || !!item.stop || !!holds.get(digit)?.has(i)));
     }
     if (back !== undefined) frames.push(key(back, {}, true));
     const track = bind(frames, selected);

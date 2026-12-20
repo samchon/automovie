@@ -1,0 +1,236 @@
+﻿import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieCompilerFinding as Finding,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanHandSequenceContact as Contact,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult as Result,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ApplyGoals } from "../human-action/prepareGoalFits";
+import { prepareDigitContact } from "../human-digit/prepareDigitContact";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import { goalFrame } from "../human-goals/goalFrame";
+import { handSite } from "../human-goals/handSite";
+import { motionFailure } from "../motion/motionFailure";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import { rigSite } from "../performance/retainedRigs";
+import { admitHandCustody } from "./admitHandCustody";
+import { handPrecision } from "./handPrecision";
+import { contactHands } from "./handSites";
+import { prepareHandKeys } from "./prepareHandKeys";
+
+export { contactHands, handSites } from "./handSites";
+
+type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" }>;
+type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
+
+interface IHandContacts {
+  consumed: ReadonlySet<IHumanAction.Part>;
+  apply?: ApplyGoals;
+}
+
+interface IWindow {
+  readonly start: number;
+  readonly end: number;
+  readonly site: string;
+  readonly target: Contact["target"];
+  readonly metres: number;
+  readonly radians: number;
+}
+
+interface ISequence {
+  readonly start: number;
+  readonly stop: number;
+  readonly keys: NonNullable<ReturnType<typeof prepareHandKeys>["value"]>;
+  readonly windows: readonly IWindow[];
+  readonly exit: readonly IAutoMovieJointPose[];
+  readonly until: Map<Bone, number>;
+}
+
+function opposed(frame: Frame) {
+  // A half turn around the surface tangent reverses +Y and preserves +Z.
+  return Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 });
+}
+
+function overlay(
+  list: readonly ISequence[],
+  base: readonly IAutoMovieJointPose[],
+  time: number,
+  left: boolean,
+): readonly IAutoMovieJointPose[] {
+  let result: Map<Bone, IAutoMovieJointPose> | undefined;
+  for (const track of list) {
+    if (left ? time <= track.start : time < track.start) break;
+    const held = left ? time > track.stop : time >= track.stop;
+    const joints = held ? track.exit : track.keys.read(time, left).joints;
+    for (const joint of joints) {
+      const end = track.until.get(joint.bone);
+      if (end !== undefined && (left ? time > end : time >= end)) continue;
+      result ??= new Map(base.map((item) => [item.bone, item]));
+      result.set(joint.bone, joint);
+    }
+  }
+  return result ? [...result.values()] : base;
+}
+
+export function prepareHandContacts(
+  snapshot: Pick<IPerformanceSnapshot, "timing">,
+  context: IGoalContext,
+): Result<IHandContacts, Finding, null> {
+  const consumed = new Set<IHumanAction.Part>();
+  const tracks = new Map<string, ISequence[]>();
+  const actions = snapshot.timing.humans ?? [];
+  for (const performer of context.actors) {
+    const sides = contactHands(actions, performer);
+    if (!sides.size) continue;
+    const rig = context.rigs.get(performer);
+    if (!rig?.resolve || !rig.skeleton)
+      return motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
+        "The finger sequence cannot read its entered hand.", [performer]);
+    const pending: { start: number; row: Reader.IAction; part: Part; times: Map<string, number> }[] = [];
+    const poses: { start: number; end: number; bone: Bone }[] = [];
+    for (const { row, parts } of actions) {
+      if (row.performer !== performer) continue;
+      const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+      for (const part of parts) {
+        if (part.type === "poseKeys") {
+          // A later body pose may take over individual phalanges. These
+          // curves already belong to the base, so only retain their bounds.
+          const { keys, channels } = part.props;
+          const start = keys.length ? times.get(keys[0]!.time) : undefined;
+          const end = keys.length ? times.get(keys[keys.length - 1]!.time) : undefined;
+          if (start === undefined || end === undefined || start > row.interval.end) continue;
+          for (const bone of rig.parents.keys()) {
+            const side = bone.startsWith("left") ? "left" : "right";
+            if (!sides.has(side) || (channels && !channels.includes(`${side}Hand`))) continue;
+            if (keys.some((key) => key.posture.joints[bone]))
+              poses.push({ bone, start, end: Math.min(row.interval.end, end) });
+          }
+          continue;
+        }
+        if ((part.type !== "handShape" && part.type !== "handSequence") || !sides.has(part.props.side)) continue;
+        consumed.add(part);
+        const start = times.get(part.props.start ?? "start");
+        if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
+          "The finger sequence has no departure instant.", [row.action, "start"]);
+        if (start < row.interval.end) pending.push({ start, row, part, times });
+      }
+    }
+    const list: ISequence[] = [];
+    const previous = new Map<Bone, ISequence>();
+    for (const { start, row, part, times } of pending.sort((a, b) => a.start - b.start)) {
+      const { action } = row;
+      const { side } = part.props;
+      if (part.type === "handSequence") {
+        const custody = admitHandCustody(context, row, part.props);
+        if (!custody.success) return custody;
+      }
+      const entry = context.base(performer, { filmSecond: start });
+      if (!entry) return motionFailure("motion.hand", "reference", performer, "an entered hand",
+        "The finger sequence cannot read the wrist.", [action, side]);
+      const entered = overlay(list, entry.motion?.pose.joints ?? [], start, false);
+      const windows: IWindow[] = [];
+      const fits = new Map<Contact["digit"], Fit>();
+      const keys = part.type === "handSequence" ? part.props.keys : [];
+      const actors = new Map<number, Reader.ISubject>();
+      let precision: ReturnType<typeof handPrecision> | undefined;
+      const track = prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
+        const key = keys[index]!;
+        const time = times.get(key.time);
+        const next = keys[index + 1];
+        const until = next ? times.get(next.time) : time;
+        const path = [action, "keys", index, contact.digit];
+        if (time === undefined || until === undefined || time > row.interval.end)
+          return motionFailure("motion.hand", "timing", key.time, "a key on the fitted wrist track",
+            "The finger key has no displayed wrist at its instant.", path);
+        const instant: Reader.IInstant = time === row.interval.end
+          ? { filmSecond: time, side: "left" } : { filmSecond: time };
+        const actor = actors.get(time) ?? context.base(performer, instant);
+        if (!actor) return motionFailure("motion.hand", "reference", performer, "a fitted wrist",
+          "The finger key has no carrier pose.", path);
+        actors.set(time, actor);
+        const target = goalFrame(context, contact.target, instant, actor);
+        if (!target.success) return target;
+        precision ??= handPrecision(row);
+        if (!precision.success) return precision;
+        if (contact.freedom && contact.freedom.type !== "fixed")
+          return motionFailure("motion.hand", "service", contact.freedom.type, "a fixed surface frame",
+            "This contact needs a solver for its free turns or slides.", path);
+        const site = handSite(side, contact.digit);
+        let solve = fits.get(contact.digit);
+        if (!solve) {
+          const prepared = prepareDigitContact(rig, side, contact.digit, precision.value.metres);
+          if (!prepared.success) return prepared;
+          solve = prepared.value;
+          fits.set(contact.digit, solve);
+        }
+        const posed = overlay(list, actor.motion?.pose.joints ?? [], time, instant.side === "left");
+        const fitted = solve(actor.root, posed, target.value);
+        if (!fitted.success) return fitted;
+        const { normal, forward, joints } = fitted.value;
+        const rotation = Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, forward, 0);
+        if (!(Q.angle(rotation, opposed(target.value)) <= precision.value.radians))
+          return motionFailure("motion.hand", "reach", site, "opposing normals and aligned contact tangents",
+            "The fitted digit does not meet the full target frame.", path);
+        windows.push({ site, start: time, end: contact.hold === false ? time : until,
+          target: contact.target, ...precision.value });
+        return { success: true, value: joints };
+      });
+      if (!track.success) return track;
+      const stop = Math.min(row.interval.end, track.value.end);
+      const sequence: ISequence = { start, stop, keys: track.value, windows,
+        exit: track.value.read(stop, true).joints, until: new Map() };
+      for (const bone of track.value.rates.keys()) {
+        const prior = previous.get(bone);
+        if ((prior && start < prior.stop) ||
+            poses.some((pose) => pose.bone === bone && pose.start < stop && start < pose.end))
+          return motionFailure("motion.hand", "conflict", bone, "one writer per digit",
+            "Two tracks control the same finger segment.", [action, side]);
+        if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? start, start));
+        for (const pose of poses) if (pose.bone === bone && pose.start >= stop)
+          sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? pose.start, pose.start));
+        previous.set(bone, sequence);
+      }
+      list.push(sequence);
+    }
+    if (list.length) tracks.set(performer, list);
+  }
+  return { success: true, value: { consumed, apply: tracks.size ? apply : undefined } };
+
+  // Check the actual displayed material on a hold. No inverse solve on a read.
+  function apply(instant: Reader.IInstant, actor: Reader.ISubject): ReturnType<ApplyGoals> {
+    const list = tracks.get(actor.id);
+    if (!list) return { success: true, value: actor };
+    const t = instant.filmSecond;
+    const left = instant.side === "left" || (!instant.side && t === context.terminal);
+    const rig = context.rigs.get(actor.id)!;
+    const base = actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+    const joints = overlay(list, base.joints, t, left);
+    if (joints === base.joints) return { success: true, value: actor };
+    const pose = { ...base, joints: [...joints] };
+    const bones = rig.resolve!(pose);
+    const value: Reader.ISubject = { ...actor, bones, motion: { pose, expression: actor.motion?.expression ?? null } };
+    for (const { windows } of list) for (const window of windows) {
+      if (window.start === window.end ? t !== window.start :
+          left ? t <= window.start || t > window.end : t < window.start || t >= window.end) continue;
+      const goal = goalFrame(context, window.target, instant, value);
+      if (!goal.success) return { ...goal, value };
+      const local = rigSite(rig, bones, window.site);
+      const actual = local && Rigid.prepareCompose(actor.root)(local);
+      if (!actual || !(V.distance(actual.position, goal.value.position) <= window.metres &&
+          Q.angle(actual.rotation, opposed(goal.value)) <= window.radians))
+        return { ...motionFailure("motion.hand", "reach", window.site, "a maintained material contact",
+          "The displayed digit misses its target frame.", [actor.id, window.site]), value };
+    }
+    return { success: true, value };
+  }
+}
