@@ -19,6 +19,7 @@ import type { ISourcePin } from "./ISourcePin";
 
 export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase {
   const store: IStore = createStore(props);
+  const lifetime: AbortController = new AbortController();
   const entries: Map<string, IForest> = new Map();
   const pins: Map<ISourcePin, IForest> = new Map();
   let active: IRequest | undefined;
@@ -108,7 +109,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       }
       const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
       const request: IRequest = {
-        store, entry, forest, namespace, stack: new Map(), transient: new Set(), used: new Set(), frame,
+        store, entry, forest, namespace, stack: new Map(), transient: new Set(), frame,
       };
       active = request;
       try {
@@ -133,6 +134,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   function close(): void {
     idle();
     closed = true;
+    lifetime.abort();
     entries.clear();
     pins.clear();
     store.memos.clear();
@@ -150,5 +152,5 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     if (closed) throw new Error("Closed compiler session");
     return register(store, (): IRequest | undefined => active, definition);
   }
-  return { store, submit, bind, snapshot, pin, close, register: install };
+  return { store, signal: lifetime.signal, submit, bind, snapshot, pin, close, register: install };
 }

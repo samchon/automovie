@@ -5,4 +5,5 @@ export interface IFrame {
   durability: number;
   changed: number;
   untracked: boolean;
+  restored?: boolean;
 }

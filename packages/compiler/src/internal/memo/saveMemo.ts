@@ -27,7 +27,7 @@ export function saveMemo(
   const encoded: IEncoding = encode(result, store.handles);
   const hash: string = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
   const verified: number = request.forest.revision;
-  const changed: number = old?.value?.digest === hash && !frame.untracked && !old.untracked
+  const changed: number = old?.value?.digest === hash && !frame.untracked && !old.untracked && !old.restored
     && frame.durability >= old.durability
     ? backdate(old.changed, frame.changed, old.durability, frame.durability)
     : old ? verified : frame.changed;
@@ -42,10 +42,10 @@ export function saveMemo(
   const access: number = fetch ? store.revision : old?.access ?? 0;
   const count: number = (old?.count ?? 0) + Number(fetch);
   const references: number = old?.references ?? 0;
-  const header: number = encode({
+  const header: IEncoding = encode({
     id, entry, name, key, ...frame, inserted, access, count, references, changed, verified, bytes: 0,
     extras: [...extras.values()],
-  }).bytes.length;
+  });
   let value: IIntern | undefined = store.interned.get(hash);
   if (!value) {
     const bytes: number = encoded.overhead + encode({
@@ -59,10 +59,12 @@ export function saveMemo(
   ++value.references;
   value.durability = Math.min(value.durability, frame.durability);
   const memo: IMemo = {
-    ...frame, id, entry, name, key, changed, verified, value, inserted, count, references, access, extras, bytes: header,
+    ...frame, id, entry, name, key, changed, verified, value, inserted, count, references, access, extras,
+    bytes: header.overhead, owners: header.owners,
   };
   store.memos.set(id, memo);
-  store.bytes += header;
+  store.bytes += header.overhead;
+  charge(store, header.owners, 1);
   charge(store, extras, 1);
   for (const read of frame.reads)
     if (read.type === "query") ++store.memos.get(read.id)!.references;

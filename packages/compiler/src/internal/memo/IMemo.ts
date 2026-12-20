@@ -9,6 +9,7 @@ export interface IMemo extends IFrame {
   readonly name: string;
   readonly key: IAutoMovieCompilerRegistry.IKey<unknown>;
   readonly bytes: number;
+  readonly owners: ReadonlyMap<object, number>;
   readonly inserted: number;
   extras: ReadonlyMap<object, number>;
   verified: number;

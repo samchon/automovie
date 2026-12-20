@@ -11,7 +11,6 @@ export interface IRequest {
   readonly namespace: string;
   readonly stack: Map<string, string>;
   readonly transient: Set<string>;
-  readonly used: Set<string>;
   refusal?: IAutoMovieCompilerFinding<"duplicate">;
   context?: IAutoMovieCompilerQueryContext;
   frame?: IFrame;

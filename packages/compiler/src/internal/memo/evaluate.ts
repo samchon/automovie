@@ -29,6 +29,7 @@ export function evaluate(
   }
   function valid(memo: IMemo): boolean {
     if (memo.verified === forest.revision) return true;
+    if (memo.restored) return false;
     observe("verify");
     if (forest.modified[memo.durability] <= memo.verified) return true;
     for (const read of memo.reads) {
@@ -56,11 +57,20 @@ export function evaluate(
       return old;
     }
     const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
+    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? structuredClone(key);
+    const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
+    if (restored && store.enabled) {
+      observe("reuse");
+      frame.changed = forest.revision;
+      frame.durability = 0;
+      frame.restored = true;
+      return saveMemo(request, id, query, owned, frame, restored, fetch);
+    }
     request.frame = frame;
     request.context = createContext(request, frame);
     observe("execute");
-    const result: ReturnType<IQuery["execute"]> = query.execute(request.context, key);
-    return saveMemo(request, id, query, key, frame, result, fetch);
+    const result: ReturnType<IQuery["execute"]> = query.execute(request.context, owned);
+    return saveMemo(request, id, query, owned, frame, result, fetch);
   } finally {
     request.context = caller;
     request.frame = parent;

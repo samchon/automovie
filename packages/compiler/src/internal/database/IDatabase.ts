@@ -15,6 +15,7 @@ import type { ISourcePin } from "./ISourcePin";
 /** A compiler-owned registry. Each host shares one database across entries. */
 export interface IDatabase extends IAutoMovieCompilerRegistry {
   readonly store: IStore;
+  readonly signal: AbortSignal;
   snapshot(entry: string): IForest | undefined;
   /**
    * Replace a forest or commit disjoint edits at once.

@@ -41,7 +41,8 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const frame: IFrame = request.frame;
     const id: string = digest([request.namespace, query.name, key]);
     const memo: IMemo = evaluate(request, id, query, key, true);
-    request.used.add(id);
+    if (!request.stack.size && !memo.untracked)
+      store.capture?.set(id, memo.value!.result);
     frame.reads.push({ type: "query", id });
     frame.durability = Math.min(frame.durability, memo.durability);
     frame.changed = Math.max(frame.changed, memo.changed);

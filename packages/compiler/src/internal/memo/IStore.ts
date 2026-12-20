@@ -16,4 +16,6 @@ export interface IStore {
   revision: number;
   insertions: number;
   enabled: boolean;
+  capture?: Map<string, ReturnType<IQuery["execute"]>>;
+  restore?: ReadonlyMap<string, ReturnType<IQuery["execute"]>>;
 }
