@@ -68,3 +68,13 @@ test("a missing law, backward pin or duplicate alias cannot publish a phase cloc
     assert.ok(!preparePhaseClock({ phases: [{ name: "a", length }], manner: { pace: 2 } },
       { start: 0 }).success);
 });
+
+test("agreement caps compare original spans independent of cumulative rounding", () => {
+  const result = preparePhaseClock({ phases: [
+    { name: "open", length: 0.1 },
+    { name: "settle", length: 0.2 },
+  ] }, { start: 0 });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.spans, [0.1, 0.2]);
+  assert.ok(result.value.seconds - result.value.spans[0]! > result.value.spans[1]!);
+});

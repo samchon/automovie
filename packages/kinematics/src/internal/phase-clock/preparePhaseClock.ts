@@ -16,6 +16,7 @@ export function preparePhaseClock(
   sequence: Context.IData<Phases.ISequence<string, string>>,
   inputs: IPhaseInputs,
 ): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
+  const spans: number[] = [];
   const instants: Reader.IAnchor[] = [];
   const events: Reader.IAnchor[] = [];
   const errors: Registry.IRelative<string>[] = [];
@@ -73,6 +74,7 @@ export function preparePhaseClock(
         "The phase cannot end at the requested instant.", "Check the opening, rate, and requested end."));
       break;
     }
+    spans.push(span);
     seconds = next;
   }
   if (!errors.length) {
@@ -83,5 +85,5 @@ export function preparePhaseClock(
           "a declared phase", "This alias has no boundary.", "Name an existing phase, start or end."));
   }
   return errors.length ? { success: false, value: null, errors }
-    : { success: true, value: { seconds, instants, events } };
+    : { success: true, value: { seconds, spans, instants, events } };
 }
