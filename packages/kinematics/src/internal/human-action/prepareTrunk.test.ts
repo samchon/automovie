@@ -9,6 +9,7 @@ import {
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieBone,
+  IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -67,6 +68,20 @@ test("an additive phone bow preserves the entered head and the rest of the pose"
   for (const angles of [{ head: [180, 0, 0] }, { leftEye: [1, 0, 0] }] as const) {
     const refused = prepareHumanTracks(owner, rig, [action({ type: "add", props: { ...span, angles } })]);
     assert.ok(!refused.success);
+  }
+});
+
+test("seeks retain earlier joint channels when a later write covers only part of the pose", () => {
+  const first = action({ type: "add", props: { ...span, fall: 0, angles: { head: [12, 0, 0] } } });
+  const second = action({ type: "add", props: { ...span, angles: { chest: [5, 0, 0] } } }, 3);
+  const bound = prepareHumanTracks(actor, rig, [first, second]);
+  assert.ok(bound.success);
+  for (const t of [4, 3, 5, 3]) {
+    const joints: readonly IAutoMovieJointPose[] = bound.value.at(t, true).motion!.pose.joints;
+    assert.equal(joints[0]!.bone, "head");
+    assert.equal(joints[0]!.flexion, 12);
+    if (t === 3) assert.equal(joints.length, 1);
+    else assert.equal(joints[1]!.flexion, 5);
   }
 });
 

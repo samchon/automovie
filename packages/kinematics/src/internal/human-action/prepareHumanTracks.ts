@@ -18,6 +18,7 @@ import { prepareAnswerForce } from "../human-force/prepareAnswerForce";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { prepareHangingRelease } from "../human-hanging/prepareHangingRelease";
 import { enteredSupports } from "./enteredSupports";
+import { enteredCount } from "./enteredCount";
 import { isHanging } from "./isHanging";
 import { isMount } from "../human-mount/isMount";
 import { contactHands } from "../human-hand/contactHands";
@@ -40,7 +41,7 @@ import { prepareTrunk } from "./prepareTrunk";
 import { poseKeys } from "./poseKeys";
 
 type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
-type Track = { keys: Keys; stop: number; pivot?: Reader.ISubject["root"] };
+type Track = { keys: Keys; stop: number; pivot?: Reader.ISubject["root"]; fixedChannels?: boolean };
 
 type Support = { entered: readonly IAutoMovieJointPose[]; row: Reader.IAction; track: ISupportTrack; exit: ITravelPose };
 const chains = ["leftLeg", "rightLeg", "leftArm", "rightArm"] as const;
@@ -315,7 +316,8 @@ export function prepareHumanTracks(
         if (final.frame && !pivot) root = final.frame;
         for (const joint of final.joints)
           if (!pivot || !/Leg|Foot/.test(joint.bone)) joints.set(joint.bone, joint);
-        tracks.push({ keys, stop, pivot });
+        tracks.push({ keys, stop, pivot,
+          fixedChannels: part.type === "add" || part.type === "trunkTurn" || part.type === "poseKeys" });
         continue;
       }
       return motionFailure("motion.action", "service", part.type, "a bound action law",
@@ -357,8 +359,20 @@ function bind(
     const segment = supports.find(({ row }) => row.interval.start <= start && end <= row.interval.end);
     return segment?.track.footSpeed?.(bone, radius, start, end) ?? null;
   }
-  for (const { keys, stop } of tracks) {
+  // Direct pose curves always write their complete channel list. Once their
+  // entry has been bound, a later identical write replaces all earlier ones.
+  // Keep insertion order observable in the public joint array.
+  let replaces = tracks.length > 1;
+  let opening: ReturnType<Keys["read"]> | undefined;
+  for (const { keys, stop, fixedChannels } of tracks) {
     const first = keys.read(keys.start, false);
+    if (replaces) {
+      opening ??= first;
+      const basis = opening;
+      replaces = !!fixedChannels && !!first.frame === !!basis.frame &&
+        first.joints.length === basis.joints.length &&
+        first.joints.every((joint, i) => joint.bone === basis.joints[i]!.bone);
+    }
     if (!keys.directTurn() || stop !== keys.end || keys.start !== tracks[0]!.keys.start ||
         (first.frame && !keys.relative && (first.frame.position.x !== subject.root.position.x ||
           first.frame.position.y !== subject.root.position.y || first.frame.position.z !== subject.root.position.z ||
@@ -377,15 +391,16 @@ function bind(
     spin += keys.spin;
     for (const [bone, rate] of keys.rates) rates.set(bone, (rates.get(bone) ?? 0) + rate);
   }
+  function startOf(track: Track): number { return track.keys.start; }
+  // Parts can start out of declaration order. Keep their write order even
+  // when they overlap. Only a support's entered pose replaces the prefix.
+  const ordered = tracks.every(({ keys }, i) => !i || tracks[i - 1]!.keys.start <= keys.start);
+  const orderedWalk = walk.every(({ start }, i) => !i || walk[i - 1]!.start <= start);
   function at(second: number, left: boolean) {
     let pose: ReturnType<Keys["read"]> | undefined;
     let placedAt = -Infinity;
     const joints = new Map<Bone, IAutoMovieJointPose>();
-    let support: Support | undefined;
-    for (const segment of supports) {
-      if (segment.row.interval.start > second || (segment.row.interval.start === second && left)) break;
-      support = segment;
-    }
+    const support = supports[enteredCount(supports, (s) => s.row.interval.start, second, left) - 1];
     const since = support?.row.interval.start ?? -Infinity;
     let supported = support && (second > support.row.interval.end || (second === support.row.interval.end && !left)
       ? support.exit : support.track.at(second, left));
@@ -394,9 +409,12 @@ function bind(
       placedAt = since;
       for (const joint of supported.joints) joints.set(joint.bone, joint);
     }
-    for (const { keys, stop, pivot } of tracks) {
-      if (keys.start < since) continue;
-      if (second < keys.start || (second === keys.start && left)) continue;
+    const limit = ordered ? enteredCount(tracks, startOf, second, left) : tracks.length;
+    const first = ordered && replaces && limit ? limit - 1
+      : ordered && support ? enteredCount(tracks, startOf, since, true) : 0;
+    for (let i = first; i < limit; ++i) {
+      const { keys, stop, pivot } = tracks[i]!;
+      if (keys.start < since || (!ordered && (second < keys.start || (second === keys.start && left)))) continue;
       const sample = keys.read(Math.min(second, stop), second <= stop && left);
       if (pivot && sample.frame && supported) {
         // A planted step owns hip translation and both ankle targets.
@@ -413,8 +431,8 @@ function bind(
       for (const joint of sample.joints)
         if (!pivot || !/Leg|Foot/.test(joint.bone)) joints.set(joint.bone, joint);
     }
-    let walking: Walk | undefined;
-    for (const segment of walk) {
+    let walking = orderedWalk ? walk[enteredCount(walk, (s) => s.start, second, left) - 1] : undefined;
+    if (!orderedWalk) for (const segment of walk) {
       if (segment.start > second || (segment.start === second && left)) break;
       walking = segment;
     }

@@ -40,6 +40,7 @@ import { prepareGoals } from "../human-goals/prepareGoals";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "./retainedProps";
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { publishShape } from "./publishShape";
 import { initialCustody } from "./initialCustody";
 
 interface IBinding {
@@ -121,6 +122,7 @@ export function bindKinematicReader(
   const terminal = timing.interval.end;
   const requested = new Set(demand.frames?.map((f) => JSON.stringify([f.performer, f.type, f.path])));
   const keypoints = new Set(demand.keypoints);
+  const shaped = new Set(demand.shapes);
   function prepareReader(fits: Fits, full: boolean, flights?: IPreparedFlights,
     catches?: ReadonlyMap<string, IInterceptPlan>, published: Reader["contacts"] = contacts): Reader {
     const custody = catches ? [...held.custody, ...Array.from(catches.values(), (item) => item.custody)] : held.custody;
@@ -142,7 +144,8 @@ export function bindKinematicReader(
       const left = side === "left" || (side === undefined && filmSecond === terminal);
       const sampled = visible.map((index) => {
         const plan = plans[index]!;
-        return plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id));
+        return plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id),
+          groups || shaped.has(plan.id) ? "full" : "subject");
       });
       if (sampled.some((row) => row.errors?.length))
         return { success: false, value: null, errors: sampled.flatMap((row) => row.errors ?? []) };
@@ -167,7 +170,7 @@ export function bindKinematicReader(
       return { success: true, value: {
         filmSecond, performers: output ? output.map((i) => structuredClone(project(i)))
           : structuredClone(sampled.map((_, i) => project(i))),
-        shapes: structuredClone(sampled.flatMap((row) => demand.shapes?.includes(row.subject.id) ? row.shapes : [])),
+        shapes: sampled.flatMap((row) => shaped.has(row.subject.id) ? row.shapes.map(publishShape) : []),
         flights: flights?.read(instant) ?? [], inHand, effects: [],
         groupContacts: groups?.read(instant, sampled) ?? [],
       } };
