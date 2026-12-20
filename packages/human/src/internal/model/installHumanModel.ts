@@ -27,6 +27,8 @@ import { humanKinematics } from "./humanKinematics";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
+import { humanSkinIdentity } from "./humanSkinIdentity";
+import { prepareModelSkin } from "./prepareModelSkin";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
 
@@ -92,6 +94,13 @@ export function installHumanModel(
             return input?.type === "surface" ? input : undefined;
           }
           const results: IProjections = {
+            skinPreparation: (): IProjection<"skinPreparation"> =>
+              prepareModelSkin(context, source, skeleton),
+            skin: (): IProjection<"skin"> => {
+              const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
+              if (!prepared.success) return prepared;
+              return unavailable("skin", "registered anatomical surface charts and a skin binding for this skeleton");
+            },
             wearer: (): IProjection<"wearer"> => {
               const input: ISurface | undefined = surface();
               return input ? wearer(context, { type: "content", input })
@@ -181,6 +190,18 @@ export function installHumanModel(
     }
     return {
       product,
+      encodeSkin: (preparation: IAutoMovieModelProducts.ISkinPreparation) =>
+        request.run<IAutoMovieModelProducts.ISkinArchive, IAutoMovieModelReader.Finding>(
+          {}, (context: IAutoMovieCompilerQueryContext) => {
+            if (humanSkinIdentity(context, preparation) !== preparation.identity)
+              return {
+                success: false, value: null,
+                errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
+                  "the current preparation identity", "The resolved skin inputs have changed.")],
+              };
+            return unavailable("encodeSkin", "registered anatomical surface charts and a skin binding for this skeleton");
+          },
+        ),
       compile: (source: IAutoMovieCompilerModel.ISource) =>
         request.run<IAutoMovieModelPublication, IAutoMovieModelReader.Finding>(site(source),
           () => unavailable("compile", "a physical Human with sourced directional drives")),
