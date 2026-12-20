@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerResult,
   IAutoMovieDeclaration,
+  IAutoMovieEdit,
 } from "@automovie/interface";
 
 /**
@@ -27,7 +28,7 @@ export declare class AutoMovieCompiler {
   remove(type: IAutoMovieDeclaration["type"], id: string): AutoMovieCompiler.Change;
 
   /** Commit disjoint changes together. Omitted roots remain in place. */
-  edit(change: AutoMovieCompiler.IEdit): AutoMovieCompiler.Change;
+  edit(change: IAutoMovieEdit): AutoMovieCompiler.Change;
 
   /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
   replace(nodes: readonly IAutoMovieDeclaration[]): AutoMovieCompiler.Change;
@@ -69,13 +70,4 @@ export declare namespace AutoMovieCompiler {
   type IPin<Compiler extends AutoMovieCompiler> = Omit<Compiler, keyof AutoMovieCompiler> & {
     release(): void;
   };
-
-  /** Duplicate or conflicting targets refuse. Omitted or empty lists do nothing. */
-  interface IEdit {
-    /** New roots in insertion order. Declared and supplied models share an id space. */
-    readonly add?: readonly IAutoMovieDeclaration[];
-    /** Existing roots retain their positions. */
-    readonly update?: readonly IAutoMovieDeclaration[];
-    readonly remove?: readonly Pick<IAutoMovieDeclaration, "type" | "id">[];
-  }
 }
