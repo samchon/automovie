@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
 import { LIDDED_CASE_BANDS } from "./LIDDED_CASE_BANDS";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
@@ -30,51 +29,69 @@ const ENDS = [
 
 /** Five boards round a room, and a sixth hinged along the top of the back. */
 export function createLiddedCaseArchetype(
-  params: AutoMovieArchetypeLiddedCase.IParams = {},
+  params: AutoMovieArchetypeLiddedCase.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLiddedCase.Affordance,
   AutoMovieArchetypeLiddedCase.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "liddedCase",
-    units: LIDDED_CASE_UNITS,
-    seed,
-    fixed: params,
-    bands: LIDDED_CASE_BANDS,
+  type Dimension = AutoMovieArchetypeLiddedCase.Dimension;
+  type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const wall = { dimension: "wall" } as const;
+  const mass = { dimension: "mass" } as const;
+  const within = (size: Value): Value => ({
+    operator: "-", left: size, right: { operator: "*", left: 2, right: wall },
   });
-  if (!dimensions.success) return dimensions;
-  const { width, height, depth, wall, mass } = dimensions.value
-    .values as Readonly<
-    Record<AutoMovieArchetypeLiddedCase.Dimension, number>
-  >;
-  const within = (size: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { size: 1 } },
-          { factor: -2, powers: { wall: 1 } },
-        ],
-      },
-      { size, wall },
-    );
-  const inner: { width: number; depth: number; height: number } = {
-    width: within(width),
-    depth: within(depth),
-    height: within(height),
-  };
+  const inner = { width: within(width), depth: within(depth), height: within(height) };
   const board = (
     id: string,
-    size: { width: number; height: number; depth: number },
-  ): IAutoMovieModelElement => ({
+    size: { width: Value; height: Value; depth: Value },
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     shape: { type: "box", ...size },
     color: COLOR,
   });
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  // Keep board gauge, clear sizes and empty mass together on each stock case.
+  const row = (inside: number, gauge: number, kilograms: number) => ({
+    figures: {
+      width: inside + 2 * gauge,
+      height: 0.4 + 2 * gauge,
+      depth: 0.4 + 2 * gauge,
+      wall: gauge, mass: kilograms,
+    },
+  });
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "liddedCase",
     name: "lidded case",
-    dimensions: dimensions.value,
+    draw: {
+      family: "liddedCase",
+      units: LIDDED_CASE_UNITS,
+      seed,
+      fixed: params,
+      choices: {
+        model: {
+          value: params.model,
+          options: {
+            thon60: row(0.6, 0.007, 10.5),
+            flyht120: row(1.2, 0.01, 25.6),
+            specimen: {
+              limits: {
+                width: { ...LIDDED_CASE_BANDS.width, required: true },
+                height: { ...LIDDED_CASE_BANDS.height, required: true },
+                depth: { ...LIDDED_CASE_BANDS.depth, required: true },
+                mass: { ...LIDDED_CASE_BANDS.mass, required: true },
+                wall: { ...LIDDED_CASE_BANDS.wall, required: true },
+              },
+            },
+          },
+        },
+      },
+    },
     parts: [
       board("floor", { width, height: wall, depth }),
       ...SIDES.map(({ id }) =>
@@ -148,7 +165,7 @@ export function createLiddedCaseArchetype(
         length: width,
       },
       ...SIDES.map(
-        (side): IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance> => ({
+        (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
           id: side.id,
           kind: "handle",
           symmetry: "none",
@@ -166,5 +183,5 @@ export function createLiddedCaseArchetype(
       ),
     ],
     physics: { mass, material: "wood" },
-  });
+  };
 }
