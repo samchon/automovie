@@ -5,7 +5,7 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
-import type { AutoMovieHumanSide, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRig } from "../performance/retainedRigs";
@@ -19,23 +19,28 @@ export function prepareArmPath(
   opening: IAutoMoviePose | undefined,
   closure: IAutoMoviePose | undefined,
   contact?: IAutoMovieVector3,
-): NonNullable<IGoalTrack["pickup"]> {
+) {
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
+  const { share, rate } = Sampling.prepareMinimumJerk();
+  const rates = new Map<AutoMovieHumanoidBone, number>();
+  const peak = rate(0.5) * Q.DEG2RAD / (end - start);
   const curves = arm.map((bone) => {
     const a = opening?.joints.find((joint) => joint.bone === bone);
     const b = closure?.joints.find((joint) => joint.bone === bone);
+    let travel = 0;
     function axis(name: "flexion" | "abduction" | "twist") {
       const neutral = AutoMovieHumanoidRestFrame[bone]?.[name]?.neutral ?? 0;
       const from = a?.[name] ?? neutral;
       const delta = (b?.[name] ?? neutral) - from;
+      travel += Math.abs(delta);
       return (u: number) => from + u * delta;
     }
     const flexion = axis("flexion"), abduction = axis("abduction"), twist = axis("twist");
+    rates.set(bone, travel * peak);
     return (u: number): IAutoMovieJointPose => ({ bone, flexion: flexion(u), abduction: abduction(u), twist: twist(u) });
   });
-  const { share } = Sampling.prepareMinimumJerk();
-  return (second, base, root) => {
+  const read: NonNullable<IGoalTrack["pickup"]> = (second, base, root) => {
     const u = share((second - start) / (end - start));
     const joints = base.joints.filter(({ bone }) => bone !== arm[0] && bone !== arm[1] && bone !== arm[2]);
     for (const curve of curves) joints.push(curve(u));
@@ -49,4 +54,5 @@ export function prepareArmPath(
       rotation: Q.multiply(root.rotation, tip.worldRotation),
       bend: world(bones[elbow]!.worldPosition), reach: "exact", contact } };
   };
+  return Object.assign(read, { rates, start, end });
 }

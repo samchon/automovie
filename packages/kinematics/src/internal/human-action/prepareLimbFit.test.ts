@@ -19,6 +19,7 @@ import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { plantPeaks } from "../audit/plantPeaks";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
+import { boundHuman } from "../performance/boundHuman";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareGoalFits } from "./prepareGoalFits";
@@ -146,6 +147,49 @@ test("free reach and return fit only their contact boundaries and retain the liv
   assert.equal(reads, 2);
   for (const filmSecond of [1, 1.5, 2]) assert.ok(apply({ filmSecond }, subject).success);
   assert.equal(reads, 5);
+  assert.equal(apply.spans, undefined);
+});
+
+test("a fixed hand offer bounds the reach and return and leaves a stationary hold", () => {
+  const body: IRig = { ...rig(), human: true, geometry: { joints: [], segments: [] } };
+  const bones = body.resolve!(rest);
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones, frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const world = Rigid.prepareCompose(frame);
+  const raised = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 0 },
+  ] });
+  const wrist = world(Rigid.bone(raised[Index.rightHand]!));
+  const bend = world(Rigid.bone(raised[Index.rightLowerArm]!)).position;
+  const interval = { start: 0, end: 3 };
+  const fits = prepareGoalFits([{
+    ...interval, performer: "a", action: "offer", limb: "rightArm",
+    freeArm: { arrival: 1, release: 2, base: () => subject, fixed: true },
+    at: () => ({ success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } }),
+  }], new Map([["a", body]]), 3);
+  assert.ok(fits.success);
+  const apply = fits.value.get("a")!;
+  const plan = prepareRootTracks(subject, [{
+    id: "palm", partId: "rightHand", entryId: "a", anchored: false, material: null,
+    geometry: { kind: "sphere", radius: 0.05 }, frame: world(Rigid.bone(bones[Index.rightHand]!)),
+    bounds: { min: frame.position, max: frame.position },
+  }], [], interval, [], body);
+  assert.equal(boundHuman(plan, body, (instant, owner) => apply(instant, owner), interval), null);
+  const bound = boundHuman(plan, body, apply, interval);
+  assert.ok(bound);
+  assert.deepEqual(bound.boundaries.map((b) => b.filmSecond), [0, 1, 2, 3]);
+  assert.equal(bound.pieces[1]!.maximumSpeed, 0);
+  for (const [i, piece] of bound.pieces.entries()) {
+    let previous = plan.sample({ filmSecond: i }, undefined, apply).shapes[0]!.frame.position;
+    for (let j = 1; j <= 32; ++j) {
+      const point = plan.sample({ filmSecond: i + j / 32 }, undefined, apply).shapes[0]!.frame.position;
+      assert.ok(32 * Math.hypot(point.x - previous.x, point.y - previous.y, point.z - previous.z) <= piece.maximumSpeed!);
+      previous = point;
+    }
+  }
 });
 
 test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {

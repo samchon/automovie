@@ -50,7 +50,7 @@ export function prepareGoalFits(
     }
     const paths = tracks.some((track) => track.freeArm)
       ? tracks.map((track) => track.freeArm && prepareFreeReach(track, rig, fits.get(track.limb)!)) : undefined;
-    result.set(id, (instant, owner) => {
+    const apply: ApplyGoals = (instant, owner) => {
       const { filmSecond } = instant;
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
       let subject = owner;
@@ -81,7 +81,9 @@ export function prepareGoalFits(
         const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
         const conflict = subject.limbs.some((row) => row.limb === limb);
         const path = track.pickup ?? paths?.[index]?.(filmSecond);
-        const free = path && filmSecond < track.end && subject.bones && !conflict
+        // A free return owns its left limit at closure. A pickup instead
+        // hands its end to the incoming grip, which may carry new limits.
+        const free = path && (filmSecond < track.end || !track.pickup) && subject.bones && !conflict
           ? path(filmSecond, pose, subject.root) : undefined;
         const target = free ? { success: true as const, value: free.goal } :
           track.at(instant, track.follows ? subject : owner);
@@ -106,7 +108,9 @@ export function prepareGoalFits(
       return errors.length ? { success: false, value: subject,
         errors: errors.map((error) => ({ ...error, location: { subject: id, filmTime: filmSecond } })) }
         : { success: true, value: subject };
-    });
+    };
+    const spans = tracks.length === 1 && !tracks[0]!.pickup ? paths?.[0]?.spans : undefined;
+    result.set(id, spans ? Object.assign(apply, { spans }) : apply);
   }
   return { success: true, value: result };
 }

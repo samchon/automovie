@@ -1,12 +1,14 @@
 import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IDrives } from "../../human-drive/IDrives";
+import type { ApplyGoals } from "../../human-action/ApplyGoals";
 import type { IFlightBody } from "../../projectile-flight/IFlightBody";
 import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights";
 import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
 
 export interface IRetainedProps {
+  readonly fits?: ReadonlyMap<string, ApplyGoals>;
   /** Original material and posed boundaries for movements that alter constraints. */
   readonly materials?: ReadonlyMap<string, IReplayInput>;
   readonly participants?: ReadonlyMap<string, IAutoMovieMotionHumanProp>;

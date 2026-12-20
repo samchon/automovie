@@ -11,6 +11,8 @@ import type {
 export interface IGoalTrack {
   /** The arm is free before and after one held frame on its own body. */
   readonly freeArm?: {
+    /** The held target is fixed in world coordinates. */
+    readonly fixed?: boolean;
     readonly arrival: number;
     readonly release: number;
     base(instant: Reader.IInstant): Reader.ISubject | undefined;

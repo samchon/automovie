@@ -35,5 +35,6 @@ export function prepareFreeReach(
   const side = limb === "leftArm" ? "left" : "right";
   const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first);
   const leave = prepareArmPath(side, resolve, release, end, last, exit.motion?.pose);
-  return (time: number) => time < arrival ? enter : time > release ? leave : undefined;
+  const read = (time: number) => time < arrival ? enter : time > release ? leave : undefined;
+  return Object.assign(read, { spans: freeArm.fixed ? [enter, leave] : undefined });
 }

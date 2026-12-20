@@ -5,7 +5,7 @@ import type {
   IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearance } from "@automovie/physics";
+import { AutoMoviePhysicsClearance, AutoMoviePhysicsCompositionContact as Contact } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
@@ -77,10 +77,7 @@ export function assess(
     return actual.length === expected.length &&
       expected.every((a) => actual.some((b) => same(a, b)));
   }
-  function speed(i: number, shape: Shape, lo: number, hi: number): number | null {
-    return bounds[i]?.pieces.find((p) => p.body === pair[i] && p.shape === shape.id &&
-      p.interval.start <= lo && hi <= p.interval.end)?.maximumSpeed ?? null;
-  }
+  const sweeps = new Map<number, ReturnType<typeof Contact.prepareSweep>>();
 
   // hpp-core bc815168 src/continuous-validation/body-pair-collision.cc:70-128,
   // tests/test-continuous-validation.cc:134-153. Each continuous path needs its
@@ -137,11 +134,22 @@ export function assess(
       return result;
     }
     function bind(shapes: Shape[], i: number) {
-      return shapes.map((shape) => ({ shape, solid: readPhysicalShape(shape), rate: lo === hi ? 0 : speed(i, shape, lo, hi) }));
+      const pieces = new Map(bounds[i]?.pieces.filter((p) => p.body === pair[i] &&
+        p.interval.start <= lo && hi <= p.interval.end).map((p) => [p.shape, p]));
+      return shapes.map((shape) => {
+        const solid = readPhysicalShape(shape);
+        const piece = pieces.get(shape.id);
+        const rate = lo === hi ? 0 : piece?.maximumSpeed ?? null;
+        const box = rate === null || !solid ? null : lo === hi
+          ? Geometry.preparePhysicalShapeBounds(solid)(shape.frame) : piece?.bounds;
+        return { shape, solid, rate, box };
+      });
     }
     const left = bind(first, 0);
     const right = bind(second, 1);
-    for (const { shape: a, solid: x, rate: u } of left) for (const { shape: b, solid: y, rate: v } of right) {
+    function certify(i: number, j: number) {
+      const { shape: a, solid: x, rate: u } = left[i]!;
+      const { shape: b, solid: y, rate: v } = right[j]!;
       const distance = x && y ? Geometry.preparePhysicalShapePairDistance(x, y) : null;
       const result = AutoMoviePhysicsClearance.certify(lo, hi, u, v, clearance, 0, (filmSecond) => {
           if (!distance) return null;
@@ -151,6 +159,31 @@ export function assess(
         });
       record(result, domain, a, b);
     }
+    // An unknown rate still needs both endpoint witnesses. Only a complete
+    // swept enclosure can eliminate a pair without a distance query.
+    const all = [...left, ...right];
+    const boxes = new Float64Array(6 * all.length);
+    let offset = 0;
+    for (const { box } of all) {
+      if (!box) {
+        for (let i = 0; i < left.length; ++i) for (let j = 0; j < right.length; ++j) certify(i, j);
+        return;
+      }
+      const margin = offset < 6 * left.length ? clearance : 0;
+      for (const axis of ["x", "y", "z"] as const) boxes[offset++] = box.min[axis] - margin;
+      for (const axis of ["x", "y", "z"] as const) boxes[offset++] = box.max[axis] + margin;
+    }
+    let sweep = sweeps.get(all.length);
+    if (!sweep) {
+      sweep = Contact.prepareSweep(all.length);
+      sweeps.set(all.length, sweep);
+    }
+    const candidates: number[] = [];
+    sweep(boxes, (i, j) => {
+      if (i < left.length && j >= left.length) candidates.push(i * right.length + j - left.length);
+    });
+    for (const key of candidates.sort((a, b) => a - b))
+      certify(Math.floor(key / right.length), key % right.length);
   }
 
   for (const [i, filmSecond] of times.entries()) {

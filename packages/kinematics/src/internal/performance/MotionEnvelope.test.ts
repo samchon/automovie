@@ -3,7 +3,8 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
+import { AutoMovieGeometryPhysics as Geometry } from "@automovie/geometry";
 
 import { installAudit } from "../audit/installAudit";
 import { bindEntity } from "../movement/bindEntity";
@@ -96,6 +97,36 @@ test("all crossing proxy pairs share one midpoint observation and keep their own
   assert.equal(assessment.value.evidence.length, 16);
   for (const { verdict } of assessment.value.evidence)
     assert.ok(verdict.type === "violation" && verdict.witness.filmTime === 0.05);
+});
+
+test("separated swept actors need no narrow phase until their requested clearance overlaps", () => {
+  function group(id: string, x: number, tracks: IPlacedTrack[]) {
+    const { subject, shapes } = body(id, x, []).sample({ filmSecond: 0 });
+    return prepareRootTracks(subject, Array.from({ length: 16 }, (_, i) => ({
+      ...shapes[0]!, id: String(i),
+    })), tracks, interval);
+  }
+  const plans = [group("a", 0, [track]), group("b", 2, [])];
+  const reader = preparePerformanceReader({
+    actions: [], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+  }, interval, (instant) => {
+    const rows = plans.map((plan) => plan.sample(instant));
+    return { success: true, value: { ...instant, performers: rows.map((row) => row.subject),
+      shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
+  });
+  Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans) });
+  const audit = installAudit({ prepare: () => ({ success: true, value: reader }) });
+  const distance = vi.spyOn(Geometry, "preparePhysicalShapePairDistance");
+  try {
+    const far = audit.inspect(reader, { interval, pair: ["a", "b"], clearance: 0.8, representation: "proxy" });
+    assert.ok(far.success && far.value.verdict.type === "proof");
+    assert.equal(distance.mock.calls.length, 0);
+    const near = audit.inspect(reader, { interval, pair: ["a", "b"], clearance: 1, representation: "proxy" });
+    assert.ok(near.success && near.value.verdict.type === "violation");
+    assert.equal(distance.mock.calls.length, 16 * 16);
+  } finally {
+    distance.mockRestore();
+  }
 });
 
 test("a held jump at closing keeps the incoming limit and the terminal pose distinct", () => {
