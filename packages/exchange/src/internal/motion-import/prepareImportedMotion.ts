@@ -276,16 +276,19 @@ function normalizeRotations(
 
   // A spline's tangents share the scale of its values, so only plain keys are
   // brought back to unit length.
-  if (interpolation !== "cubicspline")
-    for (let at: number = 0; at < turned.length; at += 4) {
+  const cubic: boolean = interpolation === "cubicspline";
+  for (let at: number = cubic ? 4 : 0; at < turned.length; at += cubic ? 12 : 4) {
       const length: number = Math.hypot(
         turned[at]!,
         turned[at + 1]!,
         turned[at + 2]!,
         turned[at + 3]!,
       );
-      for (let axis: number = 0; axis < 4; ++axis) turned[at + axis]! /= length;
-    }
+      if (!(length > 0 && Number.isFinite(length)))
+        throw new Error("A rotation key must have finite nonzero length.");
+      if (!cubic)
+        for (let axis: number = 0; axis < 4; ++axis) turned[at + axis]! /= length;
+  }
   return turned;
 }
 

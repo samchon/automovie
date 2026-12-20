@@ -1,4 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
+import { inspectPlacement } from "./inspectPlacement";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContact,
@@ -16,7 +16,7 @@ export function measureContact(
   input: IAutoMoviePlacedContact.IProps,
 ): IPlacedObligation {
   const result: IAutoMoviePlacedContact.IResult =
-    AutoMovieCoreCollision.measurePlacedContact(input);
+    inspectPlacement((inspection) => inspection.contact(input));
   const measured = result.value;
   if (measured.type === "unsupported")
     return {

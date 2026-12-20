@@ -1,4 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
@@ -93,13 +93,12 @@ export function witnessAt(
     }
   }
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieCoreCollision.measureSceneCollision({
+    inspectPlacement((inspection) => inspection.scene({
       parts: [first, second],
-      geometry: state.geometry,
       seconds: state.localSeconds,
       allowances: state.allowances,
       maxComparisons: Math.min(budget.comparisons, 16),
-    });
+    }));
   budget.comparisons -= Object.values(result.compared).reduce(
     (x: number, y: number): number => x + y,
     0,

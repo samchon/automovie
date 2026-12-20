@@ -1,4 +1,5 @@
-import { AutoMovieCorePhysicalSkeleton } from "@automovie/core";
+import type { IAutoMovieCompilerInspection } from "@automovie/interface";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 import type {
   IAutoMovieConstraintError,
@@ -35,7 +36,7 @@ export function prepareMarkFilmProduction(
   type Sample = (seconds: number) => MarkResult;
   type Prepared = IAutoMovieResult<Sample, IAutoMovieConstraintError, null>;
   let skeleton:
-    | ReturnType<typeof AutoMovieCorePhysicalSkeleton.prepareMark>
+    | ReturnType<IAutoMovieCompilerInspection["skeleton"]>
     | undefined;
   let stableContacts: Prepared | undefined;
   let stableSupports: Prepared | undefined;
@@ -79,7 +80,7 @@ export function prepareMarkFilmProduction(
   return (asks, report): Reader => {
     const markSkeleton: typeof skeleton =
       asks("joint") || asks("bone")
-        ? (skeleton ??= AutoMovieCorePhysicalSkeleton.prepareMark(bodies))
+        ? (skeleton ??= inspectPlacement((inspection) => inspection.skeleton(bodies)))
         : undefined;
     const markContacts: Sample | undefined =
       asks("contact") ||
@@ -106,8 +107,9 @@ export function prepareMarkFilmProduction(
           ? performance.supports()
           : undefined;
       const own: readonly IAutoMovieMark[] = custom(t);
-      const joints: readonly IAutoMovieMark[] =
-        markSkeleton === undefined ? [] : markSkeleton(performance.frame());
+      const joints = markSkeleton?.success
+        ? markSkeleton.value.read(performance.frame())
+        : markSkeleton;
       const contacts: MarkResult | undefined = markContacts?.(t);
       const support: Prepared | undefined =
         liveSupports === undefined
@@ -116,7 +118,7 @@ export function prepareMarkFilmProduction(
       const supports: MarkResult | undefined = support === undefined
         ? undefined
         : read(support, t);
-      const findings: IAutoMovieConstraintError[] = [contacts, supports].flatMap(
+      const findings: IAutoMovieConstraintError[] = [markSkeleton, ...(markSkeleton?.success ? [joints] : []), contacts, supports].flatMap(
         (result): readonly IAutoMovieConstraintError[] =>
           result === undefined
             ? []
@@ -128,7 +130,7 @@ export function prepareMarkFilmProduction(
       if (findings.length > 0) report?.(findings);
       return [
         ...own,
-        ...joints,
+        ...(joints?.value ?? []),
         ...(contacts?.value ?? []),
         ...(supports?.value ?? []),
       ];

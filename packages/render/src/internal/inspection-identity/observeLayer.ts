@@ -1,4 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -94,17 +94,16 @@ export function observeLayer(
       layer.localSeconds,
     );
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieCoreCollision.measureSceneCollision(
+    inspectPlacement((inspection) => inspection.scene(
       {
         parts: collected.parts,
-        geometry: props.geometry,
         seconds: layer.localSeconds,
         allowances,
         refinement: props.refinement,
         maxComparisons: budget.comparisons,
       },
       collected.exclusions.size === 0 ? undefined : collected.exclusions,
-    );
+    ));
   budget.comparisons -= Object.values(result.compared).reduce(
     (a: number, b: number): number => a + b,
     0,

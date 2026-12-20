@@ -1,4 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
+import { inspectPlacement } from "./inspectPlacement";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
@@ -131,7 +131,7 @@ export function observePersistentLayerCollisions(
       layer.localSeconds,
     );
   const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
-    AutoMovieCoreCollision.activeAllowances(allowances, layer.localSeconds);
+    inspectPlacement((inspection) => inspection.allowances(allowances, layer.localSeconds));
   const scopes: Map<string, string> = new Map();
   for (const entry of allowances) {
     if (entry.firstJoints === undefined && entry.secondJoints === undefined)
@@ -169,9 +169,9 @@ export function observePersistentLayerCollisions(
     }
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
-      status: AutoMovieCoreCollision.classifySceneContact(
+      status: inspectPlacement((inspection) => inspection.classify(
         hit.basis, -hit.separation!, Math.max(pair.first.margin, pair.second.margin), allowance,
-      ),
+      )),
     };
     pair.outcome = resolveCollisionHit({
       hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
@@ -223,12 +223,12 @@ export function observePersistentLayerCollisions(
         second: second.id,
         seconds: layer.localSeconds,
         basis,
-        status: AutoMovieCoreCollision.classifySceneContact(
+        status: inspectPlacement((inspection) => inspection.classify(
           basis,
           -contact.separation,
           margin,
           allowance,
-        ),
+        )),
         separation: contact.separation,
         point: { ...contact.point },
         allowance,

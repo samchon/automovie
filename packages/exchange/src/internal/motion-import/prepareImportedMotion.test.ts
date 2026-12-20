@@ -354,3 +354,12 @@ describe("prepareImportedMotion", (): void => {
     );
   });
 });
+
+test("rejects a zero quaternion before normalizing imported rotations", (): void => {
+  assert.throws(() => prepare(createMotionFixture(), (source) => {
+    const rotation = source.takes[0]!.tracks.find((track) =>
+      track.channel.kind === "node" && track.channel.path === "rotation");
+    assert.ok(rotation);
+    rotation.values.fill(0, 0, 4);
+  }), /finite nonzero length/);
+});

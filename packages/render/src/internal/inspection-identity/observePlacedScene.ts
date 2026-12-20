@@ -1,4 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContinuity,
@@ -45,7 +45,7 @@ export function observePlacedScene(
     for (const [body, segments] of Object.entries(physicalFrame.bodies))
       for (const [bone, segment] of Object.entries(segments)) {
         const result: IAutoMoviePlacedContinuity.IResult =
-          AutoMovieCoreCollision.measurePlacedContinuity({
+          inspectPlacement((inspection) => inspection.continuity({
             kind: "transform",
             path: `physical.bodies[${JSON.stringify(body)}][${JSON.stringify(bone)}]`,
             observation: {
@@ -56,7 +56,7 @@ export function observePlacedScene(
                 scale: { x: 1, y: 1, z: 1 },
               },
             },
-          });
+          }));
         if (result.success && result.value.type === "checked")
           appendViolations(
             findings,

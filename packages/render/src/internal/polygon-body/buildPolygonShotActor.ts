@@ -1,4 +1,4 @@
-import { AutoMovieCoreProduction } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieMotionError,
   IAutoMovieProductionRenderLayer,
@@ -69,11 +69,18 @@ export function buildPolygonShotActor(
         return refuseLayer("shot", layer.shot, shotId,
           `Polygon actor ${subject} belongs to shot ${shotId}`,
           "Apply the actor to a layer of its source shot.");
-      const seconds: number =
-        AutoMovieCoreProduction.productionFrameBoundaryToSeconds({
-          frame: layer.sourceFrame,
-          frameRate,
-        });
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      let seconds: number;
+      try {
+        const time: ReturnType<typeof compiler.film.clock.seconds> =
+          compiler.film.clock.seconds(layer.sourceFrame, frameRate);
+        if (!time.success)
+          return refuseLayer("sourceFrame", layer.sourceFrame, "A valid frame boundary",
+            time.errors.map((error) => error.reason).join(" "), "Check the source frame and rate.");
+        seconds = time.value;
+      } finally {
+        compiler.close();
+      }
       if (actorFrameAt === undefined) return drawAt(seconds);
       const staged: ReturnType<typeof readPolygonActorFrame> =
         readPolygonActorFrame(actorFrameAt, seconds, subject);
