@@ -25,6 +25,7 @@ import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallb
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
+import { registeredCaptureFigure } from "./capture/registeredCaptureFigure";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
@@ -62,6 +63,10 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
  * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
  *
+ * With explicit human parameters, `human@registered` draws the neutral
+ * construction. `human@registered-inputs` also reads its actual section
+ * records and bind paths for the curve/section and bind marks.
+ *
  * `f-average` and `m-average` are generated from parameters alone and draw
  * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.
  * `lash-matrix` measures each drawn lash on the posed lids through blinking,
@@ -84,7 +89,15 @@ export function subjects(props?: unknown): Readonly<
     );
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    return commission("human", admission.value.parameters);
+    return {
+      ...commission("human", admission.value.parameters),
+      "human@registered": {
+        create: async () => neutralScene(registeredCaptureFigure(admission.value, false)),
+      },
+      "human@registered-inputs": {
+        create: async () => neutralScene(registeredCaptureFigure(admission.value, true)),
+      },
+    };
   }
   return {
     ...Object.fromEntries(
@@ -195,7 +208,12 @@ async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
     AutoMovieHumanCaptureFigure.build({ name });
   if (!built.success) for (const error of built.errors) console.error(error);
   for (const warning of built.warnings ?? []) console.warn(warning);
-  const figure: AutoMovieHumanCaptureFigure.IOutput = built.value;
+  return neutralScene(built.value);
+}
+
+function neutralScene(
+  figure: AutoMovieHumanCaptureFigure.IOutput,
+): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));

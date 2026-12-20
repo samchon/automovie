@@ -2,6 +2,9 @@ import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHu
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
+/** Shared display sampling for native and registered inspection, in metres. */
+export const HUMAN_REFERENCE_SAMPLING = { chord: 0.001, piecesChord: 0.001 } as const;
+
 /**
  * Keep posed captures and archive lookups at the reference resolution.
  *
@@ -20,7 +23,7 @@ export function humanCaptureSkinSpec(
     revision,
     ...(detail === "master"
       ? serializeHumanMasterLodProfile(person.masterLod())
-      : { construction: person.assembly.params, chord: 0.001, piecesChord: 0.001 }),
+      : { construction: person.assembly.params, ...HUMAN_REFERENCE_SAMPLING }),
     contact: pose !== "contact-matrix-before",
     specimenDigest: person.assembly.sourceDigest(),
   };
