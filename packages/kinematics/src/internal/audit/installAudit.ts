@@ -17,6 +17,7 @@ import { release } from "./release";
 import { humanInspection } from "./humanInspection";
 import { penetration } from "./penetration";
 import { plantPeaks } from "./plantPeaks";
+import { prepareAuditBounds } from "./prepareAuditBounds";
 import { prepareRange } from "./prepareRange";
 import { rigidGap } from "./rigidGap";
 import { samplePeak } from "./samplePeak";
@@ -89,9 +90,10 @@ export function installAudit(
       const result = auditCast(reader, rate, reader.interval, false);
       if (!result.success) return result;
       const { checks, ids, times } = result.value;
+      const enclose = prepareAuditBounds(reader, reader.interval);
       for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) {
         const result = assess(reader, { pair: [a, b], interval: reader.interval,
-          representation: "proxy", terminal: true, clearance: 0 }, times);
+          representation: "proxy", terminal: true, clearance: 0 }, times, enclose);
         if (!result.success) return result;
         checks.push({ condition: ["clearance", a, b], interval: reader.interval,
           samples: times, verdict: result.value.verdict, evidence: result.value.evidence, findings: [] });

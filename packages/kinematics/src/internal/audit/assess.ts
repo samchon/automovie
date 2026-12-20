@@ -8,13 +8,14 @@ import type {
 import { AutoMoviePhysicsClearance, AutoMoviePhysicsCompositionContact as Contact } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
-import { MotionEnvelope } from "../performance/MotionEnvelope";
+import { prepareAuditBounds } from "./prepareAuditBounds";
 import { readPhysicalShape } from "../performance/readPhysicalShape";
 
 export function assess(
   reader: Reader,
   input: Reader.IInspection,
   samples: readonly number[] = [],
+  enclose = prepareAuditBounds(reader, input.interval),
 ): ReturnType<Motion["inspect"]> {
   const { interval, pair, representation, clearance } = input;
   const { start, end } = interval;
@@ -23,16 +24,9 @@ export function assess(
     return motionFailure("motion.inspect", "range", null, "two distinct subjects and a covered interval",
       "Invalid comparison domain or clearance.");
 
-  const envelope = MotionEnvelope.of(reader);
-  const bounds = pair.map((id) => envelope?.bound(id, interval));
+  const bounds = pair.map(enclose);
   const keys = new Set([start, end]);
-  for (const bound of bounds) {
-    for (const entry of bound?.boundaries ?? []) keys.add(entry.filmSecond);
-    for (const piece of bound?.pieces ?? []) {
-      keys.add(piece.interval.start);
-      keys.add(piece.interval.end);
-    }
-  }
+  for (const bound of bounds) if (bound) for (const time of bound.keys) keys.add(time);
   for (const time of samples) keys.add(time);
   if (bounds.some((bound) => !bound)) {
     for (const action of reader.actions) if (pair.includes(action.performer)) {
@@ -89,16 +83,16 @@ export function assess(
     const second = select(open, pair[1]);
     const closing = lo === hi ? [first, second] : pair.map((id) => select(close, id));
     if (representation === "display") return;
+    const spans = lo === hi ? [] : bounds.map((bound) => bound?.cover(lo, hi));
     let changed = false;
     for (const [i, shapes] of [first, second].entries()) {
       const id = pair[i]!;
       const ids = new Set(shapes.map((s) => s.id));
-      const openingKey = bounds[i]?.boundaries.find((b) => b.filmSecond === lo);
-      const closingKey = bounds[i]?.boundaries.find((b) => b.filmSecond === hi);
+      const openingKey = bounds[i]?.boundaries.get(lo);
+      const closingKey = bounds[i]?.boundaries.get(hi);
       const expected = lo === hi ? [openingKey?.at] : [
         openingKey?.right, closingKey?.left,
-        bounds[i]?.pieces.filter((p) => p.body === id && p.interval.start <= lo &&
-          hi <= p.interval.end).map((p) => p.shape),
+        spans[i] === null ? null : spans[i]?.shapes,
       ];
       if (!shapes.length || ids.size !== shapes.length ||
           expected.some((list) => list === null || (list !== undefined &&
@@ -134,11 +128,10 @@ export function assess(
       return result;
     }
     function bind(shapes: Shape[], i: number) {
-      const pieces = new Map(bounds[i]?.pieces.filter((p) => p.body === pair[i] &&
-        p.interval.start <= lo && hi <= p.interval.end).map((p) => [p.shape, p]));
+      const pieces = spans[i]?.pieces;
       return shapes.map((shape) => {
         const solid = readPhysicalShape(shape);
-        const piece = pieces.get(shape.id);
+        const piece = pieces?.get(shape.id);
         const rate = lo === hi ? 0 : piece?.maximumSpeed ?? null;
         const box = rate === null || !solid ? null : lo === hi
           ? Geometry.preparePhysicalShapeBounds(solid)(shape.frame) : piece?.bounds;

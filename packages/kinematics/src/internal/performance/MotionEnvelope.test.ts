@@ -152,3 +152,26 @@ test("an entity course owns its entry and the exact cut holds through playback",
   assert.equal(plan.sample({ filmSecond: 0.08 }).shapes[0]?.frame.position.x, 0.5);
   assert.equal(new MotionEnvelope([plan]).bound("carrier", interval), null);
 });
+
+test("each cast audit builds exactly one enclosure per actor across all pairs", () => {
+  const plans = [body("a", 0, [track]), body("b", 0.5, []), body("c", 2, []), body("d", 4, [])];
+  const envelope = new MotionEnvelope(plans);
+  const calls = vi.spyOn(envelope, "bound");
+  const reader = preparePerformanceReader({
+    actions: [], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+  }, interval, (instant) => {
+    const rows = plans.map((plan) => plan.sample(instant));
+    return { success: true, value: { ...instant, performers: rows.map((row) => row.subject),
+      shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
+  });
+  Object.defineProperty(reader, retainedMotion, { value: envelope });
+  const motion = installAudit({ prepare: () => ({ success: true, value: reader }) });
+  for (const numerator of [10, 120]) {
+    calls.mockClear();
+    const report = motion.audit(reader, { numerator, denominator: 1 });
+    assert.ok(report.success);
+    assert.deepEqual(report.value.map((check) => check.verdict.type),
+      ["violation", "proof", "proof", "proof", "proof", "proof"]);
+    assert.deepEqual(calls.mock.calls.map(([id]) => id), ["a", "b", "c", "d"]);
+  }
+});
