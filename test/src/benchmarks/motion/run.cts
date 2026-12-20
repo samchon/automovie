@@ -19,14 +19,12 @@ import type {
   IAutoMovieFormationSlotMotion,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
-  IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,
+  IAutoMovieHumanInput,
+  IAutoMovieQuaternion,
   IAutoMovieHumanSkeleton,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMoviePerformanceReader,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieResolveContactEvents,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -239,42 +237,10 @@ interface ICollisionSyncSource {
   collisionFrame: () => ICollisionSyncFrame;
 }
 
-interface IPackedDisplayTrack {
-  readonly subject: string;
-  readonly order: readonly AutoMovieHumanoidBone[];
-  readonly frames: number;
-  readonly offsets: readonly number[];
-  readonly rate: number;
-  readonly start: number;
-  readonly values: Float64Array | Float32Array;
-}
-
-interface IPackedDisplayResult {
-  readonly tracks: readonly IPackedDisplayTrack[];
-  readonly bytes: number;
-}
-
 interface IPackedDisplaySource {
   engine: IEngineSources;
   motions: typeof Motions;
-  prepareMotionBody: () => IAutoMovieMotionHumanBody;
-  HumanPerformanceState?: new (input: {
-    readonly seed: string;
-    readonly performers: readonly IAutoMovieMotionHumanPerformer[];
-    readonly composition: IAutoMovieMotionHumanPerformance.IInput["composition"];
-  }) => { readonly end: number };
-  preparePackedHumanDisplay?: (
-    state: { readonly end: number },
-    end: number,
-    demand: {
-      readonly people: readonly { readonly subject: string; readonly order: readonly AutoMovieHumanoidBone[] }[];
-      readonly rate: number;
-      readonly start: number;
-      readonly frames: number;
-      readonly offsets?: readonly number[];
-      readonly precision?: "float64" | "float32";
-    },
-  ) => IPackedDisplayResult;
+  sdkBody(id: string): IAutoMovieHumanInput;
 }
 
 interface ICpuProfileCallFrame {
@@ -1463,6 +1429,20 @@ const PACKED_BODY_BONES: readonly AutoMovieHumanoidBone[] = [
   "rightFoot",
 ];
 
+/** Render track layout, with compression in the last row of each sample. */
+function writeRow(
+  values: Float32Array, offset: number, p: IAutoMovieVector3, q: IAutoMovieQuaternion, compression: number,
+): void {
+  values[offset] = p.x;
+  values[offset + 1] = p.y;
+  values[offset + 2] = p.z;
+  values[offset + 3] = compression;
+  values[offset + 4] = q.x;
+  values[offset + 5] = q.y;
+  values[offset + 6] = q.z;
+  values[offset + 7] = q.w;
+}
+
 function measurePackedDisplay(
   count: number,
   seed: number,
@@ -1473,103 +1453,63 @@ function measurePackedDisplay(
     { name: "full-f32", precision: "float32" as const, useFull: true },
     { name: "body-f32", precision: "float32" as const, useFull: false },
   ];
-  if (
-    source.HumanPerformanceState === undefined ||
-    source.preparePackedHumanDisplay === undefined
-  ) {
-    for (const mode of modes) {
-      print("unsupported", {
-        workload,
-        count,
-        representation: mode.name,
-        reason: "preparePackedHumanDisplay is unavailable in this revision",
-      });
-    }
-    return;
-  }
-  const PerformanceState = source.HumanPerformanceState;
-  const packDisplay = source.preparePackedHumanDisplay;
   const { motions, engine } = source;
   const duration = 2;
-  const fixture = measure(() => source.prepareMotionBody());
-  const body = fixture.value;
+  const location = { file: "run.cts", line: 1450, column: 3 };
+  const fixture = measure(() => source.sdkBody("m-average"));
   const fullBones = Object.keys(
     engine.geometry.AutoMovieGeometryBoneIndex,
   ) as AutoMovieHumanoidBone[];
-  function slideTemplate(
-    context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"move">>> {
-    const posture = context.entry.posture;
-    const ended = {
-      ...posture,
-      root: { x: posture.root.x + 1.2, y: posture.root.y, z: posture.root.z + 0.6 },
+  const upright = { root: origin, yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {} };
+  const performers = Array.from({ length: count }, (_, index) => {
+    const id = `actor-${index}`;
+    const moving = index % 2 === 0;
+    const motion = motions.AutoMovieMotionHumanPose.root({
+      frame: "entry",
+      keys: [
+        { time: "start", posture: upright },
+        { time: "end", posture: moving ? { ...upright, root: { x: 1.2, y: 0, z: 0.6 } } : upright },
+      ],
+    });
+    const chain = motions.AutoMovieMotionHumanChain.subject(id).play({
+      id: "travel", name: moving ? "slide" : "stand", location,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "poseKeys", name: "travel" },
+        parts: [], policy: {},
+      },
+      binding: {
+        operands: { travel: motion },
+        timing: { phases: [{ name: moving ? "move" : "held", length: duration, fixed: true, event: false }] },
+      },
+    });
+    return {
+      id, location, seed: String(seed),
+      source: {
+        type: "spawn" as const, subject: fixture.value,
+        frame: {
+          position: { x: 1.5 * (index % 20), y: 0, z: 2 * Math.floor(index / 20) },
+          rotation: engine.geometry.AutoMovieGeometryQuaternion.identity(),
+        },
+      },
+      profile: { proficiency: { type: "level" as const, level: "trained" as const } },
+      actions: chain.actions,
     };
-    return motions.AutoMovieMotionCompiler.human<"move">({
-      type: "human",
-      timing: motions.AutoMovieMotionHumanPhases.sequenceResult<"move">({
-        phases: [{ name: "move", length: duration, fixed: true, event: false }],
-      }),
-      base: { type: "input", operation: "poseKeys", index: 0 },
-      parts: [],
-      policy: {},
-    })(context, {
-      operands: [
-        motions.AutoMovieMotionHumanPose.root<"move" | "start" | "end">({
-          frame: "world",
-          keys: [
-            { time: "start", posture },
-            { time: "end", posture: ended },
-          ],
-        }),
-      ],
-    });
-  }
-  function standTemplate(
-    context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"held">>> {
-    const posture = context.entry.posture;
-    return motions.AutoMovieMotionCompiler.human<"held">({
-      type: "human",
-      timing: motions.AutoMovieMotionHumanPhases.sequenceResult<"held">({
-        phases: [{ name: "held", length: duration, fixed: true, event: false }],
-      }),
-      base: { type: "input", operation: "poseKeys", index: 0 },
-      parts: [],
-      policy: {},
-    })(context, {
-      operands: [
-        motions.AutoMovieMotionHumanPose.root<"held" | "start" | "end">({
-          frame: "world",
-          keys: [
-            { time: "start", posture },
-            { time: "end", posture },
-          ],
-        }),
-      ],
-    });
-  }
-  const performers = Array.from({ length: count }, (_, index) => ({
-    subject: `actor-${index}`,
-    body,
-    at: { x: 1.5 * (index % 20), y: 0, z: 2 * Math.floor(index / 20) },
-    yaw: 0,
-    proficiency: { type: "level" as const, level: "trained" as const },
-  }));
-  const parts = performers.map((performer, index) =>
-    motions.AutoMovieMotionHumanChain.subject(performer.subject).play({
-      name: index % 2 === 0 ? "slide" : "stand",
-      template: index % 2 === 0 ? slideTemplate : standTemplate,
-      params: {},
-    }).node,
-  );
-  const prepareState = measure(
-    () => new PerformanceState({
-      seed: String(seed),
-      performers,
-      composition: { type: "parallel", parts },
-    }),
-  );
+  });
+  const compiler = new engine.Compiler();
+  const prepareState = measure(() => {
+    try {
+      const prepared = compiler.motion.prepare({
+        type: "performance", id: workload, location, performers,
+      }, { keypoints: performers.map(({ id }) => id) });
+      if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
+      return prepared.value;
+    } finally {
+      compiler.close();
+    }
+  });
   const state = prepareState.value;
+  assert.equal(state.interval.end, duration);
   const frameCount = Math.round(duration * fps) + 1;
   const times = frames(duration);
   for (const mode of modes) {
@@ -1587,16 +1527,33 @@ function measurePackedDisplay(
       }),
     );
     print("start", { workload, count, representation: mode.name, inputHash });
-    const build = measure(() =>
-      packDisplay(state, state.end, {
-        people: performers.map(({ subject }) => ({ subject, order })),
-        rate: fps,
-        start: 0,
-        frames: frameCount,
-        offsets: [0],
-        precision: mode.precision,
-      }),
-    );
+    const build = measure(() => {
+      const slots = order.map((bone) => engine.geometry.AutoMovieGeometryBoneIndex[bone]);
+      const stride = (slots.length + 1) * 8;
+      const tracks = performers.map(({ id }) => ({
+        subject: id, order, rate: fps, start: 0, frames: frameCount, offsets: [0],
+        values: new Float32Array(frameCount * stride),
+      }));
+      for (const [frameIndex, filmSecond] of times.entries()) {
+        const read = state.read({ filmSecond });
+        if (!read.success) throw new Error(JSON.stringify(read.errors));
+        assert.equal(read.value.performers.length, count);
+        for (const [index, actor] of read.value.performers.entries()) {
+          const track = tracks[index]!;
+          assert.equal(actor.id, track.subject);
+          assert.ok(actor.bones && actor.motion);
+          let offset = frameIndex * stride;
+          for (const slot of slots) {
+            const bone = actor.bones[slot];
+            if (!bone) throw new Error(`Missing slot ${slot} for ${actor.id}`);
+            writeRow(track.values, offset, bone.worldPosition, bone.worldRotation, 0);
+            offset += 8;
+          }
+          writeRow(track.values, offset, actor.root.position, actor.root.rotation, actor.motion.pose.compression ?? 0);
+        }
+      }
+      return { tracks, bytes: tracks.reduce((total, track) => total + track.values.byteLength, 0) };
+    });
     const packed = build.value;
     assert.equal(packed.tracks.length, count);
     const rowsPerFrame = order.length + 1;
@@ -2764,49 +2721,9 @@ async function runWorkload(
     }
     if (workload === "packed-display") {
       const motions: typeof Motions = fromRoot("./packages/motions/src/index.ts");
-      const canonical = fromRoot("./packages/human/src/skeleton/body/AutoMovieHumanCanonicalBody.ts") as {
-        AutoMovieHumanCanonicalBody: {
-          prepare(
-            params: IAutoMovieHumanParameters,
-            options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
-          ): IAutoMovieHumanCanonicalBody.IBody;
-        };
-      };
-      const peopleModule = benchmark("../../internal/people/MOTION_HUMAN_PEOPLE.ts") as {
-        MOTION_HUMAN_PEOPLE: Record<string, { params: IAutoMovieHumanParameters; mass: number }>;
-      };
-      let HumanPerformanceState: IPackedDisplaySource["HumanPerformanceState"];
-      let preparePackedHumanDisplay: IPackedDisplaySource["preparePackedHumanDisplay"];
-      try {
-        HumanPerformanceState = (fromRoot("./packages/motions/src/internal/performance-state/HumanPerformanceState.ts") as {
-          HumanPerformanceState: IPackedDisplaySource["HumanPerformanceState"];
-        }).HumanPerformanceState;
-        preparePackedHumanDisplay = (fromRoot("./packages/motions/src/internal/human-performance-reading/display/preparePackedHumanDisplay.ts") as {
-          preparePackedHumanDisplay: IPackedDisplaySource["preparePackedHumanDisplay"];
-        }).preparePackedHumanDisplay;
-      } catch (error: unknown) {
-        if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND")
-          throw error;
-      }
-      return {
-        kind: "packed-display" as const,
-        engine,
-        motions,
-        prepareMotionBody: () => {
-          const person = peopleModule.MOTION_HUMAN_PEOPLE["m-average"]!;
-          const prepared = canonical.AutoMovieHumanCanonicalBody.prepare(person.params, {
-            mass: person.mass,
-            id: "m-average",
-          });
-          return motions.AutoMovieMotionHumanBody.create(
-            prepared.skeleton,
-            prepared.profile,
-            prepared.anthropometry,
-          );
-        },
-        HumanPerformanceState,
-        preparePackedHumanDisplay,
-      };
+      const { sdkBody } = benchmark("../../fixtures/e2e-template-sdk/internal/sdkBody.ts") as
+        Pick<IPackedDisplaySource, "sdkBody">;
+      return { kind: "packed-display" as const, engine, motions, sdkBody };
     }
     if (isTestWorkload(workload)) return {
       kind: "test" as const, workload, fixture: loadTestFixture(workload, benchmark),
