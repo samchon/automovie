@@ -71,6 +71,7 @@ export function modelClearance(
   return delta;
 
   function solids(item: IModelPlacement, forms: readonly IModelForm[], name: string): IClearanceSolid[] {
+    if (item.element.drawn) throw new RangeError(`Drawing-only part ${name} has no clearance solid`);
     if (!forms.length) throw new RangeError(`Missing clearance geometry on ${name}`);
     return forms.map((form, index) =>
       clearanceSolid(forms.length === 1 ? name : `${name}[${index}]`, item.frame, form));
