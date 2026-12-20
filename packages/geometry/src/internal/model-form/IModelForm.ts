@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompiledModel, IAutoMovieGeometry, IAutoMoviePhysicalShape,
+  IAutoMovieCompiledModel, IAutoMovieGeometry, IAutoMovieMotionBranch, IAutoMoviePhysicalShape,
   IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,6 +9,7 @@ import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
 /** One form in element space, before any occurrence is named or placed. */
 export interface IModelForm {
   readonly twigs?: IGrowthTwigs;
+  readonly stem?: IAutoMovieMotionBranch;
   readonly track?: ISpatialPathTable;
   readonly geometry: IAutoMovieGeometry;
   readonly frame: IAutoMovieTransform;

@@ -126,6 +126,36 @@ test("an elastic strut binds its tip, hand, line and child joint to the measured
   assert.throws(() => compile({ ...pole, joints: [{ ...pole.joints[0]!, id: "bend2" }] }));
 });
 
+test("a drawn crown attaches a single foliage mesh and weighs just its physical carrier", (): void => {
+  const crown: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [...panel.parts,
+      { id: "leaves", drawn: true, shape: { type: "foliage", seed: 27,
+        blade: { length: 0.2, rows: 2, widths: [{ at: 0, width: 0 }, { at: 0.5, width: 0.1 }, { at: 1, width: 0 }],
+          crossed: true, bend: 30 },
+        place: { type: "twigs", count: 3, pitch: 42, start: 0.1, part: "wood" },
+        stem: { length: 0.01, radius: 0.001, stiffness: 1e9, density: 400, damping: 0.1 },
+        vary: { size: 0.2, tone: 0.4 } } },
+      { id: "wood", drawn: true, shape: { type: "growth", seed: 11, habit: "leader", height: 2, radius: 0.1,
+        levels: [{ length: 1, radius: 0.05, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 }] } },
+    ],
+    connections: [...panel.connections,
+      { parent: { part: "leaf", align: { y: "max" } }, child: { part: "wood" } }],
+  };
+  const model = compile(crown).model;
+  const leaves = model.parts.find((p) => p.id === "leaves")!;
+  assert.deepEqual(leaves.transform, model.parts.find((p) => p.id === "wood")!.transform);
+  assert.deepEqual(Object.keys(model.masses), ["leaf"]);
+  assert.equal(model.properties!.mass, 12);
+  assert.ok(leaves.geometry.type === "mesh");
+  const mesh = leaves.geometry.mesh;
+  assert.equal(mesh.indices!.length, 3 * 2 * 2 * 3);
+  assert.equal(mesh.colors!.length, mesh.positions.length);
+  assert.ok(mesh.colors!.every((value) => value >= 0.6 && value <= 1));
+  assert.ok(Math.abs(model.stems.leaves!.leaves - 0.01) < 1e-15);
+  assert.equal(model.stems.leaves!.tip, 0.001);
+  assert.deepEqual(compile(crown).model, model);
+});
+
 test("a cuff measures its open disc at the site plane, including the supporting post", (): void => {
   const cuff: IModelInput = { ...panel, joints: [], connections: [],
     parts: [{ id: "cuff", shape: { type: "tube", segments: 4, stations: [

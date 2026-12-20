@@ -2,7 +2,7 @@ import type { IAutoMovieModelShapeGrowth, IAutoMovieTransform } from "@automovie
 
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
-import { identity } from "../rigid-transforms/transform/identity";
+import { identity, of } from "../rigid-transforms/transform";
 import { multiply, normalize as unit, prepareAxisAngle, prepareFromEuler, prepareSlerp, rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 
@@ -31,7 +31,7 @@ export function growthBranches({ seed, levels, habit, pull }: IAutoMovieModelSha
       for (let i: number = 0; i <= limb.sections; ++i) {
         const share = i / limb.sections;
         const radius = start.radius * (1 - (habit === "leader" ? 1 : limb.taper) * share);
-        rows.push({ translation, rotation, radius });
+        rows.push({ ...of(translation, rotation), radius });
         if (i === limb.sections) break;
         if (!(radius > 0)) throw new RangeError("A growing section lost its radius");
         translation = add(translation, scale(rotateVector(rotation, up), start.length / limb.sections));
@@ -71,8 +71,8 @@ export function growthBranches({ seed, levels, habit, pull }: IAutoMovieModelSha
         const turn = yaw(360 * (azimuth + (slot + random.float(draw++) - 0.5) / count));
         next.push({
           key: deriveSeed(start.key, String(i)),
-          translation: add(a.translation, scale(subtract(b.translation, a.translation), t)),
-          rotation: multiply(prepareSlerp(a.rotation, b.rotation)(t), multiply(turn, tilt)),
+          ...of(add(a.translation, scale(subtract(b.translation, a.translation), t)),
+            multiply(prepareSlerp(a.rotation, b.rotation)(t), multiply(turn, tilt))),
           length: child.length * (habit === "leader" ? 1 - at : 1),
           radius: child.radius * (a.radius + (b.radius - a.radius) * t),
         });

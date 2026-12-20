@@ -3,7 +3,7 @@ import type { IAutoMovieModelBend, IAutoMovieTransform } from "@automovie/interf
 import { pinnedElasticaCurvature, preparePinnedElasticaParameter } from "../elastic-curves/pinnedElastica";
 import type { IModelForm } from "../model-form/IModelForm";
 import { primitiveForm } from "../model-form/primitiveForm";
-import { compose, facing } from "../rigid-transforms/transform";
+import { compose, facing, identity } from "../rigid-transforms/transform";
 
 /** Discretize the bending length while retaining the straight extension in the fixed end. */
 export function bendModel(spec: IAutoMovieModelBend, bar: IModelForm): {
@@ -42,9 +42,7 @@ export function bendModel(spec: IAutoMovieModelBend, bar: IModelForm): {
     const size = tail ? height - i * step : step;
     const form = tail && count > 1 ? primitiveForm({ ...geometry.shape, height: size }) : link;
     const y: number = i * step + (size - height) / 2;
-    forms.push({ ...form, frame: compose(bar.frame, {
-      translation: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-    }) });
+    forms.push({ ...form, frame: compose(bar.frame, { ...identity(), translation: { x: 0, y, z: 0 } }) });
   }
   return { spec, forms, pivot, step, height, travel };
 }

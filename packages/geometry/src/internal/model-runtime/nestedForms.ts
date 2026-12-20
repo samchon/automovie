@@ -19,7 +19,8 @@ export function nestedForms(child: IModelRecord): IModelForm[] {
       return primitiveForm(geometry.shape, frame);
     const local = identity();
     const solid = Object.hasOwn(child.solids, part.id) ? child.solids[part.id] : undefined;
-    return { frame, geometry, ...(cell && { cell }),
+    const stem = Object.hasOwn(child.model.stems, part.id) ? child.model.stems[part.id] : undefined;
+    return { frame, geometry, ...(cell && { cell }), ...(stem && { stem }),
       ...(cell && solid?.length === 1 && { solid: { ...solid[0]!, transform: {
         position: local.translation, rotation: local.rotation,
       } } }),

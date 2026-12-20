@@ -215,7 +215,8 @@ export function assembleModel(
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
       area: typeof drag.area === "number" ? drag.area : Math.PI * (drag.area.diameter / 2) ** 2 },
-    spans, stems: {}, fractures: modelFragments(input.fragments, pieces, affordances),
+    spans, stems: Object.fromEntries(pieces.flatMap(({ part, form }) => form.stem ? [[part.id, form.stem] as const] : [])),
+    fractures: modelFragments(input.fragments, pieces, affordances),
     dimensions: properties && input.dimensions.mass === undefined ? { ...input.dimensions, mass: properties.mass } : input.dimensions,
     provenance: input.provenance,
   };

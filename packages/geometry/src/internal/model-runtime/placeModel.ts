@@ -7,6 +7,7 @@ import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { torusPlan } from "../model-form/torusPlan";
+import { foliageForm } from "../model-vegetation/foliageForm";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { strapForms } from "../model-wrapping/strapForms";
 import { skinForm } from "../model-skin/skinForm";
@@ -173,6 +174,15 @@ export function placeModel(
         throw new RangeError("The stated strut mass differs from its sizing mass");
       shape = { ...shape, radius: { ...shape.radius, mass } };
       element = { ...element, mass };
+    }
+    if (shape.type === "foliage") {
+      if (link || (input.physics && !element.drawn) || element.mass !== undefined ||
+        element.density !== undefined || element.share !== undefined)
+        throw new RangeError("Foliage is a drawing placed by its own bearing, without independent mass");
+      const { frame, ...drawing } = foliageForm(name, shape, place, anchor);
+      const item: IModelPlacement = { element, forms: [{ ...drawing, frame: identity() }], frame };
+      placed.set(name, item);
+      return item;
     }
     if (shape.type === "strap" || shape.type === "drape") {
       if (link) throw new RangeError(`Wrapped part ${name} already determines its placement`);

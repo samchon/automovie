@@ -3,7 +3,7 @@ import type { IAutoMovieModelShapeGrowth, IAutoMovieTransform, IAutoMovieVector3
 import { meshOf } from "../mesh-building/meshOf";
 import type { IModelForm } from "../model-form/IModelForm";
 import { radialDirections } from "../model-form/radialDirections";
-import { facing } from "../rigid-transforms/transform/facing";
+import { facing, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { growthBranches } from "./growthBranches";
 import { growthPlan } from "./growthPlan";
@@ -83,7 +83,7 @@ export function growthForm(shape: IAutoMovieModelShapeGrowth): IModelForm {
   for (const { rows, level } of wood) if (level === shape.levels.length - 1)
     branches.push(rows.map(({ translation, rotation }) => {
       const position = metres(translation);
-      if (vertical === horizontal) return { translation: position, rotation };
+      if (vertical === horizontal) return of(position, rotation);
       return facing(position, metres(rotateVector(rotation, { x: 0, y: 1, z: 0 })),
         metres(rotateVector(rotation, { x: 1, y: 0, z: 0 })));
     }));
