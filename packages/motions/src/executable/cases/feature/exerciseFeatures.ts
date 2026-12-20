@@ -10,7 +10,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * A standing exercise reaches the bottom of each of its three repetitions in
  * turn and ends standing.
  */
-export function exerciseFeatures(): readonly IMotionFeatureCase[] {
+export function exerciseFeatures(mountainHold?: number): readonly IMotionFeatureCase[] {
   return [
     ...KINDS.map(
       (kind): IMotionFeatureCase => ({
@@ -92,11 +92,15 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
       name: "exercise-mountain-pose",
       location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 93, column: 7 },
       performers: [PERFORMER],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        id: "mountainPose",
-        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 97, column: 9 },
-        ...AutoMovieMotionHumanWorkout.mountainPose({}),
-      }),
+      get composition() {
+        if (mountainHold === undefined)
+          throw new Error("Mountain pose requires an authored hold in seconds.");
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "mountainPose",
+          location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 100, column: 11 },
+          ...AutoMovieMotionHumanWorkout.mountainPose({ hold: mountainHold }),
+        });
+      },
       promises: [
         {
           type: "last",
