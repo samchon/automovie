@@ -3,7 +3,7 @@ import type {
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentFixture,
   IAutoMovieEnvironmentLightSet, IAutoMovieEnvironmentRouteGraph, IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack, IAutoMovieHeightRule, IAutoMovieOpeningClearance, IAutoMoviePropSpec,
-  IAutoMovieWallMount,
+  IAutoMovieWallMount, IAutoMovieEnvironmentFinish, IAutoMovieVector3,
 } from "@automovie/interface";
 
 export interface IEnvironmentState {
@@ -14,6 +14,7 @@ export interface IEnvironmentState {
   readonly lights: IAutoMovieEnvironmentLightSet.IEmitter[];
   readonly sets: IAutoMovieEnvironmentLightSet[];
   readonly drawings: IAutoMovieCompilerEnvironment.IDraw[];
+  readonly terrain: IEnvironmentState.ITerrain[];
   readonly instances: IAutoMovieCompilerEnvironment.IInstances[];
   readonly props: IAutoMoviePropSpec[];
   readonly fixtures: Map<string, IAutoMovieEnvironmentFixture>;
@@ -26,6 +27,17 @@ export interface IEnvironmentState {
 }
 
 export namespace IEnvironmentState {
+  export interface ITerrain {
+    readonly placement: string;
+    readonly origin: IAutoMovieVector3;
+    readonly rule: IAutoMovieHeightRule.IGraded;
+    readonly finish: IAutoMovieEnvironmentFinish;
+    readonly faces: {
+      name: string;
+      finish: IAutoMovieEnvironmentFinish | null;
+      pieces: IAutoMovieVector3[][];
+    }[];
+  }
   export interface IPatch {
     readonly support: IAutoMovieEnvironmentSupport;
     readonly rule: IAutoMovieHeightRule;

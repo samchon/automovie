@@ -47,7 +47,7 @@ export function environmentLayout(
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const state: IEnvironmentState = {
     layout: { id: source.id, scope, placements, spaces, key: "" }, anchors: [], patches: [], collisions: [],
-    lights: [], sets: [], drawings: [], instances: [], props: [], fixtures: new Map(), tracks: new Map(),
+    lights: [], sets: [], drawings: [], terrain: [], instances: [], props: [], fixtures: new Map(), tracks: new Map(),
     portals: [], links: [], buildings: [], mounts: [], clearances: [],
   };
   const root: Frame = source.frame ?? environmentFrame();
@@ -107,9 +107,10 @@ export function environmentLayout(
       }
       case "terrain": {
         const terrain = prepared.get(id)!;
+        terrain.emit();
         space(owner, path, terrain.patches);
         const box = state.collisions.find((s) => s.entryId === owner && s.partId === null)?.bounds ?? null;
-        placements.push({ id: owner, entryId: id, frame, path, iterations: [], model: null, formKey: digest(terrain.patches),
+        placements.push({ id: owner, entryId: id, frame, path, iterations: [], model: null, formKey: digest(terrain.drawing),
           bounds: box, anchored: true, anchoredParts: [] });
         break;
       }
@@ -240,9 +241,14 @@ export function environmentLayout(
       room ? builder.rooms.get(qualify(room)) : undefined));
     if (body.type === "mass") builder.footprints.set(id, [environmentOutline(body.outline, frame).boundary]);
     if (body.type === "terrain") {
-      const terrain = terrainPatches(qualify([id]), id, body, frame, source.seed, anchor);
+      const owner = qualify([id]);
+      const terrain = terrainPatches(owner, id, body, frame, source.seed, builder);
       prepared.set(id, terrain);
-      for (const item of terrain.anchors) publish(item.path, item.frame);
+      builder.landings.set(owner, owner);
+      for (const item of terrain.anchors) {
+        builder.landings.set(qualify(item.path), owner);
+        publish(item.path, item.frame);
+      }
     }
   }
 

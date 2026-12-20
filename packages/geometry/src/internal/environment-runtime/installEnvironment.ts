@@ -18,6 +18,7 @@ import { environmentLayout } from "./environmentLayout";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
+import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
 
 export function installEnvironment(
@@ -40,6 +41,13 @@ export function installEnvironment(
         (value: unknown): string => context.digest(value)));
     },
   });
+  const terrain = registry.register<IEnvironmentState.ITerrain, IAutoMovieCompilerEnvironment.IDraw,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.terrain", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.terrain", () => terrainDrawing(input));
+    },
+  });
   const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMovieMotionHumanObstacle.IBlock | null,
     AutoMovieEnvironmentFindingKind, "content">({
     name: "environment.passage", keying: "content",
@@ -59,7 +67,19 @@ export function installEnvironment(
       instances: (key) => read(key, (state) => state.instances),
       props: (key) => read(key, (state) => state.props),
       mounts: (key) => read(key, (state) => state.mounts),
-      display: (key) => read(key, (state) => state.drawings),
+      display(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        const { state } = result.value;
+        const drawings = new Map(state.drawings.map((row) => [row.placement, row]));
+        for (const input of state.terrain) {
+          const draw = request.run({}, (context) => terrain(context, { type: "content", input }));
+          if (!draw.success) return draw;
+          drawings.set(input.placement, draw.value);
+        }
+        return environmentAttempt("environment.display", () => structuredClone(
+          state.layout.placements.map(({ id }) => drawings.get(id)!)));
+      },
       supportReport: (key) => read(key, environmentReport),
       clearances: (key) => read(key, (state) => state.clearances),
       lights: (key) => read(key, (state) => {

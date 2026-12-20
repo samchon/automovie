@@ -17,12 +17,33 @@ import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
 import { firstBlock } from "./firstBlock";
 import { stepCount } from "./stepCount";
+import { terrainDrawing } from "./terrainDrawing";
 import { walkableRegions } from "./walkableRegions";
 
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
   return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
     (data: unknown): string => "sha256:" + createHash("sha256").update(serialize(data)).digest("hex"));
 }
+
+test("a shifted terrain uses one grade for the road, route, ground and display", (): void => {
+  const finish = { color: "#778899" };
+  const state = layout([{ id: "land", type: "place", place: { offset: { x: 10, y: 1, z: -2 } }, content: {
+    type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish, relief: { type: "plane" },
+    water: [{ id: "pond", height: 0, grade: { cut: 1, fill: 1 }, finish,
+      outline: { type: "rectangle", x: 7, z: 7, width: 1, depth: 1 } }],
+    paths: [{ id: "lane", grade: { cut: 1, fill: 1 }, width: 1, finish, points: [
+      { type: "local", x: 1, z: 2 }, { type: "local", x: 5, z: 2 }, { type: "local", x: 5, z: 6 },
+    ] }],
+  } }]);
+  const spaceId = "yard/land";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  assert.equal(sample({ spaceId, x: 17.5, z: 5.5 }), null);
+  assert.equal(sample({ spaceId, x: 12, z: 0 })?.surfaceId, spaceId + "/paths/lane/0");
+  assert.deepEqual(state.links.map((link) => link.length), [8, 8]);
+  assert.deepEqual(state.links[0]!.sections[0]!.points[0], { x: 11, y: 1, z: 0 });
+  const scene = terrainDrawing(state.terrain[0]!).model;
+  assert.deepEqual(scene.parts.map((p) => p.id), ["water/pond", "paths/lane/0", "paths/lane/1", "ground"]);
+});
 
 test("a shared wall has a real aperture and a flight joins only the declared storeys", (): void => {
   const hall = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
