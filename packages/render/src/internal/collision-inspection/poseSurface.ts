@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICollisionTopology } from "./ICollisionTopology";
@@ -71,7 +71,7 @@ export function poseSurface(
   const readTriangles = (): ITriangleHierarchy => {
     if (hierarchy !== undefined) return hierarchy;
     if (localCache !== undefined)
-      return (hierarchy = AutoMovieCoreGeometry.refitMeshQueryHierarchy(
+      return (hierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
         localCache.hierarchy(),
         (entry) => triangleEntry(positioned, entry.ordinal),
       ));

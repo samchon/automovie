@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ export function isClosedGltfVolume(
   mesh: IAutoMovieMesh,
   positions: Float32Array,
 ): boolean {
-  const indices: number[] = AutoMovieCoreGeometry.triangleIndicesOf(
+  const indices: number[] = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf(
     mesh,
     "volume",
   );
@@ -37,7 +37,7 @@ export function isClosedGltfVolume(
       + nz * (positions[a + 2]! - positions[origin + 2]!);
   }
   if (!(sixVolume > 0 && Number.isFinite(sixVolume))) return false;
-  const pieces: IAutoMovieMeshPiece[] = AutoMovieCoreGeometry.measureMeshPieces(
+  const pieces: IAutoMovieMeshPiece[] = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(
     { ...mesh, indices, positions: Array.from(positions) },
     false,
     "exact-position",
