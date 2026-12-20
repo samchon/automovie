@@ -114,6 +114,7 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
 
   test(`${name} covers the required regions of the prepared wearer`, () => {
     current ??= build();
-    checkHumanGarmentSurface(current.read(), AutoMovieHumanBodyAnatomy.resolve(person.params));
+    checkHumanGarmentSurface(current.read(), name === "M_AVERAGE" ? "none" : "bra",
+      AutoMovieHumanBodyAnatomy.resolve(person.params));
   });
 }
