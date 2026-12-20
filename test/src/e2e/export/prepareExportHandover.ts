@@ -1,74 +1,98 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
-import type { IAutoMovieModel } from "@automovie/interface";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieHumanInput,
+  IAutoMovieModel,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanExchange,
   AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-/** Prepare the gallery's stock handover once for both container deliveries. */
-export function prepareExportHandover(): { model: IAutoMovieModel; film: AutoMovieMotionHumanPerformance } {
-  const body = PlaygroundBodies.get("m1").body;
-  const built = AutoMovieArchetypeDrinkware.create({
-    id: "bottle",
-    kind: "waterBottle",
-  });
-  assert.ok(built.success && built.value !== null);
-  const model = built.value;
-  const bottle = AutoMovieMotionHumanObject.prop("bottle", model, {
-    at: { x: -0.22, y: 0.9, z: 0.3 },
-    yaw: 0,
-  });
-  const site = { prop: "bottle", handle: "body" };
-  const stand = {
-    name: "stand",
-    template: AutoMovieMotionHumanEveryday.stand,
-    params: { hold: 0.3 },
+/** Share the same authored bottle between the performance and both deliveries. */
+export function prepareExportHandover(
+  compiler: AutoMovieCompiler,
+): { model: IAutoMovieModel; film: IAutoMoviePerformanceReader } {
+  const location: IAutoMovieCompilerLocation = {
+    file: "prepareExportHandover.ts", line: 25, column: 3,
   };
-  const prepared = AutoMovieMotionHumanPerformance.prepare({
-    seed: "handOver",
-    performers: (["a", "b"] as const).map((subject, i) => ({
-      subject, body, at: { x: 0, y: 0, z: 0.85 * i }, yaw: 180 * i,
-      proficiency: { type: "level", level: "trained" },
-    })),
-    props: [bottle],
-    composition: AutoMovieMotionHumanChain.together([
-      {
-        chain: AutoMovieMotionHumanChain.subject("b").play(stand),
-        playing: {
-          name: "receive", template: AutoMovieMotionHumanExchange.receive,
-          params: { ...site, partner: "a" },
-        },
-      },
-      {
-        chain: AutoMovieMotionHumanChain.subject("a").play(stand).play({
-          name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp,
-          params: { ...site, hand: "right" },
+  const person = PLAYGROUND_BODIES.m1!;
+  const body: IAutoMovieHumanInput = {
+    type: "human", id: "m1", location,
+    parameters: person.parameters, massKg: person.mass,
+  };
+  const bottle = AutoMovieArchetypeDrinkware.create({
+    id: "bottle", location, kind: "waterBottle",
+    height: 0.197, diameter: 0.065, neckDiameter: 0.028, neckHeight: 0.0591,
+    mass: 0.0225, wall: 0.0004, fill: 0,
+  });
+  const scene = compiler.model.product(bottle, { type: "scene" });
+  if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+  const offer: AutoMovieMotionHumanExchange.IHandover = {
+    giver: "a", receiver: "b", giverAction: "handOver", receiverAction: "receive",
+    giverHand: "right", receiverHand: "right", prop: "bottle", handle: "body",
+    outcome: "transfer",
+    meeting: AutoMovieMotionHumanMeeting.share({
+      kind: "handover", prop: "bottle", width: 0.065, dwell: 0.5,
+      roles: [
+        { name: "giver", subject: "a", side: "right" },
+        { name: "receiver", subject: "b", side: "right" },
+      ],
+    }),
+  };
+  const stand = { id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }) };
+  const tracks = AutoMovieMotionHumanChain.together([
+    {
+      chain: AutoMovieMotionHumanChain.subject("b").play(stand),
+      playing: { id: "receive", location, ...AutoMovieMotionHumanExchange.receive(offer) },
+    },
+    {
+      chain: AutoMovieMotionHumanChain.subject("a").play(stand).play({
+        id: "pickUp", location,
+        ...AutoMovieMotionHumanHandling.pickUp({
+          prop: "bottle", handle: "body", hand: "right", lift: 0.1,
         }),
-        playing: {
-          name: "handOver", template: AutoMovieMotionHumanExchange.handOver,
-          params: { ...site, to: "b" },
-        },
+      }),
+      playing: { id: "handOver", location, ...AutoMovieMotionHumanExchange.handOver(offer) },
+    },
+  ]);
+  const prepared = compiler.motion.prepare({
+    type: "performance", id: "handOver", location,
+    performers: tracks.map(({ subject: id, actions }): IAutoMovieMotionPerformance.IPerformer => ({
+      id, actions, location, seed: "handOver",
+      source: {
+        type: "spawn", subject: body,
+        frame: id === "a"
+          ? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+          : { position: { x: 0, y: 0, z: 0.85 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
       },
-    ] as const).node,
+      profile: { proficiency: { type: "level", level: "trained" } },
+    })),
+    props: [AutoMovieMotionHumanObject.prop({
+      id: "bottle", location, subject: bottle,
+      frame: {
+        position: { x: -0.22, y: 0.9, z: 0.3 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    })],
   });
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const film = prepared.value;
-  const holds = film.play("bottle").events.filter(
-    (event) => event.kind === "hold",
-  );
+  const holds = film.custody.filter(({ prop }) => prop === "bottle");
   assert.deepEqual(
-    holds.map(({ subject, hands }) => [subject, hands]),
-    [
-      ["a", ["right"]],
-      ["b", ["right"]],
-    ],
+    holds.map(({ carrier, site }) => [carrier, site]),
+    [["a", "gripRight"], ["b", "gripRight"]],
   );
-  assert.ok(holds[0]!.start < holds[1]!.start && holds[1]!.end >= film.end);
-  return { model, film };
+  assert.ok(holds[0]!.interval.start < holds[1]!.interval.start);
+  assert.ok(holds[1]!.interval.end >= film.interval.end);
+  return { model: scene.value, film };
 }
