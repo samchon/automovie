@@ -56,7 +56,8 @@ export function prepareTrunkPivot(
     const b = bones[Index[`${side}LowerLeg`]]?.worldPosition;
     const c = bones[Index[`${side}Foot`]]?.worldPosition;
     if (!a || !b || !c || a.y !== hip.y || b.y !== shin.y || c.y !== foot.y ||
-        !aligned(a.x, b.x) || !aligned(a.x, c.x) || a.z !== hip.z || a.z !== b.z || b.z !== c.z) return stance();
+        !aligned(a.x, b.x) || !aligned(a.x, c.x) || !aligned(a.z, hip.z) ||
+        !aligned(a.z, b.z) || !aligned(a.z, c.z)) return stance();
     if (!fits(`${side}UpperLeg`, pitch + knee - ankle - lean) ||
         !fits(`${side}LowerLeg`, knee) || !fits(`${side}Foot`, ankle + lean))
       return motionFailure("motion.trunk", "range", side, "a planted inclination within leg travel",

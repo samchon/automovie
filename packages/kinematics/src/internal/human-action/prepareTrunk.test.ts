@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
@@ -211,6 +212,20 @@ test("a hand contact freezes the lean direction once and holds both feet through
     }
   }
   assert.equal(reads, 1);
+});
+
+test("a composed forward offset admits one adjacent float but still refuses a skew shin", () => {
+  const part: IHumanAction.Part = { type: "trunkCrouch", props: {
+    ...span, depth: { type: "knee", degrees: 35 }, pitch: 20,
+  } };
+  const hip = -0.01805772497558594;
+  for (const z of [Math3.adjacentFloat64(hip, true), hip + 0.001]) {
+    const body = { ...rig, resolve(pose: Parameters<NonNullable<IRig["resolve"]>>[0]) {
+      return rig.resolve!(pose).map((item) => item && ({ ...item, worldPosition: { ...item.worldPosition,
+        z: item.bone.endsWith("UpperLeg") ? hip : z } }));
+    } };
+    assert.equal(prepareHumanTracks(actor, body, [action(part)]).success, z < hip + 0.001);
+  }
 });
 
 test("a standing shift and a knee crouch keep both ankles fixed throughout the descent", () => {
