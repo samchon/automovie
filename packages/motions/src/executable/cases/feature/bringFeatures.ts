@@ -1,57 +1,51 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionPerformance,
+  IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { FamilyCaseKit } from "../FamilyCaseKit";
+import { needleBench, needleTip } from "./needleBench";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
  * Two held needles are brought so that each tip arrives on its stated frame and
  * stays there for the hold.
  */
-export function bringFeatures(): readonly IMotionFeatureCase[] {
-  const measure = FamilyCaseKit.body("m-average").body.measure;
-  const bench: number = measure.shoulderHeight - measure.upperArm - 0.15;
-  const resting = needle("resting", { x: 0.25, y: bench, z: 0.3 });
-  const working = needle("tool", { x: -0.25, y: bench, z: 0.3 });
-  // The shafts cross at a right angle before the chest, at elbow height.
-  const crossing: IAutoMovieVector3 = {
-    x: 0,
-    y: measure.shoulderHeight - measure.upperArm,
-    z: 0.5,
-  };
+export function bringFeatures(input?: {
+  model: IAutoMovieModelDeclaration;
+  lift: Record<AutoMovieHumanSide, number>;
+}): readonly IMotionFeatureCase[] {
   const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const opened: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-    crossing,
-    AutoMovieGeometryQuaternion.rotateVector(turn(-45), { x: 0.02, y: 0.03, z: -0.04 }),
-  );
+  function prepare() {
+    const { model, lift } = need(input, "Both needles need a model and a pickup lift for each hand.");
+    const { elbow, needle } = needleBench(model);
+    const tip = needleTip(model);
+    const crossing = { x: 0, y: elbow, z: 0.5 };
+    const opened = AutoMovieGeometryTransform.compose(
+      AutoMovieGeometryTransform.of(crossing, turn(-45)),
+      AutoMovieGeometryTransform.of({ x: 0.02, y: 0.03, z: -0.04 }, AutoMovieGeometryQuaternion.identity()),
+    ).translation;
+    return { crossing, opened, tip, lift, props: [needle("resting", 0.25), needle("tool", -0.25)] };
+  }
+  let prepared: ReturnType<typeof prepare> | undefined;
+  const resolve = () => prepared ??= prepare();
   const present = (
-    tool: IAutoMovieMotionPerformance.IProp,
+    prop: string,
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): AutoMovieMotionHumanHandling.IBringHand => ({
-    prop: tool.id,
+    prop,
     site: "tip",
     target: {
       type: "world",
-      transform: {
-        position,
-        rotation: AutoMovieGeometryQuaternion.multiply(
-          rotation,
-          tool.affordances!.find((a) => a.id === "tip")!.frame.rotation,
-        ),
-      },
+      transform: { position, rotation: AutoMovieGeometryQuaternion.multiply(rotation, resolve().tip) },
     },
   });
   const arrived: IMotionFeatureCase.IEvent = {
@@ -62,64 +56,53 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
   };
   const tipOn = (
     prop: string,
-    point: IAutoMovieVector3,
+    mark: "crossing" | "opened",
   ): IMotionFeatureCase["promises"][number] => ({
     type: "meet",
     a: { type: "site", prop, site: "tip" },
-    b: { type: "world", point },
+    b: { type: "world", get point() { return resolve()[mark]; } },
     during: { type: "at", instants: [arrived, { type: "film", bound: "end" }] },
   });
   const take = (prop: string, hand: AutoMovieHumanSide) => ({
     id: "pickUp-" + hand,
-    location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 74, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 67, column: 5 },
     ...AutoMovieMotionHumanHandling.pickUp({
       prop,
       handle: "grip",
       hand,
+      lift: resolve().lift[hand],
       use: { tip: "tip", line: "forearm" as const },
     }),
   });
   return [
     {
       name: "handling-bring-needle-tips",
-      location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 85, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 79, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [resting, working],
-      composition: AutoMovieMotionHumanChain.subject("a")
-        .play({
-          id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 91, column: 11 },
-          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
-        })
-        .play(take("resting", "left"))
-        .play(take("tool", "right"))
-        .play({
-          id: "bring",
-          location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 98, column: 11 },
-          ...AutoMovieMotionHumanHandling.bring({
-            hands: {
-              left: present(resting, crossing, turn(-45)),
-              right: present(working, opened, turn(45)),
-            },
-            hold: 0.5,
-          }),
-        }),
-      promises: [tipOn("resting", crossing), tipOn("tool", opened)],
+      get props() { return resolve().props; },
+      get composition() {
+        return AutoMovieMotionHumanChain.subject("a")
+          .play({
+            id: "stand",
+            location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 86, column: 13 },
+            ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+          })
+          .play(take("resting", "left"))
+          .play(take("tool", "right"))
+          .play({
+            id: "bring",
+            location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 93, column: 13 },
+            ...AutoMovieMotionHumanHandling.bring({
+              hands: {
+                left: present("resting", resolve().crossing, turn(-45)),
+                right: present("tool", resolve().opened, turn(45)),
+              },
+              width: 0,
+              hold: 0.5,
+            }),
+          });
+      },
+      promises: [tipOn("resting", "crossing"), tipOn("tool", "opened")],
     },
   ];
-}
-
-/** A stock knitting needle lying on the bench. */
-function needle(
-  subject: string,
-  at: IAutoMovieVector3,
-): IAutoMovieMotionPerformance.IProp {
-  return AutoMovieMotionHumanObject.prop({
-    id: subject,
-    location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 119, column: 5 },
-    subject: requireArchetypeFixture(
-      AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" }),
-    ),
-    frame: { position: at, rotation: AutoMovieGeometryQuaternion.identity() },
-  });
 }

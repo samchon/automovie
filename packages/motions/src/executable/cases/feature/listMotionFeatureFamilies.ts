@@ -3,6 +3,8 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  bring?: Parameters<typeof import("./bringFeatures").bringFeatures>[0];
+  carrierTake?: Parameters<typeof import("./carrierTakeFeatures").carrierTakeFeatures>[0];
   manner?: Parameters<typeof import("./mannerFeatures").mannerFeatures>[0];
   faceRest?: Parameters<typeof import("./faceRestFeatures").faceRestFeatures>[0];
   finger?: Parameters<typeof import("./fingerFeatures").fingerFeatures>[0];
@@ -123,13 +125,13 @@ const FAMILIES: readonly Family[] = [
   ["dogPartner", async () => (await import("./dogPartnerFeatures")).dogPartnerFeatures()],
   ["sportStrike", async (stage) => (await import("./sportStrikeFeatures")).sportStrikeFeatures(stage.sportStrike)],
   ["selectiveSetDown", async () => (await import("./selectiveSetDownFeatures")).selectiveSetDownFeatures()],
-  ["bring", async () => (await import("./bringFeatures")).bringFeatures()],
+  ["bring", async (stage) => (await import("./bringFeatures")).bringFeatures(stage.bring)],
   ["sportField", async (stage) => (await import("./sportFieldFeatures")).sportFieldFeatures(stage.sportField)],
   ["writing", async () => (await import("./writingFeatures")).writingFeatures()],
   ["jacket", async () => (await import("./jacketFeatures")).jacketFeatures()],
   ["ride", async () => (await import("./rideFeatures")).rideFeatures()],
   ["relay", async () => (await import("./relayFeatures")).relayFeatures()],
-  ["carrierTake", async () => (await import("./carrierTakeFeatures")).carrierTakeFeatures()],
+  ["carrierTake", async (stage) => (await import("./carrierTakeFeatures")).carrierTakeFeatures(stage.carrierTake)],
   ["golf", async () => (await import("./golfFeatures")).golfFeatures()],
   ["workHeld", async () => (await import("./workHeldFeatures")).workHeldFeatures()],
 ];
