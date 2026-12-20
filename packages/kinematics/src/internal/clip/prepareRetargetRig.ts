@@ -6,6 +6,7 @@ import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRomTolerance,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -17,6 +18,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieProfileBinding,
+  IAutoMovieQuaternion,
   IAutoMovieRestFrame,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
@@ -29,6 +31,7 @@ export function prepareRetargetRig(
   binding?: IAutoMovieProfileBinding,
   axes?: IAutoMovieHumanoidRigCharacterization["jointAxes"],
   rest?: IAutoMovieHumanoidRigCharacterization["restFrames"],
+  absent: ReadonlySet<Bone> = new Set(),
 ): IRetargetRig | null {
   const description: IAutoMovieHumanoidRigCharacterization = {
     skeleton: skeleton.id, boneMap: {}, jointAxes: {}, restFrames: {}, height: 0,
@@ -36,7 +39,8 @@ export function prepareRetargetRig(
   const bind: Map<Bone, IAutoMovieRigidTransform> = new Map();
   const compose: Map<Bone, Joint.IComposer> = new Map();
   const angles: Map<Bone, ReturnType<typeof Joint.prepareDecomposeJointRotation>> = new Map();
-  const excess: Map<Bone, ReturnType<typeof Rom.prepareJointRomOvershoot>> = new Map();
+  const scans = new Map<Bone, ReturnType<typeof Rom.prepareScanJointRom>>();
+  const limits = new Map<Bone, IAutoMovieJointConstraint>();
   const ordered: IAutoMovieBone[] = [];
   const remaining: Set<IAutoMovieBone> = new Set(skeleton.bones);
   const names: Set<string> = new Set();
@@ -44,27 +48,33 @@ export function prepareRetargetRig(
     const count: number = remaining.size;
     for (const item of remaining) {
       const { bone, parent } = item;
+      if ((bone === "hips") !== (parent === null)) return null;
       if (parent !== null && !bind.has(parent)) continue;
       const name: string = binding?.boneMap[bone] ?? bone;
-      if (bind.has(bone) || names.has(name)) return null;
+      if (bind.has(bone) || names.has(name) || !name.trim()) return null;
       names.add(name);
       const local: IAutoMovieRigidTransform = { position: item.rest.translation, rotation: item.rest.rotation };
       bind.set(bone, parent === null ? local : Rigid.prepareCompose(bind.get(parent)!)(local));
-      const axis: IAutoMovieJointAxes = item.axes ?? axes?.[bone] ??
-        AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+      const axis: IAutoMovieJointAxes = item.axes ??
+        (axes ?? AutoMovieGeometryHumanoidJointAxes)[bone] ?? AutoMovieGeometryDefaultJointAxes;
       if (K.validateClinicalJointAxesBasis(axis, bone).length) return null;
       const basis: IAutoMovieJointAxes = K.normalizeClinicalJointAxes(axis, bone);
-      const frame: IAutoMovieRestFrame | undefined = rest?.[bone] ?? AutoMovieHumanoidRestFrame[bone];
+      const frame: IAutoMovieRestFrame | undefined = (rest ?? AutoMovieHumanoidRestFrame)[bone];
+      if (frame && Object.values(frame).some(axis => axis &&
+          (Math.abs(axis.sign) !== 1 || !Number.isFinite(axis.neutral)))) return null;
       const constraint: IAutoMovieJointConstraint | null = item.constraint ?? AutoMovieHumanDefaultHumanoidRom[bone] ?? null;
       description.boneMap[bone] = name;
       description.jointAxes[bone] = basis;
       if (frame) description.restFrames[bone] = frame;
       compose.set(bone, Joint.prepareJointToQuaternionOnBasis(basis, frame));
       angles.set(bone, Joint.prepareDecomposeJointRotation(basis, frame, { bone, constraint }));
-      excess.set(bone, Rom.prepareJointRomOvershoot(bone, constraint, constraint?.swingTwist ? {
-        axes: basis, frame, swing: K.swingTwistBasisOf(basis),
-        region: K.prepareSwingTwistRegion(constraint, { axes: basis, frame }),
-      } : undefined));
+      if (constraint) {
+        limits.set(bone, constraint);
+        scans.set(bone, Rom.prepareScanJointRom(bone, constraint, constraint.swingTwist ? {
+          axes: basis, frame, swing: K.swingTwistBasisOf(basis),
+          region: K.prepareSwingTwistRegion(constraint, { axes: basis, frame }),
+        } : undefined));
+      }
       ordered.push(item);
       remaining.delete(item);
     }
@@ -77,8 +87,35 @@ export function prepareRetargetRig(
     top = Math.max(top, transform.position.y);
   }
   const hips: number | undefined = bind.get("hips")?.position.y;
-  if (hips === undefined || !(top > floor)) return null;
+  if (hips === undefined || !Number.isFinite(top - floor) || !(top - floor > 1e-6)) return null;
   description.height = top - floor;
+  // VRMC_vrm_animation-1.0, how_to_transform_human_pose.md, "When the target
+  // model has few bones" (94e82dd346). Multiply turns in rest-world space
+  // parent first, then express the result in each surviving child's basis.
+  const links = ordered.filter(({bone, parent}) =>
+    absent.has(bone) || (parent !== null && absent.has(parent))).map(({bone, parent}) => {
+    const world = bind.get(bone)!.rotation;
+    return {bone, parent, world, inverse: Q.inverse(world)};
+  });
+  function fold(joints: IAutoMovieJointPose[]): IAutoMovieJointPose[] {
+    if (!links.length) return joints;
+    const rows = new Map(joints.map(joint => [joint.bone, joint]));
+    const turns = new Map<Bone, IAutoMovieQuaternion>();
+    for (const { bone, parent, world, inverse } of links) {
+      const joint = rows.get(bone);
+      const above = parent === null ? undefined : turns.get(parent);
+      const own = joint ? Q.multiply(Q.multiply(world, compose.get(bone)!(joint)), inverse) : Q.identity();
+      const turn = above ? Q.multiply(above, own) : own;
+      if (absent.has(bone)) {
+        turns.set(bone, turn);
+        rows.delete(bone);
+      } else {
+        const rotation = Q.multiply(Q.multiply(inverse, turn), world);
+        rows.set(bone, { bone, ...angles.get(bone)!(rotation) });
+      }
+    }
+    return [...rows.values()];
+  }
   function frames(pose: IAutoMoviePose): Map<Bone, IAutoMovieRigidTransform> {
     const output: Map<Bone, IAutoMovieRigidTransform> = new Map();
     const joints: Map<Bone, IAutoMovieJointPose> = new Map(pose.joints.map((joint) => [joint.bone, joint]));
@@ -98,7 +135,20 @@ export function prepareRetargetRig(
   }
   return {
     description, floor, hips: hips - Math.min(0, floor), frames,
-    joint: (bone, rotation) => ({ bone, ...angles.get(bone)!(rotation) }),
-    excess: (joint) => excess.get(joint.bone)!(joint, compose.get(joint.bone)!(joint)),
+    topology: K.indexSkeletonTopology(skeleton), fold,
+    admit(joint, path, errors) {
+      const bone = joint.bone;
+      scans.get(bone)?.(joint, (axis, value, overshoot) => {
+        if (overshoot <= AutoMovieGeometryRomTolerance) return;
+        const fixed = (axis === "twist" || axis === "flexion" || axis === "abduction") &&
+          limits.get(bone)![axis] === null;
+        errors.push({
+          kind: "rom", domain: "constraint", severity: "error", path: path + "." + axis, value, overshoot,
+          reason: fixed ? bone + " does not move in " + axis : bone + " exceeds its " + axis + " limit",
+          expected: "A joint rotation inside the rig's range",
+          fix: "Adjust the authored rotation or the rig's joint limits.",
+        });
+      });
+    },
   };
 }

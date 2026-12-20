@@ -1,134 +1,98 @@
-import { AutoMovieGeometryRomTolerance, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone as Bone,
   IAutoMovieConstraintError,
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult as Result,
-  IAutoMovieKeyframe,
   IAutoMovieMotion,
-  IAutoMovieVector3,
+  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import type { IRetargetRig } from "./IRetargetRig";
 import { pinRetargetLimb } from "./pinRetargetLimb";
 import { prepareRetargetRig } from "./prepareRetargetRig";
+import { prepareSiteContacts } from "./prepareSiteContacts";
+import { validateRetargetRequest } from "./validateRetargetRequest";
 
+/** Carry clinical angles and scale root translations by the rest hips ratio
+ * from UniVRM Vrm10Retarget.Retarget (0c9d3359e6). */
 export function retargetMotion(request: IAutoMovieHumanoidRetargetProps): Result {
   const { motion, contacts } = request;
-  const source: IRetargetRig | null = prepareRetargetRig(request.source, request.sourceBinding,
-    request.sourceJointAxes, request.sourceRestFrames);
-  const target: IRetargetRig | null = prepareRetargetRig(request.target, request.targetBinding,
-    request.targetJointAxes, request.targetRestFrames);
-  function error(kind: IAutoMovieConstraintError["kind"], value: string | number,
-    reason: string): IAutoMovieConstraintError {
-    return {
-      kind, domain: "constraint", severity: "error", value, path: "motion", reason,
-      expected: "a compatible target rig and feasible pose",
-      fix: "Check the semantic bone binding, joint limits and contact interval.",
-    };
-  }
-  const required: Bone[] = [...new Set<Bone>([
-    "hips", "spine", "head", "leftUpperArm", "leftLowerArm", "leftHand",
-    "rightUpperArm", "rightLowerArm", "rightHand", "leftUpperLeg", "leftLowerLeg",
-    "leftFoot", "rightUpperLeg", "rightLowerLeg", "rightFoot", ...(request.requiredBones ?? []),
-  ])];
-  if (!source || !target || motion.skeleton !== request.source.id || !motion.keyframes.length)
-    return { success: false, value: null, errors: [error("topology", motion.id, "The clip and its rig do not match.")] };
   const errors: IAutoMovieConstraintError[] = [];
   const warnings: IAutoMovieConstraintError[] = [];
-  for (const bone of required)
-    if (!source.description.boneMap[bone] || !target.description.boneMap[bone])
-      errors.push(error("topology", bone, "A required semantic bone is missing."));
-  const rootScale: number = request.rootScale ?? target.hips / source.hips;
-  if (!(rootScale > 0 && Number.isFinite(rootScale))) errors.push(error("range", rootScale, "Invalid root scale."));
+  const { required, absent } = validateRetargetRequest(request, errors);
+  if (errors.length) return { success: false, value: null, errors };
+  const source = prepareRetargetRig(request.source, request.sourceBinding,
+    request.sourceJointAxes, request.sourceRestFrames, absent);
+  const target = prepareRetargetRig(request.target, request.targetBinding,
+    request.targetJointAxes, request.targetRestFrames);
+  if (!source || !target) {
+    for (const [label, rig] of [["source", source], ["target", target]] as const)
+      if (!rig) errors.push({
+        kind: "topology", domain: "constraint", severity: "error", value: request[label].id,
+        path: "$input." + label, reason: "Cannot resolve a finite standing rig.",
+        expected: "Distinct bound bones with valid frames and positive rest height",
+        fix: "Check the hips hierarchy, node bindings and clinical frames.",
+      });
+    return { success: false, value: null, errors };
+  }
+  const rootScale = request.rootScale ?? (source.hips > 1e-6 ? target.hips / source.hips : 0);
+  if (!(rootScale > 0 && Number.isFinite(rootScale)))
+    errors.push({
+      kind: "range", domain: "constraint", severity: "error", value: rootScale, path: "$input.rootScale",
+      reason: "Root translation needs a finite positive scale.", expected: "A finite positive scale",
+      fix: "Specify rootScale when either rig has hips at ground level.",
+    });
+  function admit(clip: IAutoMovieMotion, rig: IRetargetRig, skeleton: IAutoMovieSkeleton,
+    path: string, findings: IAutoMovieConstraintError[]): void {
+    for (const [i, {pose}] of clip.keyframes.entries()) {
+      const base = path + ".keyframes[" + i + "].pose";
+      const result = Rig.validatePose(pose, skeleton);
+      // Use the prepared rig's clinical axes for skeletal ROM.
+      if (!result.success)
+        for (const error of result.errors)
+          if (error.kind !== "rom" || !error.path.startsWith("$input.joints"))
+            findings.push({...error, path: error.path.replace("$input", base)});
+      for (const [j, joint] of pose.joints.entries())
+        rig.admit(joint, base + ".joints[" + j + "]", findings);
+    }
+  }
+  admit(motion, source, request.source, "$input.motion", errors);
   if (errors.length) return { success: false, value: null, errors };
   const carried: IAutoMovieMotion = {
-    ...motion, id: request.id ?? motion.id, skeleton: request.target.id,
-    keyframes: motion.keyframes.map((frame) => ({
+    ...motion, id: request.id ?? motion.id + ":to:" + request.target.id, skeleton: request.target.id,
+    keyframes: motion.keyframes.map(frame => ({
       ...frame, pose: {
         ...frame.pose, skeleton: request.target.id,
         root: frame.pose.root ? { ...frame.pose.root, translation: V.scale(frame.pose.root.translation, rootScale) } : null,
-        joints: frame.pose.joints.filter((joint) => target.description.boneMap[joint.bone] !== undefined),
+        joints: source.fold(frame.pose.joints),
       },
     })),
   };
-  function admit(keys: readonly IAutoMovieKeyframe[], rig: IRetargetRig): void {
-    for (const [i, frame] of keys.entries()) {
-      if (!(frame.time >= 0 && frame.time <= motion.duration && (!i || frame.time > keys[i - 1]!.time)))
-        errors.push(error("temporal", frame.time, "The authored keys do not form an increasing timeline."));
-      for (const joint of frame.pose.joints) {
-        const amount: number = rig.excess(joint);
-        if (!(amount <= AutoMovieGeometryRomTolerance))
-          errors.push({ ...error("rom", joint.bone, "The target pose exceeds its range."), overshoot: amount });
-      }
-    }
+  const enabled = contacts?.enabled !== false;
+  const pinned = enabled ? pinRetargetLimb(request, source, target, carried, rootScale, warnings, errors) : carried;
+  const corrected = enabled && !errors.length && contacts?.sites?.length ? prepareSiteContacts({
+    skeleton: request.target, jointAxes: target.description.jointAxes,
+    restFrames: target.description.restFrames,
+  }, contacts, warnings, errors)(pinned) : {motion: pinned, contacts: []};
+  admit(corrected.motion, target, request.target, "$input", errors);
+  const useContacts = enabled && !errors.length;
+  if (errors.length) {
+    const fallback: IAutoMovieConstraintError[] = [];
+    admit(carried, target, request.target, "$input", fallback);
+    if (fallback.length) return {success: false, value: null, errors, warnings};
   }
-  admit(carried.keyframes, target);
-  if (errors.length) return { success: false, value: null, errors };
-  const fallback: Result.IValue = {
-    motion: carried, contacts: [], characterization: {
+  const value: Result.IValue = {
+    motion: useContacts ? corrected.motion : carried,
+    contacts: useContacts ? corrected.contacts : [],
+    characterization: {
       source: source.description, target: target.description, rootScale, facing: "preserve-authored",
-      romPolicy: "target-override-then-default-humanoid", contactPolicy: "carry-joint-angles",
+      romPolicy: "target-override-then-default-humanoid",
+      contactPolicy: useContacts ? "pin-source-contacts" : "carry-joint-angles",
       requiredBones: required,
     },
   };
-  if (contacts?.enabled === false) return { success: true, value: fallback };
-  if (contacts?.sites?.length) return { success: false, value: fallback, errors: [
-    error("coverage", motion.id, "Site correction needs a solved target socket trajectory."),
-  ] };
-  const frames: ReturnType<IRetargetRig["frames"]>[] = motion.keyframes.map((key) => source.frames(key.pose));
-  const pinned: IAutoMovieKeyframe[] = carried.keyframes.map((frame) =>
-    ({ ...frame, pose: { ...frame.pose, joints: [...frame.pose.joints] } }));
-  const tolerance: number = contacts?.tolerance ?? 0.02;
-  const speed: number = contacts?.plantSpeed ?? 0.15;
-  function hold(bone: Bone, from: number, until: number): void {
-    const point: IAutoMovieVector3 | undefined = frames[from]?.get(bone)?.position;
-    if (!point || from > until) {
-      errors.push(error("coverage", bone, "A contact does not start at an available source key."));
-      return;
-    }
-    const anchor: IAutoMovieVector3 = V.scale(point, rootScale);
-    for (let i: number = from; i <= until; i++) {
-      const miss: number = pinRetargetLimb(target!, request.target, pinned[i]!.pose, bone, anchor, tolerance * rootScale);
-      if (miss > tolerance * rootScale) warnings.push({
-        ...error("physics", bone, "The target limb cannot reach its mapped contact within tolerance."),
-        severity: "warning", overshoot: miss - tolerance * rootScale, location: { filmTime: pinned[i]!.time },
-      });
-    }
-  }
-  if (contacts?.plants !== undefined) {
-    for (const plant of contacts.plants) {
-      const start: number = pinned.findIndex((key) => key.time === plant.start);
-      const end: number = pinned.findIndex((key) => key.time >= (plant.release ?? Infinity));
-      if (plant.release !== undefined && !(plant.release > plant.start && plant.release <= motion.duration))
-        errors.push(error("temporal", plant.release, "Invalid release time."));
-      else hold(plant.foot, start, end < 0 ? pinned.length - 1 : end - 1);
-    }
-  } else for (const foot of ["leftFoot", "rightFoot"] as const) {
-    let first: number = -1;
-    let previous: IAutoMovieVector3 | undefined;
-    for (const [i, frame] of frames.entries()) {
-      const p: IAutoMovieVector3 = frame.get(foot)!.position;
-      const ground: number = typeof contacts?.groundY === "function"
-        ? contacts.groundY(p.x, p.z) : contacts?.groundY ?? source.floor;
-      const grounded: boolean = Math.abs(p.y - ground) <= tolerance;
-      const planted: boolean = grounded && previous !== undefined &&
-        V.distance(p, previous) <= speed * (pinned[i]!.time - pinned[i - 1]!.time);
-      if (planted && first < 0) first = i - 1;
-      if (!planted && first >= 0) { hold(foot, first, i - 1); first = -1; }
-      previous = grounded ? p : undefined;
-    }
-    if (first >= 0) hold(foot, first, pinned.length - 1);
-  }
-  for (const hand of contacts?.hands ?? []) {
-    const start: number = pinned.findIndex((key) => key.time === hand.start);
-    const end: number = pinned.findIndex((key) => key.time === hand.end);
-    hold(hand.hand, start, end);
-  }
-  admit(pinned, target);
-  if (errors.length) return { success: false, value: fallback, errors, warnings };
-  return { success: true, value: {
-    ...fallback, motion: { ...carried, keyframes: pinned },
-    characterization: { ...fallback.characterization, contactPolicy: "pin-source-contacts" },
-  }, warnings };
+  return errors.length ? {success: false, value, errors, warnings} : {success: true, value, warnings};
 }

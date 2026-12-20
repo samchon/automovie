@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanoidRigCharacterization,
   IAutoMovieJointPose,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
+  IAutoMovieConstraintError,
+  IAutoMovieSkeletonTopology,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -12,6 +13,7 @@ export interface IRetargetRig {
   readonly floor: number;
   readonly hips: number;
   frames(pose: IAutoMoviePose): Map<AutoMovieHumanoidBone, IAutoMovieRigidTransform>;
-  joint(bone: AutoMovieHumanoidBone, rotation: IAutoMovieQuaternion): IAutoMovieJointPose;
-  excess(joint: IAutoMovieJointPose): number;
+  readonly topology: IAutoMovieSkeletonTopology;
+  fold(joints: IAutoMovieJointPose[]): IAutoMovieJointPose[];
+  admit(joint: IAutoMovieJointPose, path: string, errors: IAutoMovieConstraintError[]): void;
 }
