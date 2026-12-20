@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
-import { gripRotation } from "../human-hanging/gripRotation";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
@@ -27,7 +26,7 @@ interface IArm {
   goal(root: Frame): IAutoMovieHumanLimbGoal;
 }
 
-export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones) {
+export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones, base: Frame) {
   const arms: IArm[] = [];
   for (const grip of grips) {
     const { side, wrist, socket } = grip;
@@ -39,11 +38,11 @@ export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones) {
     // The same posterior elbow branch as prepareBearings, retained from
     // entry to release, including the singular straight-arm hang.
     const length: number = V.distance(shoulder.worldPosition, elbow.worldPosition);
-    const pole = V.add(shoulder.worldPosition, { x: 0, y: 0, z: -length });
+    const pole = Q.rotateVector(base.rotation, V.add(shoulder.worldPosition, { x: 0, y: 0, z: -length }));
+    const limits = [{ contact: socket.position, bound: Tolerance.FILM_SITE }];
     const goal = (root: Frame) => ({
       point: wrist.position, rotation: wrist.rotation, contact: socket.position,
-      limits: [{ contact: socket.position, bound: Tolerance.FILM_SITE }],
-      bend: Rigid.preparePoint(root)(pole), reach: "exact" as const, planted: true,
+      limits, bend: V.add(root.position, pole), reach: "exact" as const, planted: true,
     });
     arms.push({ limb, fit, goal });
   }
@@ -64,7 +63,7 @@ export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones) {
         const local = rigSite(rig, bones, site);
         const actual = local && world(local);
         if (!actual || !(V.distance(actual.position, target.position) <= Tolerance.FILM_SITE &&
-            Q.angle(actual.rotation, gripRotation(target)) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
+            Q.angle(actual.rotation, target.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
           return motionFailure("motion.bar", "support", site, "a fitted grip centre and attitude",
             "The displayed hand misses its station.", ["props", "contacts"]);
       }

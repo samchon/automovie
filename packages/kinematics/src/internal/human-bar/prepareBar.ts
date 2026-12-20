@@ -109,7 +109,7 @@ export function prepareBar(
     (id, site) => grips.find((g) => g.subject === id && g.point === site)?.fixed, hands) : undefined;
   if (held && !held.success) return held;
   const bones = held?.value.bones ?? rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
-  const arms = barArms(rig, grips, bones);
+  const arms = barArms(rig, grips, bones, root);
   if (!arms) return fail("reference", "The bar needs two articulated arms.");
   if (held) contacts.push(...held.value.contacts);
   else {
@@ -137,7 +137,7 @@ export function prepareBar(
   events.set(start, "start").set(end, "end");
   const knots = [...new Set([start, grip, release, end, ...authored.keys()])].sort((a, b) => a - b);
   const entry = new Map(joints.map((joint) => [joint.bone, joint]));
-  const read = barPosture(rig, joints);
+  const read = barPosture(rig, joints, bones);
   const keys = [];
   const selected = new Set<Bone>();
   const boundaries = new Set([start, grip, release, end]);

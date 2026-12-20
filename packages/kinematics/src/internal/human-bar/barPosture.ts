@@ -4,12 +4,13 @@ import type {
   IAutoMovieJointPose as Joint,
   IAutoMovieMotionHumanBase as Base,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { supportPosture } from "../human-support/supportPosture";
 import type { IRig } from "../performance/retainedRigs";
 
-export function barPosture(rig: IRig, joints: readonly Joint[]) {
+export function barPosture(rig: IRig, joints: readonly Joint[], enteredBones?: IAutoMovieResolvedBones) {
   const entry = new Map(joints.map((j) => [j.bone, j]));
   const constraints = new Map(rig.skeleton!.bones.map((b) => [b.bone, b.constraint]));
   const scans = new Map<Bone, ReturnType<typeof Rom.prepareScanJointRom> | null>();
@@ -17,7 +18,8 @@ export function barPosture(rig: IRig, joints: readonly Joint[]) {
     const posture = supportPosture(key, entry, rig.parents);
     if (!posture || posture.pitch || posture.yaw || posture.roll) return undefined;
     const selected = new Map(entry);
-    for (const bone of Object.keys(posture.joints) as Bone[]) {
+    const changed = Object.keys(posture.joints) as Bone[];
+    for (const bone of changed) {
       const [flexion, abduction, twist] = posture.joints[bone]!;
       const joint: Joint = { bone, flexion, abduction, twist };
       if (!scans.has(bone)) {
@@ -30,6 +32,6 @@ export function barPosture(rig: IRig, joints: readonly Joint[]) {
       selected.set(bone, joint);
     }
     const pose: IAutoMoviePose = { skeleton: rig.skeleton!.id, root: null, joints: [...selected.values()] };
-    return { posture, pose, bones: rig.resolve!(pose) };
+    return { posture, pose, bones: !changed.length && enteredBones ? enteredBones : rig.resolve!(pose) };
   };
 }

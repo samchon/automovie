@@ -57,15 +57,16 @@ export function barGrips(
     // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and
     // math/test/rigid_transform_test.cc:449-514. Oppose the socket normal
     // while keeping the station's forward axis, then remove the socket.
-    const wrist: Frame = Rigid.prepareParent(socket.frame)({
+    const goal: Frame = {
       position: resolved.value.position,
       rotation: gripRotation(resolved.value),
-    });
+    };
+    const wrist: Frame = Rigid.prepareParent(socket.frame)(goal);
     if (!(V.length(wrist.position) <= Number.MAX_VALUE) ||
         (first && !(V.distance(first.target.position, resolved.value.position) > 0)))
       return motionFailure("motion.bar", "support", site, "two distinct grip centres",
         "The hand stations coincide or the wrist cannot be represented.", ["props", "contacts"]);
-    grips.push({ side, subject, point, fixed, site, socket: socket.frame, wrist, target: resolved.value });
+    grips.push({ side, subject, point, fixed, site, socket: socket.frame, wrist, target: goal });
   }
   return { success: true, value: grips };
 }
