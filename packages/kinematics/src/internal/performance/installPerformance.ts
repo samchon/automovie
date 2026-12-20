@@ -86,8 +86,13 @@ export function installPerformance(
     },
   });
   function products(scope: Request, selection: Selection) {
-    const result = scope.run({ selection }, (context) => sources(context, { type: "content", input: selection }));
+    const result = scope.run<ReturnType<typeof clockSources> | null, string>({ selection }, (context) => {
+      const root = context.member("performance", selection.id, selection.scope);
+      if (!root || !root.child("performers")!.child(0)) return { success: true, value: null };
+      return sources(context, { type: "content", input: selection });
+    });
     if (!result.success) return result;
+    if (result.value === null) return { success: true as const, value: null };
     const facts = prepareClockFacts(scope, result.value);
     const { catches } = result.value;
     if (!facts.success || !catches.length) return facts;
@@ -112,10 +117,11 @@ export function installPerformance(
     return { success: true as const, value: { ...facts.value, releases } };
   }
   const snapshot = registry.register<{
-    selection: Selection; demand: Reader.IRequest; facts: IClockFacts;
+    selection: Selection; demand: Reader.IRequest; facts: IClockFacts | null;
   }, IPerformanceSnapshot, string, "content">({
     name: "motion.performance", keying: "content",
     execute(context, { input }) {
+      if (input.facts === null) return prepareSnapshot(context, input.selection, clock, input.demand);
       const list = calls(context, { type: "content", input: input.selection });
       return list.success ? prepareSnapshot(context, input.selection, clock, input.demand, input.facts, list.value) : list;
     },
@@ -135,6 +141,7 @@ export function installPerformance(
       const facts = products(scope, selection);
       if (!facts.success) return facts;
       return scope.run({ selection }, (context) => {
+        if (facts.value === null) return readTiming(context, selection, clock);
         const list = calls(context, { type: "content", input: selection });
         return list.success ? readTiming(context, selection, clock, facts.value, list.value) : list;
       });
