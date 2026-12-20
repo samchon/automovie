@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionTrack,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
@@ -66,21 +67,41 @@ export function placeAction(
   const sources: Map<IAutoMovieMotionTrack, IPlacedTrack["command"]> = new Map();
   const pending: IPlacedTrack[] = [];
   const movements = new Map<IAutoMovieMotionMovementOutput, IEntityClock>();
-  interface IPlacedHuman extends Omit<IHumanAction, "row"> {
+  interface IPlacedHuman extends IHumanAction {
     readonly policy: Pick<IAutoMovieMotionHumanPrepared, "family" | "interrupts">;
-    readonly instants: Reader.IAction["instants"];
   }
   const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
-  function travelEntry() {
-    const preceding = previous.filter(({ row }) => row.performer === performer && !row.overlay &&
-      row.interval.end <= cursor).sort((a, b) => b.row.interval.end - a.row.interval.end);
-    for (const previous of preceding) {
-      if (previous.travel) return previous.row.entry + ((previous.travelOffset ?? 0) + previous.travel.seconds)
-        <= previous.row.interval.end ? previous.travel.exit : undefined;
-      if (previous.parts.some((part) => part.type === "poseKeys" && (!part.props.channels ||
-          part.props.channels.includes("root")))) return undefined;
+  let localRoot: IHumanAction | undefined;
+  function movesRoot(item: IHumanAction): boolean {
+    return !!item.travel || !!item.step || !!item.aerial || item.parts.some((part) => part.type === "poseKeys" &&
+      (!part.props.channels || part.props.channels.includes("root")));
+  }
+  function completedAerial(item: IHumanAction): IHumanAction["aerial"] {
+    return item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end
+      ? item.aerial : undefined;
+  }
+  function incomingAerial(): IHumanAction["aerial"] {
+    if (action.overlay !== undefined) return undefined;
+    const last: Reader.IAction | undefined = rows.at(-1);
+    const before: IHumanAction | undefined = last ? placed.get(last.occurrence) :
+      previous.findLast(({ row }) => row.performer === performer && row.overlay === null &&
+        row.action === prior.actions[0]?.action);
+    return before && before.row.interval.end === cursor ? completedAerial(before) : undefined;
+  }
+  function travelEntry(): IAutoMovieRigidTransform | undefined {
+    // The scheduler places each performer's base chain in order. A repeated
+    // composition can already have moved the root within this same call.
+    const priorRoot: IHumanAction | undefined = localRoot ?? previous.findLast((item) =>
+      item.row.performer === performer && item.row.overlay === null &&
+      item.row.interval.end <= cursor && movesRoot(item));
+    if (!priorRoot) return call.entry?.();
+    const { row, step, travel, travelOffset = 0 } = priorRoot;
+    if (priorRoot.aerial) return completedAerial(priorRoot)?.exit;
+    if (step) {
+      const landing: Reader.IAnchor | undefined = row.instants.find((a) => a.name === step.times.trailContact);
+      return landing && landing.filmSecond <= row.interval.end ? step.exit : undefined;
     }
-    return call.entry?.();
+    return travel && row.entry + (travelOffset + travel.seconds) <= row.interval.end ? travel.exit : undefined;
   }
   const pendingBodies: IEntityClock[] = [];
   const evaluateFlight = prepareFlightLaws();
@@ -112,7 +133,8 @@ export function placeAction(
       }
       const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
         context, clock, command, human, occurrence,
-        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry, agree && { call, agree },
+        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
+        agree && { call, agree, get previousAerial() { return incomingAerial(); } },
       );
       if (!prepared.success) {
         errors.push(...prepared.errors);
@@ -123,8 +145,13 @@ export function placeAction(
       if (part) {
         append(occurrence, cursor + part.end, phases.instants,
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
-        placed.set(occurrence, { cues: part.cues, parts: prepared.value.parts, travel: prepared.value.travel,
-          travelOffset: prepared.value.travelOffset, policy: part, instants: rows[rows.length - 1]!.instants });
+        const item: IPlacedHuman = {
+          row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
+          travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
+          step: prepared.value.step, aerial: prepared.value.aerial,
+        };
+        placed.set(occurrence, item);
+        if (movesRoot(item)) localRoot = item;
       }
       return output;
     },
@@ -192,16 +219,25 @@ export function placeAction(
   for (const [index, row] of rows.entries()) {
     const human = placed.get(row.occurrence);
     if (!human) continue;
-    const { parts, travel, travelOffset } = human;
-    if (travel && (base !== "standing" || row.overlay !== null))
-      return motionFailure("motion.travel", "base", row.action, "a standing walk",
-        "Travel requires a standing base without another root controller.");
-    const internal: Reader.IAction = { ...row, entryBase: base, instants: human.instants };
+    const { parts, travel, travelOffset, step, aerial } = human;
+    if ((travel || step) && (base !== "standing" || row.overlay !== null || (travel && step)))
+      return motionFailure(step ? "motion.stepOver" : "motion.travel", "base", row.action,
+        "one standing root movement", "Travel requires a standing base without another root controller.");
+    const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
     const primary = parts[0];
     const kind = primary?.type;
-    const exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
+    let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (aerial) {
+      const flight = parts.find((part) => part.type === "flight" || part.type === "flightFall");
+      const land = parts.find((part) => part.type === "flightLand");
+      const reached = (name: string): boolean => internal.instants.some((a) =>
+        a.name === name && a.filmSecond <= row.interval.end);
+      if (land && reached(land.props.time))
+        exit = land.props.feet === "back" || land.props.feet === "chest" ? "lying" : "standing";
+      else if (flight && reached(flight.props.start)) exit = "airborne";
+    }
     // A pose contribution reports uses of its own. It cannot supply inputs to
     // a different law (for example a contact tolerance or a placement setback).
     const defaults: Reader.IAction["defaults"][number][] = [];
@@ -215,7 +251,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ row: { ...internal, exitBase: exit }, cues: human.cues, parts, travel, travelOffset });
+    humans.push({ row: { ...internal, exitBase: exit }, cues: human.cues, parts, travel, travelOffset, step, aerial });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

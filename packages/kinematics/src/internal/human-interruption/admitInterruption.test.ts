@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionActionCue,
@@ -6,11 +7,16 @@ import type {
   IAutoMovieMotionHumanComposition,
   IAutoMovieMotionHumanInterruptRow as Rule,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IStepInput } from "../human-step-over/IStepInput";
+import { prepareStepClock } from "../human-step-over/prepareStepClock";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
+import { placeAction } from "../performance/placeAction";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
 import { schedulePerformance } from "../performance/schedulePerformance";
 
@@ -61,8 +67,8 @@ function crossing(until: Until, policy: Policy = { interrupts: { stand: [landing
   return { ...call, action: { ...call.action, at: 3, until, interruptedBy: { performer: "a", action: "next" } } };
 }
 
-function schedule(calls: readonly IPerformanceCall[], measures: string[] = []): Schedule {
-  const context: Context = {
+function context(measures: string[] = []): Context {
+  return {
     member: () => undefined, index: () => [], untracked: () => assert.fail(),
     size: () => assert.fail(), digest: (value) => JSON.stringify(value),
     service(name, fn, input) {
@@ -70,7 +76,10 @@ function schedule(calls: readonly IPerformanceCall[], measures: string[] = []): 
       return fn(input);
     },
   };
-  return schedulePerformance(context, clock, ["a"], calls, []);
+}
+
+function schedule(calls: readonly IPerformanceCall[], measures: string[] = []): Schedule {
+  return schedulePerformance(context(measures), clock, ["a"], calls, []);
 }
 
 function refused(result: Schedule, field: string, kind: string): void {
@@ -203,6 +212,98 @@ test("the next base action can start at the retained anchor but cannot leave a g
   if (late.success) assert.fail("A later onset left a gap at the cut.");
   assert.equal(late.errors[0]!.kind, "timing");
   assert.deepEqual(late.errors[0]!.segments, ["performers", 0, "actions", 1, "at"]);
+});
+
+test("a following walk starts at the translated stance only after the trailing foot lands", () => {
+  const entry: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const ledge: Frame = { position: { x: 0, y: 0.1, z: 0.25 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const part: IStepInput["part"] = { type: "stepOver", props: {
+    obstacle: "box", advance: 0.5, times: {
+      leadToeOff: "off", leadContact: "down", trailToeOff: "lift", trailContact: "land",
+    },
+  } };
+  const step: ReturnType<typeof prepareStepClock> = prepareStepClock({
+    part, entry, needsTiming: false, edge: ledge, top: { ...ledge, position: { ...ledge.position, z: 0.3 } },
+    measure: { footLength: 0.25, heel: 0.06, thigh: 0.45, shank: 0.45, hipHeight: 0.9 },
+  });
+  if (!step.success) assert.fail(JSON.stringify(step.errors));
+  const next: IPerformanceCall = play("next", "walk", {}, { operands: {
+    route: { type: "travel", props: {
+      start: "start", end: "end", gait: {}, arrivalFacing: "path",
+      steps: { lead: "left", length: 0.25, period: 0.5, swing: 0.75, lift: 0.04 },
+      target: { type: "world", transform: { ...entry, position: { x: 0, y: 0, z: 1 } } },
+    } },
+  } });
+  const walk: IPerformanceCall = { ...next, entry: () => assert.fail("The initial spawn is no longer current."),
+    program: { ...next.program, commands: [{
+      type: "compose", id: "play", input: "actor", law: {
+        type: "human", parts: [], policy: {},
+        base: { type: "input", name: "route", operation: "travel" },
+        timing: { type: "sequence", props: { phases: [{ name: "walk", length: 1.5 }] } },
+      },
+    }] },
+  };
+  for (const stop of [6, 7, 8]) {
+    const prior: Reader.IAction = {
+      performer: "a", action: "cross", program: "stepOver", role: null, overlay: null, entry: 3,
+      occurrence: { root: "stepOver", path: ["play"], iterations: [] }, interval: { start: 3, end: stop },
+      entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+      decisive: stop < 7 ? null : 7, events: [], instants: ["start", "off", "down", "lift", "land", "end"]
+        .map((name, i) => ({ name, filmSecond: 3 + i })),
+    };
+    const humans: IHumanAction[] = [{ row: prior, parts: [part], step: step.value }];
+    const result: ReturnType<typeof placeAction> = placeAction(context(), clock, walk, stop,
+      { actions: [prior], cues: [], interactions: [] }, [], [], humans);
+    if (stop < 7) {
+      if (result.success) assert.fail("A foot was still in flight.");
+      assert.equal(result.errors[0]!.kind, "reference");
+    } else {
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.ok(nclose(humans[1]!.travel!.entry.position.z, 0.5, 0));
+      assert.equal(humans[1]!.travel!.footfalls.length, 3);
+    }
+  }
+});
+
+test("a separate landing takes the immediately preceding flight's descending velocity", () => {
+  const take: IPerformanceCall = play("cross", "jump", {}, { operands: {
+    arc: { type: "flight", props: { start: "start", end: "end", launch: { type: "course", duration: 1 } } },
+  } });
+  const next: IPerformanceCall = play("next", "land", {}, { operands: {
+    landing: { type: "flightLand", props: { time: "touch", end: "end" } },
+  } });
+  const flight: IPerformanceCall = {
+    ...take, entry: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+    program: { ...take.program, commands: [{
+      type: "compose", id: "play", input: "actor", law: {
+        type: "human", parts: [], policy: {},
+        base: { type: "input", name: "arc", operation: "flight" },
+        timing: { type: "sequence", props: { phases: [{ name: "up", length: 1 }] } },
+      },
+    }] },
+  };
+  const land: IPerformanceCall = {
+    ...next, program: { ...next.program, commands: [{
+      type: "compose", id: "play", input: "actor", law: {
+        type: "human", base: { type: "entered", props: { require: { base: "airborne" } } }, policy: {},
+        parts: [{ type: "input", name: "landing", operation: "flightLand", over: ["base"] }],
+        timing: { type: "sequence", props: { phases: [{ name: "touch", length: 0.5 }] } },
+      },
+    }] },
+  };
+  const joined: Schedule = schedule([flight, land]);
+  if (!joined.success) assert.fail(JSON.stringify(joined.errors));
+  assert.equal(joined.value.actions[0]!.exitBase, "airborne");
+  assert.equal(joined.value.actions[1]!.entryBase, "airborne");
+  assert.equal(joined.value.actions[1]!.exitBase, "standing");
+  // Equal heights and one second in flight imply half a second of descent.
+  assert.ok(nclose(joined.value.humans![1]!.aerial!.impact.y, -Gravity.STANDARD / 2, 0));
+  const late: Schedule = schedule([flight, { ...land, action: { ...land.action, at: 2 } }]);
+  assert.ok(!late.success && late.errors.some((e) => e.kind === "reference"));
+  const early: Schedule = schedule([{ ...flight, action: {
+    ...flight.action, until: { type: "share", ratio: 0.5 },
+  } }, land]);
+  assert.ok(!early.success && early.errors.some((e) => e.kind === "reference"));
 });
 
 test("an explicit repeat seam selects the ending or opening occurrence and keeps its ordinals", () => {
