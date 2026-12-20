@@ -89,6 +89,10 @@ test("detached edits refuse before construction, while missing registration repo
     assert.deepEqual(stale.errors.map((error) => error.segments), [["identity"]]);
   }
   assert.equal(queries.executions(), 0);
+  const invalid = queries.appearance(context, input, {}, 0);
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map((error) => error.segments), [["size"]]);
+  assert.equal(queries.executions(), 0);
   const missing: ReturnType<typeof queries.skin> = queries.skin(context, input);
   assert.ok(!missing.success);
   assert.ok(missing.errors.some((error) => error.reason.includes("native bind")));
@@ -164,5 +168,25 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.equal(fresh.hidden.starts[0], start);
   const copy: ReturnType<typeof queries.encode> = queries.encode(context, input);
   assert.ok(copy.success && verifyHumanArchive(input, copy.value.archive));
+  const neutral = queries.appearance(context, input, {});
+  assert.ok(neutral.success);
+  assert.equal(neutral.value.model.id, model.id);
+  assert.deepEqual(neutral.value.losses, []);
+  const draw = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
+  function portrait(melanin: number): IAutoMovieModelProducts.IAppearance {
+    const result = queries.appearance(context, draw, {
+      pigmentation: { melanin, eumelaninShare: 0.7, haemoglobin: 0.02, iris: "green" },
+    });
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    return result.value;
+  }
+  const first = portrait(0.1);
+  const second = portrait(0.4);
+  assert.notEqual(first.model.id, second.model.id);
+  const a = first.model.parts.find((part) => part.id === "body")!.geometry;
+  const b = second.model.parts.find((part) => part.id === "body")!.geometry;
+  assert.ok(a.type === "mesh" && b.type === "mesh");
+  assert.notDeepEqual(a.mesh.colors, b.mesh.colors);
+  assert.deepEqual(first.model.parts.map((part) => part.id), model.parts.map((part) => part.id));
   assert.equal(queries.executions(), 1);
 });

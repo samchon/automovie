@@ -41,6 +41,7 @@ export function prepareModelSkin(
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>,
   ) => IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
+  readAppearance?: (parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput.IParameters>) => void,
 ): IAutoMovieResult<IAutoMovieModelProducts.ISkinPreparation, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const producer: string = "human.skinPreparation";
   const scope: readonly IAutoMovieCompilerOwner[] = typeof source !== "string" && "target" in source
@@ -111,6 +112,7 @@ export function prepareModelSkin(
   if (jaw && resolved.success) errors.push(...admitHumanJawIdentity(resolved.value.parameters.head, jaw));
   if (!rig.success || !resolved.success || errors.length)
     return { success: false, value: null, errors };
+  readAppearance?.(parameters);
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction, parameters: resolved.value.parameters, skeleton: rig.value,
     ...(bind?.success ? { bind: bind.value } : {}),

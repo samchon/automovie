@@ -1,11 +1,12 @@
 import type {
-  IAutoMovieHumanParameters,
+  IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import { prepareHumanTexturedSkin } from "../skin-appearance/prepareHumanTexturedSkin";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
+import type { IHumanAppearanceSource } from "./IHumanAppearanceSource";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
 
 /**
@@ -24,7 +25,7 @@ import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
  */
 export function dressHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
-  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  author: { appearance?: IHumanAppearanceSource; pigmentation?: IAutoMovieHumanPigmentation },
   size?: number,
 ): IHumanAppearanceModel {
   const bare: boolean =

@@ -9,6 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { constructRegisteredHuman } from "../registered-construction/constructRegisteredHuman";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
@@ -29,6 +30,10 @@ interface IRegisteredArchive extends IAutoMovieModelProducts.ISkinArchive,
 }
 
 interface IQueries {
+  appearance(
+    context: IAutoMovieCompilerQueryContext, input: IPreparation,
+    author: Parameters<typeof dressHumanSkin>[1], size?: number,
+  ): IResult<IAutoMovieModelProducts.IAppearance>;
   skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin>;
   encode(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkinArchive>;
 }
@@ -38,15 +43,48 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     name: "human.skin", keying: "content",
     execute: (_context, key) => compile(key.input),
   });
-  function skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin> {
-    const result: IResult<IRegisteredArchive> = query(context, { type: "content", input });
-    if (!result.success) return result;
-    const { archive, joints, meshes, palette } = result.value;
+  function restore(archive: Uint8Array<ArrayBuffer>, input: IPreparation): IAutoMovieHumanPreparedSkin {
     const prepared: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, input.identity, archive.byteLength);
     // The decoder reattaches the package's corrective template. Detach it
     // before the drawing and anatomical mesh share the recipient's copy.
     const correctives: IAutoMovieMeshSkinCorrectives | undefined = prepared.bodyMesh.skin?.correctives;
     if (correctives) correctives.network = structuredClone(correctives.network);
+    return prepared;
+  }
+  const appearance: IQueries["appearance"] = (context, input, author, size = 4096) => {
+    if (!Number.isSafeInteger(size) || size < 1) return {
+      success: false, value: null,
+      errors: [humanFinding("human.appearance", "range", ["size"], "a positive image edge in pixels", "Invalid texture size.", size)],
+    };
+    if (!author.appearance && !author.pigmentation) {
+      const neutral = skin(context, input);
+      return neutral.success ? { success: true, value: { model: neutral.value.model, losses: [] } } : neutral;
+    }
+    // Material charts belong to the appearance read. Keep draw-only archives compact.
+    if (input.construction.detail === "draw") {
+      const construction = { ...input.construction, detail: "coordinates" as const };
+      input = { ...input, construction, identity: humanSkinIdentity(context, { ...input, construction }) };
+    }
+    const result = query(context, { type: "content", input });
+    if (!result.success) return result;
+    const prepared = restore(result.value.archive, input);
+    try {
+      const { model, losses } = dressHumanSkin(prepared, author, size);
+      const id = context.digest({ bind: input.identity, author, size });
+      return { success: true, value: { model: { ...model, id }, losses } };
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return {
+        success: false, value: null,
+        errors: [humanFinding("human.appearance", "range", ["human", "parameters"], "a supported skin and hair configuration", error.message)],
+      };
+    }
+  };
+  function skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin> {
+    const result: IResult<IRegisteredArchive> = query(context, { type: "content", input });
+    if (!result.success) return result;
+    const { archive, joints, meshes, palette } = result.value;
+    const prepared = restore(archive, input);
     const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
     return { success: true, value: {
       model, bodyMesh: registeredBodyMesh(prepared.bodyMesh, palette),
@@ -73,7 +111,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     const { identity, archive } = result.value;
     return { success: true, value: { identity, archive } };
   }
-  return { skin, encode };
+  return { skin, encode, appearance };
 }
 
 function compile(input: IPreparation): IResult<IRegisteredArchive> {

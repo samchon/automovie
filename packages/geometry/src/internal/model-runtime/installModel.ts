@@ -127,7 +127,7 @@ export function installModel(
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
           ["scene", "anthropometry", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
             "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
-            "section", "layers", "fit", "dressed"]
+            "section", "layers", "fit", "dressed", "appearance"]
             .includes(demand.type)) return people().product(...args);
       }
       const result = resolve(source);

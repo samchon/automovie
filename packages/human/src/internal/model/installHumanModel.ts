@@ -293,6 +293,23 @@ export function installHumanModel(
           const results: IProjections = {
             skinPreparation: (): IProjection<"skinPreparation"> =>
               prepareModelSkin(context, source, body, skeleton),
+            appearance: (): IProjection<"appearance"> => {
+              if (demand.type !== "appearance") return unavailable("appearance", "a skin appearance request");
+              const author: Parameters<typeof registered.appearance>[2] = {};
+              const prepared = prepareModelSkin(context, source, body, skeleton, (parameters) => {
+                const pigment = parameters.child("pigmentation")?.value;
+                if (pigment) author.pigmentation = pigment;
+                const surface = parameters.child("appearance");
+                if (surface) author.appearance = {
+                  skin: surface.child("skin")!.value,
+                  hair: surface.child("hair")!.value,
+                  browPair: surface.child("browPair")!.value,
+                  lashPair: surface.child("lashPair")!.value,
+                };
+              });
+              if (!prepared.success) return prepared;
+              return registered.appearance(context, prepared.value, author, demand.size);
+            },
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;

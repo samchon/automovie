@@ -4,7 +4,7 @@ import {
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanParameters,
+  IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
@@ -66,7 +66,7 @@ export function prepareHumanTexturedSkin(
     IAutoMovieHumanPreparedSkin,
     "bodyMesh" | "coordinates" | "eyeMeshes" | "model" | "mouth" | "owners" | "restBones" | "revision"
   >,
-  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  author: { appearance?: { skin?: IAutoMovieHumanSkinAppearance }; pigmentation?: IAutoMovieHumanPigmentation },
   size: number = 4096,
 ): IHumanTexturedSkin {
   const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
