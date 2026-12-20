@@ -154,7 +154,11 @@ export function prepareStanceTrack(
       tasks.push({ bearing: to, target: swing(mid).frame, moving: true });
     }
     if (!held.length) return fail("support", second, "No bearing at the support boundary.", second);
-    const solved = fit(tasks, heading, preferred, previous?.x ?? preferred, second === start);
+    // A newly spawned unposed performer can be staged directly on explicit
+    // stations. A preceding pose or bearing must already meet its entry pins.
+    const staged = second === start && start === 0 && !input.entry.length && !input.joints.length &&
+      props.contacts?.every((c) => c.target && !c.start && !c.end);
+    const solved = fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged);
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
       if (solved.outside > 0 && solved.outside >= solved.miss)

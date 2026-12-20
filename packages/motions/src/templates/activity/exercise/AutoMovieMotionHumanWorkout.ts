@@ -608,13 +608,14 @@ export namespace AutoMovieMotionHumanWorkout {
           hold: AutoMovieMotionHumanBase.support<string>({
             contacts: (["left", "right"] as const).flatMap(
               (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-                { effector: { type: "hand", side }, target: props.palms[side], start: "supported" },
+                { effector: { type: "hand", side }, target: props.palms[side] },
                 {
                   effector: { type: "foot", side, point: props.kind === "plank" ? "toe" : "sole" },
-                  target: props.feet[side], start: "supported",
+                  target: props.feet[side],
                 },
               ],
             ),
+            keys: [{ time: "supported", posture: "entered", stop: true }],
             ends: "leaning",
           }),
         },

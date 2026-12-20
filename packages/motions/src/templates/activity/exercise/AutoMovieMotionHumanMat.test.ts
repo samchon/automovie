@@ -20,13 +20,13 @@ const location: IAutoMovieCompilerLocation = {
   line: 27, column: 19,
 };
 
-function perform(
+function prepareExercise(
   play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
-): IAutoMoviePerformanceReader {
+) {
   const compiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const track = AutoMovieMotionHumanChain.subject("a").play({ ...play, id: "set", location });
-  const result = compiler.motion.prepare({
+  return compiler.motion.prepare({
     type: "performance", location, id: "exercise", props: [],
     performers: [{
       id: "a", location, actions: track.actions,
@@ -37,6 +37,12 @@ function perform(
       },
     }],
   }, { frames: [{ type: "joint", performer: "a", path: ["hips"] }] });
+}
+
+function perform(
+  play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+): IAutoMoviePerformanceReader {
+  const result = prepareExercise(play);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;
 }
@@ -96,10 +102,19 @@ test("plank keeps all four stations through the entire hold", () => {
   const to = cue(reader, "held");
   assert.ok(nclose(to - from, 2));
   assert.equal(reader.actions[0]!.exitBase, "leaning");
+  assert.ok(nclose(height(reader, from), height(reader, to)));
   for (const part of ["leftHand", "rightHand", "leftFoot", "rightFoot"])
     assert.ok(reader.contacts.some((item) =>
       item.part === part && item.start <= from && item.end >= to,
     ), part);
+});
+
+test("a staged hold refuses palm stations beyond the span of both arms", () => {
+  const result = prepareExercise(AutoMovieMotionHumanWorkout.floorHold({
+    kind: "plank", palms: { ...palms, left: station(10, 0.45) }, feet: toes, approach: 2, hold: 2,
+  }));
+  assert.ok(!result.success);
+  assert.ok(result.errors.some((error) => error.kind === "reach"), JSON.stringify(result.errors));
 });
 
 test("each A-skip landing returns to the opposite foot from the driven knee", () => {

@@ -118,10 +118,13 @@ export function prepareStanceFit(
             for (const prefix of ["heel", "toe"]) {
               const p = world(rigSite(rig, bones, prefix + side)!).position;
               const gap = V.dot(V.subtract(p, goal), face);
-              const residual = prefix === "heel" ? gap : Math.min(0, gap);
+              // A toe-tip bearing permits a raised heel. A sole bearing
+              // still requires its heel on the supporting plane.
+              const flat = prefix === "heel" && !bearing.site.startsWith("toe");
+              const residual = flat ? gap : Math.min(0, gap);
               primary.push(residual);
               error = Math.max(error, Math.abs(residual));
-              if (prefix === "heel" || Math.abs(gap) <= precision) points.push(p);
+              if (flat || Math.abs(gap) <= precision) points.push(p);
             }
           }
         }
