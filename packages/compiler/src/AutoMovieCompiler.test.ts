@@ -6,6 +6,7 @@ import type {
   IAutoMovieFilmFrameClock,
   IAutoMovieModelProducts,
   IAutoMoviePerformanceReader,
+  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -21,6 +22,7 @@ import type {
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { program } from "./internal/test/program";
+import { ringBones } from "./internal/test/ringBones";
 
 function width(model: IAutoMovieCompilerModel): number {
   const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
@@ -63,6 +65,39 @@ test("open independent entries and retain a source across a refused batch and li
   const expired: ReturnType<IAutoMovieCompilerMotion["program"]> = pin.motion.program(program("late"));
   assert.ok(!expired.success);
   assert.equal(expired.errors[0].kind, "stale");
+});
+
+test("share Human sections across entries while isolating writable results and released pins", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const executions: string[] = [];
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
+    observe(event: IAutoMovieCompilerExecution): void {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  const pin: IAutoMovieCompilerPin = compiler.pin();
+  const other: AutoMovieCompiler = compiler.open("other");
+  const bones: ReturnType<typeof ringBones> = ringBones();
+  const first: ReturnType<IAutoMovieCompilerModel["rings"]> = pin.model.rings(bones);
+  assert.ok(first.success);
+  const hand: IAutoMovieResolveHumanoidRingModules.IModule | undefined =
+    first.value.modules.find((item) => item.bone === "leftHand");
+  assert.ok(hand && hand.rings.length);
+  hand.rings.length = 0;
+  bones[0]!.radius = 0;
+  const invalid: ReturnType<IAutoMovieCompilerModel["rings"]> = other.model.rings(bones);
+  assert.ok(!invalid.success);
+  assert.equal(invalid.errors[0].kind, "range");
+  assert.deepEqual(invalid.errors[0].segments, ["bones", 0]);
+  pin.release();
+  const stale: ReturnType<IAutoMovieCompilerModel["rings"]> = pin.model.rings(ringBones());
+  assert.ok(!stale.success);
+  assert.equal(stale.errors[0].kind, "stale");
+  const repeated: ReturnType<IAutoMovieCompilerModel["rings"]> = other.model.rings(ringBones());
+  assert.ok(repeated.success);
+  assert.ok(repeated.value.modules.find((item) => item.bone === "leftHand")?.rings.length);
+  assert.deepEqual(executions, ["human.rings", "human.rings"]);
+  compiler.close();
 });
 
 test("request environment, motion and film independently through the public root", async (): Promise<void> => {

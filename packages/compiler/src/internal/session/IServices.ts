@@ -1,3 +1,4 @@
+import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
@@ -15,6 +16,5 @@ export interface IServices {
   environment(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment;
   motion(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerMotion;
   film(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerFilm;
-  human(registry: IAutoMovieCompilerRegistry):
-    (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin">;
+  readonly human: typeof AutoMovieHumanModel.install;
 }

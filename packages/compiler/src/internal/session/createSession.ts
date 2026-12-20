@@ -26,10 +26,9 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   let environment: ReturnType<IServices["environment"]> | undefined;
   let motion: ReturnType<IServices["motion"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
-  const anatomyViews: WeakMap<IAutoMovieCompilerRequest, Pick<IAutoMovieCompilerModel, "product" | "encodeSkin">> =
-    new WeakMap();
-  function anatomy(request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
-    let bound: Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> | undefined = anatomyViews.get(request);
+  const anatomyViews: WeakMap<IAutoMovieCompilerRequest, ReturnType<typeof anatomy>> = new WeakMap();
+  function anatomy(request: IAutoMovieCompilerRequest): ReturnType<ReturnType<IServices["human"]>> {
+    let bound: ReturnType<typeof anatomy> | undefined = anatomyViews.get(request);
     if (!bound) {
       bound = (human ??= services.human(registry))(request);
       anatomyViews.set(request, bound);
