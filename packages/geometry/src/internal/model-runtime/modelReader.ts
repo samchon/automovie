@@ -7,6 +7,7 @@ import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { familyFinding } from "../family/familyFinding";
 import { axis } from "../rigid-transforms/transform/axis";
 import { finiteInputs } from "../family/finiteInputs";
+import { poseLines } from "../model-lines/poseLines";
 import { modelSweep } from "../model-sweep/modelSweep";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
@@ -48,12 +49,12 @@ export function modelReader(
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
   const entity = tables.has("entityPose") ? prepareEntityPose(record) : undefined;
-  const meshes: Map<string, IAutoMovieMesh> = new Map();
+  const meshes: WeakMap<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new WeakMap();
   function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
-    const known = meshes.get(part.id);
+    const known = meshes.get(part.geometry);
     if (known) return known;
     const result = realizeGeometry(part.geometry, "complete").mesh;
-    meshes.set(part.id, result);
+    meshes.set(part.geometry, result);
     return result;
   }
   const indexed: Map<number, ReturnType<typeof support>> = new Map();
@@ -105,13 +106,16 @@ export function modelReader(
         });
         if (contacts.size) throw new RangeError("Unknown contact frame");
         const replacements = new Map(Object.entries(request.transforms ?? {}));
+        for (const line of record.model.spans)
+          if (replacements.has(line.id)) throw new RangeError(`Move the endpoints of line ${line.id}`);
         const parts = record.model.parts.map((part) => {
           const transform = replacements.get(part.id);
           replacements.delete(part.id);
           return transform ? { ...part, transform: admitRigidTransform(transform) } : part;
         });
         if (replacements.size) throw new RangeError("Unknown replacement part");
-        return { type: "repose", model: { ...record.model, affordances, parts } };
+        const adjusted = poseLines(record.model.spans, parts, affordances);
+        return { type: "repose", model: { ...record.model, parts: adjusted.parts, affordances: adjusted.affordances } };
       }
       const resolved = state(request.state);
       if (request.type === "state") return { type: "state", state: resolved };
@@ -162,7 +166,7 @@ export function modelReader(
           if (!Number.isFinite(metres)) throw new RangeError("Distance is not representable");
           return { type: "distance", metres };
         }
-        case "pose": return { type: "pose", state: resolved, ...posed };
+        case "pose": return { type: "pose", state: resolved, parts: posed.parts, affordances: posed.affordances };
         case "site": {
           if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
           const site = posed.affordances.find((a) => a.id === request.id)!;
