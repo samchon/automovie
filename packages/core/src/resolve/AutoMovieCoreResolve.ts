@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
+import { AutoMovieGeometryAnimationChannelsOperations, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import {
   IAutoMovieChannel,
   IAutoMovieChannelLimit,
@@ -26,9 +26,6 @@ import {
 } from "@automovie/interface";
 
 import { blendVector } from "../internal/animation-channels/blendVector";
-import { formatAnimationLightPointer } from "../internal/animation-channels/light-pointers/formatAnimationLightPointer";
-import { isAnimatedLightProperty } from "../internal/animation-channels/light-pointers/isAnimatedLightProperty";
-import { parseAnimationLightPointer } from "../internal/animation-channels/light-pointers/parseAnimationLightPointer";
 import { indexNodeChildren } from "../internal/scene-graph/indexNodeChildren";
 import { applyChannelLimit as applyChannelLimitImplementation } from "../internal/scene-graph/resolve/applyChannelLimit";
 import { applyIterativeIK as applyIterativeIKImplementation } from "../internal/scene-graph/resolve/applyIterativeIK";
@@ -326,14 +323,14 @@ export namespace AutoMovieCoreResolve {
     light: string,
     property: AutoMovieLightProperty,
   ): string {
-    return formatAnimationLightPointer(light, property);
+    return AutoMovieGeometryAnimationChannelsOperations.formatAnimationLightPointer(light, property);
   }
 
   /** Check whether a string is a declared animatable light property. */
   export function isLightProperty(
     property: string,
   ): property is AutoMovieLightProperty {
-    return isAnimatedLightProperty(property);
+    return AutoMovieGeometryAnimationChannelsOperations.isAnimatedLightProperty(property);
   }
 
   /**
@@ -360,7 +357,7 @@ export namespace AutoMovieCoreResolve {
   export function parseLightPointer(
     pointer: string,
   ): IAutoMovieLightPointer | null {
-    return parseAnimationLightPointer(pointer);
+    return AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer(pointer);
   }
 
   /**

@@ -12,8 +12,6 @@ import {
   type IAutoMovieShotLightingInput,
 } from "@automovie/interface";
 
-import { parseAnimationLightPointer } from "../../animation-channels/light-pointers/parseAnimationLightPointer";
-
 import { applyLightOverride } from "./applyLightOverride";
 
 const animatedLightProperties = AutoMovieGeometryAnimationChannelsOperations.animatedLightProperties;
@@ -71,7 +69,7 @@ export function resolveShotLighting(
       const channelPath: string = `${path}.tracks[${track}].channel`;
       const target: IAutoMovieLightPointer | null =
         channel.kind === "pointer"
-          ? parseAnimationLightPointer(channel.pointer)
+          ? AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer(channel.pointer)
           : null;
       if (target === null) {
         errors.push(lightError({
