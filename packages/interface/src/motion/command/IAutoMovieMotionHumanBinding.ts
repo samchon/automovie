@@ -70,10 +70,10 @@ export interface IAutoMovieMotionHumanBinding<
   };
 
   /** Operation arguments observed only when the referenced part executes. */
-  readonly operands?: readonly IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">[];
+  readonly operands?: Readonly<Record<string, IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">>>;
 
   /** Flat, ordered rows for the declaration's repeated operation group. */
-  readonly groups?: readonly (readonly IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">[])[];
+  readonly groups?: Readonly<Record<string, readonly IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">[]>>;
 
   /**
    * Event name resolved after every part and the composition are admitted.

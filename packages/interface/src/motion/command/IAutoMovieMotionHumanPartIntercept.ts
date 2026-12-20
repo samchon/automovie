@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionFrameTargetWorn } from "../frame/IAutoMovieMotionFrameTargetWorn";
 
 /**
@@ -20,7 +21,7 @@ export interface IAutoMovieMotionHumanPartIntercept<
     readonly prop: string;
 
     /** The anchor of the action that launches it. */
-    readonly against: string;
+    readonly against: IAutoMovieMotionPerformance.IActionKey;
 
     /** What receives the prop. */
     readonly receiver:

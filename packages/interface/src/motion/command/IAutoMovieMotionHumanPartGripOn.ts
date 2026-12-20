@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanGrip } from "../human/hand/IAutoMovieMotionHumanGrip";
+import type { IAutoMovieMotionHumanPartReachArm } from "./IAutoMovieMotionHumanPartReachArm";
 
 /** Grip a site with a prepared hand. */
 export interface IAutoMovieMotionHumanPartGripOn<
@@ -8,5 +9,6 @@ export interface IAutoMovieMotionHumanPartGripOn<
   readonly type: "gripOn";
 
   /** Live arguments resolved on the enclosing action clock. */
-  readonly props: Omit<IAutoMovieMotionHumanGrip.IOn<Instant>, "phases">;
+  readonly props: Omit<IAutoMovieMotionHumanGrip.IOn<Instant>, "phases" | "beneath">
+    & Pick<IAutoMovieMotionHumanPartReachArm<Instant>["props"], "beneath">;
 }

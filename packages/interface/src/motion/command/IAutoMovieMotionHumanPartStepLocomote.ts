@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionGroundSource } from "../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
 /** Fit steps to an admitted travel window and retain any playable stance on refusal. */
@@ -8,5 +9,8 @@ export interface IAutoMovieMotionHumanPartStepLocomote<
   readonly type: "stepLocomote";
 
   /** Route and gait arguments, including the opening and closing instants. */
-  readonly props: Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases">;
+  readonly props: Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases" | "ground"> & {
+    /** Omit to use the support of this placement. Refuse an unavailable surface. */
+    readonly ground?: IAutoMovieMotionGroundSource;
+  };
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionFrameTarget } from "../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
@@ -79,7 +80,7 @@ export namespace IAutoMovieMotionHumanSideRule {
     readonly type: "incoming";
 
     /** The anchor of the other performer's action. */
-    readonly against: string;
+    readonly against: IAutoMovieMotionPerformance.IActionKey;
 
     /** Take the side that is not struck. */
     readonly other?: true;

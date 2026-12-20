@@ -8,13 +8,8 @@ export interface IAutoMovieMotionHumanPartInput {
   /** Expected category of the bound operation. */
   readonly operation: IAutoMovieMotionHumanOperand["type"];
 
-  /**
-   * Zero-based position in the binding's operands.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly index: number;
+  /** Literal operand name in this binding. A missing or wrong operation refuses. */
+  readonly name: string;
 
   /**
    * Bind this independent part after timing but before the base. It retains

@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
+
 /**
  * A fact of another performer's placed action that decides which inputs an
  * answering action plays. The compiler reads it once, as the action is entered.
@@ -19,7 +21,7 @@ export namespace IAutoMovieMotionHumanAgainst {
     readonly type: "strikes";
 
     /** The anchor of the other performer's action. */
-    readonly against: string;
+    readonly against: IAutoMovieMotionPerformance.IActionKey;
 
     /**
      * The fact: the struck region lies on the head (`head`), or names no side
@@ -34,7 +36,7 @@ export namespace IAutoMovieMotionHumanAgainst {
     readonly type: "wields";
 
     /** The anchor of the other performer's action. */
-    readonly against: string;
+    readonly against: IAutoMovieMotionPerformance.IActionKey;
   }
 
   /** Whether the other action lets the parry that meets it take its blade. */
@@ -43,6 +45,6 @@ export namespace IAutoMovieMotionHumanAgainst {
     readonly type: "takes";
 
     /** The anchor of the other performer's action. */
-    readonly against: string;
+    readonly against: IAutoMovieMotionPerformance.IActionKey;
   }
 }

@@ -1,5 +1,10 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanAgainst,
+  IAutoMovieMotionHumanPartLimb,
+  IAutoMovieMotionHumanPartStanceSupport,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionBinding,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionHumanOperand,
@@ -106,9 +111,28 @@ const fixed = {
 const rolled = {
   ...fixed, props: { ...fixed.props, goal: { ...fixed.props.goal, rotation: { x: 1, y: 0, z: 0, w: 0 } } },
 } satisfies IAutoMovieMotionHumanOperand;
-// Same pivot, two contact positions 0.2 m apart. Neither goal admits a callback.
-// @ts-expect-error Goal selection is owned by the compiler.
-({ ...rolled.props.goal, family: { choose: () => 0 } } satisfies typeof rolled.props.goal);
+// Same pivot, two contact positions 0.2 m apart.
+declare const family: IAutoMovieHumanLimbGoal.IFamily;
+const solved = { ...rolled.props.goal, family };
+// @ts-expect-error A complete prior solver family cannot be supplied through a variable.
+solved satisfies IAutoMovieMotionHumanPartLimb.IGoal;
+// @ts-expect-error Even an inline family with all required methods is a prior solver.
+({ ...rolled.props.goal, family } satisfies IAutoMovieMotionHumanPartLimb.IGoal);
+const posture = { root: start, yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: { rightArm: rolled.props.goal } };
+const settle = { type: "settle", props: {
+  posture, frame: fixed.props.on, start: "entry", end: "ready",
+} } satisfies IAutoMovieMotionHumanOperand;
+const keys = { type: "poseKeys", props: { frame: "entry", keys: [
+  { time: "ready", posture }, { time: "release", posture },
+] } } satisfies IAutoMovieMotionHumanOperand;
+const fitted = { ...posture, limbs: { rightArm: solved } };
+// @ts-expect-error Entering a live frame still requires authored goals.
+({ ...settle, props: { ...settle.props, posture: fitted } } satisfies IAutoMovieMotionHumanOperand);
+// @ts-expect-error A nested key cannot bring back a previously solved family.
+({ ...keys, props: { keys: [{ time: "release", posture: fitted }] } } satisfies IAutoMovieMotionHumanOperand);
+const blade = { type: "wields", against: { performer: "a", action: "strike" } } satisfies IAutoMovieMotionHumanAgainst;
+// @ts-expect-error A second performer can have an action with the same name.
+({ ...blade, against: "strike" } satisfies IAutoMovieMotionHumanAgainst);
 const bell = {
   type: "program", id: "pressBell", location,
   parameters: [
@@ -126,8 +150,8 @@ const bell = {
       ] } },
       base: { type: "entered", props: {} },
       parts: [
-        { type: "input", operation: "reachArm", index: 0, as: "arm" },
-        { type: "input", operation: "lookAt", index: 1, requires: ["arm"] },
+        { type: "input", operation: "reachArm", name: "press", as: "arm" },
+        { type: "input", operation: "lookAt", name: "gaze", requires: ["arm"] },
       ],
       policy: { decisive: "press" },
     },
@@ -135,18 +159,37 @@ const bell = {
   outputs: ["press"],
 } satisfies IAutoMovieMotionDefinition;
 const target = { type: "site", entity: "bell", site: "button" } as const;
+declare const priorPart: IAutoMovieMotionHumanPreparedPart;
+const grip = { type: "gripOn", props: {
+  target, side: "right", time: "press", beneath: "base",
+} } satisfies IAutoMovieMotionHumanOperand;
+// @ts-expect-error Refer to the supporting slot instead of replaying an earlier fit.
+({ ...grip, props: { ...grip.props, beneath: priorPart } } satisfies IAutoMovieMotionHumanOperand);
+const floor = { environment: { type: "reference", target: "environment", id: "set", location },
+  space: "hall", surfaceId: "ramp" } as const;
+const walk = { type: "stepLocomote", props: {
+  mode: "walk", start: "start", end: "end", path: [end], ground: floor,
+} } satisfies IAutoMovieMotionHumanOperand;
+// @ts-expect-error An external sampler cannot supply placement-dependent terrain.
+({ ...walk, props: { ...walk.props, ground: { height: () => 0 } } } satisfies IAutoMovieMotionHumanOperand);
+declare const stances: IAutoMovieMotionHumanPartStanceSupport["props"]["stances"];
+const support = { type: "stanceSupport", props: {
+  stances, events: [{ name: "touch", stance: 0, at: "bear" }, { name: "rise", stance: 0, at: "stance" }],
+} } satisfies IAutoMovieMotionHumanOperand;
+// @ts-expect-error Solved event rows are unavailable to the authored operation.
+({ ...support, props: { ...support.props, eventsOf: () => [] } } satisfies IAutoMovieMotionHumanOperand);
 const actor = {
   type: "human", name: "who", performer: "a",
-  binding: { operands: [
-    { type: "reachArm", props: {
+  binding: { operands: {
+    press: { type: "reachArm", props: {
       side: "right", shape: "point", start: "start", back: "end", beneath: "base",
       stages: [{
         type: "goal", start: "press", end: "release",
         goal: { effector: { type: "hand", side: "right", surface: "indexTip" }, target, offset: orientation },
       }],
     } },
-    { type: "lookAt", props: { start: "start", end: "end", target, recruit: "head" } },
-  ] },
+    gaze: { type: "lookAt", props: { start: "start", end: "end", target, recruit: "head" } },
+  } },
 } satisfies IAutoMovieMotionBinding;
 const source = { type: "spawn", subject: body, frame } as const;
 const press = { id: "press", location, program: bell, bindings: [actor] };
@@ -179,6 +222,10 @@ const session = {
 const program = compiler.motion.program(bell);
 if (program.success) {
   program.value.bind([actor], { performance: session });
+  const operands = actor.binding.operands;
+  program.value.bind([{ ...actor, binding: { operands: { earlier: operands.press, ...operands } } }], { performance: session });
+  // @ts-expect-error An array insertion must not redirect a named operand.
+  program.value.bind([{ ...actor, binding: { operands: [operands.press] } }], { performance: session });
   // A five-second hold must refuse on the hold axis with the authored range.
   for (const file of ["a.ts", "b.ts"]) {
     const refusal = program.value.bind([

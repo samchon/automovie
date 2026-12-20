@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanPartInput } from "./IAutoMovieMotionHumanPart
  */
 export interface IAutoMovieMotionHumanStage extends Pick<
   IAutoMovieMotionHumanPartInput,
-  "operation" | "index" | "over"
+  "operation" | "name" | "over"
 > {
   /** Stable slot for subsequent consumers. */
   readonly as?: string;

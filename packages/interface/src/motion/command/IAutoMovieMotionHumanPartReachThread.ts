@@ -18,6 +18,8 @@ export interface IAutoMovieMotionHumanPartReachThread<
     readonly material?: {
       readonly performance: IAutoMovieCompilerReference<"performance">;
       readonly ready: Instant;
+      /** Material coordinates come from the selected performance at the requested time. */
+      readonly particles?: never;
     } & (
       | { readonly type: "rim" }
       | ({ readonly type: "trouser" } & Pick<IAutoMovieMotionHumanReach.IThreadTrouser<Instant>, "cuff" | "crossing">)
