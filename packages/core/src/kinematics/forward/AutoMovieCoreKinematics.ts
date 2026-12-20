@@ -14,9 +14,7 @@ import {
 import { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
 import {
   type AutoMovieBodyRegion,
-  type AutoMovieHumanDigit,
   type AutoMovieHumanoidBone,
-  type AutoMovieHumanoidRegion,
   type AutoMovieJointTwistPlacement,
   type IAutoMovieActionCall,
   type IAutoMovieAngleRange,
@@ -24,7 +22,6 @@ import {
   type IAutoMovieArticulatedRig,
   type IAutoMovieArticulatedRigReader,
   type IAutoMovieAxisFrame,
-  type IAutoMovieBodyMeasure,
   type IAutoMovieBodyMomentum,
   type IAutoMovieBone,
   type IAutoMovieClampPose,
@@ -35,9 +32,6 @@ import {
   type IAutoMovieHelperBone,
   type IAutoMovieHelperPose,
   type IAutoMovieHumanVisemeWeights,
-  type IAutoMovieHumanoidSurfaceExtents,
-  type IAutoMovieHumanoidSurfaceReader,
-  type IAutoMovieHumanoidSurfaces,
   type IAutoMovieJointAxes,
   type IAutoMovieJointAxesIssue,
   type IAutoMovieJointConstraint,
@@ -75,7 +69,6 @@ import {
 } from "@automovie/interface";
 
 import { actionRegion as actionRegionOwner } from "../../internal/actor-targets/actionRegion";
-import { bodyRegionBones as bodyRegionBonesOwner } from "../../internal/actor-targets/bodyRegionBones";
 import { prepareArticulatedRig as prepareArticulatedRigOwner } from "../../internal/articulated-rig/prepareArticulatedRig";
 import { prepareArticulatedTravelRanges as prepareArticulatedTravelRangesOwner } from "../../internal/articulated-rig/prepareArticulatedTravelRanges";
 import { prepareResolveBoneRates } from "../../internal/bone-rates/prepareResolveBoneRates";
@@ -96,27 +89,6 @@ import { prepareResolveExpressionJoints as prepareResolveExpressionJointsOwner }
 import { visemeExpressionWeights as visemeExpressionWeightsOwner } from "../../internal/expression-joints/visemeExpressionWeights";
 import { aimYawPitch as aimYawPitchOwner } from "../../internal/gaze-aim/aimYawPitch";
 import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../../internal/gaze-aim/prepareGazeChainJoints";
-import type { IHumanoidNeutralBounds as IHumanoidNeutralBoundsOwner } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
-import type { IMeasuredBody as IMeasuredBodyOwner } from "../../internal/humanoid-body-measure/IMeasuredBody";
-import { measureHumanoidBody } from "../../internal/humanoid-body-measure/measureHumanoidBody";
-import { measureHumanoidBodyWithSurfaces } from "../../internal/humanoid-body-measure/measureHumanoidBodyWithSurfaces";
-import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
-import { HUMANOID_SKIN_GIVE as HUMANOID_SKIN_GIVEOwner } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
-import { humanoidDigitBones as humanoidDigitBonesOwner } from "../../internal/humanoid-surfaces/humanoidDigitBones";
-import { humanoidDigitSurfaces } from "../../internal/humanoid-surfaces/humanoidDigitSurfaces";
-import { humanoidSurfaceExtents } from "../../internal/humanoid-surfaces/humanoidSurfaceExtents";
-import { prepareResolveHumanoidSurfaceNormal } from "../../internal/humanoid-surfaces/prepareResolveHumanoidSurfaceNormal";
-import { prepareResolveHumanoidSurfaceOffset } from "../../internal/humanoid-surfaces/prepareResolveHumanoidSurfaceOffset";
-import { prepareResolveHumanoidSurfacePlace } from "../../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePlace";
-import { prepareResolveHumanoidSurfacePoint } from "../../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePoint";
-import { prepareResolveHumanoidSurfacePointNormal } from "../../internal/humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
-import { resolveHumanoidSurfaceCentred } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceCentred";
-import { resolveHumanoidSurfaceMedian } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceMedian";
-import { resolveHumanoidSurfaceMirrored } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceMirrored";
-import { resolveHumanoidSurfaceRayed } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
-import { resolveHumanoidSurfaceTwin } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
-import { resolveHumanoidSurfaces } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaces";
-
 import { markRomOvershoot } from "../../internal/joint-rom/markRomOvershoot";
 
 import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
@@ -891,93 +863,6 @@ export namespace AutoMovieCoreKinematics {
     )[],
   ) => IAutoMovieBodyMomentum {
     return Momentum.prepareResolveMomentumRates(model);
-  }
-
-  /**
-   * The depth a pressed human skin gives, metres: 10 mm. Two of one body's own
-   * rigid modules or collision solids that meet within it rest against each
-   * other, as soft tissue presses; deeper, one passes through the other. It is
-   * the motion tangle audit's limit in `@automovie/motions` and
-   * the placed-scene collision check's give between a jointed body's own parts,
-   * so a contact and an error are one boundary in both: the film's tolerance
-   * of the body against itself (`AutoMovieCoreFilmTolerance.SELF`).
-   */
-  export const HUMANOID_SKIN_GIVE: number = HUMANOID_SKIN_GIVEOwner;
-
-  /** Radius in metres from the skin at the middle knuckle to either stock grip socket. */
-  export const HUMANOID_GRIP_RADIUS: number = GRIP_RADIUS;
-
-  /**
-   * The three bones of a handed digit, from the hand outward.
-   *
-   * A finger reads its proximal, intermediate and distal phalanges. The thumb
-   * has no intermediate phalanx, so it reads its metacarpal, proximal and
-   * distal bones instead.
-   *
-   * @param digit The digit on the performer's own side, such as `leftThumb`.
-   * @returns A fresh tuple of the digit's base, middle and distal bones.
-   */
-  export function humanoidDigitBones(
-    digit: AutoMovieHumanDigit,
-  ): [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone] {
-    return humanoidDigitBonesOwner(digit);
-  }
-
-  /**
-   * The tip and the pad of every digit of both hands, as bone-local frames on
-   * each digit's distal phalanx.
-   *
-   * A digit's tip is where a ray from its last joint, along its distal phalanx
-   * (the line from the joint before it), leaves the phalanx's colliders, with
-   * the exited collider's outward normal: the index fingertip as
-   * `resolveAutoMovieHumanoidSurfaces` has always placed it, now for every
-   * digit. Its pad is the palmar face of the same phalanx: where a ray from the
-   * middle of the phalanx, between the last joint and the tip, leaves the
-   * colliders toward the palm's side. The palm faces -Y in the canonical rest
-   * (`AutoMovieHumanoidRestFrame`), so the palmar direction is -Y made
-   * perpendicular to the phalanx; the rig's thumb lies in the palm's plane with
-   * its nail up, so its pad faces the same side. A profile with no segment for
-   * a phalanx reads the hand's colliders instead, as the index tip did.
-   *
-   * Both sides are resolved; the caller replaces each left frame with its right
-   * twin's mirror image, as it does for every region.
-   *
-   * @param rays The rest-pose readers of the body
-   *   (`AutoMovieCoreHumanoidSurfaceRays.prepareTools`).
-   * @param profile The body's physical profile, segments keyed by rig bones.
-   * @returns The tip and pad frames of every digit, keyed by region.
-   * @throws {Error} When a digit bone is missing or a ray misses its colliders.
-   */
-  export function autoMovieHumanoidDigitSurfaces(
-    rays: Pick<IAutoMovieHumanoidSurfaceReader, "at" | "local" | "surface">,
-    profile: IAutoMoviePhysicalProfile,
-  ): Partial<
-    Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
-  > {
-    return humanoidDigitSurfaces(rays, profile);
-  }
-
-  /**
-   * The extent of every region of a body: the radius of the disc about the
-   * region's point that is still that region, read from the body's own rest
-   * pose. A named region of the skin reaches until the next one begins, so its
-   * disc reaches half way to the nearest other region that faces the same way
-   * (two discs overlap on the surface only where they face it from one side, so
-   * a palm and the back of the same hand, a chest and an upper back, are never
-   * each other's bound), and no farther than half its segment's least breadth,
-   * so the disc stays on the face of the segment it lies on (a forearm's disc
-   * does not wrap round to the arm's other side). No region is smaller than the
-   * 10 mm a pressed skin gives, the contact tolerance a hand on it is read
-   * against.
-   */
-  export function autoMovieHumanoidSurfaceExtents(
-    regions: Readonly<
-      Record<AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces.IFrame>
-    >,
-    at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone,
-    bounds: IAutoMovieHumanoidSurfaceExtents.ReadBounds,
-  ): Record<AutoMovieHumanoidRegion, number> {
-    return humanoidSurfaceExtents(regions, at, bounds);
   }
 
   /**
@@ -2065,17 +1950,6 @@ export namespace AutoMovieCoreKinematics {
   }
 
   /**
-   * Read the fixed humanoid bone partition for lowerBody, upperBody and head.
-   * Face owns expression channels and returns no bones; fullBody returns their
-   * union. Fixed partition arrays are borrowed readonly values.
-   */
-  export function bodyRegionBones(
-    region: AutoMovieBodyRegion,
-  ): readonly AutoMovieHumanoidBone[] {
-    return bodyRegionBonesOwner(region);
-  }
-
-  /**
    * Resolve an action's explicit body region, else its gesture-kind default,
    * verb default, or fullBody. Head-only and whole-body gesture defaults match
    * the actual reference gesture channels; explicit overrides remain
@@ -2085,232 +1959,6 @@ export namespace AutoMovieCoreKinematics {
     action: IAutoMovieActionCall,
   ): AutoMovieBodyRegion {
     return actionRegionOwner(action);
-  }
-
-  /**
-   * Measure a humanoid body from its canonical rest rig and physical profile:
-   * the joint heights, spacings, segment lengths and extents that motion laws
-   * scale from (`IAutoMovieBodyMeasure`).
-   *
-   * The rig must stand at its canonical T-pose rest with +Y up, facing +Z and
-   * the floor at Y = 0, so every height is the rest height above that floor;
-   * lengths are joint-centre distances. Extents (stature, head, feet, chest,
-   * limb radii) are read from the profile's colliders, and the hand breadth
-   * across the hand colliders' knuckle line. Use
-   * `measureAutoMovieHumanoidBodyWithSurfaces` when the body's surfaces are
-   * needed too, so both are read in one pass.
-   *
-   * @param skeleton The rig at its canonical rest, metres.
-   * @param profile The physical profile on the rig's bones.
-   * @param neutral Prepared neutral collider bounds to reuse; read from the
-   *   profile when omitted.
-   * @returns The body's measure, metres and kilograms.
-   * @throws {Error} When the rig lacks a humanoid bone the measure reads, or
-   *   the profile lacks the segment of one.
-   */
-  export function measureAutoMovieHumanoidBody(
-    skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
-    neutral?: readonly IHumanoidNeutralBounds[],
-  ): IAutoMovieBodyMeasure {
-    return measureHumanoidBody(skeleton, profile, neutral);
-  }
-
-  /**
-   * Derive measure then surfaces with one synchronous unchanged-profile scope.
-   * Bound preparation performs no shape work before its original observation;
-   * source geometry must remain unchanged for the duration of this call. Both
-   * returned records retain their ordinary independent ownership.
-   */
-  export function measureAutoMovieHumanoidBodyWithSurfaces(
-    skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
-  ): AutoMovieCoreKinematics.IMeasuredBody {
-    return measureHumanoidBodyWithSurfaces(skeleton, profile);
-  }
-
-  /**
-   * Resolve every anatomical region and contact socket of a canonical humanoid
-   * onto its collision shapes, as bone-local frames that follow any pose.
-   *
-   * The rig must rest in the canonical VRM T-pose frame (+Y up, facing +Z, the
-   * left toward +X). A region is defined by its bone, a station on the bone's
-   * segment (a share of the way from the bone's joint toward a child joint, or
-   * the centre of the bone's colliders) and an outward direction in the rest
-   * frame; its point is where a ray from the station along the direction leaves
-   * the bone's colliders (exact ray exits of spheres, capsules and boxes; the
-   * colliders are convex and closed, so the union's exit is the largest and a
-   * station on a face counts as inside), and its normal is the outward normal of
-   * the collider it leaves there (surfaceNormal): the authored direction only
-   * finds the point, as a contact frame's normal is the collision geometry's. A
-   * normal read from the direction instead stood up to 44 degrees off the surface
-   * (the nape's 24), so a palm laid flat on it sank its heel 14.8 mm into the
-   * neck. This is how authored hit and touch locations are placed on character
-   * physics bodies in game engines (a bone plus a local offset on its collider),
-   * generalised so the offset comes from the body's own shapes and fits any size.
-   * The palm, sole, heel and seat regions share their sockets' points, and every
-   * digit's tip and pad ride its distal phalanx
-   * (`humanoidDigitSurfaces`): the tip the exit of a ray along the
-   * phalanx, the pad that of a ray from its middle toward the palm. Sockets of
-   * the foot, seat and back are read from the exact axis bounds of their
-   * segment's colliders at rest (heel at the back of the sole, ball under the toe
-   * joint, toe at the front, sole at the middle, seat under the pelvis, back
-   * behind the thorax; the instep where a ray up from midway between the ankle
-   * and the toe joint leaves the foot's colliders, normal up; when the profile
-   * gives the toes their own segment, the toe
-   * socket is the front of the toes' colliders on the sole's plane and rides the
-   * toes bone, so it bends at the ball and bears when the heel rises about the
-   * toes' joint). The palm projects the midpoint from wrist to middle knuckle
-   * onto the hand's lower support plane. The grip lies 0.025 m beyond the ray
-   * exit below the middle knuckle, the radius of a 50 mm handle, the power grip's optimal
-   * handle size (Grant, Habes and Steward 1992), and the fist lies 0.012 m ahead
-   * of the middle knuckle, the metacarpal head's radius.
-   *
-   * A frame is bone-local: `point` and `normal` (and a socket's `forward`) are
-   * expressed in the bone's rest frame relative to its joint, so its world frame
-   * under any pose is the bone's world position plus its world rotation applied
-   * to them.
-   *
-   * Bilateral regions and sockets (and the spleen, the liver's twin) use the
-   * exact median reflection of their right twin. Stock feet whose plant sites
-   * differ across sides retain the frames measured on each foot's own hulls.
-   * @param skeleton The canonical rig.
-   * @param profile Its physical profile, segments keyed by rig bones.
-   * @param neutral Optional genuine internal unchanged-profile bounds epoch,
-   * owned and released by measureAutoMovieHumanoidBody.withSurfaces.
-   * @returns Every region and socket.
-   * When a bone or segment a definition needs is missing, or a
-   * ray misses its colliders.
-   */
-  export function resolveAutoMovieHumanoidSurfaces(
-    skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
-    neutral?: readonly IHumanoidNeutralBounds[],
-  ): IAutoMovieHumanoidSurfaces.ISurfaces {
-    return resolveHumanoidSurfaces(skeleton, profile, neutral);
-  }
-
-  /**
-   * Prepare a frame's fresh world point in metres, with no direction reads.
-   * Parent-position reference is read before rotation; its XYZ sums follow the
-   * same order.
-   */
-  export function prepareResolveAutoMovieHumanoidSurfacePoint(
-    frame: IAutoMovieHumanoidSurfaces.IFrame,
-  ): (
-    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
-  ) => IAutoMovieVector3 {
-    return prepareResolveHumanoidSurfacePoint(frame);
-  }
-  /**
-   * Prepare a frame's fresh world normal; no point, parent position or forward
-   * field is observed.
-   */
-  export function prepareResolveAutoMovieHumanoidSurfaceNormal(
-    frame: Pick<IAutoMovieHumanoidSurfaces.IFrame, "normal">,
-  ): (bone: Pick<IAutoMovieResolvedBone, "worldRotation">) => IAutoMovieVector3 {
-    return prepareResolveHumanoidSurfaceNormal(frame);
-  }
-  /**
-   * Prepare a bone-local point and normal's place in world coordinates.
-   */
-  export function prepareResolveAutoMovieHumanoidSurfacePointNormal(
-    frame: IAutoMovieHumanoidSurfaces.IFrame,
-  ): (
-    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
-  ) => Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> {
-    return prepareResolveHumanoidSurfacePointNormal(frame);
-  }
-  /**
-   * Prepare a complete bone-local surface frame's place in world coordinates.
-   *
-   * @param frame The bone-local frame.
-   * @returns The reader of the bone's resolved world placement: world point
-   *   (metres) and unit normal.
-   */
-  export function prepareResolveAutoMovieHumanoidSurfacePlace(
-    frame: IAutoMovieHumanoidSurfaces.IFrame,
-  ): (
-    bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
-  ) => IAutoMovieHumanoidSurfaces.IPlaceResult {
-    return prepareResolveHumanoidSurfacePlace(frame);
-  }
-  /**
-   * Whether the named region is defined by a ray exit.
-   *
-   * @param region The region.
-   * @returns False for the palms, soles, heels, seat and the digits' tips and pads, which take a socket's point or a phalanx's line.
-   */
-  export function resolveAutoMovieHumanoidSurfaceRayed(
-    region: AutoMovieHumanoidRegion,
-  ): boolean {
-    return resolveHumanoidSurfaceRayed(region);
-  }
-  /**
-   * Prepare a surface frame offset on its tangent plane.
-   *
-   * @param skeleton The canonical rig.
-   * @param profile Its physical profile, segments keyed by rig bones.
-   * @param region A region placed by a ray: every region but the palms, soles, heels, seat and the digits' tips and pads.
-   * @returns The reader of the offset on the region's tangent plane: the
-   *   bone-local frame of the surface point.
-   * @throws {Error} When the region is not placed by a ray, or a bone or segment it needs is missing.
-   */
-  export function prepareResolveAutoMovieHumanoidSurfaceOffset(
-    skeleton: IAutoMovieSkeleton,
-    profile: IAutoMoviePhysicalProfile,
-    region: AutoMovieHumanoidRegion,
-  ): (
-    tangent: IAutoMovieHumanoidSurfaces.ITangent,
-  ) => IAutoMovieHumanoidSurfaces.IFrame {
-    return prepareResolveHumanoidSurfaceOffset(skeleton, profile, region);
-  }
-  /**
-   * Read the mirrored partner of a surface region, when it has one.
-   *
-   * @param region The region.
-   * @returns Its right twin, when it is a left region.
-   */
-  export function resolveAutoMovieHumanoidSurfaceTwin(
-    region: AutoMovieHumanoidRegion,
-  ): AutoMovieHumanoidRegion | undefined {
-    return resolveHumanoidSurfaceTwin(region);
-  }
-  /**
-   * Whether a surface region lies on the body's median plane.
-   *
-   * @param region The region.
-   * @returns Whether it is median.
-   */
-  export function resolveAutoMovieHumanoidSurfaceMedian(
-    region: AutoMovieHumanoidRegion,
-  ): boolean {
-    return resolveHumanoidSurfaceMedian(region);
-  }
-  /**
-   * Center a surface frame on the median plane.
-   *
-   * @param frame The frame.
-   * @returns The frame, its own mirror image.
-   */
-  export function resolveAutoMovieHumanoidSurfaceCentred(
-    frame: IAutoMovieHumanoidSurfaces.IFrame,
-  ): IAutoMovieHumanoidSurfaces.IFrame {
-    return resolveHumanoidSurfaceCentred(frame);
-  }
-  /**
-   * A frame's mirror image in the median plane: on the other side's bone, its
-   * point, normal and forward with their lateral component negated. A rest
-   * frame mirrored across the median plane (`M R M`) maps a bone-local vector
-   * to the same vector with its lateral component negated, so the mirror is
-   * exact.
-   * @param frame The frame.
-   * @returns Its mirror image.
-   */
-  export function resolveAutoMovieHumanoidSurfaceMirrored(
-    frame: IAutoMovieHumanoidSurfaces.IFrame,
-  ): IAutoMovieHumanoidSurfaces.IFrame {
-    return resolveHumanoidSurfaceMirrored(frame);
   }
 
   /**
@@ -2331,13 +1979,6 @@ export namespace AutoMovieCoreKinematics {
    */
   export type IPreparedMassModel = IPreparedMassModelOwner;
 
-  /** A body's measure and its surfaces, read in one pass. */
-  export type IMeasuredBody = IMeasuredBodyOwner;
-
-  /**
-   * Exact axis bounds in world metres; every outward copy owns its vectors.
-   */
-  export type IHumanoidNeutralBounds = IHumanoidNeutralBoundsOwner;
   /**
    * Resolve a body's mass model: every profile segment's mass and centre of mass
    * as a point riding its bone, so the whole-body centre of mass of any pose is
