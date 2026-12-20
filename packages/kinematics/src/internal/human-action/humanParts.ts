@@ -14,11 +14,11 @@ export function humanParts(
   law: Context.IData<IAutoMovieMotionCompose["law"]>,
   binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>,
 ): IAutoMovieResult<readonly IHumanAction.Part[], Registry.IRelative<string>, null> {
-  if (law.each || law.stages?.length || binding?.sided || binding?.instead || binding?.against)
+  if (law.each?.over?.length || law.each?.at === "beforeBase" || law.stages?.length || binding?.sided || binding?.instead || binding?.against)
     return motionFailure("motion.action", "service", law.base.type, "an admitted selection of the staged operands",
       "The action needs staged or conditional inputs.");
   const parts: IHumanAction.Part[] = [];
-  for (const [index, part] of [law.base, ...law.parts, ...(law.tail ?? [])].entries()) {
+  for (const [index, part] of [law.base, ...law.parts].entries()) {
     const path = index ? ["parts", index - 1] : ["base"];
     if (part.type === "inputs") {
       const group = binding?.groups?.[part.name];
@@ -35,5 +35,22 @@ export function humanParts(
       parts.push(value);
     } else parts.push(part);
   }
+  if (law.each) {
+    const { name, operations } = law.each;
+    const rows = binding?.groups?.[name];
+    if (!rows || !Object.hasOwn(binding!.groups!, name))
+      return motionFailure("motion.action", "reference", name, "an ordered operand group",
+        "The repeated parts have no input group.", ["each", "name"]);
+    if (!operations.length || rows.length % operations.length)
+      return motionFailure("motion.action", "parameter", rows.length, "complete rows of operands",
+        "The operand count does not match the declared row width.", ["each"]);
+    for (const [index, value] of rows.entries()) {
+      const operation = operations[index % operations.length]!;
+      if (value.type !== operation) return motionFailure("motion.action", "parameter", value.type,
+        operation, "The operand does not match the operation at this position.", ["groups", name, index]);
+      parts.push(value);
+    }
+  }
+  for (const part of law.tail ?? []) parts.push(part);
   return { success: true, value: parts };
 }

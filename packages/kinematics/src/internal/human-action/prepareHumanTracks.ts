@@ -51,6 +51,10 @@ export function prepareHumanTracks(
     const entered = [...joints.values()];
     const placement = root;
     for (const part of parts) {
+      if (part.type === "cue") continue;
+      if (part.type === "keepClear") return motionFailure("motion.clearance", "service", row.action,
+        "continuous separation on the complete declared interval",
+        "The moving shapes have no certified clearance bound.");
       if (pending) {
         if (part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyPlace" ||
             part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
@@ -116,6 +120,7 @@ export function prepareHumanTracks(
         if (a === undefined || b === undefined || a > b)
           return motionFailure("motion.fit", "timing", row.action, "two ordered limb instants",
             "The limb goal window cannot be bound.");
+        if (a > row.interval.end) continue;
         if (!bindFit(limb)) return motionFailure("motion.fit", "reference", limb,
           "an articulated joint chain", "This rig lacks the requested chain.");
         if (on || alternatives || goal.clear?.length || goal.supports?.length || goal.restsOwn?.length ||
@@ -140,6 +145,7 @@ export function prepareHumanTracks(
         const keys = poseKeys(row, part.props, placement, entered, rig.parents.keys());
         if (!keys) return motionFailure("motion.pose", "parameter", row.action,
           "ordered keys with an available frame and supports", "Could not bind the requested pose keys.");
+        if (keys.start > row.interval.end) continue;
         const stop = Math.min(row.interval.end, keys.end);
         const final = keys.read(stop, true);
         if (final.frame) root = final.frame;

@@ -13,6 +13,7 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { expandCycle } from "../human-cycles/expandCycle";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 import { humanParts } from "../human-action/humanParts";
@@ -35,7 +36,7 @@ export function prepareComposition(
   shared?: { call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
 ): IAutoMovieResult<{ readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
-  const { timing, base, parts, policy } = command.law;
+  const { timing, base, policy } = command.law;
   const { binding } = input;
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
@@ -56,13 +57,9 @@ export function prepareComposition(
     if (!planned.success) return planned;
     travel = planned.value;
   }
-  const phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
-    ? shared ? shared.agree(shared.call, command, input, request)
-      : motionFailure("motion.phase", "reference", input.performer,
-        "a placed role group", "The agreement has no partner context.")
-    : clock(context, { type: "content", input: {
-    ...request,
-    sequence: !lengths && !travel ? sequence : { ...sequence, phases: sequence.phases.map((phase) => {
+  let resolved: readonly IHumanAction.Part[] = bound.value;
+  let declared: IPhaseRequest["sequence"] = !lengths && !travel ? sequence : { ...sequence,
+    phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
       const { length } = phase;
@@ -73,8 +70,24 @@ export function prepareComposition(
         ? base.type === "input" && base.name === op.name && base.operation === "travel"
         : op.type === "travel" && route && context.digest(op) === context.digest(route);
       return matching ? { ...phase, length: travel.seconds } : phase;
-    }) },
-  } });
+    }) };
+  if (binding?.cycle) {
+    if (timing.type !== "input") return motionFailure("motion.phase", "parameter", timing.type,
+      "a bound input sequence", "Only an input sequence declares a repeatable phase range.", ["cycle"]);
+    const expanded = expandCycle(declared, resolved, binding.cycle);
+    if (!expanded.success) return expanded;
+    declared = expanded.value.sequence;
+    resolved = expanded.value.parts;
+  } else for (const [i, part] of resolved.entries()) {
+    if (part.type === "drive" && (part.props.advance !== undefined || part.props.keys.some((key) => key.firstStop)))
+      return motionFailure("motion.action", "parameter", i, "a bound cycle",
+        "Only a repeated drive has a first pass or an advance.", ["parts", i, "props"]);
+  }
+  const phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
+    ? shared ? shared.agree(shared.call, command, input, request)
+      : motionFailure("motion.phase", "reference", input.performer,
+        "a placed role group", "The agreement has no partner context.")
+    : clock(context, { type: "content", input: { ...request, sequence: declared } });
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
@@ -88,9 +101,17 @@ export function prepareComposition(
     return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
       "The decisive instant is missing.");
   if (!placed && (base.type !== "entered" || base.props.require || base.props.releaseArm ||
-      parts.length || command.law.stages?.length || command.law.each || command.law.tail?.length))
+      resolved.slice(1).some((part) => part.type !== "cue") || command.law.stages?.length || command.law.each || command.law.tail?.length))
     return motionFailure("motion.action", "service", base.type, "a resolved pose and part law",
       "The composition requires a pose or contact solution unavailable in the entered state.");
+  const cues: IAutoMovieMotionHumanPrepared["cues"][number][] = [];
+  for (const [i, part] of resolved.entries()) if (part.type === "cue") {
+    const { time, entity, name } = part.props;
+    const instant = phases.value.instants.find((row) => row.name === time);
+    if (!instant) return motionFailure("motion.cues", "reference", time,
+      "a cue instant on this action", "The cue references an unavailable phase.", ["parts", i, "props", "time"]);
+    cues.push({ entity, name, time: instant.filmSecond });
+  }
   const value: IAutoMovieMotionHumanPrepared = {
     end: phases.value.seconds, decisive, family: binding?.family ?? policy.family,
     interrupts: binding?.interrupts ?? policy.interrupts ?? {},
@@ -99,9 +120,9 @@ export function prepareComposition(
     events: binding?.omitPhaseEvents ? [] : phases.value.events.map((row) =>
       ({ name: row.name, time: row.filmSecond })),
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
-    mounts: [], drives: [], launches: [], cues: [], weapons: [], limits: [], forces: [], flights: 0,
+    mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: bound.value, travel, travelOffset, clock: phases.value, output: {
+  return { success: true, value: { parts: resolved, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

@@ -12,6 +12,7 @@ import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
+import { deliverCues } from "./deliverCues";
 import { placeAction } from "./placeAction";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
@@ -159,6 +160,11 @@ export function schedulePerformance(
     return rows;
   }
   const actions: Reader.IAction[] = calls.flatMap((call) => place(call));
+  if (humans.length) {
+    const order = new Map(actions.map(({ occurrence }, i) => [occurrence, i]));
+    humans.sort((a, b) => order.get(a.row.occurrence)! - order.get(b.row.occurrence)!);
+  }
+  const delivered = deliverCues(cues, humans, performers, errors);
   tracks.sort((a, b) => a.start - b.start);
   const writers: Map<string, IPlacedTrack> = new Map();
   for (const item of tracks) {
@@ -177,7 +183,7 @@ export function schedulePerformance(
   const events: Reader.IEvent[] = actions.flatMap((row) => row.events)
     .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
     .sort((a, b) => a.filmSecond - b.filmSecond);
-  const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [],
+  const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues: delivered, events, interactions: [],
     humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
