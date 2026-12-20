@@ -162,7 +162,15 @@ export function resolveHumanoidRingModules(
   if (selected !== undefined && selected !== "chest") {
     if (selected === "leftHand" || selected === "rightHand")
       palm(selected === "leftHand" ? "left" : "right");
-    else if (
+    else if (selected === "hips")
+      pelvis(boneAt("hips"), boneAt("spine"));
+    else if (selected === "leftUpperLeg" || selected === "rightUpperLeg") {
+      const thigh: Bone = boneAt(selected);
+      const knee: Bone = boneAt(selected === "leftUpperLeg" ? "leftLowerLeg" : "rightLowerLeg");
+      if (thigh.tip !== null || knee.parent !== selected)
+        throw new Error(`Expected ${selected} to end at its knee`);
+      segment(thigh, knee);
+    } else if (
       /^(left|right)(Thumb|Index|Middle|Ring|Little)Distal$/.test(selected)
     ) {
       const digit: Bone = boneAt(selected);
@@ -261,44 +269,7 @@ export function resolveHumanoidRingModules(
   }
 
   const [hips, spine]: [Bone, Bone] = lowerTrunk;
-  const leftThigh: Bone = boneAt("leftUpperLeg");
-  const rightThigh: Bone = boneAt("rightUpperLeg");
-  const hipRing: ISection = trunk(hips, span(leftThigh, rightThigh, hips.radius));
-  const lumbarRing: ISection = trunk(
-    spine,
-    Math.max(spine.radius, WAIST_SHARE * shoulderBreadth),
-  );
-  if (spine.section?.height !== undefined &&
-    !(hipRing.centre.y < lumbarRing.centre.y &&
-      lumbarRing.centre.y < chestRing.centre.y))
-    throw new Error("The natural waist must lie between pelvis and chest");
-  const pelvisBottom: IAutoMovieVector3 = at(hips);
-  const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
-  pelvisBottom.y -= thighRadius;
-  // Narrow to the medial thigh borders at the crotch. Where the two tubes
-  // touch, keep the central section inside their shared proximal width.
-  const crotch: number =
-    Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
-    thighRadius;
-  // Shared flat caps separate as soon as their carriers pitch. Extend
-  // the lower module into the upper one on the joint ellipsoid,
-  // keeping the waist overlap on the pelvis clear of the flexing thigh.
-  add(
-    hips,
-    [
-      {
-        centre: pelvisBottom,
-        depth: Math.min(hipRing.depth, thighRadius),
-        breadth: crotch > 0 ? crotch : thighRadius / 2,
-      },
-      hipRing,
-      lumbarRing,
-      hingeBevel(lumbarRing.centre, UP, lumbarRing.depth, 1, lumbarRing.breadth),
-    ],
-    UP,
-    null,
-    null,
-  );
+  const lumbarRing: ISection = pelvis(hips, spine, shoulderBreadth, chestRing.centre.y);
   // Duplicating the rib cage on the lumbar carrier exposes its upper
   // facets when the chest twists.
   const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
@@ -398,6 +369,51 @@ export function resolveHumanoidRingModules(
     null,
     null,
   );
+
+  function pelvis(hips: Bone, spine: Bone, shoulders?: number, chestHeight?: number): ISection {
+    const leftThigh: Bone = boneAt("leftUpperLeg");
+    const rightThigh: Bone = boneAt("rightUpperLeg");
+    const hipRing: ISection = trunk(
+      hips, shoulders === undefined ? undefined : span(leftThigh, rightThigh, hips.radius),
+    );
+    const lumbarRing: ISection = trunk(
+      spine, shoulders === undefined ? undefined : Math.max(spine.radius, WAIST_SHARE * shoulders),
+    );
+    const pelvisBottom: IAutoMovieVector3 = at(hips);
+    const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
+    pelvisBottom.y -= thighRadius;
+    if (chestHeight === undefined) {
+      if (!(pelvisBottom.y < hipRing.centre.y && hipRing.centre.y < lumbarRing.centre.y))
+        throw new Error("Expected ordered lower cap, hips and waist sections");
+    } else if (spine.section?.height !== undefined &&
+      !(hipRing.centre.y < lumbarRing.centre.y && lumbarRing.centre.y < chestHeight))
+      throw new Error("The natural waist must lie between pelvis and chest");
+    // Narrow to the medial thigh borders at the crotch. Where the two tubes
+    // touch, keep the central section inside their shared proximal width.
+    const crotch: number =
+      Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
+      thighRadius;
+    // Shared flat caps separate as soon as their carriers pitch. Extend
+    // the lower module into the upper one on the joint ellipsoid,
+    // keeping the waist overlap on the pelvis clear of the flexing thigh.
+    add(
+      hips,
+      [
+        {
+          centre: pelvisBottom,
+          depth: Math.min(hipRing.depth, thighRadius),
+          breadth: crotch > 0 ? crotch : thighRadius / 2,
+        },
+        hipRing,
+        lumbarRing,
+        hingeBevel(lumbarRing.centre, UP, lumbarRing.depth, 1, lumbarRing.breadth),
+      ],
+      UP,
+      null,
+      null,
+    );
+    return lumbarRing;
+  }
 
   function palm(side: "left" | "right"): void {
     const hand: Bone = boneAt(`${side}Hand`);
@@ -613,9 +629,9 @@ export function resolveHumanoidRingModules(
   }
   return modules;
 
-  function segment(bone: Bone): void {
+  function segment(bone: Bone, knee?: Bone): void {
     const next: Bone | undefined = bone.tip === null
-      ? children.get(bone.bone)?.find(
+      ? knee ?? children.get(bone.bone)?.find(
           (child: Bone): boolean =>
             child.bone !== "jaw" && !child.bone.endsWith("Eye"),
         )
@@ -629,7 +645,7 @@ export function resolveHumanoidRingModules(
     const length: number = lengthVector3(axis);
     if (!(length > 0)) {
       if (selected !== undefined)
-        throw new Error(`The fingertip of ${bone.bone} must differ from its joint`);
+        throw new Error(`The endpoint of ${bone.bone} must differ from its joint`);
       return;
     }
     const distal: number =

@@ -381,7 +381,7 @@ test("identifies the missing or degenerate hand measurement", (): void => {
   assert.throws(() => resolveHumanoidRingModules([digit], name), /rightThumbDistal must differ/);
   digit.radius = 0;
   assert.throws(() => resolveHumanoidRingModules([digit], name), /positive ring radius on rightThumbDistal/);
-  assert.throws(() => resolveHumanoidRingModules([], "hips"), /Unsupported ring selection: hips/);
+  assert.throws(() => resolveHumanoidRingModules([], "spine"), /Unsupported ring selection: spine/);
 
   const hand: Bone = { ...bone("leftHand", null, [0, 0, 0], 0.03), wristRadius: 0.02 };
   const roots: Bone[] = ["Index", "Middle", "Ring", "Little"].map(
@@ -398,6 +398,39 @@ test("identifies the missing or degenerate hand measurement", (): void => {
     /Invalid wrist radius on leftHand/,
   );
 });
+
+test("isolates the measured pelvis and preserves the narrower thigh's support plane", (): void => {
+  const full: Bone[] = bindBones();
+  const hips: Bone = full[0]!;
+  const waist: Bone = full[1]!;
+  const left: Bone = full.find((item: Bone): boolean => item.bone === "leftUpperLeg")!;
+  const right: Bone = full.find((item: Bone): boolean => item.bone === "rightUpperLeg")!;
+  const isolated: Bone[] = [hips, waist, left, right];
+  left.radius = 0.07;
+  hips.section = { breadth: 0.32, depth: 0.22, height: 0.98 };
+  assert.throws(() => resolveHumanoidRingModules(isolated, "hips"), /Missing measured breadth and depth on spine/);
+  waist.section = { breadth: 0.24, depth: 0.18 };
+  const cap: Ring = compareSelection(full, isolated, "hips").rings[0]!;
+  for (const point of cap.points) near(point.y, 0.89);
+  near(cap.breadth, 0.05);
+  assert.throws(() => resolveHumanoidRingModules([hips, waist, right], "hips"), /leftUpperLeg/);
+  waist.section = { ...waist.section, height: 0.98 };
+  assert.throws(() => resolveHumanoidRingModules(isolated, "hips"), /ordered/);
+});
+
+for (const side of ["left", "right"] as const)
+  test(`isolates the ${side} thigh down to its own knee bevel`, (): void => {
+    const full: Bone[] = bindBones();
+    const thigh: Bone = full.find((item: Bone): boolean => item.bone === side + "UpperLeg")!;
+    const knee: Bone = full.find((item: Bone): boolean => item.bone === side + "LowerLeg")!;
+    const middle: Ring = compareSelection(full, [thigh, knee], thigh.bone).rings[1]!;
+    near(middle.centre.y, 0.715);
+    near(middle.depth, 0.07);
+    assert.throws(() => resolveHumanoidRingModules([thigh], thigh.bone), /LowerLeg/);
+    assert.throws(() => resolveHumanoidRingModules([thigh, { ...knee, parent: null }], thigh.bone), /its knee/);
+    knee.position = thigh.position;
+    assert.throws(() => resolveHumanoidRingModules([thigh, knee], thigh.bone), /must differ/);
+  });
 
 test("shares the measured sternum surface without a lower body or head tip", (): void => {
   const full: Bone[] = bindBones();

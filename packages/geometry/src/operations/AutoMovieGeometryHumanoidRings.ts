@@ -23,6 +23,8 @@ export namespace AutoMovieGeometryHumanoidRings {
    * Select `chest` with the chest, neck, head and both upper arms. Supply
    * measured chest breadth and depth in metres. The section lies at the
    * chest pivot height unless a separate height was measured.
+   * Select `hips` with measured hip and spine sections and both upper legs.
+   * Select an upper leg with its lower leg as the child at the knee.
    *
    * @throws Error for an unsupported selection, missing required bone or
    *   measurement, or a degenerate section frame.
