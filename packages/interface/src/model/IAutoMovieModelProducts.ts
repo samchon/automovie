@@ -14,6 +14,7 @@ import type {
   AutoMovieHumanPoseChannel,
   IAutoMovieGarmentWearer,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanInput,
   IAutoMovieHumanJointTable,
@@ -23,7 +24,7 @@ import type {
 } from "../human";
 import type { IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { AutoMovieSkinJoint, IAutoMovieBodyMeasure } from "../skeleton";
+import type { AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
@@ -103,6 +104,8 @@ export interface IAutoMovieModelProducts {
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
   readonly measure: IAutoMovieBodyMeasure;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
+  /** Bind anatomical modules to a canonical motion rig without requiring a physical profile. */
+  readonly humanoid: IAutoMovieModelProducts.IHumanoid;
   readonly jointTable: IAutoMovieHumanJointTable;
   /** Evaluate the selected control against this pose, including related axes. */
   readonly control: IAutoMovieModelProducts.IControl;
@@ -161,6 +164,14 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** Canonical T-pose with one carrier for each retained anatomical joint. */
+  export interface IHumanoid {
+    /** The motion and exchange skeleton in model metres. */
+    readonly skeleton: IAutoMovieSkeleton;
+    /** Parent-first joints including those without their own canonical bone. */
+    readonly joints: readonly IAutoMovieHumanCanonicalBody.IJoint[];
+  }
+
   /** Detached neutral inputs for constructing one skin in another process. */
   export interface ISkinPreparation {
     /**
