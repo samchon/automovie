@@ -1,8 +1,9 @@
+import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
+import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 
 /**
@@ -26,27 +27,27 @@ describe("AutoMovieArchetypeDesktopKeyboard", (): void => {
   test("builds each Magic Keyboard whole at Apple's size and weight, whatever the seed", (): void => {
     for (const [model, mass] of MODELS)
       for (const seed of [undefined, 9]) {
-        const keyboard = requireArchetypeFixture(AutoMovieArchetypeDesktopKeyboard.create({ model }, seed));
+        const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.test.ts", line: 30, column: 44 }, ...KEYBOARD_INPUTS.keyboard, model }, seed));
         for (const axis of ["x", "y", "z"] as const)
-          assert.ok(Math.abs(archetypeExtent(keyboard, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
-        assert.ok(Math.abs(keyboard.body.mass - mass) <= 1e-12, `${model} ${seed} mass`);
+          assert.ok(Math.abs(archetypeExtent(keyboard.reader, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
+        assert.ok(Math.abs(keyboard.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
       }
   });
 
   test("lays the five key rows on the top behind an even margin at the front and sides, the home row centred in the third", (): void => {
     for (const [model] of MODELS) {
-      const keyboard = requireArchetypeFixture(AutoMovieArchetypeDesktopKeyboard.create({ model }, 2));
-      const x = archetypeExtent(keyboard, "x");
-      const y = archetypeExtent(keyboard, "y");
-      const z = archetypeExtent(keyboard, "z");
-      const keys = keyboard.affordance("keys");
+      const keyboard = prepareStationery(AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.test.ts", line: 39, column: 42 }, ...KEYBOARD_INPUTS.keyboard, model }, 2));
+      const x = archetypeExtent(keyboard.reader, "x");
+      const y = archetypeExtent(keyboard.reader, "y");
+      const z = archetypeExtent(keyboard.reader, "z");
+      const keys = stationerySite(keyboard.model, "keys");
       assert.ok(Math.abs(keys.frame.translation.y - y.high) <= 1e-12, `${model} keys on the top face`);
       assert.ok(Math.abs(keys.frame.translation.x) <= 1e-12, `${model} centred across`);
       assert.ok(Math.abs((keys.depth ?? 0) - ROWS * PITCH) <= 1e-12, `${model} five rows deep`);
       const side: number = (x.size - (keys.width ?? 0)) / 2;
       const front: number = z.high - (keys.frame.translation.z + (keys.depth ?? 0) / 2);
       assert.ok(side > 0 && Math.abs(front - side) <= 1e-12, `${model} the same margin at the front and the sides`);
-      const home = keyboard.affordance("homeRow");
+      const home = stationerySite(keyboard.model, "homeRow");
       assert.ok(Math.abs(home.frame.translation.z - keys.frame.translation.z) <= 1e-12, `${model} the third of five rows`);
       assert.ok(Math.abs((home.width ?? 0) - HOME_KEYS * PITCH) <= 1e-12, `${model} ten keys wide`);
       assert.ok(Math.abs((home.depth ?? 0) - PITCH) <= 1e-12, `${model} one key deep`);
