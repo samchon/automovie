@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionPerformance } from "../../IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionHumanEnteredRoute } from "../../command/IAutoMovieMotionHumanEnteredRoute";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type {
@@ -185,6 +186,14 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The hand that holds it; either one when absent. */
     side?: AutoMovieHumanSide;
+
+    /**
+     * Require this parry to have met the held blade at the preceding
+     * strike's stop. Its wielded target must identify that strike, which
+     * must permit the take. The wielder keeps the same grip into this
+     * action. Refuse an ambiguous match or an unverified meeting.
+     */
+    takenBy?: IAutoMovieMotionPerformance.IActionKey;
   }
 
   /** Two distinct prop subjects joined along the textile's hoist. */
