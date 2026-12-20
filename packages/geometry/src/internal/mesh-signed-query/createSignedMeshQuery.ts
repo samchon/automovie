@@ -1,8 +1,3 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryMeshQueryHierarchyOperations,
-  AutoMovieGeometryMeshTopologyOperations,
-} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshQueryHierarchy,
@@ -10,9 +5,10 @@ import type {
   IAutoMovieSignedMeshQueryOptions,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
-const boundMeshQueryPoint = SharedMeshQueryHierarchy.boundMeshQueryPoint;
-
+import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IBest } from "./IBest";
 import type { IEdge } from "./IEdge";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
@@ -25,17 +21,14 @@ import { dot } from "./dot";
 import { subtract } from "./subtract";
 import { unit } from "./unit";
 
-const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
-const buildMeshQueryHierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy;
-const createMeshEdgeKey = AutoMovieGeometryMath.createMeshEdgeKey;
-const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
-
 export function createSignedMeshQuery(
   mesh: IAutoMovieMesh,
   options?: IAutoMovieSignedMeshQueryOptions,
 ): (point: readonly number[]) => IAutoMovieSignedMeshQueryHit {
   const boundary: IAutoMovieSignedMeshQueryOptions["boundary"] =
     options?.boundary;
+  if (boundary !== undefined && boundary !== "open" && boundary !== "closed")
+    throw new Error("Signed mesh boundary must be open or closed.");
   const indices: number[] = triangleIndicesOf(mesh, "Signed mesh queries");
   if (indices.length === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
@@ -43,6 +36,8 @@ export function createSignedMeshQuery(
   const identities: Map<string, number> = new Map();
   const vertices: number[] = [];
   for (let at: number = 0; at < positions.length; at += 3) {
+    if (!Number.isFinite(positions[at]) || !Number.isFinite(positions[at + 1]) || !Number.isFinite(positions[at + 2]))
+      throw new Error("Signed mesh positions must be finite.");
     const key: string = `${positions[at]},${positions[at + 1]},${positions[at + 2]}`;
     let identity: number | undefined = identities.get(key);
     if (identity === undefined) {
@@ -84,14 +79,8 @@ export function createSignedMeshQuery(
     const spans: number = aa * bb;
     const shared: number = abac * abac;
     const determinant: number = spans - shared;
-    // Detects overflow of this code's own Gram products, whose difference
-    // would otherwise be unreadable.
-    if (
-      overflowsBinary64(spans) ||
-      overflowsBinary64(shared) ||
-      determinant <= 0 ||
-      overflowsBinary64(determinant)
-    )
+    // Overflow in either Gram product leaves a non-finite difference.
+    if (!(determinant > 0 && Number.isFinite(determinant)))
       throw new Error(
         `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${source.join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
       );
@@ -212,7 +201,7 @@ export function createSignedMeshQuery(
           Math.abs(point[axis]! - root.high[axis]!),
         ) ** 2;
     // A finite query far from the mesh can overflow its squared extent.
-    if (extent2 === Infinity)
+    if (!Number.isFinite(extent2))
       throw new Error("Signed mesh query arithmetic must remain finite.");
     const best: IBest = {
       seed: recent,
@@ -239,13 +228,10 @@ export function createSignedMeshQuery(
       normal === undefined
         ? Infinity
         : Math.sign(dot(subtract(point, best.point), normal.raw)) * distance;
-    // The infinity tests detect overflow of this code's own distance, not an
-    // invalid input.
     if (
       best.hit === undefined ||
       normal === undefined ||
-      distance === Infinity ||
-      overflowsBinary64(signedDistance)
+      !Number.isFinite(signedDistance)
     )
       throw new Error("Signed mesh query arithmetic must remain finite.");
     recent = best.hit;

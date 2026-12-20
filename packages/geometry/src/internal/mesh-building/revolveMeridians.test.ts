@@ -2,11 +2,31 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { revolveProfile } from "./revolveProfile";
+import { revolveMeridians } from "./revolveMeridians";
 
-describe("revolveProfile", (): void => {
+describe("revolveMeridians", (): void => {
+  test("refuses unrepresentable packed arrays before reading any coordinates", () => {
+    let reads: number = 0;
+    const profile = [
+      { get x(): number { ++reads; return 1; }, y: 0 },
+      { x: 1, y: 1 },
+    ];
+    for (const segments of [3.5, NaN, Infinity, Number.MAX_SAFE_INTEGER])
+      assert.throws(() => revolveMeridians({ profile, segments }), /safe integer|capacity/);
+    assert.equal(reads, 0);
+    assert.equal(revolveMeridians({ profile, segments: 3 }).positions.length, 24);
+    assert.ok(reads > 0);
+  });
+
+  test("refuses invalid metric coordinates and overflowing meridian lengths", () => {
+    for (const point of [{ x: NaN, y: 0 }, { x: 1, y: Infinity }, { x: Number.MAX_VALUE, y: 0 }])
+      assert.throws(() => revolveMeridians({ profile: [point, { x: 1, y: 0 }], segments: 4 }), /finite coordinates/);
+    const profile = [{ x: 1, y: -Number.MAX_VALUE }, { x: 1, y: Number.MAX_VALUE }];
+    assert.throws(() => revolveMeridians({ profile, segments: 4 }), /length must be finite/);
+  });
+
   test("revolves a vertical segment into an outward seam-closed tube", (): void => {
-    const mesh: IAutoMovieMesh = revolveProfile({ profile: [{ x: 1, y: 0 }, { x: 1, y: 1 }], segments: 4 });
+    const mesh: IAutoMovieMesh = revolveMeridians({ profile: [{ x: 1, y: 0 }, { x: 1, y: 1 }], segments: 4 });
     // Five seam-inclusive meridians of two points, one quad per segment.
     assert.equal(mesh.positions.length, 10 * 3);
     assert.deepEqual(mesh.indices!.slice(0, 6), [0, 1, 2, 1, 3, 2]);
@@ -25,14 +45,14 @@ describe("revolveProfile", (): void => {
 
   test("welds an on-axis point's normal across every meridian", (): void => {
     // The meridian runs up from the rim to the apex, the winding that faces outward.
-    const mesh: IAutoMovieMesh = revolveProfile({ profile: [{ x: 1, y: 0 }, { x: 0, y: 1 }], segments: 4 });
+    const mesh: IAutoMovieMesh = revolveMeridians({ profile: [{ x: 1, y: 0 }, { x: 0, y: 1 }], segments: 4 });
     const apex: number[][] = [1, 3, 5, 7, 9].map((vertex: number): number[] => mesh.normals!.slice(3 * vertex, 3 * vertex + 3));
     for (const normal of apex) assert.deepEqual(normal, apex[0]);
     assert.ok(apex[0]![1]! > 0.99, `apex ${apex[0]}`);
   });
 
   test("closes a profile that meets the axis at both ends with zero-area pole triangles in shared seam meridians", (): void => {
-    const mesh: IAutoMovieMesh = revolveProfile({
+    const mesh: IAutoMovieMesh = revolveMeridians({
       profile: [{ x: 0, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: 0, y: 1 }],
       segments: 8,
     });
@@ -52,13 +72,13 @@ describe("revolveProfile", (): void => {
   });
 
   test("refuses a single point, fewer than three segments and a negative radius", (): void => {
-    assert.throws(() => revolveProfile({ profile: [{ x: 1, y: 0 }], segments: 4 }), /^Error: revolve profile needs at least two points$/);
+    assert.throws(() => revolveMeridians({ profile: [{ x: 1, y: 0 }], segments: 4 }), /^Error: revolve profile needs at least two points$/);
     assert.throws(
-      () => revolveProfile({ profile: [{ x: 1, y: 0 }, { x: 1, y: 1 }], segments: 2 }),
+      () => revolveMeridians({ profile: [{ x: 1, y: 0 }, { x: 1, y: 1 }], segments: 2 }),
       /^Error: revolve segments must be a safe integer >= 3$/,
     );
     assert.throws(
-      () => revolveProfile({ profile: [{ x: 1, y: 0 }, { x: -1, y: 1 }], segments: 4 }),
+      () => revolveMeridians({ profile: [{ x: 1, y: 0 }, { x: -1, y: 1 }], segments: 4 }),
       /^Error: revolve profile\[1\] radius must be >= 0$/,
     );
   });

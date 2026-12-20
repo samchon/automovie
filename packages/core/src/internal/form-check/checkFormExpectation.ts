@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshBuildingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildConvexHull } from "../mesh-building/buildConvexHull";
 import { MUTANTS } from "./MUTANTS";
 import { SHAPE_FIELDS } from "./SHAPE_FIELDS";
 import { boxOf } from "./boxOf";
@@ -52,7 +52,7 @@ export function checkFormExpectation(
     const own: IAutoMovieFormCheck.IFinding[] = shaped
       ? checkFormExpectationShape(
           mutant,
-          mutant === "box" ? boxOf(points) : buildConvexHull(points),
+          mutant === "box" ? boxOf(points) : AutoMovieGeometryMeshBuildingOperations.buildConvexHull(points),
           expectation,
         )
       : [];

@@ -101,8 +101,6 @@ const measureFeatureEdgesImplementation = SharedMeshInspection.measureFeatureEdg
 import { prepareFeatureEdgeDistance as prepareFeatureEdgeDistanceImplementation } from "../../internal/feature-edges/prepareFeatureEdgeDistance";
 import { checkFormExpectation as checkFormExpectationImplementation } from "../../internal/form-check/checkFormExpectation";
 import { countAtLeast as countAtLeastImplementation } from "../../internal/form-check/countAtLeast";
-import { buildConvexHull as buildConvexHullImplementation } from "../../internal/mesh-building/buildConvexHull";
-import { buildPolyhedron as buildPolyhedronImplementation } from "../../internal/mesh-building/buildPolyhedron";
 import { buildWall as buildWallImplementation } from "../../internal/mesh-building/buildWall";
 import { displaceSurface as displaceSurfaceImplementation } from "../../internal/mesh-building/displaceSurface";
 
@@ -110,7 +108,6 @@ import { extrudeProfile as extrudeProfileImplementation } from "../../internal/m
 import { mergeMeshParts as mergeMeshPartsImplementation } from "../../internal/mesh-building/mergeMeshParts";
 import { mergeMeshes as mergeMeshesImplementation } from "../../internal/mesh-building/mergeMeshes";
 
-import { revolveProfile as revolveProfileImplementation } from "../../internal/mesh-building/revolveProfile";
 import { roundedRectangleProfile as roundedRectangleProfileImplementation } from "../../internal/mesh-building/roundedRectangleProfile";
 import { transformMesh as transformMeshImplementation } from "../../internal/mesh-building/transformMesh";
 import { markMeshClearance as markMeshClearanceImplementation } from "../../internal/mesh-clearance/markMeshClearance";
@@ -137,7 +134,6 @@ import { boundTriangleAttachmentContact as proveTriangleAttachmentContact } from
 import { createMeshSeparationQuery as buildMeshSeparation } from "../../internal/mesh-separation/createMeshSeparationQuery";
 import { measureProjectionIntervals as readProjectionIntervals } from "../../internal/mesh-separation/measureProjectionIntervals";
 import { prepareMeshSeparationQuery as bindMeshSeparation } from "../../internal/mesh-separation/prepareMeshSeparationQuery";
-import { createSignedMeshQuery as createSignedMeshQueryImplementation } from "../../internal/mesh-signed-query/createSignedMeshQuery";
 
 const createMeshWindingQueryImplementation = SharedMeshInspection.createMeshWindingQuery;
 import { measureModelContacts as measureModelContactsImplementation } from "../../internal/model-contacts/measureModelContacts";
@@ -173,9 +169,13 @@ import { selectTriangleRegion as selectTriangleRegionImplementation } from "../.
 
 const admitBicubicAtlasImplementation = AutoMovieGeometryBicubicAtlasOperations.admitBicubicAtlas;
 const realizeBicubicAtlas64Implementation = AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64;
+const buildConvexHullImplementation = AutoMovieGeometryMeshBuildingOperations.buildConvexHull;
+const buildPolyhedronImplementation = AutoMovieGeometryMeshBuildingOperations.buildPolyhedron;
 const emptyMeshTargetImplementation = AutoMovieGeometryMeshBuildingOperations.emptyMeshTarget;
 const meshOfImplementation = AutoMovieGeometryMeshBuildingOperations.meshOf;
 const pushFlatTriangleImplementation = AutoMovieGeometryMeshBuildingOperations.pushFlatTriangle;
+const revolveProfileImplementation = AutoMovieGeometryMeshBuildingOperations.revolveMeridians;
+const createSignedMeshQueryImplementation = AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery;
 const inspectMeshTopologyImplementation = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology;
 const measureMeshPiecesImplementation = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces;
 const weldedDegenerateTrianglesImplementation = AutoMovieGeometryMeshInspectionOperations.weldedDegenerateTriangles;

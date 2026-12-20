@@ -1,24 +1,32 @@
-import { AutoMovieGeometryMeshBuildingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieProfilePoint,
   IAutoMovieRevolveProfile,
 } from "@automovie/interface";
 
-import { countAtLeast } from "../form-check/countAtLeast";
+import { meshOf } from "./meshOf";
 
-const meshOf = AutoMovieGeometryMeshBuildingOperations.meshOf;
-
-export function revolveProfile(
+/**
+ * Keep a full meridian per sector, including the last UV seam and all pole
+ * copies. Registered eye surfaces address corners in that order. The angle
+ * evaluation and diagonal of each quad are part of their stored geometry.
+ */
+export function revolveMeridians(
   props: IAutoMovieRevolveProfile.IProps,
 ): IAutoMovieMesh {
   if (props.profile.length < 2)
     throw new Error("revolve profile needs at least two points");
-  countAtLeast(props.segments, 3, "revolve segments");
+  if (!Number.isSafeInteger(props.segments) || props.segments < 3)
+    throw new Error("revolve segments must be a safe integer >= 3");
+  if (3 * (props.segments + 1) * props.profile.length > 0xffff_ffff ||
+      6 * props.segments * (props.profile.length - 1) > 0xffff_ffff)
+    throw new Error("revolve meridians exceed packed mesh capacity");
   props.profile.forEach(
     (point: IAutoMovieProfilePoint, index: number): void => {
       if (point.x < 0)
         throw new Error(`revolve profile[${index}] radius must be >= 0`);
+      if (!Number.isFinite(2 * Math.PI * point.x) || !Number.isFinite(point.y))
+        throw new Error(`revolve profile[${index}] requires finite coordinates and circumference`);
     },
   );
   const meridian: number[] = [0];
@@ -30,6 +38,8 @@ export function revolveProfile(
           props.profile[index]!.y - props.profile[index - 1]!.y,
         ),
     );
+  if (!Number.isFinite(meridian[meridian.length - 1]))
+    throw new Error("revolve meridian length must be finite");
   const positions: number[] = [];
   const uvs: number[] = [];
   for (let segment: number = 0; segment <= props.segments; ++segment) {

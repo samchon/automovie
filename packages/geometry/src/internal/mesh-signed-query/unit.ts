@@ -1,9 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
-
 export function unit(vector: readonly number[]): number[] {
   const length: number = Math.hypot(...vector);
-  if (length <= 0 || overflowsBinary64(length))
+  if (!(length > 0 && Number.isFinite(length)))
     throw new Error(
       "Signed mesh features need nonzero normals without overflow.",
     );

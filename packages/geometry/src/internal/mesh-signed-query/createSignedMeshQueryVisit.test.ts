@@ -1,16 +1,13 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
-const boundMeshQueryPoint = SharedMeshQueryHierarchy.boundMeshQueryPoint;
+import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import { consider } from "./consider";
 import { createSignedMeshQueryVisit } from "./createSignedMeshQueryVisit";
 import type { IBest } from "./IBest";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
-
-const buildMeshQueryHierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy;
 
 // Unit right triangles on a 4 x 4 lattice in z = 0, each with interior edges so every corner is shared.
 const NORMAL: ISignedMeshNormal = { raw: [0, 0, 1], unit: [0, 0, 1] };
@@ -34,6 +31,29 @@ const empty = (seed?: ITriangle): IBest => ({ seed, hit: undefined, point: [0, 0
 const NORMALS: ISignedMeshNormal[] = [NORMAL];
 
 describe("createSignedMeshQueryVisit", () => {
+  test("projects only boxes that can improve a seeded query", () => {
+    const projections: number[] = [];
+    const entries: ITriangle[] = triangles.map((triangle) => ({
+      ...triangle,
+      get aa(): number {
+        projections.push(triangle.id);
+        return triangle.aa;
+      },
+    }));
+    const seed = entries.find((triangle) => triangle.id === 0)!;
+    const root = buildMeshQueryHierarchy(entries);
+    for (const x of [0.25, 1.25, 0.25]) {
+      const point = [x, 0.25, 1];
+      const best = empty(seed);
+      consider(point, seed, NORMALS, new Set(), best);
+      projections.length = 0;
+      createSignedMeshQueryVisit(root, boundMeshQueryPoint(root, point), point, NORMALS, new Set(), best);
+      assert.deepEqual(projections, x < 1 ? [] : [1]);
+      assert.equal(best.triangle, x < 1 ? 0 : 1);
+      assert.equal(best.distance2, 1);
+    }
+  });
+
   test("finds the same nearest triangle as an exhaustive scan", () => {
     const root = buildMeshQueryHierarchy(triangles);
     for (const point of [[0.2, 0.3, 1], [3.1, 2.2, -0.5], [-2, 5, 0.25], [2.6, 0.9, 0]]) {

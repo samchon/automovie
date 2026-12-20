@@ -16,6 +16,30 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
   assert.ok(actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]!) <= 1e-15), actual + " vs " + expected);
 
 describe("createSignedMeshQuery", () => {
+  test("reads source coordinates only during preparation and isolates changed geometry", () => {
+    let reads: number = 0;
+    const source = octahedron();
+    const counted: IAutoMovieMesh = {
+      ...source,
+      get positions(): number[] {
+        ++reads;
+        return source.positions;
+      },
+    };
+    const initial = createSignedMeshQuery(counted);
+    assert.ok(reads > 0);
+    source.positions.splice(0, source.positions.length, ...octahedron(4).positions);
+    reads = 0;
+    const moved = createSignedMeshQuery(counted);
+    assert.ok(reads > 0);
+    reads = 0;
+    for (const x of [1.5, 2.5, 2, 1.5]) {
+      assert.equal(initial([x, 0, 0]).signedDistance, x - 1);
+      assert.equal(moved([x, 0, 0]).signedDistance, 3 - x);
+    }
+    assert.equal(reads, 0);
+  });
+
   test("signs face distances negative inside and positive outside a closed cube", () => {
     const query = createSignedMeshQuery(mesh(CUBE, CUBE_INDICES));
     const inside = query([0.5, 0.375, 0.25]);
@@ -209,6 +233,8 @@ describe("createSignedMeshQuery admission", () => {
     for (const bad of [
       mesh([], []),
       { ...source, positions: [0] },
+      { ...source, positions: [...source.positions, NaN, 0, 0] },
+      { ...source, positions: [...source.positions, 0, Infinity, 0] },
       { ...source, indices: [0, 1] },
       { ...source, indices: [0, 1, 99] },
       { ...source, indices: [0, 0, 0] },
@@ -221,7 +247,8 @@ describe("createSignedMeshQuery admission", () => {
     const read = createSignedMeshQuery(source);
     const closed = createSignedMeshQuery(source, { boundary: "closed" });
     assert.deepEqual(read([0, 0, 0]), closed([0, 0, 0]));
-    for (const point of [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0]]) assert.throws(() => read(point), /Signed mesh/);
+    for (const point of [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0], [0, NaN, 0], [0, 0, Infinity]])
+      assert.throws(() => read(point), /Signed mesh/);
   });
 });
 
