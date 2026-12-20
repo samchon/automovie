@@ -12,6 +12,7 @@ import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPhaseRequest } from "../performance/IPhaseRequest";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import { measurePhase } from "../phase-clock/measurePhase";
 import type { IAgreementRole } from "./IAgreementRole";
 import { peerParameters } from "./peerParameters";
 import { phaseDomain } from "./phaseDomain";
@@ -47,13 +48,26 @@ export function agreePhases(
     for (const key of Object.keys(blocked ?? {}))
       if (!names.has(key)) return motionFailure("motion.phase", "reference", key, "a declared phase",
         "The excluded lengths have no matching phase.", ["roles", role.name, "blocked", key]);
-    const input: IPhaseRequest = {
-      ...request, start: starts.get(role.call)!,
-      parameters: role.call === call ? request.parameters : peerParameters(role.call),
-      sequence: !lengths ? props : { ...props, phases: props.phases.map((phase) =>
-        Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined
-          ? { ...phase, length: lengths[phase.name]! } : phase) },
-    };
+    const start: number = starts.get(role.call)!;
+    const parameters: IPhaseRequest["parameters"] = role.call === call
+      ? request.parameters : peerParameters(role.call);
+    const phases: Array<typeof props.phases[number]> = [];
+    for (const [i, phase] of props.phases.entries()) {
+      const { length } = phase;
+      if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
+        phases.push({ ...phase, length: lengths[phase.name]! });
+      else if (typeof length !== "number" && length.type === "until" &&
+          length.after !== undefined && typeof length.after !== "number") {
+        // The delay is relative to the later of the opening and the cue.
+        // Measure it independently of either instant and keep it in the clock.
+        const after: ReturnType<typeof measurePhase> = measurePhase(length.after, 0, { start, parameters }, true);
+        if (typeof after !== "number") return motionFailure("motion.phase", after, phase.name,
+          "an independent delay", "The delay needs an unavailable timing input.",
+          ["roles", role.name, "props", "phases", i, "length", "after"]);
+        phases.push({ ...phase, length: { ...length, after } });
+      } else phases.push(phase);
+    }
+    const input: IPhaseRequest = { ...request, start, parameters, sequence: { ...props, phases } };
     const measured: ReturnType<typeof clock> = clock(context, { type: "content", input });
     if (!measured.success) {
       for (const error of measured.errors)
@@ -79,11 +93,9 @@ export function agreePhases(
         if (length.type === "at" || length.type === "beat") {
           pinned = true;
           least = target - opening;
-        } else if (length.type === "film" || length.type === "until") {
-          if (length.type === "until" && length.after !== undefined && opening !== instants.get(name))
-            return motionFailure("motion.phase", "service", name, "an independently measured delay",
-              "Changing the opening changes the wait before this delay.", ["roles", role.name, "props", "phases", i]);
-          least = Math.max(0, target - opening);
+        } else if ((length.type === "film" || length.type === "until") && opening !== instants.get(name)) {
+          const after: number = length.type === "until" && typeof length.after === "number" ? length.after : 0;
+          least = Math.max(after, target - opening);
         }
       }
       const { blocked } = role.law;

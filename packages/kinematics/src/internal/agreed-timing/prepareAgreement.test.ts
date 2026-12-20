@@ -170,10 +170,13 @@ test("unresolved or contradictory peer addresses refuse before either clock runs
     assert.equal(measures.length, 0);
   }
   const measures: number[] = [];
-  const agree: ReturnType<typeof prepareAgreement> = prepareAgreement(context(measures), clock, [a, b], () => null);
-  const result: ReturnType<typeof agree> = agree(a, command, input,
-    { start: 2, prior: [], cues: [], parameters: {} });
-  assert.ok(!result.success && result.errors[0]!.kind === "reference");
+  for (const start of [2, 3]) {
+    const agree: ReturnType<typeof prepareAgreement> = prepareAgreement(context(measures), clock, [a, b],
+      (call) => call === a ? start : null);
+    const result: ReturnType<typeof agree> = agree(a, command, input,
+      { start: 2, prior: [], cues: [], parameters: {} });
+    assert.ok(!result.success && result.errors[0]!.kind === "reference");
+  }
   assert.equal(measures.length, 0);
 });
 
@@ -215,4 +218,46 @@ test("coincident phases separate before a pin and a decimal cap includes its exa
     assert.ok(nclose(row.instants.find((a) => a.name === "finish")!.filmSecond, 3.7, 0));
     assert.ok(nclose(row.interval.end, 5, 0));
   }
+});
+
+test("a later shared opening consumes the wait but preserves the full delay after the cue", () => {
+  const roles: Cast = { ...cast, offer: { ...cast.offer, props: { phases: [
+    { name: "reach", length: 0 },
+    { name: "hold", length: { type: "until", against: { performer: "c", action: "signal" },
+      after: { type: "parameter", name: "travel" } } },
+  ] } } };
+  const signal: IPerformanceCall = {
+    performer: "c", index: 2, ordinal: 0,
+    action: { id: "signal", program: { type: "reference", target: "program", id: "cue" },
+      bindings: [{ type: "human", name: "actor", performer: "c" }] },
+    program: {
+      id: "cue", parameters: [{ type: "human", name: "actor" }], outputs: ["play"], children: [[]],
+      commands: [{ type: "compose", id: "play", input: "actor", law: {
+        type: "human", base: { type: "entered", props: {} }, parts: [], policy: { decisive: "end" },
+        timing: { type: "sequence", props: { phases: [{ name: "lead", length: 5 }] } },
+      } }],
+    },
+  };
+  const measures: number[] = [];
+  const result: ReturnType<typeof schedulePerformance> = schedulePerformance(context(measures), clock,
+    ["a", "b", "c"], [member("take", roles), member("offer", roles), signal], []);
+  assert.ok(result.success);
+  assert.equal(measures.length, 3);
+  // The cue at 5 precedes the shared opening at 6. The offerer's four
+  // seconds of delay therefore end at 10, independent of the caller.
+  for (const row of result.value.actions)
+    assert.ok(nclose(row.interval.end, row.performer === "c" ? 5 : 10, 0));
+});
+
+test("a wait on the pending partner cannot re-enter and publish a second agreement", () => {
+  const roles: Cast = { ...cast, offer: { ...cast.offer, props: { phases: [
+    { name: "reach", length: { type: "until", against: { performer: "b", action: "take0" } } },
+    { name: "hold", length: 0 },
+  ] } } };
+  const measures: number[] = [];
+  const result: ReturnType<typeof schedulePerformance> = schedulePerformance(context(measures), clock,
+    ["a", "b"], [member("offer", roles), member("take", roles)], []);
+  assert.ok(!result.success && result.errors.some((error) => error.kind === "cycle"));
+  assert.equal(result.value.actions.length, 0);
+  assert.equal(measures.length, 2);
 });
