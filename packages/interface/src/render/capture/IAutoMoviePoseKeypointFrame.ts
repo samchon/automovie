@@ -1,7 +1,7 @@
 import type { IAutoMoviePoseKeypointActor } from "../scene/IAutoMoviePoseKeypointActor";
 
 /**
- * One output frame of the pose-keypoint sidecar: the live beat and every
+ * One output frame of the pose-keypoint sidecar: the dominant beat and every
  * performing actor's projected joints.
  *
  * Unlike the caption sidecar, which stores run-length spans because a caption
@@ -18,7 +18,7 @@ export interface IAutoMoviePoseKeypointFrame {
   frame: number;
 
   /**
-   * Id of the beat whose shot is live on this frame: the shot id without its
+   * Beat of the dominant shot, live on ties. Use the shot id without its
    * `shot:` prefix, or the shot id itself when it has none. A gap has a null
    * beat and an empty actor list.
    */
