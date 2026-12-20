@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanEffort } from "../human/templates/interaction
 
 /**
  * The authored manner shared by human motion primitives: effort, intensity,
- * pace, consistency and variation. motionManner resolves these controls into
+ * pace, consistency and variation. The compiler resolves these controls into
  * motion-specific modifiers.
  *
  * A manner changes how an action is performed and never which contacts it
@@ -23,8 +23,7 @@ export interface IAutoMovieMotionManner {
    * The share of the action's full size, in (0, 1]; 1 when absent. The full
    * size is what the action performs without a manner, stated on its type. It
    * multiplies the excursions about the base and the free-space amplitudes (a
-   * gesture's amplitude, a stroke's reach); the Effort `weight` and `flow`
-   * factors scale the same size ({@link IAutoMovieMotionHumanEffort}).
+   * gesture's amplitude, a stroke's reach).
    *
    * @exclusiveMinimum 0
    * @maximum 1
@@ -37,18 +36,15 @@ export interface IAutoMovieMotionManner {
    * gait's speed on its `pace`). `pace: 1.5` divides every duration the action
    * does not fix physically by 1.5 and the holds likewise; a flight or a fall
    * keeps its length. A gait's speed is multiplied by 1.5
-   * ({@link IAutoMovieMotionHumanWalkParams.manner}). An Effort `time` factor
-   * multiplies the durations by `1 - 0.3 time` on top.
+   * ({@link IAutoMovieMotionHumanWalkParams.manner}).
    *
    * @exclusiveMinimum 0
    */
   pace?: number;
 
   /**
-   * Skill in [0, 1], which narrows the offsets `variation` draws: at
-   * `variation` 1 the duration and the size differ by up to 14 % and 20 % for 0
-   * and 5 % and 8 % for 1, in proportion between (the
-   * duration's bounds are measured, the size's provisional). It changes nothing at
+   * Skill in [0, 1] for a declared skill-dependent range. Without a supported
+   * range the compiler refuses the requested offset. It changes nothing at
    * `variation` 0. Omit it to keep the performer's timing skill for duration
    * and path skill for spatial extent.
    *

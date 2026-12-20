@@ -7,7 +7,6 @@ import type { IAutoMovieMotionFlightPlaneBinding } from "./IAutoMovieMotionFligh
 import type { IAutoMovieMotionHumanInput } from "./IAutoMovieMotionHumanInput";
 import type { IAutoMovieMotionLeggedSupportBinding } from "./IAutoMovieMotionLeggedSupportBinding";
 import type { IAutoMovieMotionLeggedTimingBinding } from "./IAutoMovieMotionLeggedTimingBinding";
-import type { IAutoMovieMotionOpaqueInput } from "./IAutoMovieMotionOpaqueInput";
 import type { IAutoMovieMotionPlacementInput } from "./IAutoMovieMotionPlacementInput";
 import type { IAutoMovieMotionScalarInput } from "./IAutoMovieMotionScalarInput";
 import type { IAutoMovieMotionSecondsInput } from "./IAutoMovieMotionSecondsInput";
@@ -29,7 +28,6 @@ export type IAutoMovieMotionBinding =
   | IAutoMovieMotionLeggedSupportBinding
   | IAutoMovieMotionLeggedTimingBinding
   | IAutoMovieMotionMovementBinding
-  | IAutoMovieMotionOpaqueInput
   | IAutoMovieMotionScalarInput
   | IAutoMovieMotionSecondsInput
   | IAutoMovieMotionSelectorInput;

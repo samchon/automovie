@@ -10,7 +10,6 @@ import type { IAutoMovieMotionCompute } from "./IAutoMovieMotionCompute";
 import type { IAutoMovieMotionCurve } from "./IAutoMovieMotionCurve";
 import type { IAutoMovieMotionEmit } from "./IAutoMovieMotionEmit";
 import type { IAutoMovieMotionHold } from "./IAutoMovieMotionHold";
-import type { IAutoMovieMotionOpaque } from "./IAutoMovieMotionOpaque";
 import type { IAutoMovieMotionRead } from "./IAutoMovieMotionRead";
 import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
 import type { IAutoMovieMotionRepeat } from "./IAutoMovieMotionRepeat";
@@ -30,7 +29,6 @@ export type IAutoMovieMotionCommand =
   | IAutoMovieMotionCurve
   | IAutoMovieMotionEmit
   | IAutoMovieMotionHold
-  | IAutoMovieMotionOpaque
   | IAutoMovieMotionRead
   | IAutoMovieMotionReceive
   | IAutoMovieMotionRepeat

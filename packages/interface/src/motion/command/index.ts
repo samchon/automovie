@@ -220,8 +220,6 @@ export type * from "./IAutoMovieMotionLeggedSupportBinding";
 export type * from "./IAutoMovieMotionLeggedTiming";
 export type * from "./IAutoMovieMotionLeggedTimingBinding";
 export type * from "./IAutoMovieMotionOccurrence";
-export type * from "./IAutoMovieMotionOpaque";
-export type * from "./IAutoMovieMotionOpaqueInput";
 export type * from "./IAutoMovieMotionOperand";
 export type * from "./IAutoMovieMotionOperandSlot";
 export type * from "./IAutoMovieMotionOperandValue";
