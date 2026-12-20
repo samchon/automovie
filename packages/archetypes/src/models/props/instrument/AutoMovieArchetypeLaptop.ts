@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 
@@ -8,17 +8,17 @@ export namespace AutoMovieArchetypeLaptop {
    * Build a laptop with a fixed keyboard and a moving display.
    *
    * The base is centred with its typing edge toward +Z. The display starts open
-   * at 110 degrees to the deck. The hinge turns up to 110 degrees about the
+   * at the supplied angle to the deck. The hinge turns about the
    * rear pivot to close. The screen and lid grasp follow it.
    *
    * @param params The manufacturer's model and optional model identifier.
    * @param seed The seed used to select a model when omitted.
-   * @returns The admitted model or independent authored input findings.
+   * @returns A model declaration with the selected keyboard layout.
    */
   export function create(
-    params: AutoMovieArchetypeLaptop.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLaptop.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLaptop.Affordance,
     AutoMovieArchetypeLaptop.Dimension
   > {
@@ -28,28 +28,26 @@ export namespace AutoMovieArchetypeLaptop {
   /**
    * Apple's MacBook Air models read:
    *
-   * - `air13`: the 13-inch, 30.41 by 21.5 cm and 1.24 kg; the default.
+   * - `air13`: the 13-inch, 30.41 by 21.5 cm and 1.24 kg.
    * - `air15`: the 15-inch, 34.04 by 23.76 cm and 1.51 kg.
    */
   export type Model = "air13" | "air15";
 
   /** The model's lengths in metres and mass in kilograms. */
-  export type Dimension = "depth" | "height" | "mass" | "width";
+  export type Dimension = AutoMovieArchetypeKeyboard.Dimension;
 
   /**
    * The affordance ids. The deck lies flat with its typing edge toward `+Z`:
    *
-   * - `keys`: the key field on the deck's top, five 19.05 mm key rows deep from 1
-   *   cm behind the front edge and the deck's width less 1 cm a side across, an
-   *   unrotated surface frame at its centre with `+Y` up.
+   * - `keys`: five 19.05 mm rows with the supplied front and side margin.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed like `keys`, where the fingers rest to type.
    * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
    *   key's cap, a key-pitch square at its centre, with the rows staggered as
    *   on an ANSI keyboard.
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
-   *   along `X`. The display stands open at 110 degrees to the deck, and a
-   *   travel of up to 110 degrees closes it onto the keys.
+   *   along `X`. The display starts at the supplied opening angle, and a
+   *   turn of that angle closes it onto the keys.
    * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
    */
   export type Affordance =
@@ -73,6 +71,15 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** The scene identity and hardware selector. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    /** Display assembly thickness in metres. */
+    lidThickness: number;
+    /** Display assembly mass in kilograms, included in the laptop mass. */
+    lidMass: number;
+    /** Open angle from the closed deck in degrees. */
+    opening: number;
+    /** Front and side key field inset in metres. */
+    margin: number;
     /** Optional model identifier used by the scene. */
     id?: string;
 

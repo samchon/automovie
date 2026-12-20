@@ -10,4 +10,9 @@ export const KEYBOARD_HARDWARE_UNITS: Readonly<
   depth: "m",
   height: "m",
   mass: "kg",
+  closedHeight: "m",
+  lidThickness: "m",
+  lidMass: "kg",
+  opening: "degrees",
+  margin: "m",
 };

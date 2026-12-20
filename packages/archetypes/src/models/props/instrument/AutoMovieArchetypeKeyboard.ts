@@ -1,12 +1,9 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { KEYBOARD_HARDWARE_LID } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_LID";
-import { KEYBOARD_HARDWARE_LID_THICKNESS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_LID_THICKNESS";
-import { KEYBOARD_HARDWARE_MARGIN } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_MARGIN";
 import { KEYBOARD_HARDWARE_MODELS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_MODELS";
 import { KEYBOARD_HARDWARE_PITCH } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
@@ -23,12 +20,12 @@ export namespace AutoMovieArchetypeKeyboard {
    *
    * @param params The saved kind, model and optional identifier.
    * @param seed The seed used to select a model when omitted.
-   * @returns The admitted model or independent authored input findings.
+   * @returns A model declaration with the selected keyboard layout.
    */
   export function create(
     params: AutoMovieArchetypeKeyboard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKeyboard.Affordance,
     AutoMovieArchetypeKeyboard.Dimension
   > {
@@ -108,30 +105,12 @@ export namespace AutoMovieArchetypeKeyboard {
     | " ";
 
   /** The base's outside dimensions in metres and the whole mass in kilograms. */
-  export type Dimension = "width" | "depth" | "height" | "mass";
+  export type Dimension = "width" | "depth" | "height" | "mass" | "closedHeight" | "lidThickness" | "lidMass" | "opening" | "margin";
 
   /** The saved kind, manufacturer model and optional identifier. */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
-
-  /**
-   * One kind's parameters, offering only the models that kind reads. A model
-   * fixes every dimension, so a dimension given here is refused.
-   */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
-  > {
-    /** Which keyboard. */
-    kind: K;
-
-    /** The kind's model; drawn from the seed when absent. */
-    model?: IKindModels[K];
-
-    /** The model's id, unique in a scene; `keyboard` when absent. */
-    id?: string;
-  }
-
+  export type IParams =
+    | ({ kind: "keyboard" } & AutoMovieArchetypeDesktopKeyboard.IParams)
+    | ({ kind: "laptop" } & AutoMovieArchetypeLaptop.IParams);
   /** The individual figures for one manufacturer model. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
@@ -153,15 +132,6 @@ export namespace AutoMovieArchetypeKeyboard {
   /** Distance between adjacent key centres, in metres. */
   export const PITCH: number = KEYBOARD_HARDWARE_PITCH;
 
-  /** Case edge to key-field margin, in metres. */
-  export const MARGIN: number = KEYBOARD_HARDWARE_MARGIN;
-
-  /** Inclination of the open lid, in degrees. */
-  export const LID: number = KEYBOARD_HARDWARE_LID;
-
-  /** Thickness of the open lid, in metres. */
-  export const LID_THICKNESS: number = KEYBOARD_HARDWARE_LID_THICKNESS;
-
   /** The units of recorded dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     KEYBOARD_HARDWARE_UNITS;
@@ -180,18 +150,18 @@ export namespace AutoMovieArchetypeKeyboard {
   export interface IProducers {
     /** The named producer for the saved `keyboard` selector. */
     keyboard: (
-      params?: AutoMovieArchetypeDesktopKeyboard.IParams,
+      params: AutoMovieArchetypeDesktopKeyboard.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeDesktopKeyboard.Affordance,
       AutoMovieArchetypeDesktopKeyboard.Dimension
     >;
 
     /** The named producer for the saved `laptop` selector. */
     laptop: (
-      params?: AutoMovieArchetypeLaptop.IParams,
+      params: AutoMovieArchetypeLaptop.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeLaptop.Affordance,
       AutoMovieArchetypeLaptop.Dimension
     >;
