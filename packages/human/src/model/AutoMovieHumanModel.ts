@@ -29,7 +29,7 @@ export namespace AutoMovieHumanModel {
 
   export function install(
     registry: IAutoMovieCompilerRegistry,
-  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
+  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings"> {
     return installHumanModel(registry);
   }
 }

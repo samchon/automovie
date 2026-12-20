@@ -1,4 +1,5 @@
-import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieDressing, IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { it } from "vitest";
 
@@ -57,9 +58,22 @@ const FIGURE: IAutoMovieGarmentWearer = {
   ] as const).map(([name, y, left]): [string, IAutoMovieVector3] => [name, { x: 0, y, z: -left }])),
 };
 
-it("reads every measure at its own level of a figure of blocks", () => {
-  const result = measureGarmentWearer(FIGURE);
+it("reads every measure before drafting any layer on a figure of blocks", ({ onTestFinished }) => {
+  const compiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const dressing: IAutoMovieDressing = {
+    type: "dressing", id: "blocks", layers: [],
+    location: { file: "measureGarmentWearer.test.ts", line: 66, column: 9 },
+    wearer: {
+      type: "surface", joints: FIGURE.joints,
+      positions: Array.from(FIGURE.positions), indices: Array.from(FIGURE.indices),
+    },
+  };
+  const result = compiler.model.product(dressing, { type: "garmentMeasurements" });
   assert.ok(result.success, JSON.stringify(result));
+  const measured = measureGarmentWearer(FIGURE);
+  assert.ok(measured.success, JSON.stringify(measured));
+  assert.deepEqual(result.value, measured.value);
   const { waist, measures } = result.value;
   // Two millimetres between levels, on sides that widen by up to 2.2 per metre.
   const near = (name: string, value: number, expected: number): void =>

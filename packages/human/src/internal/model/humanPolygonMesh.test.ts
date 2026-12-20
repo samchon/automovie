@@ -4,6 +4,18 @@ import type { IAutoMovieMesh, IAutoMovieResolveHumanoidRingModules } from "@auto
 import { test } from "vitest";
 
 import { humanPolygonMesh } from "./humanPolygonMesh";
+import { humanRings } from "./humanRings";
+
+test("a bind cannot assign two ring frames to the same named bone", (): void => {
+  const bone: IAutoMovieResolveHumanoidRingModules.IBone = {
+    bone: "head", parent: null, position: [0, 1, 0], tip: [0, 1.2, 0], radius: 0.1,
+  };
+  const ambiguous = humanRings([bone, { ...bone, radius: 0.2 }]);
+  assert.ok(!ambiguous.success);
+  assert.deepEqual(ambiguous.errors[0]!.segments, ["bones", 1]);
+  assert.equal(humanRings([{ ...bone, radius: 0 }]).success, false);
+  assert.equal(humanRings([bone]).success, false);
+});
 
 test("a reflected polygon band shares cap edges and retains the measured poles", (): void => {
   function ring(y: number): IAutoMovieResolveHumanoidRingModules.IRing {

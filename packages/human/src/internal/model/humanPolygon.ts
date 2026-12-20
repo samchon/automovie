@@ -1,4 +1,3 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerRegistry,
@@ -13,12 +12,14 @@ import type {
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
+import type { humanRings } from "./humanRings";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 
 /** Draw the rest modules on the registered T stations, without fitting another rig. */
 export function humanPolygon(
   rig: IAutoMovieHumanSharedSkeleton,
   observations: readonly IAutoMovieHumanInput.IObservation[],
+  rings: (bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[]) => ReturnType<typeof humanRings>,
 ): IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const measured: Map<AutoMovieHumanJointName, IAutoMovieHumanInput.IObservation> = new Map();
   for (const item of observations) if (item.posture === "T") measured.set(item.joint, item);
@@ -60,9 +61,11 @@ export function humanPolygon(
         });
       }
   if (errors.length) return { success: false, value: null, errors };
+  const resolved = rings(bones);
+  if (!resolved.success) return resolved;
   const parts: IAutoMovieModelPart[] = [];
   try {
-    for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(bones))
+    for (const module of resolved.value.modules)
       parts.push({
         id: module.bone, name: module.bone, material: null, attachedBone: null, transform: null,
         geometry: { type: "mesh", mesh: humanPolygonMesh(module) },

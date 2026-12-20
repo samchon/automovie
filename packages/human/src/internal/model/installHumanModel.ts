@@ -26,6 +26,7 @@ import { dressingCuts } from "./dressingCuts";
 import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
+import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
@@ -35,6 +36,7 @@ import { humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkelet
 import { humanPosePaths } from "./humanPosePaths";
 import { humanPolygon } from "./humanPolygon";
 import { humanResult } from "./humanResult";
+import { humanRings } from "./humanRings";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { bounds, placeDressingLayers } from "./placeDressingLayers";
@@ -46,7 +48,7 @@ import { suppliedWearer } from "./suppliedWearer";
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
-): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
+): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
     name: "human.anthropometry", keying: "content",
@@ -65,10 +67,17 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<ReturnType<typeof humanPosePaths>>): IProjection<"skeleton"> =>
       humanResult("human.posePaths", humanObservedPaths(key.input.observations, key.input.joints)),
   });
+  const rings = registry.register<
+    Parameters<typeof humanRings>[0], IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.rings", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>): ReturnType<typeof humanRings> =>
+      humanRings(key.input),
+  });
   const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, "content">({
     name: "human.polygon", keying: "content",
-    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPolygon>): IProjection<"polygon"> =>
-      humanPolygon(key.input.rig, key.input.observations),
+    execute: (context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPolygon>): IProjection<"polygon"> =>
+      humanPolygon(key.input.rig, key.input.observations, (bones) => rings(context, { type: "content", input: bones })),
   });
   const table: IQuery<IAutoMovieHumanSharedSkeleton, "jointTable"> = registry.register<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
     name: "human.jointTable", keying: "content",
@@ -96,6 +105,23 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<ISurface>): IProjection<"wearer"> =>
       suppliedWearer(key.input),
   });
+  const garmentMeasurements: IQuery<IAutoMovieModelProducts["wearer"], "garmentMeasurements"> = registry.register<
+    IAutoMovieModelProducts["wearer"], IAutoMovieModelProducts["garmentMeasurements"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.garmentMeasurements", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IAutoMovieModelProducts["wearer"]>): IProjection<"garmentMeasurements"> => {
+      const measured = measureGarmentWearer(key.input);
+      if (measured.success) return { success: true, value: measured.value };
+      return {
+        success: false, value: null,
+        errors: measured.errors.map((error) => ({
+          ...humanFinding("human.garmentMeasurements", "unsupported", ["wearer", ...error.path.split(".")],
+            error.expected, error.reason),
+          fix: error.fix,
+        })),
+      };
+    },
+  });
   const section: IQuery<ISection, "section"> = registry.register<ISection, IAutoMovieModelProducts["section"], IAutoMovieModelReader.Finding, "content">({
     name: "human.section", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<ISection>): IProjection<"section"> => {
@@ -117,7 +143,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> => {
+  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -164,6 +190,11 @@ export function installHumanModel(
               const input: ISurface | undefined = surface();
               return input ? wearer(context, { type: "content", input })
                 : unavailable("wearer", "an indexed neutral surface");
+            },
+            garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
+              const neutral: IProjection<"wearer"> = results.wearer!();
+              if (!neutral.success) return neutral;
+              return garmentMeasurements(context, { type: "content", input: neutral.value });
             },
             section: (): IProjection<"section"> => demand.type === "section"
               ? readSection(demand.name) : unavailable("section", "a section name"),
@@ -363,6 +394,10 @@ export function installHumanModel(
     }
     return {
       product,
+      rings: (bones: Parameters<typeof humanRings>[0]) =>
+        request.run<IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding>(
+          {}, (context: IAutoMovieCompilerQueryContext) => rings(context, { type: "content", input: bones }),
+        ),
       encodeSkin: (preparation: IAutoMovieModelProducts.ISkinPreparation) =>
         request.run<IAutoMovieModelProducts.ISkinArchive, IAutoMovieModelReader.Finding>(
           {}, (context: IAutoMovieCompilerQueryContext) => {
