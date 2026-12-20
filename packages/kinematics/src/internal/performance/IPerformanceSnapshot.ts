@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerSelection,
   IAutoMovieMotionPerformance as Performance,
@@ -9,7 +10,8 @@ import type { IPerformanceTiming } from "./IPerformanceTiming";
 export interface IPerformanceSnapshot {
   readonly selection: IAutoMovieCompilerSelection<"performance">;
   readonly timing: IPerformanceTiming;
-  readonly performers: readonly Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">>[];
+  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">> &
+    { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[] })[];
   readonly environment: Context.IData<Performance["environment"]>;
   readonly domainActors?: readonly string[];
   readonly simulations: Context.IData<NonNullable<Performance["simulations"]>>;

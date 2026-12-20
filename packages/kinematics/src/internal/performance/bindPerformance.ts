@@ -128,6 +128,7 @@ export function bindPerformance(
       const index = byId.get(id);
       if (!rig || index === undefined) return undefined;
       const subject = selected?.bones ? selected : plans[index]!.sample(instant, groups?.value?.offsets.get(id)).subject;
+      if (site === undefined) return selected?.root ?? subject.root;
       const local = subject.bones && rigSite(rig, subject.bones, site);
       return local ? Rigid.prepareCompose(selected?.root ?? subject.root)(local) : undefined;
     },

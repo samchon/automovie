@@ -6,7 +6,7 @@ export const retainedProps: unique symbol = Symbol("retainedProps");
 
 export interface IRetainedProps {
   readonly carrier?: (
-    subject: string, site: string, instant: Reader.IInstant, selected?: Reader.ISubject,
+    subject: string, site: string | undefined, instant: Reader.IInstant, selected?: Reader.ISubject,
   ) => IAutoMovieRigidTransform | undefined;
   readonly declarations: IPerformanceSnapshot["props"];
   readonly sites: ReadonlyMap<string, ReadonlyMap<string, IAutoMovieRigidTransform>>;

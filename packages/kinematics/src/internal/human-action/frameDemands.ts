@@ -1,0 +1,45 @@
+import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+
+import type { IHumanAction } from "./IHumanAction";
+
+/** Follow declared target dependencies from the visible performers only. */
+export function frameDemands(
+  actions: readonly IHumanAction[],
+  selected: Set<string>,
+  performers: readonly string[],
+): Map<string, Set<keyof IAutoMovieBodyMeasure>> {
+  const names = new Set(performers);
+  const measures = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
+  const byOwner = new Map<string, IHumanAction[]>();
+  for (const action of actions) {
+    const id = action.row.performer;
+    const list = byOwner.get(id) ?? [];
+    list.push(action);
+    byOwner.set(id, list);
+  }
+  function visit(value: unknown, actor: string): void {
+    if (!value || typeof value !== "object") return;
+    if ("type" in value && value.type === "proportional") {
+      for (const component of ["x", "y", "z"]) {
+        const length: unknown = Reflect.get(value, component);
+        if (!length || typeof length !== "object" || !("shares" in length) || !length.shares) continue;
+        const id = "person" in length && typeof length.person === "string" ? length.person : actor;
+        for (const [name, share] of Object.entries(length.shares)) {
+          if (!share) continue;
+          const dimensions = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
+          dimensions.add(name as keyof IAutoMovieBodyMeasure);
+          measures.set(id, dimensions);
+          if (names.has(id)) selected.add(id);
+        }
+      }
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (typeof child === "string" && (key === "entity" || key === "performer" ||
+          key === "partner" || key === "subject") && names.has(child)) selected.add(child);
+      else if (typeof child === "object") visit(child, actor);
+    }
+  }
+  // Set iteration includes performers discovered through another actor's targets.
+  for (const id of selected) for (const action of byOwner.get(id) ?? []) visit(action.parts, id);
+  return measures;
+}

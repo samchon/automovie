@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { frameDemands } from "../human-action/frameDemands";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { readTiming } from "./readTiming";
@@ -66,6 +67,7 @@ export function prepareSnapshot(
     if (worn) dependencies.add(worn.subject);
     if (mate && mate.type !== "socket") dependencies.add(mate.wearer);
   }
+  const measures = frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers);
   for (const id of dependencies) {
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
@@ -74,6 +76,7 @@ export function prepareSnapshot(
     performers.push({
       id, source: source.type === "spawn" ? { ...source, subject: subjectAt(source.subject, "performer", id) } : source,
       pose: row.child("pose")?.value,
+      measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: demand.display?.includes(id) ? row.child("skins")?.value : undefined,
     });
   }

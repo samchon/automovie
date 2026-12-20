@@ -2,6 +2,7 @@ import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryRigidTransform as
 import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieBodyMeasure,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
   IAutoMoviePhysicalProfile,
@@ -13,6 +14,7 @@ import type {
 export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
+  readonly measures?: ReadonlyMap<keyof IAutoMovieBodyMeasure, number>;
   readonly stature?: number;
   readonly hipHeight?: number;
   readonly human?: boolean;

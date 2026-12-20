@@ -10,6 +10,7 @@ import { AutoMovieHumanModel, AutoMovieHumanoidRestFrame } from "@automovie/huma
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
+  IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerRequest,
@@ -140,7 +141,7 @@ export function prepareSubject(
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
   if (polygon && !human) return motionFailure("motion.frame", "parameter", id,
     "a canonical human", "Only Human supplies polygon bind slots.");
-  if (animated || (shaped && human) || recording || keypoints || polygon || carries || (human && names.size) || requests.some((frame) => frame.type === "joint")) {
+  if (animated || (shaped && human) || recording || keypoints || polygon || carries || (human && (names.size || row.measures?.length)) || requests.some((frame) => frame.type === "joint")) {
     let display: IRig["display"];
     let skeleton: IAutoMovieSkeleton | null | undefined;
     if (human) {
@@ -234,13 +235,24 @@ export function prepareSubject(
     }
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
+  if (retained && human && (row.measures?.length || (!marker && (shaped || physical)))) {
+    const names = new Set(row.measures);
+    if (!marker && (shaped || physical)) {
+      names.add("hipHeight");
+      names.add("stature");
+    }
+    const measures = new Map<keyof IAutoMovieBodyMeasure, number>();
+    for (const name of names) {
+      const measurement = request.model.product(human, { type: "bodyMeasure", name });
+      if (measurement.success) measures.set(name, measurement.value);
+      else if (row.measures?.includes(name)) return measurement;
+    }
+    retained = { ...retained, measures, hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
+  }
   if ((shaped || physical) && retained && human && bones) {
     const profile = marker && !physical ? undefined : request.model.product(human, { type: "profile" });
     if (profile && !profile.success) return profile;
-    const measured = marker ? undefined : request.model.product(human, { type: "measure" });
-    retained = { ...retained, profile: profile?.value,
-      hipHeight: measured?.success ? measured.value.hipHeight : undefined,
-      stature: measured?.success ? measured.value.stature : undefined };
+    retained = { ...retained, profile: profile?.value };
     const segments = !shaped ? [] : marker ? [{ bone: marker.bone, shapes: [{
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
