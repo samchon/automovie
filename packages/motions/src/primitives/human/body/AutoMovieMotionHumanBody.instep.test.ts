@@ -1,56 +1,85 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBones,
+  IAutoMovieCompilerLocation,
+  IAutoMovieHumanInput,
+  IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
+import { motionSession, readPerformance, humanPerformer, heldPose } from "../../../internal/test/motions/humanPerformance";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/body/AutoMovieMotionHumanBody.instep.test.ts",
+  line: 14,
+  column: 3,
+};
 
 describe("instep sockets", () => {
-  /**
-   * Place each instep on the top of its foot, between the ankle and the toes.
-   *
-   * Scenarios:
-   *
-   * 1. On the standing canonical body, each instep lies on the foot bone,
-   *    above its ball and sole sockets by more than 3 cm, and ahead of the
-   *    ankle but behind the toe socket.
-   * 2. Its normal points up and its forward along the foot.
-   * 3. The left instep mirrors the right across the median plane within 5 mm,
-   *    the stock feet's own hull difference.
-   */
-  test("places each instep on the top of its foot", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const sockets = body.surfaces.sockets;
-    const standing = motionActionContext(body, {});
-    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      standing.entry.pose,
+  test("places each instep on the top of its foot, between ankle and toes, facing up and mirrored across the median plane", () => {
+    const compiler = motionSession();
+    const human: IAutoMovieHumanInput = {
+      type: "human",
+      id: "m-average",
+      location,
+      parameters: M_AVERAGE.params,
+    };
+    const siteOf = (site: "instepLeft" | "instepRight"): IAutoMovieModelProducts.IHumanoidSite => {
+      const result = compiler.model.product(human, { type: "humanoidSite", site });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      return result.value;
+    };
+
+    const prepared = compiler.motion.prepare(
+      {
+        type: "performance",
+        id: "instep-standing",
+        location,
+        performers: [humanPerformer(location, "a", [heldPose("stand", 0.1)])],
+      },
+      {
+        frames: [
+          { type: "joint", performer: "a", path: ["leftFoot"] },
+          { type: "joint", performer: "a", path: ["rightFoot"] },
+          { type: "site", performer: "a", path: ["instepLeft"] },
+          { type: "site", performer: "a", path: ["instepRight"] },
+          { type: "site", performer: "a", path: ["ballLeft"] },
+          { type: "site", performer: "a", path: ["ballRight"] },
+          { type: "site", performer: "a", path: ["soleLeft"] },
+          { type: "site", performer: "a", path: ["soleRight"] },
+          { type: "site", performer: "a", path: ["toeLeft"] },
+          { type: "site", performer: "a", path: ["toeRight"] },
+        ],
+      },
     );
-    const world = (name: keyof typeof sockets): IAutoMovieVector3 =>
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-        sockets[name],
-      )(bones[AutoMovieGeometryBoneIndex[sockets[name].bone]]!);
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const frames = readPerformance(prepared.value, 0).performers[0]!.frames;
+    const world = (name: string): IAutoMovieVector3 => {
+      const found = frames.find((row) => row.path[0] === name);
+      assert.ok(found !== undefined, `missing frame ${name}`);
+      return found.world.translation;
+    };
+
     for (const [Side, foot] of [["Left", "leftFoot"], ["Right", "rightFoot"]] as const) {
-      const instep = sockets[`instep${Side}`];
+      const instep = siteOf(`instep${Side}`);
       assert.equal(instep.bone, foot);
       const at: IAutoMovieVector3 = world(`instep${Side}`);
-      const ankle: IAutoMovieVector3 =
-        bones[AutoMovieGeometryBoneIndex[foot]]!.worldPosition;
+      const ankle: IAutoMovieVector3 = world(foot);
       assert.ok(at.y > world(`ball${Side}`).y + 0.03, `${Side} instep above the ball`);
       assert.ok(at.y > world(`sole${Side}`).y + 0.03, `${Side} instep above the sole`);
       assert.ok(at.z > ankle.z && at.z < world(`toe${Side}`).z, `${Side} instep between ankle and toe`);
       assert.ok(instep.normal.y > 0.9, `${Side} instep faces up`);
-      assert.ok(instep.forward!.z > 0.9, `${Side} instep forward along the foot`);
+      assert.ok(instep.forward.z > 0.9, `${Side} instep forward along the foot`);
     }
-    const left: IAutoMovieVector3 = sockets.instepLeft.point;
-    const right: IAutoMovieVector3 = sockets.instepRight.point;
-    assert.ok(nclose(left.x, -right.x, 0.005) && nclose(left.y, right.y, 0.005) && nclose(left.z, right.z, 0.005));
+
+    const left: IAutoMovieVector3 = siteOf("instepLeft").point;
+    const right: IAutoMovieVector3 = siteOf("instepRight").point;
+    assert.ok(
+      nclose(left.x, -right.x, 0.005)
+        && nclose(left.y, right.y, 0.005)
+        && nclose(left.z, right.z, 0.005),
+    );
   });
 });

@@ -1,74 +1,92 @@
-import {
-  AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBones,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanPosture } from "../../../index";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { resolvedBones } from "../../../internal/test/motions/resolvedBones";
+import {
+  heldPose,
+  humanPerformer,
+  motionSession,
+  readPerformance,
+} from "../../../internal/test/motions/humanPerformance";
 
-describe("AutoMovieMotionHumanPosture", () => {
-  test("prepareColliderPlacement places profile segments in order and omits absent bones", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      AutoMovieMotionHumanPosture.prepareDisplay(body)({
-        root: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        pitch: 0,
-        roll: 0,
-        joints: {},
-        limbs: {},
-      }),
-    );
-    const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-    const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
-    assert.equal(placed.length, body.colliders.segments.length);
-    for (const [index, segment] of body.colliders.segments.entries()) {
-      const shown = placed[index]!;
-      const bone = bones[AutoMovieGeometryBoneIndex[segment.bone as keyof typeof AutoMovieGeometryBoneIndex]]!;
-      const expected = AutoMovieGeometryVector3.add(
-        bone.worldPosition,
-        AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, segment.offset),
-      );
-      assert.ok(AutoMovieGeometryVector3.distance(shown.pose.position, expected) < 1e-12, segment.bone);
-      assert.equal(shown.shapes, segment.shapes);
-    }
-    const onlyChest = place(resolvedBones([["chest", { x: 0, y: 1, z: 0 }]]));
-    assert.ok(onlyChest.length > 0);
-    assert.ok(onlyChest.every(({ bone }) => bone === "chest"));
-  });
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/posture/AutoMovieMotionHumanPosture.test.ts",
+  line: 17,
+  column: 3,
+};
 
-  test("prepareColliderDistance gives signed point and segment distances that repeat on the same bones", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      AutoMovieMotionHumanPosture.prepareDisplay(body)({
-        root: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        pitch: 0,
-        roll: 0,
-        joints: {},
-        limbs: {},
-      }),
-    );
-    const read = AutoMovieMotionHumanPosture.prepareColliderDistance(body)(bones);
-    const chest = bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition;
-    const inside: IAutoMovieMotionHumanColliders.IDistance = read(chest, chest);
-    assert.ok(Number.isFinite(inside.distance));
-    assert.ok(inside.distance <= 0, `${inside.distance}`);
-    const far = read({ x: 4, y: 1, z: 0 }, { x: 4, y: 1, z: 0 });
-    assert.ok(far.distance > 1);
-    const segment = read({ x: 4, y: 0, z: 0 }, { x: 4, y: 2, z: 0 });
-    assert.ok(Number.isFinite(segment.distance) && segment.distance <= far.distance);
-    const again = read(chest, chest);
-    assert.ok(Math.abs(again.distance - inside.distance) < 1e-12);
-    assert.equal(again.bone, inside.bone);
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+describe("compiler humanoid collider placement and signed gaps", () => {
+  test("publishes posed physical shapes and computes deterministic signed rigid gaps", () => {
+    const compiler = motionSession();
+    const probe: IAutoMoviePhysicalShape = {
+      id: "probe",
+      kind: "sphere",
+      material: "rubber",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+      radius: 0.05,
+    };
+    const performance: IAutoMovieMotionPerformance = {
+      type: "performance",
+      id: "posture-colliders",
+      location,
+      performers: [humanPerformer(location, "a", [heldPose("stand", 0.5)])],
+      props: [
+        {
+          id: "farProbe",
+          location,
+          frame: { position: { x: 4, y: 1, z: 0 }, rotation: IDENTITY },
+          points: {},
+          fixed: true,
+        },
+        {
+          id: "nearProbe",
+          location,
+          frame: { position: { x: 0, y: 1.25, z: 0 }, rotation: IDENTITY },
+          points: {},
+          fixed: true,
+        },
+      ],
+    };
+    const prepared = compiler.motion.prepare(performance, { shapes: ["a"], keypoints: ["a"] });
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const sample = readPerformance(prepared.value, 0.25);
+    assert.ok(sample.shapes.length > 0);
+    const chest = sample.performers[0]!.bones![AutoMovieGeometryBoneIndex.chest]!;
+    assert.ok(Number.isFinite(chest.worldPosition.y));
+
+    const far = compiler.motion.rigidGap(prepared.value, {
+      subject: "a",
+      bones: ["chest"],
+      prop: "farProbe",
+      shape: probe,
+      instant: { filmSecond: 0.25 },
+    });
+    const near = compiler.motion.rigidGap(prepared.value, {
+      subject: "a",
+      bones: ["chest"],
+      prop: "nearProbe",
+      shape: probe,
+      instant: { filmSecond: 0.25 },
+    });
+    const repeat = compiler.motion.rigidGap(prepared.value, {
+      subject: "a",
+      bones: ["chest"],
+      prop: "farProbe",
+      shape: probe,
+      instant: { filmSecond: 0.25 },
+    });
+    if (!far.success) assert.fail(JSON.stringify(far.errors));
+    if (!near.success) assert.fail(JSON.stringify(near.errors));
+    if (!repeat.success) assert.fail(JSON.stringify(repeat.errors));
+    assert.ok(far.value > 1, `far gap ${far.value} m`);
+    assert.ok(near.value < far.value, `near ${near.value} m vs far ${far.value} m`);
+    assert.equal(repeat.value, far.value);
   });
 });
