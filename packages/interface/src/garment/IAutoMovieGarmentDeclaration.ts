@@ -6,6 +6,7 @@ import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
 import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
@@ -97,6 +98,7 @@ export namespace IAutoMovieGarmentDeclaration {
   export type Formula =
     | number
     | string
+    | IAutoMovieGarmentSectionHeight
     | IAutoMovieGarmentSectionMeasure
     | IAutoMovieGarmentSum
     | IAutoMovieGarmentProduct
