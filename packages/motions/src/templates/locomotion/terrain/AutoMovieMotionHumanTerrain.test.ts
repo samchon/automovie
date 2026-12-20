@@ -130,7 +130,7 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
     type: "performance", id: "standing-slide-off", location,
     performers: [humanPerformer(location, "a", [
       Terrain.slideOff({
-        on: { kind: "ground", point: { x: 0, y: 0, z: -0.2 } },
+        on: { kind: "point", at: { x: 0, y: 0, z: -0.2 }, frame: "world" },
         insets: { seat: -0.5, palms: -0.25 },
         durations: [0.5, 0.5, 0.5],
         bear: 0.25,
@@ -143,7 +143,7 @@ test("terrain support refuses missing surfaces, invalid free limbs, standing sli
     type: "performance", id: "zero-lift-scramble", location,
     performers: [humanPerformer(location, "a", [
       Terrain.scramble({
-        on: { kind: "ground", point: { x: 0, y: 0, z: 0.4 } },
+        on: { kind: "point", at: { x: 0, y: 0, z: 0.4 }, frame: "world" },
         durations: [0.5, 0.3, 0.4, 0.5, 0.3, 0.4, 0.3, 0.3],
         lift: 0,
         insets: { palms: 0.7, knee: 0.25, feet: 0.15 },

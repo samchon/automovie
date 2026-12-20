@@ -13,7 +13,8 @@ test("opening a grip inherits hand velocity while loosing an arrow adds speed on
   const launch = { prop: "arrow", from: "nock", to: "tip", speed: 40 };
   const loose = Props.release({ ...timing, launch }).binding?.groups?.release;
   assert.equal(loose?.length, 1);
-  assert.deepEqual(loose?.[0]?.props, { ...launch, side: "right", time: "open" });
+  assert.ok(loose?.[0]?.type === "custodyLoose");
+  assert.deepEqual(loose[0].props, { ...launch, side: "right", time: "open" });
 });
 
 test("a stationary press applies the declared load for the dwell without moving the feet", () => {

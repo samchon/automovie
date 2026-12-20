@@ -32,8 +32,9 @@ test("a left thigh receives the ball while the right sole keeps its entry bearin
   const stance = play.binding?.operands?.stance;
   const ball = play.binding?.operands?.ball;
   assert.ok(stance?.type === "support" && ball?.type === "custodyStrike");
-  assert.deepEqual(stance.props.contacts[0], { effector: { type: "foot", side: "right" } });
-  assert.deepEqual(stance.props.contacts[2]?.target, { type: "site", site: "soleLeft" });
+  const contacts = stance.props.contacts ?? [];
+  assert.deepEqual(contacts[0], { effector: { type: "foot", side: "right" } });
+  assert.deepEqual(contacts[2]?.target, { type: "site", site: "soleLeft" });
   assert.deepEqual(stance.props.keys?.[2], { time: "trap", posture: raised });
   assert.deepEqual(ball.props.effector, {
     type: "segment", link: "leftUpperLeg", face: "front", share: 0.55,

@@ -105,8 +105,9 @@ describe("everyday leanOn", () => {
       assert.ok(support?.type === "support");
       assert.equal(support.props.ends, "standing");
       assert.equal(support.props.balance, "static");
-      assert.equal(support.props.contacts.length, 3);
-      assert.deepEqual(support.props.contacts[2], {
+      const contacts = support.props.contacts ?? [];
+      assert.equal(contacts.length, 3);
+      assert.deepEqual(contacts[2], {
         effector: item.effector,
         target,
         start: "contact",

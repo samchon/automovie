@@ -16,7 +16,7 @@ test("a braced walker loads both grips, plants the tip and unloads before the pa
   assert.equal(play.binding?.groups?.hands?.length, 2);
   const plants = play.binding?.operands?.plants;
   assert.ok(plants && plants.type === "support");
-  const load = plants.props.contacts.find((contact) => contact.load !== undefined);
+  const load = (plants.props.contacts ?? []).find((contact) => contact.load !== undefined);
   assert.deepEqual(load?.effector, { type: "held", prop: "frame", site: "tip" });
   assert.deepEqual(load?.load, { start: "aidLoad1", end: "aidPause1", share: 0.2 });
   assert.equal(load?.lift, 0.03);
@@ -31,9 +31,10 @@ test("a cane travels with the opposite foot and the trail starts at the first la
     [0.2, 0.125, 0.125, 0.25, 0.5]);
   const plants = play.binding?.operands?.plants;
   assert.ok(plants && plants.type === "support");
-  assert.deepEqual(plants.props.contacts[0], { effector: { type: "foot", side: "right" }, end: "step1" });
-  assert.equal(plants.props.contacts[1]?.start, "trail1");
-  assert.equal(plants.props.contacts[2]?.end, "trail1");
+  const contacts = plants.props.contacts ?? [];
+  assert.deepEqual(contacts[0], { effector: { type: "foot", side: "right" }, end: "step1" });
+  assert.equal(contacts[1]?.start, "trail1");
+  assert.equal(contacts[2]?.end, "trail1");
 });
 
 test("windowed travel keeps the wait and hold outside the moving interval", () => {
@@ -56,5 +57,5 @@ test("an unloaded walker takes the lead foot off after the tip has planted", () 
   ]);
   const plants = walk.binding?.operands?.plants;
   assert.ok(plants?.type === "support");
-  assert.equal(plants.props.contacts.some((contact) => contact.load !== undefined), false);
+  assert.equal((plants.props.contacts ?? []).some((contact) => contact.load !== undefined), false);
 });

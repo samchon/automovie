@@ -48,9 +48,10 @@ test("hang holds both grips through the window and opens grip-preserving ledge c
   const support = play.binding?.operands?.ledge;
   assert.ok(support?.type === "support");
   assert.equal(support.props.ends, "hanging");
-  assert.equal(support.props.contacts.length, 2);
+  const contacts = support.props.contacts ?? [];
+  assert.equal(contacts.length, 2);
   assert.deepEqual(
-    support.props.contacts.map((c) => c.kind),
+    contacts.map((c) => c.kind),
     ["grip", "grip"],
   );
   assert.deepEqual(Object.keys(play.law.policy?.interrupts ?? {}), [
@@ -82,7 +83,7 @@ test("shimmy releases and regrips the leading hand before the following hand lea
     assert.ok(support?.type === "support");
     assert.equal(support.props.ends, "hanging");
     assert.deepEqual(
-      support.props.contacts.map((c) => ({
+      (support.props.contacts ?? []).map((c) => ({
         side: c.effector.type === "hand" ? c.effector.side : null,
         start: c.start,
         end: c.end,
@@ -145,7 +146,7 @@ test("mantle and climbUp plant both feet before releasing the hands and declare 
     assert.ok(support?.type === "support");
     assert.equal(support.props.ends, ends);
     assert.deepEqual(
-      support.props.contacts.map((c) => ({
+      (support.props.contacts ?? []).map((c) => ({
         type: c.effector.type,
         side: "side" in c.effector ? c.effector.side : null,
         kind: c.kind,

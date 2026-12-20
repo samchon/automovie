@@ -36,7 +36,7 @@ describe("AutoMovieMotionHumanFace", () => {
       ...VISIT,
       hand: "left",
       region: "earLeft",
-      contact: "frame",
+      contact: "phone",
       arrival: "atEar",
       strokeSeconds: 0,
     });
@@ -104,7 +104,7 @@ describe("AutoMovieMotionHumanFace", () => {
     assert.ok(camera.binding?.groups?.task?.every((op) => op.type === "sided"));
 
     const bow = nose.binding?.groups?.task?.[0];
-    assert.ok(bow?.type === "poseAdd");
+    assert.ok(bow?.type === "add");
     assert.deepEqual(bow.props.angles.head, [12, 0, 0]);
 
     for (const play of [phone, selfie, lipstick, nose, lighter, camera]) admit(play);

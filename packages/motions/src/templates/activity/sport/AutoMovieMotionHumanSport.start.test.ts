@@ -20,7 +20,7 @@ test("the track setup places both feet from the measured marker distance and hol
   const play = Sport.athletics({ ...start, legLength: 1 });
   const support = play.binding?.operands?.blocks;
   assert.ok(support?.type === "support");
-  const [, front, rear] = support.props.contacts;
+  const [, front, rear] = support.props.contacts ?? [];
   assert.ok(front?.target?.type === "proportional" && rear?.target?.type === "proportional");
   assert.equal(front.target.z?.metres, -0.6);
   assert.equal(rear.target.z?.metres, -1.05);
@@ -38,9 +38,10 @@ test("a drive releases both hands before the rear pedal and the front pedal last
   });
   const support = play.binding?.operands?.blocks;
   assert.ok(support?.type === "support");
-  assert.deepEqual(support.props.contacts.slice(1).map(({ end }) => end),
+  const contacts = support.props.contacts ?? [];
+  assert.deepEqual(contacts.slice(1).map(({ end }) => end),
     ["end", "rearBlockOff", "release", "release"]);
-  assert.deepEqual(support.props.contacts[1]?.target, { type: "site", entity: "blocks", site: "front" });
+  assert.deepEqual(contacts[1]?.target, { type: "site", entity: "blocks", site: "front" });
   assert.deepEqual(play.binding?.timing?.phases.slice(-3).map(({ length }) => length),
     [0.125, 0.25, 0.125]);
   assert.deepEqual(play.binding?.timing?.names, { end: "blockExit" });

@@ -34,7 +34,7 @@ test("handling drawFromCarrier refuses an unstaged carrier draw", (): void => {
   const play = AutoMovieMotionHumanHandling.drawFromCarrier({
     prop: "sword",
     hand: "right",
-    from: { prop: "scabbard", point: "seat", aperture: "mouth" },
+    from: { prop: "scabbard", point: "seat", aperture: "mouth", slider: "draw", slide: "blade" },
   });
   const prepared = motionSession().motion.prepare({
     type: "performance",

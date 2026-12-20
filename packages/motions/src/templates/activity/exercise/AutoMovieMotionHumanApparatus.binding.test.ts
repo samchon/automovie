@@ -36,8 +36,9 @@ test("apparatus support distinguishes suspended hands, bearing palms and planted
     });
     const support = play.binding?.operands?.hold;
     assert.ok(support?.type === "support");
-    assert.equal(support.props.contacts.length, 2);
-    for (const [index, contact] of support.props.contacts.entries()) {
+    const contacts = support.props.contacts ?? [];
+    assert.equal(contacts.length, 2);
+    for (const [index, contact] of contacts.entries()) {
       assert.deepEqual(contact.effector, {
         type: apparatus === "beam" ? "foot" : "hand",
         side: index === 0 ? "left" : "right",
@@ -60,12 +61,13 @@ test("entered hanging hold omits contact start while keeping supported and held 
   ]) {
     const support = play.binding?.operands?.hold;
     assert.ok(support?.type === "support");
+    const contacts = support.props.contacts ?? [];
     assert.deepEqual(play.binding?.timing?.phases.map((phase) => phase.name), ["approach", "supported", "held"]);
-    for (const contact of support.props.contacts) {
+    for (const contact of contacts) {
       assert.equal(contact.kind, "grip");
       assert.equal(contact.start, undefined);
     }
-    assert.deepEqual(support.props.contacts[0]?.target, grips.left);
-    assert.deepEqual(support.props.contacts[1]?.target, grips.right);
+    assert.deepEqual(contacts[0]?.target, grips.left);
+    assert.deepEqual(contacts[1]?.target, grips.right);
   }
 });

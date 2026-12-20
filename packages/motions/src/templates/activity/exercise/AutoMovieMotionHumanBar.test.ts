@@ -34,14 +34,17 @@ describe("AutoMovieMotionHumanBar", () => {
     const support = elevated.binding?.operands?.bars;
     assert.ok(support?.type === "support");
     assert.equal(support.props.ends, "standing");
-    const handContacts = support.props.contacts.filter((c) => c.effector.type === "hand");
+    const handContacts = (support.props.contacts ?? []).filter((c) => c.effector.type === "hand");
     assert.deepEqual(
       handContacts.map((c) => ({
         side: c.effector.type === "hand" ? c.effector.side : null,
         kind: c.kind,
         start: c.start,
         end: c.end,
-        transform: c.target?.type === "offset" ? c.target.transform : null,
+        transform:
+          c.target !== undefined && "type" in c.target && c.target.type === "offset"
+            ? c.target.transform
+            : null,
       })),
       [
         {
@@ -101,10 +104,14 @@ describe("AutoMovieMotionHumanBar", () => {
     assert.equal(plainSupport.props.ends, "hanging");
     assert.deepEqual((plainSupport.props.keys ?? []).map(({ time }) => time), ["hang", "top", "bottom"]);
     const hangKey = plainSupport.props.keys?.[0]?.posture;
-    assert.ok(hangKey && typeof hangKey === "object");
+    assert.ok(hangKey && typeof hangKey === "object" && "joints" in hangKey);
     assert.equal(hangKey.joints?.leftShoulder, undefined);
     assert.deepEqual(
-      plainSupport.props.contacts.map((c) => c.target?.type === "offset" ? c.target.transform : null),
+      (plainSupport.props.contacts ?? []).map((c) =>
+        c.target !== undefined && "type" in c.target && c.target.type === "offset"
+          ? c.target.transform
+          : null,
+      ),
       [
         { position: { x: 0.2, y: 0, z: 0 }, rotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } },
         { position: { x: -0.2, y: 0, z: 0 }, rotation: { x: 0.5, y: -0.5, z: -0.5, w: 0.5 } },
@@ -142,7 +149,7 @@ describe("AutoMovieMotionHumanBar", () => {
     const dipSupport = plays[1].binding?.operands?.bars;
     assert.ok(dipSupport?.type === "support");
     assert.deepEqual(
-      dipSupport.props.contacts.filter((c) => c.effector.type === "hand").map((c) => [c.kind, c.start, c.end]),
+      (dipSupport.props.contacts ?? []).filter((c) => c.effector.type === "hand").map((c) => [c.kind, c.start, c.end]),
       [["bear", "grip", "landed"], ["bear", "grip", "landed"]],
     );
     assert.equal(plays[2].binding?.operands?.bars?.type, "support");

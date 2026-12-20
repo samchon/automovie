@@ -161,7 +161,7 @@ describe("AutoMovieMotionHumanExpression", () => {
         names.filter((name) => name.startsWith("rollPeak")),
         [...peaks],
       );
-      assert.ok(play.binding?.groups?.expression?.every((op) => op.type === "poseAdd"));
+      assert.ok(play.binding?.groups?.expression?.every((op) => op.type === "add"));
       admit(play);
     }
   });

@@ -24,7 +24,7 @@ test("the second heel takes the first turn's exit and the release inherits only 
   ]);
   const feet = binding?.operands?.feet;
   assert.ok(feet?.type === "support");
-  assert.deepEqual(feet.props.contacts.filter((c) => c.kind === "pivot").map((c) => c.target), [
+  assert.deepEqual((feet.props.contacts ?? []).filter((c) => c.kind === "pivot").map((c) => c.target), [
     first.heel.target, first.ball.target, second.heel.target, second.ball.target,
   ]);
   const launch = binding?.groups?.arms?.find((part) => part.type === "custodyLaunch");
