@@ -1,152 +1,116 @@
-import { AutoMovieMotionChain } from "../../../composition/AutoMovieMotionChain";
 import type {
-  IAutoMovieComposition,
-  IAutoMovieIntent,
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanPlaying,
+  IAutoMovieCompilerNode,
+  IAutoMovieMotionHumanBinding,
+  IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
-import { createHumanActionIntent } from "../../../internal/human-action-chain/createHumanActionIntent";
-import { cutHumanActionChain } from "../../../internal/human-action-chain/cutHumanActionChain";
-import { emptyHumanActionChain } from "../../../internal/human-action-chain/emptyHumanActionChain";
-import { overlayHumanActionChain } from "../../../internal/human-action-chain/overlayHumanActionChain";
-import { syncHumanActionChain } from "../../../internal/human-action-chain/syncHumanActionChain";
-
 /**
- * A person's chain of action intents. `play` takes the template function and
- * the parameters it reads. `until`, `sync` and `over` shape the last act.
- *
- * A playing may carry an anchor. An anchor is an id, unique in the whole
- * composition, that names the appended action so
- * another chain can time itself to it: `sync({ of: anchor })` places an action
- * on one of its instants, and `until({ type: "anchor-event", of: anchor, event
- * })` cuts an action when one of its events happens. An anchor already taken by
- * an earlier action or by a cue track is a `parameter` refusal.
- *
- * Appending only records the intent; nothing is planned yet. The parameters are
- * checked when an `AutoMovieMotionHumanPerformance` is constructed from the
- * composition, and a value the action cannot perform throws an
- * `HumanMotionAbort` there, whose `kind` names what to change. The
- * template documents the refusals its parameters can raise.
- * Any action can also meet refusals that depend on the scene: `reach` (a target
- * the body cannot reach from where it is), `channel` (two movements claim one
- * body part at one time), `cut` (a cut outside the windows the action allows)
- * and `base` (the state the action is entered from does not allow it).
+ * One performer's immutable track. Supply actions directly to the performer.
+ * A modifier addresses the last carrier even after an overlay was appended.
  */
-export class AutoMovieMotionHumanChainCore extends AutoMovieMotionChain {
-  /** The person whose actions this chain appends. */
-  public readonly subject: string;
+export class AutoMovieMotionHumanChainCore {
+  public constructor(
+    public readonly subject: string,
+    public readonly actions: readonly IAutoMovieMotionPerformance.IAction[] = [],
+  ) {}
 
-  /**
-   * A chain of a person's actions.
-   *
-   * @param subject The person.
-   * @param node The composition.
-   */
-  public constructor(subject: string, node: IAutoMovieComposition) {
-    super(node);
-    this.subject = subject;
+  /** Bind a declared composition to this performer at a named occurrence. */
+  public play(
+    props: AutoMovieMotionHumanChainCore.IProps,
+  ): AutoMovieMotionHumanChainCore {
+    const { law, binding, name, ...placement } = props;
+    return new AutoMovieMotionHumanChainCore(this.subject, [
+      ...this.actions,
+      {
+        ...placement,
+        program: {
+          type: "program",
+          id: name,
+          location: props.location,
+          parameters: [{ type: "human", name: "actor" }],
+          commands: [{
+            type: "compose",
+            id: "action",
+            location: props.location,
+            input: "actor",
+            law,
+          }],
+          outputs: ["action"],
+        },
+        bindings: [{
+          type: "human",
+          name: "actor",
+          performer: this.subject,
+          ...(binding === undefined ? {} : { binding }),
+        }],
+      },
+    ]);
   }
 
-  /**
-   * Play a template next.
-   *
-   * @param playing The template function, its parameters and what the
-   *   composition must know before the motion is prepared.
-   * @returns The chain with the act appended.
-   */
-  public play<P extends object>(
-    playing: IAutoMovieMotionHumanPlaying<P>,
-  ): this {
-    const intent: IAutoMovieIntent = createHumanActionIntent(
+  /** Cut the carrier at a cue, a realized share or a proximity crossing. */
+  public until(
+    until: NonNullable<IAutoMovieMotionPerformance.IAction["until"]>,
+  ): AutoMovieMotionHumanChainCore {
+    return this.modify({ until });
+  }
+
+  /** Align the carrier's start or pin one of its named instants. */
+  public sync(
+    at: IAutoMovieMotionPerformance.IStart,
+    align?: string,
+  ): AutoMovieMotionHumanChainCore {
+    if (align === undefined) return this.modify({ at });
+    const carrier: IAutoMovieMotionPerformance.IAction = this.carrier();
+    return this.modify({
+      pins: [...(carrier.pins ?? []), { name: align, at }],
+    });
+  }
+
+  /** Build the overlay immediately. Only its declarations survive. */
+  public over(
+    build: (chain: AutoMovieMotionHumanChainCore) => AutoMovieMotionHumanChainCore,
+  ): AutoMovieMotionHumanChainCore {
+    const carrier: IAutoMovieMotionPerformance.IAction = this.carrier();
+    const track: AutoMovieMotionHumanChainCore = build(
+      new AutoMovieMotionHumanChainCore(this.subject),
+    );
+    if (track.subject !== this.subject)
+      throw new Error("An overlay must belong to its carrier's performer.");
+    return new AutoMovieMotionHumanChainCore(this.subject, [
+      ...this.actions,
+      ...track.actions.map((action: IAutoMovieMotionPerformance.IAction) =>
+        action.overlay === undefined ? { ...action, overlay: carrier.id } : action,
+      ),
+    ]);
+  }
+
+  private carrier(): IAutoMovieMotionPerformance.IAction {
+    const carrier: IAutoMovieMotionPerformance.IAction | undefined =
+      this.actions.findLast((action) => action.overlay === undefined);
+    if (carrier === undefined) throw new Error("Append an action first.");
+    return carrier;
+  }
+
+  private modify(
+    change: Pick<IAutoMovieMotionPerformance.IAction, "at" | "until" | "pins">,
+  ): AutoMovieMotionHumanChainCore {
+    const carrier: IAutoMovieMotionPerformance.IAction = this.carrier();
+    return new AutoMovieMotionHumanChainCore(
       this.subject,
-      playing,
+      this.actions.map((action: IAutoMovieMotionPerformance.IAction) =>
+        action === carrier ? { ...action, ...change } : action,
+      ),
     );
-    return this.next(intent);
   }
+}
 
-  /**
-   * Cut the last appended action: at a share, at one of its events, at another
-   * action's event, or when a region comes near a target.
-   *
-   * @param until The tagged cut: `share`, `event`, `anchor-event` or
-   *   `proximity`.
-   * @returns The chain.
-   * @throws {Error} When the chain ends in no action, or in one already synced
-   *   (cut it before syncing it).
-   */
-  public until(until: IAutoMovieIntent.IUntil): this {
-    const node: IAutoMovieComposition = cutHumanActionChain(this.node, until);
-    return this.derive(node);
-  }
-
-  /**
-   * Time the last appended action to an instant of another action or of a cue
-   * track, as BML's synchronisation constraints do: one of its own instants
-   * (`align`, its start when absent) falls on the instant named (`of` and
-   * `event`), `offset` seconds later.
-   *
-   * The action starts as early as that needs. Where its performer's previous
-   * action still runs then, that action is cut there, which its cancel table
-   * must allow; an action that would have to start before its performer's
-   * previous one, or before the film, is refused with the earliest instant it
-   * can meet. What follows in the chain starts when the synced action ends.
-   * `schedule.entries[i].end` is an action's uncut end; `segments()` holds the
-   * cut one that plays. Cut the action (`until`) and put overlays on it
-   * (`over`) before syncing it.
-   *
-   * ```ts
-   * chain.play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to } })
-   *   .sync({ of: "dialogue", event: "accent", index: 2 });
-   * ```
-   *
-   * @param sync The instant to meet and which instant of the action meets it.
-   * @returns The chain.
-   * @throws {Error} When the chain ends in no action, or in one already synced
-   *   (an action meets one instant).
-   */
-  public sync(sync: IAutoMovieMotionHumanChainCore.ISync): this {
-    const node: IAutoMovieComposition = syncHumanActionChain(this.node, sync);
-    return this.derive(node);
-  }
-
-  /**
-   * Perform other actions over the last appended one, at the same time and on
-   * other parts of the body: a wave or a phone during a walk.
-   *
-   * The last action carries the body (its root, its legs and whatever it does
-   * not yield); the actions `build` appends to the empty chain it is given
-   * start with it, follow one another, and each takes only the channels it
-   * claims. The performance refuses an action that cannot ride a carrier, a
-   * carrier that does not yield the channels asked, and two overlays that claim
-   * one channel at one time, naming both claims.
-   *
-   * ```ts
-   * chain.play(walk).over((overlay) => overlay.play(headTilt));
-   * ```
-   *
-   * @param build Appends the overlaid actions to an empty chain of this person.
-   * @returns The chain.
-   * @throws {Error} When the chain ends in no action, or in one already synced
-   *   (put the overlays on it before syncing it).
-   */
-  public over(build: (overlay: this) => AutoMovieMotionHumanChainCore): this {
-    const node: IAutoMovieComposition = overlayHumanActionChain(this, () =>
-      build(this.derive(emptyHumanActionChain())).node,
-    );
-    return this.derive(node);
-  }
-
-  /**
-   * A new chain of the same person and class holding another node.
-   *
-   * @param node The node.
-   * @returns The chain.
-   */
-  protected override derive(node: IAutoMovieComposition): this {
-    return new (this.constructor as new (
-      subject: string,
-      node: IAutoMovieComposition,
-    ) => this)(this.subject, node);
+export namespace AutoMovieMotionHumanChainCore {
+  /** The occurrence id and the reusable program name are independent. */
+  export interface IProps extends IAutoMovieCompilerNode,
+    Pick<IAutoMovieMotionPerformance.IAction, "role" | "duration" | "interruptedBy"> {
+    readonly name: string;
+    readonly law: IAutoMovieMotionHumanComposition<string, string>;
+    readonly binding?: IAutoMovieMotionHumanBinding<string, string>;
   }
 }
