@@ -15,6 +15,9 @@ export interface IMotionCaptureStaging extends IMotionFeatureStaging {
   throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
   throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
   ballEquipment?: Parameters<typeof import("./ballStrikeCases").ballStrikeCases>[1];
+  athletics?: Parameters<typeof import("./athleticsCases").athleticsCases>[1];
+  martialArtCapture?: Parameters<typeof import("./martialArtCases").martialArtCases>[1];
+  variation?: Parameters<typeof import("./variationCases").variationCases>[1];
 }
 
 /*
@@ -125,7 +128,7 @@ export async function prepareMotionCaptureCases(
     case "striking-air":
       return (await import("./strikingCases")).strikingCases("striking-air", only);
     case "variation":
-      return (await import("./variationCases")).variationCases(only);
+      return (await import("./variationCases")).variationCases(only, stage?.variation);
     case "diversity":
       return (await import("./motionDiversityCases")).motionDiversityCases(only);
     case "hand-face":
@@ -189,13 +192,13 @@ export async function prepareMotionCaptureCases(
     case "dance-sweep":
       return (await import("./danceCases")).danceCases(CAPTURE_BODIES);
     case "athletics":
-      return (await import("./athleticsCases")).athleticsCases();
+      return (await import("./athleticsCases")).athleticsCases(undefined, stage?.athletics);
     case "athletics-sweep":
-      return (await import("./athleticsCases")).athleticsCases(CAPTURE_BODIES);
+      return (await import("./athleticsCases")).athleticsCases(CAPTURE_BODIES, stage?.athletics);
     case "martial":
-      return (await import("./martialArtCases")).martialArtCases();
+      return (await import("./martialArtCases")).martialArtCases(undefined, stage?.martialArtCapture);
     case "martial-sweep":
-      return (await import("./martialArtCases")).martialArtCases(CAPTURE_BODIES);
+      return (await import("./martialArtCases")).martialArtCases(CAPTURE_BODIES, stage?.martialArtCapture);
     case "team-ball":
       return (await import("./ballSportCases")).ballSportCases();
     case "team-ball-sweep":

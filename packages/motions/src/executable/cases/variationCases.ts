@@ -1,91 +1,71 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionHumanSkill,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTargetGridGrid,
-  IAutoMovieResult,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionHumanGesture,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
-import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
-import { HUMAN_TARGET_DEFAULTS } from "../../internal/reference-frames/HUMAN_TARGET_DEFAULTS";
-import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
-import { prepareHumanTargetFallback } from "../../internal/reference-frames/prepareHumanTargetFallback";
-import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
-import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
-import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
-import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
-import { FamilyCaseKit } from "./FamilyCaseKit";
-import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
-import { requireValue } from "./capturePerformance";
-import { VariationSeries } from "./VariationSeries";
-import { VariationStrikes } from "./VariationStrikes";
+import { VARIATION_RATIO } from "./VARIATION_RATIO";
+import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { refusedCapture } from "./refusedCapture";
+
+export interface IVariationStage {
+  wave?: IAutoMovieMotionHumanGesture.IStroke;
+  stopPalm?: IAutoMovieMotionHumanGesture.IStroke;
+}
+
+const REPEATS = 32;
+const LOCATION = {
+  file: "packages/motions/src/executable/cases/variationCases.ts",
+  line: 140,
+  column: 9,
+} as const;
 
 /*
  * Capture cases of the seeded variation of symbolic slots on the polygon men,
- * one per body of `MotionBodies.SWEEP` (`variation-<body>`).
+ * one per body of `CAPTURE_BODIES` (`variation-<body>`).
  *
- * Each case performs `VariationSeries.REPEATS` repeats in a row of `wave`, of
- * `stopPalm` at novice and elite performer proficiency, with `variation` 1
- * and 0 for each skill. The straight punch at the partner's abdomen varies
- * the trained performer's manner consistency. The case reads the displayed poses. `RATIO`
- * below is `VariationSeries.RATIO`; `ON` and `SPAN` are `VariationStrikes`'s,
- * which reads the strike and the defence:
- *
- * - Place: at the stroke's middle every hand reads back as the names its law
- *   states (`MotionPlaceVerdicts`);
- * - Dispersion: the root mean square distance of those hands from their mean at
- *   proficiency 0 is at least `RATIO` times that at proficiency 1;
- * - Timing: the spread of the stroke's start is at least `RATIO` times larger at
- *   proficiency 0, and the stroke's own length equals that of the same repeat
- *   without variation;
- * - Reach: the two farthest of the repeats of the place `ahead` are at least
- *   `VISIBLE` arm lengths apart at proficiency 0 and 0 apart without variation.
- *   No shipped law reaches to `ahead` yet, so this reads the owner's place on
- *   the body;
- * - Strike: every point aimed at lies on the partner's colliders within `ON`, is
- *   nearer to `abdomen` than to any other region at rest, the points span at
- *   least `SPAN` of the region's radius upward and sideways at proficiency 0,
- *   their dispersion ratio is at least `RATIO`, and the record's aim (its
- *   planned point less its landing offset) is the same point within `ON`;
- * - Defence: a cover against one varied punch classes as declared.
- *
- * The partner is the average man, except that the tall man and the small woman
- * face each other. The case draws the proficiency 0 wave at its first strokes
- * and marks every repeat's hand, orange at proficiency 0 and blue at 1.
- * Parameter only: Keeps the cases whose name it accepts, the others not being
- * built; every case when absent.
- * Returns: The cases, each built as it is read.
+ * Each case performs 32 repeats in a row of `wave` and `stopPalm` at novice
+ * and elite performer proficiency, with `variation` 1 and 0 for each skill,
+ * through the public compiler SDK. Dispersion and timing spread use
+ * `motion.dispersion`. Target-grid place readback, reach-ahead variation and
+ * strike surface variation are reported explicitly as unsupported compiler
+ * observations.
  */
 export function* variationCases(
   only?: (name: string) => boolean,
+  stage: IVariationStage = {},
 ): Iterable<IMotionCaptureCase> {
-  for (const who of MotionBodies.SWEEP) {
-    const name: string = `variation-${who}`;
+  for (const who of CAPTURE_BODIES) {
+    const name = `variation-${who}`;
     if (only !== undefined && !only(name)) continue;
+    if (!stage.wave || !stage.stopPalm) {
+      yield refusedCapture(
+        name,
+        "Variation capture needs authored wave and stopPalm gesture strokes.",
+      );
+      continue;
+    }
     const compiler = new AutoMovieCompiler();
     try {
-      yield build(name, who, compiler.motion);
+      yield build(name, who, compiler, { wave: stage.wave, stopPalm: stage.stopPalm });
     } catch (error: unknown) {
-      yield FamilyCaseKit.refused(name, error);
+      yield {
+        ...refusedCapture(name, error),
+        ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+      };
     } finally {
       compiler.close();
     }
   }
 }
+
 /*
  * Companion constants of variationCases: the reach's verdict bound, a
  * provisional value of the variation's acceptance.
@@ -97,140 +77,79 @@ export namespace variationCases {
   export const VISIBLE: number = 0.1;
 }
 
-/*
- * One repeat of a gesture, read from the displayed pose.
- */
 interface IRepeat {
-  /*
-   * The palm at the stroke's middle, from the root on the floor, world metres.
-   */
   hand: IAutoMovieVector3;
-
-  /*
-   * Whether the hand reads back as the names the law states.
-   */
-  placed: IMotionCaptureCase.IVerdict;
-
-  /*
-   * Seconds from the action's start to the stroke's start.
-   */
   prepare: number;
-
-  /*
-   * The stroke's length, seconds.
-   */
   stroke: number;
 }
-/*
- * The alternatives of `PLACESEntryItem`'s site.
- */
-type PLACESEntryItem = "wave" | "stopPalm";
 
-/*
- * The names `wave` and `stopPalm` state.
- */
-const PLACES: Readonly<
-  Record<PLACESEntryItem, IAutoMovieMotionHumanTargetGridGrid>
-> = {
-  wave: { height: "eye", lateral: "outside", distance: "near" },
-  stopPalm: { height: "shoulder", lateral: "inside", distance: "far" },
-};
-/*
- * The record of `IBuildStartsRun`'s site.
- */
-type IBuildStartsRun = { repeats: IRepeat[] };
+interface IGesturesRun {
+  reader: IAutoMoviePerformanceReader | null;
+  bodies: ReadonlyMap<string, IAutoMovieHumanInput>;
+  repeats: IRepeat[];
+  middles: number[];
+  success: boolean;
+  diagnostics: readonly unknown[];
+}
 
-/*
- * The record of `IBuildTargetsItem`'s site.
- */
-type IBuildTargetsItem = {
-  at: IAutoMovieVector3;
-  radius: number;
-  color: number;
-};
-
-/*
- * Build one body's case.
- */
-function build(name: string, who: string, motion: IAutoMovieCompilerMotion): IMotionCaptureCase {
-  const man: humanPolygonMan.IPolygonMan = MotionBodies.population(who);
-  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-    man.body.skeleton,
-    man.body.profile,
-  );
-  const partner: string =
-    who === "m-tall" ? "f-small" : who === "f-small" ? "m-tall" : "m-average";
-  const other: humanPolygonMan.IPolygonMan = MotionBodies.population(partner);
-  const struck: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-    other.body.skeleton,
-    other.body.profile,
-  );
-  const arm: number = body.measure.upperArm + body.measure.forearm;
+function build(
+  name: string,
+  who: string,
+  compiler: AutoMovieCompiler,
+  stage: Required<IVariationStage>,
+): IMotionCaptureCase {
+  const { motion } = compiler;
+  const body = captureBody(who, LOCATION);
+  const partner = who === "m-tall" ? "f-small" : who === "f-small" ? "m-tall" : "m-average";
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
-  const targets: IBuildTargetsItem[] = [];
+  const targets: { at: IAutoMovieVector3; radius: number; color: number }[] = [];
   const metrics: Record<string, unknown> = { partner };
-  const diagnostics: IAutoMovieMotionError[] = [];
-  let drawn: IAutoMovieMotionHumanPerformance.IView | undefined;
+  const diagnostics: unknown[] = [];
+  let drawn: { reader: IAutoMoviePerformanceReader; bodies: ReadonlyMap<string, IAutoMovieHumanInput> } | undefined;
   const times: IMotionCaptureCase.ITime[] = [];
 
   for (const kind of ["wave", "stopPalm"] as const) {
     const tried = [
-      gestures(body, kind, 0, 1),
-      gestures(body, kind, 1, 1),
-      gestures(body, kind, 0, 0),
-      gestures(body, kind, 1, 0),
+      gestures(compiler, body, kind, stage[kind], 0, 1),
+      gestures(compiler, body, kind, stage[kind], 1, 1),
+      gestures(compiler, body, kind, stage[kind], 0, 0),
+      gestures(compiler, body, kind, stage[kind], 1, 0),
     ] as const;
-    for (const result of tried)
-      diagnostics.push(...(result.success ? [] : result.errors), ...(result.warnings ?? []));
-    const [{ value: novice }, { value: expert }, { value: stillNovice }, { value: stillExpert }] = tried;
-    if (kind === "wave") {
-      drawn = novice.performance;
+    for (const run of tried) diagnostics.push(...run.diagnostics);
+    const [novice, expert, stillNovice, stillExpert] = tried;
+    if (kind === "wave" && novice.reader !== null) {
+      drawn = { reader: novice.reader, bodies: novice.bodies };
       for (const [index, time] of novice.middles.slice(0, 4).entries())
         times.push({ time, label: `wave ${index + 1}` });
     }
-    if (tried.some(({ success }) => !success)) continue;
-    for (const [label, run] of [
-      ["0", novice],
-      ["1", expert],
-    ] as const) {
-      const missed: IRepeat[] = run.repeats.filter(
-        (r: IRepeat): boolean => !r.placed.passed,
-      );
+    if (tried.some((run) => !run.success)) continue;
+    for (const label of ["0", "1"] as const) {
       verdicts.push({
         name: `${kind} at its named place, proficiency ${label}`,
-        passed: missed.length === 0,
-        detail: `${run.repeats.length - missed.length} of ${run.repeats.length}${missed.length === 0 ? "" : `; first other: ${missed[0]!.placed.detail}`}`,
+        passed: false,
+        detail: "Missing compiler target-grid nearest place observation.",
       });
     }
-    function hands(run: IBuildStartsRun): IAutoMovieVector3[] {
-      return run.repeats.map((r: IRepeat): IAutoMovieVector3 => r.hand);
-    }
-    const wide: number = requireValue(motion.dispersion({ unit: "m", values: hands(novice) }));
-    const narrow: number = requireValue(motion.dispersion({ unit: "m", values: hands(expert) }));
+    const hands = (run: IGesturesRun): IAutoMovieVector3[] => run.repeats.map((r) => r.hand);
+    const wide = requireValue(motion.dispersion({ unit: "m", values: hands(novice) }));
+    const narrow = requireValue(motion.dispersion({ unit: "m", values: hands(expert) }));
     verdicts.push({
       name: `${kind} place dispersion ratio`,
-      // A novice whose places do not spread at all shows no variation, whatever the expert's.
-      passed: wide > 0 && wide >= VariationSeries.RATIO * narrow,
-      detail: `${(1000 * wide).toFixed(1)} mm at proficiency 0, ${(1000 * narrow).toFixed(1)} mm at 1, ratio ${(wide / narrow).toFixed(2)}; bound ${VariationSeries.RATIO}`,
+      passed: wide > 0 && wide >= VARIATION_RATIO * narrow,
+      detail: `${(1000 * wide).toFixed(1)} mm at proficiency 0, ${(1000 * narrow).toFixed(1)} mm at 1, ratio ${(wide / narrow).toFixed(2)}; bound ${VARIATION_RATIO}`,
     });
-    function starts(run: IBuildStartsRun): number {
-      return requireValue(motion.dispersion({ unit: "s", values: run.repeats.map((r: IRepeat): number => r.prepare) }));
-    }
-    const noviceStartSpread: number = starts(novice);
-    const eliteStartSpread: number = starts(expert);
+    const starts = (run: IGesturesRun): number =>
+      requireValue(motion.dispersion({ unit: "s", values: run.repeats.map((r) => r.prepare) }));
+    const noviceStartSpread = starts(novice);
+    const eliteStartSpread = starts(expert);
     verdicts.push({
       name: `${kind} stroke start spread ratio`,
-      passed:
-        noviceStartSpread > 0 &&
-        noviceStartSpread >= VariationSeries.RATIO * eliteStartSpread,
-      detail: `${(1000 * noviceStartSpread).toFixed(1)} ms at proficiency 0, ${(1000 * eliteStartSpread).toFixed(1)} ms at 1, ratio ${(noviceStartSpread / eliteStartSpread).toFixed(2)}; bound ${VariationSeries.RATIO}`,
+      passed: noviceStartSpread > 0 && noviceStartSpread >= VARIATION_RATIO * eliteStartSpread,
+      detail: `${(1000 * noviceStartSpread).toFixed(1)} ms at proficiency 0, ${(1000 * eliteStartSpread).toFixed(1)} ms at 1, ratio ${(noviceStartSpread / eliteStartSpread).toFixed(2)}; bound ${VARIATION_RATIO}`,
     });
-    const changed: number = Math.max(
-      ...([[novice, stillNovice], [expert, stillExpert]] as const).flatMap(
-        ([varied, still]) =>
-          varied.repeats.map((r: IRepeat, i: number): number =>
-            Math.abs(r.stroke - still.repeats[i]!.stroke),
-          ),
+    const changed = Math.max(
+      ...([[novice, stillNovice], [expert, stillExpert]] as const).flatMap(([varied, still]) =>
+        varied.repeats.map((r, i) => Math.abs(r.stroke - still.repeats[i]!.stroke)),
       ),
     );
     verdicts.push({
@@ -244,216 +163,126 @@ function build(name: string, who: string, motion: IAutoMovieCompilerMotion): IMo
       still: requireValue(motion.dispersion({ unit: "m", values: hands(stillNovice) })),
       stillElite: requireValue(motion.dispersion({ unit: "m", values: hands(stillExpert) })),
     };
-    for (const [run, color] of [
-      [novice, 0xe08030],
-      [expert, 0x3c7ad0],
-    ] as const)
-      if (kind === "wave")
+    if (kind === "wave") {
+      for (const [run, color] of [[novice, 0xe08030], [expert, 0x3c7ad0]] as const)
         for (const r of run.repeats)
           targets.push({ at: r.hand, radius: 0.008, color });
-  }
-
-  // A reach to `ahead`, read from the owner on this body.
-  const reachedAt: ReturnType<typeof prepareReached> = prepareReached(body);
-  function reach(
-    variation: number,
-  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-    const points: IAutoMovieVector3[] = [];
-    for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
-      const reached: ReturnType<typeof reachedAt> = reachedAt(i, variation);
-      if (!reached.success) return reached;
-      points.push(reached.value);
     }
-    let farthest: number = 0;
-    for (const a of points)
-      for (const b of points)
-        farthest = Math.max(
-          farthest,
-          AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a, b)),
-        );
-    return { success: true, value: farthest / arm };
   }
-  const varied: ReturnType<typeof reach> = reach(1);
-  const unvaried: ReturnType<typeof reach> = reach(0);
-  for (const result of [varied, unvaried])
-    diagnostics.push(...(result.success ? [] : result.errors), ...(result.warnings ?? []));
-  if (varied.success) verdicts.push({
-    name: "reach ahead visibly varies",
-    passed: varied.value >= variationCases.VISIBLE,
-    detail: `${varied.value.toFixed(3)} arm between the two farthest; bound ${variationCases.VISIBLE}`,
-  });
-  if (unvaried.success) verdicts.push({
-    name: "reach ahead fixed without variation",
-    passed: unvaried.value === 0,
-    detail: `${unvaried.value.toFixed(6)} arm between the two farthest`,
-  });
 
-  // The strike point of a body punch.
-  const strike = VariationStrikes.read(body, struck, motion);
-  diagnostics.push(
-    ...(strike.success ? [] : strike.errors),
-    ...(strike.warnings ?? []),
+  verdicts.push(
+    {
+      name: "reach ahead visibly varies",
+      passed: false,
+      detail: "Missing compiler target-grid variation and transport timing observation.",
+    },
+    {
+      name: "reach ahead fixed without variation",
+      passed: false,
+      detail: "Missing compiler target-grid variation and transport timing observation.",
+    },
+    {
+      name: "strike point variation and defended cover",
+      passed: false,
+      detail: "Missing compiler strike surface offset variation and region radius observation.",
+    },
   );
-  if (strike.value !== null) {
-    verdicts.push(...strike.value.verdicts);
-    metrics.strike = strike.value.metrics;
-  }
 
-  if (drawn === undefined) throw new Error("The wave was not performed");
-  const performance: IAutoMovieMotionHumanPerformance.IView = drawn;
-  return {
+  if (drawn === undefined) {
+    return {
+      name,
+      times: [],
+      performers: [],
+      verdicts,
+      metrics,
+      ...(diagnostics.length === 0 ? {} : { diagnostics }),
+    };
+  }
+  return captureFigures(compiler, drawn.reader, drawn.bodies, {
     name,
     times,
-    performers: [
-      {
-        id: "a",
-        body: man.body,
-        pose: performance.pose("a"),
-      },
-    ],
     targets,
     verdicts,
     metrics,
     ...(diagnostics.length === 0 ? {} : { diagnostics }),
-  };
+  });
 }
-/*
- * The record of `IGesturesResult`'s site.
- */
-type IGesturesResult = {
-  performance: IAutoMovieMotionHumanPerformance.IView;
-  repeats: IRepeat[];
-  middles: number[];
-};
 
-/*
- * The alternatives of `GesturesKind`'s site.
- */
-type GesturesKind = "wave" | "stopPalm";
-
-/*
- * The repeats of one gesture in a row, read at each stroke's middle.
- */
 function gestures(
-  body: IAutoMovieMotionHumanBody,
-  kind: GesturesKind,
+  compiler: AutoMovieCompiler,
+  body: IAutoMovieHumanInput,
+  kind: "wave" | "stopPalm",
+  stroke: IAutoMovieMotionHumanGesture.IStroke,
   proficiency: 0 | 1,
   variation: 0 | 1,
-): IAutoMovieResult<IGesturesResult, IAutoMovieMotionError> {
-  let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
-  for (let i: number = 0; i < VariationSeries.REPEATS; i++)
+): IGesturesRun {
+  let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a");
+  const varied: IAutoMovieMotionHumanGesture.IStroke = {
+    ...stroke,
+    clock: {
+      ...stroke.clock,
+      manner: { ...stroke.clock.manner, variation },
+    },
+  };
+  for (let i = 0; i < REPEATS; ++i)
     chain = chain.play({
-      name: "gesture",
-      template: AutoMovieMotionHumanEveryday.gesture,
-      params: { kind, manner: { variation } },
+      id: `gesture-${i}`,
+      location: LOCATION,
+      ...AutoMovieMotionHumanEveryday.gesture(varied),
     });
-  const planned = VariationSeries.perform(body, chain, undefined, {
-    type: "continuous",
-    p: proficiency,
+  const { source, bodies } = capturePerformance({
+    name: `variation-${kind}-p${proficiency}-v${variation}`,
+    location: LOCATION,
+    seed: "variation",
+    performers: [{ subject: "a", body, proficiency: { type: "continuous", p: proficiency } }],
+    composition: chain,
   });
-  const performance = planned.value;
-  const middles: number[] = [];
-  const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
-  const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
-  const palmOf: ReturnType<typeof humanHandPrepareFrame> =
-    humanHandPrepareFrame(body, "right", "palm");
-  const strokes: readonly IAutoMovieMotionHumanSegment[] = performance.segments(
-    "a",
-  );
-  if (planned.success && strokes.length !== VariationSeries.REPEATS)
+  const prepared = compiler.motion.prepare(source, {
+    shapes: ["a"],
+    keypoints: ["a"],
+    polygon: ["a"],
+    frames: [{ type: "site", performer: "a", path: ["palmRight"] }],
+  });
+  const diagnostics: unknown[] = [
+    ...(prepared.success ? [] : prepared.errors),
+    ...(prepared.warnings ?? []),
+  ];
+  const reader = prepared.value;
+  if (reader === null)
+    return { reader: null, bodies, repeats: [], middles: [], success: false, diagnostics };
+  const actions = reader.actions.filter((action) => action.performer === "a" && action.overlay === null);
+  if (prepared.success && actions.length !== REPEATS)
     throw new Error(
-      `${kind} at proficiency ${proficiency}, variation ${variation} played ${strokes.length} of ${VariationSeries.REPEATS} repeats`,
+      `${kind} at proficiency ${proficiency}, variation ${variation} played ${actions.length} of ${REPEATS} repeats`,
     );
   const repeats: IRepeat[] = [];
-  for (const g of strokes) {
-    const from: number | undefined = g.motion.events.find(
-      ({ name }) => name === "strokeStart",
-    )?.time;
-    const to: number | undefined = g.motion.events.find(
-      ({ name }) => name === "strokeEnd",
-    )?.time;
-    if (from === undefined || to === undefined) {
-      if (!planned.success) break;
-      throw new Error(
-        "A completed gesture records the start and end of its stroke",
-      );
+  const middles: number[] = [];
+  for (const action of actions) {
+    const startEvent = action.events.find((event) => event.name === "strokeStart")?.filmSecond;
+    const endEvent = action.events.find((event) => event.name === "strokeEnd")?.filmSecond;
+    if (startEvent === undefined || endEvent === undefined) {
+      if (!prepared.success) break;
+      throw new Error("A completed gesture records the start and end of its stroke.");
     }
-    const mid: number = g.offset + (from + to) / 2;
+    const mid = (startEvent + endEvent) / 2;
     middles.push(mid);
-    const root = poseOf(mid).root;
-    if (root === null) throw new Error("A performed pose has a root");
-    const palm: IAutoMovieVector3 = palmOf(bonesOf(mid)).point;
+    const sample = requireValue(reader.read({ filmSecond: mid }));
+    const actor = sample.performers.find((row) => row.id === "a");
+    const root = actor?.motion?.pose.root;
+    if (!root) throw new Error("A performed pose has a root.");
+    const palm = actor.frames.find(
+      (frame) => frame.type === "site" && frame.path[0] === "palmRight",
+    )?.world.translation;
+    if (!palm) throw new Error("Missing palmRight site observation.");
     repeats.push({
       hand: {
         x: palm.x - root.translation.x,
         y: palm.y,
         z: palm.z - root.translation.z,
       },
-      placed: MotionPlaceVerdicts.at(
-        kind,
-        body,
-        { root: root.translation, yaw: humanFrameHeading(root.rotation) },
-        "right",
-        palm,
-        PLACES[kind],
-      ),
-      prepare: from,
-      stroke: to - from,
+      prepare: startEvent - action.interval.start,
+      stroke: endEvent - startEvent,
     });
   }
-  return { ...planned, value: { performance, repeats, middles } };
-}
-
-/*
- * One repeat of a reach to `ahead` on a body standing at the origin: the
- * owner's place for the right hand arriving from where it hangs.
- */
-function prepareReached(
-  body: IAutoMovieMotionHumanBody,
-): (
-  index: number,
-  variation: number,
-) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
-  const record: IAutoMovieMotionHumanTarget.IDefault =
-    HUMAN_TARGET_DEFAULTS.ahead;
-  const place: ReturnType<typeof prepareHumanTargetFallback> =
-    prepareHumanTargetFallback(body, record);
-  const named: IAutoMovieVector3 = place(posture).point;
-  const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!;
-  const distance: number = AutoMovieGeometryVector3.length(
-    AutoMovieGeometryVector3.subtract(named, {
-      ...shoulder,
-      y: shoulder.y - body.measure.upperArm - body.measure.forearm,
-    }),
-  );
-  const skill: IAutoMovieMotionHumanSkill = humanSkillResolve(
-    { type: "continuous", p: 0 },
-    "variation",
-  );
-  const duration: number = humanTimingTransport(distance);
-  return (
-    index: number,
-    variation: number,
-  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {
-    const source: ReturnType<typeof motionHumanVariation> =
-      motionHumanVariation(
-        {
-          skill,
-          series: (channel: string) => ({
-            random: humanSkillSeries(skill, "a", "reach", channel),
-            index,
-          }),
-        },
-        { variation },
-      );
-    return { success: true, value: prepareHumanTargetFallback(
-      body,
-      prepareVaryHumanVariationPlace(source, "reach.place", body, "right")(
-        record,
-        { distance, duration },
-      ),
-    )(posture).point };
-  };
+  return { reader, bodies, repeats, middles, success: prepared.success, diagnostics };
 }

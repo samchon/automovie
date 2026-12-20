@@ -1,220 +1,163 @@
-import { refusedCapture } from "./refusedCapture";
-import { captureTimes } from "./captureTimes";
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieComposition,
-  IAutoMovieJointPose,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieProficiency,
+  IAutoMovieCompilerMotion,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import {
+  type ICaptureStage,
+  captureBody,
+  captureFigures,
+  capturePerformance,
+  requireValue,
+} from "./capturePerformance";
+import { captureTimes } from "./captureTimes";
+import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
+import type { everydayVerdicts } from "./internal/everydayVerdicts";
+import { refusedCapture } from "./refusedCapture";
+
+const DEFAULT_RATE = { numerator: 24, denominator: 1 } as const;
 
 /*
- * The shared steps of the step 2 to 5 family capture cases: a polygon man of
- * the population, one performance of a chain from quiet standing at the origin
- * heading +Z, the drawn figure, the film second of a named event, the drawn
- * instants, and the measures their verdicts read off the displayed bones (a
- * joint's clinical angle, the lowest collider of some bones, a band check).
+ * Shared compiler-backed helpers for family capture cases: population body
+ * inputs, performance preparation, figure assembly, prop solids, event reads,
+ * sampling times, displayed joint angles, bone floor extents and frame drift.
  */
 export namespace FamilyCaseKit {
-  /*
-   * A population body prepared for a case.
-   */
-  export interface IBody {
-    /*
-     * Its population name.
-     */
-    id: string;
+  export type IPlayback = everydayVerdicts.IPlayback;
 
-    /*
-     * The polygon man drawn.
-     */
-    man: humanPolygonMan.IPolygonMan;
-
-    /*
-     * The body the laws read.
-     */
-    body: IAutoMovieMotionHumanBody;
+  export interface IPrepared {
+    readonly motion: IAutoMovieCompilerMotion;
+    readonly reader: IAutoMoviePerformanceReader;
+    readonly bodies: ReadonlyMap<string, IAutoMovieHumanInput>;
+    readonly source: IAutoMovieMotionPerformance;
+    readonly warnings: readonly IAutoMovieCompilerMotion.IFinding[];
   }
 
-  /*
-   * A population body.
-   * Parameter id: Its name in `MotionBodies.SWEEP`.
-   * Returns: The polygon man and its body.
-   */
-  export function body(id: string): IBody {
-    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
-    return {
-      id,
-      man,
-      body: AutoMovieMotionHumanBody.create(
-        man.body.skeleton,
-        man.body.profile,
-        man.body.anthropometry,
-      ),
-    };
+  /** Build a human declaration for a population name or custom human input. */
+  export function body(
+    input: ICaptureStage["performers"][number]["body"],
+    location: ICaptureStage["location"],
+  ): IAutoMovieHumanInput {
+    return captureBody(input, location);
   }
 
-  /*
-   * A performance of performers standing at their places.
-   * Parameter seed: The chain seed.
-   * Parameter performers: Each subject's body, floor point, heading and skill
-   * level, trained when absent.
-   * Parameter composition: What they do: a composition, or a chain's node.
-   * Parameter props: The props, none when absent.
-   * Returns: The complete performance, or a capture refusal naming its errors.
-   */
+  /** Prepare a capture stage through the compiler and require a complete reader. */
   export function perform(
-    seed: string,
-    performers: readonly IPerformPerformersItem[],
-    composition: IAutoMovieComposition,
-    props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance.IView {
-    return requireCapturePerformance(
-      input(seed, performers, composition, props),
-    );
-  }
-
-  /** Prepare a capture's choreography with its original outcomes. */
-  export function prepare(
-    seed: string,
-    performers: readonly IPerformPerformersItem[],
-    composition: IAutoMovieComposition,
-    props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
-    return AutoMovieMotionHumanPerformance.prepare(
-      input(seed, performers, composition, props),
-    );
-  }
-
-  /*
-   * The drawn figure of a performer.
-   * Parameter performance: The performance.
-   * Parameter man: The polygon man.
-   * Parameter id: The subject.
-   * Returns: The figure.
-   */
-  export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
-    man: Pick<humanPolygonMan.IPolygonMan, "body">,
-    id: string = "a",
-  ): IMotionCaptureCase.IPerformer {
+    compiler: AutoMovieCompiler,
+    stage: ICaptureStage,
+    request?: IAutoMoviePerformanceReader.IRequest,
+  ): IPrepared {
+    const { source, bodies } = capturePerformance(stage);
+    const ids = [...bodies.keys()];
+    const result = compiler.motion.prepare(source, request ?? {
+      shapes: ids,
+      keypoints: ids,
+      polygon: ids,
+    });
     return {
-      id,
-      body: man.body,
-      pose: performance.pose(id),
+      motion: compiler.motion,
+      reader: requireValue(result),
+      bodies,
+      source,
+      warnings: result.warnings ?? [],
     };
   }
 
-  /*
-   * The drawn solid of a prop: its own shapes, placed where the performance
-   * shows the prop at every drawn second.
-   * Parameter performance: The performance.
-   * Parameter prop: The prop.
-   * Parameter color: Its colour.
-   * Returns: The solid.
-   */
+  /** Prepare a capture stage through the compiler, keeping original findings. */
+  export function prepare(
+    compiler: AutoMovieCompiler,
+    stage: ICaptureStage,
+    request?: IAutoMoviePerformanceReader.IRequest,
+  ): {
+    readonly result: ReturnType<AutoMovieCompiler["motion"]["prepare"]>;
+    readonly bodies: ReadonlyMap<string, IAutoMovieHumanInput>;
+    readonly source: IAutoMovieMotionPerformance;
+  } {
+    const { source, bodies } = capturePerformance(stage);
+    const ids = [...bodies.keys()];
+    const result = compiler.motion.prepare(source, request ?? {
+      shapes: ids,
+      keypoints: ids,
+      polygon: ids,
+    });
+    return { result, bodies, source };
+  }
+
+  /** Assemble drawn polygon figures from the compiler's model products. */
+  export function figures(
+    compiler: AutoMovieCompiler,
+    reader: IAutoMoviePerformanceReader,
+    bodies: ReadonlyMap<string, IAutoMovieHumanInput>,
+    capture: Omit<IMotionCaptureCase, "performers">,
+  ): IMotionCaptureCase {
+    return captureFigures(compiler, reader, bodies, capture);
+  }
+
+  /** The drawn solid of a prop, read from the performance's prop track. */
   export function solid(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "prop">,
-    prop: IAutoMovieMotionHumanProp,
+    reader: IAutoMoviePerformanceReader,
+    id: string,
+    shapes: readonly IAutoMoviePhysicalShape[],
     color: number,
   ): IMotionCaptureCase.ISolid {
     return {
-      id: prop.subject,
+      id,
       color,
-      shapes: prop.shapes ?? [],
-      frame: performance.prop(prop.subject),
+      shapes,
+      frame: (filmSecond: number) => requireValue(reader.prop(id, { filmSecond })),
     };
   }
 
-  /*
-   * The film second of a named event of a subject's first action that has it.
-   * Parameter performance: The performance.
-   * Parameter name: The event.
-   * Parameter subject: The subject.
-   * Returns: Film seconds.
-   * When no action of the subject has the event.
-   */
+  /** The film second of a named event on a subject's track. */
   export function event(
-    performance: IEventPerformance,
+    reader: IAutoMoviePerformanceReader,
     name: string,
     subject: string = "a",
+    action?: string,
   ): number {
-    for (const segment of performance.segments(subject)) {
-      const found = segment.motion.events.find(
-        (e: IAutoMovieMotionEvent): boolean => e.name === name,
-      );
-      if (found !== undefined) return segment.offset + found.time;
-    }
-    throw new Error(`${subject} has no event ${name}`);
+    const instant = readMotionFeatureInstant(reader, {
+      type: "event",
+      subject,
+      event: name,
+      ...(action === undefined ? {} : { action }),
+    });
+    if (typeof instant === "string") throw new Error(instant);
+    return instant;
   }
 
-  /*
-   * The whole performance at a fixed step, with named instants in their order.
-   * Parameter performance: The performance.
-   * Parameter step: Seconds between drawn instants.
-   * Parameter named: Instants that must be drawn, with their captions.
-   * Returns: The instants.
-   */
+  /** Regular sample instants across the retained interval with named captions. */
   export function times(
-    performance: { end: number },
+    interval: IAutoMovieMotionInterval,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
-    return captureTimes({ start: 0, end: performance.end }, step, named);
+    return captureTimes(interval, step, named);
   }
 
-  /*
-   * A joint's displayed clinical angle.
-   * Parameter performance: The performance.
-   * Parameter subject: The subject.
-   * Parameter t: Film seconds.
-   * Parameter bone: The joint.
-   * Parameter axis: 0 flexion, 1 abduction, 2 twist.
-   * Returns: Degrees; 0 for a joint the pose leaves neutral.
-   */
+  /** A joint's displayed clinical angle in degrees (0 when omitted by the pose). */
   export function angle(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
+    reader: IAutoMoviePerformanceReader,
     subject: string,
-    t: number,
-    bone: string,
+    filmSecond: number,
+    bone: AutoMovieHumanoidBone,
     axis: AngleAxis = 0,
   ): number {
-    const joint: IAutoMovieJointPose | undefined = performance
-      .pose(subject)(t)
-      .joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone);
+    const sample = requireValue(reader.read({ filmSecond }));
+    const actor = sample.performers.find((row) => row.id === subject);
+    if (!actor?.motion) throw new Error(`Missing posed motion for ${subject} at ${filmSecond} s.`);
+    const joint = actor.motion.pose.joints.find((j) => j.bone === bone);
     if (joint === undefined) return 0;
-    return (
-      (axis === 0
-        ? joint.flexion
-        : axis === 1
-          ? joint.abduction
-          : joint.twist) ?? 0
-    );
+    return (axis === 0 ? joint.flexion : axis === 1 ? joint.abduction : joint.twist) ?? 0;
   }
 
-  /*
-   * The case of a performance its laws refused: no figure and one failing
-   * `planned` verdict that names the refusal, so a refused row shows as a
-   * failure rather than vanishing.
-   * Parameter name: The case's name.
-   * Parameter error: What the performance threw.
-   * Returns: The case.
-   */
   export const refused = refusedCapture;
 
   /** Keep the exact findings when a case cannot produce a display. */
@@ -232,79 +175,58 @@ export namespace FamilyCaseKit {
 
   /** Keep the performed figure and its duration when a later action refuses. */
   export function partial(
+    compiler: AutoMovieCompiler,
     name: string,
-    result: Extract<ReturnType<typeof AutoMovieMotionHumanPerformance.prepare>, { success: false }>,
-    man: humanPolygonMan.IPolygonMan,
+    result: Extract<ReturnType<AutoMovieCompiler["motion"]["prepare"]>, { success: false }>,
+    bodies: ReadonlyMap<string, IAutoMovieHumanInput>,
   ): IMotionCaptureCase {
     const capture = declined(name, result);
-    const end = result.value.segments("a").at(-1)?.end;
+    const reader = result.value;
+    if (reader === null) return capture;
+    const end = reader.actions.filter((action) => action.performer === "a").at(-1)?.interval.end;
     if (end === undefined || end <= 0) return capture;
-    return {
+    return captureFigures(compiler, reader, bodies, {
       ...capture,
       times: [
-        { time: 0, label: "entry" },
+        { time: reader.interval.start, label: "entry" },
         { time: end, label: "prepared end" },
       ],
-      performers: [figure(result.value, man)],
-    };
+    });
   }
 
-  /*
-   * A performance, or when its laws refuse it, its refused case pushed in its
-   * place so the remaining cases still run.
-   * Parameter out: The cases so far; a refusal is appended.
-   * Parameter name: The case's name.
-   * Parameter run: Builds the performance.
-   * Returns: The performance, or null when it was refused.
-   */
-  export function attempt<Performance>(
+  /** Run a case builder and record a refused case if it throws. */
+  export function attempt<T>(
     out: IMotionCaptureCase[],
     name: string,
-    run: () => Performance,
-  ): Performance | null {
-    // Process boundary: a case that throws is reported as that case's
-    // refusal, and the remaining cases still run.
+    run: () => T,
+  ): T | null {
     try {
       return run();
     } catch (error) {
-      out.push(refused(name, error));
+      out.push({
+        ...refused(name, error),
+        ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+      });
       return null;
     }
   }
 
-  /*
-   * The lowest point of the colliders of the bones a test selects, at a film
-   * second.
-   * Parameter performance: The performance.
-   * Parameter body: The body.
-   * Parameter subject: The subject.
-   * Parameter of: Which bones.
-   * Returns: The reader of the height at a film second: world metres;
-   * `Infinity` when no bone is selected.
-   */
-  export function prepareLowest(
-    performance: IAutoMovieMotionHumanPerformance.IView,
-    body: IAutoMovieMotionHumanBody,
+  /** Lowest world Y projection of selected bones' physical shapes via compiler boneExtent. */
+  export function lowest(
+    { motion, reader }: IPlayback,
     subject: string,
-    of: (bone: string) => boolean,
-  ): (t: number) => number {
-    // The collider floor minimum's one owner, over the selected bones.
-    const minima: ReturnType<typeof prepareHumanColliderMinima> =
-      prepareHumanColliderMinima(body, [[...body.colliders.bones].filter(of)]);
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones(subject);
-    return (t: number): number => minima(bonesOf(t))[0]!;
+    bones: IAutoMovieCompilerMotion.IBoneExtent["bones"],
+    at: IAutoMovieCompilerMotion.IBoneExtent["at"],
+  ): number {
+    return requireValue(motion.boneExtent(reader, {
+      subject,
+      bones,
+      at,
+      along: { x: 0, y: 1, z: 0 },
+    })).min;
   }
 
-  /*
-   * A verdict that a value lies in a band.
-   * Parameter name: The check.
-   * Parameter value: The measure.
-   * Parameter lo: The least allowed.
-   * Parameter hi: The most allowed.
-   * Parameter unit: `mm` (metres shown in millimetres), `deg` or `s`.
-   * Returns: The verdict.
-   */
+  /** Verdict that a value lies within a closed band. */
   export function band(
     name: string,
     value: number,
@@ -326,110 +248,25 @@ export namespace FamilyCaseKit {
     };
   }
 
-  /*
-   * The greatest distance of a bone's joint from a point over a span, on the 24
-   * Hz grid.
-   * Parameter performance: The performance.
-   * Parameter subject: The subject.
-   * Parameter bone: The bone.
-   * Parameter point: The world point at a film second.
-   * Parameter start: Film seconds.
-   * Parameter end: Film seconds.
-   * Returns: Metres.
-   */
+  /** Greatest spatial distance between a posed joint and a comparison frame over an interval. */
   export function drift(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "bones">,
+    { motion, reader }: IPlayback,
     subject: string,
     bone: AutoMovieHumanoidBone,
-    point: (t: number) => IAutoMovieVector3,
-    start: number,
-    end: number,
+    target: IAutoMovieCompilerMotion.ComparisonFrame,
+    interval: IAutoMovieMotionInterval,
+    rate = DEFAULT_RATE,
   ): number {
-    let worst: number = 0;
-    const bones: ReturnType<typeof performance.bones> =
-      performance.bones(subject);
-    const index: number = AutoMovieGeometryBoneIndex[bone];
-    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
-      const joint: IAutoMovieVector3 = bones(t)[index]!.worldPosition;
-      const goal: IAutoMovieVector3 = point(t);
-      worst = Math.max(
-        worst,
-        AutoMovieGeometryVector3.length(
-          AutoMovieGeometryVector3.subtract(joint, goal),
-        ),
-      );
-    }
-    return worst;
-  }
-
-  function input(
-    seed: string,
-    performers: readonly IPerformPerformersItem[],
-    composition: IAutoMovieComposition,
-    props: readonly IAutoMovieMotionHumanProp[],
-  ): IAutoMovieMotionHumanPerformance.IInput {
-    return {
-      seed,
-      performers: performers.map((p) => ({
-        subject: p.subject,
-        body: p.body,
-        at: p.at ?? { x: 0, y: 0, z: 0 },
-        yaw: p.yaw ?? 0,
-        proficiency: { type: "level", level: p.level ?? "trained" },
-      })),
-      props: [...props],
-      composition,
-    };
+    return requireValue(motion.compareFrames(reader, {
+      first: { type: "joint", performer: subject, path: [bone] },
+      second: target,
+      measure: "distance",
+      extremum: "maximum",
+      at: { interval, rate },
+    })).value;
   }
 }
 
-/*
- * The part of a segment its events are read from.
- */
-interface IEventSegment {
-  /*
-   * Its name, for a refusal.
-   */
-  name: IAutoMovieMotionHumanSegment["name"];
-
-  /*
-   * Film second of the motion's time zero.
-   */
-  offset: IAutoMovieMotionHumanSegment["offset"];
-
-  /*
-   * Its events and end.
-   */
-  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
-}
-/*
- * A performance's segments, all an event reader reads.
- */
-interface IEventPerformance {
-  /*
-   * A subject's segments in order.
-   */
-  segments(subject: string): readonly IEventSegment[];
-}
-
-/*
- * The alternatives of `BandUnit`'s site.
- */
 type BandUnit = "mm" | "deg" | "s";
 
-/*
- * The alternatives of `AngleAxis`'s site.
- */
 type AngleAxis = 0 | 1 | 2;
-
-/*
- * The record of `IPerformPerformersItem`'s site.
- */
-type IPerformPerformersItem = {
-  subject: string;
-  body: IAutoMovieMotionHumanBody;
-  at?: IAutoMovieVector3;
-  yaw?: number;
-  /* The skill level; trained when absent. */
-  level?: IAutoMovieProficiency.Level;
-};
