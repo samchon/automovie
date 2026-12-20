@@ -12,6 +12,7 @@ import { movementRig } from "../../internal/test/motions/movementRig";
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "./AutoMovieMotionHumanCar";
 
 test("the driver sits through the specified aperture before the trailing foot enters", () => {
@@ -19,7 +20,7 @@ test("the driver sits through the specified aperture before the trailing foot en
   onTestFinished(() => compiler.close());
   const location: IAutoMovieCompilerLocation = {
     file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanCar.test.ts",
-    line: 24,
+    line: 25,
     column: 17,
   };
   const sedan = AutoMovieArchetypeCar.create({ id: "sedan", kind: "sedan", location });
@@ -30,9 +31,9 @@ test("the driver sits through the specified aperture before the trailing foot en
     id: "board",
     location,
     ...AutoMovieMotionHumanCar.getIn({
-      seat: { carrier: "car", point: "driverSeat" },
+      seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
       approach: site("driverSeat"),
-      through: { type: "aperture", entity: "car", id: "driverAperture" },
+      through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
       gap: 0.02,
       settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
     }),
@@ -52,7 +53,9 @@ test("the driver sits through the specified aperture before the trailing foot en
     type: "performance",
     id: "boarding",
     location,
-    props: [{ id: "car", location, subject: sedan, points: {}, frame: movementRig.ORIGIN, fixed: true }],
+    props: [AutoMovieMotionHumanObject.prop({
+      id: "car", location, subject: sedan, frame: movementRig.ORIGIN, fixed: true,
+    })],
     performers: [{
       id: track.subject,
       location,
