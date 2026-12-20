@@ -35,7 +35,7 @@ export function installHumanParameters(
   ) => IResult<IAutoMovieModelProducts.IAnthropometry>,
 ): IQueries {
   const generate = registry.register<
-    IParameters, Required<Pick<IAutoMovieModelProducts.ISkinPreparation, "skeleton" | "bind">>,
+    IParameters, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"],
     IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.parameterRig", keying: "content",

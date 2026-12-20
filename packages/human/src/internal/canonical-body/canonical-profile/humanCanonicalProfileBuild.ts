@@ -31,6 +31,7 @@ import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-str
 import { readHumanJointStrength } from "../../joint/read-human-joint-strength/readHumanJointStrength";
 import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";
 import { humanPhalanxCapsule } from "../canonical-solids/humanPhalanxCapsule";
+import { humanMassGroups } from "./humanMassGroups";
 
 /**
  * Build the physical profile for a complete stock joint map at the canonical
@@ -103,14 +104,6 @@ export function humanCanonicalProfileBuild(
     neck: "chest",
     head: "neck",
   };
-  // Each group of rig bones shares one Dempster share by collider volume.
-  const groups: IBuildGroup[] = [
-    { share: 0.142, bones: ["hips"] },
-    { share: 0.139, bones: ["spine"] },
-    { share: 0.216, bones: ["chest"] },
-    { share: 0.081 - 0.0694, bones: ["neck"] },
-    { share: 0.0694, bones: ["head"] },
-  ];
   const hands: AutoMovieHumanoidBone[][] = [];
   const soles: Map<AutoMovieHumanoidBone, IAutoMoviePhysicalShape> =
     new Map();
@@ -158,18 +151,10 @@ export function humanCanonicalProfileBuild(
         ? undefined
         : soleOf(side, parts.get(b("Foot")) ?? [], flexion.axis);
     if (sole !== undefined) soles.set(b("Foot"), sole);
-    groups.push(
-      { share: 0.028, bones: [b("UpperArm")] },
-      { share: 0.016, bones: [b("LowerArm")] },
-      { share: 0.006, bones: hand },
-      { share: 0.1, bones: [b("UpperLeg")] },
-      { share: 0.0465, bones: [b("LowerLeg")] },
-      { share: 0.0145, bones: [b("Foot"), b("Toes")] },
-    );
   }
 
   const segments: IAutoMoviePhysicalSegment[] = [];
-  for (const group of groups) {
+  for (const group of humanMassGroups(hands)) {
     const members: IPart[][] = group.bones.map(
       (bone: AutoMovieHumanoidBone): IPart[] => {
         const found: IPart[] | undefined = parts.get(bone);
@@ -413,11 +398,6 @@ export function humanCanonicalProfileBuild(
     provenance:
       "Polygon-man contact profile: convex hulls of the drawn ring points with capsule phalanges, Dempster segment masses (Winter table 4.1), uniform-solid collider inertia.",
   };
-}
-
-interface IBuildGroup {
-  share: number;
-  bones: AutoMovieHumanoidBone[];
 }
 
 /**

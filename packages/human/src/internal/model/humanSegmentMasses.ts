@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanFinding } from "./humanFinding";
 
 type Observation = IAutoMovieHumanInput.ISegmentMass;
@@ -23,11 +24,8 @@ export function humanSegmentMasses(
   prior: IAutoMovieHumanInput["prior"],
 ): IAutoMovieResult<IMeasured, Finding, null> {
   const errors: Finding[] = [];
-  const total: number | undefined = massKg ?? (prior?.type === "mass" ? prior.massKg : undefined);
-  if (prior?.type === "bmi" || total === undefined || !(total > 0 && Number.isFinite(total)) ||
-      (prior && prior.massKg !== total))
-    errors.push(humanFinding("human.humanSegments", "unsupported", ["massKg"],
-      "an independent measured total in kilograms", "Missing, invalid or conflicting body mass."));
+  const result = humanCarrierTotal(massKg, prior);
+  if (!result.success) errors.push(...result.errors);
   const required: Set<AutoMovieHumanoidBone> = new Set(carriers);
   const found: Map<AutoMovieHumanoidBone, Observation> = new Map();
   for (const [index, row] of observations.entries()) {
@@ -50,7 +48,8 @@ export function humanSegmentMasses(
     else errors.push(humanFinding("human.humanSegments", "unsupported", ["segmentMasses"],
       `a separate mass for ${bone}`, `Missing measured mass for ${bone}.`));
   }
-  if (errors.length || total === undefined) return { success: false, value: null, errors };
+  if (errors.length || !result.success) return { success: false, value: null, errors };
+  const total = result.value;
   // Neumaier summation for positive terms, stdlib blas 12744ed19ca7
   // ext/base/dsumkbn/lib/ndarray.js:89-100 and test/test.dsumkbn.js:42-65.
   let sum: number = 0;

@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { M_AVERAGE } from "../test/people/M_AVERAGE";
+import { humanAnthropometry } from "./humanAnthropometry";
+import { humanFootSite } from "./humanFootSite";
+import { humanMotionMeasure } from "./humanMotionMeasure";
+import { humanParameterRig } from "./humanParameterRig";
+import { humanPolygonBind } from "./humanPolygonBind";
+import { humanRings } from "./humanRings";
+import { humanHumanoid } from "./humanHumanoid";
+import { humanSegmentGeometry } from "./humanSegmentGeometry";
+import { humanSegmentLayout } from "./humanSegmentLayout";
+import { humanSegmentProperties } from "./humanSegmentProperties";
+import { humanSegments } from "./humanSegments";
+
+test("a generated skeleton shares its derived tapes and T stations with motion and drawing", () => {
+  const { body, head, extremities } = structuredClone(M_AVERAGE.params);
+  assert.ok(extremities);
+  delete body.anatomy.upperArmCircumference;
+  delete body.anatomy.forearmCircumference;
+  delete body.anatomy.inseam;
+  delete body.anatomy.backNeckToWaist;
+  delete body.anatomy.acrossBackShoulderWidth;
+  delete body.anatomy.highHipCircumference;
+  delete body.anatomy.chestBreadth;
+  delete body.anatomy.chestDepth;
+  delete body.anatomy.axillaryArmCircumference;
+  const survey = humanAnthropometry(body.anatomy);
+  assert.ok(survey.success);
+  const result = humanParameterRig({ body, head, extremities });
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const { measures, skeleton, observations } = result.value;
+  assert.equal(measures.stature, body.anatomy.stature);
+  assert.equal(measures.chestCircumference, body.anatomy.chestCircumference);
+  assert.equal(survey.value.chestBreadth.type, "missing");
+  assert.equal(body.anatomy.chestBreadth, undefined);
+  const motion = humanMotionMeasure(skeleton, survey.value, undefined, extremities,
+    head.circumference, M_AVERAGE.mass, measures);
+  assert.ok(motion.success, motion.success ? "" : JSON.stringify(motion.errors));
+  const drawing = humanPolygonBind(skeleton, observations);
+  assert.ok(drawing.success, drawing.success ? "" : JSON.stringify(drawing.errors));
+  const arm = drawing.value.find((bone) => bone.bone === "leftUpperArm")!;
+  assert.equal(arm.radius, motion.value.upperArmRadius);
+  assert.equal(arm.position[1], motion.value.shoulderHeight);
+  assert.equal(drawing.value.find((bone) => bone.bone === "chest")!.section!.breadth,
+    motion.value.chestBreadth);
+  const rings = humanRings(drawing.value);
+  assert.ok(rings.success, rings.success ? "" : JSON.stringify(rings.errors));
+  for (const site of ["heelLeft", "heelRight", "instepLeft", "instepRight"] as const) {
+    const foot = humanFootSite({ site, observations });
+    assert.ok(foot.success, foot.success ? "" : JSON.stringify(foot.errors));
+  }
+  const person = humanHumanoid(skeleton, "generated");
+  const geometry = humanSegmentGeometry({
+    layout: humanSegmentLayout(person), joints: person.joints,
+    bones: drawing.value, modules: rings.value.modules,
+  });
+  assert.ok(geometry.success, geometry.success ? "" : JSON.stringify(geometry.errors));
+  const properties = humanSegmentProperties(geometry.value);
+  assert.ok(properties.success, properties.success ? "" : JSON.stringify(properties.errors));
+  const distributed = humanSegments(properties.value, M_AVERAGE.mass);
+  assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
+  assert.match(distributed.value.provenance, /Estimated carrier masses/);
+  const total = distributed.value.segments.reduce((mass, segment) => mass + segment.mass, 0);
+  assert.ok(Math.abs(total - M_AVERAGE.mass) < 1e-12);
+  // An explicit survey still needs its own complete calipers.
+  assert.equal(humanPolygonBind(skeleton, observations.map((item) =>
+    item.joint === "chest" ? { ...item, section: undefined } : item)).success, false);
+});

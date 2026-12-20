@@ -94,7 +94,7 @@ export function prepareModelSkin(
   else {
     const generated = calibration.generate(context, resolved.value);
     if (!generated.success) return generated;
-    registration = generated.value;
+    registration = { skeleton: generated.value.skeleton, bind: generated.value.bind };
   }
   readAppearance?.(human.child("parameters")!);
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {

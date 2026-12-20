@@ -1,5 +1,5 @@
 import type {
-  AutoMovieHumanJointName,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieBodyMeasure,
   IAutoMovieHumanError,
   IAutoMovieHumanExtremityDimensions,
@@ -7,11 +7,11 @@ import type {
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
+import { humanStandingPositions } from "./humanStandingPositions";
 import { STATIONS } from "./STATIONS";
 import { TAPES } from "./TAPES";
 import { humanBodyMeasure } from "./humanBodyMeasure";
@@ -23,13 +23,10 @@ export function humanMotionMeasure(
   extremities: IAutoMovieHumanExtremityDimensions | undefined,
   headCircumference: number,
   massKg?: number,
+  generated?: IAutoMovieHumanBodyMeasures,
 ): IAutoMovieResult<IAutoMovieBodyMeasure, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
-  const positions: Map<AutoMovieHumanJointName, IAutoMovieVector3> = new Map();
-  for (const line of skeleton.centerlines)
-    for (const [index, station] of line.stations.entries())
-      for (const joint of station.joints)
-        positions.set(joint, joint.endsWith("MiddleDistal") ? line.stations[index + 1]!.position : station.position);
+  const positions = humanStandingPositions(skeleton);
   const value = {} as IAutoMovieBodyMeasure;
   function collect(name: keyof IAutoMovieBodyMeasure, input: Parameters<typeof humanBodyMeasure>[0]): void {
     const result = humanBodyMeasure(input);
@@ -41,9 +38,10 @@ export function humanMotionMeasure(
   for (const name of Object.keys(TAPES) as (keyof typeof TAPES)[]) {
     const key = TAPES[name];
     const item = anatomy[key];
-    if (item.type === "missing")
+    const mm = item.type === "missing" ? generated?.[key] : item.value;
+    if (mm === undefined && item.type === "missing")
       errors.push(humanParameterError("constraint", "$.body.anatomy." + key, key, item.reason));
-    else collect(name, { type: "tape", name, anatomy: { [key]: item.value } });
+    else collect(name, { type: "tape", name, anatomy: { [key]: mm } });
   }
   collect("mass", { type: "mass", massKg, prior,
     stature: anatomy.stature.type === "missing" ? undefined : anatomy.stature.value });
