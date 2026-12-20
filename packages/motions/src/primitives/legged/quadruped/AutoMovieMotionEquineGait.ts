@@ -61,10 +61,13 @@ export namespace AutoMovieMotionEquineGait {
   ];
 
   /**
-   * Left-lead Hildebrand touchdown phases (share of stride from leftFore):
-   * Robilliard, Pfau and Wilson (2007), J Exp Biol 210:187, Table 4
-   * (walk even lateral sequence, trot diagonal pairs, canter fore 0.73 / hind
-   * 0.32, transverse gallop fore 0.78 / hind 0.29).
+   * Left-lead Hildebrand touchdown phases (share of stride from leftFore),
+   * using Robilliard, Pfau and Wilson (2007), J Exp Biol 210:187, Table 4:
+   * - `walk`: 0.50 fore/hind pair ratios with an even quarter-stride lag.
+   * - `trot`: diagonal pairs landing together.
+   * - `canter`: fore ratio 0.73, hind ratio 0.32.
+   * - `gallop`: fore ratio 0.78, hind ratio 0.29, with rightHind placed 0.05
+   *   stride after leftFore liftoff at the longest measured duty factor (0.37).
    */
   export const PHASES: Readonly<
     Record<Gait, Readonly<Record<AutoMovieQuadrupedLimb, number>>>
@@ -94,7 +97,6 @@ export namespace AutoMovieMotionEquineGait {
     walkFold: { fore: 68.7, hind: 35.6 } as const,
     trotFold: { fore: 90.8, hind: 55.4 } as const,
     trotLift: { fore: 0.138 / 1.423, hind: 0.108 / 1.423 } as const,
-    follow: { fore: 0.16, hind: 0.05 } as const,
   } as const;
 
   export type IGaitPose = Pick<

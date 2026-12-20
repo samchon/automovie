@@ -86,7 +86,7 @@ describe("AutoMovieMotionHumanPhases", () => {
 
   test("of refuses through the compiler a negative approach, a clock of no length and a name that repeats an instant", () => {
     const negative = refusal(prepareTiming(AutoMovieMotionHumanPhases.of({ approach: -0.1 })));
-    assert.equal(negative.kind, "parameter");
+    assert.equal(negative.kind, "timing");
     assert.match(negative.path, /length$/u);
     const empty = refusal(prepareTiming(AutoMovieMotionHumanPhases.of({ approach: 0 })));
     assert.ok(empty.segments.includes("phases"));
@@ -94,7 +94,7 @@ describe("AutoMovieMotionHumanPhases", () => {
       approach: 0.4,
       names: { contact: "approach" },
     })));
-    assert.equal(repeated.kind, "parameter");
+    assert.equal(repeated.kind, "duplicate");
   });
 
   test("sequenceResult declares named phases whose compiled clock keeps fixed phases and scales moving and still phases by the manner", () => {

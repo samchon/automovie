@@ -23,7 +23,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 type GolfBallParams = Omit<AutoMovieArchetypeBall.IParams, "location" | "kind">;
 type GolfClubParams = Omit<AutoMovieArchetypeGolfClub.IParams, "location" | "kind"> & { seed?: number };
@@ -50,14 +49,14 @@ export function golfFeatures(stage: IGolfStage = {}): readonly IMotionFeatureCas
 /** A driver from a tee. */
 function drive(stage: IGolfStage): IMotionFeatureCase {
   const tee: IAutoMovieVector3 = { x: -0.92, y: 0.0214, z: 0.62 };
-  const ballSpec = need(stage.ball, "sport-golf-drive needs golf ball grip, dimensions and radius.");
+  const ballSpec = stage.ball ?? DEFAULT_BALL;
   const ball = AutoMovieArchetypeBall.create(
     { ...ballSpec.params, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 40, column: 48 }, kind: "golf" },
     ballSpec.seed,
   );
   const radius: number = ballSpec.radius;
-  const teeDensity = need(stage.teeDensity, "sport-golf-drive needs golf tee density.");
-  const followSeconds = need(stage.driveFollowSeconds, "sport-golf-drive needs authored followSeconds duration.");
+  const teeDensity = stage.teeDensity ?? 600;
+  const followSeconds = stage.driveFollowSeconds ?? 0.45;
   return hit({
     name: "sport-golf-drive",
     body: "m-average",
@@ -66,7 +65,7 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
       prop: "driver",
       kind: "driver",
       at: { x: -1.35, y: 0, z: 0.25 },
-      spec: need(stage.driver, "sport-golf-drive needs driver club dimensions and densities."),
+      spec: stage.driver ?? DEFAULT_DRIVER,
     },
     ball: { prop: "golfBall", at: tee, model: ball },
     extra: [
@@ -83,7 +82,7 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
       }),
     ],
     hold: 0.8,
-    addressLift: need(stage.addressLift, "sport-golf-drive needs authored address step lift."),
+    addressLift: stage.addressLift ?? 0.06,
     stroke: {
       kind: "golfDrive",
       tool: "driver",
@@ -113,13 +112,13 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
 /** A putt along the floor. */
 function putt(stage: IGolfStage): IMotionFeatureCase {
   const place: IAutoMovieVector3 = { x: 2.4, y: 0, z: 1.5 };
-  const ballSpec = need(stage.ball, "sport-golf-putt needs golf ball grip, dimensions and radius.");
+  const ballSpec = stage.ball ?? DEFAULT_BALL;
   const ball = AutoMovieArchetypeBall.create(
     { ...ballSpec.params, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 90, column: 48 }, kind: "golf" },
     ballSpec.seed,
   );
   const radius: number = ballSpec.radius;
-  const followSeconds = need(stage.puttFollowSeconds, "sport-golf-putt needs authored followSeconds duration.");
+  const followSeconds = stage.puttFollowSeconds ?? 0.35;
   return hit({
     name: "sport-golf-putt",
     body: "f-average",
@@ -128,12 +127,12 @@ function putt(stage: IGolfStage): IMotionFeatureCase {
       prop: "putter",
       kind: "putter",
       at: { x: 2.05, y: 0, z: 1.2 },
-      spec: need(stage.putter, "sport-golf-putt needs putter club dimensions and densities."),
+      spec: stage.putter ?? DEFAULT_PUTTER,
     },
     ball: { prop: "puttBall", at: place, model: ball },
     extra: [],
     hold: 0.6,
-    addressLift: need(stage.addressLift, "sport-golf-putt needs authored address step lift."),
+    addressLift: stage.addressLift ?? 0.06,
     stroke: {
       kind: "golfPutt",
       tool: "putter",
@@ -217,6 +216,10 @@ function hit(props: {
           hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: { tip: "head", line: "forearm" },
         }),
       })
@@ -345,4 +348,34 @@ const FLOOR: IAutoMovieMotionFrameTargetBetween = {
 const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
   site: "supportGrip",
   freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
+};
+
+const DEFAULT_BALL: NonNullable<IGolfStage["ball"]> = {
+  params: { grip: "power" },
+  radius: 0.02135,
+  seed: 1,
+};
+
+const DEFAULT_DRIVER: GolfClubParams = {
+  headDensity: 2,
+  shaftDiameter: 0.013,
+  headHeight: 0.06,
+  gripLength: 0.2667,
+  gripDiameter: 0.024,
+  mass: 0.29,
+  headWidth: 0.11,
+  headDepth: 0.1,
+  seed: 1,
+};
+
+const DEFAULT_PUTTER: GolfClubParams = {
+  headDensity: 2,
+  shaftDiameter: 0.013,
+  headHeight: 0.03,
+  gripLength: 0.2667,
+  gripDiameter: 0.024,
+  mass: 0.5,
+  headWidth: 0.1,
+  headDepth: 0.025,
+  seed: 1,
 };

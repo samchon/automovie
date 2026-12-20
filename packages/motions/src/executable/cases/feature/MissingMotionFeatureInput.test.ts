@@ -3,14 +3,18 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { affordanceFeatures } from "./affordanceFeatures";
+import { apparatusFeatures } from "./apparatusFeatures";
 import { archeryFeatures } from "./archeryFeatures";
 import { armWrestleFeatures } from "./armWrestleFeatures";
+import { barFeatures } from "./barFeatures";
 import { benchFeatures } from "./benchFeatures";
 import { bringFeatures } from "./bringFeatures";
 import { carrierFeatures } from "./carrierFeatures";
 import { carrierTakeFeatures } from "./carrierTakeFeatures";
+import { carryingFeatures } from "./carryingFeatures";
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
+import { climbFeatures } from "./climbFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
 import { crouchFeatures } from "./crouchFeatures";
 import { custodyFeatures } from "./custodyFeatures";
@@ -25,11 +29,14 @@ import { firearmFeatures } from "./firearmFeatures";
 import { floorFeatures } from "./floorFeatures";
 import { gazeFeatures } from "./gazeFeatures";
 import { gestureFeatures } from "./gestureFeatures";
+import { golfFeatures } from "./golfFeatures";
 import { grapplingFeatures } from "./grapplingFeatures";
 import { groupFeatures } from "./groupFeatures";
 import { handlingFeatures } from "./handlingFeatures";
 import { helmetFeatures } from "./helmetFeatures";
 import { householdFeatures } from "./householdFeatures";
+import { jacketFeatures } from "./jacketFeatures";
+import { jugglingFeatures } from "./jugglingFeatures";
 import { jumpFeatures } from "./jumpFeatures";
 import { mannerFeatures } from "./mannerFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
@@ -43,6 +50,7 @@ import { propCueFeatures } from "./propCueFeatures";
 import { reachArmFeatures } from "./reachArmFeatures";
 import { reachFeatures } from "./reachFeatures";
 import { reactionFeatures } from "./reactionFeatures";
+import { relayFeatures } from "./relayFeatures";
 import { releaseFeatures } from "./releaseFeatures";
 import { rideFeatures } from "./rideFeatures";
 import { rifleFeatures } from "./rifleFeatures";
@@ -60,6 +68,7 @@ import { surfaceFeatures } from "./surfaceFeatures";
 import { throwFeatures } from "./throwFeatures";
 import { toolFeatures } from "./toolFeatures";
 import { touchFeatures } from "./touchFeatures";
+import { utensilFeatures } from "./utensilFeatures";
 import { violinFeatures } from "./violinFeatures";
 import { weaponFeatures } from "./weaponFeatures";
 import { writingFeatures } from "./writingFeatures";
@@ -265,6 +274,15 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...selectiveSetDownFeatures(),
     ...percussionFeatures(),
     ...violinFeatures(),
+    ...apparatusFeatures(),
+    ...barFeatures(),
+    ...carryingFeatures(),
+    ...climbFeatures(),
+    ...golfFeatures(),
+    ...jacketFeatures(),
+    ...jugglingFeatures(),
+    ...relayFeatures(),
+    ...utensilFeatures(),
   ];
   assert.ok(rows.length > 100);
   const compiler = new AutoMovieCompiler();

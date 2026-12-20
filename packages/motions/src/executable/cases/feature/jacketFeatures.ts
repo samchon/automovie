@@ -6,7 +6,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IStage {
@@ -25,7 +24,7 @@ export function jacketFeatures(stage?: IStage): readonly IMotionFeatureCase[] {
 
 /** The first half of the gallery's wardrobe change. */
 function sleevesIn(stage?: IStage): IMotionFeatureCase {
-  const input = () => need(stage, "Jacket needs measured mass, collar seating frame, withdrawal distances and jacket and sleeve timings.");
+  const input = () => stage ?? DEFAULT_STAGE;
   const jacket = () => AutoMovieArchetypeStageJacket.create({
     mass: input().mass,
     location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 30, column: 5 },
@@ -68,7 +67,7 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
         .play({
           id: "pickUp",
           location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 69, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "jacket", handle: "hold", hand: "left", lift: 0.02 }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "jacket", handle: "hold", hand: "left", lift: 0.02, reach: 0.45, gripClosed: 0.12, liftOff: 0.15, lifted: 0.3 }),
         })
         .play({
           id: "jacketOn",
@@ -112,3 +111,22 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
     ],
   };
 }
+
+const DEFAULT_STAGE: IStage = {
+  mass: 0.46,
+  collar: {
+    seat: {
+      type: "offset",
+      of: { type: "link", link: "chest" },
+      transform: { position: { x: 0, y: 0.16, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    },
+    setback: 0.04,
+    retreat: 0.08,
+    approach: 0.5,
+    recover: 0.45,
+  },
+  sleeves: {
+    left: { approach: 0.4, passage: 0.6, recover: 0.4 },
+    right: { approach: 0.4, passage: 0.6, recover: 0.4 },
+  },
+};

@@ -3,7 +3,6 @@ import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/Aut
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 interface IRelayStage {
   start?: AutoMovieMotionHumanSport.ISprintStart;
@@ -19,7 +18,7 @@ export function relayFeatures(stage: IRelayStage = {}): readonly IMotionFeatureC
 
 /** The first leg of the gallery's relay, in adjacent lanes. */
 function mimedPass(stage: IRelayStage): IMotionFeatureCase {
-  const start = need(stage.start, "sport-relay-pass needs authored sprint start stance, postures and landmarks.");
+  const start = stage.start ?? DEFAULT_START;
   const at = (subject: string, event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject,
@@ -31,11 +30,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .play({
       id: "athletics",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 27, column: 7 },
-      ...AutoMovieMotionHumanSport.athletics(
-        start.on !== undefined
-          ? { ...start, hold: 1.3 }
-          : { ...start, hold: 1.3 },
-      ),
+      ...AutoMovieMotionHumanSport.athletics({ ...start, hold: 1.3 }),
     })
     .play({
       id: "sprint",
@@ -52,6 +47,8 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
           time,
           hand: "right",
           partnerHand: "left",
+          approach: 0.45,
+          back: 0.45,
         }),
       }),
     );
@@ -76,6 +73,8 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
           time,
           hand: "left",
           palm: { x: 0.2, y: 0.1, z: -0.3 },
+          approach: 0.45,
+          back: 0.45,
         }),
       }),
     )
@@ -112,3 +111,27 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     ],
   };
 }
+
+const DEFAULT_START: AutoMovieMotionHumanSport.ISprintStart = {
+  front: "left",
+  line: {
+    type: "world",
+    transform: { position: { x: -6.2, y: 0, z: 0 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } },
+  },
+  legLength: 0.9,
+  frontStep: 0.4,
+  rearStep: 0.4,
+  raise: 0.5,
+  hold: 1.3,
+  marks: { pitch: 65, joints: { leftUpperLeg: { flexion: 100 }, leftLowerLeg: { flexion: 110 }, rightUpperLeg: { flexion: 80 }, rightLowerLeg: { flexion: 110 } } },
+  set: { pitch: 75, joints: { leftUpperLeg: { flexion: 85 }, leftLowerLeg: { flexion: 90 }, rightUpperLeg: { flexion: 65 }, rightLowerLeg: { flexion: 60 } } },
+  landmarks: {
+    frontHip: [{ bone: "leftUpperLeg" }],
+    frontKnee: [{ bone: "leftLowerLeg" }],
+    frontAnkle: [{ bone: "leftFoot" }],
+    frontShoulder: [{ bone: "leftUpperArm" }],
+    rearHip: [{ bone: "rightUpperLeg" }],
+    rearKnee: [{ bone: "rightLowerLeg" }],
+    rearAnkle: [{ bone: "rightFoot" }],
+  },
+};

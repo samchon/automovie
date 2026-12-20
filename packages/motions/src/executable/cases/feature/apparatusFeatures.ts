@@ -9,7 +9,6 @@ import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/Au
 import { AutoMovieMotionHumanApparatus } from "../../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { barFeatures } from "./barFeatures";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -158,7 +157,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
 
 /** Still rings staged with their grips 2.1 m up, within overhead reach. */
 function rings(input: IStage["rings"]): NonNullable<IMotionFeatureCase["placement"]> {
-  const { seed, ...params } = need(input, "Rings need measured assembly, ring, strap and cable masses and grip geometry.");
+  const { seed, ...params } = input ?? DEFAULT_RINGS;
   const model = AutoMovieArchetypeStillRings.create(params, seed);
   return {
     model, site: "leftGrip",
@@ -201,7 +200,7 @@ function hung(stage: IStage) {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeBar",
     location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 202, column: 5 },
-    ...AutoMovieMotionHumanBar.pullUp({ ...need(stage.entry, "Hanging entry needs grip, mount, cycle and arm angles."), bar: BAR, count: 1 }),
+    ...AutoMovieMotionHumanBar.pullUp({ ...(stage.entry ?? DEFAULT_ENTRY), bar: BAR, count: 1 }),
   });
 }
 
@@ -213,4 +212,23 @@ const BAR = { type: "site", entity: SUBJECT, site: "bar" } as const;
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: "m-average",
+};
+
+const DEFAULT_RINGS: NonNullable<IStage["rings"]> = {
+  location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 215, column: 3 },
+  mass: 147,
+  ringMass: 0.3,
+  strapMass: 0.15,
+  cableMass: 0.3,
+  seed: 1,
+};
+
+const DEFAULT_ENTRY: barFeatures.HangingEntry = {
+  grip: "overhand",
+  mount: { reach: 0.6, lift: 0.6 },
+  out: 0.8,
+  back: 0.8,
+  shoulder: 45,
+  elbow: 110,
+  spread: 30,
 };

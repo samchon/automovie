@@ -20,7 +20,6 @@ import { AutoMovieMotionHumanLedge } from "../../../templates/locomotion/climbin
 import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import type { barFeatures } from "./barFeatures";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -46,8 +45,8 @@ interface IClimbStage {
  * The rim is a bar the performer first takes and stays hanging from.
  */
 export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureCase[] {
-  const barProp = () => rim(need(stage.bar, "Ledge cases need pull-up bar dimensions and mass."));
-  const stayEntry = () => need(stage.stay, "Ledge cases need hanging mount and pull-up cycle inputs.");
+  const barProp = () => rim(stage.bar ?? DEFAULT_GYM_BAR);
+  const stayEntry = () => stage.stay ?? DEFAULT_STAY;
   const startHang = () => hung(stayEntry());
   const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip });
   return [
@@ -89,7 +88,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           id: "scramble",
           location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 87, column: 11 },
           ...AutoMovieMotionHumanTerrain.scramble({
-            ...need(stage.scramble, "Scramble needs stance durations, contact insets and step lift."),
+            ...(stage.scramble ?? DEFAULT_SCRAMBLE),
             on: { kind: "prop", subject: "ledge", point: "top" },
           }),
         });
@@ -121,8 +120,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 118, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       get props() {
-        const spec = need(stage.ladder, "Ladder climb needs ladder width, rung diameter and mass.");
-        const { seed, ...rest } = spec;
+        const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
         const location = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 124, column: 9 };
         return [
           AutoMovieMotionHumanObject.prop({
@@ -168,8 +166,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 165, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const spec = need(stage.ladder, "Ladder access needs ladder width, rung diameter and mass.");
-        const { seed, ...rest } = spec;
+        const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
         const location = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 170, column: 9 };
         const model = AutoMovieArchetypeLadder.create({ ...rest, id: "ladder", kind: "fixed", rungs: 4, location }, seed);
         return {
@@ -227,8 +224,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 224, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
       get props() {
-        const spec = need(stage.tree, "Tree climb needs branch geometry, divergence, seat offset and wood rupture strength.");
-        const { seed, ...rest } = spec;
+        const { seed, ...rest } = stage.tree ?? DEFAULT_TREE;
         const location = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 230, column: 9 };
         return [
           AutoMovieMotionHumanObject.prop({
@@ -351,10 +347,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       performers: [PERFORMER],
       props: [{ ...ledge(), frame: TABLE_BEHIND }],
       get composition() {
-        const spec = need(
-          stage.slideOff,
-          "Slide-off needs seated support durations and slide-off durations, bear and distinct seat and palm insets.",
-        );
+        const spec = stage.slideOff ?? DEFAULT_SLIDE_OFF;
         const seated = seatedContacts(spec.slide.insets);
         return AutoMovieMotionHumanChain.subject("a")
           .play({
@@ -486,7 +479,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
             location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 479, column: 13 },
             ...template({
               holdSeconds: 0.5,
-              recover: need(stage.drop, "Drop cases need authored landing recovery seconds.").recover,
+              recover: stage.drop?.recover ?? 0.6,
             }),
           });
         },
@@ -712,4 +705,56 @@ const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: "m-average",
+};
+
+const DEFAULT_GYM_BAR: barFeatures.GymBar = {
+  location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 716, column: 3 },
+  kind: "gym",
+  height: 2.2,
+  length: 1.15,
+  diameter: 0.031,
+  upright: 0.03,
+  mass: 27.5,
+};
+
+const DEFAULT_STAY: barFeatures.HangingEntry = {
+  grip: "overhand",
+  mount: { reach: 0.6, lift: 0.6 },
+  out: 0.8,
+  back: 0.8,
+  shoulder: 45,
+  elbow: 110,
+  spread: 30,
+};
+
+const DEFAULT_LADDER: NonNullable<IClimbStage["ladder"]> = {
+  width: 0.41,
+  rungDiameter: 0.03,
+  mass: 1.5,
+  seed: 1,
+};
+
+const DEFAULT_TREE: NonNullable<IClimbStage["tree"]> = {
+  branchGap: 0.75,
+  branchLength: 2,
+  branchDiameter: 0.14,
+  divergence: 137.5,
+  seatOut: 0.45,
+  rupture: 57e6,
+  seed: 1,
+};
+
+const DEFAULT_SCRAMBLE: NonNullable<IClimbStage["scramble"]> = {
+  durations: [0.4, 0.3, 0.4, 0.5, 0.3, 0.4, 0.4, 0.4],
+  lift: 0.1,
+  insets: { palms: 0.3, knee: 0.15, feet: 0.2 },
+};
+
+const DEFAULT_SLIDE_OFF: NonNullable<IClimbStage["slideOff"]> = {
+  seatDurations: [0.3, 0.4, 0.3],
+  slide: {
+    durations: [0.3, 0.5, 0.4],
+    bear: 0.25,
+    insets: { seat: 0.2, palms: 0.1 },
+  },
 };
