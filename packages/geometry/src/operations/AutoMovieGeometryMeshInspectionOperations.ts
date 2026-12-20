@@ -1,3 +1,6 @@
+import { countMeshComponents as internalCountMeshComponents } from "../internal/mesh-inspection/countMeshComponents";
+import { featureEdgeDistance as internalFeatureEdgeDistance } from "../internal/feature-edges/featureEdgeDistance";
+import { prepareFeatureEdgeDistance as internalPrepareFeatureEdgeDistance } from "../internal/feature-edges/prepareFeatureEdgeDistance";
 import { measureMeshDefects as internalMeasureMeshDefects } from "../internal/mesh-inspection/measureMeshDefects";
 import { createSignedMeshQuery as internalCreateSignedMeshQuery } from "../internal/mesh-signed-query/createSignedMeshQuery";
 import { createMeshWindingQuery as internalCreateMeshWindingQuery } from "../internal/mesh-winding/createMeshWindingQuery";
@@ -18,4 +21,34 @@ export namespace AutoMovieGeometryMeshInspectionOperations {
   /** Prepare one oriented surface for repeated signed nearest-point queries. */
   export const createSignedMeshQuery = internalCreateSignedMeshQuery;
   export const measureMeshDefects = internalMeasureMeshDefects;
+  /**
+   * Count components of used triangle vertices under their exact index
+   * identity. Coincident positions with different indices stay separate. Unused
+   * vertices contribute no component, and an empty triangle population returns
+   * zero. Coordinates, winding, area and physical-source aliases do not change
+   * this index graph. The result certifies no surface manifoldness or anatomy.
+   *
+   * @param mesh Borrowed indexed or consecutive-triangle mesh; positions supply
+   *   only the vertex count.
+   * @returns Components containing at least one triangle, including degenerate
+   *   triangles.
+   * @throws The canonical triangleIndicesOf refusal for malformed xyz/index
+   *   cardinality or out-of-range indices; coordinate finiteness is not needed
+   *   for this graph.
+   */
+  export const countMeshComponents = internalCountMeshComponents;
+
+  /**
+   * Read the convex and concave feature distances at a triangle point.
+   *
+   * Supply the bind-pose point and original triangle ordinal from a measured
+   * feature table. Each sign returns its nearest listed segment distance,
+   * capped at the table's reach. Missing signs return reach. A full
+   * sixteen-edge row may exclude other nearby edges. An unknown triangle
+   * ordinal raises an error.
+   */
+  export const featureEdgeDistance = internalFeatureEdgeDistance;
+
+  /** Prepare the shared segment readers of a measured feature-edge table. */
+  export const prepareFeatureEdgeDistance = internalPrepareFeatureEdgeDistance;
 }
