@@ -33,13 +33,17 @@ export function schedulePerformance(
   const done: Map<IPerformanceCall, readonly Reader.IAction[]> = new Map();
   const index: Map<string, Map<string, IPerformanceCall>> = new Map();
   const previous: Map<IPerformanceCall, IPerformanceCall> = new Map();
+  const next = new Map<IPerformanceCall, IPerformanceCall>();
   const latest: Map<string, IPerformanceCall> = new Map();
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
     index.get(call.performer)!.set(call.action.id, call);
     if (call.action.overlay === undefined) {
       const before: IPerformanceCall | undefined = latest.get(call.performer);
-      if (before) previous.set(call, before);
+      if (before) {
+        previous.set(call, before);
+        next.set(before, call);
+      }
       latest.set(call.performer, call);
     }
   }
@@ -127,14 +131,17 @@ export function schedulePerformance(
     if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
     starts.set(call, start);
-    const cut = action.until?.type === "instant"
+    if (parent?.action.interruptedBy && action.overlay === undefined && start !== opening)
+      return refuse("timing", "The interrupting action must begin at the exact cut.", "at");
+    const cut = action.until?.type === "instant" &&
+      (action.until.performer !== performer || action.until.anchor !== action.id)
       ? lookup({ performer: action.until.performer, action: action.until.anchor }) : [];
     const prior = cut === chain ? chain : [...chain, ...cut];
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
     const pendingHumans: IHumanAction[] = [];
     const placed: ReturnType<typeof placeAction> = placeAction(context, measure, call, start,
-      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans);
+      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call));
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);
@@ -149,8 +156,6 @@ export function schedulePerformance(
       if (matches.length !== 1 || when(pin.at) !== matches[0]!.filmSecond)
         return refuse("timing", "The realized instant misses its pin.", "pins");
     }
-    if (action.interruptedBy)
-      return refuse("service", "Both actions must admit the requested cut.", "interruptedBy");
     if (done.has(call)) return [];
     tracks.push(...pendingTracks);
     entities.push(...pendingEntities);
