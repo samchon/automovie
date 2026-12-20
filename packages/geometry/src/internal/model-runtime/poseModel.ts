@@ -35,15 +35,22 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
       }
       if (value !== frame) deltas.set(joint.id, compose(value, inverse));
     }
+    if (!deltas.size) return { parts: record.model.parts, affordances: record.model.affordances };
+    let parts: IAutoMovieModelPart[] | undefined;
+    let affordances: IAutoMovieAffordance[] | undefined;
     return {
-      parts: record.model.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart => {
-        const delta = deltas.get(record.links[part.id]!);
-        return delta ? { ...part, transform: compose(delta, part.transform ?? identity()) } : part;
-      }),
-      affordances: record.model.affordances.map((site: IAutoMovieAffordance): IAutoMovieAffordance => {
-        const delta = site.rides && deltas.get(site.rides);
-        return delta ? { ...site, frame: compose(delta, site.frame) } : site;
-      }),
+      get parts(): IAutoMovieModelPart[] {
+        return parts ??= record.model.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart => {
+          const delta = deltas.get(record.links[part.id]!);
+          return delta ? { ...part, transform: compose(delta, part.transform ?? identity()) } : part;
+        });
+      },
+      get affordances(): IAutoMovieAffordance[] {
+        return affordances ??= record.model.affordances.map((site: IAutoMovieAffordance): IAutoMovieAffordance => {
+          const delta = site.rides && deltas.get(site.rides);
+          return delta ? { ...site, frame: compose(delta, site.frame) } : site;
+        });
+      },
     };
   };
 }

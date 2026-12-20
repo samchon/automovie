@@ -13,6 +13,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
+import { modelFragments } from "./modelFragments";
 import { modelJoints } from "./modelJoints";
 import { modelMass } from "./modelMass";
 import { modelMaterial } from "./modelMaterial";
@@ -92,10 +93,7 @@ export function assembleModel(
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
       area: typeof drag.area === "number" ? drag.area : Math.PI * (drag.area.diameter / 2) ** 2 },
-    spans, stems: {}, fractures: input.fragments.map((f) => ({
-      id: f.id, parts: pieces.filter((p: IModelPiece): boolean => f.parts.includes(p.element.id))
-        .map((p: IModelPiece): string => p.part.id), ...(f.sites ? { affordances: f.sites } : {}),
-    })),
+    spans, stems: {}, fractures: modelFragments(input.fragments, pieces, affordances),
     dimensions: properties && input.dimensions.mass === undefined ? { ...input.dimensions, mass: properties.mass } : input.dimensions,
     provenance: input.provenance,
   };

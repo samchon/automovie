@@ -9,6 +9,7 @@ export interface IModelForm {
   readonly frame: IAutoMovieTransform;
   readonly cell?: IAutoMovieCompiledModel.ICell;
   readonly solid?: IAutoMoviePhysicalShape;
+  readonly loose?: boolean;
   readonly volume: number;
   readonly centroid: IAutoMovieVector3;
   readonly unit: IAutoMovieVector3;

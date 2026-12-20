@@ -25,7 +25,7 @@ export function masonryForms(shape: IAutoMovieModelShapeMasonry): IModelForm[] {
       if (left >= right || Math.abs((left + right - width) / 2 - loose.x) > loose.width / 2) continue;
       if (!start && bottom > fixed) box(0, width, fixed, bottom);
       if (start < left) box(start, left, bottom, top);
-      box(left, right, bottom, top);
+      box(left, right, bottom, top, true);
       start = right;
       fixed = top;
     }
@@ -34,9 +34,10 @@ export function masonryForms(shape: IAutoMovieModelShapeMasonry): IModelForm[] {
   if (fixed < height) box(0, width, fixed, height);
   return result;
 
-  function box(left: number, right: number, bottom: number, top: number): void {
-    result.push(primitiveForm({ type: "box", width: right - left, height: top - bottom, depth }, {
+  function box(left: number, right: number, bottom: number, top: number, detached: boolean = false): void {
+    const form: IModelForm = primitiveForm({ type: "box", width: right - left, height: top - bottom, depth }, {
       ...identity(), translation: { x: (left + right - width) / 2, y: (bottom + top - height) / 2, z: 0 },
-    }));
+    });
+    result.push(detached ? { ...form, loose: true } : form);
   }
 }

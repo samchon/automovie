@@ -1,0 +1,91 @@
+import type {
+  IAutoMovieCombinePhysicalMassProperties, IAutoMovieCompiledModel, IAutoMovieModelBrokenRequest,
+  IAutoMovieModelBrokenSample, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { multiply } from "../rotation/quaternion";
+import { add, scale } from "../vectors/vector3";
+import type { IModelRecord } from "./IModelRecord";
+import { invertFrame } from "./invertFrame";
+import { modelImpact } from "./modelImpact";
+import type { poseModel } from "./poseModel";
+
+export function splitModel(
+  record: IModelRecord, posed: ReturnType<ReturnType<typeof poseModel>>, hit: IAutoMovieModelBrokenRequest["hit"],
+): IAutoMovieModelBrokenSample {
+  const { model } = record;
+  const threshold = model.contact?.fracture;
+  if (hit.energy < 0) throw new RangeError("Negative impact energy");
+  if (threshold === undefined || !model.fractures.length) return { type: "broken", split: null };
+  if (!(threshold > 0)) throw new RangeError("Invalid fracture energy");
+  if (hit.energy < threshold) return { type: "broken", split: null };
+  const parts: Map<string, number> = new Map();
+  const sites: Map<string, number> = new Map();
+  const groups = Array.from({ length: model.fractures.length + 1 }, () => ({
+    parts: new Array<IAutoMovieModelPart>(), sites: new Array<IAutoMovieCompiledModel["affordances"][number]>(),
+    rows: new Array<IAutoMovieCombinePhysicalMassProperties.IPart>(),
+  }));
+  for (const [i, fragment] of model.fractures.entries()) {
+    for (const id of fragment.parts) parts.set(id, i + 1);
+    for (const id of fragment.affordances ?? []) sites.set(id, i + 1);
+  }
+  for (const site of posed.affordances) {
+    const index: number = sites.get(site.id) ?? 0;
+    const { rides, follows, parts: driven, ...fixed } = site;
+    groups[index]!.sites.push({ ...fixed,
+      ...(rides && (sites.get(rides) ?? 0) === index ? { rides } : {}),
+      ...(follows && (sites.get(follows.id) ?? 0) === index ? { follows } : {}),
+      ...(driven ? { parts: driven.filter((id) => (parts.get(id) ?? 0) === index) } : {}),
+    });
+  }
+  for (const [i, part] of posed.parts.entries()) {
+    const group = groups[parts.get(part.id) ?? 0]!;
+    group.parts.push(part);
+    if (!Object.hasOwn(record.moments, part.id)) continue;
+    const row = record.moments[part.id]!;
+    const rest = model.parts[i]!;
+    if (part === rest) group.rows.push(row);
+    else {
+      const frame: IAutoMovieTransform = compose(part.transform ?? identity(), invertFrame(rest.transform ?? identity()));
+      group.rows.push({ ...row,
+        centerOfMass: preparePoint({ position: frame.translation, rotation: frame.rotation })(row.centerOfMass),
+        inertiaRotation: multiply(frame.rotation, row.inertiaRotation),
+      });
+    }
+  }
+  const measures: IAutoMovieCompiledModel.IMassProperties[] = [];
+  const remainder = groups[0]!.parts.length ? piece(0) : null;
+  const fragments = model.fractures.map(({ id }, i) => ({ id, model: piece(i + 1) }));
+  return { type: "broken", split: { remainder, fragments, ...modelImpact(measures, hit) } };
+
+  function piece(index: number): IAutoMovieCompiledModel {
+    const group = groups[index]!;
+    let mass: number = 0;
+    let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    for (const row of group.rows) {
+      mass += row.mass;
+      first = add(first, scale(row.centerOfMass, row.mass));
+    }
+    if (!(mass > 0 && Number.isFinite(mass))) throw new RangeError("A loose piece requires measured mass");
+    const centerOfMass: IAutoMovieVector3 = scale(first, 1 / mass);
+    const tensor = preparePhysicalInertiaTensor(group.rows)(group.rows, centerOfMass);
+    if (!tensor.every((row) => row.every(Number.isFinite))) throw new RangeError("Invalid fragment inertia");
+    const properties = { mass, centerOfMass, inertia: {
+      xx: tensor[0]![0]!, yy: tensor[1]![1]!, zz: tensor[2]![2]!,
+      xy: tensor[0]![1]!, xz: tensor[0]![2]!, yz: tensor[1]![2]!,
+    } };
+    measures.push(properties);
+    const ids: string[] = group.parts.map((part) => part.id);
+    const { fracture: _threshold, ...contact } = model.contact!;
+    return { ...model, properties, parts: group.parts, affordances: group.sites, entity: null,
+      fractures: [], contact, spans: [], stems: {}, dimensions: { ...model.dimensions, mass },
+      masses: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.masses, id)).map((id) => [id, model.masses[id]!])),
+      surfaces: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.surfaces, id)).map((id) => [id, model.surfaces[id]!])),
+      cells: new Map(ids.filter((id) => model.cells.has(id)).map((id) => [id, model.cells.get(id)!])),
+    };
+  }
+}

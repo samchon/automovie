@@ -122,6 +122,31 @@ test("a posed solid gap follows the carrying joint and rejects a missing part", 
   assert.ok(!bad.success);
 });
 
+test("a posed fragment keeps its handle, mass and spin after an impossible intervening impact", (): void => {
+  const record = compile({ ...panel, physics: { mass: 14, material: "wood", outcome: { fracture: 80 } },
+    parts: [...panel.parts, { id: "frame", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+    connections: [...panel.connections, { parent: { part: null, offset: { x: 4 } }, child: { part: "frame" } }],
+    fragments: [{ id: "door", parts: ["leaf"] }],
+  });
+  const reader = modelReader(record, { tables: ["broken"], sites: [] });
+  const impact = (energy: number, z: number) => reader.read({ type: "broken", state: { hinge: [90] },
+    hit: { energy, momentum: { x: 0, y: 0, z }, at: { x: 2, y: 0, z: 0 } } });
+  const below = impact(79, 2);
+  assert.ok(below.success && !below.value.split);
+  const at = impact(80, 2);
+  assert.ok(at.success && at.value.split?.remainder);
+  const split = at.value.split;
+  const leaf = split.fragments[0]!.model;
+  assert.equal(leaf.properties!.mass, 12);
+  assert.ok(Math.abs(leaf.properties!.centerOfMass.z + 1) < 1e-12);
+  assert.equal(split.remainder!.properties!.mass, 2);
+  assert.deepEqual(leaf.affordances.map((a) => a.id), ["hinge", "pull"]);
+  assert.equal(split.velocity.z * 14, 2);
+  assert.ok(split.angularVelocity.y < 0);
+  assert.ok(!impact(80, 1000).success);
+  assert.deepEqual(impact(80, 2), at);
+});
+
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
   assert.throws(() => compile({ ...panel, physics: {
     material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],

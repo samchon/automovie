@@ -23,6 +23,7 @@ import { poseModel } from "./poseModel";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { siteFrame } from "./siteFrame";
+import { splitModel } from "./splitModel";
 
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation,
@@ -46,10 +47,13 @@ export function modelReader(
     meshes.set(part.id, result);
     return result;
   }
-  const indexed = record.model.parts.map((part) => ({
-    inverse: invertFrame(part.transform ?? identity()),
-    spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(preparePhysicalShapeSpan),
-  }));
+  const indexed: Map<number, ReturnType<typeof support>> = new Map();
+  function support(part: IAutoMovieModelPart) {
+    return {
+      inverse: invertFrame(part.transform ?? identity()),
+      spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(preparePhysicalShapeSpan),
+    };
+  }
   const joints: IAutoMovieModelProducts["joints"] = structuredClone(record.joints);
   freeze(joints);
   return { read, batch, joints };
@@ -135,7 +139,11 @@ export function modelReader(
           for (const [i, part] of posed.parts.entries()) {
             if (!names.delete(part.id)) continue;
             const frame: IAutoMovieTransform = part.transform ?? identity();
-            const row = indexed[i]!;
+            let row = indexed.get(i);
+            if (!row) {
+              row = support(record.model.parts[i]!);
+              indexed.set(i, row);
+            }
             if (!row.spans.length) {
               const [a, b] = partSpan(part.geometry, frame, request.along);
               min = Math.min(min, a);
@@ -158,12 +166,7 @@ export function modelReader(
           if (!line) throw new RangeError(`Missing line ${request.line}`);
           return { type: "span", span: modelSpan(line, posed) };
         }
-        case "broken": {
-          const threshold = record.model.contact?.fracture;
-          if (request.hit.energy < 0) throw new RangeError("Negative impact energy");
-          if (threshold === undefined || request.hit.energy < threshold) return { type: "broken", split: null };
-          throw new RangeError("No certified split for this impact");
-        }
+        case "broken": return splitModel(record, posed, request.hit);
         case "cavity": throw new RangeError("Uncertified cavity transfer");
       }
     }
