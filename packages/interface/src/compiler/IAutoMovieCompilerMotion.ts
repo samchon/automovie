@@ -369,6 +369,27 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Find interior peaks in the distances between paired world origins.
+   * A peak exceeds the preceding value and the threshold and is at least
+   * the following value. Keep the first sample of a plateau. Return an
+   * empty list when no sample qualifies. Order by time, then pair index.
+   */
+  distancePeaks(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IDistancePeaks,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IDistancePeak[], IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Return the greatest world distance per second between consecutive
+   * samples of the same frame origin, in m/s. Report the later sample's
+   * time and keep the earliest tie. Refuse a grid with no complete pair.
+   */
+  peakSpeed(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IPeakSpeed,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Close an isolated hand around a sphere using the retained subject's
    * flat palm, phalanx capsules and joint limits. The wrist is free. This
    * observation neither moves the subject nor establishes arm reachability.
@@ -801,6 +822,31 @@ export declare namespace IAutoMovieCompilerMotion {
     /** Hold the first operand at this instant. Omit to sample both together. */
     readonly firstAt?: IAutoMoviePerformanceReader.IInstant;
     readonly at: IAutoMoviePerformanceReader.IInstant | ISampling;
+  }
+
+  /** Observe each pair together on the regular grid, excluding off-grid events. */
+  export interface IDistancePeaks {
+    /** Nonempty list. Refuse any missing or ambiguous frame. */
+    readonly pairs: readonly {
+      readonly first: ComparisonFrame;
+      readonly second: ComparisonFrame;
+    }[];
+    readonly at: ISampling;
+    /** Exclusive distance threshold in metres. */
+    readonly above: number;
+  }
+
+  /** Sampled separation in metres at a local peak. */
+  export interface IDistancePeak extends IPeak {
+    /** Zero-based index in the requested pairs. */
+    readonly pair: number;
+  }
+
+  /** Observe consecutive grid samples without inserting event or contact times. */
+  export interface IPeakSpeed {
+    /** Nonempty list. Refuse any missing or ambiguous frame. */
+    readonly frames: readonly ComparisonFrame[];
+    readonly at: ISampling;
   }
 
   /** One observation, with the time on the retained performance clock. */
