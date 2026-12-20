@@ -39,9 +39,12 @@ export function modelJoints(
     }
   }
   for (const joint of input.joints) {
+    const base = modelPartName(joint.at.part);
+    if (base !== null && layout.placed.get(base)?.element.shape.type === "skin")
+      throw new RangeError(`Skin ${base} cannot anchor joint ${joint.id}`);
     inputs.set(joint.id, joint);
     for (const name of joint.carries) {
-      if (owners.has(name) || !layout.placed.has(name)) throw new RangeError(`Invalid joint ownership of ${name}`);
+      if (owners.has(name) || !layout.placed.has(name) || layout.placed.get(name)?.element.shape.type === "skin") throw new RangeError(`Invalid joint ownership of ${name}`);
       owners.set(name, joint.id);
     }
   }

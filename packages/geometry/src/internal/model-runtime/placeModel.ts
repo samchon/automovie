@@ -5,6 +5,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import type { IModelForm } from "../model-form/IModelForm";
+import { skinForm } from "../model-skin/skinForm";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { add, dot, normalize, scale } from "../vectors/vector3";
@@ -128,6 +129,15 @@ export function placeModel(
   function buildOne(name: string, element: IAutoMovieModelElement, index: number): IModelPlacement {
     const link = connections.get(name);
     const shape: IAutoMovieModelShape = resolve(element.shape);
+    if (shape.type === "skin") {
+      if (link || input.origin || input.stands)
+        throw new RangeError(`Skin ${name} requires model coordinates without a connection, origin or stands`);
+      if (element.mass !== undefined || element.share !== undefined || element.density !== undefined)
+        throw new RangeError(`Skin ${name} cannot carry mass`);
+      const item: IModelPlacement = { element, forms: [skinForm(shape, place, anchor)], frame: identity() };
+      placed.set(name, item);
+      return item;
+    }
     const forms: readonly IModelForm[] = build(shape, !!input.physics && !element.drawn, index);
     const item: IModelPlacement = {
       element: shape === element.shape ? element : { ...element, shape }, forms, frame: identity(),
@@ -135,6 +145,9 @@ export function placeModel(
     if (link) {
       if (shape.type === "strut" || shape.type === "plate" || shape.type === "oval" || link.child.axes === "model")
         throw new RangeError(`Part ${name} already determines its own placement`);
+      const parent = modelPartName(link.parent.part);
+      if (parent !== null && elements.get(parent)?.shape.type === "skin")
+        throw new RangeError(`Skin ${parent} cannot carry a connection`);
       const target: IAutoMovieTransform = anchor(link.parent);
       const own: IAutoMovieTransform = modelAnchor(link.child,
         (id: string): IModelPlacement => id === name ? item : place(id), contact, () => [item]);

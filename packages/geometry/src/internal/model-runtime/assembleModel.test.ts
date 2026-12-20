@@ -402,3 +402,27 @@ test("an open line omits the final rail, retains its last post and resolves per-
   assert.equal(record.model.affordances[0]!.frame.translation.x, 2);
   assert.ok(Math.abs(record.model.properties!.mass - 9) < 1e-12);
 });
+
+test("a coat declared before its carrier shares the bind and has no independent mass or joint", (): void => {
+  const input: IModelInput = {
+    ...panel, connections: [], sites: [], joints: [], parts: [
+      { id: "coat", shape: { type: "skin", tubes: [{ type: "chain", sides: 8,
+        bars: [{ part: "bar", across: 0.2, along: 0.3 }] }] } },
+      { id: "bar", shape: { type: "strut", radius: 0.1, from: { part: null, offset: { x: 2 } },
+        to: { part: null, offset: { x: 2, y: 3 } } } },
+    ],
+  };
+  const { model, solids } = compile(input);
+  const [coat, carrier] = model.parts;
+  assert.ok(coat?.geometry.type === "mesh" && carrier);
+  assert.deepEqual(coat.geometry.mesh.partSkin?.joints, ["bar"]);
+  assert.deepEqual(coat.geometry.mesh.partSkin?.binds, [carrier.transform]);
+  assert.deepEqual(coat.transform, identity());
+  assert.deepEqual(Object.keys(solids), ["bar"]);
+  assert.deepEqual(Object.keys(model.masses), ["bar"]);
+  for (const bad of [{ stands: true }, { origin: { part: "bar" } }])
+    assert.ok(!modelAttempt("model.assembly", () => compile({ ...input, ...bad })).success);
+  assert.throws(() => compile({ ...input, joints: [
+    { id: "elbow", kind: "hinge", at: { part: "bar" }, travel: 60, carries: ["coat"] },
+  ] }), /coat/);
+});
