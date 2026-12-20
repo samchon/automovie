@@ -22,7 +22,8 @@ export function prepareFreeReach(
     const target = track.at(instant, actor);
     if (!target.success || !target.value) return;
     const pose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
-    const result = fit(actor.root, pose, actor.bones, target.value, action);
+    const solved = target.value.fitted;
+    const result = fit(actor.root, solved?.pose ?? pose, solved?.bones ?? actor.bones, target.value, action);
     return result.success ? result.value.pose : undefined;
   }
   const entry = base({ filmSecond: start });
@@ -32,7 +33,7 @@ export function prepareFreeReach(
   if (!first) return;
   const side = limb === "leftArm" ? "left" : "right";
   const unwind = track.held !== undefined;
-  const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first, undefined, unwind);
+  const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first, undefined, unwind, freeArm.collar);
   const spans = [enter];
   const stages = freeArm.stages ?? [{ start: arrival, end: release }];
   let pose = first;
@@ -44,7 +45,7 @@ export function prepareFreeReach(
     const to = next ? boundary({ filmSecond: until }) : exit.motion?.pose;
     // Preserve the requested path and its diagnostic for any inadmissible key.
     if (!last || (next && !to)) return;
-    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind));
+    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind, freeArm.collar));
     if (to) pose = to;
   }
   const read = (time: number) => spans.find((span) =>

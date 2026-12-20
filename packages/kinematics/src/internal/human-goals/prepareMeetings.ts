@@ -14,6 +14,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
+import { lowFive } from "./lowFive";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
@@ -22,6 +23,7 @@ export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
 ): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
+  const low = new Map<string, Frame>();
   const pairs = new Map<string, Map<string, Frame>>();
   const frames = new Map<number, Map<Meeting, Frame>>();
   const turns = new Map<string, Frame["rotation"]>();
@@ -35,9 +37,9 @@ export function prepareMeetings(
       // An unaccepted offer has only the first palm. There is no opposed
       // contact and the responder has no arm goal to pair with it.
       const offer = meeting.kind === "handshake" && !stage.touch && role === meeting.roles[0]?.name;
-      if ((meeting.kind !== "handshake" && meeting.kind !== "highFive") || target.contact === "elbow" || meeting.prop !== undefined ||
-          !meeting.at || (stage.goal.track === "live" && meeting.at.type !== "world"))
-        return motionFailure("motion.meeting", "service", meeting.kind, "an authored high-five or handshake frame",
+      if ((meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
+          (!meeting.at && meeting.kind !== "lowFive") || (stage.goal.track === "live" && meeting.at?.type !== "world"))
+        return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five or handshake",
           "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
       if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject ||
@@ -58,7 +60,14 @@ export function prepareMeetings(
         return motionFailure("motion.meeting", "timing", role, "a complete contact window",
           "The meeting requires both arrival and separation.", [row.action, role]);
       let frame: Frame;
-      if (meeting.at.type === "world") frame = meeting.at.transform;
+      if (!meeting.at) {
+        const key = JSON.stringify([start, first.subject, first.side, second.subject, second.side]);
+        const placed = low.get(key) ?? lowFive(context, start, first, second);
+        if (!placed) return motionFailure("motion.meeting", "reach", role, "two reachable palms at hip height",
+          "The low five needs two measured arms and a shared hip-height reach.", [row.action, role]);
+        low.set(key, placed);
+        frame = placed;
+      } else if (meeting.at.type === "world") frame = meeting.at.transform;
       else {
         // Both roles read the first listed performer's measures and pose at arrival.
         const instant = { filmSecond: start };
@@ -111,7 +120,7 @@ export function prepareMeetings(
       pairs.set(key, pair);
       // A repeated declaration may reach a different place on each occurrence.
       const aligned = role === first.name ? frame.rotation : Q.multiply(frame.rotation,
-        meeting.kind === "handshake" ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 });
+        meeting.kind !== "highFive" ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 });
       // Split the thumb root's angle to the palm transverse axis between
       // the two hands. Their centres and opposed surface normals stay fixed.
       let turn: Frame["rotation"] | undefined;

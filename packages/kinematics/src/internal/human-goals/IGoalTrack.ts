@@ -13,6 +13,8 @@ export interface IGoalTrack {
   readonly freeArm?: {
     /** The held target is fixed in world coordinates. */
     readonly fixed?: boolean;
+    /** Interpolate the fitted clavicle along with the arm. */
+    readonly collar?: boolean;
     /** Further contacts separated by unconstrained reaches, in film seconds. */
     readonly stages?: readonly { readonly start: number; readonly end: number }[];
     readonly arrival: number;
@@ -25,7 +27,7 @@ export interface IGoalTrack {
   };
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
-  /** A forearm bearing solves the shoulder girdle as well as the arm. */
+  /** An extended reach solves the shoulder girdle as well as the arm. */
   readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
   readonly transport?: { readonly prop: string; readonly stop: number };

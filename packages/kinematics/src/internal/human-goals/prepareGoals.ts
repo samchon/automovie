@@ -20,6 +20,7 @@ import { drivenLimbs } from "./drivenLimbs";
 import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareLinkedWalk } from "./prepareLinkedWalk";
+import { prepareLowFiveArm } from "./prepareLowFiveArm";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareReach } from "./prepareReach";
 
@@ -112,7 +113,18 @@ export function prepareGoals(
       if (track.value.held !== undefined) carried.set(key, track.value);
       else carried.delete(key);
       contacts.push(...track.value.contacts);
-      if (track.value.start <= track.value.end) arms.push(track.value);
+      if (first?.type === "goal" && first.goal.target.type === "meeting" &&
+          first.goal.target.meeting.kind === "lowFive" && !first.goal.target.meeting.at) {
+        const arrival = row.instants.find((item) => item.name === first.start)?.filmSecond;
+        const release = row.instants.find((item) => item.name === first.end)?.filmSecond;
+        if (part.props.stages.length !== 1 || repeat || arrival === undefined || release === undefined ||
+            !(track.value.start < arrival && arrival <= release && release < track.value.end))
+          return motionFailure("motion.meeting", "timing", row.action, "one complete approach and rebound",
+            "The low five requires a single hold and a free return.");
+        const palm = prepareLowFiveArm(context, track.value, part.props.side, arrival, release);
+        if (!palm.success) return palm;
+        arms.push(palm.value);
+      } else if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "meetingLink") {
       if (consumed.has(part)) continue;
       const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
