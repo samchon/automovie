@@ -121,6 +121,19 @@ test("a draw reports both fixed range errors, missing seeds and incompatible uni
   assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
 });
 
+test("the FishBase total length estimate yields kilograms only for the selected population", (): void => {
+  const trial: IAutoMovieModelDraw = { family: "trout", units: { length: "m", mass: "kg" },
+    laws: { mass: { source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
+      inputs: [{ variable: "totalLength", dimension: "length" }] } } };
+  for (const length of [0.254, 0.3, 0.381]) {
+    const result = drawModel({ ...trial, fixed: { length } });
+    assert.ok(result.success);
+    assert.ok(Math.abs(result.value.dimensions.mass! - 0.00933 * (length * 100) ** 3.03 / 1000) < 1e-12);
+  }
+  for (const length of [0.253, 0.382]) assert.ok(!drawModel({ ...trial, fixed: { length } }).success);
+  assert.ok(!drawModel({ ...trial, units: { length: "kg", mass: "kg" }, fixed: { length: 0.3 } }).success);
+});
+
 test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass units", (): void => {
   const trial: IAutoMovieModelDraw = {
     family: "tree", units: { diameter: "m", biomass: "kg", stem: "kg" },

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 
 // Jenkins et al. (2003), Forest Science 49(1), Tables 4 and 6 and
@@ -9,6 +10,18 @@ export function modelLaw(
   law: IAutoMovieModelLaw,
   read: (name: string) => IModelMeasure,
 ): IModelMeasure {
+  if (law.source === "FishBase.OncorhynchusMykiss.totalLengthWeight") {
+    // FishBase Ref. 93245, Bayesian length-weight estimate in grams from
+    // total length in centimetres. https://www.fishbase.org/summary/239
+    // The selected population spans 10–15 inches in the Missouri guide.
+    // https://mdc.mo.gov/discover-nature/field-guide/rainbow-trout
+    if (law.inputs.length !== 1 || law.inputs[0]!.variable !== "totalLength")
+      throw new RangeError("Rainbow trout mass requires totalLength");
+    const length: IModelMeasure = read(law.inputs[0]!.dimension);
+    if (length.unit !== "m" || !(length.value >= 0.254 && length.value <= 0.381))
+      throw new RangeError("Total length outside the selected rainbow trout population");
+    return { value: 0.00933 * powBinary64(100 * length.value, 3.03) / 1000, unit: "kg" };
+  }
   const match: RegExpExecArray | null = /^Jenkins2003\.(whiteOak|douglasFir)\.(aboveground|stem)$/.exec(law.source);
   if (!match) throw new RangeError(`Unregistered measurement source ${law.source}`);
   if (law.inputs.length !== 1 || law.inputs[0]!.variable !== "dbh")
