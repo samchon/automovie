@@ -24,14 +24,21 @@ export function drawCareItem(
     readonly model?: GroomingPropDrawModel;
   },
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  GroomingPropDrawDimension,
-  { kind: GroomingPropDrawKind; model?: GroomingPropDrawModel }
-> {
+): IAutoMovieModelDraw<GroomingPropDrawDimension> {
+  const span = {
+    required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+    source: "Measured specimen span.",
+  } as const;
+  const mass = { ...span, unit: "kg", source: "Complete item on the scale." } as const;
+  const sheet = { limits: { length: span, width: span, thickness: span, mass } } as const;
+  const head = {
+    headLength: { ...span, maximum: "length", open: "both", source: "The head leaves a positive handle length." },
+    headHeight: span,
+  } as const;
   const option = (
     name: GroomingPropDrawKind,
   ): IAutoMovieModelOption<GroomingPropDrawDimension> => ({
-    bands: GROOMING_PROP_DRAW_BANDS[name],
+
     choices: {
       model: {
         value: params.model,
@@ -61,12 +68,27 @@ export function drawCareItem(
       kind: {
         value: kind,
         options: {
-          tissue: option("tissue"),
-          comb: option("comb"),
-          toothbrush: option("toothbrush"),
-          tube: option("tube"),
-          razor: option("razor"),
-          lipstick: option("lipstick"),
+          tissue: sheet,
+          comb: sheet,
+          toothbrush: { limits: { ...head, length: span, width: span, mass } },
+          tube: {
+            ...option("tube"),
+            limits: {
+              mass,
+              capLength: { ...span, maximum: "length", open: "both", source: "The cap leaves a positive barrel length." },
+              capDiameter: { ...span, maximum: "width", source: "The cap fits within the tube envelope." },
+              capTravel: { ...span, unit: "degrees", source: "Measured turn from closed to release." },
+            },
+          },
+          razor: { ...option("razor"), limits: { ...head, width: span, headWidth: span } },
+          lipstick: {
+            bands: GROOMING_PROP_DRAW_BANDS.lipstick,
+            limits: {
+              mass, exposure: span,
+              tipDiameter: { ...span, maximum: "width", open: "both", source: "The bullet fits inside the case." },
+            },
+            laws: { length: { operator: "+", left: { dimension: "caseLength" }, right: { dimension: "exposure" } } },
+          },
         },
       },
     },

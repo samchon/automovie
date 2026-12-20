@@ -1,53 +1,31 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
-import { combine } from "../model-laws/combine";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
-import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { drawCareItem } from "./drawCareItem";
 
-/** The bristle head's length, metres. */
-const HEAD: number = 0.028;
 
 /**
  * A toothbrush lying along `+Z`: a round handle from its butt and, as wide as
  * the handle, the bristle head that ends it.
  */
 export function createToothbrushArchetype(
-  params: Pick<
-    IGroomingPropDrawParams,
-    "id" | "length" | "width" | "mass"
-  > = {},
+  params: AutoMovieArchetypeToothbrush.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeToothbrush.Affordance,
   AutoMovieArchetypeToothbrush.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawCareItem("toothbrush", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, width, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeToothbrush.Dimension, number>
-  >;
-  // Where the handle ends and the bristle head begins, and how tall the head
-  // stands, follow from the drawn length and width.
-  const neck: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { length: 1 } }, { factor: -HEAD }],
-    },
-    { length },
-  );
-  const bristle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1.6, powers: { width: 1 } }] },
-    { width },
-  );
-  const radius: number = combine([0.5, width]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
+  const headLength = { dimension: "headLength" } as const;
+  const headHeight = { dimension: "headHeight" } as const;
+  const neck = { operator: "-", left: length, right: headLength } as const;
+  const radius = { operator: "*", left: 0.5, right: width } as const;
+  return {
+    type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.toothbrush,
-    dimensions: dimensions.value,
+    draw: drawCareItem("toothbrush", params, seed),
     parts: [
       {
         id: "handle",
@@ -61,7 +39,7 @@ export function createToothbrushArchetype(
       },
       {
         id: "head",
-        shape: { type: "box", width, height: bristle, depth: HEAD },
+        shape: { type: "box", width, height: headHeight, depth: headLength },
         color: "#eef2f5",
       },
     ],
@@ -95,5 +73,5 @@ export function createToothbrushArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

@@ -1,5 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IGroomingPropDrawParams } from "../../../internal/handheld-accessories/IGroomingPropDrawParams";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
@@ -10,20 +9,14 @@ export namespace AutoMovieArchetypeToothbrush {
    * The 0.028 metre bristle head sits at the far end with its working face
    * toward `+Y`.
    *
-   * @param params Optional scene ID and length, handle diameter as `width` or
-   *   mass admitted by the bands. The ID defaults to `careItem`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.1885 metres
-   *   long, 0.011 metres in handle diameter and 0.02 kilograms.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source and specimen measurements in metres, kilograms and degrees.
+   * @param seed Optional stream for catalogue choices and tube length.
+   * @returns The model declaration with grip and working contacts.
    */
   export function create(
-    params: Pick<
-      IGroomingPropDrawParams,
-      "id" | "length" | "width" | "mass"
-    > | undefined = undefined,
+    params: AutoMovieArchetypeToothbrush.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeToothbrush.Affordance,
     AutoMovieArchetypeToothbrush.Dimension
   > {
@@ -37,5 +30,15 @@ export namespace AutoMovieArchetypeToothbrush {
    * Overall length along Z and handle diameter as `width`, in metres. Mass is
    * in kilograms.
    */
-  export type Dimension = "length" | "mass" | "width";
+  export type Dimension = "length" | "width" | "mass" | "headLength" | "headHeight";
+  /** Measured inputs for the selected specimen. */
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    length: number;
+    width: number;
+    mass: number;
+    headLength: number;
+    headHeight: number;
+  }
 }

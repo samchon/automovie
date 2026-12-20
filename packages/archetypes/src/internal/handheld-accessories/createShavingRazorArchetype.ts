@@ -1,10 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { combine } from "../model-laws/combine";
-import { GROOMING_PROP_DRAW_CARTRIDGE } from "./GROOMING_PROP_DRAW_CARTRIDGE";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -13,41 +8,24 @@ import { drawCareItem } from "./drawCareItem";
  * shaving face up.
  */
 export function createShavingRazorArchetype(
-  params: Omit<AutoMovieArchetypeShavingRazor.IParams, "model"> &
-    Pick<AutoMovieArchetypeCareItem.IParams, "model"> = {},
+  params: AutoMovieArchetypeShavingRazor.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShavingRazor.Affordance,
   AutoMovieArchetypeShavingRazor.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawCareItem("razor", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, width, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeShavingRazor.Dimension, number>
-  >;
-  const cartridge = GROOMING_PROP_DRAW_CARTRIDGE;
-  // The handle ends where the cartridge begins, and the head stands 1.6 handle
-  // widths tall.
-  const handle: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -cartridge.depth },
-      ],
-    },
-    { length },
-  );
-  const head: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1.6, powers: { width: 1 } }] },
-    { width },
-  );
-  const radius: number = combine([0.5, width]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const width = { dimension: "width" } as const;
+  const headLength = { dimension: "headLength" } as const;
+  const headHeight = { dimension: "headHeight" } as const;
+  const headWidth = { dimension: "headWidth" } as const;
+  const handle = { operator: "-", left: length, right: headLength } as const;
+  const radius = { operator: "*", left: 0.5, right: width } as const;
+  return {
+    type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.razor,
-    dimensions: dimensions.value,
+    draw: drawCareItem("razor", params, seed),
     parts: [
       {
         id: "handle",
@@ -66,9 +44,9 @@ export function createShavingRazorArchetype(
         id: "head",
         shape: {
           type: "box",
-          width: cartridge.width,
-          height: head,
-          depth: cartridge.depth,
+          width: headWidth,
+          height: headHeight,
+          depth: headLength,
         },
         color: "#b9bcc0",
       },
@@ -87,7 +65,7 @@ export function createShavingRazorArchetype(
         at: {
           part: "handle",
           axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
         aperture: width,
@@ -98,10 +76,10 @@ export function createShavingRazorArchetype(
         kind: "surface",
         direction: "normal",
         at: { part: "head", align: { y: "max" } },
-        width: cartridge.width,
-        depth: cartridge.depth,
+        width: headWidth,
+        depth: headLength,
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }
