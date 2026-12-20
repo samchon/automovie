@@ -58,7 +58,7 @@ function take(
     filmSecond, performers: [at(filmSecond)], shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
   } }), undefined, { declarations: [{ id: "glass",
     points: { rim: { point: origin, normal: { ...origin, y: -1 } } }, frame: { ...frame, position: { ...origin, y: 1 } } }],
-    sites: new Map() }, undefined, new Map([["a", { human: true, parents: new Map(), sites: new Map(), profile }]]));
+    sites: new Map() }, undefined, new Map([["a", { human: true, hipHeight: 1, parents: new Map(), sites: new Map(), profile }]]));
 }
 function audit(reader: Reader) {
   return installAudit({ prepare: () => ({ success: true, value: reader }) });
@@ -268,4 +268,50 @@ test("entity observations retain each part and stance fault and the root's downw
   assert.deepEqual(Object.fromEntries(report.value.findings.map((f) => [f.check, f.value])),
     { floor: 0.125, jump: 1, slip: 0.1, lift: 0.05, pull: 12 });
   assert.ok(!entityVerdicts(reader, "a", rate, [{ effector: "absent", ...interval }], () => 0).success);
+});
+
+function site(name: string, x: number, y: number, z: number): Reader.IFrame {
+  return { type: "site", performer: "a", path: [name], world: T.of({ x, y, z }, frame.rotation) };
+}
+
+test("a held ball ignores heel travel, an ordinary plant remembers the heel through a rocker", () => {
+  const contact = { ...feet[0]!, start: 0.125, end: 0.625 };
+  const request = { subject: "a", rate: { numerator: 4, denominator: 1 } };
+  const points = (t: number) => ({ ...person(), frames: [
+    site("heelLeft", t === 0.625 ? 0.04 : 0, t === 0.375 ? 0.01 : 0, t === 0.625 ? 0.03 : 0),
+    site("ballLeft", 0, -0.0000005, 0.18), site("toeLeft", 0, 0.01, 0.24),
+  ] });
+  const ordinary = take(points, [{ ...contact, socket: undefined }]);
+  const motion = audit(ordinary);
+  const result = motion.plantPeaks(ordinary, request);
+  assert.ok(result.success && result.value.slip && result.value.grounded);
+  assert.equal(result.value.slip.filmSecond, 0.625);
+  assert.ok(Math.abs(result.value.slip.value - 0.05) < 1e-12);
+  assert.equal(result.value.grounded.filmSecond, 0.375);
+  assert.equal(result.value.grounded.value, 0.0000005);
+  const pivot = take(points, [{ ...contact, socket: { type: "named", name: "ball" } }]);
+  const held = motion.plantPeaks(pivot, request);
+  assert.ok(held.success && held.value.slip?.value === 0 && held.value.slip.filmSecond === 0.125);
+  const moving = take((t) => ({ ...person(), frames: [site("ballLeft", t === 0.625 ? 0.03 : 0, 0.01, 0.18)] }),
+    [{ ...contact, socket: "ball" }]);
+  assert.equal(motion.plantPeaks(moving, request).value?.slip?.value, 0.03);
+  assert.ok(!motion.plantPeaks(take(() => person()), request).success);
+  assert.deepEqual(motion.plantPeaks(take(points, []), request).value, { slip: null, grounded: null });
+  assert.ok(!motion.plantPeaks(take(points, [{ ...contact, start: -1 }]), request).success);
+});
+
+test("two complete soles bound a signed stability margin at a covered central observation", () => {
+  const soles = (x: number) => ({ ...person(), frames: [joint("hips", x, 1),
+    site("heelLeft", 1, 0, -1), site("ballLeft", 1, 0, 0), site("toeLeft", 1, 0, 1),
+    site("heelRight", -1, 0, -1), site("ballRight", -1, 0, 0), site("toeRight", -1, 0, 1)] });
+  const still = take(() => soles(0));
+  const motion = audit(still);
+  const request = { subject: "a", at: { filmSecond: 0.5 }, halfStep: 1 / 240, pendulumHipHeights: 1.34 };
+  assert.equal(motion.stabilityMargin(still, request).value, 1);
+  assert.equal(motion.stabilityMargin(take(() => soles(2)), request).value, -1);
+  const leaving = motion.stabilityMargin(take((t) => soles(4 * (t - 0.5))), request);
+  assert.ok(leaving.success && leaving.value < 0);
+  assert.ok(!motion.stabilityMargin(still, { ...request, at: { filmSecond: 0 } }).success);
+  assert.ok(!motion.stabilityMargin(take(() => person()), request).success);
+  assert.ok(!motion.stabilityMargin(take(() => ({ ...soles(0), velocity: null })), request).success);
 });

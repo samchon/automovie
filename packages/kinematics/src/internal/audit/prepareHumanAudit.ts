@@ -35,7 +35,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
   const range = prepareRange(rig?.skeleton);
   const actions = reader.actions.filter((a) => a.performer === id);
   const contacts = reader.contacts.filter((c) => c.performer === id);
-  const initial = new Map<Reader.IContact, Vector>();
+  const initial = new Map<Reader.IContact, Map<string, Vector>>();
   const worst = new Map<string, Human.IFinding>();
   const errors = new Map<string, IAutoMovieConstraintError>();
   const faults: Human.IFinding[] = [];
@@ -101,13 +101,16 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
         for (const axis of ["slip", "lift", "afloat"]) unresolved(axis, time, "Missing displayed contact point.");
         continue;
       }
-      const origin = initial.get(c) ?? support.local;
-      initial.set(c, origin);
+      const anchors = initial.get(c) ?? new Map<string, Vector>();
+      initial.set(c, anchors);
+      const origin = anchors.get(support.anchor) ?? support.local;
+      anchors.set(support.anchor, origin);
       const slip = V.horizontalDistance(origin, support.local);
       record("slip", time, c.part, slip, Film.FILM_SLIP);
       const y = support.local.y - (c.support.kind === "ground" ? 0 : origin.y);
       record("lift", time, c.part, y, Film.FILM_SLIP);
-      record("afloat", time, c.part, y, Film.FILM_SLIP);
+      if (c.support.kind === "ground" && y > 0)
+        unresolved("afloat", time, "The sole height has no independently supported bearing threshold.");
       if (slip > 0) unresolved("loose", time, "No measured plant speed limit is available.");
     }
     const double = !solved && new Set(feet.map((c) => c.part)).size === 2 && feet.length === bearing.length;

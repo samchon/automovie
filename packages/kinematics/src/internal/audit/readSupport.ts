@@ -10,6 +10,7 @@ import type {
 import { rigsOf } from "../performance/retainedRigs";
 import { sampleProp } from "../performance/sampleProp";
 import { humanSignature } from "./humanSignature";
+import { soleContact } from "./soleContact";
 
 export function readSupport(
   reader: Reader,
@@ -34,14 +35,14 @@ export function readSupport(
   if (!frame) return null;
   const local = Rigid.prepareLocalPoint(frame);
   let point: Vector | undefined;
+  let anchor: string = part;
   if (contact.region) point = signature.site(contact.region)?.position;
   else if (part === "leftFoot" || part === "rightFoot") {
-    if (socket === undefined) {
-      const points = signature.sockets(side);
-      if (points) point = points.reduce((a, b) => local(b).y < local(a).y ? b : a);
-    } else if (typeof socket === "string" || socket.type === "named")
-      point = signature.site((typeof socket === "string" ? socket : socket.name) + side)?.position;
-    else {
+    if (socket === undefined || typeof socket === "string" || socket.type === "named") {
+      const choice = soleContact(signature, side, typeof socket === "string" ? socket : socket?.name, local);
+      point = choice?.point;
+      if (choice) anchor = choice.socket;
+    } else {
       const ankle = signature.joints.get(part);
       if (ankle) point = Rigid.preparePoint(ankle)(socket.type === "point" ? socket.point : socket);
     }
@@ -50,5 +51,5 @@ export function readSupport(
   const patch = material?.patch?.length ? material.patch.map(world) :
     material ? [world(material.point)] : support.kind === "ground" && support.point ? [world(support.point)] :
     point ? [point] : [];
-  return { frame, point, local: point && local(point), patch };
+  return { frame, point, anchor, local: point && local(point), patch };
 }

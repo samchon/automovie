@@ -3,25 +3,29 @@ import type { IAutoMovieCompilerMotion as Motion, IAutoMoviePerformanceReader as
 import { motionFailure } from "../motion/motionFailure";
 import type { installPerformance } from "../performance/installPerformance";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
+import { assess } from "./assess";
 import { auditCast } from "./auditCast";
 import { boneExtent } from "./boneExtent";
-import { continuity } from "./continuity";
-import { prepareRange } from "./prepareRange";
-import { samplePeak } from "./samplePeak";
-import { assess } from "./assess";
 import { compareFrames } from "./compareFrames";
+import { continuity } from "./continuity";
 import { humanInspection } from "./humanInspection";
 import { penetration } from "./penetration";
+import { plantPeaks } from "./plantPeaks";
+import { prepareRange } from "./prepareRange";
 import { rigidGap } from "./rigidGap";
+import { samplePeak } from "./samplePeak";
+import { stabilityMargin } from "./stabilityMargin";
 
 export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
 ): Pick<Motion, "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
-  "continuity" | "humanVerdicts" | "rangePeak"> {
+  "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> {
   return {
     boneExtent,
     compareFrames,
     continuity,
+    plantPeaks,
+    stabilityMargin,
     rangePeak(reader, subject, sampling) {
       const measure = prepareRange();
       return samplePeak("motion.rangePeak", reader, sampling, (sample) => {
