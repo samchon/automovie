@@ -1,17 +1,16 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerMotion,
-  IAutoMovieError,
   IAutoMoviePerformanceReader,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
+import { captureBodies, captureFigure, requireValue } from "../capturePerformance";
 import { captureTimes } from "../captureTimes";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
-import { featureBodies, playMotionFeatureCase } from "./playMotionFeatureCase";
+import { playMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
 
 /** Keep compiler failures distinct from a promised refusal of an action. */
@@ -23,7 +22,7 @@ export function checkMotionFeatureCase(
   try {
     if (performers.length === 0 || promises.length === 0)
       throw new Error("A case states at least one performer and one promise.");
-    const bodies = featureBodies(feature);
+    const bodies = captureBodies(feature);
     const played = playMotionFeatureCase(compiler, feature, bodies);
     const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined)
@@ -38,20 +37,8 @@ export function checkMotionFeatureCase(
     return {
       name,
       times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
-      performers: performers.map(({ subject: id }, index) => {
-        const body = bodies[index]!;
-        const bones = requireValue(compiler.model.product(body, { type: "polygonBind" }));
-        const profile = requireValue(compiler.model.product(body, { type: "profile" }));
-        return {
-          id, body: { bones, profile },
-          pose(filmSecond) {
-            const actor = requireValue(reader.read({ filmSecond })).performers.find((row) => row.id === id);
-            if (!actor?.polygon) throw new Error(`Missing polygon placements for ${id}.`);
-            const compression = actor.motion?.pose.compression;
-            return { posed: [...actor.polygon], ...(compression === undefined ? {} : { compression }) };
-          },
-        };
-      }),
+      performers: performers.map(({ subject }, index) =>
+        captureFigure(compiler, reader, subject, bodies[index]!)),
       solids: Object.entries(feature.solids ?? {}).map(([id, shapes]) => ({
         id, shapes, color: PROP_COLOR,
         frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),
@@ -74,11 +61,6 @@ export function checkMotionFeatureCase(
       ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
     };
   }
-}
-
-function requireValue<T, E extends IAutoMovieError, F>(result: IAutoMovieResult<T, E, F>): T {
-  if (!result.success) throw new AggregateError([...result.errors, ...(result.warnings ?? [])], JSON.stringify(result.errors));
-  return result.value;
 }
 
 function judgeRefusal(
