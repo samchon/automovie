@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IRig } from "../performance/retainedRigs";
 import { contactHands, handSites, prepareHandContacts } from "./prepareHandContacts";
@@ -104,7 +105,7 @@ test("a held thumb follows its entered pad offset with two site reads for the en
   });
   assert.ok(result.success && result.value.apply);
   for (let i = 100; i >= 0; --i) {
-    const shown: ReturnType<typeof result.value.apply> = result.value.apply({ filmSecond: i / 25 }, actor);
+    const shown: ReturnType<ApplyGoals> = result.value.apply({ filmSecond: i / 25 }, actor);
     assert.ok(shown.success);
     if (i) assert.equal(shown.value.motion?.pose.joints.length, 3);
   }

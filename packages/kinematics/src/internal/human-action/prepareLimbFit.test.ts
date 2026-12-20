@@ -149,6 +149,16 @@ test("a reachable grip swivels away from a pole that would overbend the wrist", 
   assert.ok(result.value.observation.positionErrorMetres < 1e-12);
   assert.ok(result.value.observation.orientationErrorDegrees! <= 0.01);
   assert.deepEqual(result.value.observation.limits, []);
+  const goal = { point: world(hand.worldPosition), rotation: hand.worldRotation, reach: "exact" as const,
+    bend: world({ ...hand.worldPosition, x: 0 }) };
+  const cold = prepareLimbFit(body, "rightArm")!(frame, rest, body.resolve!(rest), goal, "grasp");
+  result.value.pose.joints[0]!.flexion = -1;
+  assert.deepEqual(solve(frame, rest, body.resolve!(rest), goal, "grasp"), cold);
+  // Sharing the swivel does not discharge a new material obligation.
+  const invalid = solve(frame, rest, body.resolve!(rest), { ...goal,
+    limits: [{ contact: frame.position, bound: -1 }] }, "grasp");
+  assert.ok(!invalid.success);
+  assert.deepEqual(solve(frame, rest, body.resolve!(rest), goal, "grasp"), cold);
 });
 
 test("an exact straight entry reuses displayed bones and checks contact without inventing a bend plane", () => {
