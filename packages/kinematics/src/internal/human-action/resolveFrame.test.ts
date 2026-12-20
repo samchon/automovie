@@ -6,6 +6,29 @@ import { test } from "vitest";
 import type { Rigs } from "../performance/retainedRigs";
 import { resolveFrame } from "./resolveFrame";
 
+test("a turn reads the common pivot once and rotates the origin and basis together", () => {
+  const root = { position: { x: 1, y: 0, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const actor = { id: "a", root, bones: null, frames: [] };
+  const from = { type: "site", site: "pivot" } as const;
+  const to = { type: "offset", of: from, axes: "world",
+    transform: { position: { x: 0, y: 2, z: 0 }, rotation: root.rotation } } as const;
+  const target = { type: "turn", degrees: 90, from, to,
+    of: { type: "world", transform: { ...root, position: { x: 1, y: 0, z: 4 } } } } as const;
+  let reads = 0;
+  const locate = () => { ++reads; return { success: true, value: root } as const; };
+  const result = resolveFrame(actor, target, locate);
+  assert.ok(result.success);
+  assert.equal(reads, 1);
+  // One quarter turn at metre scale, allowing trigonometric roundoff.
+  assert.ok(vclose(result.value.position, { x: 2, y: 0, z: 3 }, 1e-14));
+  assert.ok(vclose(result.value.rotation, { x: 0, y: Math.SQRT1_2, z: 0 }, 1e-14));
+  assert.ok(result.value.rotation.w > 0);
+  assert.deepEqual(resolveFrame(actor, structuredClone(target), locate), result);
+  for (const degrees of [0, 90])
+    assert.equal(resolveFrame(actor, { ...target, degrees, to: from }, locate).success, false);
+  assert.equal(resolveFrame(actor, { ...target, degrees: Infinity }, locate).success, false);
+});
+
 test("a proportional link frame projects each component on its own rotated axis", () => {
   const root = { position: { x: 1, y: 0, z: 3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
   const actor: Reader.ISubject = {

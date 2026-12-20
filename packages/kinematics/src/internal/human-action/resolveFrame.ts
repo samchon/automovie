@@ -102,7 +102,6 @@ export function resolveFrame(
     case "string":
     case "surface":
     case "surfacePatch":
-    case "turn":
     case "within":
     case "worn": break;
     case "against":
@@ -187,6 +186,33 @@ export function resolveFrame(
       if (![...Object.values(position), ...Object.values(rotation)].every(Number.isFinite))
         return motionFailure("motion.frame", "range", actor.id, "a finite transform",
           "The requested frame exceeds the available numeric range.");
+      return { success: true, value: { position, rotation } };
+    }
+    case "turn": {
+      const from = resolveFrame(actor, target.from, locate, rigs, props, against);
+      if (!from.success) return from;
+      // A world offset from the same pivot needs no second site lookup.
+      let axis: Vector;
+      if (target.to.type === "offset" && target.to.of === target.from && target.to.axes === "world")
+        axis = V.subtract(V.add(from.value.position, target.to.transform.position), from.value.position);
+      else {
+        const to = resolveFrame(actor, target.to, locate, rigs, props, against);
+        if (!to.success) return to;
+        axis = V.subtract(to.value.position, from.value.position);
+      }
+      const length = V.length(axis);
+      if (!(length > 0 && Number.isFinite(length) && Number.isFinite(target.degrees)))
+        return motionFailure("motion.frame", "range", actor.id, "a finite turn about a nonzero axis",
+          "The pivot line or angle cannot define a rotation.");
+      const base = target.of === target.from ? from : resolveFrame(actor, target.of, locate, rigs, props, against);
+      if (!base.success || target.degrees === 0) return base;
+      const turn = Q.prepareAxisAngle(axis)(target.degrees);
+      const origin = from.value.position;
+      const position = V.add(origin, Q.rotateVector(turn, V.subtract(base.value.position, origin)));
+      const rotation = Q.multiply(turn, base.value.rotation);
+      if (!Number.isFinite(V.length(position)) || !Object.values(rotation).every(Number.isFinite))
+        return motionFailure("motion.frame", "range", actor.id, "a finite turned frame",
+          "The pivoted frame exceeds the available numeric range.");
       return { success: true, value: { position, rotation } };
     }
     case "offset": {
