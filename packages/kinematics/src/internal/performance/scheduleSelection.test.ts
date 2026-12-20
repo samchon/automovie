@@ -10,6 +10,8 @@ import { prepareBarRig } from "./prepareBarRig";
 import { prepareComposition } from "./prepareComposition";
 import { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
+import { standingExit } from "./standingExit";
+import type { IHumanAction } from "../human-action/IHumanAction";
 
 const clock = registerPhaseClock({ register: (definition) => definition.execute });
 const context: Context = {
@@ -35,6 +37,38 @@ function call(performer: string, binding: Binding<string, string>, at: number): 
     },
   };
 }
+
+test("an upright landing projects both measured soles once and never borrows a cut exit", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({ actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: ["soleLeft", "soleRight"].map((name, i) => ({ name, bone: "hips",
+      frame: { ...frame, position: { x: i ? -0.1 : 0.1, y: 0, z: 0.125 } } })),
+  });
+  const item: IHumanAction = {
+    standingEntry: frame,
+    row: { action: "vault", performer: "a", program: "gym", occurrence: { root: "vault", path: [], iterations: [] },
+      role: null, overlay: null, entry: 0, interval: { start: 0, end: 2 }, entryBase: "standing", exitBase: "standing",
+      defaults: [], variations: [], requested: undefined, events: [], decisive: null,
+      instants: [{ name: "end", filmSecond: 2 }] },
+    parts: [{ type: "support", props: { keys: [{ time: "end", posture: "entered" }],
+      contacts: (["left", "right"] as const).map((side) => ({ effector: { type: "foot", side },
+        target: { type: "offset", of: { type: "site", entity: "mat", site: "surface" },
+          transform: { ...frame, position: { x: side === "left" ? 0.1 : -0.1, y: 0, z: 0 } } } })),
+    } }],
+  };
+  let reads = 0;
+  const input = { ...call("a", {}, 0), bar: () => ({ rig, joints: [], get bones() {
+    ++reads;
+    return rig.resolve!({ skeleton: "person", root: null, joints: [] });
+  } }), facts: { measures: [], stations: [{ id: "mat", site: "surface",
+    frame: { ...frame, position: { x: 1, y: 0.25, z: 4 } } }] } };
+  assert.equal(standingExit({ ...item, row: { ...item.row, interval: { start: 0, end: 1 } } }, input), undefined);
+  assert.equal(reads, 0);
+  assert.deepEqual(standingExit(item, input)?.position, { x: 1, y: 0.25, z: 3.875 });
+  assert.equal(reads, 1);
+  assert.equal(standingExit(item, { ...input, facts: undefined }), undefined);
+});
 
 test("travel publishes the closing step on the placed clock without hashing the same route twice", () => {
   const entry = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

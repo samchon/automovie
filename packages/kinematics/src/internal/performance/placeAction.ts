@@ -28,6 +28,7 @@ import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { prepareComposition } from "./prepareComposition";
+import { standingExit } from "./standingExit";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
 export function placeAction(
@@ -86,7 +87,7 @@ export function placeAction(
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
     return !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
-      part.type === "lieDown" || part.type === "answerForce" ||
+      part.type === "lieDown" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
   }
@@ -117,6 +118,7 @@ export function placeAction(
       item.row.interval.end <= cursor && movesRoot(item));
     if (!priorRoot) return call.entry?.();
     const { row, step, travel, travelOffset = 0 } = priorRoot;
+    if (priorRoot.standingEntry && row.exitBase === "standing") return standingExit(priorRoot, call);
     if (priorRoot.barEntry && row.exitBase === "hanging") {
       const entry = call.bar?.();
       if (!entry) return undefined;
@@ -186,6 +188,13 @@ export function placeAction(
       const { output, clock: phases } = prepared.value;
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) {
+        const restore = prepared.value.parts.some((p) => p.type === "standUp" ||
+          (p.type === "support" && p.props.stances && p.props.ends === "standing"));
+        const standingEntry = restore
+          ? (localRoot ?? lastMatching((item) => item.row.performer === performer &&
+              item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry
+          : prepared.value.parts.some((p) => p.type === "lieDown" ||
+              (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined;
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
@@ -193,7 +202,7 @@ export function placeAction(
         append(occurrence, intercept?.clock.secured ?? cursor + part.end, phases.instants,
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive, intercept);
         const item: IPlacedHuman = {
-          barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
+          standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
@@ -293,6 +302,13 @@ export function placeAction(
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "standUp") {
+      const standing = internal.instants.find((item) => item.name === primary.props.times.standing);
+      if (base !== "seated" || !standing || row.overlay !== null)
+        return motionFailure("motion.standUp", "base", row.action, "a timed rise from a seat",
+          "Rise from a seated base on an independent support clock.");
+      if (standing.filmSecond <= row.interval.end) exit = "standing";
+    }
     if (primary?.type === "ride" && primary.props.transfer) {
       const mount = primary.props.transfer.mode === "mount";
       if (base !== (mount ? "standing" : "seated") || row.overlay !== null ||
@@ -327,7 +343,8 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ force: human.force, intercept: human.intercept, barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    humans.push({ force: human.force, intercept: human.intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
+      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

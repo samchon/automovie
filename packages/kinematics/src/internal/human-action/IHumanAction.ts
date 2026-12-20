@@ -21,6 +21,7 @@ export interface IHumanAction {
     readonly release: NonNullable<IClockFacts["releases"]>[number];
   };
   readonly barEntry?: IAutoMovieRigidTransform;
+  readonly standingEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
   readonly climb?: IClimbClock;
   readonly step?: IStepClock;

@@ -1,4 +1,5 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   AutoMovieHumanLimb,
@@ -162,7 +163,7 @@ export function prepareHumanTracks(
       if (air && flying) continue;
       const foot = part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
-      const ground = part.type === "lieDown" || part.type === "answerForce" || reaction;
+      const ground = part.type === "lieDown" || part.type === "standUp" || part.type === "answerForce" || reaction;
       if ((part.type === "support" || part.type === "footwork" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || air) &&
           rig?.skeleton && rig.resolve) {
@@ -180,7 +181,7 @@ export function prepareHumanTracks(
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
           : reaction ? prepareContactLean(action, part, actions, rig, placement, entered)
-          : part.type === "support" || part.type === "footwork" || foot
+          : part.type === "support" || part.type === "standUp" || part.type === "footwork" || foot
           ? prepareSupport(action, part, rig, placement, entered, contacts,
             part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed, props)
           : part.type === "stepClimb" && action.climb ? prepareClimbTrack(action.climb, rig, action)
@@ -221,7 +222,14 @@ export function prepareHumanTracks(
       }
       if (part.type === "travel" && travel && rig) {
         if (subject.clinical || subject.motion?.pose.root ||
-            entered.some(({ bone }) => /Leg|Foot|Toes/.test(bone) || bone === "hips") ||
+            V.distance(placement.position, travel.entry.position) > Film.FILM_REFINEMENT ||
+            Q.angle(placement.rotation, travel.entry.rotation) > Film.FILM_REFINEMENT_ANGLE ||
+            entered.some((joint) => {
+              if (!/Leg|Foot|Toes/.test(joint.bone) && joint.bone !== "hips") return false;
+              const basis = AutoMovieHumanoidRestFrame[joint.bone];
+              return (["flexion", "abduction", "twist"] as const).some((axis) =>
+                joint[axis] !== null && joint[axis] !== (basis?.[axis]?.neutral ?? 0));
+            }) ||
             !bindFit("leftLeg") || !bindFit("rightLeg"))
           return motionFailure("motion.travel", "base", row.action, "two standing legs",
             "The step plan requires the measured standing pose.");

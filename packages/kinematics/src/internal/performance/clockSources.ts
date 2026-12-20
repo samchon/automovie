@@ -24,6 +24,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const responses = new Set<string>();
   let external = false;
   const grips = new Map<string, Set<Target>>();
+  const landings = new Map<string, Set<Target>>();
+  const travelers = new Set<string>();
   const stations = new Map<string, Set<string>>();
   const approaches = new Map<string, Set<NonNullable<ReturnType<typeof aimedSite>>["socket"]>>();
   const initial = new Map<string, Set<string | undefined>>();
@@ -61,6 +63,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       for (const name of ["stature", "footLength", "heel", "footBreadth"] as const) need(name);
     }
     if (part.type === "travel") {
+      travelers.add(actor);
       if (!part.props.steps) {
         need("hipHeight");
         need("legLength");
@@ -83,7 +86,13 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       station(part.props.land);
     }
     if (part.type === "support" && !part.props.stances && part.props.keys?.length)
-      for (const { kind, target } of part.props.contacts) {
+      for (const { kind, target, effector, end } of part.props.contacts) {
+        if (effector.type === "foot" && (!end || end === "end") &&
+            target && !("kind" in target) && target.type !== "seat") {
+          const targets = landings.get(actor) ?? new Set<Target>();
+          targets.add(target);
+          landings.set(actor, targets);
+        }
         if (kind !== "grip" || !target || "kind" in target || target.type === "seat") continue;
         const targets = grips.get(actor) ?? new Set<Target>();
         targets.add(target);
@@ -156,12 +165,19 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (!names.has(actor)) names.set(actor, new Set());
     for (const target of targets) station(target);
   }
+  for (const actor of travelers) {
+    const targets = landings.get(actor);
+    if (!targets) continue;
+    for (const target of targets) station(target);
+    if (!names.has(actor)) names.set(actor, new Set());
+  }
   const people = [...names].flatMap(([actor, dimensions]) => {
     const source = root.child("performers")!.named(actor)?.child("source")?.value;
     if (source?.type !== "spawn") return [];
     const subject = model(source.subject, { type: "performer", id: actor });
     return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions],
-      sockets: [...approaches.get(actor) ?? []],
+      sockets: [...approaches.get(actor) ?? [], ...(travelers.has(actor) && landings.has(actor)
+        ? ["soleLeft", "soleRight"] as const : [])],
       response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
   });
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
