@@ -32,6 +32,7 @@ export function prepareShot(
   samples: readonly number[],
   interval: readonly [number, number],
   display: boolean,
+  retainSource: boolean = false,
 ): IFilmResult<IShotReader> {
   const { shot, performance, environment, performers, props, range } = binding;
   const { lens, exposure: settings, clearance, placement, solve } = shot;
@@ -56,11 +57,14 @@ export function prepareShot(
   const optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure"> = exposure.value;
   const inputs: ReturnType<typeof frameInputs> = frameInputs(shot);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
-  const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
-    interval: { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) },
+  const window = { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) };
+  const source: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
+    ...(retainSource ? {} : { interval: window }),
     frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
     shapes: [...performers, ...props],
   });
+  const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = source.success && retainSource ?
+    request.motion.prepare(source.value, { interval: window }) : source;
   if (!prepared.success) return { success: false, value: null, errors: prepared.errors.map((error) => ({
     ...refuse("film.window", "service", ["scene", "performance"], error.value,
       error.expected, error.reason, error.fix).errors[0]!,
@@ -173,5 +177,5 @@ export function prepareShot(
   }
   const contacts: IShotReader["contacts"] = contactParticipants(request.model, binding, stage);
   const footfalls: IShotReader["footfalls"] = footfallContacts(request, binding, reader, stage, draws);
-  return { success: true, value: { binding, reader, inputs, obstacles, pushes, contacts, footfalls, read } };
+  return { success: true, value: { binding, reader, original: source.value!, inputs, obstacles, pushes, contacts, footfalls, read } };
 }

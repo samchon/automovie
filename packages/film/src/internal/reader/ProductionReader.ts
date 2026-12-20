@@ -49,7 +49,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     if (!play) return refuse("film.performance", "edit", ["entryId"], entryId,
       "A retained play", "The selected entry has no bound performance.",
       "Choose a play entry from this production.");
-    return { success: true, value: play.reader };
+    return { success: true, value: play.original };
   }
 
   public frame(index: number): ReturnType<IAutoMovieProductionReader["frame"]> {

@@ -34,7 +34,7 @@ export function prepareProduction(
       for (const sample of grid.value) samples.push(sample.filmSecond);
     }
     const interval: readonly [number, number] = filmInterval(span);
-    const prepared: IFilmResult<IShotReader> = prepareShot(request, queries, binding, samples, interval, true);
+    const prepared: IFilmResult<IShotReader> = prepareShot(request, queries, binding, samples, interval, true, true);
     if (!prepared.success) return prepared;
     plays.set(input.id, prepared.value);
     const visible: ReturnType<typeof playEvents> = playEvents(request.motion, edit, span, binding, prepared.value);
