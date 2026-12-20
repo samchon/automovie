@@ -17,10 +17,10 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "./AutoMovieMotionHumanObject";
 
@@ -69,7 +69,7 @@ function standing(
       location,
       source: {
         type: "spawn",
-        subject: { type: "human", id: "person", location, parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "person", location }),
         frame: movementRig.ORIGIN,
       },
       actions: AutoMovieMotionHumanChain.subject("a").play({

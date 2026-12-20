@@ -12,6 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { analyticHuman } from "../../../../internal/test/motions/analyticHuman";
 import { type IMovementModel, movementModel } from "../../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
 import { M_AVERAGE } from "../../../../internal/test/people/M_AVERAGE";
@@ -83,12 +84,11 @@ function rower(
     location,
     source: {
       type: "spawn",
-      subject: {
-        type: "human",
+      subject: analyticHuman({
         id,
         location,
-        parameters: (id === "anna" ? M_AVERAGE : F_SMALL).params,
-      },
+        person: id === "anna" ? M_AVERAGE : F_SMALL,
+      }),
       frame: { position: movementRig.ORIGIN.position, rotation: { x: 0, y: 1, z: 0, w: 0 } },
     },
     actions: AutoMovieMotionHumanChain.subject(id).play({

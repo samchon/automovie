@@ -1,3 +1,4 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerLocation,
@@ -6,26 +7,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 
-import { motionSession, readPerformance, humanPerformer, heldPose } from "../../../internal/test/motions/humanPerformance";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
+import {
+  heldPose,
+  humanPerformer,
+  motionSession,
+  readPerformance,
+} from "../../../internal/test/motions/humanPerformance";
 
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/body/AutoMovieMotionHumanBody.instep.test.ts",
-  line: 14,
+  line: 19,
   column: 3,
 };
 
 describe("instep sockets", () => {
-  test("places each instep on the top of its foot, between ankle and toes, facing up and mirrored across the median plane", () => {
-    const compiler = motionSession();
-    const human: IAutoMovieHumanInput = {
-      type: "human",
-      id: "m-average",
-      location,
-      parameters: M_AVERAGE.params,
-    };
+  test("places each instep on the top of its foot, between ankle and hallux, facing up and mirrored across the median plane", () => {
+    const work: IAutoMovieCompilerExecution[] = [];
+    const compiler = new AutoMovieCompiler({ observe: (event) => work.push(event) });
+    onTestFinished(() => compiler.close());
+    const human: IAutoMovieHumanInput = analyticHuman({ id: "m-average", location });
     const siteOf = (site: "instepLeft" | "instepRight"): IAutoMovieModelProducts.IHumanoidSite => {
       const result = compiler.model.product(human, { type: "humanoidSite", site });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
@@ -74,6 +77,7 @@ describe("instep sockets", () => {
       assert.ok(instep.forward.z > 0.9, `${Side} instep forward along the foot`);
     }
 
+    work.length = 0;
     const left: IAutoMovieVector3 = siteOf("instepLeft").point;
     const right: IAutoMovieVector3 = siteOf("instepRight").point;
     assert.ok(
@@ -81,5 +85,25 @@ describe("instep sockets", () => {
         && nclose(left.y, right.y, 0.005)
         && nclose(left.z, right.z, 0.005),
     );
+    assert.equal(
+      work.filter(({ type, name }) => type === "execute" && name === "human.humanoidSite").length,
+      0,
+      "repeated instep reads reuse cached humanoidSite products",
+    );
+    assert.ok(work.some(({ type, name }) => type === "reuse" && name === "human.humanoidSite"));
+  });
+
+  test("refuses instep sites when foot observations or plantar landmarks are absent", () => {
+    const compiler = motionSession();
+    const withoutObservations = analyticHuman({ id: "no-obs", location, observations: null });
+    assert.equal(compiler.model.product(withoutObservations, { type: "humanoidSite", site: "instepLeft" }).success, false);
+
+    const missingHallux = analyticHuman({
+      id: "missing-hallux",
+      location,
+      observations: analyticHuman.observations().filter((row) => row.joint !== "leftHalluxDistal"),
+    });
+    assert.equal(compiler.model.product(missingHallux, { type: "humanoidSite", site: "instepLeft" }).success, false);
+    assert.equal(compiler.model.product(missingHallux, { type: "humanoidSite", site: "instepRight" }).success, true);
   });
 });

@@ -4,8 +4,8 @@ import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@a
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanStretching } from "./AutoMovieMotionHumanStretching";
@@ -32,7 +32,7 @@ function perform(
       id: "actor", location,
       source: {
         type: "spawn",
-        subject: { type: "human", id: "body", location, parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "body", location }),
         frame: movementRig.ORIGIN,
       },
       actions: track.actions,

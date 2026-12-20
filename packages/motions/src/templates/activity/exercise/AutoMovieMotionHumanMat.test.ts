@@ -8,8 +8,8 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanMat } from "./AutoMovieMotionHumanMat";
@@ -32,7 +32,7 @@ function perform(
       id: "a", location, actions: track.actions,
       source: {
         type: "spawn",
-        subject: { type: "human", location, id: "body", parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "body", location }),
         frame: movementRig.ORIGIN,
       },
     }],

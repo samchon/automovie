@@ -9,13 +9,13 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import {
   heldPose, humanPerformer, type IHumanPlay, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "./AutoMovieMotionHumanSeatedTransitions";
 
@@ -34,7 +34,7 @@ const heel = { side: "left", count: 3, cadence: 5, amplitude: 6 } as const;
 
 function fixture() {
   const compiler = motionSession();
-  const body: IAutoMovieHumanInput = { type: "human", location, id: "a-body", parameters: M_AVERAGE.params };
+  const body: IAutoMovieHumanInput = analyticHuman({ id: "a-body", location });
   function measure(name: "ankleHeight" | "shank" | "thighRadius" | "thigh") {
     const result = compiler.model.product(body, { type: "bodyMeasure", name });
     if (!result.success) assert.fail(JSON.stringify(result.errors));

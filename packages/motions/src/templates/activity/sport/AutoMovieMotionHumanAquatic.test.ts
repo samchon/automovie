@@ -3,7 +3,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
 import { describe, onTestFinished, test } from "vitest";
 
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -190,7 +190,7 @@ function swim(play: AutoMovieMotionHumanAquatic.IPlay): IAutoMoviePerformanceRea
       location,
       source: {
         type: "spawn",
-        subject: { type: "human", id: "swimmer", location, parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "swimmer", location }),
         frame: movementRig.ORIGIN,
       },
       actions: track.actions,

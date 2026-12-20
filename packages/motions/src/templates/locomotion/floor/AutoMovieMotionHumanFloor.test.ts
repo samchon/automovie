@@ -9,8 +9,8 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -42,7 +42,7 @@ function perform(
       location,
       source: {
         type: "spawn",
-        subject: { type: "human", id: "body", location, parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "body", location }),
         frame,
       },
       actions: track.actions,

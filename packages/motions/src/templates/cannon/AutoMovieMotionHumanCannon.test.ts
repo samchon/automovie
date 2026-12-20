@@ -14,6 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { analyticHuman } from "../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   heldPose,
@@ -22,7 +23,6 @@ import {
   readPerformance,
 } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -267,7 +267,7 @@ function performerOf(
     location,
     source: {
       type: "spawn",
-      subject: { type: "human", id: `${track.subject}-body`, location, parameters: M_AVERAGE.params },
+      subject: analyticHuman({ id: `${track.subject}-body`, location }),
       frame,
     },
     actions: track.actions,

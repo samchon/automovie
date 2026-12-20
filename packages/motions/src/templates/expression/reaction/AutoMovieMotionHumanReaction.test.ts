@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { F_SMALL } from "../../../internal/test/people/F_SMALL";
@@ -40,7 +41,7 @@ function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
       ...humanPerformer(location, "a", [play]),
       source: {
         type: "spawn", frame: movementRig.ORIGIN,
-        subject: { type: "human", id: "body", location, parameters: body.params },
+        subject: analyticHuman({ id: "body", location, person: body }),
       },
     }],
   }, {

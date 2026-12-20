@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionProp } from "./AutoMovieMotionProp";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import {
   type IMovementModel,
   movementDimensions,
@@ -526,7 +526,7 @@ const WEARER: IAutoMovieMotionPlan.IProps = {
       location,
       source: {
         type: "spawn",
-        subject: { type: "human", id: "wearer", location, parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "wearer", location }),
         frame: ORIGIN,
       },
       actions: [],

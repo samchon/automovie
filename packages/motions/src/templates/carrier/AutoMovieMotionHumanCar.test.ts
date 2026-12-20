@@ -8,8 +8,8 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { analyticHuman } from "../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -61,7 +61,7 @@ test("the driver sits through the specified aperture before the trailing foot en
       location,
       source: {
         type: "spawn",
-        subject: { type: "human", id: "driver", location, parameters: M_AVERAGE.params },
+        subject: analyticHuman({ id: "driver", location }),
         frame: {
           position: { x: 0.75, y: 0, z: -0.2 },
           rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },

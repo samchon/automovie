@@ -10,11 +10,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, type IHumanPlay, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTasks as Tasks } from "./AutoMovieMotionHumanTasks";
@@ -34,7 +34,7 @@ function cue(action: IAutoMoviePerformanceReader.IAction, name: string, seconds:
 
 test("two carriers keep their individual grips on a single shared load", () => {
   const compiler = motionSession();
-  const body: IAutoMovieHumanInput = { type: "human", id: "front-body", location, parameters: M_AVERAGE.params };
+  const body: IAutoMovieHumanInput = analyticHuman({ id: "front-body", location });
   function measure(name: "shoulderHalfWidth" | "waistHeight" | "shoulderHeight") {
     const result = compiler.model.product(body, { type: "bodyMeasure", name });
     if (!result.success) assert.fail(JSON.stringify(result.errors));

@@ -10,10 +10,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanFace as Face } from "./AutoMovieMotionHumanFace";
 
 const location = {
@@ -94,7 +94,7 @@ for (const [contact, hand, region, hold, arrival] of [
 
 function object(id: "cup" | "phone" | "bag"): Prop {
   const compiler = motionSession();
-  const human: IAutoMovieHumanInput = { type: "human", id: "a-body", location, parameters: M_AVERAGE.params };
+  const human: IAutoMovieHumanInput = analyticHuman({ id: "a-body", location });
   const length = compiler.model.product(human, { type: "bodyMeasure", name: "hand" });
   if (!length.success) assert.fail(JSON.stringify(length.errors));
   const entry = compiler.motion.prepare({

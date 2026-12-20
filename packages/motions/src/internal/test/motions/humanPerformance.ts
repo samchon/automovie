@@ -10,7 +10,7 @@ import { onTestFinished } from "vitest";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-import { M_AVERAGE } from "../people/M_AVERAGE";
+import { analyticHuman } from "./analyticHuman";
 import { movementRig } from "./movementRig";
 
 /** A located occurrence before binding it to the human in a test. */
@@ -53,7 +53,7 @@ export function humanPerformer(
     location,
     source: {
       type: "spawn",
-      subject: { type: "human", id: id + "-body", location, parameters: M_AVERAGE.params },
+      subject: analyticHuman({ id: id + "-body", location }),
       frame,
     },
     actions: track.actions,
