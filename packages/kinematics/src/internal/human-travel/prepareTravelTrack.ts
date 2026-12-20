@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -18,6 +19,7 @@ import type { ITravelLeg } from "./ITravelLeg";
 import type { ITravelPose } from "./ITravelPose";
 import type { ITravelTrack } from "./ITravelTrack";
 import { prepareTravelLeg } from "./prepareTravelLeg";
+import { prepareTravelTurn } from "./prepareTravelTurn";
 
 export function prepareTravelTrack(
   clock: ITravelClock,
@@ -27,6 +29,32 @@ export function prepareTravelTrack(
     return motionFailure("motion.travel", "service", null, "a measured standing Human rig",
       "Foot contact needs the rest joints of both legs.");
   const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+  if (!clock.spans) return bind(clock, bones);
+  const tracks: { start: number; track: ITravelTrack }[] = [];
+  const knots = new Map<number, number>();
+  const footfalls: ITravelTrack["footfalls"][number][] = [];
+  let start = 0;
+  for (const span of clock.spans) {
+    const result = bind(span, bones);
+    if (!result.success) return result;
+    tracks.push({ start, track: result.value });
+    knots.set(start, 0);
+    for (const step of span.footfalls) {
+      knots.set(start + step.leave, step.leave);
+      knots.set(start + step.time, step.time);
+    }
+    for (const fall of result.value.footfalls) footfalls.push({ ...fall, time: start + fall.time });
+    start += span.seconds;
+  }
+  const after = Search.prepareFirstAfter(tracks.length, (i) => tracks[i]!.start);
+  return { success: true, value: { footfalls, at(t) {
+    const span = tracks[Math.max(0, after(t) - 1)]!;
+    return span.track.at(knots.get(t) ?? t - span.start);
+  } } };
+}
+
+function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<typeof prepareTravelTrack> {
+  if (clock.turn) return prepareTravelTurn(clock, bones, clock.turn);
   const left: ITravelLeg | null = prepareTravelLeg(clock, bones, "left");
   const right: ITravelLeg | null = prepareTravelLeg(clock, bones, "right");
   if (!left || !right)
@@ -144,10 +172,17 @@ export function prepareTravelTrack(
       };
     }
     const velocity: Vector = V.scale(movement, rate / 2);
+    // Opposite arm and leg advance together. The closing pair squares up
+    // with no residual swing. The walk contract sets 15 degrees per unit.
+    const swing = (clock.armSwing ?? 0) * 15 * (relative * 2 / advance) * (side === "left" ? -1 : 1);
     return {
       root: { position: root, rotation: { ...entry.rotation } },
       velocity: dropRate === null ? null : { ...velocity, y: -dropRate },
-      angularVelocity: { x: 0, y: 0, z: 0 }, joints: [],
+      angularVelocity: { x: 0, y: 0, z: 0 },
+      joints: swing || clock.elbows ? [
+        { bone: "leftUpperArm", flexion: swing, abduction: clock.elbows || null, twist: null },
+        { bone: "rightUpperArm", flexion: -swing, abduction: clock.elbows || null, twist: null },
+      ] : [],
       limbs: { leftLeg: goal(legs.left, side === "left"), rightLeg: goal(legs.right, side === "right") },
     };
   }

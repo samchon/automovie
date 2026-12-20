@@ -53,7 +53,7 @@ function flatStep(thigh: number, shank: number) {
 
 // IHMC 4d2cfccb, simplePlanners/TurnWalkTurnPlanner.java:144-153,
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
-// Use the straight portion and square-up. Explicit steps bypass body scaling.
+// Explicit steps bypass body scaling and describe one straight walk.
 export function prepareTravelClock(
   { part, entry, measure, seconds: agreed }: ITravelInput,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
@@ -95,24 +95,24 @@ export function prepareTravelClock(
   for (const key of ["gap", "delay", "load", "avoid", "within", "manner", "on", "pass"] as const)
     if (route[key] !== undefined) unsupported(key, route[key], "This route needs an additional movement law.");
   if (route.track) unsupported("track", route.track, "The destination must be stationary.");
-  if (route.via?.length) unsupported("via", route.via, "Intermediate waypoints require a path plan.");
   if (route.gait && Object.values(route.gait).some((item) => item !== undefined))
     unsupported("gait", route.gait, "A styled gait cannot be combined with the regular step plan.");
-  if (route.armSwing !== undefined && route.armSwing !== 0)
-    unsupported("armSwing", route.armSwing, "The step plan does not prescribe an arm swing.");
-  if (route.elbows !== undefined && route.elbows !== 0)
-    unsupported("elbows", route.elbows, "An elbow pose requires a separate arm law.");
+  if (route.armSwing !== undefined && !(route.armSwing >= 0 && route.armSwing <= 2))
+    unsupported("armSwing", route.armSwing, "Arm swing must be in [0, 2].");
+  if (route.elbows !== undefined && !(route.elbows >= 0 && route.elbows <= 30))
+    unsupported("elbows", route.elbows, "Shoulder abduction must be in [0, 30] degrees.");
 
   let goal: IAutoMovieVector3 | undefined;
   const yaw: (degrees: number) => typeof entry.rotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const heading: number = V.heading(Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 }));
-  function aligned(degrees: number): boolean {
-    return (degrees - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(degrees)) === 0;
-  }
+  let arrival = arrivalFacing === "entry" ? heading : typeof arrivalFacing === "object" ? arrivalFacing.yaw : undefined;
   if ("type" in target && target.type === "world") {
     goal = target.transform.position;
-    if (arrivalFacing === undefined && Q.angle(entry.rotation, target.transform.rotation) !== 0)
-      unsupported("target", target.transform.rotation, "The target requires a turn at arrival.");
+    if (arrivalFacing === undefined) {
+      const rotation = target.transform.rotation;
+      if (rotation.x !== 0 || rotation.z !== 0) unsupported("target", rotation, "Arrival must be upright.");
+      arrival = V.heading(Q.rotateVector(rotation, { x: 0, y: 0, z: 1 }));
+    }
   } else if ("kind" in target && target.kind === "point" && !target.normal && arrivalFacing !== undefined) {
     if (target.frame === "world") goal = target.at;
     else if (target.frame === "performer") goal = Rigid.preparePoint(entry)(target.at);
@@ -120,17 +120,88 @@ export function prepareTravelClock(
     else unsupported("target", target.frame, "A stature-relative point requires the measured body.");
   } else unsupported("target", target, "The walk needs a fixed floor frame or an oriented route to a point.");
   if (typeof facing === "object" &&
-      (facing.type !== "yaw" || facing.keys?.length || !aligned(facing.yaw)))
+      (facing.type !== "yaw" || facing.keys?.length || (facing.yaw - heading) % 360 !== 0))
     unsupported("facing", facing, "The chest must face along the straight route.");
-  if (typeof arrivalFacing === "object" && (arrivalFacing.keys?.length || !aligned(arrivalFacing.yaw)))
-    unsupported("arrivalFacing", arrivalFacing, "The arrival must preserve the walking heading.");
+  if ((typeof arrivalFacing === "object" && arrivalFacing.keys?.length) ||
+      (arrival !== undefined && !Number.isFinite(arrival)))
+    unsupported("arrivalFacing", arrivalFacing, "Arrival needs one finite heading.");
   const delta: IAutoMovieVector3 | undefined = goal && V.subtract(goal, entry.position);
   const distance: number = delta ? Math.hypot(delta.x, delta.z) : 0;
-  if (delta && (!(distance > 0 && distance <= Number.MAX_VALUE) || delta.y !== 0 ||
-      entry.rotation.x !== 0 || entry.rotation.z !== 0 || !aligned(V.heading(delta))))
-    unsupported("target", goal, "The destination must lie ahead on the entered horizontal plane.");
+  if (delta && (!Number.isFinite(distance) || delta.y !== 0 ||
+      entry.rotation.x !== 0 || entry.rotation.z !== 0))
+    unsupported("target", goal, "The destination must lie on the entered horizontal plane.");
   if (errors.length || !goal || !delta) return { success: false, value: null, errors };
 
+  const aligned = (a: number) => (a - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(a)) === 0;
+  if (route.via?.length || distance === 0 || !aligned(V.heading(delta)) || (arrival !== undefined && !aligned(arrival))) {
+    if (authored || agreed !== undefined || (facing && facing !== "path"))
+      return motionFailure(owner, "service", null, "a measured path-facing gait",
+        "Turning needs independent step times and a free heading.", ["props", "target"]);
+    const points: IAutoMovieVector3[] = [];
+    for (const station of route.via ?? []) {
+      if (station.type !== "world" || station.transform.position.y !== entry.position.y)
+        return motionFailure(owner, "service", null, "level world waypoints",
+          "Every intermediate station must be fixed on the same floor.", ["props", "via"]);
+      points.push(station.transform.position);
+    }
+    points.push(goal);
+    const spans: ITravelClock[] = [];
+    let current = entry;
+    let bearing = heading;
+    function turn(to: number): void {
+      const angle = ((to - bearing) % 360 + 540) % 360 - 180;
+      // Khobkhun, Hollands & Richards (2022), foot yaw for a 90 degree turn.
+      // Split larger turns so neither leg pivots under load. Each foot has
+      // one swing per pair at the preferred dimensionless walking cadence.
+      const pairs = Math.ceil(Math.abs(angle) / 74);
+      const period = Math.sqrt(hip! / (Gravity.STANDARD * FROUDE.normal)) * LONGEST;
+      for (let j = 0; j < pairs; ++j) {
+        const exit = { position: { ...current.position }, rotation: yaw(j + 1 === pairs ? to : bearing + angle * (j + 1) / pairs) };
+        const lead = angle > 0 ? "right" : "left";
+        spans.push({ entry: current, exit, seconds: 2 * period, turn: angle / pairs,
+          advance: 0, lift: hip! * LIFT, period, footfalls: [
+            { side: lead, leave: period / 5, time: period, point: exit.position },
+            { side: lead === "right" ? "left" : "right", leave: period + period / 5, time: 2 * period, point: exit.position },
+          ] });
+        current = exit;
+      }
+      bearing = to;
+    }
+    for (const point of points) {
+      const offset = V.subtract(point, current.position);
+      if (offset.x === 0 && offset.z === 0) continue;
+      turn(V.heading(offset));
+      const result = straight(current, point, offset, Math.hypot(offset.x, offset.z), route, measure, hip, fr);
+      if (!result.success) return result;
+      spans.push(result.value);
+      current = result.value.exit;
+    }
+    if (arrival !== undefined) turn(arrival);
+    if (!spans.length)
+      return motionFailure(owner, "range", 0, "a displacement or turn", "The route is stationary.");
+    const footfalls: ITravelClock["footfalls"][number][] = [];
+    let seconds = 0;
+    for (const span of spans) {
+      for (const step of span.footfalls) {
+        const time = seconds + step.time, leave = seconds + step.leave;
+        if (!(leave < time && time <= Number.MAX_VALUE))
+          return motionFailure(owner, "timing", time, "distinct step times", "The path clock collapses.");
+        footfalls.push({ ...step, leave, time });
+      }
+      seconds += span.seconds;
+    }
+    return { success: true, value: { ...spans[0]!, entry: structuredClone(entry), exit: current, seconds, spans, footfalls } };
+  }
+  return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed);
+}
+
+function straight(
+  entry: ITravelInput["entry"], goal: IAutoMovieVector3, delta: IAutoMovieVector3, distance: number,
+  route: ITravelInput["part"]["props"], measure: ITravelInput["measure"], hip: number | undefined,
+  fr: number | undefined, agreed?: number,
+): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
+  const owner = "motion.travel";
+  const { steps: authored, stride = 1 } = route;
   let count: number;
   let steps = authored;
   let delayedLift = false;
@@ -182,6 +253,7 @@ export function prepareTravelClock(
   }
   return { success: true, value: {
     entry: structuredClone(entry), exit: { position: V.copy(goal), rotation: Q.copy(entry.rotation) },
+    armSwing: route.armSwing ?? (authored ? 0 : 1), elbows: route.elbows ?? 0,
     seconds, period: steps.period, lift: steps.lift, advance, footfalls, ...(delayedLift && { delayedLift }),
   } };
 }

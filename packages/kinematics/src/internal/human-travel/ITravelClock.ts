@@ -5,6 +5,12 @@ import type {
 } from "@automovie/interface";
 
 export interface ITravelClock {
+  /** Ordered local clocks for routes with changes of heading or waypoints. */
+  readonly spans?: readonly ITravelClock[];
+  /** Signed yaw in degrees for two alternating placements about a fixed station. */
+  readonly turn?: number;
+  readonly armSwing?: number;
+  readonly elbows?: number;
   readonly entry: IAutoMovieRigidTransform;
   readonly exit: IAutoMovieRigidTransform;
   readonly seconds: number;

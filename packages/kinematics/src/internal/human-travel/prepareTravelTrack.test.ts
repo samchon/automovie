@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -158,6 +159,38 @@ test("generated flat steps keep the unloaded ankle in range and transfer only af
       const shank = side === "left" ? 0.4 : 0.42;
       const angle = Math.atan2(x, y) + Math.acos(Math.min(1, (r * r + shank * shank - 0.16) / (2 * r * shank)));
       assert.ok(angle <= 20 * Math.PI / 180, String(angle));
+    }
+  }
+  assert.equal(reads, 1);
+});
+
+test("one measured rig binds a waypoint, two turns and opposed arm swing for arbitrary seeks", () => {
+  const middle = { ...entry, position: { ...entry.position, z: 2 } };
+  const end = { ...entry, position: { ...middle.position, x: 4 } };
+  const plan = prepareTravelClock({
+    entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+    part: { type: "travel", props: { start: "start", end: "end", arrivalFacing: "entry",
+      armSwing: 0.8, via: [{ type: "world", transform: middle }],
+      target: { type: "world", transform: end } } },
+  });
+  assert.ok(plan.success && plan.value.spans);
+  let reads = 0;
+  const track = prepareTravelTrack(plan.value, rig(() => ++reads));
+  assert.ok(track.success);
+  const { at, footfalls } = track.value;
+  assert.deepEqual(at(plan.value.seconds).root, end);
+  assert.deepEqual(at(plan.value.spans[0]!.seconds).root, middle);
+  assert.deepEqual(at(footfalls[0]!.time).joints.map((j) => j.flexion), [12, -12]);
+  for (const [i, step] of plan.value.footfalls.entries()) {
+    const leg = step.side === "left" ? "leftLeg" : "rightLeg";
+    const stance = step.side === "left" ? "rightLeg" : "leftLeg";
+    const fixed = at(step.leave).limbs[stance]!.point;
+    const foot = at(step.time).limbs[leg]!;
+    assert.ok(foot.planted && foot.contact);
+    assert.ok(vclose(V.add(foot.point, foot.contact), footfalls[i]!.point, rounding));
+    for (let j = 32; j >= 0; --j) {
+      const pose = at(step.leave + (step.time - step.leave) * j / 32);
+      assert.ok(vclose(pose.limbs[stance]!.point, fixed, rounding));
     }
   }
   assert.equal(reads, 1);
