@@ -1,5 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
-import { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
+import { AutoMovieGeometryConstruction, AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLane,
@@ -14,7 +13,7 @@ export function checkAssembledWaist(
   scale: number,
 ): void {
   if (!lane.root) assert.fail(JSON.stringify(lane.diagnostics));
-  const assembly: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
+  const assembly: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
     { name: "body", root: lane.root },
     { chord: lane.limits.gap / 1000, skin: true, sources: lane.sourceParts },
   );

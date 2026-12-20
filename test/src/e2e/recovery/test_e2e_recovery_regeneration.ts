@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import {
   AutoMovieHumanConicSection,
   AutoMovieHumanParameters,
@@ -209,7 +209,7 @@ function checkChestContour(depth: number, breadth: number): void {
       [96, -108],
     ] as const
   ) {
-    const radius = AutoMovieCoreViewChain.radius(section, Math.atan2(v, u));
+    const radius = AutoMovieGeometryViewChain.radius(section, Math.atan2(v, u));
     assert.ok(
       nclose(radius, Math.hypot(u, v), 1e-9),
       `held-out chest point (${u}, ${v})`,
