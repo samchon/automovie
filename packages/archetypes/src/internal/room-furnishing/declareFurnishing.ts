@@ -34,11 +34,11 @@ export function declareFurnishing(
         outline: { type: "rectangle", x, z, width, depth },
       }),
     ),
-    pieces: pieces.map(propose),
+    pieces: pieces.map((piece) => propose(piece)),
     rows: rows.map(
       (row): IAutoMovieEnvironmentPieceRow => ({
         ...row,
-        pieces: row.pieces.map(propose),
+        pieces: row.pieces.map((piece) => propose(piece, row.id)),
       }),
     ),
     ...(layout.overrides === undefined
@@ -57,6 +57,14 @@ export function declareFurnishing(
 }
 
 /** A furnished piece is a prop that motions and checks can name. */
-function propose(piece: IAutoMovieEnvironmentPiece): IAutoMovieEnvironmentPiece {
-  return { ...piece, prop: { articulation: null } };
+function propose(
+  piece: IAutoMovieEnvironmentPiece,
+  scope?: string,
+): IAutoMovieEnvironmentPiece {
+  const id: string = scope === undefined ? piece.id : `${scope}/${piece.id}`;
+  const model =
+    typeof piece.model === "object" && piece.model.type === "model"
+      ? { ...piece.model, id }
+      : piece.model;
+  return { ...piece, model, prop: { articulation: null } };
 }

@@ -34,9 +34,9 @@ export function createBedroomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const bed: IAutoMovieModelDeclaration = createPlatformBedArchetype({ location, kind: params.bed ?? "double" }, seed);
-  const wardrobe: IAutoMovieModelDeclaration = createHingedCabinetArchetype({ location, kind: "wardrobe" }, seed);
-  const chest: IAutoMovieModelDeclaration = createDrawerUnitArchetype({ location, kind: "chest" }, seed);
+  const bed: IAutoMovieModelDeclaration = createPlatformBedArchetype({ location, kind: params.bed ?? "double", thickness: params.bedThickness, mass: params.bedMass }, seed);
+  const wardrobe: IAutoMovieModelDeclaration = createHingedCabinetArchetype({ location, kind: "wardrobe", ...params.wardrobe }, seed);
+  const chest: IAutoMovieModelDeclaration = createDrawerUnitArchetype({ location, kind: "chest", ...params.chest }, seed);
   const front: IAutoMovieEnvironmentFreeSpace = {
     name: "forward approach",
     side: "front",

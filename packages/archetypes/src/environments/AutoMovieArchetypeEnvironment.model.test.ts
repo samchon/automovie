@@ -168,7 +168,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     assert.ok(!leaning.success);
     assert.ok(
       leaning.errors.some(
-        ({ path, reason }) => path.startsWith("entries.deck") && /leans/.test(reason),
+        ({ path, reason }) => path.startsWith("$.entries.deck") && /leans/.test(reason),
       ),
       JSON.stringify(leaning.errors),
     );

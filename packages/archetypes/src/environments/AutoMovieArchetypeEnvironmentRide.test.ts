@@ -155,7 +155,7 @@ describe("a tracked ride with the coaster car", (): void => {
     const errors = refuse(declare({ stops: { platform: 5, beyond: 12 } }));
     assert.deepEqual(
       errors.map(({ path }) => path),
-      ["entries.ride.content.stations.beyond.at"],
+      ["$.entries.ride.content.stations.beyond.at"],
     );
     const [error] = errors;
     assert.ok(error !== undefined && "feasible" in error);

@@ -216,7 +216,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     assert.deepEqual(
       errors.map(({ path }) => path),
       // The declaration plants the recipe's grove under its `trees/` planting.
-      ["entries.land.content.plantings.trees/grove.count"],
+      ['$.entries.land.content.plantings["trees/grove"].count'],
     );
     const [error] = errors;
     assert.ok(error !== undefined && "feasible" in error, JSON.stringify(error));

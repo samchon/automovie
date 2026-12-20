@@ -28,6 +28,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly counterMass: number;
     /** Assembled mass in kilograms. */
     readonly tableMass: number;
+    /** Assembled dining chair mass in kilograms. */
+    readonly chairMass: number;
     /**
      * Positive integer count of dining groups. A count the room cannot hold is
      * refused by the environment with the count that fits.
@@ -44,6 +46,21 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly deskLength: number;
     /** Assembled mass in kilograms. */
     readonly deskMass: number;
+    /** Authored office chair width (m) and mass (kg). */
+    readonly chair: {
+      readonly seatWidth: number;
+      readonly mass: number;
+    };
+    /** Authored filing cabinet dimensions (m), drawer travel (m) and mass (kg). */
+    readonly filing: {
+      readonly width: number;
+      readonly depth: number;
+      readonly height: number;
+      readonly travel: number;
+      readonly mass: number;
+    };
+    /** Assembled bookcase mass in kilograms. */
+    readonly bookcaseMass: number;
     /**
      * Positive integer count of desk groups. A count the room cannot hold is
      * refused by the environment with the count that fits.
@@ -65,6 +82,20 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export interface IBedroomKitParams extends IAutoMovieFurnishingLayout {
     /** The household bed size. The default is `"double"`. */
     readonly bed?: "single" | "double";
+    /** Authored mattress thickness in metres. */
+    readonly bedThickness: number;
+    /** Assembled bed mass in kilograms. */
+    readonly bedMass: number;
+    /** Authored wardrobe height (m) and mass (kg). */
+    readonly wardrobe: {
+      readonly height: number;
+      readonly mass: number;
+    };
+    /** Authored chest of drawers height (m) and mass (kg). */
+    readonly chest: {
+      readonly height: number;
+      readonly mass: number;
+    };
 
     /**
      * Gap in metres between the wardrobe's and the chest's boxes along the `+z`
@@ -118,6 +149,20 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly coffeeHeight: number;
     /** Assembled mass in kilograms. */
     readonly coffeeMass: number;
+    /** Authored sofa seat depth, back height, arm height (m) and mass per place (kg). */
+    readonly sofa: {
+      readonly seatDepth: number;
+      readonly backHeight: number;
+      readonly armHeight: number;
+      readonly mass: number;
+    };
+    /** Authored armchair width (m) and mass (kg). */
+    readonly armchair: {
+      readonly seatWidth: number;
+      readonly mass: number;
+    };
+    /** Assembled bookcase mass in kilograms. */
+    readonly bookcaseMass: number;
     /**
      * Clear floor in metres between the sofa's and the coffee table's front
      * faces, and between the table and the armchairs. The default is

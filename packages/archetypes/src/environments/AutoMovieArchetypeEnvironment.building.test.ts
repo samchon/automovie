@@ -272,7 +272,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       const result = compose([{ id: "house", ...entry }]);
       assert.ok(!result.success, "admitted");
       assert.ok(
-        result.errors.every(({ path }) => path.startsWith("entries.house")),
+        result.errors.every(({ path }) => path.startsWith("$.entries.house")),
         result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
       );
     });
@@ -415,7 +415,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       assert.ok(!result.success, "admitted");
       assert.ok(
         result.errors.some(
-          ({ path }) => path === `entries.house.content.${reason}`,
+          ({ path }) => path === `$.entries.house.content.${reason}`,
         ),
         result.errors.map(({ path }) => path).join("\n"),
       );
@@ -487,7 +487,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     assert.ok(!far.success);
     assert.match(
       far.errors[0]!.path,
-      /^entries\.house\.content\.levels\.ground\.openings\.door\./,
+      /^\$\.entries\.house\.content\.levels\.ground\.openings\.door\./,
     );
   });
 

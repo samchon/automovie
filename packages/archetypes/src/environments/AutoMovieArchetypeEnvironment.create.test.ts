@@ -90,7 +90,7 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
     });
     assert.ok(!result.success);
     const refused = result.errors.find(
-      ({ path }) => path === "entries.cup.place.on",
+      ({ path }) => path === "$.entries.cup.place.on",
     );
     assert.ok(refused !== undefined, JSON.stringify(result.errors));
     assert.deepEqual(refused.value, ["table", "side"]);
@@ -113,7 +113,7 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
     });
     assert.ok(!result.success);
     assert.equal(result.errors.length, 1, JSON.stringify(result.errors));
-    assert.match(result.errors[0]!.path, /^entries\.(a|b)\.place\.on$/);
+    assert.match(result.errors[0]!.path, /^\$\.entries\.(a|b)\.place\.on$/);
     assert.match(result.errors[0]!.reason, /wait for each other/);
   });
 });
