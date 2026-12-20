@@ -62,6 +62,7 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
   IAutoMovieTransform,
+  IAutoMovieVector3,
   IAutoMovieVisemeJoint,
   IAutoMovieWaterFeatureFrame,
 } from "..";
@@ -348,6 +349,15 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Project the selected bones' physical shapes onto a world axis.
+   * Refuse an empty selection, missing colliders or unavailable poses.
+   */
+  boneExtent(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IBoneExtent,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IProjection, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Read the largest sampled excess over the default Human joint limits.
    *
    * Keep the unrounded excess in degrees before applying any reporting
@@ -482,11 +492,39 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly rigid: number;
   }
 
-  /** A retained frame, a named subject's root or a fixed world frame. */
+  /**
+   * A retained frame, a named subject's root or a fixed world reference.
+   * A site names a performer or prop in the shared subject namespace.
+   * For a prop use its id in `performer` and the single site name in `path`.
+   */
   export type ComparisonFrame =
     | IAutoMoviePerformanceReader.IFrameRequest
     | Required<IAutoMovieMotionFrameTargetRoot>
-    | IAutoMovieMotionFrameTargetWorld;
+    | IAutoMovieMotionFrameTargetWorld
+    | IAutoMovieCompilerMotion.IPoint;
+
+  /** A fixed world point in metres, without an implied orientation. */
+  export interface IPoint {
+    readonly type: "point";
+    readonly point: IAutoMovieVector3;
+    /** Unit outward direction for comparisons using +Y. No forward axis. */
+    readonly normal?: IAutoMovieVector3;
+  }
+
+  /** Signed support of a posed set of physical shapes at one instant. */
+  export interface IBoneExtent {
+    readonly subject: string;
+    readonly bones: readonly AutoMovieHumanoidBone[];
+    readonly at: IAutoMoviePerformanceReader.IInstant;
+    /** Unit world direction. Use +Y to read heights above world zero. */
+    readonly along: IAutoMovieVector3;
+  }
+
+  /** Extreme signed projections in metres from the world origin. */
+  export interface IProjection {
+    readonly min: number;
+    readonly max: number;
+  }
 
   /** Start at the opening and step by one frame through the last on-grid instant at or before the end. */
   export interface ISampling {
@@ -499,11 +537,17 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly first: ComparisonFrame;
     readonly second: ComparisonFrame;
     /**
-     * Distance between origins in metres, drift of the first origin in the
-     * second frame from its opening position in metres, or angle between
-     * the two positive Y axes in degrees.
+     * Linear measures use metres. Distance is spatial, horizontal uses XZ,
+     * rise is second Y minus first Y, and drift measures displacement of
+     * the first origin in the second frame since the opening sample.
+     *
+     * Angles are unsigned degrees. Tilt compares +Y axes. Opposition
+     * compares first +Y with second -Y. Aim compares first +Z with the
+     * direction from first to second and refuses coincident origins.
      */
-    readonly measure: "distance" | "drift" | "tilt";
+    readonly measure: "distance" | "horizontal" | "rise" | "drift" | "tilt" | "opposition" | "aim";
+    /** Hold the first operand at this instant. Omit to sample both together. */
+    readonly firstAt?: IAutoMoviePerformanceReader.IInstant;
     readonly at: IAutoMoviePerformanceReader.IInstant | ISampling;
   }
 
