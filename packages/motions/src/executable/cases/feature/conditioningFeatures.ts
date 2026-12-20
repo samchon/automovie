@@ -23,7 +23,7 @@ export function conditioningFeatures(): readonly IMotionFeatureCase[] {
           id: "skip",
           location: { file: "packages/motions/src/executable/cases/feature/conditioningFeatures.ts", line: 24, column: 11 },
           ...AutoMovieMotionHumanWorkout.aSkip({
-            count: 2,
+            pairs: 1,
             lead,
             timing: TIMING,
             dip: 20,
@@ -34,14 +34,14 @@ export function conditioningFeatures(): readonly IMotionFeatureCase[] {
         promises: [
           {
             type: "order",
-            instants: [1, 2].flatMap((n) =>
+            instants: [lead, other].flatMap((side) =>
               ["drive", "loaded", "takeoff", "landed", "absorbed"].map((event) =>
-                at(`${event}${n}`),
+                at(event, side),
               ),
             ),
           },
-          ...driven(lead, 1),
-          ...driven(other, 2),
+          ...driven(lead),
+          ...driven(other),
           { type: "end", base: "standing" },
         ],
       };
@@ -52,7 +52,6 @@ export function conditioningFeatures(): readonly IMotionFeatureCase[] {
 /** The driven side's thigh and knee stand at the asked flexions at takeoff. */
 function driven(
   side: AutoMovieHumanSide,
-  repetition: number,
 ): IMotionFeaturePromise[] {
   const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   return (
@@ -67,14 +66,14 @@ function driven(
       axis: "flexion",
       minimum: degrees - angle,
       maximum: degrees + angle,
-      during: { type: "at", instants: [at(`takeoff${repetition}`)] },
+      during: { type: "at", instants: [at("takeoff", side)] },
     }),
   );
 }
 
 /** An event of the skip. */
-function at(event: string): IMotionFeatureCase.IEvent {
-  return { type: "event", subject: "a", event, action: "skip" };
+function at(event: string, side: AutoMovieHumanSide): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event: `${event}${side === "left" ? "Left" : "Right"}1`, action: "skip" };
 }
 
 /** The driven hip and knee flexions the case asks for, degrees. */
