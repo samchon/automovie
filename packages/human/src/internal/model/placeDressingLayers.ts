@@ -16,6 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { heldOpeningBudget } from "./heldOpeningBudget";
 import { humanFinding } from "./humanFinding";
 
 /**
@@ -28,9 +29,10 @@ import { humanFinding } from "./humanFinding";
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
   layers: readonly Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
-    "id" | "at" | "clearance" | "fabric">[],
+    "id" | "at" | "clearance" | "fabric" | "stretch">[],
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
+  vertices?: readonly number[],
 ): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
@@ -42,6 +44,7 @@ export function placeDressingLayers(
   };
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
+  const selected: Set<number> | undefined = vertices && new Set(vertices);
   for (const [index, layer] of layers.entries()) {
     const cut: IAutoMovieGarmentCut = cuts[index]!;
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
@@ -53,8 +56,8 @@ export function placeDressingLayers(
       refuse("closure", "Missing sewn triangles.");
       continue;
     }
-    if (cut.holds.length || cut.closures.length) {
-      refuse("unsupported", "A held rim or closure requires a verified support and retention law.");
+    if (cut.closures.length) {
+      refuse("unsupported", "The cut requires a verified closure placement.");
       continue;
     }
     let origin: IAutoMovieVector3;
@@ -68,6 +71,29 @@ export function placeDressingLayers(
       }
       origin = layer.at.offset ? AutoMovieGeometryVector3.add(base, layer.at.offset) : base;
     } else origin = layer.at;
+    if (cut.holds.length) {
+      if (cut.holds.length !== 1 || cut.holds[0]!.opening !== "waist") {
+        refuse("unsupported", "Missing a registered support plane for each held opening.");
+        continue;
+      }
+      const support: ReturnType<typeof AutoMovieCoreGarmentWearer.section> =
+        AutoMovieCoreGarmentWearer.section(selected
+          ? { ...wearer, accepts: (vertex: number): boolean => selected.has(vertex) } : wearer, origin);
+      for (const hold of cut.holds) {
+        if (!support.success) {
+          refuse("closure", `${hold.opening}: ${support.errors[0]!.reason}`);
+          continue;
+        }
+        const budget: ReturnType<typeof heldOpeningBudget> = heldOpeningBudget(
+          topology, hold.opening, support.value.points, layer.stretch,
+        );
+        if (!budget) refuse("uncertain", `${hold.opening}: cannot identify a single complete material rim.`);
+        else if (budget.maximum < budget.minimum)
+          refuse("range", `${hold.opening}: extended rim at most ${budget.maximum} m, support requires at least ${budget.minimum} m.`);
+        else refuse("unsupported", `${hold.opening}: the length budget does not establish sewn particle positions or retention.`);
+      }
+      continue;
+    }
     const positions: number[] = [];
     const normals: number[] = [];
     const uvs: number[] = [];

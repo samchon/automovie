@@ -98,8 +98,8 @@ export function installHumanModel(
   const placement: IQuery<IPlacement, "layers"> = registry.register<IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content">({
     name: "human.layers", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPlacement>): IProjection<"layers"> => {
-      const { neutral, supports, cuts, centers }: IPlacement = key.input;
-      return placeDressingLayers(neutral, supports, cuts, centers);
+      const { neutral, supports, cuts, centers, vertices }: IPlacement = key.input;
+      return placeDressingLayers(neutral, supports, cuts, centers, vertices);
     },
   });
   const pose: IQuery<IPose, "kinematics"> = registry.register<IPose, IAutoMovieModelProducts["kinematics"], IAutoMovieModelReader.Finding, "content">({
@@ -180,9 +180,9 @@ export function installHumanModel(
                 if ("type" in at && at.type === "section" && sections && Object.hasOwn(sections, at.name))
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
               return placement(context, { type: "content", input: {
-                neutral: neutral.value, cuts: cuts.value, centers,
+                neutral: neutral.value, cuts: cuts.value, centers, vertices: surface()?.vertices,
                 supports: layers.map((layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>): IPlacement["supports"][number] =>
-                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric })),
+                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric, stretch: layer.stretch })),
               } });
             },
             fit: (): IProjection<"fit"> => {
@@ -369,6 +369,7 @@ export function installHumanModel(
 type ISurface = IAutoMovieCompilerQueryContext.IData<IAutoMovieDressingSurface>;
 
 interface IPlacement {
+  readonly vertices: readonly number[] | undefined;
   readonly neutral: IAutoMovieModelProducts["wearer"];
   readonly supports: Parameters<typeof placeDressingLayers>[1];
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
