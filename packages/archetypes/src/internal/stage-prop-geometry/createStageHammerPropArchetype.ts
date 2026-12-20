@@ -1,12 +1,12 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStageHammerProp } from "../../models/props/tool/AutoMovieArchetypeStageHammerProp";
 import { createStageWeaponPropArchetype } from "./createStageWeaponPropArchetype";
 
 /** The offset hammer among the padded stage forms. */
 export function createStageHammerPropArchetype(
-  params: AutoMovieArchetypeStageHammerProp.IParams = {},
+  params: AutoMovieArchetypeStageHammerProp.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageHammerProp.Affordance,
   AutoMovieArchetypeStageHammerProp.Dimension
 > {

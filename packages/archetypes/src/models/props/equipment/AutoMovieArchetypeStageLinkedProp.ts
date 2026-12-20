@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
@@ -10,15 +10,13 @@ export namespace AutoMovieArchetypeStageLinkedProp {
    * A shaft and visibly jointed distal ornament with a grip, hinge, and
    * following end mark.
    *
-   * @param params The scene identity and optional total display height in
-   *   metres.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageLinkedProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageLinkedProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageLinkedProp.Affordance,
     AutoMovieArchetypeStageLinkedProp.Dimension
   > {
@@ -29,7 +27,7 @@ export namespace AutoMovieArchetypeStageLinkedProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "height";
+  export type Dimension = "height" | "mass";
 
   /**
    * The stage weapon props' shared affordance ids, documented on
@@ -39,9 +37,9 @@ export namespace AutoMovieArchetypeStageLinkedProp {
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
-  /** The model's scene id and an override of the prop's height, metres. */
+  /** The model's scene id and the authored height, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "height"
+    "id" | "location" | "mass" | "height"
   >;
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
@@ -10,14 +10,13 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
    * A long padded silhouette with a visible crossguard and a two-hand grip
    * extending along +Y from the model origin.
    *
-   * @param params The scene identity and optional display length in metres.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
     AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
   > {
@@ -31,7 +30,7 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "length";
+  export type Dimension = "length" | "mass";
 
   /**
    * The stage blades' shared affordance ids, documented on
@@ -40,9 +39,9 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
    */
   export type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 
-  /** The model's scene id and an override of the prop's length, metres. */
+  /** The model's scene id and the authored length, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageBladeProp.IParams,
-    "id" | "length"
+    "id" | "location" | "mass" | "length"
   >;
 }

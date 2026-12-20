@@ -1,49 +1,87 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
-import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_SHAFT_HEIGHT } from "./STAGE_SHAFT_HEIGHT";
+import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
-import { declareStageWeaponProp } from "./declareStageWeaponProp";
+import type {
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Draw and compile one padded form, at its outline's own height by default. */
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { IStageWeaponHead } from "./IStageWeaponHead";
+import { declareStageHammerHead } from "./declareStageHammerHead";
+import { declareStageLinkedHead } from "./declareStageLinkedHead";
+import { declareStageMaceHead } from "./declareStageMaceHead";
+import { declareStagePoleBladeHead } from "./declareStagePoleBladeHead";
+import { declareStageShaftHead } from "./declareStageShaftHead";
+
+/** A padded form of one round shaft on its foot and the head of its kind. */
 export function createStageWeaponPropArchetype(
   params: AutoMovieArchetypeStageWeaponProp.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageWeaponProp.Affordance,
   AutoMovieArchetypeStageWeaponProp.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeStageWeaponProp.Dimension,
-    { kind: AutoMovieArchetypeStageWeaponProp.Kind }
-  >({
-    family: "stageWeaponProp",
-    units: STAGE_SHAFT_UNITS,
-    seed,
-    fixed: { height: params.height ?? STAGE_SHAFT_DISPLAY_HEIGHTS[params.kind] },
-    bands: { height: STAGE_SHAFT_HEIGHT },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          mace: {},
-          pike: {},
-          shuo: {},
-          halberd: {},
-          longBlade: {},
-          crescentBlade: {},
-          sideBlade: {},
-          serpentBlade: {},
-          offsetHammer: {},
-          linked: {},
-        },
-      },
+  const { kind, height } = params;
+  const draw = {
+    family: "stageWeaponProp", units: STAGE_SHAFT_UNITS, seed,
+    fixed: { height, mass: params.mass },
+    limits: {
+      height: { ...STAGE_SHAFT_HEIGHT, required: true },
+      mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true,
+        source: "Weigh the complete padded prop." },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageWeaponProp(dimensions.value, params.id),
-  );
+    choices: { kind: {
+      value: kind,
+      options: Object.fromEntries(Object.keys(STAGE_SHAFT_DISPLAY_HEIGHTS).map((key) => [key, {}])),
+    } },
+  } as const;
+  const identity = {
+    type: "model", location: params.location, id: params.id ?? "stageWeaponProp",
+    name: "padded " + kind + " stage prop", draw,
+  } as const;
+  if (!Object.hasOwn(STAGE_SHAFT_DISPLAY_HEIGHTS, kind)) return { ...identity, parts: [], physics: null };
+  const radius: number = Math.min(0.02, 0.03 * height);
+  const head: IStageWeaponHead =
+    kind === "mace"
+      ? declareStageMaceHead(height)
+      : kind === "linked"
+        ? declareStageLinkedHead(height, radius)
+        : kind === "offsetHammer"
+          ? declareStageHammerHead(height)
+          : kind === "pike" || kind === "shuo" || kind === "halberd"
+            ? declareStageShaftHead(kind, height)
+            : declareStagePoleBladeHead(kind, height, radius);
+
+  return {
+    ...identity,
+    parts: [
+      {
+        id: "shaft",
+        color: kind === "mace" ? "#795137" : "#55516d",
+        shape: { type: "cylinder", radius, height: head.shaft * height },
+      },
+      ...head.parts,
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
+      ...(head.connections ?? []),
+    ],
+    joints: head.joints ?? [],
+    sites: [
+      ...(head.sites ?? []),
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "shaft",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: "power",
+        aperture: Math.min(0.04, 0.06 * height),
+        length: Math.min(0.14, 0.22 * height),
+      },
+    ],
+    physics: { mass: { dimension: "mass" }, material: "foam" },
+  };
 }
