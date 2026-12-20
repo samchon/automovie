@@ -201,9 +201,40 @@ test("the chest follows a grab and gives way in the opposite direction for a pus
   }
 });
 
+test("a duck refuses both unreachable palm targets in a shallow crouch", () => {
+  const reader = perform(Reaction.duck({
+    depth: { type: "knee", degrees: 35 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,
+  }), { frames: [joint("hips")] });
+  const result = reader.read({ filmSecond: cue(reader, "lowest") });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.filter((error) => error.kind === "reach")
+    .map((error) => error.segments[0]), ["leftArm", "rightArm"]);
+});
+
+test("a duck braces both palms during the low hold", () => {
+  // Keep the shallow case's pitch. The partial squat depth from
+  // aae68a6b2c^ everyday/CROUCH_KNEE puts both thighs in reach.
+  const reader = perform(Reaction.duck({
+    depth: { type: "knee", degrees: 100 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,
+  }), { frames: [joint("hips"), site("palmLeft"), site("palmRight")] });
+  const from = cue(reader, "lowest");
+  const to = cue(reader, "ascend");
+  const braces = reader.contacts.filter((contact) => contact.kind === "bear");
+  assert.deepEqual(braces.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
+  for (const contact of braces) assert.ok(nclose(contact.start, from) && nclose(contact.end, to));
+  // Use the same one-millimetre material bound as the limb endpoint.
+  for (const time of [to, from, (from + to) / 2]) {
+    const pose = readPerformance(reader, time).performers[0]!;
+    for (const side of ["left", "right"]) {
+      const arm = pose.limbs.find((limb) => limb.limb === side + "Arm");
+      assert.ok(arm && arm.contacts.length === 1 && arm.contacts[0]!.errorMetres <= 0.001);
+    }
+  }
+});
+
 test("a duck lowers the hips and rises while a dive ends prone", () => {
   const duck = perform(Reaction.duck({
-    depth: { type: "knee", degrees: 35 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,
+    depth: { type: "knee", degrees: 100 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,
   }), { frames: [joint("hips")] });
   assert.ok(cue(duck, "descend") < cue(duck, "lowest") && cue(duck, "lowest") < cue(duck, "ascend"));
   assert.ok(positions(duck, cue(duck, "lowest"))[0]!.y < positions(duck, 0)[0]!.y);
