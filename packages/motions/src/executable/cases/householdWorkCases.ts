@@ -39,8 +39,16 @@ import { requireValue } from "./requireValue";
 
 export namespace householdWorkCases {
   export interface IStage {
-    paintbrush?: { model: IAutoMovieModelDeclaration; lift: number };
-    needle?: { model: IAutoMovieModelDeclaration; lift: number };
+    paintbrush?: {
+      model: IAutoMovieModelDeclaration;
+      lift: number;
+      bring: Pick<Parameters<typeof AutoMovieMotionHumanHandling.bring>[0], "width" | "hold">;
+    };
+    needle?: {
+      model: IAutoMovieModelDeclaration;
+      lift: number;
+      bring: Pick<Parameters<typeof AutoMovieMotionHumanHandling.bring>[0], "width" | "hold">;
+    };
     hoe?: { body: IAutoMovieBody; lift: number };
     bandage?: { body: IAutoMovieBody; lift: number };
     sew?: { body: IAutoMovieBody; lift: number };
@@ -184,6 +192,7 @@ export function* householdWorkCases(
                 id: "bring",
                 location: LOCATION,
                 ...AutoMovieMotionHumanHandling.bring({
+                  ...spec.bring,
                   hands: {
                     right: {
                       prop: "tool",
@@ -328,6 +337,7 @@ export function* householdWorkCases(
                 id: "bring",
                 location: LOCATION,
                 ...AutoMovieMotionHumanHandling.bring({
+                  ...spec.bring,
                   hands: {
                     left: {
                       prop: "resting",

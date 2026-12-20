@@ -117,7 +117,7 @@ export function everydayTypeCases(
           detail: "Unsupported compiler observation: per-keystroke key-travel measurement is not exposed on IAutoMovieCompilerMotion.",
         },
       ];
-      const boxes: IMotionCaptureCase.IBox[] = [
+      const boxes: NonNullable<IMotionCaptureCase["boxes"]> = [
         {
           centre: { x: 0, y: at.y - 0.045, z: at.z + 0.2 },
           half: { x: 0.6, y: 0.015, z: 0.3 },

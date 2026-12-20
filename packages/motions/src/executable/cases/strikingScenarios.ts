@@ -5,6 +5,29 @@ import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
 import { need } from "./feature/need";
 
+/**
+ * Build striking scenarios for two bodies from explicitly authored stage definitions.
+ */
+export function strikingScenarios(
+  a: IAutoMovieBodyMeasure,
+  b: IAutoMovieBodyMeasure,
+  stage: strikingScenarios.IStage = {},
+): Record<strikingScenarios.Family, () => strikingScenarios.IScenario> {
+  const arm = (measure: IAutoMovieBodyMeasure) => StrikingLimb.length({ measure }, "leftHand", false);
+  const leg = (measure: IAutoMovieBodyMeasure) => StrikingLimb.length({ measure }, "leftFoot", false);
+  const entries = strikingScenarios.FAMILIES.map((family) => [
+    family,
+    (): strikingScenarios.IScenario => {
+      const builder = need(
+        stage[family],
+        `${family} needs authored guard, strike and defence timing (arm ${arm(a).toFixed(2)} m, leg ${leg(a).toFixed(2)} m).`,
+      );
+      return builder(a, b);
+    },
+  ]);
+  return Object.fromEntries(entries) as Record<strikingScenarios.Family, () => strikingScenarios.IScenario>;
+}
+
 export namespace strikingScenarios {
   export const FAMILIES = [
     "striking-jab-cover",
@@ -36,27 +59,4 @@ export namespace strikingScenarios {
   }
 
   export type IStage = Partial<Record<Family, (a: IAutoMovieBodyMeasure, b: IAutoMovieBodyMeasure) => IScenario>>;
-}
-
-/**
- * Build striking scenarios for two bodies from explicitly authored stage definitions.
- */
-export function strikingScenarios(
-  a: IAutoMovieBodyMeasure,
-  b: IAutoMovieBodyMeasure,
-  stage: strikingScenarios.IStage = {},
-): Record<strikingScenarios.Family, () => strikingScenarios.IScenario> {
-  const arm = (measure: IAutoMovieBodyMeasure) => StrikingLimb.length({ measure }, "leftHand", false);
-  const leg = (measure: IAutoMovieBodyMeasure) => StrikingLimb.length({ measure }, "leftFoot", false);
-  const entries = strikingScenarios.FAMILIES.map((family) => [
-    family,
-    (): strikingScenarios.IScenario => {
-      const builder = need(
-        stage[family],
-        `${family} needs authored guard, strike and defence timing (arm ${arm(a).toFixed(2)} m, leg ${leg(a).toFixed(2)} m).`,
-      );
-      return builder(a, b);
-    },
-  ]);
-  return Object.fromEntries(entries) as Record<strikingScenarios.Family, () => strikingScenarios.IScenario>;
 }

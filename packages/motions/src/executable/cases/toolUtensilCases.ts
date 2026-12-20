@@ -34,7 +34,7 @@ export namespace toolUtensilCases {
     cutlery?: { knife: IAutoMovieModelDeclaration; fork: IAutoMovieModelDeclaration; lift: number };
     spoon?: {
       model: IAutoMovieModelDeclaration;
-      eat: Omit<Parameters<typeof AutoMovieMotionHumanFace.handToFace>[0], "kind" | "hand" | "prop">;
+      eat: Omit<Parameters<typeof AutoMovieMotionHumanFace.handToFace>[0], "hand" | "prop">;
     };
     vesselBody?: { jar: IAutoMovieBody; lid: IAutoMovieBody; bottle: IAutoMovieBody; cap: IAutoMovieBody; lift: number };
     wrench?: { body: IAutoMovieBody; lift: number };
@@ -207,7 +207,7 @@ export function toolUtensilCases(
               .play({
                 id: "handToFace",
                 location: LOCATION,
-                ...AutoMovieMotionHumanFace.handToFace({ ...spec.eat, kind: "eat", hand: "right", prop: "tool" }),
+                ...AutoMovieMotionHumanFace.handToFace({ ...spec.eat, hand: "right", prop: "tool" }),
               }),
         };
       },

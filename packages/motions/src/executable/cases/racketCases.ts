@@ -108,7 +108,7 @@ export function* racketCases(
                 { type: "joint", performer: "a", path: ["rightUpperArm"] },
                 { type: "joint", performer: "a", path: ["neck"] },
                 { type: "joint", performer: "a", path: ["hips"] },
-                ...FOOT_SITES.map((s) => ({ type: "site" as const, performer: "a", path: [s] })),
+                ...FOOT_SITES.map((s): IAutoMoviePerformanceReader.IFrameRequest => ({ type: "site", performer: "a", path: [s] })),
               ],
             },
           );

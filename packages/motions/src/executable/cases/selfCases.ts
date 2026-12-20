@@ -214,15 +214,14 @@ export function* selfCases(
             { type: "joint", performer: "a", path: ["rightHand"] },
             { type: "joint", performer: "a", path: ["leftUpperArm"] },
             { type: "joint", performer: "a", path: ["rightUpperArm"] },
-            ...(kind === "fistPump"
-              ? [{ type: "site" as const, performer: "a", path: ["fistRight"] }]
-              : kind === "stretch"
-                ? [
-                    { type: "site" as const, performer: "a", path: ["palmLeft"] },
-                    { type: "site" as const, performer: "a", path: ["palmRight"] },
-                  ]
-                : []),
           ];
+          if (kind === "fistPump")
+            frames.push({ type: "site", performer: "a", path: ["fistRight"] });
+          else if (kind === "stretch")
+            frames.push(
+              { type: "site", performer: "a", path: ["palmLeft"] },
+              { type: "site", performer: "a", path: ["palmRight"] },
+            );
           const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
             compiler,
             {

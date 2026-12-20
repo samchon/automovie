@@ -144,7 +144,7 @@ function joint(bones: readonly IAutoMovieResolvedBone[], bone: string): IAutoMov
 }
 
 function toPolygonPose(
-  bind: readonly { bone: string; position: readonly [number, number, number] }[],
+  bind: readonly { bone: AutoMovieHumanoidBone; position: readonly [number, number, number] }[],
   joints: readonly { bone: string; carrier: string }[],
   resolved: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieHumanBonePlacement[] {

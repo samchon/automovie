@@ -3,7 +3,9 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieCompilerMotion,
+  IAutoMovieError,
   IAutoMovieHumanInput,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -20,10 +22,12 @@ import { refusedCapture } from "./refusedCapture";
 import { StanceVerdicts } from "./StanceVerdicts";
 
 export namespace martialArtCases {
+  type Form<K extends AutoMovieMotionHumanMartialArt.IForm["kind"]> =
+    AutoMovieMotionHumanMartialArt.IForm & { kind: K };
   export interface IStage {
-    horseStance?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "horseStance" }>, "kind">;
-    chokuZuki?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "chokuZuki" }>, "kind">;
-    taiChiPush?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "taiChiPush" }>, "kind">;
+    horseStance?: Omit<Form<"horseStance">, "kind">;
+    chokuZuki?: Omit<Form<"chokuZuki">, "kind">;
+    taiChiPush?: Omit<Form<"taiChiPush">, "kind">;
   }
 }
 
@@ -71,11 +75,11 @@ export function* martialArtCases(
       const body = captureBody(input, location);
       for (const kind of ["horseStance", "chokuZuki", "taiChiPush"] as const) {
         const name = `martial-${kind}${suffix}`;
-        const form = kind === "horseStance"
-          ? (stage.horseStance ? { ...stage.horseStance, kind } : undefined)
+        const form: AutoMovieMotionHumanMartialArt.IForm | undefined = kind === "horseStance"
+          ? (stage.horseStance ? { ...stage.horseStance, kind: "horseStance" } : undefined)
           : kind === "chokuZuki"
-            ? (stage.chokuZuki ? { ...stage.chokuZuki, kind } : undefined)
-            : (stage.taiChiPush ? { ...stage.taiChiPush, kind } : undefined);
+            ? (stage.chokuZuki ? { ...stage.chokuZuki, kind: "chokuZuki" } : undefined)
+            : (stage.taiChiPush ? { ...stage.taiChiPush, kind: "taiChiPush" } : undefined);
         if (!form) {
           yield refusedCapture(name, `Missing authored ${kind} stance, target, timings and postures.`);
           continue;
@@ -90,15 +94,15 @@ export function* martialArtCases(
             }),
           });
           const { motion } = compiler;
-          const frames = kind === "taiChiPush"
+          const frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = kind === "taiChiPush"
             ? [
-                { type: "site" as const, performer: "a", path: ["palmLeft"] },
-                { type: "site" as const, performer: "a", path: ["palmRight"] },
+                { type: "site", performer: "a", path: ["palmLeft"] },
+                { type: "site", performer: "a", path: ["palmRight"] },
               ]
             : kind === "chokuZuki"
               ? [
-                  { type: "site" as const, performer: "a", path: ["fistLeft"] },
-                  { type: "site" as const, performer: "a", path: ["fistRight"] },
+                  { type: "site", performer: "a", path: ["fistLeft"] },
+                  { type: "site", performer: "a", path: ["fistRight"] },
                 ]
               : [];
           const played = motion.prepare(source, {
@@ -114,7 +118,7 @@ export function* martialArtCases(
           const verdicts: IMotionCaptureCase.IVerdict[] = [
             ...everydayVerdicts.standard(playback, "a"),
           ];
-          const diagnostics: unknown[] = [...(played.warnings ?? [])];
+          const diagnostics: IAutoMovieError[] = [...(played.warnings ?? [])];
           switch (kind) {
             case "horseStance": {
               const shoulderHalfWidth = requireValue(

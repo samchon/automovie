@@ -168,6 +168,7 @@ function stance(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
           location,
           ...AutoMovieMotionHumanEveryday.shiftStandingWeight({
             by,
+            duration: 0.8,
             hold: 0.6,
             returnDuration: 0.8,
           }),

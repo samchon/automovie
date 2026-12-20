@@ -23,119 +23,6 @@ import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-export namespace ballStrikeCases {
-  export interface IStage {
-    kick?: AutoMovieMotionHumanSport.IDelivery;
-    forehand?: AutoMovieMotionHumanSport.IDelivery;
-    football?: ballStrikeCaseBall.Declaration;
-    tennis?: ballStrikeCaseBall.Declaration;
-    racket?: Omit<AutoMovieArchetypeRacket.IParams, "kind" | "id"> & { seed?: number };
-  }
-
-  /** Shared blocking for the individual capture and the feature promises. */
-  export function stage(
-    compiler: AutoMovieCompiler,
-    body: string | IAutoMovieHumanInput,
-    name: string,
-    stroke: "forehand" | "header" | "kick",
-    equipment: IStage,
-  ) {
-    if (stroke === "forehand" && (!equipment.tennis || !equipment.racket || !equipment.forehand))
-      throw new MissingMotionFeatureInput("Forehand needs tennis ball, racket, face speed and follow distance.");
-    if (stroke !== "forehand" && !equipment.football)
-      throw new MissingMotionFeatureInput("Missing football grip and dimensions or seed.");
-    if (stroke === "kick" && !equipment.kick)
-      throw new MissingMotionFeatureInput("Kick needs instep speed and follow distance.");
-    const { motion } = compiler;
-    const location = { file: "packages/motions/src/executable/cases/ballStrikeCases.ts", line: 108, column: 17 };
-    const track = AutoMovieMotionHumanChain.subject("a");
-    const actor = { subject: "a", body: captureBody(body, location) };
-    const blocking = { name, location, seed: "ball", performers: [actor] };
-    const props: IAutoMovieMotionPerformance.IProp[] = [];
-    const frames: Reader.IFrameRequest[] = [];
-    const joint = (bone: string): Reader.IFrameRequest =>
-      ({ type: "joint", performer: "a", path: [bone] });
-    function entry(...requests: Reader.IFrameRequest[]) {
-      const rehearsal = capturePerformance({ ...blocking, name: name + "-entry", composition: track });
-      const reader = requireValue(motion.prepare(rehearsal.source, { frames: requests }));
-      const sample = requireValue(reader.read({ filmSecond: reader.interval.start }));
-      const performer = sample.performers.find((row) => row.id === "a");
-      return requests.map((request) => {
-        const frame = performer?.frames.find((row) =>
-          row.type === request.type && row.path.length === 1 && row.path[0] === request.path[0]);
-        if (!frame) throw new Error(`Missing entry frame ${request.path[0]}.`);
-        return frame.world.translation;
-      });
-    }
-    let composition = track;
-    let launch: { goal: IAutoMovieVector3; speed: number } | undefined;
-    let touch: Reader.IFrameRequest;
-    let ball: Extract<ReturnType<typeof ballStrikeCaseBall>, { success: true }>["value"];
-    if (stroke === "kick") {
-      const [foot, toe] = entry(joint("rightFoot"), site("a", "toeRight"));
-      ball = requireValue(ballStrikeCaseBall((radius) => ({
-        x: foot!.x, y: radius, z: toe!.z + 0.15 + radius,
-      }), "football", equipment.football));
-      composition = track.play({
-        id: "kickBall", location,
-        ...AutoMovieMotionHumanSport.kickBall({
-          ...equipment.kick!, ball: ball.prop.id, foot: "right", backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
-        }),
-      });
-      touch = joint("rightToes");
-      frames.push(touch, ...soles.map((key) => site("a", key)));
-    } else if (stroke === "header") {
-      const [head] = entry(joint("head"));
-      ball = requireValue(ballStrikeCaseBall(() => ({
-        x: head!.x, y: head!.y, z: head!.z + 0.25,
-      }), "football", equipment.football));
-      launch = { goal: { x: head!.x, y: 0, z: head!.z + 8 }, speed: 8 };
-      composition = track.play({
-        id: "header", location,
-        ...AutoMovieMotionHumanSport.header({
-          ball: ball.prop.id, target: { kind: "point", frame: "world", at: launch.goal },
-          impact: 0.4, recovery: 0.5, speed: launch.speed,
-        }),
-      });
-      touch = site("a", "forehead");
-      frames.push(touch);
-    } else {
-      ball = requireValue(ballStrikeCaseBall(() => ({ x: -0.81, y: 1.28, z: 0.55 }), "tennis", equipment.tennis));
-      const { seed, ...settings } = equipment.racket!;
-      props.push({
-        id: "racket", location: settings.location,
-        subject: AutoMovieArchetypeRacket.create({ ...settings, id: "racket", kind: "tennis" }, seed),
-        frame: {
-          position: { x: -0.36, y: 0.452, z: 0.19 },
-          rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-        },
-        points: {},
-      });
-      launch = { goal: { x: 0.8, y: 0, z: 5.6 }, speed: 8.9 };
-      composition = track.play({
-        id: "stand", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
-      }).play({
-        id: "pickUp", location,
-        ...AutoMovieMotionHumanHandling.pickUp({
-          prop: "racket", hand: "right", handle: "grip", lift: 0.11,
-          use: { tip: "sweetSpot", line: "oblique" },
-        }),
-      }).play({
-        id: "forehand", location,
-        ...AutoMovieMotionHumanSport.forehand({
-          ...equipment.forehand!, tool: "racket", hand: "right", ball: ball.prop.id,
-          target: { kind: "point", frame: "world", at: launch.goal },
-          impact: 0.55, recovery: 0.4, speed: launch.speed,
-        }),
-      });
-      touch = site("racket", "face");
-    }
-    if (launch) frames.push(site(ball.prop.id, "grip"));
-    if (stroke === "forehand") frames.push(touch);
-    return { stage: { ...blocking, composition, props: [ball.prop, ...props] }, ball, frames, touch, launch };
-  }
-}
-
 /*
  * Capture cases of the ball-strike family.
  *
@@ -263,4 +150,117 @@ function strike(
     targets: [{ at: centre, radius, color: stroke === "forehand" ? 0xd8e04a : 0xe0e0e0 }],
     verdicts, diagnostics: played.warnings ?? [],
   });
+}
+
+export namespace ballStrikeCases {
+  export interface IStage {
+    kick?: AutoMovieMotionHumanSport.IDelivery;
+    forehand?: AutoMovieMotionHumanSport.IDelivery;
+    football?: ballStrikeCaseBall.Declaration;
+    tennis?: ballStrikeCaseBall.Declaration;
+    racket?: Omit<AutoMovieArchetypeRacket.IParams, "kind" | "id"> & { seed?: number };
+  }
+
+  /** Shared blocking for the individual capture and the feature promises. */
+  export function stage(
+    compiler: AutoMovieCompiler,
+    body: string | IAutoMovieHumanInput,
+    name: string,
+    stroke: "forehand" | "header" | "kick",
+    equipment: IStage,
+  ) {
+    if (stroke === "forehand" && (!equipment.tennis || !equipment.racket || !equipment.forehand))
+      throw new MissingMotionFeatureInput("Forehand needs tennis ball, racket, face speed and follow distance.");
+    if (stroke !== "forehand" && !equipment.football)
+      throw new MissingMotionFeatureInput("Missing football grip and dimensions or seed.");
+    if (stroke === "kick" && !equipment.kick)
+      throw new MissingMotionFeatureInput("Kick needs instep speed and follow distance.");
+    const { motion } = compiler;
+    const location = { file: "packages/motions/src/executable/cases/ballStrikeCases.ts", line: 108, column: 17 };
+    const track = AutoMovieMotionHumanChain.subject("a");
+    const actor = { subject: "a", body: captureBody(body, location) };
+    const blocking = { name, location, seed: "ball", performers: [actor] };
+    const props: IAutoMovieMotionPerformance.IProp[] = [];
+    const frames: Reader.IFrameRequest[] = [];
+    const joint = (bone: string): Reader.IFrameRequest =>
+      ({ type: "joint", performer: "a", path: [bone] });
+    function entry(...requests: Reader.IFrameRequest[]) {
+      const rehearsal = capturePerformance({ ...blocking, name: name + "-entry", composition: track });
+      const reader = requireValue(motion.prepare(rehearsal.source, { frames: requests }));
+      const sample = requireValue(reader.read({ filmSecond: reader.interval.start }));
+      const performer = sample.performers.find((row) => row.id === "a");
+      return requests.map((request) => {
+        const frame = performer?.frames.find((row) =>
+          row.type === request.type && row.path.length === 1 && row.path[0] === request.path[0]);
+        if (!frame) throw new Error(`Missing entry frame ${request.path[0]}.`);
+        return frame.world.translation;
+      });
+    }
+    let composition = track;
+    let launch: { goal: IAutoMovieVector3; speed: number } | undefined;
+    let touch: Reader.IFrameRequest;
+    let ball: Extract<ReturnType<typeof ballStrikeCaseBall>, { success: true }>["value"];
+    if (stroke === "kick") {
+      const [foot, toe] = entry(joint("rightFoot"), site("a", "toeRight"));
+      ball = requireValue(ballStrikeCaseBall((radius) => ({
+        x: foot!.x, y: radius, z: toe!.z + 0.15 + radius,
+      }), "football", equipment.football));
+      composition = track.play({
+        id: "kickBall", location,
+        ...AutoMovieMotionHumanSport.kickBall({
+          ...equipment.kick!, ball: ball.prop.id, foot: "right", backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
+        }),
+      });
+      touch = joint("rightToes");
+      frames.push(touch, ...soles.map((key) => site("a", key)));
+    } else if (stroke === "header") {
+      const [head] = entry(joint("head"));
+      ball = requireValue(ballStrikeCaseBall(() => ({
+        x: head!.x, y: head!.y, z: head!.z + 0.25,
+      }), "football", equipment.football));
+      launch = { goal: { x: head!.x, y: 0, z: head!.z + 8 }, speed: 8 };
+      composition = track.play({
+        id: "header", location,
+        ...AutoMovieMotionHumanSport.header({
+          ball: ball.prop.id, target: { kind: "point", frame: "world", at: launch.goal },
+          impact: 0.4, recovery: 0.5, speed: launch.speed,
+        }),
+      });
+      touch = site("a", "forehead");
+      frames.push(touch);
+    } else {
+      ball = requireValue(ballStrikeCaseBall(() => ({ x: -0.81, y: 1.28, z: 0.55 }), "tennis", equipment.tennis));
+      const { seed, ...settings } = equipment.racket!;
+      props.push({
+        id: "racket", location: settings.location,
+        subject: AutoMovieArchetypeRacket.create({ ...settings, id: "racket", kind: "tennis" }, seed),
+        frame: {
+          position: { x: -0.36, y: 0.452, z: 0.19 },
+          rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+        },
+        points: {},
+      });
+      launch = { goal: { x: 0.8, y: 0, z: 5.6 }, speed: 8.9 };
+      composition = track.play({
+        id: "stand", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+      }).play({
+        id: "pickUp", location,
+        ...AutoMovieMotionHumanHandling.pickUp({
+          prop: "racket", hand: "right", handle: "grip", lift: 0.11,
+          use: { tip: "sweetSpot", line: "oblique" },
+        }),
+      }).play({
+        id: "forehand", location,
+        ...AutoMovieMotionHumanSport.forehand({
+          ...equipment.forehand!, tool: "racket", hand: "right", ball: ball.prop.id,
+          target: { kind: "point", frame: "world", at: launch.goal },
+          impact: 0.55, recovery: 0.4, speed: launch.speed,
+        }),
+      });
+      touch = site("racket", "face");
+    }
+    if (launch) frames.push(site(ball.prop.id, "grip"));
+    if (stroke === "forehand") frames.push(touch);
+    return { stage: { ...blocking, composition, props: [ball.prop, ...props] }, ball, frames, touch, launch };
+  }
 }

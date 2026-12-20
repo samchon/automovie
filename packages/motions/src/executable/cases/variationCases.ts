@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieError,
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanGesture,
   IAutoMoviePerformanceReader,
@@ -92,7 +93,7 @@ interface IGesturesRun {
   repeats: IRepeat[];
   middles: number[];
   success: boolean;
-  diagnostics: readonly unknown[];
+  diagnostics: readonly IAutoMovieError[];
 }
 
 function build(
@@ -107,7 +108,7 @@ function build(
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
   const targets: { at: IAutoMovieVector3; radius: number; color: number }[] = [];
   const metrics: Record<string, unknown> = { partner };
-  const diagnostics: unknown[] = [];
+  const diagnostics: IAutoMovieError[] = [];
   let drawn: { reader: IAutoMoviePerformanceReader; bodies: ReadonlyMap<string, IAutoMovieHumanInput> } | undefined;
   const times: IMotionCaptureCase.ITime[] = [];
 

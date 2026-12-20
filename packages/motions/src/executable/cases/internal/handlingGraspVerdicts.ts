@@ -25,13 +25,6 @@ const index = { type: "site", performer: "a", path: ["indexTipRight"] } as const
 const left = { type: "joint", performer: "a", path: ["leftFoot"] } as const;
 const right = { type: "joint", performer: "a", path: ["rightFoot"] } as const;
 
-export namespace handlingGraspVerdicts {
-  /** Ask for the moving frame of each endpoint and the segments used by contact probes. */
-  export const demand: IAutoMoviePerformanceReader.IRequest = {
-    keypoints: ["a"], shapes: ["a"], frames: [hand, thumb, index, left, right],
-  };
-}
-
 interface IGrasp {
   up: IAutoMovieMotionInterval;
   down: IAutoMovieMotionInterval;
@@ -119,4 +112,11 @@ export function handlingGraspVerdicts(
       detail: `${(slip * 1000).toFixed(2)} mm`,
     },
   ];
+}
+
+export namespace handlingGraspVerdicts {
+  /** Ask for the moving frame of each endpoint and the segments used by contact probes. */
+  export const demand: IAutoMoviePerformanceReader.IRequest = {
+    keypoints: ["a"], shapes: ["a"], frames: [hand, thumb, index, left, right],
+  };
 }

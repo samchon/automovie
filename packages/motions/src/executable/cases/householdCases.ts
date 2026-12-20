@@ -19,6 +19,16 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 import { requireValue } from "./requireValue";
 
+/** Each placement is independent of the remaining work and care rows. */
+export function* householdCases(
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  only?: (name: string) => boolean,
+  stage: householdCases.IStage = {},
+): Iterable<IMotionCaptureCase> {
+  yield* householdPlacementCases(bodies, only, stage.placement);
+  yield* householdCases.other(bodies, only, stage);
+}
+
 export namespace householdCases {
   export interface IStage {
     placement?: householdPlacementCases.Placements;
@@ -148,14 +158,4 @@ export namespace householdCases {
       }
     }
   }
-}
-
-/** Each placement is independent of the remaining work and care rows. */
-export function* householdCases(
-  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
-  only?: (name: string) => boolean,
-  stage: householdCases.IStage = {},
-): Iterable<IMotionCaptureCase> {
-  yield* householdPlacementCases(bodies, only, stage.placement);
-  yield* householdCases.other(bodies, only, stage);
 }

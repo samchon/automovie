@@ -1,7 +1,12 @@
 import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion as Quaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieBody, IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBody,
+  IAutoMovieHumanInput,
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -42,20 +47,21 @@ export namespace householdPlacementCases {
 
 /** Stand and take a prop from the bench before placing or cradling it. */
 export function* householdPlacementCases(
-  bodies: readonly string[] = ["m-average"],
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
   only?: (name: string) => boolean,
   stage?: householdPlacementCases.Placements,
 ): Generator<IMotionCaptureCase> {
   const turn = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const location = { file: "packages/motions/src/executable/cases/householdPlacementCases.ts", line: 68, column: 9 };
   for (const body of bodies) {
-    const suffix = bodies.length === 1 ? "" : `-${body}`;
+    const id = typeof body === "string" ? body : body.id;
+    const suffix = bodies.length === 1 ? "" : `-${id}`;
     for (const row of ["laundry", "brick", "infant"] as const) {
       const name = `household-${row}${suffix}`;
       if (only && !only(name)) continue;
       const compiler = new AutoMovieCompiler();
       try {
-        const input = stage?.[body]?.[row];
+        const input = stage?.[id]?.[row];
         if (!input && row === "infant")
           throw new Error(`${name} needs measured infant dimensions and masses, bench height and pickup lift.`);
         if (!input)

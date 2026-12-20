@@ -4,7 +4,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanBaseball,
-  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

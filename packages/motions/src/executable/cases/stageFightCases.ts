@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanInput,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -47,6 +48,10 @@ export namespace stageFightCases {
       pull: Omit<Parameters<typeof AutoMovieMotionHumanGrappling.hairPull>[0], "target">;
       reaction: Trunk;
     };
+    headlock?: Omit<
+      Parameters<typeof AutoMovieMotionHumanGrappling.headlock>[0],
+      "partner" | "side" | "neck" | "backOfHead"
+    >;
     clubSwing?: MeleeSwing;
     clubStrike?: Parameters<typeof AutoMovieMotionHumanMelee.clubStrike>[0];
     evade?: {
@@ -81,7 +86,7 @@ function on(subject: string, region: AutoMovieHumanoidRegion): IAutoMovieMotionT
   return { kind: "person", subject, region };
 }
 
-function siteOf(entity: string, site: string): IAutoMovieMotionFrameTarget {
+function siteOf(entity: string, site: string): IAutoMovieMotionFrameTargetSite {
   return { type: "site", entity, site };
 }
 
@@ -181,6 +186,7 @@ export function* stageFightCases(
       name: "grapplehold-headlock",
       build: () => ({
         a: AutoMovieMotionHumanGrappling.headlock({
+          ...need(stage.headlock, "grapplehold-headlock needs authored approach, hold and withdraw durations."),
           partner: "b",
           side: "right",
           neck: "neckLeft",

@@ -2,13 +2,21 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieCompilerMotion,
-  IAutoMoviePerformanceReader,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
 import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
+import { heldPose, humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/FamilyCaseKit.test.ts",
+  line: 16,
+  column: 3,
+};
 
 /**
  * The capture families' shared kit: a bone's drift via compiler frame comparison,
@@ -17,47 +25,75 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
  */
 describe("FamilyCaseKit", () => {
   test("reads bone drift through compiler compareFrames over an interval", () => {
-    const calls: IAutoMovieCompilerMotion.IFrameComparison[] = [];
-    const playback = {
-      motion: {
-        compareFrames(
-          _reader: IAutoMoviePerformanceReader,
-          request: IAutoMovieCompilerMotion.IFrameComparison,
-        ) {
-          calls.push(request);
-          return { success: true as const, value: { value: 0.5, filmSecond: 0.5 } };
-        },
-      } as unknown as IAutoMovieCompilerMotion,
-      reader: {} as IAutoMoviePerformanceReader,
+    const compiler = motionSession();
+    const performance: IAutoMovieMotionPerformance = {
+      type: "performance",
+      id: "family-case-kit-drift",
+      location,
+      performers: [humanPerformer(location, "a", [heldPose("stand", 0.5)])],
     };
+    const prepared = compiler.motion.prepare(performance, {
+      frames: [{ type: "joint", performer: "a", path: ["rightHand"] }],
+    });
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const reader = prepared.value;
     const target: IAutoMovieCompilerMotion.ComparisonFrame = {
       type: "point",
       point: { x: 0, y: 1, z: 0 },
     };
-    const drift = FamilyCaseKit.drift(playback, "a", "rightHand", target, { start: 0, end: 0.5 });
-    assert.ok(nclose(drift, 0.5, 1e-9), `${drift}`);
-    assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0]!.first, { type: "joint", performer: "a", path: ["rightHand"] });
-    assert.deepEqual(calls[0]!.second, target);
-    assert.equal(calls[0]!.measure, "distance");
-    assert.equal(calls[0]!.extremum, "maximum");
+    const interval = { start: 0, end: 0.5 };
+    const expected = compiler.motion.compareFrames(reader, {
+      first: { type: "joint", performer: "a", path: ["rightHand"] },
+      second: target,
+      measure: "distance",
+      extremum: "maximum",
+      at: { interval, rate: { numerator: 24, denominator: 1 } },
+    });
+    if (!expected.success) assert.fail(JSON.stringify(expected.errors));
+    const drift = FamilyCaseKit.drift(
+      { motion: compiler.motion, reader },
+      "a",
+      "rightHand",
+      target,
+      interval,
+    );
+    assert.ok(nclose(drift, expected.value.value, 1e-9), `${drift} vs ${expected.value.value}`);
   });
 
   test("reads a wave over 3 to 4 s peaking a quarter in at 3.25 s and refuses an event no action has", () => {
-    const reader = {
-      actions: [
-        {
-          performer: "a",
-          action: "wave",
-          entry: 3,
-          interval: { start: 3, end: 4 },
-          events: [{ name: "peak", filmSecond: 3.25 }],
-        },
+    const compiler = motionSession();
+    const performance: IAutoMovieMotionPerformance = {
+      type: "performance",
+      id: "family-case-kit-event",
+      location,
+      performers: [
+        humanPerformer(location, "a", [
+          heldPose("stand", 3),
+          {
+            name: "wave",
+            law: {
+              type: "human",
+              timing: { type: "input" },
+              base: { type: "entered", props: {} },
+              parts: [],
+              policy: {},
+            },
+            binding: {
+              timing: {
+                phases: [
+                  { name: "rise", length: 0.25, fixed: true, event: false },
+                  { name: "peak", length: 0.75, fixed: true, event: true },
+                ],
+              },
+            },
+          },
+        ]),
       ],
-      events: [],
-    } as unknown as IAutoMoviePerformanceReader;
-    assert.ok(nclose(FamilyCaseKit.event(reader, "peak"), 3.25, 1e-12));
-    assert.ok(throwsError(() => FamilyCaseKit.event(reader, "jump")));
+    };
+    const prepared = compiler.motion.prepare(performance);
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    assert.ok(nclose(FamilyCaseKit.event(prepared.value, "peak"), 3.25, 1e-12));
+    assert.ok(throwsError(() => FamilyCaseKit.event(prepared.value, "jump")));
   });
 
   test("draws a one-second performance every 0.25 s with a hit at 0.3 s replacing the 0.25 s instant", () => {

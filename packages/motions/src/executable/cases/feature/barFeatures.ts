@@ -14,20 +14,6 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Cycle = Required<Omit<AutoMovieMotionHumanBar.ISet, "count">>;
 type Pull = Pick<AutoMovieMotionHumanBar.IPullUp, "shoulder" | "elbow" | "spread">;
-export namespace barFeatures {
-  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip">;
-  export type GymBar = Extract<AutoMovieArchetypePullUpBar.IParams, { kind: "gym" }>;
-
-  export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
-    return AutoMovieMotionHumanObject.prop({
-      id: SUBJECT,
-      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 198, column: 5 },
-      subject: AutoMovieArchetypePullUpBar.create(need(gym, "Pull-up bar needs measured height, length, diameter, posts and mass.")),
-      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
-      fixed: true,
-    });
-  }
-}
 
 interface IBarStage {
   gym?: barFeatures.GymBar;
@@ -231,3 +217,18 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: "m-average",
 };
+
+export namespace barFeatures {
+  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip">;
+  export type GymBar = Extract<AutoMovieArchetypePullUpBar.IParams, { kind: "gym" }>;
+
+  export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
+    return AutoMovieMotionHumanObject.prop({
+      id: SUBJECT,
+      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 198, column: 5 },
+      subject: AutoMovieArchetypePullUpBar.create(need(gym, "Pull-up bar needs measured height, length, diameter, posts and mass.")),
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+      fixed: true,
+    });
+  }
+}

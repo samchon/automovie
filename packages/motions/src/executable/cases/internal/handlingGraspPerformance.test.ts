@@ -30,7 +30,10 @@ test("the rehearsal and the loaded carry share the same actor, stance and route"
   assert.ok(walk && walk.type === "human");
   const route = walk.binding?.operands?.route;
   assert.ok(route && route.type === "travel");
-  assert.deepEqual(route.props.to, { x: 0, y: 0, z: 0.6 });
+  assert.deepEqual(route.props.target, {
+    type: "world",
+    transform: { position: { x: 0, y: 0, z: 0.6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
   assert.equal(route.props.steps, undefined);
   // A deliberately asymmetric test input distinguishes all five fields.
   // It is never submitted as a measured participant's step.

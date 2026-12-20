@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSled } from "@automovie/archetypes";
+import type { AutoMovieArchetypeSled } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
@@ -36,13 +36,13 @@ export namespace pushPullCases {
     recover?: number;
     steps?: IAutoMovieMotionHumanWalkParams.ISteps;
     mass?: number;
+    sled?: Pick<AutoMovieArchetypeSled.IParams, "pole" | "hand" | "base">;
   }
 }
 
 const SUBJECT = "a";
 const SLED = "sled";
 const SIDES = ["left", "right"] as const;
-const RADIUS = AutoMovieArchetypeSled.POLE / 2;
 const IDENTITY = AutoMovieGeometryQuaternion.identity();
 const DURATION = 1.5;
 const TRAVEL = 1.4;
@@ -92,9 +92,11 @@ function capture(
   const set = need(stage.set, "Push/pull cases need authored set duration in seconds.");
   const recover = need(stage.recover, "Push/pull cases need authored recover duration in seconds.");
   const mass = need(stage.mass, "Push/pull cases need authored sled mass in kilograms.");
-  const { prop, shapes } = apparatus(measure, row, mass);
+  const sled = need(stage.sled, "Push/pull cases need authored sled pole diameter, handle length and base thickness.");
+  const radius = sled.pole / 2;
+  const { prop, shapes } = apparatus(measure, row, mass, sled);
   const press: boolean = row === "press";
-  const params: AutoMovieMotionHumanPropActs.IPushPull = press
+  const params: AutoMovieMotionHumanPropActs.IPushPull = row === "press"
     ? { prop: SLED, way: "push", load: "light", moves: false, duration: DURATION, set, recover }
     : {
         prop: SLED,
@@ -179,7 +181,7 @@ function capture(
     const points = new Map<number, IAutoMovieVector3>();
     for (const t of hold) {
       const centre = requireValue(reader.prop(SLED, { filmSecond: t }, side)).position;
-      points.set(t, press ? { ...centre, z: centre.z - RADIUS } : centre);
+      points.set(t, press ? { ...centre, z: centre.z - radius } : centre);
     }
     const point = (t: number): IAutoMovieVector3 => points.get(t)!;
     checks.push(
@@ -288,7 +290,9 @@ function apparatus(
   measure: IAutoMovieBodyMeasure,
   row: Row,
   mass: number,
+  sled: Pick<AutoMovieArchetypeSled.IParams, "pole" | "hand" | "base">,
 ): { prop: IAutoMovieMotionPerformance.IProp; shapes: IAutoMoviePhysicalShape[] } {
+  const radius: number = sled.pole / 2;
   const direction: number = row === "drag" ? -1 : 1;
   const z: number = direction * measure.forearm * (row === "drag" ? 0.57 : 1.34);
   const y: number = measure.shoulderHeight - measure.upperArm - measure.forearm / 2;
@@ -296,8 +300,8 @@ function apparatus(
     id: side,
     kind: "handle",
     symmetry: "round",
-    aperture: 2 * RADIUS,
-    length: AutoMovieArchetypeSled.HAND,
+    aperture: 2 * radius,
+    length: sled.hand,
     extent: null,
     frame: AutoMovieGeometryTransform.facing(
       { x: (side === "left" ? 1 : -1) * measure.shoulderHalfWidth, y, z: 0 },
@@ -305,21 +309,21 @@ function apparatus(
       { x: 0, y: 1, z: 0 },
     ),
   }));
-  const deck: number = AutoMovieArchetypeSled.BASE;
-  const halfPole: number = (y + AutoMovieArchetypeSled.HAND / 2 - deck) / 2;
+  const deck: number = sled.base;
+  const halfPole: number = (y + sled.hand / 2 - deck) / 2;
   const shapes: IAutoMoviePhysicalShape[] = [
     {
       id: "deck",
       kind: "box",
       material: "steel",
-      halfExtents: { x: measure.shoulderHalfWidth + RADIUS, y: deck / 2, z: measure.forearm },
+      halfExtents: { x: measure.shoulderHalfWidth + radius, y: deck / 2, z: measure.forearm },
       transform: { position: { x: 0, y: deck / 2, z: direction * measure.forearm }, rotation: IDENTITY },
     },
     ...poles.map(({ id, frame }) => ({
       id,
       kind: "capsule" as const,
       material: "steel" as const,
-      radius: RADIUS,
+      radius,
       halfLength: halfPole,
       transform: { position: { x: frame.translation.x, y: deck + halfPole, z: 0 }, rotation: IDENTITY },
     })),

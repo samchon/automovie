@@ -90,8 +90,9 @@ function compare(
 ): IMotionCaptureCase {
   const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [
     { type: "joint", performer: "a", path: [pair.feature] },
-    ...(pair.relativeToHips ? [{ type: "joint" as const, performer: "a", path: ["hips"] }] : []),
   ];
+  if (pair.relativeToHips)
+    frames.push({ type: "joint", performer: "a", path: ["hips"] });
   const [first, second] = pair.variants.map((variant) =>
     FamilyCaseKit.perform(
       compiler,

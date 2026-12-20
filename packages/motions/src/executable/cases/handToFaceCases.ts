@@ -48,7 +48,7 @@ const TASKS: readonly Task[] = [
   "bite",
   "phone",
   "brushTeeth",
-  "combHair",
+  "comb",
   "washFace",
   "wipeMouth",
   "read",
@@ -76,15 +76,16 @@ export function* handToFaceCases(
           const entry = need(stage[task], `${name} needs authored handToFace timing, contact and effector.`);
           const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [
             TouchVerdicts.effectorFrame("a", "right", entry.effector),
-            ...(entry.region === null ? [] : [TouchVerdicts.regionFrame({ subject: "a", region: entry.region })]),
-            ...(task === "drink" ? [{ type: "site" as const, performer: "a", path: ["gripRight"] }] : []),
-            ...(task === "read"
-              ? [
-                  { type: "joint" as const, performer: "a", path: ["leftEye"] },
-                  { type: "joint" as const, performer: "a", path: ["rightEye"] },
-                ]
-              : []),
           ];
+          if (entry.region !== null)
+            frames.push(TouchVerdicts.regionFrame({ subject: "a", region: entry.region }));
+          if (task === "drink")
+            frames.push({ type: "site", performer: "a", path: ["gripRight"] });
+          if (task === "read")
+            frames.push(
+              { type: "joint", performer: "a", path: ["leftEye"] },
+              { type: "joint", performer: "a", path: ["rightEye"] },
+            );
           const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
             compiler,
             {

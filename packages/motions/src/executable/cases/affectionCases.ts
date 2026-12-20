@@ -198,8 +198,8 @@ export function* affectionCases(
         const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
           const five = need(stage.highFive, "affection-high-five needs authored high-five timing and meeting width.");
           const participants: AutoMovieMotionHumanTouch.IFive["participants"] = [
-            { role: "initiator", performer: "a", side: "right" },
-            { role: "partner", performer: "b", side: "right" },
+            { role: "initiator", performer: "a", action: "highFive", side: "right" },
+            { role: "responder", performer: "b", action: "highFive", side: "right" },
           ];
           const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
             compiler,
@@ -217,7 +217,7 @@ export function* affectionCases(
                 AutoMovieMotionHumanChain.subject("b").play({
                   id: "highFive",
                   location: LOCATION,
-                  ...AutoMovieMotionHumanTouch.highFive({ ...five, role: "partner", participants }),
+                  ...AutoMovieMotionHumanTouch.highFive({ ...five, role: "responder", participants }),
                 }),
               ],
             },

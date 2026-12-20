@@ -68,7 +68,14 @@ export function judgeMotionFeaturePromise(
     return judgeRange(name, "m", promise, [to], compare(point, point, measure, from));
   }
   if (promise.type === "end") {
-    const last = film.actions.findLast((action) => action.performer === subject && action.overlay === null);
+    let last: IAutoMoviePerformanceReader.IAction | undefined;
+    for (let i = film.actions.length - 1; i >= 0; i--) {
+      const action = film.actions[i]!;
+      if (action.performer === subject && action.overlay === null) {
+        last = action;
+        break;
+      }
+    }
     if (!last) return fail("no action");
     const base = last.exitBase;
     if (base === null) return fail("missing support state");

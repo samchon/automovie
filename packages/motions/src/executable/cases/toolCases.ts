@@ -1,8 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanToolWork,
@@ -28,6 +25,7 @@ import { toolUtensilCases } from "./toolUtensilCases";
 export namespace toolCases {
   export interface IStage {
     lift?: number;
+    cycles?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>>;
     utensil?: toolUtensilCases.IStage;
   }
 }
@@ -73,19 +71,10 @@ export function* toolCases(
           ];
           if (tool === "stir")
             props.push(toolCasePot({ x: point.x, y: point.y - 0.1, z: point.z }));
-          const params: AutoMovieMotionHumanTool.ICycles = {
-            tool,
-            side: "right",
-            count: 4,
-            prop: "tool",
-            on:
-              tool === "stir"
-                ? { type: "site", entity: "pot", site: "inside" }
-                : {
-                    type: "world",
-                    transform: { position: point, rotation: AutoMovieGeometryQuaternion.identity() },
-                  },
-          };
+          const params: AutoMovieMotionHumanTool.ICycles = need(
+            stage.cycles?.[tool],
+            `${name} needs authored cycleSeconds and ${tool} stroke geometry.`,
+          );
           const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(compiler, {
             name,
             seed: "tool",
