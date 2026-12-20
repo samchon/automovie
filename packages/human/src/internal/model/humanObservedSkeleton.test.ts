@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+
+import type { IAutoMovieHumanInput, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
+import { test } from "vitest";
+
+import { humanBranches } from "./humanBranches";
+import { humanCenterline } from "./humanCenterline";
+import { humanObservedSkeleton } from "./humanObservedSkeleton";
+
+test("a bend bisects unit directions and transports the initial transverse", (): void => {
+  const points: Parameters<typeof humanCenterline>[0] = [
+    { id: "a", position: { x: 0, y: 0, z: 0 }, joints: [] },
+    { id: "b", position: { x: 2, y: 0, z: 0 }, joints: [] },
+    { id: "c", position: { x: 2, y: 1, z: 0 }, joints: [] },
+  ];
+  const stations: ReturnType<typeof humanCenterline> = humanCenterline(points, { x: 0, y: 1, z: 0 });
+  assert.ok(stations);
+  assert.equal(stations[1]!.tangent.x, stations[1]!.tangent.y);
+  assert.deepEqual(stations[2]!.transverse, { x: -1, y: 0, z: 0 });
+  assert.equal(humanCenterline([points[0]!, points[1]!, points[0]!], { x: 0, y: 1, z: 0 }), null);
+  assert.equal(humanCenterline(points, { x: 1, y: 0, z: 0 }), null);
+});
+
+test("T landmarks preserve units, parent order and coincident control identities", (): void => {
+  const observations: IAutoMovieHumanInput.IObservation[] = [];
+  let height: number = 1000;
+  humanBranches((_region, _side, _parent, groups): void => {
+    for (const group of groups) {
+      for (const joint of group)
+        observations.push({
+          joint, source: "synthetic", posture: "T", frame: "forward-up-left-mm",
+          center: { x: 100, y: height, z: 200 },
+          transverse: { x: 0, y: 0, z: 1 },
+          toward: { x: 100, y: height + 10, z: 200 },
+        });
+      height += 10;
+    }
+  });
+  const result: ReturnType<typeof humanObservedSkeleton> = humanObservedSkeleton(observations);
+  assert.ok(result.success);
+  const seen: Set<string> = new Set();
+  for (const bone of result.value.bones) {
+    assert.ok(bone.parent === null || seen.has(bone.parent));
+    assert.ok(!seen.has(bone.bone));
+    seen.add(bone.bone);
+  }
+  assert.equal(seen.size, observations.length);
+  assert.deepEqual(result.value.bones[0]!.rest.translation, { x: 0.2, y: 1, z: 0.1 });
+  const arm: IAutoMovieHumanSharedSkeleton.IBone | undefined = result.value.bones.find(
+    (bone: IAutoMovieHumanSharedSkeleton.IBone): boolean => bone.bone === "leftUpperArm",
+  );
+  assert.equal(arm?.parent, "leftScapula");
+  assert.deepEqual(arm.rest.translation, { x: 0, y: 0, z: 0 });
+  assert.equal(humanObservedSkeleton(observations.slice(1)).success, false);
+  assert.equal(humanObservedSkeleton([...observations, observations[0]!]).success, false);
+});
