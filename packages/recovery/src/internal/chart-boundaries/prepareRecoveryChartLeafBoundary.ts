@@ -1,4 +1,4 @@
-import { AutoMovieCoreBernsteinSubdivision64 } from "@automovie/core";
+import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartLeafControls,
@@ -62,7 +62,7 @@ export function prepareRecoveryChartLeafBoundary(
       ],
     );
     const net: [number, number, number][] =
-      AutoMovieCoreBernsteinSubdivision64.restrict(original, start, end);
+      AutoMovieGeometryBernsteinSubdivision64.restrict(original, start, end);
     for (let k: number = 0; k < 4; k++) {
       let point: Readonly<AutoMovieVector3Tuple> = net[k]!;
       if (k === 0 || k === 3) {
@@ -76,7 +76,7 @@ export function prepareRecoveryChartLeafBoundary(
             ? original[0]!
             : local === 1
               ? original[3]!
-              : AutoMovieCoreBernsteinSubdivision64.split(
+              : AutoMovieGeometryBernsteinSubdivision64.split(
                   original,
                   local,
                 )[0][3]!;

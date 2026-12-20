@@ -13,7 +13,7 @@ import { solidMergeCreate } from "../../internal/solid-join/solidMergeCreate";
  * (`AutoMovieCoreSolidIntersection`), trims the part back to a rail on its outside
  * part and the host back to a rail outside the part, and
  * spans the two rails by the quintic blend that copies both surfaces' 2-jets
- * (`AutoMovieCoreSolidBlend`), so the merged skin is G2 across both rails. What the
+ * (`AutoMovieGeometrySolidBlend`), so the merged skin is G2 across both rails. What the
  * two solids leave is the union: a branch (one loop becoming two) and an
  * overhang need no special case, because neither surface is a graph over the
  * other.

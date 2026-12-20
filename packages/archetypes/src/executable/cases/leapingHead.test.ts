@@ -1,4 +1,4 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,7 +16,7 @@ test("the leaping head is a bar gripped where the near leg lies under it", (): v
   assert.ok((head.length ?? 0) > 0.1 && (head.length ?? 0) < 0.15, `${head.length}`);
 
   const axis = (of: "x" | "y" | "z"): IAutoMovieVector3 =>
-    AutoMovieCoreTransform.axis(head.frame, of);
+    AutoMovieGeometryTransform.axis(head.frame, of);
   // It stands off the near side of the horse, its face turned down to the leg.
   assert.ok(head.frame.translation.x > 0, "not on the near side");
   assert.ok(axis("y").y < -0.8, `faces ${axis("y").y} upward`);

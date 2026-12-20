@@ -1,4 +1,4 @@
-import { AutoMovieCorePopulationFormation } from "@automovie/core";
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieGeometryError,
@@ -121,7 +121,7 @@ export function buildScenePlantingObject(
       update(camera: THREE.PerspectiveCamera, viewportHeight: number): void {
         group.updateWorldMatrix(true, false);
         show(
-          AutoMovieCorePopulationFormation.selectFormationLod({
+          AutoMovieGeometryPopulationFormation.selectFormationLod({
             lod: levels,
             ...preparePopulationView(camera, viewportHeight)(
               center.copy(bed.center).applyMatrix4(group.matrixWorld),

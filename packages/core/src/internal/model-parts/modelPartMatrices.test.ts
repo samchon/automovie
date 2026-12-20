@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSkeleton, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { transformPoint } from "../matrix/matrix4";
 import { modelPartMatrices } from "./modelPartMatrices";
+
+const transformPoint = AutoMovieGeometryMatrix4.transformPoint;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const UNIT = { x: 1, y: 1, z: 1 };

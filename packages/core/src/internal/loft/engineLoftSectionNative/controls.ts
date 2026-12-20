@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConicFieldJet,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieGeometryError,
@@ -6,8 +10,7 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../../geometry/curve/AutoMovieCoreConicFieldJet";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
  * Build the view source's chain controls at one station.
@@ -48,13 +51,13 @@ export function controls(
   function across(q: number): R {
     return touch === undefined
       ? constant(0)
-      : AutoMovieCoreConicFieldJet.fromStation(touch[q]!);
+      : AutoMovieGeometryConicFieldJet.fromStation(touch[q]!);
   }
   const guides: [R, R][] = [
-    [AutoMovieCoreConicFieldJet.fromStation(extents[0]!), across(0)],
-    [across(1), AutoMovieCoreConicFieldJet.fromStation(extents[1]!)],
-    [negate(AutoMovieCoreConicFieldJet.fromStation(extents[2]!)), across(2)],
-    [across(3), negate(AutoMovieCoreConicFieldJet.fromStation(extents[3]!))],
+    [AutoMovieGeometryConicFieldJet.fromStation(extents[0]!), across(0)],
+    [across(1), AutoMovieGeometryConicFieldJet.fromStation(extents[1]!)],
+    [negate(AutoMovieGeometryConicFieldJet.fromStation(extents[2]!)), across(2)],
+    [across(3), negate(AutoMovieGeometryConicFieldJet.fromStation(extents[3]!))],
   ];
   const lines: [number, number][] = [
     [0, 1],
@@ -68,7 +71,7 @@ export function controls(
   for (let q: number = 0; q < 4; ++q) {
     points.push(guides[q]!);
     tangents.push([constant(lines[q]![0]), constant(lines[q]![1])]);
-    pieces.push(AutoMovieCoreConicFieldJet.fromStation(shoulders[q]!));
+    pieces.push(AutoMovieGeometryConicFieldJet.fromStation(shoulders[q]!));
     for (const split of quarters?.[q] ?? []) {
       const [u, v, angle, shoulder] = split as readonly [
         IAutoMovieViewSectionField.IStationJet,
@@ -82,22 +85,22 @@ export function controls(
       const c: number = Math.cos(a);
       const s: number = Math.sin(a);
       points.push([
-        AutoMovieCoreConicFieldJet.fromStation(u),
-        AutoMovieCoreConicFieldJet.fromStation(v),
+        AutoMovieGeometryConicFieldJet.fromStation(u),
+        AutoMovieGeometryConicFieldJet.fromStation(v),
       ]);
       tangents.push([
-        AutoMovieCoreConicFieldJet.fromStation([
+        AutoMovieGeometryConicFieldJet.fromStation([
           c,
           -s * a1,
           -c * a1 * a1 - s * a2,
         ]),
-        AutoMovieCoreConicFieldJet.fromStation([
+        AutoMovieGeometryConicFieldJet.fromStation([
           s,
           c * a1,
           -s * a1 * a1 + c * a2,
         ]),
       ]);
-      pieces.push(AutoMovieCoreConicFieldJet.fromStation(shoulder));
+      pieces.push(AutoMovieGeometryConicFieldJet.fromStation(shoulder));
     }
   }
   return { success: true, value: { points, tangents, shoulders: pieces } };

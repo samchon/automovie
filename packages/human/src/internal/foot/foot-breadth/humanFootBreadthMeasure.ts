@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionAxis,
@@ -137,7 +137,7 @@ export function humanFootBreadthMeasure(
         alongSlope,
         "a positive station advance along the foot",
       );
-    const firstAlong: number = AutoMovieCoreSolidVector.dot(
+    const firstAlong: number = AutoMovieGeometrySolidVector.dot(
       start.origin.map(
         (value: number, c: number): number => value - foot.heel[c]!,
       ) as AutoMovieVector3Tuple,
@@ -156,25 +156,25 @@ export function humanFootBreadthMeasure(
     if (domain[0] > domain[1]) continue;
     for (const quarter of [1, 3] as const) {
       const outlineResult: IAutoMovieViewOutline.IResult =
-        AutoMovieCoreViewOutline.create(
+        AutoMovieGeometryViewOutline.create(
           quarter === 1 ? part.side.positive : part.side.negative,
           { bottom: first, top: last },
         );
       if (!outlineResult.success)
         return humanResultContext(outlineResult, part.name);
       const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
-      const candidates: ReturnType<typeof AutoMovieCoreViewOutline.supportStations> = domain[0] === domain[1]
+      const candidates: ReturnType<typeof AutoMovieGeometryViewOutline.supportStations> = domain[0] === domain[1]
         ? { success: true as const, value: [domain[0]] }
-        : AutoMovieCoreViewOutline.supportStations(
+        : AutoMovieGeometryViewOutline.supportStations(
             outline,
             velocity.across,
-            AutoMovieCoreSolidVector.dot(start.v, across),
+            AutoMovieGeometrySolidVector.dot(start.v, across),
             domain,
           );
       if (!candidates.success)
         return humanResultContext(candidates, `${part.name}`);
       for (const station of candidates.value) {
-        const edgeResult = AutoMovieCoreViewOutlineRead.value(outline, station);
+        const edgeResult = AutoMovieGeometryViewOutlineRead.value(outline, station);
         if (!edgeResult.success)
           return humanResultContext(edgeResult, `${part.name}`);
         const edge = edgeResult.value;
@@ -190,8 +190,8 @@ export function humanFootBreadthMeasure(
           quarter,
           station,
           point,
-          along: AutoMovieCoreSolidVector.dot(offset, foot.along),
-          across: AutoMovieCoreSolidVector.dot(offset, across),
+          along: AutoMovieGeometrySolidVector.dot(offset, foot.along),
+          across: AutoMovieGeometrySolidVector.dot(offset, across),
         };
         if (
           ![...point, reading.along, reading.across].every((
@@ -253,8 +253,8 @@ function affine(
     return {
       success: true,
       value: {
-        along: AutoMovieCoreSolidVector.dot(velocity, along),
-        across: AutoMovieCoreSolidVector.dot(velocity, across),
+        along: AutoMovieGeometrySolidVector.dot(velocity, along),
+        across: AutoMovieGeometrySolidVector.dot(velocity, across),
       },
     };
   }
@@ -296,7 +296,7 @@ function affine(
       | IAutoMovieViewPart.IOutline
       | IAutoMovieConstructionOutline =
       origin === undefined
-        ? AutoMovieCoreViewOutline.scale(source, 1000, 1000)
+        ? AutoMovieGeometryViewOutline.scale(source, 1000, 1000)
         : source;
     values.push(
       (converted.knots[1]!.value - converted.knots[0]!.value) /

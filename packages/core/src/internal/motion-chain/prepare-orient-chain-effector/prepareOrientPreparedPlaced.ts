@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareResolvePreparedChainFrames } from "../prepareResolvePreparedChainFrames";
 import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./IOrientChainEffectorSource";
@@ -29,7 +29,7 @@ export function prepareOrientPreparedPlaced(
   });
   const restInverse: IAutoMovieQuaternion =
     rig?.effectorRestInverse() ??
-    AutoMovieCoreQuaternion.inverse(prepared.effectorBaseRotation);
+    AutoMovieGeometryQuaternion.inverse(prepared.effectorBaseRotation);
   return (pose: IAutoMoviePose): IOrientPlaced => ({
     lower: lower(pose.joints),
     restInverse,

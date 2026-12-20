@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshIncidence,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieOpenSolidMeshResult,
@@ -8,10 +12,10 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshIncidence } from "../../geometry/solid/AutoMovieCoreSolidMeshIncidence";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function openSolidMesh(
   chart: ReadonlyMap<number, readonly [number, number]>,
@@ -99,7 +103,7 @@ export function openSolidMesh(
   }
   const edges: IOpenSolidMeshEdge[] = [...uses.values()];
   const walks: IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[], IAutoMovieGeometryError, null> =
-    AutoMovieCoreSolidMeshIncidence.walks(chart, edges, period);
+    AutoMovieGeometrySolidMeshIncidence.walks(chart, edges, period);
   if (!walks.success) return walks;
   const claimed: Set<number | string> = new Set();
   const cycles: IAutoMovieSolidMesh.IOpen[] = [];

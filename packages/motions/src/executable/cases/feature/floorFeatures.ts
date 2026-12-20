@@ -1,9 +1,10 @@
-import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieArchetypeBed } from "@automovie/archetypes";
+
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
@@ -319,18 +320,18 @@ function lieOnSurface(): IMotionFeatureCase {
     { at: { x: 0.8, y: 0, z: 0 }, yaw: 0, fixed: true },
   );
   const edge = bedModel.affordance("rightSide");
-  const world = AutoMovieCoreRigidTransform.prepareCompose(bed.frame)({
+  const world = AutoMovieGeometryRigidTransform.prepareCompose(bed.frame)({
     position: edge.frame.translation,
     rotation: edge.frame.rotation,
   });
-  const outward = AutoMovieCoreQuaternion.rotateVector(world.rotation, {
+  const outward = AutoMovieGeometryQuaternion.rotateVector(world.rotation, {
     x: 0,
     y: 0,
     z: 1,
   });
-  const entry = AutoMovieCoreVector3.add(
+  const entry = AutoMovieGeometryVector3.add(
     world.position,
-    AutoMovieCoreVector3.scale(outward, body.measure.ankleHeight),
+    AutoMovieGeometryVector3.scale(outward, body.measure.ankleHeight),
   );
   const yaw: number = (Math.atan2(outward.x, outward.z) * 180) / Math.PI;
   const seat: IAutoMovieMotionHumanSeated.ISeat = {

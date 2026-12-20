@@ -1,3 +1,7 @@
+import { AutoMovieCoreLoftChain } from "./AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftPoint } from "./AutoMovieCoreLoftPoint";
+import { AutoMovieCoreViewLoft } from "./AutoMovieCoreViewLoft";
+import { AutoMovieGeometrySolidConstructionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,11 +11,11 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain, AutoMovieCoreLoftPoint, AutoMovieCoreViewLoft } from "../../index";
-import { partConstructionViews } from "../../internal/solid-construction/partConstructionViews";
 import { ConstructionShapes } from "../../internal/test/engine/construction/ConstructionShapes";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { requireLoftSample } from "../../internal/test/engine/geometry/requireLoftSample";
+
+const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 
 type V3 = [number, number, number];
 

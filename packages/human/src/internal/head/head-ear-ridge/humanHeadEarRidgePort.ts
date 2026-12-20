@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadEarRidge,
   IAutoMovieLoftViewSource,
@@ -32,24 +32,24 @@ export function humanHeadEarRidgePort(
   if (knot === undefined)
     throw new Error(`Ear ridge ${owner.name} has no original port ${site}`);
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(owner);
+    AutoMovieGeometryLoftViewSource.create(owner);
   if (admitted === null || !admitted.success)
     throw new Error(
       `Ear ridge ${owner.name} has no admitted original port field`,
     );
-  const inputsResult = AutoMovieCoreLoftViewRead.values(
+  const inputsResult = AutoMovieGeometryLoftViewRead.values(
     admitted.value,
     knot.station,
   );
   if (!inputsResult.success)
     throw new Error(`Ear port ${site}: ${humanResultReason(inputsResult)}`);
   const inputs = inputsResult.value;
-  const jets = AutoMovieCoreLoftViewRead.jets(admitted.value, knot.station);
+  const jets = AutoMovieGeometryLoftViewRead.jets(admitted.value, knot.station);
   const coordinate: IAutoMovieViewOutline.IReading[] = owner.coordinates.map(
     (
       outline: IAutoMovieViewOutline.IOutline,
     ): IAutoMovieViewOutline.IReading => {
-      const reading = AutoMovieCoreViewOutlineRead.at(outline, knot.station);
+      const reading = AutoMovieGeometryViewOutlineRead.at(outline, knot.station);
       if (!reading.success || reading.value.stationJet === null)
         throw new Error(
           `Ear port ${site} has no original coordinate2`,

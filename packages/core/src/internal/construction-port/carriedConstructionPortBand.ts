@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
@@ -50,7 +50,7 @@ export function carriedConstructionPortBand(
         y: AutoMovieVector3Tuple,
         z: AutoMovieVector3Tuple,
       ): AutoMovieVector3Tuple {
-        return AutoMovieCoreSolidVector.combine([
+        return AutoMovieGeometrySolidVector.combine([
           [1, x],
           [1, y],
           [-1, z],
@@ -101,7 +101,7 @@ export function carriedConstructionPortBand(
         y: AutoMovieVector3Tuple,
         z: AutoMovieVector3Tuple,
       ): AutoMovieVector3Tuple {
-        return AutoMovieCoreSolidVector.combine([
+        return AutoMovieGeometrySolidVector.combine([
           [1, x],
           [1, y],
           [-1, z],

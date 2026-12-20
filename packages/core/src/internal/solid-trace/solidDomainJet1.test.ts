@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,15 +14,16 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
 import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../geometry/surface/AutoMovieCoreViewSection";
+
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import { solidDomainJet } from "./solidDomainJet";
+
 import { solidDomainJet1 } from "./solidDomainJet1";
+
+const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 describe("solidDomainJet1", (): void => {
   test("uses registered solidSurfaceJet1 and matches solidDomainJet bitwise on (p, u, v)", (): void => {
@@ -45,13 +51,13 @@ describe("solidDomainJet1", (): void => {
         ): IAutoMovieViewPart.IOutline["knots"][number] => ({
           site: `s.${i}`,
           station,
-          value: AutoMovieCoreViewSection.ELLIPSE,
+          value: AutoMovieGeometryViewSection.ELLIPSE,
         }),
       ),
     };
     const part: IAutoMovieViewPart = {
       name: "tube",
-      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+      axis: AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
       stations,
       front: { positive: outline("fp", 1), negative: outline("fn", -1) },
       side: { positive: outline("sp", 1), negative: outline("sn", -1) },

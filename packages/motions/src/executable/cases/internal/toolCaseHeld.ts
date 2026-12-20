@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -12,7 +12,7 @@ import { toolCaseContact } from "./toolCaseContact";
 /*
  * The tool's lay, a quarter turn about x that brings its handle level.
  */
-const LAID: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+const LAID: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
   x: 1,
   y: 0,
   z: 0,
@@ -62,7 +62,7 @@ export function toolCaseHeld(
         material: "wood",
         transform: {
           position: { x: 0, y: 0.15, z: 0 },
-          rotation: AutoMovieCoreQuaternion.identity(),
+          rotation: AutoMovieGeometryQuaternion.identity(),
         },
         kind: "capsule",
         radius: 0.015,

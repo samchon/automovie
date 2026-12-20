@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieQuaternion,
@@ -226,7 +226,7 @@ export function refineGltfTrack(
   }
 
   function quaternion(value: number[]): IAutoMovieQuaternion {
-    return AutoMovieCoreQuaternion.normalize({
+    return AutoMovieGeometryQuaternion.normalize({
       x: Math.fround(value[0]!),
       y: Math.fround(value[1]!),
       z: Math.fround(value[2]!),

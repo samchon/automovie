@@ -1,11 +1,11 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -174,7 +174,7 @@ describe("AutoMovieMotionHumanCustody", () => {
 
   test("loose sends the prop along its own line at the stated speed, turned with the prop, refusing an undeclared point or a launcher's mouth", (): void => {
     const launched = (speed: number, yaw: number): IAutoMovieVector3 => {
-      const context = holding(body, {}, AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw));
+      const context = holding(body, {}, AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw));
       const motion = requireMotionValue(
         compile(context, "custodyLoose", AutoMovieMotionHumanCustody.loose<Instant>({
           prop: "arrow",
@@ -190,12 +190,12 @@ describe("AutoMovieMotionHumanCustody", () => {
       return motion.launches[0]!.velocity;
     };
     const straight = launched(40, 0);
-    assert.ok(AutoMovieCoreVector3.dot(AutoMovieCoreVector3.normalize(straight), { x: 0, y: 0, z: 1 }) > 0.999, JSON.stringify(straight));
-    assert.ok(Math.abs(AutoMovieCoreVector3.length(straight) - 40) < 0.5, JSON.stringify(straight));
+    assert.ok(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.normalize(straight), { x: 0, y: 0, z: 1 }) > 0.999, JSON.stringify(straight));
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(straight) - 40) < 0.5, JSON.stringify(straight));
     const doubled = launched(80, 0);
-    assert.ok(Math.abs(AutoMovieCoreVector3.length(doubled) - 80) < 0.5, JSON.stringify(doubled));
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(doubled) - 80) < 0.5, JSON.stringify(doubled));
     const turned = launched(40, 90);
-    assert.ok(AutoMovieCoreVector3.dot(AutoMovieCoreVector3.normalize(turned), { x: 1, y: 0, z: 0 }) > 0.999, JSON.stringify(turned));
+    assert.ok(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.normalize(turned), { x: 1, y: 0, z: 0 }) > 0.999, JSON.stringify(turned));
     assert.deepEqual(launched(40, 0), straight, "the same loose launches the same flight");
 
     const context = holding(body, {});
@@ -237,10 +237,10 @@ describe("AutoMovieMotionHumanCustody", () => {
     const near = await placedAt({ x: 0.06, y: 0, z: 0.08 });
     assert.deepEqual(near.motion.mounts, [{ prop: "tool", onto: "rack", point: "hook", start: 0.25 }]);
     assert.deepEqual(grips(near.motion).filter(([part]) => part === "rightHand"), [["rightHand", 0, 0.25]]);
-    assert.ok(AutoMovieCoreVector3.distance(near.held(1), near.hook) < 0.01, JSON.stringify([near.held(1), near.hook]));
+    assert.ok(AutoMovieGeometryVector3.distance(near.held(1), near.hook) < 0.01, JSON.stringify([near.held(1), near.hook]));
     const far = await placedAt({ x: -0.04, y: 0.05, z: 0.12 });
-    assert.ok(AutoMovieCoreVector3.distance(far.held(1), far.hook) < 0.01, JSON.stringify([far.held(1), far.hook]));
-    assert.ok(AutoMovieCoreVector3.distance(far.held(1), near.held(1)) > 0.1);
+    assert.ok(AutoMovieGeometryVector3.distance(far.held(1), far.hook) < 0.01, JSON.stringify([far.held(1), far.hook]));
+    assert.ok(AutoMovieGeometryVector3.distance(far.held(1), near.held(1)) > 0.1);
 
     const scene = await handwork({ x: 0.06, y: 0, z: 0.08 });
     assert.deepEqual(
@@ -278,14 +278,14 @@ describe("AutoMovieMotionHumanCustody", () => {
       frame: { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       path: [
         { time: "hold", pose: entered },
-        { time: "pass", pose: { position: AutoMovieCoreVector3.add(entered.position, step), rotation: entered.rotation } },
+        { time: "pass", pose: { position: AutoMovieGeometryVector3.add(entered.position, step), rotation: entered.rotation } },
       ],
     }));
     for (const step of [{ x: 0, y: 0.1, z: 0.05 }, { x: -0.08, y: 0, z: 0.06 }]) {
       const moved = keyed(step);
-      assert.ok(AutoMovieCoreVector3.distance(moved.held(0), entered.position) < 0.01, JSON.stringify(moved.held(0)));
-      const goal = AutoMovieCoreVector3.add(entered.position, step);
-      assert.ok(AutoMovieCoreVector3.distance(moved.held(1), goal) < 0.01, JSON.stringify([moved.held(1), goal]));
+      assert.ok(AutoMovieGeometryVector3.distance(moved.held(0), entered.position) < 0.01, JSON.stringify(moved.held(0)));
+      const goal = AutoMovieGeometryVector3.add(entered.position, step);
+      assert.ok(AutoMovieGeometryVector3.distance(moved.held(1), goal) < 0.01, JSON.stringify([moved.held(1), goal]));
       assert.ok(grips(moved.motion).some(([part, start]) => part === "rightHand" && start === 0));
     }
     assert.deepEqual(
@@ -354,7 +354,7 @@ describe("AutoMovieMotionHumanCustody", () => {
       assert.ok(grips(shown.motion).some(([part]) => part === "rightHand"));
       const before = shown.wrist(0).rotation;
       const after = shown.wrist(1).rotation;
-      return (2 * Math.acos(Math.min(1, Math.abs(AutoMovieCoreQuaternion.dot(before, after)))) * 180) / Math.PI;
+      return (2 * Math.acos(Math.min(1, Math.abs(AutoMovieGeometryQuaternion.dot(before, after)))) * 180) / Math.PI;
     };
     assert.ok(Math.abs(turned(60) - 60) < 3, String(turned(60)));
     assert.ok(Math.abs(turned(-30) - 30) < 3, String(turned(-30)));
@@ -393,8 +393,8 @@ describe("AutoMovieMotionHumanCustody", () => {
     assert.deepEqual(grips(passed).filter(([part]) => part === "rightHand"), [["rightHand", 0, 2 / 3]]);
     assert.deepEqual(passed.holds, []);
     const grip = gripOf(context, passed);
-    assert.ok(AutoMovieCoreVector3.distance(grip(1), MET) < 0.01, JSON.stringify(grip(1)));
-    assert.ok(AutoMovieCoreVector3.distance(grip(2 - 1e-3), MET) < 0.01, JSON.stringify(grip(2 - 1e-3)));
+    assert.ok(AutoMovieGeometryVector3.distance(grip(1), MET) < 0.01, JSON.stringify(grip(1)));
+    assert.ok(AutoMovieGeometryVector3.distance(grip(2 - 1e-3), MET) < 0.01, JSON.stringify(grip(2 - 1e-3)));
     const kept = given("withdraw");
     assert.deepEqual(grips(kept).filter(([part]) => part === "rightHand"), [["rightHand", 0, 1]]);
     assert.deepEqual(kept.holds.map(({ side, prop }) => [side, prop]), [["right", "tool"]]);
@@ -444,7 +444,7 @@ describe("AutoMovieMotionHumanCustody", () => {
       affordances: [{
         id: "tip",
         kind: "handle",
-        frame: AutoMovieCoreTransform.identity(),
+        frame: AutoMovieGeometryTransform.identity(),
         extent: null,
         grip: "power",
         aperture: 0.04,
@@ -475,19 +475,19 @@ describe("AutoMovieMotionHumanCustody", () => {
     assert.ok(taken.events.some(({ name }) => name === "taken"));
     // The palm closes round the bar, a hand's breadth along it from the giver's.
     const closing = gripOf(context, taken);
-    assert.ok(AutoMovieCoreVector3.distance(closing(1), MET) < 0.06, JSON.stringify(closing(1)));
-    assert.ok(AutoMovieCoreVector3.distance(closing(0), MET) > 0.2, JSON.stringify(closing(0)));
+    assert.ok(AutoMovieGeometryVector3.distance(closing(1), MET) < 0.06, JSON.stringify(closing(1)));
+    assert.ok(AutoMovieGeometryVector3.distance(closing(0), MET) > 0.2, JSON.stringify(closing(0)));
 
     const stopped = requireMotionValue(received("withdraw"));
     assert.deepEqual(grips(stopped).filter(([part]) => part === "rightHand"), []);
     const setback = stopped.defaults.find(({ key }) => key === "place.setback");
     assert.ok(setback !== undefined && typeof setback.value === "number");
-    const short = AutoMovieCoreVector3.distance(gripOf(context, stopped)(1), MET);
+    const short = AutoMovieGeometryVector3.distance(gripOf(context, stopped)(1), MET);
     assert.ok(Math.abs(short - setback.value) < 0.01, JSON.stringify([short, setback.value]));
 
     const declined = requireMotionValue(received("decline"));
     assert.deepEqual(grips(declined).filter(([part]) => part === "rightHand"), []);
-    assert.ok(AutoMovieCoreVector3.distance(gripOf(context, declined)(1), gripOf(context, declined)(0)) < 1e-6);
+    assert.ok(AutoMovieGeometryVector3.distance(gripOf(context, declined)(1), gripOf(context, declined)(0)) < 1e-6);
 
     assert.deepEqual(refusal(received("transfer", "handle")), ["affordance", "operands[0].props.site"]);
     assert.deepEqual(refusal(received("transfer", "tip", receiver({ right: "cup" }))), ["affordance", "operands[0].props.side"]);
@@ -552,20 +552,20 @@ describe("AutoMovieMotionHumanCustody", () => {
         [["leftHand", "grip", 0, 1], ["rightHand", "bear", 0.25, 1]],
       );
       assert.deepEqual(still.motion.events.filter(({ name }) => name === "held"), [{ name: "held", time: 1 }]);
-      assert.ok(AutoMovieCoreVector3.distance(still.wrist(1).position, still.wrist(1.5).position) < 1e-3);
+      assert.ok(AutoMovieGeometryVector3.distance(still.wrist(1).position, still.wrist(1.5).position) < 1e-3);
       // The arm swings about the shoulder's vertical: a quarter period on, the
       // elbow stands across the line it held at the cradle, farther for a
       // wider sway, and a whole period on it is back.
-      const shoulder = context.body.poseResolution.resolveMap(context.entry.pose)[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
+      const shoulder = context.body.poseResolution.resolveMap(context.entry.pose)[AutoMovieGeometryBoneIndex.leftUpperArm]!.worldPosition;
       const across = (amplitude: number): number => {
         const rocked = cradled({ amplitude, period: 2 });
         const held = rocked.wrist(1).position;
         const swung = rocked.wrist(1.5).position;
-        assert.ok(AutoMovieCoreVector3.distance(rocked.wrist(3).position, held) < 1e-3, "a whole period brings the elbow back");
-        const radial = AutoMovieCoreVector3.normalize({ x: held.x - shoulder.x, y: 0, z: held.z - shoulder.z });
+        assert.ok(AutoMovieGeometryVector3.distance(rocked.wrist(3).position, held) < 1e-3, "a whole period brings the elbow back");
+        const radial = AutoMovieGeometryVector3.normalize({ x: held.x - shoulder.x, y: 0, z: held.z - shoulder.z });
         const moved = { x: swung.x - held.x, y: 0, z: swung.z - held.z };
-        return AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(moved, AutoMovieCoreVector3.scale(radial, AutoMovieCoreVector3.dot(moved, radial))),
+        return AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(moved, AutoMovieGeometryVector3.scale(radial, AutoMovieGeometryVector3.dot(moved, radial))),
         );
       };
       const wide = across(0.04);
@@ -766,7 +766,7 @@ function cradling(body: IAutoMovieMotionHumanBody, sites: readonly string[] = ["
     affordances: sites.map((id) => ({
       id,
       kind: "socket" as const,
-      frame: AutoMovieCoreTransform.of({ x: 0, y: 0.4, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }),
+      frame: AutoMovieGeometryTransform.of({ x: 0, y: 0.4, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }),
       extent: null,
     })),
   };
@@ -944,12 +944,12 @@ async function handwork(offset: IAutoMovieVector3): Promise<{
   const fixture = await heldToolContext();
   const held = fixture.context({});
   const tool = held.prop("tool").prop;
-  const hook: IAutoMovieVector3 = AutoMovieCoreVector3.add(tool.frame.position, offset);
+  const hook: IAutoMovieVector3 = AutoMovieGeometryVector3.add(tool.frame.position, offset);
   const rack: IAutoMovieMotionHumanProp = {
     subject: "rack",
     frame: { position: hook, rotation: tool.frame.rotation },
     points: {},
-    affordances: [{ id: "hook", kind: "socket", frame: AutoMovieCoreTransform.identity(), extent: null }],
+    affordances: [{ id: "hook", kind: "socket", frame: AutoMovieGeometryTransform.identity(), extent: null }],
   };
   return {
     context: motionActionContext(held.body, {}, {
@@ -983,13 +983,13 @@ function show(
   const wrist = (time: number): IAutoMovieRigidTransform => {
     const bone = bones.map(
       display(read(time, inputs.map((input) => requireMotionValue(input(time))), undefined, context.entry.posture)),
-    )[AutoMovieCoreBoneIndex[link]]!;
+    )[AutoMovieGeometryBoneIndex[link]]!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   };
   return {
     motion,
     wrist,
-    held: (time: number): IAutoMovieVector3 => AutoMovieCoreRigidTransform.prepareCompose(wrist(time))(CARRIED).position,
+    held: (time: number): IAutoMovieVector3 => AutoMovieGeometryRigidTransform.prepareCompose(wrist(time))(CARRIED).position,
   };
 }
 
@@ -1049,7 +1049,7 @@ function prop(
     points: Object.fromEntries(
       Object.entries(points).map(([name, point]) => [name, { point, normal: { x: 0, y: 1, z: 0 } }]),
     ),
-    affordances: sites.map((id) => ({ id, kind: "socket" as const, frame: AutoMovieCoreTransform.identity(), extent: null })),
+    affordances: sites.map((id) => ({ id, kind: "socket" as const, frame: AutoMovieGeometryTransform.identity(), extent: null })),
   };
 }
 

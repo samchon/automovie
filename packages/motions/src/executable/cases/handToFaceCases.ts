@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
@@ -164,11 +164,11 @@ export function* handToFaceCases(
       if (task === "drink") {
         const at: number = TouchVerdicts.event(performance, "a", "atMouth");
         const hand = performance.bones("a")(at)[
-          AutoMovieCoreBoneIndex.rightHand
+          AutoMovieGeometryBoneIndex.rightHand
         ]!;
         // The cup's axis is the axis of the cylinder the fist holds.
-        const cup: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-          AutoMovieCoreQuaternion.rotateVector(
+        const cup: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+          AutoMovieGeometryQuaternion.rotateVector(
             hand.worldRotation,
             prepareHumanTouchEffectorAxis("right")("grasp"),
           ),
@@ -186,10 +186,10 @@ export function* handToFaceCases(
       if (task === "read") {
         const at: number = TouchVerdicts.event(performance, "a", "atSheet");
         const bones = performance.bones("a")(at);
-        const eyes: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.add(
-            bones[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
-            bones[AutoMovieCoreBoneIndex.rightEye]!.worldPosition,
+        const eyes: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.add(
+            bones[AutoMovieGeometryBoneIndex.leftEye]!.worldPosition,
+            bones[AutoMovieGeometryBoneIndex.rightEye]!.worldPosition,
           ),
           0.5,
         );
@@ -198,8 +198,8 @@ export function* handToFaceCases(
           "right",
           row.effector,
         )(bones);
-        const distance: number = AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(sheet, eyes),
+        const distance: number = AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(sheet, eyes),
         );
         verdicts.push({
           name: "sheet 17.5 to 58 cm from the eyes at atSheet",

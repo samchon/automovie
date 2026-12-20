@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreCurveMath64,
-  AutoMovieCoreMath,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegCrotchFillet,
@@ -27,15 +27,15 @@ export function humanLegCrotchFilletOf(
   const n: number = arc.length;
   const front: AutoMovieVector3Tuple = arc[0]!;
   const rear: AutoMovieVector3Tuple = arc[n - 1]!;
-  const slit: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.sub(front, rear),
+  const slit: number = AutoMovieGeometrySolidVector.norm(
+    AutoMovieGeometrySolidVector.sub(front, rear),
   );
   const lengths: number[] = [0];
   for (let i: number = 1; i < n; i++)
     lengths.push(
       lengths[i - 1]! +
-        AutoMovieCoreSolidVector.norm(
-          AutoMovieCoreSolidVector.sub(arc[i]!, arc[i - 1]!),
+        AutoMovieGeometrySolidVector.norm(
+          AutoMovieGeometrySolidVector.sub(arc[i]!, arc[i - 1]!),
         ),
     );
   const total: number = lengths[n - 1]!;
@@ -52,15 +52,15 @@ export function humanLegCrotchFilletOf(
     const f: number =
       (s - lengths[i - 1]!) / (lengths[i]! - lengths[i - 1]! || 1);
     return {
-      p: AutoMovieCoreCurveMath64.mix(arc[i - 1]!, arc[i]!, f),
-      d: AutoMovieCoreCurveMath64.mix(root.rates[i - 1]!, root.rates[i]!, f),
-      e: AutoMovieCoreCurveMath64.mix(
+      p: AutoMovieGeometryCurveMath64.mix(arc[i - 1]!, arc[i]!, f),
+      d: AutoMovieGeometryCurveMath64.mix(root.rates[i - 1]!, root.rates[i]!, f),
+      e: AutoMovieGeometryCurveMath64.mix(
         root.seconds[i - 1]!,
         root.seconds[i]!,
         f,
       ),
-      t: AutoMovieCoreVector3.normalizeTuple(
-        AutoMovieCoreSolidVector.sub(arc[i]!, arc[i - 1]!),
+      t: AutoMovieGeometryVector3.normalizeTuple(
+        AutoMovieGeometrySolidVector.sub(arc[i]!, arc[i - 1]!),
       ),
     };
   }
@@ -71,33 +71,33 @@ export function humanLegCrotchFilletOf(
   }
   function slitRate(f: number): AutoMovieVector3Tuple {
     return midline(
-      AutoMovieCoreCurveMath64.mix(root.rates[n - 1]!, root.rates[0]!, f),
+      AutoMovieGeometryCurveMath64.mix(root.rates[n - 1]!, root.rates[0]!, f),
     );
   }
   function slitSecond(f: number): AutoMovieVector3Tuple {
     return midline(
-      AutoMovieCoreCurveMath64.mix(root.seconds[n - 1]!, root.seconds[0]!, f),
+      AutoMovieGeometryCurveMath64.mix(root.seconds[n - 1]!, root.seconds[0]!, f),
     );
   }
   const start: IPlace = along(size);
   const end: IPlace = along(total - size);
   const toFront: AutoMovieVector3Tuple =
-    AutoMovieCoreVector3.normalizeTuple(
-      AutoMovieCoreSolidVector.sub(front, rear),
+    AutoMovieGeometryVector3.normalizeTuple(
+      AutoMovieGeometrySolidVector.sub(front, rear),
     );
-  const nearRear: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const nearRear: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     rear,
-    AutoMovieCoreSolidVector.scale(toFront, size),
+    AutoMovieGeometrySolidVector.scale(toFront, size),
   );
-  const nearFront: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const nearFront: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     front,
-    AutoMovieCoreSolidVector.scale(toFront, size),
+    AutoMovieGeometrySolidVector.scale(toFront, size),
   );
 
   // A cubic Hermite fillet between two places, both ends left out.
   function fillet(a: IPlace, b: IPlace, ea: number, eb: number): IRun {
-    const lambda: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(b.p, a.p),
+    const lambda: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(b.p, a.p),
     );
     const run: IRun = { points: [], rates: [], seconds: [], edges: [] };
     for (let k: number = 1; k < HUMAN_LEG_CROTCH_FILLET_FILLET; k++) {
@@ -106,14 +106,14 @@ export function humanLegCrotchFilletOf(
       run.points.push(
         [0, 1, 2].map(
           (c: number): number =>
-            (2 * AutoMovieCoreMath.pow(x, 3) - 3 * x ** 2 + 1) * a.p[c]! +
-            (AutoMovieCoreMath.pow(x, 3) - 2 * x ** 2 + x) * lambda * a.t[c]! +
-            (3 * x ** 2 - 2 * AutoMovieCoreMath.pow(x, 3)) * b.p[c]! +
-            (AutoMovieCoreMath.pow(x, 3) - x ** 2) * lambda * b.t[c]!,
+            (2 * AutoMovieGeometryMath.pow(x, 3) - 3 * x ** 2 + 1) * a.p[c]! +
+            (AutoMovieGeometryMath.pow(x, 3) - 2 * x ** 2 + x) * lambda * a.t[c]! +
+            (3 * x ** 2 - 2 * AutoMovieGeometryMath.pow(x, 3)) * b.p[c]! +
+            (AutoMovieGeometryMath.pow(x, 3) - x ** 2) * lambda * b.t[c]!,
         ) as AutoMovieVector3Tuple,
       );
-      run.rates.push(AutoMovieCoreCurveMath64.mix(a.d, b.d, x));
-      run.seconds.push(AutoMovieCoreCurveMath64.mix(a.e, b.e, x));
+      run.rates.push(AutoMovieGeometryCurveMath64.mix(a.d, b.d, x));
+      run.seconds.push(AutoMovieGeometryCurveMath64.mix(a.e, b.e, x));
     }
     return run;
   }
@@ -167,7 +167,7 @@ export function humanLegCrotchFilletOf(
       k) / HUMAN_LEG_CROTCH_FILLET_SLIT) /
       slit;
     add(
-      AutoMovieCoreCurveMath64.mix(rear, front, f),
+      AutoMovieGeometryCurveMath64.mix(rear, front, f),
       slitRate(f),
       slitSecond(f),
       0,
@@ -198,11 +198,11 @@ export function humanLegCrotchFilletOf(
   const turn: number = area >= 0 ? 1 : -1;
   const normals: AutoMovieVector3Tuple[] = points.map(
     (_: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple => {
-      const t: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const t: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         points[(i + 1) % count]!,
         points[(i + count - 1) % count]!,
       );
-      return AutoMovieCoreVector3.normalizeTuple([
+      return AutoMovieGeometryVector3.normalizeTuple([
         turn * t[2],
         0,
         -turn * t[0],
@@ -243,18 +243,18 @@ export function humanLegCrotchFilletOf(
     }
     const j: number = (at + 1) % count;
     out.points.push(
-      AutoMovieCoreCurveMath64.mix(points[at]!, points[j]!, share),
+      AutoMovieGeometryCurveMath64.mix(points[at]!, points[j]!, share),
     );
     out.normals.push(
-      AutoMovieCoreVector3.normalizeTuple(
-        AutoMovieCoreCurveMath64.mix(normals[at]!, normals[j]!, share),
+      AutoMovieGeometryVector3.normalizeTuple(
+        AutoMovieGeometryCurveMath64.mix(normals[at]!, normals[j]!, share),
       ),
     );
     out.rates.push(
-      AutoMovieCoreCurveMath64.mix(loop.rates[at]!, loop.rates[j]!, share),
+      AutoMovieGeometryCurveMath64.mix(loop.rates[at]!, loop.rates[j]!, share),
     );
     out.seconds.push(
-      AutoMovieCoreCurveMath64.mix(loop.seconds[at]!, loop.seconds[j]!, share),
+      AutoMovieGeometryCurveMath64.mix(loop.seconds[at]!, loop.seconds[j]!, share),
     );
     out.edges.push(
       loop.edges[at]! + share * (loop.edges[j]! - loop.edges[at]!),

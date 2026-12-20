@@ -1,9 +1,10 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { length } from "../../vectors/vector3";
+const length = AutoMovieGeometryVector3.length;
 
 /** Aim vectors must define a direction before they can drive a frame. */
 export function aimVectorFinding(

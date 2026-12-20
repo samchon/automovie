@@ -1,5 +1,6 @@
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+
 import type { IAutoMovieRigidTransform, IAutoMovieSceneCollision } from "@automovie/interface";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -162,8 +163,8 @@ describe("createRenderPolygonFigure", (): void => {
    * Verify the placed driven face through its collision geometry.
    */
   test("collects the driven face as closed solids across a blink and expression transition", async (): Promise<void> => {
-    const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
-      await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
       evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,
     });

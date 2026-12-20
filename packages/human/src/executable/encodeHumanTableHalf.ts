@@ -1,10 +1,9 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /** The IEEE 754 binary16 pattern nearest a number, ties to even. */
 export function encodeHumanTableHalf(value: number): number {
   const size: number = Math.abs(value);
   const exponent: number = Math.max(-14, Math.floor(Math.log2(size)));
-  const scaled: number = size * AutoMovieCoreMath.pow(2, 10 - exponent);
+  const scaled: number = size * AutoMovieGeometryMath.pow(2, 10 - exponent);
   const down: number = Math.floor(scaled);
   const rest: number = scaled - down;
   // Below 1024 the exponent is the lowest and its field is zero. A fraction

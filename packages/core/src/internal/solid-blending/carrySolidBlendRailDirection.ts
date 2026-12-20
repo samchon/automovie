@@ -1,6 +1,6 @@
+import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";

@@ -1,5 +1,7 @@
-import { second } from "../engineLoftRelief/second";
+import { AutoMovieGeometryLoftReliefOperations } from "@automovie/geometry";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
+
+const second = AutoMovieGeometryLoftReliefOperations.second;
 
 /** Prepare the station weights only when a phase can use them. */
 export function fillReliefStationBasis(

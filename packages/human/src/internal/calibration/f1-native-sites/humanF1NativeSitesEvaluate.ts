@@ -1,12 +1,11 @@
 import {
-  AutoMovieCoreConstructionPortCurve,
-  AutoMovieCoreLoftRelief,
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+  AutoMovieGeometryConstructionPortCurve,
+  AutoMovieGeometryLoftRelief,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftViewFullSource, AutoMovieCoreViewChain } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -60,14 +59,14 @@ export function humanF1NativeSitesEvaluate(
     ...trunkAxis.at(0).origin,
   ] as AutoMovieVector3Tuple;
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       [...trunkAxis.at(trunkLength).origin] as AutoMovieVector3Tuple,
       foot0,
     ),
   );
   function trunkStation(p: AutoMovieVector3Tuple): number {
-    return AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(p, foot0),
+    return AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(p, foot0),
       tangent,
     );
   }
@@ -102,7 +101,7 @@ export function humanF1NativeSitesEvaluate(
   // ISO 8559-1 5.3.13 hip level, the buttocks' greatest posterior projection: the largest bare posterior reach of the trunk's side
   // outline from its first knot up to midway between the hip centres' midpoint and suprasternale (above it the back's kyphosis and
   // scapulae project farther, outside the pelvis). The bare wall excludes the `trunk.low` net, as the calipers it locates do.
-  const trunkSource: ReturnType<typeof AutoMovieCoreLoftViewSource.create> = AutoMovieCoreLoftViewSource.create(
+  const trunkSource: ReturnType<typeof AutoMovieGeometryLoftViewSource.create> = AutoMovieGeometryLoftViewSource.create(
     humanConicLoftSource(trunk),
   );
   if (trunkSource === null || !trunkSource.success)
@@ -110,8 +109,8 @@ export function humanF1NativeSitesEvaluate(
   const bare = trunkSource.value;
   // Null where the bare source has no section at the station.
   function posterior(s: number): number | null {
-    const values: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
-      AutoMovieCoreLoftViewRead.values(bare, s);
+    const values: ReturnType<typeof AutoMovieGeometryLoftViewRead.values> =
+      AutoMovieGeometryLoftViewRead.values(bare, s);
     return !values.success ? null : values.value.extents[2]!;
   }
   const hip: number = humanPathRunsExtreme(
@@ -131,10 +130,10 @@ export function humanF1NativeSitesEvaluate(
   if (navel === undefined)
     throw new Error("native sites need the trunk's navel net");
   const median: number = navel.phases.start +
-    AutoMovieCoreLoftRelief.width(navel) / 2;
+    AutoMovieGeometryLoftRelief.width(navel) / 2;
   const omphalion: number = humanPathRunsExtreme(
     (s: number): number =>
-      Math.abs(AutoMovieCoreLoftRelief.height(navel, s, median)[0]),
+      Math.abs(AutoMovieGeometryLoftRelief.height(navel, s, median)[0]),
     navel.stations.start,
     navel.stations.end,
     HUMAN_F1_PIT_SAMPLE_STEP_MM,
@@ -146,7 +145,7 @@ export function humanF1NativeSitesEvaluate(
   if (loop?.shape === undefined)
     throw new Error("native sites need the mammary loop's column controls");
   const underbust: number = Math.min(
-    ...AutoMovieCoreConstructionPortCurve.chart(loop, loop.shape.length).addresses.map((
+    ...AutoMovieGeometryConstructionPortCurve.chart(loop, loop.shape.length).addresses.map((
       [s]: [number, number],
     ): number => s),
   );

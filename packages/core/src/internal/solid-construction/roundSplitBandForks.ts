@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryScalarArithmeticOperations,
+  AutoMovieGeometrySolidBlend as Blend,
+  AutoMovieGeometrySolidVector as Vector,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,19 +12,19 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBlend as Blend } from "../../geometry/solid/AutoMovieCoreSolidBlend";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { powBinary64 } from "../binary64/binary64Operations";
-import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
-import { smootherstep } from "../unit-step/smootherstep";
-import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
-import { smootherstepRate } from "../unit-step/smootherstepRate";
+
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { roundSplitBandForksCorrection } from "./roundSplitBandForksCorrection";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
+const smootherstepAcceleration = AutoMovieGeometryUnitStepOperations.smootherstepAcceleration;
+const smootherstepRate = AutoMovieGeometryUnitStepOperations.smootherstepRate;
 
 /**
  * Round the clock corners a split band carries from its exact loop.

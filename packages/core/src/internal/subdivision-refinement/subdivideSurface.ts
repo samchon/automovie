@@ -1,14 +1,20 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySubdivisionRefinementOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieSubdivideSurface,
   IAutoMovieSubdivisionLevel,
   IAutoMovieSubdivisionSurface,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { MAX_LEVELS } from "./MAX_LEVELS";
-import { admitSubdivisionCage } from "./admitSubdivisionCage";
+
 import { evaluateSubdivisionLevel } from "./evaluateSubdivisionLevel";
-import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const admitSubdivisionCage = AutoMovieGeometrySubdivisionRefinementOperations.admitSubdivisionCage;
+const refineSubdivisionLevel = AutoMovieGeometrySubdivisionRefinementOperations.refineSubdivisionLevel;
 
 export function subdivideSurface(
   props: IAutoMovieSubdivideSurface.IProps,

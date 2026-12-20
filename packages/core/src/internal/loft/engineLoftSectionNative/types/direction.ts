@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -5,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { Direction } from "../Direction";
-import { cartesian } from "../cartesian";
+
 import { towards } from "../towards";
+
+const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;
 
 /**
  * Read a ray's direction with exact quarter rotations.

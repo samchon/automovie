@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadNeckCurves,
@@ -23,9 +23,9 @@ export function humanNeckBoundaryCreate(
   controls: IAutoMovieHumanHeadNeckCurves.IOutput,
   station: number,
 ): IAutoMovieResult<IAutoMovieHumanNeckBoundary.IOutput, IAutoMovieGeometryError, null> {
-  const radius = AutoMovieCoreViewOutline.create(controls.radius);
+  const radius = AutoMovieGeometryViewOutline.create(controls.radius);
   if (!radius.success) return radius;
-  const centre = AutoMovieCoreViewOutline.create(controls.centre);
+  const centre = AutoMovieGeometryViewOutline.create(controls.centre);
   if (!centre.success) return centre;
   const originAt = read(centre.value, station);
   if (!originAt.success) return originAt;
@@ -51,10 +51,10 @@ export function humanNeckBoundaryCreate(
         extent(controls.extents.right),
       ],
       shoulders: [
-        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
-        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
-        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
-        [AutoMovieCoreViewSection.ELLIPSE, 0, 0],
+        [AutoMovieGeometryViewSection.ELLIPSE, 0, 0],
+        [AutoMovieGeometryViewSection.ELLIPSE, 0, 0],
+        [AutoMovieGeometryViewSection.ELLIPSE, 0, 0],
+        [AutoMovieGeometryViewSection.ELLIPSE, 0, 0],
       ],
     };
   const native = AutoMovieCoreLoftSectionNative.jet(inputs);
@@ -120,7 +120,7 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> {
-  const outcome = AutoMovieCoreViewOutlineRead.at(outline, station);
+  const outcome = AutoMovieGeometryViewOutlineRead.at(outline, station);
   if (!outcome.success) return outcome;
   if (outcome.value.stationJet === null)
     return humanResultFailure(

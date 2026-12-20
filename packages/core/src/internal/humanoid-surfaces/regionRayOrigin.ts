@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaceRegions,
@@ -5,9 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../rotation/quaternion";
-import { add } from "../vectors/vector3";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
 
 /*
  * A ray begins at the provider's neutral anatomical station when present.

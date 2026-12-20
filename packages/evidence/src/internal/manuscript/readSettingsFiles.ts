@@ -91,7 +91,7 @@ const KEBAB_FILE: RegExp = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/u;
 
 /**
  * Code-unit order, independent of locale: the order of the engine's
- * `AutoMovieCoreText.compareCodeUnits`. This package declares no package
+ * `AutoMovieGeometryText.compareCodeUnits`. This package declares no package
  * dependencies, so it keeps this one local copy rather than import the
  * engine's.
  */

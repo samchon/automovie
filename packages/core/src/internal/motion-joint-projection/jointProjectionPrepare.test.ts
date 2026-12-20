@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,10 +11,12 @@ import type {
 
 import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
 import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
-import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+
 import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { jointProjectionPrepare } from "./jointProjectionPrepare";
+
+const prepareAdmitPreparedJointInto = AutoMovieGeometryKinematicsOperations.prepareAdmitPreparedJointInto;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 
 describe("jointProjectionPrepare", (): void => {
   type Projector = ReturnType<typeof jointProjectionPrepare>;

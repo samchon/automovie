@@ -1,13 +1,15 @@
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieFormationDesign,
   IAutoMoviePlacementSummary,
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
-import { prepareFormationSlotPosition } from "../population-formation/prepareFormationSlotPosition";
 import type { IGroundedFormation } from "./IGroundedFormation";
 import { reachesFootprint } from "./reachesFootprint";
 import { summarizeCompiledSlotRange } from "./summarizeCompiledSlotRange";
+
+const prepareFormationSlotPosition = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition;
 
 /**
  * Bind one formation to the terrain its members stand on.

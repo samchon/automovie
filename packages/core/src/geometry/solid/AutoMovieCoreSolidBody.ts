@@ -13,7 +13,7 @@ import { solidBodyPublish } from "../../internal/solid-body/solidBodyPublish";
 /**
  * A solid built by merges and diffs, as trimmed faces that share their
  * boundaries: the base, every blend and every part, each a surface with its
- * trim cycles in its own chart (`AutoMovieCoreSolidCycle`), the shared
+ * trim cycles in its own chart (`AutoMovieGeometrySolidCycle`), the shared
  * boundary vertices held once in the body's mesh.
  *
  * A merge ({@link merge}) traces its part against the body as an atlas

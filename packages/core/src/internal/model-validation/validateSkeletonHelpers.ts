@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieBone,
@@ -8,11 +9,12 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateAngleRange } from "./validateAngleRange";
 import { validateHelperClosures } from "./validateHelperClosures";
 import { validateHelperDrivers } from "./validateHelperDrivers";
 import { validateTransformScalars } from "./validateTransformScalars";
+
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
 /**
  * Admit a skeleton's helpers against its bones.

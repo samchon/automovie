@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewSectionField,
+  AutoMovieGeometryViewSectionReading,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
@@ -9,21 +15,21 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewSectionField } from "../../../geometry/surface/AutoMovieCoreViewSectionField";
-import { AutoMovieCoreViewSectionReading } from "../../../geometry/surface/AutoMovieCoreViewSectionReading";
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
 import type { Reader } from "./Reader";
 import { cartesianJet } from "./cartesianJet";
 import { controls } from "./controls";
-import { declares } from "./declares";
-import { lists } from "./lists";
+
 import { locate } from "./locate";
 import { met } from "./met";
 import { towards } from "./towards";
 import { direction } from "./types/direction";
 import { reader } from "./types/reader";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
+const lists = AutoMovieGeometryLoftSectionNativeOperations.lists;
 
 /** Prepare a native section's second-order jet reader. */
 export function jet(
@@ -66,7 +72,7 @@ export function jet(
     };
   }
   const prepared: IAutoMovieViewSectionField.IPreparation =
-    AutoMovieCoreViewSectionField.prepare(inputs.extents, inputs.shoulders);
+    AutoMovieGeometryViewSectionField.prepare(inputs.extents, inputs.shoulders);
   if (!prepared.success)
     return mapGeometryFailureReason(prepared, (reason: string): string => `Native physical source2: ${reason}`);
   const source: IAutoMovieViewSectionField.IPrepared = prepared.value;
@@ -85,12 +91,12 @@ export function jet(
       if (!ray.success) return ray;
       const fault: string | null = verified
         ? null
-        : AutoMovieCoreViewSectionReading.validate(source);
+        : AutoMovieGeometryViewSectionReading.validate(source);
       if (fault !== null)
         return refuseGeometry("surface", `Native physical source2: ${fault}`);
       verified = true;
       const radial: IAutoMovieViewSectionField.IRead =
-        AutoMovieCoreViewSectionReading.evaluate(source, ray.value);
+        AutoMovieGeometryViewSectionReading.evaluate(source, ray.value);
       if (!radial.success)
         return mapGeometryFailureReason(radial, (reason: string): string => `Native physical source2: ${reason}`);
       const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> = direction(ray.value);

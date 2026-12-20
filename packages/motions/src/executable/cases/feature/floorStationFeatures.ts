@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -94,7 +94,7 @@ function station(x: number, z: number): IAutoMovieMotionFrameTarget {
     type: "world",
     transform: {
       position: { x, y: 0, z },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
   };
 }

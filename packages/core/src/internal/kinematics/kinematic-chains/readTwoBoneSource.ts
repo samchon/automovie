@@ -1,13 +1,22 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareShortestArcFrom } from "../../rotation/prepareShortestArcFrom";
-import { inverse, rotateVector } from "../../rotation/quaternion";
-import { distance, normalize, subtract } from "../../vectors/vector3";
 import type { ITwoBoneProps } from "./ITwoBoneProps";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
+
+const prepareShortestArcFrom = AutoMovieGeometryRotationOperations.prepareShortestArcFrom;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const distance = AutoMovieGeometryVector3.distance;
+const normalize = AutoMovieGeometryVector3.normalize;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Read a two-bone source's fixed lengths, inverses and aims.

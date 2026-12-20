@@ -1,7 +1,11 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryPolynomialRootsOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
-import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
-import { bendConstructionPortLoop } from "./bendConstructionPortLoop";
+const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
+const bendConstructionPortLoop = AutoMovieGeometryConstructionPortOperations.bendConstructionPortLoop;
 
 /**
  * Bound a port loop's bend in millimetres over phase shares from `-reach` to

@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion as Quaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
 import type {
   IAutoMovieExternalMotionNodeInspection,
   IAutoMovieMotionImport,

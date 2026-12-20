@@ -1,12 +1,13 @@
+import {
+  AutoMovieCoreConstruction,
+} from "../../../../geometry/construction/AutoMovieCoreConstruction";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstruction } from "../../../../index";
 import { ConstructionShapes } from "./ConstructionShapes";
-
 
 /**
  * The fan-split fixture (metres, the `DOWN` frame: chart u = +x, v = +y,

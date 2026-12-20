@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometrySolidChartMeshOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySolidMeshOperations,
+  AutoMovieGeometrySortedSearchOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,11 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
-import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
-import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
-import { searchSorted } from "../sorted-search/searchSorted";
+
 import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
-import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
+
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+const isOnSolidChartSegment = AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;
+const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
+const solidMeshConstraintsImages = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsImages;
 
 /** Refuse third vertices, edge crossings and coincident diagonals. */
 export function solidMeshPlanClear(

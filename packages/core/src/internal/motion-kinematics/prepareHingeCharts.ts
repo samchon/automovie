@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryPoseResolutionOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -6,12 +12,12 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
-import { alternateRigJointAngles } from "../pose-resolution/alternateRigJointAngles";
+
 import type { IHingeCharts } from "./IHingeCharts";
+
+const prepareToClinicalAngle = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;
+const alternateRigJointAngles = AutoMovieGeometryPoseResolutionOperations.alternateRigJointAngles;
 
 /**
  * Prepare a joint rotation's two Euler readings, clinical degrees: the principal
@@ -27,13 +33,13 @@ export function prepareHingeCharts(
   frame: IAutoMovieRestFrame | undefined,
 ): IHingeCharts {
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(basis);
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(basis);
 
   // Right-handedness of the basis, as the decomposition reads it.
   const handed: 1 | -1 =
-    AutoMovieCoreVector3.dot(
+    AutoMovieGeometryVector3.dot(
       basis.twist,
-      AutoMovieCoreVector3.cross(basis.flexion, basis.abduction),
+      AutoMovieGeometryVector3.cross(basis.flexion, basis.abduction),
     ) >= 0
       ? 1
       : -1;

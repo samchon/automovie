@@ -1,14 +1,15 @@
+import {
+  AutoMovieGeometryInterpolationOperations,
+  AutoMovieGeometryKeyframeSearch,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
-import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
-import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryTimedEvaluation } from "./IMotionTrajectoryTimedEvaluation";
 import type { IMotionTrajectoryTimedFacing } from "./IMotionTrajectoryTimedFacing";
 import type { IMotionTrajectoryTimedPiece } from "./IMotionTrajectoryTimedPiece";
@@ -20,6 +21,9 @@ import { limitMonotoneTangents } from "./limitMonotoneTangents";
 import { prepareMotionTrajectoryTimedMix } from "./prepareMotionTrajectoryTimedMix";
 import { readMotionTrajectoryError } from "./readMotionTrajectoryError";
 import { refuseTrajectory } from "./refuseTrajectory";
+
+const cubicHermiteBasis = AutoMovieGeometryInterpolationOperations.cubicHermiteBasis;
+const DEGREE = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * Prepare a timed trajectory from admitted samples.
@@ -69,7 +73,7 @@ export function buildTimedMotionTrajectory(
   // Divide each displacement directly. Multiplying by a rounded reciprocal
   // and differentiating the cubic can move even a constant speed off a
   // declared boundary and manufacture nonzero acceleration and jerk.
-  const displacement = AutoMovieCoreVector3.subtract(
+  const displacement = AutoMovieGeometryVector3.subtract(
     points[n - 1]!,
     points[0]!,
   );
@@ -79,7 +83,7 @@ export function buildTimedMotionTrajectory(
     y: displacement.y / duration,
     z: displacement.z / duration,
   };
-  const length: number = AutoMovieCoreVector3.length(displacement);
+  const length: number = AutoMovieGeometryVector3.length(displacement);
   const lineSpeed: number = length / duration;
   const uniform: boolean = lineSpeed > 0 && Number.isFinite(lineSpeed) &&
     (n === 2 || points.every((point, i): boolean => {
@@ -97,8 +101,8 @@ export function buildTimedMotionTrajectory(
       return from.x === next.x && from.y === next.y && from.z === next.z;
     });
   function chord(i: number): IAutoMovieVector3 {
-    return AutoMovieCoreVector3.scale(
-      AutoMovieCoreVector3.subtract(points[i + 1]!, points[i]!),
+    return AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.subtract(points[i + 1]!, points[i]!),
       1 / (times[i + 1]! - times[i]!),
     );
   }
@@ -110,10 +114,10 @@ export function buildTimedMotionTrajectory(
         if (i === 0) {
           const h0: number = times[1]! - times[0]!;
           const h1: number = times[2]! - times[1]!;
-          return AutoMovieCoreVector3.scale(
-            AutoMovieCoreVector3.subtract(
-              AutoMovieCoreVector3.scale(chord(0), 2 * h0 + h1),
-              AutoMovieCoreVector3.scale(chord(1), h0),
+          return AutoMovieGeometryVector3.scale(
+            AutoMovieGeometryVector3.subtract(
+              AutoMovieGeometryVector3.scale(chord(0), 2 * h0 + h1),
+              AutoMovieGeometryVector3.scale(chord(1), h0),
             ),
             1 / (h0 + h1),
           );
@@ -121,20 +125,20 @@ export function buildTimedMotionTrajectory(
         if (i === n - 1) {
           const h0: number = times[n - 2]! - times[n - 3]!;
           const h1: number = times[n - 1]! - times[n - 2]!;
-          return AutoMovieCoreVector3.scale(
-            AutoMovieCoreVector3.subtract(
-              AutoMovieCoreVector3.scale(chord(n - 2), 2 * h1 + h0),
-              AutoMovieCoreVector3.scale(chord(n - 3), h1),
+          return AutoMovieGeometryVector3.scale(
+            AutoMovieGeometryVector3.subtract(
+              AutoMovieGeometryVector3.scale(chord(n - 2), 2 * h1 + h0),
+              AutoMovieGeometryVector3.scale(chord(n - 3), h1),
             ),
             1 / (h0 + h1),
           );
         }
         const before: number = times[i]! - times[i - 1]!;
         const after: number = times[i + 1]! - times[i]!;
-        return AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.add(
-            AutoMovieCoreVector3.scale(chord(i - 1), after),
-            AutoMovieCoreVector3.scale(chord(i), before),
+        return AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.add(
+            AutoMovieGeometryVector3.scale(chord(i - 1), after),
+            AutoMovieGeometryVector3.scale(chord(i), before),
           ),
           1 / (before + after),
         );
@@ -151,7 +155,7 @@ export function buildTimedMotionTrajectory(
       for (let step: number = 0; step < n - 1; step++)
         for (const j of [i - step, i + step]) {
           if (j < 0 || j > n - 2) continue;
-          const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          const d: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
             points[j + 1]!,
             points[j]!,
           );
@@ -164,13 +168,13 @@ export function buildTimedMotionTrajectory(
   // acceleration leaving the start or to the negated acceleration at arrival.
   function boundaryDirection(i: number, leaving: boolean): IAutoMovieVector3 {
     const duration: number = times[i + 1]! - times[i]!;
-    const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const displacement: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       points[i + 1]!,
       points[i]!,
     );
-    const limit: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      AutoMovieCoreVector3.scale(displacement, 3),
-      AutoMovieCoreVector3.scale(tangents[leaving ? i + 1 : i]!, duration),
+    const limit: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      AutoMovieGeometryVector3.scale(displacement, 3),
+      AutoMovieGeometryVector3.scale(tangents[leaving ? i + 1 : i]!, duration),
     );
     if (Math.hypot(limit.x, limit.z) > 1e-9) return limit;
     if (Math.hypot(displacement.x, displacement.z) > 1e-9) return displacement;
@@ -205,11 +209,11 @@ export function buildTimedMotionTrajectory(
   held.forEach((still: boolean, i: number): void => {
     const held: IAutoMovieVector3 | undefined = holdDirections[i - 1];
     if (still || i <= firstMotion || held === undefined) return;
-    const before: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(held);
-    const after: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    const before: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(held);
+    const after: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
       boundaryDirection(i, true),
     );
-    if (AutoMovieCoreVector3.distance(before, after) > 1e-8)
+    if (AutoMovieGeometryVector3.distance(before, after) > 1e-8)
       errors.push({
         ...readMotionTrajectoryError(
           `samples[${i}]`,
@@ -262,7 +266,7 @@ export function buildTimedMotionTrajectory(
       u: number,
     ) => IMotionTrajectoryTimedEvaluation) => {
       if (uniform) {
-        const line = AutoMovieCoreVector3.prepareLerp(points[i]!, points[i + 1]!);
+        const line = AutoMovieGeometryVector3.prepareLerp(points[i]!, points[i + 1]!);
         return (u: number): IMotionTrajectoryTimedEvaluation => ({
           point: u === 1 ? points[i + 1]! : line(u),
           velocity,
@@ -282,13 +286,13 @@ export function buildTimedMotionTrajectory(
       const h: number = times[i + 1]! - times[i]!;
       const mix = prepareMotionTrajectoryTimedMix(
         points[i]!,
-        AutoMovieCoreVector3.scale(tangents[i]!, h),
+        AutoMovieGeometryVector3.scale(tangents[i]!, h),
         points[i + 1]!,
-        AutoMovieCoreVector3.scale(tangents[i + 1]!, h),
+        AutoMovieGeometryVector3.scale(tangents[i + 1]!, h),
       );
       const first: number = 1 / h;
       const second: number = 1 / (h * h);
-      const jerk: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      const jerk: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
         mix(12, 6, -12, 6),
         1 / (h * h * h),
       );
@@ -296,11 +300,11 @@ export function buildTimedMotionTrajectory(
       return (u: number): IMotionTrajectoryTimedEvaluation => {
         return {
           point: mix(...cubicHermiteBasis(u, 0, weights)),
-          velocity: AutoMovieCoreVector3.scale(
+          velocity: AutoMovieGeometryVector3.scale(
             mix(...cubicHermiteBasis(u, 1, weights)),
             first,
           ),
-          acceleration: AutoMovieCoreVector3.scale(
+          acceleration: AutoMovieGeometryVector3.scale(
             mix(...cubicHermiteBasis(u, 2, weights)),
             second,
           ),
@@ -328,7 +332,7 @@ export function buildTimedMotionTrajectory(
   );
   const clamp = (t: number): number => Math.max(first, Math.min(last, t));
   const locate: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       n,
       (index: number): number => times[index]!,
       "next",
@@ -339,7 +343,7 @@ export function buildTimedMotionTrajectory(
     return span.evaluate((inside - span.start) / (span.end - span.start));
   }
   function speedAt(t: number): number {
-    return AutoMovieCoreVector3.length(evaluate(t).velocity);
+    return AutoMovieGeometryVector3.length(evaluate(t).velocity);
   }
   // The signed curvature seen from above, zero where the root stands.
   function curvatureOf(at: IMotionTrajectoryTimedEvaluation): number {
@@ -366,9 +370,9 @@ export function buildTimedMotionTrajectory(
       knots.push(times[i]! + ((times[i + 1]! - times[i]!) * k) / MOTION_TRAJECTORY_TIMED_PIECES);
   knots.push(times[n - 1]!);
   const yawed: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const pitched: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   function linearDistance(t: number): number {
     return length * ((clamp(t) - first) / duration);
   }
@@ -411,7 +415,7 @@ export function buildTimedMotionTrajectory(
     });
   const total: number = pieces[pieces.length - 1]!.arc;
   const locatePiece: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       pieces.length,
       (index: number): number => pieces[index]!.time,
       "next",
@@ -442,7 +446,7 @@ export function buildTimedMotionTrajectory(
     const yaw: IAutoMovieQuaternion = yawed(facing.heading);
     const climb: number = facing.climb;
     const distance: number = distanceAt(t);
-    const speed: number = uniform ? lineSpeed : AutoMovieCoreVector3.length(v);
+    const speed: number = uniform ? lineSpeed : AutoMovieGeometryVector3.length(v);
     const curvature: number = curvatureOf(at);
     // κ = c / g³ with c = (a × v)_y and g the ground speed, so with P = (v ·
     // a)_ground = g g', κ' = c' / g³ − 3 c P / g⁵ and κ'' = c'' / g³ − 6 c' P
@@ -465,7 +469,7 @@ export function buildTimedMotionTrajectory(
       : 0;
     const inside: boolean = clamp(t) === t;
     const along: number =
-      inside && speed > 0 ? AutoMovieCoreVector3.dot(a, v) / speed : 0;
+      inside && speed > 0 ? AutoMovieGeometryVector3.dot(a, v) / speed : 0;
     return {
       distance,
       speed,
@@ -474,8 +478,8 @@ export function buildTimedMotionTrajectory(
       // (v · a)² / v³.
       jerk:
         inside && speed > 0
-          ? (AutoMovieCoreVector3.dot(a, a) +
-              AutoMovieCoreVector3.dot(v, j)) /
+          ? (AutoMovieGeometryVector3.dot(a, a) +
+              AutoMovieGeometryVector3.dot(v, j)) /
               speed -
             (along * along) / speed
           : 0,
@@ -492,8 +496,8 @@ export function buildTimedMotionTrajectory(
         rotation:
           climb === 0
             ? yaw
-            : AutoMovieCoreQuaternion.normalize(
-                AutoMovieCoreQuaternion.multiply(yaw, pitched(-climb)),
+            : AutoMovieGeometryQuaternion.normalize(
+                AutoMovieGeometryQuaternion.multiply(yaw, pitched(-climb)),
               ),
         scale: { x: 1, y: 1, z: 1 },
       },
@@ -564,13 +568,13 @@ export function buildTimedMotionTrajectory(
         time: times[i]!,
         before,
         after,
-        speed: AutoMovieCoreVector3.length(right.velocity),
+        speed: AutoMovieGeometryVector3.length(right.velocity),
       });
   }
 
   // Newton's method on the arc length, inside the piece that holds the distance.
   const locateArc: (distance: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       pieces.length,
       (index: number): number => pieces[index]!.arc,
       "previous",

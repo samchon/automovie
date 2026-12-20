@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometrySpace } from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
@@ -14,9 +15,8 @@ import {
   type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
-import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
+
 import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
@@ -42,7 +42,7 @@ export function plantingPreparePlantStanceFeet(
   openingPlants?: AutoMovieCoreMotionPlanting.IPlantStanceFeetProps["openingPlants"],
 ) => IAutoMoviePlantedFeet {
   const groundAt: (x: number, z: number) => number =
-    AutoMovieCoreSpace.groundFunction(props.groundY ?? DEFAULT_GROUND_Y);
+    AutoMovieGeometrySpace.groundFunction(props.groundY ?? DEFAULT_GROUND_Y);
   const tolerance: number = props.tolerance ?? DEFAULT_STANCE_TOLERANCE;
   const legs: readonly IAutoMovieFootLeg[] = props.legs ?? DEFAULT_LEGS;
   if (tolerance < 0) throw new Error("contact tolerance must be non-negative");
@@ -118,7 +118,7 @@ export function plantingPreparePlantStanceFeet(
 
     const openingTargets: (IAutoMovieVector3 | undefined)[] = [];
     for (const plant of openingPlants ?? [])
-      openingTargets[AutoMovieCoreBoneIndex[plant.foot]] = plant.position;
+      openingTargets[AutoMovieGeometryBoneIndex[plant.foot]] = plant.position;
 
     // A stance run per leg pinned to its start contact; per-frame solve targets.
     const { plants, targets }: IAutoMoviePinStanceTargets.IResult =

@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionGazeAlternation,
   IAutoMovieMotionHumanActionContext,
@@ -166,19 +166,19 @@ describe("AutoMovieMotionHumanLook", () => {
     const direction = (time: number) => {
       const posture = read(time, [], undefined, context.entry.posture);
       const bones = body.poseResolution.resolveMap(display(posture));
-      const head = bones[AutoMovieCoreBoneIndex.head]!;
+      const head = bones[AutoMovieGeometryBoneIndex.head]!;
       return {
         at: head.worldPosition,
-        axis: AutoMovieCoreQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 }),
+        axis: AutoMovieGeometryQuaternion.rotateVector(head.worldRotation, { x: 0, y: 0, z: 1 }),
       };
     };
     const aimed = direction(0.5);
-    const toTarget = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(target, aimed.at),
+    const toTarget = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(target, aimed.at),
     );
-    assert.ok(AutoMovieCoreVector3.dot(aimed.axis, toTarget) > 0.999, `${AutoMovieCoreVector3.dot(aimed.axis, toTarget)}`);
+    assert.ok(AutoMovieGeometryVector3.dot(aimed.axis, toTarget) > 0.999, `${AutoMovieGeometryVector3.dot(aimed.axis, toTarget)}`);
     const again = direction(0.5);
-    assert.ok(AutoMovieCoreVector3.distance(aimed.axis, again.axis) < 1e-12);
+    assert.ok(AutoMovieGeometryVector3.distance(aimed.axis, again.axis) < 1e-12);
 
     for (const [props, kind, axis] of [
       [{ ...operand.props, root: "leftUpperArm" as const }, "parameter", "operands[0].props.root"],

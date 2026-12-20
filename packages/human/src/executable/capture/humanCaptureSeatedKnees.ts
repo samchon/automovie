@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMath,
-  AutoMovieCoreRomTolerance,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryRomTolerance } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
@@ -78,11 +75,11 @@ export function humanCaptureSeatedKnees(
     }
     const medial: number = limit(thigh, "abduction", "min");
     const lateral: number = limit(thigh, "abduction", "max");
-    const angle: number = AutoMovieCoreMath.bracketedRoot(
+    const angle: number = AutoMovieGeometryMath.bracketedRoot(
       distance,
       medial,
       lateral,
-      AutoMovieCoreRomTolerance,
+      AutoMovieGeometryRomTolerance,
     );
     joints.push(
       captureJointPose(thigh, flexion, angle, 0),

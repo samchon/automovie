@@ -1,5 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeForestAxe, AutoMovieArchetypeHammer } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -26,7 +28,7 @@ describe("AutoMovieMotionHumanTool", () => {
             tool: "hammer",
             prop: "hammer",
             side: "right",
-            on: { type: "world", transform: { position: WORK, rotation: AutoMovieCoreQuaternion.identity() } },
+            on: { type: "world", transform: { position: WORK, rotation: AutoMovieGeometryQuaternion.identity() } },
             count,
           });
           return playHumanOperand.compose({
@@ -139,7 +141,7 @@ function laid(
   return AutoMovieMotionHumanObject.prop(subject, model, {
     position: { x: side === "right" ? -0.25 : 0.25, y: 0.9, z: 0.3 },
     // A quarter turn about +X lays the tool's +Y handle along +Z.
-    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
   });
 }
 

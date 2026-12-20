@@ -1,11 +1,13 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMark,
   IAutoMovieMarkBalance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { prepareHullMargin } from "./prepareHullMargin";
+
+const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
 
 export function prepareMarkBalance(
   path: IAutoMovieMarkBalance.IProps["path"],

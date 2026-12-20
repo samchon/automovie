@@ -1,11 +1,12 @@
-import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionSampling,
-  AutoMovieCoreQuaternion as Quaternion,
-} from "@automovie/core";
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryQuaternion as Quaternion,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { nclose, vclose } from "@automovie/config";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieImportedNodeBoneMapping,
@@ -50,8 +51,8 @@ function resolver(
 ): ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> {
   return AutoMovieCoreKinematics.prepareResolvePose(
     skeleton,
-    AutoMovieCoreHumanoidJointAxes,
-    AutoMovieCoreHumanoidRestFrame,
+    AutoMovieGeometryHumanoidJointAxes,
+    AutoMovieHumanoidRestFrame,
   );
 }
 
@@ -124,8 +125,8 @@ function deviation(
   fraction: number,
 ): IDeviation {
   const resolve: ReturnType<typeof resolver> = resolver(source);
-  const sample: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePose> =
-    AutoMovieCoreMotionSampling.prepareSamplePose(motion);
+  const sample: ReturnType<typeof AutoMovieGeometryMotionSampling.prepareSamplePose> =
+    AutoMovieGeometryMotionSampling.prepareSamplePose(motion);
   let worst: IDeviation = { distance: 0, bone: "hips", key: 0 };
   for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
     const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];
@@ -278,8 +279,8 @@ describe("prepareImportedMotion", (): void => {
     for (const track of fixture.tracks) track.interpolation = "STEP";
     const { source, motion }: IAutoMovieMotionImport.IPrepared = prepare(fixture);
     const resolve: ReturnType<typeof resolver> = resolver(source);
-    const sample: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePose> =
-      AutoMovieCoreMotionSampling.prepareSamplePose(motion);
+    const sample: ReturnType<typeof AutoMovieGeometryMotionSampling.prepareSamplePose> =
+      AutoMovieGeometryMotionSampling.prepareSamplePose(motion);
     for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
       const wanted: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = expected(key, 0);
       const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];

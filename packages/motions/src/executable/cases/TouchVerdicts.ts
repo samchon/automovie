@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -67,7 +67,7 @@ export namespace TouchVerdicts {
     > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     );
-    const bone: number = AutoMovieCoreBoneIndex[frame.bone];
+    const bone: number = AutoMovieGeometryBoneIndex[frame.bone];
     const bonesOf: ReturnType<typeof performance.bones> = performance.bones(
       region.subject,
     );
@@ -108,15 +108,15 @@ export namespace TouchVerdicts {
       performance.bones(subject);
     return (t: number): number => {
       const at = placeAt(t);
-      const want: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      const want: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         at.point,
-        AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.normalize(at.normal),
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.normalize(at.normal),
           standoff,
         ),
       );
-      return AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(pointAt(bonesOf(t)), want),
+      return AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(pointAt(bonesOf(t)), want),
       );
     };
   }
@@ -154,9 +154,9 @@ export namespace TouchVerdicts {
     return (t: number): number => {
       const at = placeAt(t);
       return (
-        AutoMovieCoreVector3.dot(
-          AutoMovieCoreVector3.subtract(pointAt(bonesOf(t)), at.point),
-          AutoMovieCoreVector3.normalize(at.normal),
+        AutoMovieGeometryVector3.dot(
+          AutoMovieGeometryVector3.subtract(pointAt(bonesOf(t)), at.point),
+          AutoMovieGeometryVector3.normalize(at.normal),
         ) - standoff
       );
     };
@@ -235,8 +235,8 @@ export namespace TouchVerdicts {
     const othersOf: ReturnType<typeof performance.bones> = performance.bones(
       other.subject,
     );
-    const lowerArm: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
-    const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+    const lowerArm: number = AutoMovieGeometryBoneIndex[`${side}LowerArm`];
+    const hand: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
     const toSegment: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
       prepareHumanCollidersDistanceToSegment(other.body);
     const toPoint: ReturnType<typeof prepareHumanCollidersDistance> =
@@ -259,13 +259,13 @@ export namespace TouchVerdicts {
         if (segment.bone === `${side}LowerArm`)
           for (const shape of segment.shapes)
             for (const local of skin(shape)) {
-              const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+              const point: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
                 segment.pose.position,
-                AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieGeometryQuaternion.rotateVector(
                   segment.pose.rotation,
-                  AutoMovieCoreVector3.add(
+                  AutoMovieGeometryVector3.add(
                     shape.transform.position,
-                    AutoMovieCoreQuaternion.rotateVector(
+                    AutoMovieGeometryQuaternion.rotateVector(
                       shape.transform.rotation,
                       local,
                     ),

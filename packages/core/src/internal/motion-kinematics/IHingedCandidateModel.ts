@@ -1,12 +1,14 @@
 import type {
+  AutoMovieGeometryDistalEndSwivelReadings,
+  AutoMovieGeometryKinematicsJointRotation,
+} from "@automovie/geometry";
+import type {
   IAutoMovieJointAxes,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieCoreDistalEndSwivelReadings";
-import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
 import type { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
 import type { prepareDistalEndSwivelArcs } from "../joint-rom/prepareDistalEndSwivelArcs";
@@ -29,12 +31,12 @@ export interface IHingedCandidateModel {
   readonly upperRotated: boolean;
   readonly scoreUpper: (
     q: IAutoMovieQuaternion,
-  ) => AutoMovieCoreKinematicsJointRotation.IScore;
+  ) => AutoMovieGeometryKinematicsJointRotation.IScore;
   readonly feasible: ReturnType<typeof prepareHingedSwivelFeasible>;
   readonly excluded: ReturnType<typeof prepareBoxExcludedSwivels>;
   readonly least: ReturnType<typeof prepareBoxLeastSwivels>;
   readonly immobile: ReturnType<typeof prepareImmobileAxisSwivels>;
   readonly boxArcs: ReturnType<typeof prepareDistalEndSwivelArcs> | null;
-  readonly endReadings: AutoMovieCoreDistalEndSwivelReadings.IReader | null;
+  readonly endReadings: AutoMovieGeometryDistalEndSwivelReadings.IReader | null;
   readonly boxMiss: ReturnType<typeof prepareDistalEndSwivelMiss> | null;
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
@@ -54,7 +54,7 @@ function above(d: number, k: number): number {
   if (d >= k) return d;
   if (d <= -k) return 0;
   return Math.max(d, 0) +
-    AutoMovieCoreMath.pow(k - Math.abs(d), 3) / (6 *
+    AutoMovieGeometryMath.pow(k - Math.abs(d), 3) / (6 *
     k *
     k);
 }

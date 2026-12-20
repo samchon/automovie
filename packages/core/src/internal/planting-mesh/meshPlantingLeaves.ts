@@ -1,10 +1,12 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 /**
  * Place the leaf's mesh at every kept leaf, grown about its base, and write them

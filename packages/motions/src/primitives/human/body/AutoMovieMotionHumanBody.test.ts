@@ -1,8 +1,6 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreDefaultHumanoidRom,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
 import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
@@ -48,7 +46,7 @@ test("create and createResult prepare a body from a canonical rig and carry supp
   assert.notEqual(created, again);
   for (const bone of ["hips", "head", "leftHand"] as const)
     assert.ok(
-      Math.abs(again.rest[AutoMovieCoreBoneIndex[bone]]!.y - created.rest[AutoMovieCoreBoneIndex[bone]]!.y) < 1e-12,
+      Math.abs(again.rest[AutoMovieGeometryBoneIndex[bone]]!.y - created.rest[AutoMovieGeometryBoneIndex[bone]]!.y) < 1e-12,
       bone,
     );
 });
@@ -63,7 +61,7 @@ test("createResult refuses unreachable shoulder abduction and create throws its 
           ? {
               ...bone,
               constraint: {
-                ...(bone.constraint ?? AutoMovieCoreDefaultHumanoidRom.leftUpperArm!),
+                ...(bone.constraint ?? AutoMovieHumanDefaultHumanoidRom.leftUpperArm!),
                 abduction: null,
                 swingDeg: null,
                 swingTwist: null,
@@ -107,7 +105,7 @@ test("a narrowed body holds a joint inside its narrowed range and leaves the res
   const flexion = (of: IAutoMovieMotionHumanBody, side: "left" | "right"): number => {
     const bones = of.poseResolution.resolveMap(bend(of));
     const at = (bone: "UpperArm" | "LowerArm" | "Hand") =>
-      bones[AutoMovieCoreBoneIndex[`${side}${bone}`]]!.worldPosition;
+      bones[AutoMovieGeometryBoneIndex[`${side}${bone}`]]!.worldPosition;
     const [shoulder, elbow, wrist] = [at("UpperArm"), at("LowerArm"), at("Hand")];
     const a = { x: elbow.x - shoulder.x, y: elbow.y - shoulder.y, z: elbow.z - shoulder.z };
     const b = { x: wrist.x - elbow.x, y: wrist.y - elbow.y, z: wrist.z - elbow.z };
@@ -116,7 +114,7 @@ test("a narrowed body holds a joint inside its narrowed range and leaves the res
   };
   const constraint = AutoMovieCoreKinematics.getConstraint(
     "leftLowerArm",
-    limited.bones[AutoMovieCoreBoneIndex.leftLowerArm]!.constraint ?? null,
+    limited.bones[AutoMovieGeometryBoneIndex.leftLowerArm]!.constraint ?? null,
   )!;
   assert.ok(constraint.flexion!.max <= 30);
   assert.ok(flexion(limited, "left") < flexion(body, "left") - 30, "the narrowed elbow stops short");

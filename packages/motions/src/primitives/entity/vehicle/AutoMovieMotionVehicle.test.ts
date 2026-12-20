@@ -1,3 +1,5 @@
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
@@ -5,12 +7,7 @@ import {
   AutoMovieArchetypeWheelchair,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -86,7 +83,7 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
   ]);
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {
-    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       pose.root.rotation,
       { x: 0, y: 0, z: 1 },
     );
@@ -124,7 +121,7 @@ function road() {
 }
 
 function yawOf(pose: IAutoMovieMotionPose<string>): number {
-  const forward = AutoMovieCoreQuaternion.rotateVector(pose.root.rotation, {
+  const forward = AutoMovieGeometryQuaternion.rotateVector(pose.root.rotation, {
     x: 0,
     y: 0,
     z: 1,
@@ -241,6 +238,6 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
   assert.ok(moved.value.bodies.length >= 2);
   const [drawn, trailed] = moved.value.bodies;
   assert.ok(
-    AutoMovieCoreVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
+    AutoMovieGeometryVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
   );
 });

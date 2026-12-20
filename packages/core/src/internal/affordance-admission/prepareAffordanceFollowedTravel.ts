@@ -1,7 +1,8 @@
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
-import { prepareInterpolateAffordanceTravel } from "./prepareInterpolateAffordanceTravel";
-import { readFollowedTable } from "./readFollowedTable";
+const prepareInterpolateAffordanceTravel = AutoMovieGeometryAffordanceAdmissionOperations.prepareInterpolateAffordanceTravel;
+const readFollowedTable = AutoMovieGeometryAffordanceAdmissionOperations.readFollowedTable;
 
 /** Prepare the fixed segments of a forward articulation coupling. */
 export function prepareAffordanceFollowedTravel(

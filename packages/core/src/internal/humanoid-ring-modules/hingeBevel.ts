@@ -1,7 +1,10 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { add, scale } from "../vectors/vector3";
 import type { ISection } from "./ISection";
+
+const add = AutoMovieGeometryVector3.add;
+const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * Close a hinge on its 45-degree latitude.

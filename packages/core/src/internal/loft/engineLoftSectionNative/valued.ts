@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftViewRead,
@@ -7,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { controls } from "./controls";
-import { lists } from "./lists";
+
+const lists = AutoMovieGeometryLoftSectionNativeOperations.lists;
 
 /** Build a value-only source's chain inputs at constant station jets. */
 export function valued(

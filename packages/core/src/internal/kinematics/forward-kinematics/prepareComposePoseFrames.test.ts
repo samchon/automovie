@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -5,12 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { multiply } from "../../rotation/quaternion/multiply";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { createPoseFrames } from "./createPoseFrames";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 const HALF: number = Math.SQRT1_2;
 

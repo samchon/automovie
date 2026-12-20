@@ -1,10 +1,12 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointCoupling,
 } from "@automovie/interface";
 
-import { DEG2RAD } from "../rotation/quaternion";
 import { prepareApplyCoupling } from "./prepareApplyCoupling";
+
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * Prepare the values a follower takes while its leader stays in a range.

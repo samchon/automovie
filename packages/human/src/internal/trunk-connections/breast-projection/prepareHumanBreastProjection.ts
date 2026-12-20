@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreConstructionPortCurve,
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryConstructionPortCurve,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -54,11 +54,11 @@ export function prepareHumanBreastProjection(
   const root: AutoMovieVector3Tuple = centres[0]!;
   const tip: AutoMovieVector3Tuple = centres[1]!;
   const a: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(tip, root),
+    AutoMovieGeometrySolidVector.sub(tip, root),
   );
   function height(s: number, t: number): number {
-    return AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(
+    return AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(
         humanCalibratedValue(reader.point(s, t)) as AutoMovieVector3Tuple,
         root,
       ),
@@ -70,8 +70,8 @@ export function prepareHumanBreastProjection(
   const count: number | undefined = loop.shape?.length;
   if (count === undefined)
     throw new Error("breast projection: breast loop has no column shares");
-  const charted: ReturnType<typeof AutoMovieCoreConstructionPortCurve.chart> =
-    AutoMovieCoreConstructionPortCurve.chart(loop, count);
+  const charted: ReturnType<typeof AutoMovieGeometryConstructionPortCurve.chart> =
+    AutoMovieGeometryConstructionPortCurve.chart(loop, count);
   const heights: number[] = charted.addresses.map(
     ([s, t]: [number, number]): number => height(s, t),
   );

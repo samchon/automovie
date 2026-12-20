@@ -1,8 +1,10 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBench,
   AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanProp,
@@ -267,7 +269,7 @@ const TRAP: IAutoMovieVector3 = { x: 0, y: 1.23, z: 0.16 };
 function marks(): Record<"heel" | "ball" | "plant", IAutoMovieVector3> {
   const body = FamilyCaseKit.body("m-average").body;
   const floor = (side: AutoMovieHumanSide, point: "heel" | "ball" | "sole"): IAutoMovieVector3 => {
-    const foot: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+    const foot: IAutoMovieVector3 = body.rest[AutoMovieGeometryBoneIndex[`${side}Foot`]]!;
     const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, point)();
     return { x: foot.x + offset.x, y: 0, z: foot.z + offset.z };
   };

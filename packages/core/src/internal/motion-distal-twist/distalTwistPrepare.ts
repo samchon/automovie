@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieQuaternion,
@@ -5,10 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
-import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
+
+const prepareToRigAngle = AutoMovieGeometryJointRomOperations.prepareToRigAngle;
 
 /** Prepare the effector axes and clinical-zero twist of a fixed base. */
 export function distalTwistPrepare(
@@ -19,18 +23,18 @@ export function distalTwistPrepare(
 ): AutoMovieCoreMotionDistalTwist.IPrepared {
   const rest: IAutoMovieQuaternion = props.effectorRest;
   const basis: IAutoMovieJointAxes = props.effectorBasis;
-  const abduction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+  const abduction: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     rest,
     basis.abduction,
   );
-  const flexion: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+  const flexion: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     rest,
     basis.flexion,
   );
   const handed: number =
-    AutoMovieCoreVector3.dot(
+    AutoMovieGeometryVector3.dot(
       basis.twist,
-      AutoMovieCoreVector3.cross(basis.flexion, basis.abduction),
+      AutoMovieGeometryVector3.cross(basis.flexion, basis.abduction),
     ) >= 0
       ? 1
       : -1;

@@ -1,17 +1,18 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { integer } from "./integer";
 
 test("admits integers on the closed bounds", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   for (const value of [1, 5, 10]) integer(out, "$p", "max steps", value, 1, 10);
   integer(out, "$p", "grid rows", Number.MAX_SAFE_INTEGER, 1, Infinity);
   assert.deepEqual(out.items, []);
 });
 
 test("refuses values outside the bounds, fractions and unsafe magnitudes", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   for (const value of [0, 11, 2.5]) integer(out, "$p", "max steps", value, 1, 10);
   integer(out, "$p", "grid rows", 2 ** 53, 1, Infinity);
   assert.deepEqual(

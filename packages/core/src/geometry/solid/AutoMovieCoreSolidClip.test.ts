@@ -1,4 +1,6 @@
-import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
+import { AutoMovieCoreSolidBody } from "./AutoMovieCoreSolidBody";
+import { AutoMovieCoreSolidClip } from "./AutoMovieCoreSolidClip";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
@@ -12,10 +14,11 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBody, AutoMovieCoreSolidClip } from "../../index";
 import {
   ConstructionBlendFixture as Fixture,
 } from "../../internal/test/engine/construction/ConstructionBlendFixture";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 /** Read a flat chart directly in millimetres, with either face orientation. */
 function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {

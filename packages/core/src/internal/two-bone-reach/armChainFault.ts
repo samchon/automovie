@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieArmChainFault,
@@ -7,11 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { cross, length, normalize } from "../vectors/vector3";
 import { PARALLEL_SINE } from "./PARALLEL_SINE";
 import { axisText } from "./axisText";
+
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
+const cross = AutoMovieGeometryVector3.cross;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
 
 export function armChainFault(
   skeleton: IAutoMovieSkeleton,

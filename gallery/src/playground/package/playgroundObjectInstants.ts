@@ -1,4 +1,4 @@
-import { AutoMovieCoreScheduleCut } from "@automovie/core";
+import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import type { IAutoMovieConstraintError, IAutoMovieIntent, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
@@ -363,7 +363,7 @@ export namespace playgroundObjectInstants {
     const cut: IAutoMovieIntent.IUntil | undefined =
       action.until === undefined
         ? undefined
-        : AutoMovieCoreScheduleCut.normalize(action.until);
+        : AutoMovieKinematicsScheduleCut.normalize(action.until);
     return [
       ...(typeof action.sync?.of === "string" ? [action.sync.of] : []),
       ...(cut?.type === "anchor-event" ? [cut.of] : []),

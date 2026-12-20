@@ -1,4 +1,4 @@
-import { AutoMovieCoreGravity } from "@automovie/core";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeWindow {
     25 *
     AutoMovieArchetypeUnits.FOOT *
     AutoMovieArchetypeUnits.POUND *
-    AutoMovieCoreGravity.STANDARD;
+    AutoMovieGeometryGravity.STANDARD;
 
   /** The three accepted sash kinds in casement, hung and sliding order. */
   export const KINDS: readonly Kind[] = ["casement", "hung", "sliding"];

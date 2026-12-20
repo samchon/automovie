@@ -1,10 +1,11 @@
-import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPartIntercept,
@@ -213,14 +214,14 @@ function caught(
 function glove(): NonNullable<IMotionFeatureCase["props"]>[number] {
   const model = requireArchetypeFixture(AutoMovieArchetypeGlove.create({ kind: "fielder" }));
   const opening: IAutoMovieVector3 = model.affordance("hand").frame.translation;
-  const { rotation } = AutoMovieCoreTransform.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
+  const { rotation } = AutoMovieGeometryTransform.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
   return {
     ...AutoMovieMotionHumanObject.prop("glove", model, { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
     worn: {
       subject: "b",
       bone: "leftHand",
       offset: {
-        position: AutoMovieCoreVector3.scale(AutoMovieCoreQuaternion.rotateVector(rotation, opening), -1),
+        position: AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(rotation, opening), -1),
         rotation,
       },
     },

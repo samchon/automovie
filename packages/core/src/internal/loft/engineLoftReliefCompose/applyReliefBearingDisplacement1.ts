@@ -1,6 +1,5 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 
 /** Add a bearing relief's first-order displacement to `(p, s, t)` in place. */
 export function applyReliefBearingDisplacement1(
@@ -16,18 +15,18 @@ export function applyReliefBearingDisplacement1(
   h1: number,
   h2: number,
 ): void {
-  value.p = AutoMovieCoreSolidVector.sum(
+  value.p = AutoMovieGeometrySolidVector.sum(
     value.p,
-    AutoMovieCoreSolidVector.scale(e, h0),
+    AutoMovieGeometrySolidVector.scale(e, h0),
   );
-  value.s = AutoMovieCoreSolidVector.sum(
+  value.s = AutoMovieGeometrySolidVector.sum(
     value.s,
-    AutoMovieCoreSolidVector.scale(e, h1),
-    AutoMovieCoreSolidVector.scale(es, h0),
+    AutoMovieGeometrySolidVector.scale(e, h1),
+    AutoMovieGeometrySolidVector.scale(es, h0),
   );
-  value.t = AutoMovieCoreSolidVector.sum(
+  value.t = AutoMovieGeometrySolidVector.sum(
     value.t,
-    AutoMovieCoreSolidVector.scale(e, h2),
-    AutoMovieCoreSolidVector.scale(et, h0),
+    AutoMovieGeometrySolidVector.scale(e, h2),
+    AutoMovieGeometrySolidVector.scale(et, h0),
   );
 }

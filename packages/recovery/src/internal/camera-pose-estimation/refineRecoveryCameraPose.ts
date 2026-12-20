@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPoseRefinement,
@@ -95,7 +95,7 @@ export function refineRecoveryCameraPose(
         ),
       );
       const rank: IAutoMovieSingularDecomposition =
-        AutoMovieCoreMath.decomposeSingularMatrix(rows, options);
+        AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
       const ratio: number = rank.singularValues[4]! / rank.singularValues[0]!;
       if (rank.singularValues[0] === 0 || ratio < policy.minimumDesignRatio)
         throw new Error("camera-refinement: rank-degenerate local pose design");
@@ -122,7 +122,7 @@ export function refineRecoveryCameraPose(
         ),
       );
     const factors: IAutoMovieSingularDecomposition =
-      AutoMovieCoreMath.decomposeSingularMatrix(augmented, options);
+      AutoMovieGeometryMath.decomposeSingularMatrix(augmented, options);
     const scaledStep: number[] = new Array<number>(5).fill(0);
     for (let component: number = 0; component < 5; component++) {
       let projection: number = 0;

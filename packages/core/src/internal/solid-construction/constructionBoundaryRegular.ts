@@ -1,16 +1,21 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import type { ConstructionBoundaryNative } from "./ConstructionBoundaryNative";
 import type { ConstructionBoundaryVector } from "./ConstructionBoundaryVector";
 import { constructionBoundaryCross } from "./constructionBoundaryCross";
 import { constructionBoundaryDot } from "./constructionBoundaryDot";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * Native admission plus nonzero transverse speed certifies every phase of this
@@ -25,7 +30,7 @@ export function constructionBoundaryRegular(
     frame[0].v,
     frame[0].u,
   );
-  const normalFirst: ConstructionBoundaryVector = AutoMovieCoreSolidVector.add(
+  const normalFirst: ConstructionBoundaryVector = AutoMovieGeometrySolidVector.add(
     constructionBoundaryCross(frame[1].v, frame[0].u),
     constructionBoundaryCross(frame[0].v, frame[1].u),
   );

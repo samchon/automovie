@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanLimbFrameUnit } from "../../internal/kinematics/limb-frame/humanLimbFrameUnit";
@@ -13,7 +13,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.sub(a, b);
+    return AutoMovieGeometrySolidVector.sub(a, b);
   }
 
   /** Sum. */
@@ -21,7 +21,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.add(a, b);
+    return AutoMovieGeometrySolidVector.add(a, b);
   }
 
   /** Scalar multiple. */
@@ -29,7 +29,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.scale(a, s);
+    return AutoMovieGeometrySolidVector.scale(a, s);
   }
 
   /** Dot product. */
@@ -37,7 +37,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieCoreSolidVector.dot(a, b);
+    return AutoMovieGeometrySolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -45,12 +45,12 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.cross(a, b);
+    return AutoMovieGeometrySolidVector.cross(a, b);
   }
 
   /** Euclidean length. */
   export function norm(a: AutoMovieVector3Tuple): number {
-    return AutoMovieCoreSolidVector.norm(a);
+    return AutoMovieGeometrySolidVector.norm(a);
   }
 
   /** Unit vector. */

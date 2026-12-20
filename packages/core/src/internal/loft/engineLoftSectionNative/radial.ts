@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionNative,
@@ -9,12 +10,15 @@ import type {
 } from "@automovie/interface";
 
 import type { Reader } from "./Reader";
-import { declares } from "./declares";
+
 import { locate } from "./locate";
 import { met } from "./met";
-import { prepare } from "./prepare";
+
 import { reader } from "./types/reader";
 import { valued } from "./valued";
+
+const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
+const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;
 
 /** Prepare a native section's radius jet reader. */
 export function radial(

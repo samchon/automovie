@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieDrawnPass } from "@automovie/interface";
 
 import { guidePassFrameName } from "../capture-guides/guidePassFrameName";
@@ -45,7 +45,7 @@ export async function writeControlChannelFrame(
     writer.frames[slot]!.push({
       index,
       seconds,
-      sha256: readSha256Hex(AutoMovieCorePicture.digestAutoMovieBytes(bytes)),
+      sha256: readSha256Hex(AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)),
     });
   }
 }

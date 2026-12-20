@@ -1,9 +1,11 @@
+import { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
 
-import { HINGED_SWIVEL_GOLDEN } from "../kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
 import { prepareRefineHingedSwivel } from "./prepareRefineHingedSwivel";
+
+const HINGED_SWIVEL_GOLDEN = AutoMovieGeometryHingedArmSwivel.GOLDEN;
 
 interface ICandidate extends IHingedSwivelScore {
   readonly angle: number;

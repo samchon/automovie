@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionSeed,
   IAutoMovieConstructionSeedTrace,
@@ -7,11 +11,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsAlong } from "./createConstructionSeedsAlong";
 import { readConstructionSeed } from "./readConstructionSeed";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 export function createConstructionSeeds(
   seed: IAutoMovieConstructionSeed,

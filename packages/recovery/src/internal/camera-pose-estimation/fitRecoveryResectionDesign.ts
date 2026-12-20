@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -61,7 +61,7 @@ export function fitRecoveryResectionDesign(
   const centroid: number[] = [0, 0, 0];
   const rays: [number, number][] = pixels.map(
     (pixel: readonly [number, number]): [number, number] => {
-      const ray: [number, number, number] = AutoMovieCoreMatrix3.apply(
+      const ray: [number, number, number] = AutoMovieGeometryMatrix3.apply(
         inverse,
         [...pixel, 1],
       );
@@ -106,7 +106,7 @@ export function fitRecoveryResectionDesign(
   );
   if (trace) trace.stage = "span-factorization";
   const span: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(normalized, options);
+    AutoMovieGeometryMath.decomposeSingularMatrix(normalized, options);
   if (trace) {
     trace.stage = "span";
     trace.spanRatio = span.singularValues[2]! / span.singularValues[0]!;
@@ -142,7 +142,7 @@ export function fitRecoveryResectionDesign(
   }
   if (trace) trace.stage = "design-factorization";
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(rows, options);
+    AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
   const designRatio: number =
       factors.singularValues[10]! / factors.singularValues[0]!,
     nullRatio: number =
@@ -207,7 +207,7 @@ export function fitRecoveryResectionDesign(
     trace.projectiveSign = sign;
   }
   const rotationFactors: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(
+    AutoMovieGeometryMath.decomposeSingularMatrix(
       [block.slice(0, 3), block.slice(3, 6), block.slice(6, 9)],
       options,
     );

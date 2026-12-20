@@ -1,3 +1,12 @@
+import {
+  AutoMovieGeometryPlanarAreaOperations,
+  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidJoinOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySplineCurve,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,19 +16,20 @@ import type {
   IAutoMovieSolidTrim,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import type { AutoMovieCoreSolidTrim } from "../../geometry/solid/AutoMovieCoreSolidTrim";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
-import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
-import { solidFootOf } from "../solid-join/solidFootOf";
+
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
+
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
 import { solidTrimSelfCrossing } from "./solidTrimSelfCrossing";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
+const pointInTupleRing = AutoMovieGeometryPlanarIntersectionOperations.pointInTupleRing;
+const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
 export function solidTrimCreate(
   surface: IAutoMovieSolidSurface,
@@ -78,10 +88,10 @@ export function solidTrimCreate(
       );
     feet.push([foot.u, foot.v]);
   }
-  const loop: number[] = AutoMovieCoreSplineCurve.interpolate(feet);
+  const loop: number[] = AutoMovieGeometrySplineCurve.interpolate(feet);
   const count: number = feet.length;
   function at(t: number): [number, number, number, number] {
-    return AutoMovieCoreSplineCurve.evaluate(loop, count, t);
+    return AutoMovieGeometrySplineCurve.evaluate(loop, count, t);
   }
 
   // The dense polygon the inside test and the crossing check read.
@@ -142,10 +152,10 @@ export function solidTrimCreate(
     if (!sampled.success) return sampled;
     const j = sampled.value;
     if (j === null) return { ...sampled, value: null };
-    const E: number = AutoMovieCoreSolidVector.dot(j.u, j.u);
-    const F: number = AutoMovieCoreSolidVector.dot(j.u, j.v);
-    const G: number = AutoMovieCoreSolidVector.dot(j.v, j.v);
-    const e: [number, number] | null = AutoMovieCoreSolidVector.solve2(
+    const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
+    const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
+    const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
+    const e: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
       E,
       F,
       F,
@@ -188,10 +198,10 @@ export function solidTrimCreate(
     let dirU: number = 0;
     let dirV: number = 0;
     if (solidDomainContains(surface, u)) {
-      const E: number = AutoMovieCoreSolidVector.dot(j.u, j.u);
-      const F: number = AutoMovieCoreSolidVector.dot(j.u, j.v);
-      const G: number = AutoMovieCoreSolidVector.dot(j.v, j.v);
-      const e: [number, number] | null = AutoMovieCoreSolidVector.solve2(
+      const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
+      const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
+      const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
+      const e: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
         E,
         F,
         F,

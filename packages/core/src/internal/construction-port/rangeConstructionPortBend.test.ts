@@ -1,9 +1,11 @@
+import { AutoMovieGeometryConstructionPortOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
-import { bendConstructionPortLoop } from "./bendConstructionPortLoop";
 import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
+
+const bendConstructionPortLoop = AutoMovieGeometryConstructionPortOperations.bendConstructionPortLoop;
 
 describe("rangeConstructionPortBend", () => {
   // Centre 250 mm at phase 1, semi-axes 125 mm and 0.5 rad.

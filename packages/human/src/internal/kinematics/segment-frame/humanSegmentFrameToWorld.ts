@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -11,7 +11,7 @@ export function humanSegmentFrameToWorld(
   frame: IAutoMovieHumanSegmentFrame,
   q: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return AutoMovieCoreSolidVector.add(
+  return AutoMovieGeometrySolidVector.add(
     frame.origin,
     humanSegmentFrameToWorldDirection(frame, q),
   );

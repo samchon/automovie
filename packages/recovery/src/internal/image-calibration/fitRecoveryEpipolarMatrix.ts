@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryEpipolarMatrixFitting,
   IAutoMovieRecoveryError,
@@ -71,14 +71,14 @@ export function fitRecoveryEpipolarMatrix(
     orthogonalityTolerance: 1e-12,
   };
   const decomposition: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(rows, options);
+    AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
   const ratio: number =
     decomposition.singularValues[7]! / decomposition.singularValues[0]!;
   if (decomposition.singularValues[0] === 0 || ratio < minimumRatio)
     return refuse({ designSingularRatio: ratio, minimumRatio }, "camera-design: rank-degenerate eight-point design");
   const homogeneous: number[] = decomposition.rightColumns[8]!;
   const rank: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(
+    AutoMovieGeometryMath.decomposeSingularMatrix(
       [
         homogeneous.slice(0, 3),
         homogeneous.slice(3, 6),
@@ -94,9 +94,9 @@ export function fitRecoveryEpipolarMatrix(
           rank.singularValues[at]! *
           rank.leftColumns[at]![row]! *
           rank.rightColumns[at]![column]!;
-  const matrix: number[] = AutoMovieCoreMatrix3.multiply(
-    AutoMovieCoreMatrix3.transpose(b.transform),
-    AutoMovieCoreMatrix3.multiply(rankTwo, a.transform),
+  const matrix: number[] = AutoMovieGeometryMatrix3.multiply(
+    AutoMovieGeometryMatrix3.transpose(b.transform),
+    AutoMovieGeometryMatrix3.multiply(rankTwo, a.transform),
   );
   const norm: number = Math.hypot(...matrix);
   if (norm <= 0 || norm === Infinity)

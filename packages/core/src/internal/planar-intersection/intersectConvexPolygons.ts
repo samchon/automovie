@@ -1,5 +1,7 @@
-import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
+import { AutoMovieGeometryPlanarAreaOperations } from "@automovie/geometry";
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
+
+const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
 
 export function intersectConvexPolygons(
   subject: readonly (readonly [number, number])[],

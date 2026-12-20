@@ -1,12 +1,13 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { inverse as invertQuaternion } from "../rotation/quaternion/inverse";
-import { multiply } from "../rotation/quaternion/multiply";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { subtract } from "../vectors/vector3/subtract";
+const invertQuaternion = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * A frame at rest re-expressed in its link's rest frame: base⁻¹ · frame,

@@ -1,9 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContent,
@@ -87,8 +85,8 @@ function stand(): IAutoMovieEnvironment {
 }
 
 function tilt(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle(
-    AutoMovieCoreVector3.create(1, 0, 0),
+  return AutoMovieGeometryQuaternion.prepareAxisAngle(
+    AutoMovieGeometryVector3.create(1, 0, 0),
   )(degrees);
 }
 
@@ -566,8 +564,8 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
           height: 7,
         }),
         place: {
-          turn: AutoMovieCoreQuaternion.prepareAxisAngle(
-            AutoMovieCoreVector3.create(0, 1, 0),
+          turn: AutoMovieGeometryQuaternion.prepareAxisAngle(
+            AutoMovieGeometryVector3.create(0, 1, 0),
           )(135),
         },
       },

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -8,7 +9,7 @@ import type {
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";
 import type { IValidatePreparedPose } from "./IValidatePreparedPose";
 import { prepareValidateHelperPoses } from "./prepareValidateHelperPoses";
@@ -39,8 +40,8 @@ export function prepareValidatePose(
     props: IPreparedPoseInput & { collector: Sink },
   ): Sink;
   function read(
-    props: IPreparedPoseInput & { collector?: AutoMovieCoreViolationCollector },
-  ): AutoMovieCoreViolationCollector;
+    props: IPreparedPoseInput & { collector?: AutoMovieGeometryViolationCollector },
+  ): AutoMovieGeometryViolationCollector;
   function read(
     props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
   ): IAutoMovieViolationAppendRotationSink;
@@ -49,7 +50,7 @@ export function prepareValidatePose(
   ): IAutoMovieViolationAppendRotationSink {
     const path: string = props.path ?? "$input";
     const collector: IAutoMovieViolationAppendRotationSink =
-      props.collector ?? new AutoMovieCoreViolationCollector();
+      props.collector ?? new AutoMovieGeometryViolationCollector();
     const seen = new Set<AutoMovieHumanoidBone>();
 
     if (props.pose.skeleton !== skeleton.id)

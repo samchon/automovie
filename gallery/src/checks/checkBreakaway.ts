@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
@@ -27,7 +28,7 @@ export const checkBreakaway: checkSceneTakes.ITrackReader = {
     assert(Math.abs(gap) <= AutoMovieCoreFilmTolerance.SITE,
       `the carton breaks ${gap} m above the mat`);
     for (const piece of impact.slice(1))
-      assert(AutoMovieCoreVector3.length(piece.position) <= AutoMovieCoreFilmTolerance.SITE,
+      assert(AutoMovieGeometryVector3.length(piece.position) <= AutoMovieCoreFilmTolerance.SITE,
         `${piece.bone} has already separated at contact`);
 
     const previous: Map<string, number> = new Map();

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieChainBone,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { prepareComposer } from "../resolve-prepared-chain-lower/prepareComposer";
 import type { IProps } from "./IProps";
 
@@ -79,14 +79,14 @@ export function prepareFromPrepared(
     for (const candidate of pose.joints)
       if (candidate.bone === effector) joint = candidate;
     const articulation: IAutoMovieQuaternion =
-      joint === undefined ? AutoMovieCoreQuaternion.identity() : compose(joint);
-    return AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.multiply(
+      joint === undefined ? AutoMovieGeometryQuaternion.identity() : compose(joint);
+    return AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(
         inverseLower ??
-          AutoMovieCoreQuaternion.inverse(lower.worldRotation),
+          AutoMovieGeometryQuaternion.inverse(lower.worldRotation),
         end.worldRotation,
       ),
-      AutoMovieCoreQuaternion.inverse(articulation),
+      AutoMovieGeometryQuaternion.inverse(articulation),
     );
   };
 }

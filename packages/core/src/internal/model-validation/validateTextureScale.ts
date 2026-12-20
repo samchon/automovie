@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryModelValidationOperations,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
@@ -7,11 +11,12 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import type { ISurfaceSpan } from "./ISurfaceSpan";
 import { checkBinding } from "./checkBinding";
-import { materialTextureSlots } from "./materialTextureSlots";
+
 import { surfaceSpan } from "./surfaceSpan";
+
+const materialTextureSlots = AutoMovieGeometryModelValidationOperations.materialTextureSlots;
 
 /**
  * Measure mesh UV bounding spans, reject normalized spans over1+1e-9 and warn
@@ -21,7 +26,7 @@ export function validateTextureScale(
   props: IAutoMovieValidateTextureScale.IProps,
 ): IAutoMovieConstraintValidation {
   const out: IAutoMovieViolationCollector =
-    new AutoMovieCoreViolationCollector();
+    new AutoMovieGeometryViolationCollector();
   props.models.forEach((model: IAutoMovieModel, modelIndex: number): void => {
     const materials: Map<string, IAutoMovieMaterial> = new Map(
       model.materials.map(

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieEnvironmentModelSourceDeclared,
   IAutoMovieModelDeclaration,
@@ -125,7 +126,7 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
       }),
     );
     const about = (axis: IAutoMovieVector3, degrees: number) =>
-      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
+      AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(degrees);
     const place = requireArchetypeFixture(
       AutoMovieArchetypeEnvironment.create({
         id: "site",
@@ -143,9 +144,9 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     );
     const piece = place.stage.set[0]!;
     const world = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.add(
         piece.position,
-        AutoMovieCoreQuaternion.rotateVector(piece.rotation!, local),
+        AutoMovieGeometryQuaternion.rotateVector(piece.rotation!, local),
       );
     const surfaces = place.stage.space!.surfaces;
     assert.equal(surfaces.length, 1);

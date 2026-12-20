@@ -1,14 +1,18 @@
+import {
+  AutoMovieGeometrySegmentGeometryOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
-import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
-import { preparePointSegmentLength } from "../segment-geometry/pointSegmentParameter/preparePointSegmentLength";
-import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
-import { add } from "../vectors/vector3/add";
-import { cross } from "../vectors/vector3/cross";
-import { dot } from "../vectors/vector3/dot";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
+type IPreparedClosestSegment = AutoMovieGeometrySegmentGeometryOperations.IPreparedClosestSegment;
+const closestPreparedSegmentPoints = AutoMovieGeometrySegmentGeometryOperations.closestPreparedSegmentPoints;
+const preparePointSegmentLength = AutoMovieGeometrySegmentGeometryOperations.preparePointSegmentLength;
+const prepareClosestSegment = AutoMovieGeometrySegmentGeometryOperations.prepareClosestSegment;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * Prepare the triangle's geometry for exact distance reads from segments.

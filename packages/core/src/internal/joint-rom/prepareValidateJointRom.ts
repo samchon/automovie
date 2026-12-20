@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -9,10 +13,10 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
-import type { IRomReport } from "./IRomReport";
-import { prepareFlexedRange } from "./prepareFlexedRange";
-import { prepareScanJointRom } from "./prepareScanJointRom";
+const prepareSwingTwistRange = AutoMovieGeometryKinematicsOperations.prepareSwingTwistRange;
+type IRomReport = AutoMovieGeometryJointRomOperations.IRomReport;
+const prepareFlexedRange = AutoMovieGeometryJointRomOperations.prepareFlexedRange;
+const prepareScanJointRom = AutoMovieGeometryJointRomOperations.prepareScanJointRom;
 
 export function prepareValidateJointRom(
   bone: AutoMovieHumanoidBone,

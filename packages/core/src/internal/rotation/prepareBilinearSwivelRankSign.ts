@@ -1,4 +1,5 @@
-import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+const binary64SumProductsSign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign;
 
 /**
  * Prepare the exact sign of the determinant form after the two Gram block adjugates. For

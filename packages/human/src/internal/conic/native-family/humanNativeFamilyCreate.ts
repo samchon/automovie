@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -379,12 +379,12 @@ export function humanNativeFamilyCreate(
               },
         fullness,
       };
-      const native = AutoMovieCoreLoftViewSource.create(resolved);
+      const native = AutoMovieGeometryLoftViewSource.create(resolved);
       if (native === null || !native.success)
         throw new Error("native sampling source unavailable: " + family.name);
       const girth: number = Math.max(
         ...resolved.stations.map((s: number): number => {
-          const rowResult = AutoMovieCoreLoftViewRead.values(native.value, s);
+          const rowResult = AutoMovieGeometryLoftViewRead.values(native.value, s);
           if (!rowResult.success) throw new Error(humanResultReason(rowResult));
           const row = rowResult.value;
           const a: number = (row.extents[0]! + row.extents[2]!) / 2,

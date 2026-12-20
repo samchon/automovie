@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshConstraints,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,9 +9,9 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidMeshDomainNode } from "./ISolidMeshDomainNode";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * Order one finite side; its stored point values are never normalized or
@@ -57,7 +61,7 @@ export function solidMeshDomainRow(
     )
       continue;
     const covered: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
-      AutoMovieCoreSolidMeshConstraints.contains(vertices, trim, point, period);
+      AutoMovieGeometrySolidMeshConstraints.contains(vertices, trim, point, period);
     if (!covered.success) return covered;
     if (covered.value) continue;
     const id: number = axis === 0 ? at(index, k) : at(k, index);

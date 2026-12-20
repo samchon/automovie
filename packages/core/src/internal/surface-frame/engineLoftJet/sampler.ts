@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftCapSource,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewLoftInputsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -7,15 +12,16 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareReliefJetStation } from "../../loft/engineLoftReliefCompose/prepareReliefJetStation";
-import { loftWorldJet } from "../../view-loft-inputs/loftWorldJet";
+
 import type { IStation } from "./IStation";
 import { fill } from "./fill";
 import { lift } from "./lift";
 import { section } from "./section";
 import { stationOf } from "./stationOf";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const loftWorldJet = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet;
 
 /**
  * Prepare a station-scoped jet reader for a jet-carrying chain at station `s`.
@@ -34,8 +40,8 @@ export function sampler(
   IAutoMovieGeometryError,
   null
 > {
-  const [first, last]: ReturnType<typeof AutoMovieCoreLoftCapSource.bounds> =
-    AutoMovieCoreLoftCapSource.bounds(chain);
+  const [first, last]: ReturnType<typeof AutoMovieGeometryLoftCapSource.bounds> =
+    AutoMovieGeometryLoftCapSource.bounds(chain);
   if (s < first || s > last)
     return refuseGeometry(
       "surface",

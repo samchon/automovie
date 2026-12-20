@@ -1,4 +1,7 @@
-import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
+import {
+  AutoMovieCoreConstructionSplitBand as Band,
+} from "./AutoMovieCoreConstructionSplitBand";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
@@ -12,7 +15,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstructionSplitBand as Band } from "../../index";
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 type Event = IAutoMovieConstructionSplitBandTrace.IEvent;
 

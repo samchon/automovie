@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreConstruction, AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
@@ -123,7 +120,7 @@ export function readHumanNativeTapes(
       );
     }
     const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-      AutoMovieCoreMath.prepareConvexHull2D();
+      AutoMovieGeometryMath.prepareConvexHull2D();
     function perimeter(points: IAutoMovieVector3[]): number {
       const hull: IAutoMovieVector3[] = hullOf(points);
       if (hull.length < 3) throw new Error("bare tape hull is not a loop");
@@ -180,7 +177,7 @@ export function readHumanNativeTapes(
             ? a
             : fb === 0
               ? b
-              : AutoMovieCoreMath.bracketedRoot(
+              : AutoMovieGeometryMath.bracketedRoot(
                   (x: number): number => breast(x, t).y - apex.y,
                   a,
                   b,

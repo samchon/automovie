@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
@@ -7,8 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { AutoMovieCorePlantResidualEpsilon } from "../../motion/retarget/AutoMovieCorePlantResidualEpsilon";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";
@@ -44,7 +46,7 @@ export function prepareFitHingedChainBend(
   )
     return (): null => null;
   const axes: IAutoMovieJointAxes =
-    source.jointAxes?.[source.chain.lower] ?? AutoMovieCoreDefaultJointAxes;
+    source.jointAxes?.[source.chain.lower] ?? AutoMovieGeometryDefaultJointAxes;
   const lowerOf: (
     upper: IAutoMovieJointPose,
     lower: IAutoMovieJointPose,
@@ -73,7 +75,7 @@ export function prepareFitHingedChainBend(
     if (candidate === null) return null;
     const upper: IAutoMovieJointPose = workspace.clampUpper(candidate.upper);
     const lower: IAutoMovieJointPose = workspace.clampLower(candidate.lower);
-    const residual: number = AutoMovieCoreVector3.distance(
+    const residual: number = AutoMovieGeometryVector3.distance(
       effectorOf(lowerOf(upper, lower)),
       props.target,
     );

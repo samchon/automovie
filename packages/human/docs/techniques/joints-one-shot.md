@@ -113,11 +113,11 @@ Read in `packages/interface/src/construction` (each interface's admission paragr
 
 | Capability | Where | Used by the figure |
 | --- | --- | --- |
-| A split's end composed of its children's own sections in one declared plane: forks, seam planes, seam valleys and rails all derived (`IAutoMovieConstructionSplit.compose`) | `AutoMovieCoreConstructionComposedEnd`, `SplitCompose`, `SplitEdge` | No. Seams are authored phases and knots read on the reference; rails are one station |
-| A child's rail as its skin cut by planes fixed in a named frame, with a rounded wedge (`IChild.cut`, `ICut`) | `AutoMovieCoreConstructionSkinCut` | No |
+| A split's end composed of its children's own sections in one declared plane: forks, seam planes, seam valleys and rails all derived (`IAutoMovieConstructionSplit.compose`) | `AutoMovieGeometryConstructionComposedEnd`, `SplitCompose`, `SplitEdge` | No. Seams are authored phases and knots read on the reference; rails are one station |
+| A child's rail as its skin cut by planes fixed in a named frame, with a rounded wedge (`IChild.cut`, `ICut`) | `AutoMovieGeometryConstructionSkinCut` | No |
 | A join on a declared shared loop, tangent on some arcs and crossing on others, with the fold width `hypot(reach, R tan(beta / 2))`, a radius table round the loop, exact ball contact on curved walls, `cleft` refusal (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth`) | `AutoMovieCoreConstructionSharedLoop`, `AutoMovieCoreSolidSharedCurve`, `AutoMovieSolidFoldContact`, `AutoMovieCoreConstructionWidths` | No |
 | A width bounded by the normal and the geodesic curvature (`IAutoMovieConstructionCurvatureWidth`) | `AutoMovieCoreConstructionWidths` | Yes: both cutters with a closed end |
-| A port band whose start edge is the port curve itself between columns | `AutoMovieCoreConstructionPortCurve`, `PortBand` | Yes |
+| A port band whose start edge is the port curve itself between columns | `AutoMovieGeometryConstructionPortCurve`, `PortBand` | Yes |
 | A known port record (a band pulled back from both neighbours' fields) | `constructionKnownPort` | Declared in the interface; not a node of the tree |
 
 ## Premises, by operator
@@ -520,7 +520,7 @@ Each stated once as a general capability, with the red-first made case and its c
 | Piece | Where | Joints | Made case that fails first | Files |
 | --- | --- | --- | --- | --- |
 | A band owned by a join's declared loop, exact between columns | Engine | Armscye, breast, nose, alae, ear | A cylinder on a plane joined on their circle with 16 columns: between columns the blend's start edge must lie on the circle within 1e-9 mm; today it is exact at the columns only and stands off by the chord's sagitta `a (1 - cos(pi / 16))` between them | `AutoMovieCoreSolidJoin`, `AutoMovieCoreSolidBlendChain`, `AutoMovieCoreSolidBodyMerge`, `AutoMovieCoreSolidSharedCurve` |
-| A join's loop, and a port's, as a face's skin cut by a declared surface, as `ICut` gives a split's child | Engine and interface | Armscye, breast, nose, ear, neck | A sphere cut by a plane: the loop is the circle of radius `sqrt(R^2 - d^2)` with its exact tangent, at any phase | `IAutoMovieConstructionJoin`, `AutoMovieCoreConstructionSharedLoop`, `AutoMovieCoreConstructionSkinCut` |
+| A join's loop, and a port's, as a face's skin cut by a declared surface, as `ICut` gives a split's child | Engine and interface | Armscye, breast, nose, ear, neck | A sphere cut by a plane: the loop is the circle of radius `sqrt(R^2 - d^2)` with its exact tangent, at any phase | `IAutoMovieConstructionJoin`, `AutoMovieCoreConstructionSharedLoop`, `AutoMovieGeometryConstructionSkinCut` |
 | A chart roll with local support (done) | Human | Ankle and ball under a changed foot; every posed limb | `test_human_conic_pose` scenario 9: three runs, the last twisted 0.1 rad; the first two runs' axes equal the unrolled axes bit for bit. It failed on the natural cubic (off by 9.2e-8 to 1.6e-3) and passes on `IRoll.eases`; f1's leg with a foot 0.9 as long now differs from f1's at its root by 0 machine epsilons | `AutoMovieHumanConicPose.twist`, `AutoMovieHumanConicLoft.IRoll`, `eased` |
 | The loop of a part on a host as the part's skin cut by their dividing surface | Human | Armscye, breast | A made cylinder cut by a made plane: the loop's stations are the closed form at every phase. The crossing of the two fitted walls is not the loop: past the surface each wall is a free closure (measured on f1: the crossing jumped between arm stations 74 and 119 over the cap) | `AutoMovieHumanLandmarkSurface` (done, `test_human_landmark_surface`), `AutoMovieHumanF1Armscye` rule `surface` (its made case owed) |
 | Reliefs placed in a bone's frame | Human | Elbow, knee, wrist, ankle | A feature window at a made hinge turned 0.5 rad keeps its place in its bone's frame | `AutoMovieHumanConicPose`, `AutoMovieHumanF1Placement` |
@@ -616,8 +616,8 @@ Each with the design answer if the premise refuses; none is answered by a tolera
 | --- | --- |
 | `AutoMovieHumanF1.ts` | lines 90 to 330, 600 to 1300, 1867 to 2200 and 2264 to 3129 in full; the rest in part |
 | `packages/interface/src/construction`: `Split`, `Port`, `Join`, `Continuation`, `FoldWidth`, `CurvatureWidth`, `Trim`, `KnownPort`, `LoftRelief` | in full, without their evidence tags |
-| Engine: `AutoMovieCoreSolidBlend.ts` | in full |
-| Engine: `AutoMovieCoreSolidJoin.ts`, `AutoMovieCoreConstructionWidths.ts`, `AutoMovieCoreConstructionComposedEnd.ts` | in part |
+| Engine: `AutoMovieGeometrySolidBlend.ts` | in full |
+| Engine: `AutoMovieCoreSolidJoin.ts`, `AutoMovieCoreConstructionWidths.ts`, `AutoMovieGeometryConstructionComposedEnd.ts` | in part |
 | Engine: `SplitCompose`, `SkinCut`, `SharedLoop`, `PortCurve`, `PortBand` | refusal texts only |
 | `test_construction_operator_mixed_join_cases.ts` | in full |
 | `FamilyConicBody.ts` | the trunk's, the arm's and the digits' part declarations, the part record's closure options and the relief refit path, in part |

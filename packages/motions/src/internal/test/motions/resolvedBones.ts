@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
@@ -21,11 +18,11 @@ import type {
  */
 export function resolvedBones(
   points: readonly (readonly [AutoMovieHumanoidBone, IAutoMovieVector3])[],
-  rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity(),
+  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): IAutoMovieResolvedBones {
   const bones: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const [bone, at] of points)
-    bones[AutoMovieCoreBoneIndex[bone]] = {
+    bones[AutoMovieGeometryBoneIndex[bone]] = {
       bone,
       localRotation: rotation,
       worldPosition: at,

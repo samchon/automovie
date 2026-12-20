@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -6,9 +10,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionProbeIndex } from "./constructionProbeIndex";
+
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 /**
  * Thin (and, where `maxStationStep` requires, subdivide) a lofted face's draw

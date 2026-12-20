@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -56,16 +56,16 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
         assert.equal(grip.support.materialParticle, particle);
         assert(heldTime < action.offset + grip.end * action.motion.end);
 
-        const hand = held[AutoMovieCoreBoneIndex[`${lower}Hand`]]!;
+        const hand = held[AutoMovieGeometryBoneIndex[`${lower}Hand`]]!;
         const socket = actor.body.surfaces.sockets[`grip${side}`];
-        const gripPosition = AutoMovieCoreVector3.add(hand.worldPosition,
-          AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.point));
+        const gripPosition = AutoMovieGeometryVector3.add(hand.worldPosition,
+          AutoMovieGeometryQuaternion.rotateVector(hand.worldRotation, socket.point));
         const material: IAutoMovieVector3 = { x: drawn[3 * particle]!, y: drawn[3 * particle + 1]!, z: drawn[3 * particle + 2]! };
-        assert(AutoMovieCoreVector3.distance(material, gripPosition) <= AutoMovieCoreFilmTolerance.SITE,
+        assert(AutoMovieGeometryVector3.distance(material, gripPosition) <= AutoMovieCoreFilmTolerance.SITE,
           `${subject}'s ${lower} hand keeps the baked material contact`);
 
-        const foot = AutoMovieCoreBoneIndex[`${lower}Foot`];
-        assert(AutoMovieCoreVector3.distance(feetAtGrasp[foot]!.worldPosition, held[foot]!.worldPosition)
+        const foot = AutoMovieGeometryBoneIndex[`${lower}Foot`];
+        assert(AutoMovieGeometryVector3.distance(feetAtGrasp[foot]!.worldPosition, held[foot]!.worldPosition)
           <= AutoMovieCoreFilmTolerance.SITE, `${subject} stays planted through the draw`);
       }
       assert((["left", "right"] as const).some((side) => {

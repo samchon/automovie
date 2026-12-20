@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { fitRecoveryHomography } from "../image-calibration/fitRecoveryHomography";
@@ -45,7 +45,7 @@ export function fitRecoveryPhotoBoard(
     const indices: number[] = [];
     let total: number = 0;
     for (const [i, corner] of corners.entries()) {
-      const q: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(matrix, [
+      const q: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(matrix, [
         ...corner.site,
         1,
       ]);

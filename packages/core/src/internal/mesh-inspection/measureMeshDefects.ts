@@ -1,9 +1,9 @@
+import { AutoMovieGeometryMeshWeldGrid } from "@automovie/geometry";
 import type {
   IAutoMovieMeasureMeshDefects,
   IAutoMovieMeshDefect,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
 import { DEGENERATE } from "./DEGENERATE";
 import { SLIVER } from "./SLIVER";
 import { SOUND } from "./SOUND";
@@ -29,7 +29,7 @@ export function measureMeshDefects(
   /*
    * Lattice cells per unit of length.
    */
-  const weld: number = options?.weld ?? AutoMovieCoreMeshWeldGrid;
+  const weld: number = options?.weld ?? AutoMovieGeometryMeshWeldGrid;
 
   /*
    * Aspect limit, or undefined when slivers are not asked about.

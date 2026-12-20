@@ -1,5 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
-
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashLaw } from "./IHumanLashLaw";
 import type { IHumanLashMargin } from "./IHumanLashMargin";
@@ -135,7 +134,7 @@ export function prepareHumanLashRow(
   const roots: IHumanLashRoot[] = [];
   const nominal: number[] = [];
   for (let order: number = 0; order < lashes; ++order) {
-    const block: [number, number, number, number] = AutoMovieCoreRandom.philox4x32(
+    const block: [number, number, number, number] = AutoMovieGeometryRandom.philox4x32(
       [order, rowWord, sideWord, 0],
       KEY,
     );
@@ -143,7 +142,7 @@ export function prepareHumanLashRow(
     const h1: number = block[1] / UNIT;
     const h2: number = block[2] / UNIT;
     const h3: number = block[3] / UNIT;
-    const h4: number = AutoMovieCoreRandom.philox4x32([order, rowWord, sideWord, 1], KEY)[0] /
+    const h4: number = AutoMovieGeometryRandom.philox4x32([order, rowWord, sideWord, 1], KEY)[0] /
       UNIT;
     const u: number = invert(
       (order + 0.5 + rule.jitter * (2 * h0 - 1)) / lashes * whole,

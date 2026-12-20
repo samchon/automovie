@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -58,10 +55,10 @@ export function prepareHumanWebSection(
       ...(b.warnings ?? []),
     ];
     if (!b.success) return { ...b, warnings: findings };
-    const direction: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+    const direction: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
       sense === -1
-        ? AutoMovieCoreSolidVector.sub(a.value, b.value)
-        : AutoMovieCoreSolidVector.sub(b.value, a.value),
+        ? AutoMovieGeometrySolidVector.sub(a.value, b.value)
+        : AutoMovieGeometrySolidVector.sub(b.value, a.value),
     );
     const tangent: IAutoMovieHumanWebCrests.ITangent = {
       point: a.value,

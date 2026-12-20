@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IReference } from "./prepare-chain-fit/IReference";
 import type { IStage } from "./prepare-chain-fit/IStage";
@@ -53,17 +53,17 @@ export function prepareChainFitRig(
     abduction: null,
     twist: null,
   };
-  const heldRotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+  const heldRotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     prepared?.effectorBaseRotation ??
       constant.bone(props.chain.effector)?.rest.rotation ??
-      AutoMovieCoreQuaternion.identity(),
+      AutoMovieGeometryQuaternion.identity(),
     constant.composer(
       props.chain.effector,
       props.restFrames?.[props.chain.effector],
     )(heldJoint),
   );
   const heldInverse: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.inverse(heldRotation);
+    AutoMovieGeometryQuaternion.inverse(heldRotation);
   const hingeGeometry: IAutoMovieHingedArmSwivel.IPrepared | null =
     prepared === null || stage.swivel === null
       ? null

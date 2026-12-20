@@ -1,5 +1,6 @@
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { identity } from "../../rigid-transforms/transform/identity";
+const identity = AutoMovieGeometryTransform.identity;
 
 export const IDENTITY_TRANSFORM: IAutoMovieTransform = identity();

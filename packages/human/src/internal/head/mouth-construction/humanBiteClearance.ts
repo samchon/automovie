@@ -1,7 +1,5 @@
-import {
-  AutoMovieCorePhysics,
-  type AutoMovieCorePhysicsGjkTypes,
-} from "@automovie/core";
+import type { AutoMovieGeometryPhysicsGjkTypes } from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -25,8 +23,8 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
 export function humanBiteClearance(
   teeth: readonly IAutoMovieHumanToothPlacement[],
 ): number {
-  const distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
-    AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
+  const distance: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeGjk> =
+    AutoMovieGeometryPhysics.preparePhysicalShapeGjk(0);
   const right: IAutoMovieHumanToothPlacement[] = teeth.filter(
     (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0,
   );
@@ -55,7 +53,7 @@ export function humanBiteClearance(
         continue;
       const bPoints: readonly IAutoMovieVector3[] = b.solid.points;
       const shiftedPoints: IAutoMovieVector3[] = b.shiftedPoints;
-      const shiftedSolid: AutoMovieCorePhysicsGjkTypes.ISolid = {
+      const shiftedSolid: AutoMovieGeometryPhysicsGjkTypes.ISolid = {
         points: shiftedPoints,
         radius: b.solid.radius,
       };
@@ -84,7 +82,7 @@ export function humanBiteClearance(
 }
 
 interface IBoundedSolid {
-  readonly solid: AutoMovieCorePhysicsGjkTypes.ISolid;
+  readonly solid: AutoMovieGeometryPhysicsGjkTypes.ISolid;
   readonly shiftedPoints: IAutoMovieVector3[];
   readonly minX: number;
   readonly maxX: number;

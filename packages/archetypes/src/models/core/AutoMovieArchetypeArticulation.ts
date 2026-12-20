@@ -1,4 +1,4 @@
-import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
+import { AutoMovieGeometryAffordanceArticulation } from "@automovie/geometry";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 /**
@@ -16,6 +16,6 @@ export namespace AutoMovieArchetypeArticulation {
    * @returns A fresh list of the kinds.
    */
   export function kinds(): IAutoMovieAffordance["kind"][] {
-    return AutoMovieCoreAffordanceArticulation.kinds();
+    return AutoMovieGeometryAffordanceArticulation.kinds();
   }
 }

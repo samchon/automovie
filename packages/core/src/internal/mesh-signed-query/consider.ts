@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
 import type { IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
 
-import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IBest } from "./IBest";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
+
+const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;
 
 /*
  * Projection onto the face interior, otherwise onto its three closed segments,

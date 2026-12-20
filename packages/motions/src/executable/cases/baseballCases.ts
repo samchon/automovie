@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
@@ -87,7 +87,7 @@ export function* baseballCases(
                     // From the pelvis's rest place over the rig origin.
                     glove: {
                       x: m.shoulderHalfWidth / 2,
-                      y: m.shank + m.thigh / 2 - body.rest[AutoMovieCoreBoneIndex.hips]!.y,
+                      y: m.shank + m.thigh / 2 - body.rest[AutoMovieGeometryBoneIndex.hips]!.y,
                       z: m.upperArm + m.forearm,
                     },
                   }
@@ -103,7 +103,7 @@ export function* baseballCases(
       const mid: number = (ready + relax) / 2;
       const bones = performance.bones("a")(mid);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+        return bones[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
       }
       const palm = { surface: "palm", shape: "flat" } as const;
       const gloveAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
@@ -144,11 +144,11 @@ export function* baseballCases(
           break;
         }
         case "battingStance": {
-          const feet = AutoMovieCoreVector3.distance(
+          const feet = AutoMovieGeometryVector3.distance(
             at("leftFoot"),
             at("rightFoot"),
           );
-          const hands = AutoMovieCoreVector3.distance(
+          const hands = AutoMovieGeometryVector3.distance(
             at("leftHand"),
             at("rightHand"),
           );
@@ -197,7 +197,7 @@ function battingSetup(
     transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
   const width = 1.15 * m.shoulderHalfWidth;
-  const shoulderHeight = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.y;
+  const shoulderHeight = body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!.y;
   const hand = (radius: number): IAutoMovieMotionFrameTarget =>
     mark(-m.shoulderHalfWidth, shoulderHeight + radius, 0.12 * m.stature);
   return {

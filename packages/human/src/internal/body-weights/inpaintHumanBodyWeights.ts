@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
@@ -214,7 +214,7 @@ export function inpaintHumanBodyWeights(
   // Assemble Q_uu and Q_ub in original first-touch order.
   const diagonal: Float64Array = new Float64Array(n);
   const edges: NonNullable<
-    Parameters<typeof AutoMovieCoreMath.createQuadraticFactor>[0]["edges"]
+    Parameters<typeof AutoMovieGeometryMath.createQuadraticFactor>[0]["edges"]
   >[number][] = [];
   const boundary: (Float64Array | undefined)[] = new Array<
     Float64Array | undefined
@@ -299,7 +299,7 @@ export function inpaintHumanBodyWeights(
 
   const empty: Float64Array = new Float64Array(0);
   const factor: IAutoMovieCreateQuadraticFactor.IResult =
-    AutoMovieCoreMath.createQuadraticFactor({
+    AutoMovieGeometryMath.createQuadraticFactor({
       n,
       m: 0,
       equalities: 0,

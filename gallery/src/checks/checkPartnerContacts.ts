@@ -1,10 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -320,7 +319,7 @@ function land(input: ILanding): checkPartnerContacts.IContact {
       failures.push(`${label} names no ${target.subject}.${target.region} region`);
       continue;
     }
-    const index: number = AutoMovieCoreBoneIndex[frame.bone];
+    const index: number = AutoMovieGeometryBoneIndex[frame.bone];
     const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
     for (const [source, prepare] of sources) {
       const hand: Poses = prepare(subject, hands[side]);
@@ -331,15 +330,15 @@ function land(input: ILanding): checkPartnerContacts.IContact {
         const bone: IAutoMovieResolvedBone = region(time)[index]!;
         const at: IAutoMovieVector3 = point(bone);
         const reached: IAutoMovieVector3 = effectors[side](hand(time), at);
-        const gap: number = AutoMovieCoreVector3.distance(reached, at);
+        const gap: number = AutoMovieGeometryVector3.distance(reached, at);
         if (gap > AutoMovieCoreFilmTolerance.SITE)
           failures.push(`${name} is ${millimetres(gap)} mm off the region at ${time} s`);
-        const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.inverse(bone.worldRotation),
-          AutoMovieCoreVector3.subtract(reached, bone.worldPosition),
+        const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.inverse(bone.worldRotation),
+          AutoMovieGeometryVector3.subtract(reached, bone.worldPosition),
         );
         settled ??= local;
-        const slip: number = AutoMovieCoreVector3.distance(local, settled);
+        const slip: number = AutoMovieGeometryVector3.distance(local, settled);
         if (slip > AutoMovieCoreFilmTolerance.SLIP)
           failures.push(`${name} slips ${millimetres(slip)} mm on the region at ${time} s`);
       }
@@ -485,7 +484,7 @@ function effectorOf(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide, p
     let least: number = Number.POSITIVE_INFINITY;
     for (const reader of readers) {
       const point: IAutoMovieVector3 = reader(bones).point;
-      const distance: number = AutoMovieCoreVector3.distance(point, toward);
+      const distance: number = AutoMovieGeometryVector3.distance(point, toward);
       if (distance < least) {
         least = distance;
         best = point;
@@ -507,12 +506,12 @@ function nearer(
   const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = regionOf(performance, target);
   if (frame === undefined) return "right";
   const bone: IAutoMovieResolvedBone = performed(target.subject, new Set<AutoMovieHumanoidBone>([frame.bone]))(time)[
-    AutoMovieCoreBoneIndex[frame.bone]
+    AutoMovieGeometryBoneIndex[frame.bone]
   ]!;
   const at: IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(bone);
   const pose: IAutoMovieResolvedBones = performed(subject, new Set<AutoMovieHumanoidBone>())(time);
-  return AutoMovieCoreVector3.distance(effectors.left(pose, at), at) <
-    AutoMovieCoreVector3.distance(effectors.right(pose, at), at)
+  return AutoMovieGeometryVector3.distance(effectors.left(pose, at), at) <
+    AutoMovieGeometryVector3.distance(effectors.right(pose, at), at)
     ? "left"
     : "right";
 }

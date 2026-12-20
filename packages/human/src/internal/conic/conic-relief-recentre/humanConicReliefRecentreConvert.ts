@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftRelief,
-  AutoMovieCoreMath,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftRelief,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
@@ -47,7 +47,7 @@ export function humanConicReliefRecentreConvert(
     let unobserved: number = sampled.skipped;
     sampled.stations.forEach((s: number, i: number): void => {
       const frame = props.stored.axis.at(s);
-      const normal: AutoMovieHumanConicReliefRecentre.V3 = unit(AutoMovieCoreSolidVector.cross(frame.u, frame.v));
+      const normal: AutoMovieHumanConicReliefRecentre.V3 = unit(AutoMovieGeometrySolidVector.cross(frame.u, frame.v));
       const flat: boolean = planar(props.reliefs, index, s, normal);
       const row: number[] = [];
       for (const t of phases) {
@@ -60,21 +60,21 @@ export function humanConicReliefRecentreConvert(
             throw new Error("relief recentre: " + stored.name + " keeps its axis on skin that left its section plane at station " + s);
           function offset(tau: number): number {
             const [p0, p1]: AutoMovieHumanConicReliefRecentre.V3[] = [humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau - 1e-6), humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau + 1e-6)];
-            return AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau), q), unit(AutoMovieCoreSolidVector.sub(p1!, p0!)));
+            return AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau), q), unit(AutoMovieGeometrySolidVector.sub(p1!, p0!)));
           }
           const tau: number | null = root(offset, start, 1e-5);
           if (tau !== null)
-            height = AutoMovieCoreLoftRelief.height(stored, s, tau)[0];
+            height = AutoMovieGeometryLoftRelief.height(stored, s, tau)[0];
         } else {
-          const e: AutoMovieHumanConicReliefRecentre.V3 = humanCalibratedValue(AutoMovieCoreLoftRelief.along(laid, s, t));
+          const e: AutoMovieHumanConicReliefRecentre.V3 = humanCalibratedValue(AutoMovieGeometryLoftRelief.along(laid, s, t));
           if (
-            flat && Math.abs(AutoMovieCoreSolidVector.dot(e, normal)) <= PLANAR && Math.abs(AutoMovieCoreSolidVector.dot(stored.axis, normal)) <= PLANAR && (stored.turn === undefined || Math.abs(AutoMovieCoreSolidVector.dot(stored.turn, normal)) <= PLANAR)
+            flat && Math.abs(AutoMovieGeometrySolidVector.dot(e, normal)) <= PLANAR && Math.abs(AutoMovieGeometrySolidVector.dot(stored.axis, normal)) <= PLANAR && (stored.turn === undefined || Math.abs(AutoMovieGeometrySolidVector.dot(stored.turn, normal)) <= PLANAR)
           ) {
             // Within the section plane: the stored phase at which the stored skin with this net crosses the line through `q` along `e`.
-            const across: AutoMovieHumanConicReliefRecentre.V3 = unit(AutoMovieCoreSolidVector.cross(normal, e));
-            const tau: number | null = root((x: number): number => AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, x), q), across), start, 1e-6);
+            const across: AutoMovieHumanConicReliefRecentre.V3 = unit(AutoMovieGeometrySolidVector.cross(normal, e));
+            const tau: number | null = root((x: number): number => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, x), q), across), start, 1e-6);
             if (tau !== null)
-              height = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, tau), q), e);
+              height = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, tau), q), e);
           } else {
             mode = "skew";
             height = skew(props, index, s, start, q, e);
@@ -122,7 +122,7 @@ export function humanConicReliefRecentreConvert(
     let [sum, worst]: [number, number] = [0, 0];
     observed.forEach((i: number, r: number): void =>
       phases.forEach((t: number, j: number): void => {
-        const d: number = Math.abs(targets[r]![j]! - AutoMovieCoreLoftRelief.height(finished, sampled.stations[i]!, t)[0]);
+        const d: number = Math.abs(targets[r]![j]! - AutoMovieGeometryLoftRelief.height(finished, sampled.stations[i]!, t)[0]);
         sum += d;
         worst = Math.max(worst, d);
       }),
@@ -163,9 +163,9 @@ function planar(
     const net: IAutoMovieLoftRelief = nets[k]!;
     if (station <= net.stations.start || station >= net.stations.end) continue;
     if (
-      Math.abs(AutoMovieCoreSolidVector.dot(net.axis, normal)) > PLANAR ||
+      Math.abs(AutoMovieGeometrySolidVector.dot(net.axis, normal)) > PLANAR ||
       (net.turn !== undefined &&
-      Math.abs(AutoMovieCoreSolidVector.dot(net.turn, normal)) > PLANAR)
+      Math.abs(AutoMovieGeometrySolidVector.dot(net.turn, normal)) > PLANAR)
     )
       return false;
   }
@@ -198,7 +198,7 @@ function root(
 
 /**
  * The four weights of a clamped-free uniform cubic B-spline at a parameter of `[0, count - 3]` and the first control they apply to:
- * `AutoMovieCoreLoftRelief`'s own basis, which this module needs as a design matrix and the engine keeps private.
+ * `AutoMovieGeometryLoftRelief`'s own basis, which this module needs as a design matrix and the engine keeps private.
  */
 function weights(x: number, count: number): [number, number[]] {
   const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
@@ -206,10 +206,10 @@ function weights(x: number, count: number): [number, number[]] {
   return [
     i,
     [
-      AutoMovieCoreMath.pow(1 - f, 3) / 6,
-      (3 * AutoMovieCoreMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
-      (-3 * AutoMovieCoreMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
-      AutoMovieCoreMath.pow(f, 3) / 6,
+      AutoMovieGeometryMath.pow(1 - f, 3) / 6,
+      (3 * AutoMovieGeometryMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
+      (-3 * AutoMovieGeometryMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
+      AutoMovieGeometryMath.pow(f, 3) / 6,
     ],
   ];
 }
@@ -314,9 +314,9 @@ function skew(
     ? [1, 0, 0]
     : [0, 1, 0];
   const p1: AutoMovieHumanConicReliefRecentre.V3 = unit(
-    AutoMovieCoreSolidVector.cross(e, helper),
+    AutoMovieGeometrySolidVector.cross(e, helper),
   );
-  const p2: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieCoreSolidVector.cross(
+  const p2: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieGeometrySolidVector.cross(
     e,
     p1,
   );
@@ -325,7 +325,7 @@ function skew(
     s: number,
     t: number,
   ): [number, number, AutoMovieHumanConicReliefRecentre.V3] {
-    const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieCoreSolidVector.sub(
+    const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieGeometrySolidVector.sub(
       humanConicReliefRecentreComposed(
         props.stored,
         props.reliefs,
@@ -336,8 +336,8 @@ function skew(
       q,
     );
     return [
-      AutoMovieCoreSolidVector.dot(d, p1),
-      AutoMovieCoreSolidVector.dot(d, p2),
+      AutoMovieGeometrySolidVector.dot(d, p1),
+      AutoMovieGeometrySolidVector.dot(d, p2),
       d,
     ];
   }
@@ -348,7 +348,7 @@ function skew(
       s,
       t,
     );
-    if (Math.hypot(f1, f2) < 1e-9) return AutoMovieCoreSolidVector.dot(d, e);
+    if (Math.hypot(f1, f2) < 1e-9) return AutoMovieGeometrySolidVector.dot(d, e);
     const [hs, ht]: [number, number] = [
       Math.min(1e-3, (s - from) / 2, (to - s) / 2),
       1e-6,

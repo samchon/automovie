@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeasureModelContacts,
   IAutoMovieModel,
@@ -5,14 +9,15 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshCrossingQuery } from "../../geometry/intersection/AutoMovieCoreMeshCrossingQuery";
 import { AutoMovieCoreModel } from "../../model/AutoMovieCoreModel";
 import { measureMeshGap } from "../mesh-separation/measureMeshGap";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { share } from "./share";
 import { surveyed } from "./surveyed";
+
+const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 
 export function measureModelContacts(
   model: IAutoMovieModel,
@@ -51,9 +56,9 @@ export function measureModelContacts(
       );
       const crossing: boolean =
         overlap &&
-        (AutoMovieCoreMeshCrossingQuery.measure(here.mesh, there.mesh)
+        (AutoMovieGeometryMeshCrossingQuery.measure(here.mesh, there.mesh)
           .length > 0 ||
-          AutoMovieCoreMeshCrossingQuery.measure(there.mesh, here.mesh)
+          AutoMovieGeometryMeshCrossingQuery.measure(there.mesh, here.mesh)
             .length > 0);
       const gap: number = crossing
         ? 0

@@ -1,4 +1,4 @@
-import { AutoMovieCoreGravity } from "@automovie/core";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type {
   IAutoMovieMotionFlightContinuation,
   IAutoMovieMotionFlightReader,
@@ -30,7 +30,7 @@ export function profileCompiledBall(): IProfileEntityPlan {
       type: "flightLaunch", name: "ball", generation: 0,
       value: {
         origin: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0, y: 0, z: 2 },
-        gravity: AutoMovieCoreGravity.down(), radius: 0.12, scope: { start: 0, end: 2 },
+        gravity: AutoMovieGeometryGravity.down(), radius: 0.12, scope: { start: 0, end: 2 },
       },
     },
     {

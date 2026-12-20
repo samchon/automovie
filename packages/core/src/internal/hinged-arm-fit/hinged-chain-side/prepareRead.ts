@@ -1,6 +1,6 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { ICircle } from "./ICircle";
 
 /**
@@ -13,11 +13,11 @@ export function prepareRead(
   return (offset: (swivel: number) => IAutoMovieVector3): ICircle | null => {
     const zero: IAutoMovieVector3 = offset(0);
     const quarter: IAutoMovieVector3 = offset(90);
-    const off: number = AutoMovieCoreVector3.length(zero);
-    const across: number = AutoMovieCoreVector3.length(quarter);
+    const off: number = AutoMovieGeometryVector3.length(zero);
+    const across: number = AutoMovieGeometryVector3.length(quarter);
     if (off < 1e-9 || across < 1e-9) return null;
-    const a: number = AutoMovieCoreVector3.dot(zero, side) / off;
-    const b: number = AutoMovieCoreVector3.dot(quarter, side) / across;
+    const a: number = AutoMovieGeometryVector3.dot(zero, side) / off;
+    const b: number = AutoMovieGeometryVector3.dot(quarter, side) / across;
     return {
       off,
       reach: Math.hypot(a, b),

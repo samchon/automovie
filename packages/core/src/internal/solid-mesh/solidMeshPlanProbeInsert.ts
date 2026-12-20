@@ -1,10 +1,12 @@
+import { AutoMovieGeometrySortedSearchOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
-import { searchSorted } from "../sorted-search/searchSorted";
+
+const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 
 /**
  * Add one edge to a prepared probe index.

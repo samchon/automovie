@@ -1,5 +1,7 @@
-import { orient2d } from "../convex-hull/hullQueries/orient2d";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
+
+const orient2d = AutoMovieGeometryMath.orient2d;
 
 /*
  * Barycentric weights of a projected point in a projected triangle.

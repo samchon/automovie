@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreIllinois,
-  AutoMovieCoreSplineCurve,
-} from "@automovie/core";
+import { AutoMovieGeometryIllinois, AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkFeature,
@@ -46,7 +43,7 @@ export function humanTrunkFeaturesBreastDome(
   // attachment the local lateral coordinate is zero, but the dome's tilted
   // normal contributes projection * axis.z to the skin's lateral position.
   function at(t: number): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    const [x, z, dx, dz] = AutoMovieCoreSplineCurve.evaluate(
+    const [x, z, dx, dz] = AutoMovieGeometrySplineCurve.evaluate(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       t,
@@ -65,7 +62,7 @@ export function humanTrunkFeaturesBreastDome(
   const limit: number = humanTrunkQuadrantPhase(
     HUMAN_TRUNK_GUIDES_KNOT.midAxillary,
   );
-  const t: number | null = AutoMovieCoreIllinois.root(
+  const t: number | null = AutoMovieGeometryIllinois.root(
     (phase: number): number => residual(at(phase)),
     0,
     limit,

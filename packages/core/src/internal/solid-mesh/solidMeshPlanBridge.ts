@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySolidMeshOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,14 +10,17 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "../solid-chart-mesh/witnessSolidChartTriangle";
-import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
+
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
-import { solidMeshConstraintsMidpoint } from "./solidMeshConstraintsMidpoint";
+
 import { solidMeshPlanClear } from "./solidMeshPlanClear";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const isOnSolidChartSegment = AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;
+const solidMeshConstraintsMidpoint = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsMidpoint;
 
 /**
  * Find the shortest visible bridge from the selected component to another.

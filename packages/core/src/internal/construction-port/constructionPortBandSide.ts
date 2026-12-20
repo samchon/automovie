@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ConstructionPortBandV2 } from "./ConstructionPortBandV2";
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
@@ -51,7 +51,7 @@ export function constructionPortBandSide(
     const j = sample.value;
     /** Push a chart vector through the surface's first derivatives. */
     function J(a: ConstructionPortBandV2): AutoMovieVector3Tuple {
-      return AutoMovieCoreSolidVector.combine([
+      return AutoMovieGeometrySolidVector.combine([
         [a[0], j.u],
         [a[1], j.v],
       ]);
@@ -61,7 +61,7 @@ export function constructionPortBandSide(
       a: ConstructionPortBandV2,
       b: ConstructionPortBandV2,
     ): AutoMovieVector3Tuple {
-      return AutoMovieCoreSolidVector.combine([
+      return AutoMovieGeometrySolidVector.combine([
         [a[0] * b[0], j.uu],
         [a[0] * b[1] + a[1] * b[0], j.uv],
         [a[1] * b[1], j.vv],
@@ -73,14 +73,14 @@ export function constructionPortBandSide(
       v: constructionPortBandScale(J(qc), kappa),
       ss: constructionPortBandScale(H(qt, qt), kappa),
       sv: constructionPortBandScale(
-        AutoMovieCoreSolidVector.combine([
+        AutoMovieGeometrySolidVector.combine([
           [1, H(qt, qc)],
           [1, J(qtc)],
         ]),
         kappa,
       ),
       vv: constructionPortBandScale(
-        AutoMovieCoreSolidVector.combine([
+        AutoMovieGeometrySolidVector.combine([
           [1, H(qc, qc)],
           [1, J(qcc)],
         ]),

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
@@ -18,7 +18,7 @@ export function alignHumanVectors(
   to: ArrayLike<number>,
 ): IAutoMovieQuaternion {
   if (from.length === 3)
-    return AutoMovieCoreMath.rotationBetween(
+    return AutoMovieGeometryMath.rotationBetween(
       { x: from[0]!, y: from[1]!, z: from[2]! },
       { x: to[0]!, y: to[1]!, z: to[2]! },
     );
@@ -36,7 +36,7 @@ export function alignHumanVectors(
     if (p !== null && q !== null) add(p, q, 0);
   }
   // Core's fit turns about the centres, so each axis comes with its opposite.
-  return AutoMovieCoreMath.prepareFitRigidMeshTransform(
+  return AutoMovieGeometryMath.prepareFitRigidMeshTransform(
     [1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, -1],
     [0, 1, 2, 3, 4, 5],
   )([...images, ...images.map((x: number): number => -x)]).rotation;

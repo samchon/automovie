@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreNaturalSpline,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewAxisJet,
-} from "@automovie/core";
+  AutoMovieGeometryNaturalSpline,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewAxisJet,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -61,7 +61,7 @@ function carried(
   >,
 ): IAutoMovieViewAxis.IAxis {
   const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> =
-    AutoMovieCoreViewAxis.jointed(family.centres, family.halves, family.up);
+    AutoMovieGeometryViewAxis.jointed(family.centres, family.halves, family.up);
   if (!madeResult.success)
     throw new Error("path: " + humanResultReason(madeResult));
   const made: IAutoMovieViewAxis.IAxis = madeResult.value;
@@ -76,14 +76,14 @@ function carried(
     readJet = eased;
   } else {
     const spline: IAutoMovieNaturalCubicSpline =
-      AutoMovieCoreNaturalSpline.create(
+      AutoMovieGeometryNaturalSpline.create(
         [...family.roll.knots],
         [...family.roll.values],
       );
     readAngle = (station: number): number =>
-      AutoMovieCoreNaturalSpline.evaluate(spline, station);
+      AutoMovieGeometryNaturalSpline.evaluate(spline, station);
     readJet = (station: number): [number, number, number] =>
-      AutoMovieCoreNaturalSpline.read(spline, station);
+      AutoMovieGeometryNaturalSpline.read(spline, station);
   }
   // With c = cos(a) and s = sin(a): u' = c u + s v and v' = c v - s u, so with the angle's derivatives a' and a'' along the station,
   // u'_1 = c u_1 + s v_1 + a' v', v'_1 = c v_1 - s u_1 - a' u', and
@@ -167,7 +167,7 @@ function carried(
                 ],
               },
             };
-            return AutoMovieCoreViewAxisJet.parameter(
+            return AutoMovieGeometryViewAxisJet.parameter(
               rolled,
               parameter,
               station,

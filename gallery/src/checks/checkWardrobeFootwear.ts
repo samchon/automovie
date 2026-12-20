@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
@@ -81,17 +81,17 @@ export namespace checkWardrobeFootwear {
     assert.deepEqual(between, ["rise", "stand", "everydaySit"], "the shoe is worn through the rise, stand and sit");
 
     const side: "left" | "right" = (on.params as { side: "left" | "right" }).side;
-    const foot: number = AutoMovieCoreBoneIndex[side === "left" ? "leftFoot" : "rightFoot"];
+    const foot: number = AutoMovieGeometryBoneIndex[side === "left" ? "leftFoot" : "rightFoot"];
     const bones: (t: number) => IAutoMovieResolvedBones = performance.bones("actor");
     const shoe: (t: number) => IAutoMovieRigidTransform = performance.prop("shoe");
     const lowest: ((pose: IAutoMovieRigidTransform) => number)[] = shapes(played.composition).map(
-      (shape: IAutoMoviePhysicalShape) => AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest(shape),
+      (shape: IAutoMoviePhysicalShape) => AutoMovieGeometryPhysics.preparePhysicalShapeBoundsLowest(shape),
     );
     const local = (time: number): IAutoMovieVector3 => {
       const bone = bones(time)[foot]!;
-      return AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(bone.worldRotation),
-        AutoMovieCoreVector3.subtract(shoe(time).position, bone.worldPosition),
+      return AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(bone.worldRotation),
+        AutoMovieGeometryVector3.subtract(shoe(time).position, bone.worldPosition),
       );
     };
     const fitted: IAutoMovieVector3 = local(on.end);
@@ -106,7 +106,7 @@ export namespace checkWardrobeFootwear {
     const times: number[] = [off.offset];
     for (let i: number = 0; on.end + i / RATE < off.offset; ++i) times.push(on.end + i / RATE);
     for (const time of times) {
-      const shift: number = AutoMovieCoreVector3.distance(local(time), fitted);
+      const shift: number = AutoMovieGeometryVector3.distance(local(time), fitted);
       if (shift > worn.shift) {
         worn.shift = shift;
         worn.shiftedAt = time;

@@ -1,9 +1,10 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { normalize } from "../rotation/quaternion";
+const normalize = AutoMovieGeometryQuaternion.normalize;
 
 /**
  * Admit source or composed rigid data before normalizing its nonzero

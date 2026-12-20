@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -18,7 +19,7 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 function out(loop: Loop, site: "socket" | "belt"): IAutoMovieVector3 {
-  return AutoMovieCoreQuaternion.rotateVector(loop.affordance(site).frame.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieGeometryQuaternion.rotateVector(loop.affordance(site).frame.rotation, { x: 0, y: 1, z: 0 });
 }
 
 /** The opening across between two opposite walls. */

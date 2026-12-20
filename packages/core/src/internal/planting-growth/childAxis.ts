@@ -1,13 +1,19 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlantingGrowthOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePlantingDomain,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { SALT_DIRECTION } from "../planting-salts/SALT_DIRECTION";
 import type { IChildAxisFrame } from "./IChildAxisFrame";
-import { perpendicularFrame } from "./perpendicularFrame";
+
 import { unitOr } from "./unitOr";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
+const perpendicularFrame = AutoMovieGeometryPlantingGrowthOperations.perpendicularFrame;
 
 /** The world axis one child grows along. */
 export function childAxis(

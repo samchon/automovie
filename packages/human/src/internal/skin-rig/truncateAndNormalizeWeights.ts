@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieHumanSkinWeightBinding,
@@ -39,7 +39,7 @@ export function truncateAndNormalizeWeights(
       a: [AutoMovieSkinJoint, number],
       b: [AutoMovieSkinJoint, number],
     ): number =>
-      b[1] - a[1] || AutoMovieCoreText.compareCodeUnits(a[0], b[0]),
+      b[1] - a[1] || AutoMovieGeometryText.compareCodeUnits(a[0], b[0]),
   );
   const kept: [AutoMovieSkinJoint, number][] = entries.slice(0, 4);
   if (mirror !== undefined)

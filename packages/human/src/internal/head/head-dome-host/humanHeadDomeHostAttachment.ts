@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftViewSource } from "@automovie/core";
+import { AutoMovieGeometryLoftViewSource } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadDomeHost,
@@ -22,7 +22,7 @@ export function humanHeadDomeHostAttachment(
   point: AutoMovieVector3Tuple,
 ): IAutoMovieHumanHeadDomeHost.IHost {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(parent);
+    AutoMovieGeometryLoftViewSource.create(parent);
   if (admitted === null || !admitted.success)
     throw new Error(
       `Dome parent ${parent.name} has no admitted original direct field`,

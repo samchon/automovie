@@ -3,7 +3,6 @@ import { test } from "vitest";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-
 import type { IStation } from "./IStation";
 import { stationOf } from "./stationOf";
 

@@ -1,7 +1,8 @@
-import type { ISwivelJointRead } from "../kinematics/swivel-readings/ISwivelJointRead";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+type ISwivelJointRead = AutoMovieGeometryKinematicsOperations.ISwivelJointRead;
+type SwivelReadingAxis = AutoMovieGeometryKinematicsOperations.SwivelReadingAxis;
 
 /*
- * A joint's three angles as the swivel reads them (`AutoMovieCoreSwivelJointReadings.prepareOf`).
+ * A joint's three angles as the swivel reads them (`AutoMovieGeometrySwivelJointReadings.prepareOf`).
  */
 export type IReading = Record<SwivelReadingAxis, ISwivelJointRead>;

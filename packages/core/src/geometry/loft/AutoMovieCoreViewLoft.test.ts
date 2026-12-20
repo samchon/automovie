@@ -1,3 +1,6 @@
+import { AutoMovieCoreLoftPoint } from "./AutoMovieCoreLoftPoint";
+import { AutoMovieCoreViewLoft } from "./AutoMovieCoreViewLoft";
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
@@ -8,13 +11,6 @@ import type {
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-
-import {
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "../../index";
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -61,7 +57,7 @@ describe("AutoMovieCoreViewLoft.create", (): void => {
       });
       const part: IAutoMovieViewPart = {
         name,
-        axis: AutoMovieCoreViewAxis.horizontal(),
+        axis: AutoMovieGeometryViewAxis.horizontal(),
         stations: [0, 25, 50, 75, 100],
         front: { positive: outline(front, 1), negative: outline(front, -1) },
         side: { positive: outline(side, 1), negative: outline(side, -1) },
@@ -72,12 +68,12 @@ describe("AutoMovieCoreViewLoft.create", (): void => {
               {
                 site: "bottom",
                 station: 0,
-                value: AutoMovieCoreViewSection.ELLIPSE,
+                value: AutoMovieGeometryViewSection.ELLIPSE,
               },
               {
                 site: "top",
                 station: 100,
-                value: AutoMovieCoreViewSection.ELLIPSE,
+                value: AutoMovieGeometryViewSection.ELLIPSE,
               },
             ],
           },

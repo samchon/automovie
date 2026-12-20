@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreArkitChannels,
-  AutoMovieCoreFilmTolerance,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryArkitChannels } from "@automovie/geometry";
 import type {
   AutoMovieArkitChannel,
   AutoMovieViseme,
@@ -112,7 +110,7 @@ export function buildHumanCaptureContactMatrix(input: {
       const channels: IAutoMovieBlendshapeChannel[] = [];
       let visemes: IAutoMovieHumanVisemeWeights | undefined;
       for (const [name, weight] of Object.entries(pose.expression))
-        if (AutoMovieCoreArkitChannels.has(name as AutoMovieArkitChannel))
+        if (AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel))
           channels.push({ channel: name as AutoMovieArkitChannel, weight });
         else if (name.startsWith("viseme_"))
           (visemes ??= {})[name.slice("viseme_".length) as AutoMovieViseme] = weight;

@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -81,7 +78,7 @@ function kept(
 function chest(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones): number[] {
   return CHEST.map((region) => {
     const surface = body.surfaces.regions[region];
-    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(bones[AutoMovieCoreBoneIndex[surface.bone]]!).z;
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(bones[AutoMovieGeometryBoneIndex[surface.bone]]!).z;
   });
 }
 

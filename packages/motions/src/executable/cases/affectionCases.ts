@@ -1,4 +1,5 @@
-import { AutoMovieCoreChain, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieMotionChain } from "../../composition/AutoMovieMotionChain";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -274,8 +275,8 @@ export function* affectionCases(
         body,
         region,
       })(contact).point;
-      const miss: number = AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(lips, there),
+      const miss: number = AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(lips, there),
       );
       out.push({
         name,
@@ -311,7 +312,7 @@ export function* affectionCases(
             requireCapturePerformance({
               seed: "affection",
               performers: affectionCasePerformers(body, true, 0.7),
-              composition: new AutoMovieCoreChain({
+              composition: new AutoMovieMotionChain({
                 type: "parallel",
                 parts: [
                   AutoMovieMotionHumanChain.subject("a").play({
@@ -343,8 +344,8 @@ export function* affectionCases(
         const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
           prepareHumanTouchEffectorPoint(body, "right", palm);
         const gap: number = Math.abs(
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(
+          AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(
               pointAt(performance.bones("a")(meet)),
               pointAt(performance.bones("b")(meet)),
             ),
@@ -390,7 +391,7 @@ function pair(
   return requireCapturePerformance({
     seed: "affection",
     performers: affectionCasePerformers(body, facing, gap),
-    composition: new AutoMovieCoreChain({
+    composition: new AutoMovieMotionChain({
       type: "parallel",
       parts: [b.node, a.node],
     }).node,

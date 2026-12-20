@@ -22,7 +22,7 @@ import { humanBodySurfaceSolidsNames } from "../../../internal/body-surface/body
  * every rail that lies on it. A face's end that an event owns (a contact ring
  * of the ring loft, today's neck on a new trunk) keeps that ring: the face
  * stops a station short and its edge is bridged to the ring's shared vertices
- * (`AutoMovieCoreSolidMeshTessellate.bridge`), so the two tessellations meet watertight. A
+ * (`AutoMovieGeometrySolidMeshTessellate.bridge`), so the two tessellations meet watertight. A
  * face's end left open by its trims closes on the chain's pole by a fan, the
  * apex's phase Infinity as for every pole of the body. Every other vertex carries
  * `[chain, station, phase]` on the chain that evaluated it, the blend's on its

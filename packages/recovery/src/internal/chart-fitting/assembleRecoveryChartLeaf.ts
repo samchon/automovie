@@ -1,4 +1,4 @@
-import { AutoMovieCoreBernsteinSubdivision64 } from "@automovie/core";
+import { AutoMovieGeometryBernsteinSubdivision64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
@@ -237,7 +237,7 @@ export function assembleRecoveryChartLeaf(
       boundaryBindings.push(record);
       uses.set(master.authority, (uses.get(master.authority) ?? 0) + 1);
       const net: [number, number, number][] =
-        AutoMovieCoreBernsteinSubdivision64.restrict(
+        AutoMovieGeometryBernsteinSubdivision64.restrict(
           authorities
             .get(master.authority)!
             .controlIds.map((id: number): [number, number, number] => [

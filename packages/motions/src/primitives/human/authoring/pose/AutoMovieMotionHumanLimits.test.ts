@@ -1,4 +1,4 @@
-import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
+import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
 import type { IAutoMovieMotionHumanLimits } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -17,7 +17,7 @@ type Instant = "cast" | "free" | "start" | "end";
 
 describe("AutoMovieMotionHumanLimits", () => {
   test("limit reads the signed clinical end and answers null for a locked or zero end", (): void => {
-    const joint = AutoMovieCoreDefaultHumanoidRom.leftLowerArm!;
+    const joint = AutoMovieHumanDefaultHumanoidRom.leftLowerArm!;
     assert.ok(joint.flexion !== null && joint.twist !== null);
     assert.equal(AutoMovieMotionHumanLimits.limit({ bone: "leftLowerArm", motion: "flexion" }), joint.flexion.max);
     assert.equal(AutoMovieMotionHumanLimits.limit({ bone: "leftLowerArm", motion: "extension" }), null);

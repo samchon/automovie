@@ -1,4 +1,4 @@
-import type { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
+import type { AutoMovieKinematicsRigidCarrierSample } from "@automovie/kinematics";
 import * as archetypes from "@automovie/archetypes";
 import {
   AutoMovieCoreEntity,
@@ -253,7 +253,7 @@ export namespace playgroundVehicleTrajectory {
      * (`IAutoMovieMotionHumanProp.point`): a travel the state names is set, any
      * other keeps the ride's own or its joint key's.
      */
-    contact: AutoMovieCoreRigidCarrierSample.Point;
+    contact: AutoMovieKinematicsRigidCarrierSample.Point;
 
     /** The model posed with the same articulation state, in its own frame. */
     model: (

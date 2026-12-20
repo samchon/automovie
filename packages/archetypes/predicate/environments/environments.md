@@ -110,7 +110,7 @@ Layout data only in the terrain module declaration.
 
 Only genuine compiler services are reached for terrain.
 
-The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain` reaches only genuine services: the Environment compiler for terrain layout, the model compiler through tree declarations, `AutoMovieCoreRandom.deriveNumericSeed` via `deriveArchetypeSeed` for per-planting seeds, and `AutoMovieCoreMath.linearColorToSrgbHex` for finish color conversion.
+The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain` reaches only genuine services: the Environment compiler for terrain layout, the model compiler through tree declarations, `AutoMovieGeometryRandom.deriveNumericSeed` via `deriveArchetypeSeed` for per-planting seeds, and `AutoMovieGeometryMath.linearColorToSrgbHex` for finish color conversion.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import type { IHumanAuricleConchaFloorParams } from "./IHumanAuricleConchaFloorParams";
@@ -30,7 +30,7 @@ export function remapHumanAuricleRadiusRelief(
   const blendStart: number = conchaFloor.blendStartStationMm;
   const coreSpan: number = conchaFloor.coreStartStationMm - blendStart;
   const smoother: (t: number) => number =
-    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+    AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
 
   // First control row whose local B-spline support reaches `poleStationMm` must be zero.
   const uPole: number = ((poleStationMm - s0) / (s1 - s0)) * (rows - 3);

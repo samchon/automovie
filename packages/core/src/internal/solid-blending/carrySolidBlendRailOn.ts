@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieGeometryError,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 
 /** Compose the owner's two-jet with the boundary's chart curve. */

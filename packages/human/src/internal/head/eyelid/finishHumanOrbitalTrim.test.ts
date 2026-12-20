@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreGeometry,
-  AutoMovieCoreMeshCrossingQuery,
-} from "@automovie/core";
+import { AutoMovieCoreConstruction, AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -48,7 +45,7 @@ test.each(["reference", "master"] as const)("the %s eye pockets share the head w
   assert.throws(() => AutoMovieHumanHeadEyeMargin.finish(misbound, host));
   const { positions, indices } = mesh;
   const geometry = { positions, indices, normals: null, uvs: null, skin: null };
-  assert.deepEqual(AutoMovieCoreMeshCrossingQuery.prepareSelf(geometry)(positions).crossings, []);
+  assert.deepEqual(AutoMovieGeometryMeshCrossingQuery.prepareSelf(geometry)(positions).crossings, []);
 
   // Every triangle edge incident to the added pockets must cancel exactly
   // once, including the interface to the original, still-open neck mesh.

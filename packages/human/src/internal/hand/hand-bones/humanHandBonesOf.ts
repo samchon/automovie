@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
@@ -47,14 +44,14 @@ export function humanHandBonesOf(
     );
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
-  const along: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple([
+  const along: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple([
     ...prior.along,
   ]);
   const across: AutoMovieVector3Tuple = humanHandVectorAcross(
     [...prior.across],
     along,
   );
-  const palmar: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const palmar: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     across,
     along,
   );
@@ -62,11 +59,11 @@ export function humanHandBonesOf(
     along,
     across,
     palmar:
-      AutoMovieCoreSolidVector.dot(palmar, [...prior.through]) >= 0
+      AutoMovieGeometrySolidVector.dot(palmar, [...prior.through]) >= 0
         ? palmar
-        : AutoMovieCoreSolidVector.scale(palmar, -1),
+        : AutoMovieGeometrySolidVector.scale(palmar, -1),
   };
-  const dorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const dorsal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     frame.palmar,
     -1,
   );
@@ -108,13 +105,13 @@ export function humanHandBonesOf(
     edge -= packing * width + gap;
   }
   function point(a: number, b: number, c: number = 0): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.add(
+    return AutoMovieGeometrySolidVector.add(
       wrist,
-      AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(along, a),
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(across, b),
-          AutoMovieCoreSolidVector.scale(frame.palmar, c),
+      AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(along, a),
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(across, b),
+          AutoMovieGeometrySolidVector.scale(frame.palmar, c),
         ),
       ),
     );
@@ -155,17 +152,17 @@ export function humanHandBonesOf(
       prior.posture.dip[index]!,
     );
     const mcp: AutoMovieVector3Tuple = mcps[index]!;
-    const pip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const pip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       mcp,
-      AutoMovieCoreSolidVector.scale(proximal, first),
+      AutoMovieGeometrySolidVector.scale(proximal, first),
     );
-    const dip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const dip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       pip,
-      AutoMovieCoreSolidVector.scale(middle, second - first),
+      AutoMovieGeometrySolidVector.scale(middle, second - first),
     );
-    const tip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const tip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       dip,
-      AutoMovieCoreSolidVector.scale(distal, web + length - second),
+      AutoMovieGeometrySolidVector.scale(distal, web + length - second),
     );
     fingers[NAMES[index]!] = {
       centres: [mcp, pip, dip, tip],
@@ -177,9 +174,9 @@ export function humanHandBonesOf(
   // template rig holds it, scaled by the wrist-to-knuckle III reach; the
   // measured metacarpal and thumb lengths run along its bones' directions.
   const thumb: IAutoMovieHumanHandThumbPosture = prior.thumb;
-  const cmc: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const cmc: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     mcps[0]!,
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       point(thumb.base[0]! * reach, thumb.base[1]! * reach, thumb.base[2]! * reach),
       wrist,
     ),
@@ -189,9 +186,9 @@ export function humanHandBonesOf(
     thumb.metacarpal[0]!,
     thumb.metacarpal[1]!,
   );
-  const mcp: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const mcp: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     cmc,
-    AutoMovieCoreSolidVector.scale(metacarpal, METACARPALS[0]! * third),
+    AutoMovieGeometrySolidVector.scale(metacarpal, METACARPALS[0]! * third),
   );
   const proximal: AutoMovieVector3Tuple = humanHandJointsToward(
     frame,
@@ -203,13 +200,13 @@ export function humanHandBonesOf(
     thumb.distal[0]!,
     thumb.distal[1]!,
   );
-  const ip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const ip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     mcp,
-    AutoMovieCoreSolidVector.scale(proximal, prior.thumbProximal * given.thumb),
+    AutoMovieGeometrySolidVector.scale(proximal, prior.thumbProximal * given.thumb),
   );
-  const tip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const tip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     ip,
-    AutoMovieCoreSolidVector.scale(
+    AutoMovieGeometrySolidVector.scale(
       distal,
       (1 - prior.thumbProximal) * given.thumb,
     ),

@@ -1,6 +1,5 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * A reader of an interval's two points and two tangents, each scaled by its
@@ -13,14 +12,14 @@ export function prepareMotionTrajectoryTimedMix(
   m1: IAutoMovieVector3,
 ): (a: number, b: number, c: number, d: number) => IAutoMovieVector3 {
   return (a: number, b: number, c: number, d: number): IAutoMovieVector3 =>
-    AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.add(
-        AutoMovieCoreVector3.scale(p0, a),
-        AutoMovieCoreVector3.scale(m0, b),
+    AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.scale(p0, a),
+        AutoMovieGeometryVector3.scale(m0, b),
       ),
-      AutoMovieCoreVector3.add(
-        AutoMovieCoreVector3.scale(p1, c),
-        AutoMovieCoreVector3.scale(m1, d),
+      AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.scale(p1, c),
+        AutoMovieGeometryVector3.scale(m1, d),
       ),
     );
 }

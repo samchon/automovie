@@ -1,12 +1,19 @@
+import {
+  AutoMovieGeometryTwoBoneReachOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieTwoBoneIK,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSolveTwoBoneIK } from "../../two-bone-reach/prepareSolveTwoBoneIK";
-import { length, normalize, subtract } from "../../vectors/vector3";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 import type { ITwoBoneTarget } from "./ITwoBoneTarget";
+
+const prepareSolveTwoBoneIK = AutoMovieGeometryTwoBoneReachOperations.prepareSolveTwoBoneIK;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Prepare a target's triangle data against one source.

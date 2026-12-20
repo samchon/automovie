@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreMath,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -140,9 +137,9 @@ export function prepareHumanF1RootLevel(
         const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
           reader.jet(...address),
         );
-        const ray: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(jet.u, ds),
-          AutoMovieCoreSolidVector.scale(jet.v, dt),
+        const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(jet.u, ds),
+          AutoMovieGeometrySolidVector.scale(jet.v, dt),
         );
         const actual: number = field.value(jet.p);
         columns.push({
@@ -151,7 +148,7 @@ export function prepareHumanF1RootLevel(
           reference,
           actual,
           signed: actual - reference,
-          derivative: AutoMovieCoreSolidVector.dot(field.gradient(jet.p), ray),
+          derivative: AutoMovieGeometrySolidVector.dot(field.gradient(jet.p), ray),
           originalDerivative,
           bracket: null,
           method:
@@ -209,14 +206,14 @@ export function prepareHumanF1RootLevel(
         const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
           reader.jet(address[0], address[1]),
         );
-        const ray: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(jet.u, ds),
-          AutoMovieCoreSolidVector.scale(jet.v, dt),
+        const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(jet.u, ds),
+          AutoMovieGeometrySolidVector.scale(jet.v, dt),
         );
         observation.ray = ray;
         const gradient: AutoMovieVector3Tuple = field.gradient(point);
         observation.gradient = gradient;
-        const g: number = AutoMovieCoreSolidVector.dot(gradient, ray);
+        const g: number = AutoMovieGeometrySolidVector.dot(gradient, ray);
         observation.currentGq = g;
         observation.operation = "original-direction-guard";
         if (Math.abs(g) === Infinity || direction * g <= 0)
@@ -284,7 +281,7 @@ export function prepareHumanF1RootLevel(
         const hi: number = Math.max(q0, edge);
         bracket = [lo, hi];
         observation.bracket = bracket;
-        q = AutoMovieCoreMath.bracketedRoot(
+        q = AutoMovieGeometryMath.bracketedRoot(
           (trial: number): number => {
             return value(trial, "trial") - reference;
           },

@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -53,7 +54,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
     const posed = stop.find(({ bone }) => bone === SceneTrack.PROP_PART + id);
     assert(posed);
     const { position } = posed;
-    assert(AutoMovieCoreVector3.length(position) > AutoMovieCoreFilmTolerance.SITE);
+    assert(AutoMovieGeometryVector3.length(position) > AutoMovieCoreFilmTolerance.SITE);
     const rest = events.find(({ name }) => name === `shardRest${index + 1}`)?.seconds;
     assert(rest !== undefined && rest > fracture.impact && rest < baked.duration - 0.1);
     const settled = SceneTrack.sample(baked.track, baked.duration - 0.1)[group]!;

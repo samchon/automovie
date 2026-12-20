@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -6,7 +7,8 @@ import type {
 
 import type { ChainScalarJet1 } from "../../conic/engineViewChain/ChainScalarJet1";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 const ZERO_JET1: ChainScalarJet1 = [0, 0];
 const GUIDE_TANGENTS1: readonly (readonly [ChainScalarJet1, ChainScalarJet1])[] = [

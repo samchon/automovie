@@ -1,5 +1,10 @@
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import { AutoMovieArchetypeCart, AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -70,16 +75,16 @@ describe("AutoMovieMotionHumanSlot", () => {
       const site = film.value.site("trolley", "handle")(at);
       if (!site.success) return [name, [site.errors, { inReach: true, ahead: true }]];
       const end = film.value.bones("a")(at);
-      const joint = (bone: "rightUpperArm" | "rightLowerArm" | "rightHand" | "rightMiddleProximal") => end[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+      const joint = (bone: "rightUpperArm" | "rightLowerArm" | "rightHand" | "rightMiddleProximal") => end[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
       // The reach of a grip: shoulder to elbow, elbow to wrist and wrist to the knuckles the handle lies under.
-      const arm: number = AutoMovieCoreVector3.distance(joint("rightUpperArm"), joint("rightLowerArm"))
-        + AutoMovieCoreVector3.distance(joint("rightLowerArm"), joint("rightHand"))
-        + AutoMovieCoreVector3.distance(joint("rightHand"), joint("rightMiddleProximal"));
-      const reach: number = AutoMovieCoreVector3.distance(joint("rightUpperArm"), site.value.position);
-      const hips = end[AutoMovieCoreBoneIndex.hips]!;
-      const ahead: number = AutoMovieCoreVector3.dot(
-        AutoMovieCoreQuaternion.rotateVector(hips.worldRotation, { x: 0, y: 0, z: 1 }),
-        AutoMovieCoreVector3.subtract(site.value.position, hips.worldPosition),
+      const arm: number = AutoMovieGeometryVector3.distance(joint("rightUpperArm"), joint("rightLowerArm"))
+        + AutoMovieGeometryVector3.distance(joint("rightLowerArm"), joint("rightHand"))
+        + AutoMovieGeometryVector3.distance(joint("rightHand"), joint("rightMiddleProximal"));
+      const reach: number = AutoMovieGeometryVector3.distance(joint("rightUpperArm"), site.value.position);
+      const hips = end[AutoMovieGeometryBoneIndex.hips]!;
+      const ahead: number = AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryQuaternion.rotateVector(hips.worldRotation, { x: 0, y: 0, z: 1 }),
+        AutoMovieGeometryVector3.subtract(site.value.position, hips.worldPosition),
       );
       return [name, [
         {

@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanBrowSupport } from "./IHumanBrowSupport";
@@ -28,7 +28,7 @@ export function placeHumanBrowStrips(
   const [x, y, z]: IAutoMovieVector3[] = [
     { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
   ].map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieCoreQuaternion.rotateVector(turn, axis));
+    AutoMovieGeometryQuaternion.rotateVector(turn, axis));
   for (let i: number = 0; i < offsets.length; i += 3)
     KEYS.forEach((key: "x" | "y" | "z", k: number): void => {
       out[i + k] =

@@ -1,3 +1,4 @@
+import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -6,7 +7,6 @@ import type {
   IAutoMovieProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreResolve } from "../../../index";
 import { profileSemanticKeys } from "./profileSemanticKeys";
 
 test("collects the first local reference in each profile field and owns its keys", () => {

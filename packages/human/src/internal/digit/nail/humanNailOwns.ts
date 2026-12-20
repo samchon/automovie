@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNail,
@@ -24,16 +24,16 @@ export function humanNailOwns(
   point: Readonly<AutoMovieVector3Tuple>,
 ): boolean {
   const { frame, plan }: IAutoMovieHumanNail.INail = nail;
-  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     point,
     frame.origin,
   );
   const [x, y, z]: [number, number, number] = [
-    AutoMovieCoreSolidVector.dot(d, frame.distal),
-    AutoMovieCoreSolidVector.dot(d, frame.dorsal),
-    AutoMovieCoreSolidVector.dot(
+    AutoMovieGeometrySolidVector.dot(d, frame.distal),
+    AutoMovieGeometrySolidVector.dot(d, frame.dorsal),
+    AutoMovieGeometrySolidVector.dot(
       d,
-      AutoMovieCoreSolidVector.cross(frame.distal, frame.dorsal),
+      AutoMovieGeometrySolidVector.cross(frame.distal, frame.dorsal),
     ),
   ];
   if (x < plan.span[0] || x > humanNailTabled(plan.front, z) || y < plan.floor)

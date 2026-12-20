@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewLoftInputsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAxis,
   IAutoMovieGeometryError,
@@ -12,11 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftViewRead } from "../../geometry/loft/AutoMovieCoreLoftViewRead";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
+
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const loftWorldJet = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet;
 
 /**
  * Bind an immutable original source and axis to a world jet reader that caches
@@ -54,7 +60,7 @@ export function prepareOriginalViewJet(
       IAutoMovieLoftViewRead.IJets,
       IAutoMovieGeometryError,
       null
-    > = AutoMovieCoreLoftViewRead.jets(source, station);
+    > = AutoMovieGeometryLoftViewRead.jets(source, station);
     if (!inputs.success)
       return mapGeometryFailureReason(
         inputs,

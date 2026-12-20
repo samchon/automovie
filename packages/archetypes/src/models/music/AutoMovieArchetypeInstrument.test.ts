@@ -1,4 +1,4 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -90,7 +90,7 @@ describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
     assert.ok(Math.abs(edge.translation.z + 8 * INCH) <= 1e-9);
     assert.ok(Math.abs(bell.translation.x) <= 1e-12 && Math.abs(bell.translation.z) <= 1e-12);
     assert.ok(bell.translation.y > edge.translation.y);
-    for (const frame of [edge, bell]) assert.ok(AutoMovieCoreTransform.axis(frame, "y").y > 1 - 1e-9);
+    for (const frame of [edge, bell]) assert.ok(AutoMovieGeometryTransform.axis(frame, "y").y > 1 - 1e-9);
   });
 
   test("keeps the shared model laws", (): void => {
@@ -137,7 +137,7 @@ describe("AutoMovieArchetypeInstrument.createViolinBow", (): void => {
     const tip = bow.affordance("hairTip").frame;
     assert.ok(Math.abs(frog.translation.x - ribbon.low) <= 1e-12);
     assert.ok(Math.abs(tip.translation.x - ribbon.high) <= 1e-12);
-    for (const frame of [frog, tip]) assert.ok(AutoMovieCoreTransform.axis(frame, "y").y < -1 + 1e-9);
+    for (const frame of [frog, tip]) assert.ok(AutoMovieGeometryTransform.axis(frame, "y").y < -1 + 1e-9);
     const grip: number = bow.affordance("grip").frame.translation.x;
     assert.ok(grip > ribbon.low && grip - ribbon.low < 0.1);
   });

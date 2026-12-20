@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -7,8 +11,6 @@ import type {
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { ISolution } from "../motion-distal-twist/ISolution";
@@ -36,7 +38,7 @@ export function kinematicsPrepareFitHingedRotationError(
 
   const rest: IAutoMovieQuaternion = prepared.effectorBaseRotation;
   const wanted: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.normalize(rotation);
+    AutoMovieGeometryQuaternion.normalize(rotation);
   let held: IAutoMovieJointPose = rig?.held() ?? {
     bone: effector,
     flexion: null,
@@ -55,16 +57,16 @@ export function kinematicsPrepareFitHingedRotationError(
   // The held world rotation and its inverse: the rig's own, or composed here.
   const heldRotation: IAutoMovieQuaternion =
     rig?.heldRotation() ??
-    AutoMovieCoreQuaternion.multiply(
+    AutoMovieGeometryQuaternion.multiply(
       rest,
-      AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
         effectorBasis,
         effectorFrame,
       )(effectorHeld),
     );
   const heldInverse: IAutoMovieQuaternion =
     rig?.heldRotationInverse() ??
-    AutoMovieCoreQuaternion.inverse(heldRotation);
+    AutoMovieGeometryQuaternion.inverse(heldRotation);
   function readHeldRotation(): IAutoMovieQuaternion {
     return heldRotation;
   }
@@ -96,8 +98,8 @@ export function kinematicsPrepareFitHingedRotationError(
   ): number => {
     const above: IAutoMovieQuaternion =
       preparedAbove ??
-      AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(
           prepared.upper.worldRotation,
           upper,
         ),
@@ -166,7 +168,7 @@ export function kinematicsPrepareFitHingedRotationError(
       imz = -mz * invM;
       imw = mw * invM;
     } else {
-      const invMid: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse({
+      const invMid: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({
         x: mx,
         y: my,
         z: mz,
@@ -198,7 +200,7 @@ export function kinematicsPrepareFitHingedRotationError(
       lw = ew * invE;
     } else {
       const normLocal: IAutoMovieQuaternion =
-        AutoMovieCoreQuaternion.normalize({
+        AutoMovieGeometryQuaternion.normalize({
           x: ex,
           y: ey,
           z: ez,
@@ -247,7 +249,7 @@ export function kinematicsPrepareFitHingedRotationError(
       const dw: number = aw * ww - ax * wx - ay * wy - az * wz;
       angleRad = 2 * Math.atan2(Math.hypot(dx, dy, dz), Math.abs(dw));
     } else {
-      angleRad = AutoMovieCoreQuaternion.angleAfterNormalize(
+      angleRad = AutoMovieGeometryQuaternion.angleAfterNormalize(
         { x: shx, y: shy, z: shz, w: shw },
         wanted,
       );

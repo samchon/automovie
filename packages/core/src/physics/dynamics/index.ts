@@ -1,3 +1,2 @@
 export * from "./AutoMovieCoreAir";
-export * from "./AutoMovieCoreGravity";
-export * from "./AutoMovieCorePhysics";
+export * from "./AutoMovieCoreArticulation";

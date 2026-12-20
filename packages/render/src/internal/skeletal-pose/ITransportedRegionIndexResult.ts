@@ -1,4 +1,4 @@
-import type { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
 /**
@@ -10,5 +10,5 @@ export interface ITransportedRegionIndexResult {
   readonly regions: readonly IAutoMovieImplicitRegion[];
 
   /** Region index wrapping the template's pre-sampled HRBF grids without re-bake. */
-  readonly index: AutoMovieCoreImplicitSkinning.IRegionIndex;
+  readonly index: AutoMovieGeometryImplicitSkinning.IRegionIndex;
 }

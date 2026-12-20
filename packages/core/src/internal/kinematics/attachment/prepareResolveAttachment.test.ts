@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,10 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
 import { prepareSkeletonPoseResolution } from "../forward-kinematics/prepareSkeletonPoseResolution";
-import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
+
 import { prepareResolveAttachment } from "./prepareResolveAttachment";
+
+const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
 
 const YAW: IAutoMovieQuaternion = {
   x: 0,

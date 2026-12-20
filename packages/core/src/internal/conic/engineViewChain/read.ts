@@ -1,9 +1,11 @@
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
-import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { compileChainSection } from "./compileChainSection";
 import { solveChainRay } from "./solveChainRay";
+
+const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /**
  * Find where a phase's ray meets the chain.

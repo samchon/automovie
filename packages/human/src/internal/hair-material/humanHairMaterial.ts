@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieMaterial,
@@ -57,7 +57,7 @@ export function humanHairMaterial(
     baseColorTexture: card
       ? image(
           mixed
-            ? `hair.${color}.${AutoMovieCoreRandom.deriveSeed(String(seed), color)}`
+            ? `hair.${color}.${AutoMovieGeometryRandom.deriveSeed(String(seed), color)}`
             : "hair.strands",
           "srgb",
         )

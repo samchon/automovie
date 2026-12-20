@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -19,9 +20,9 @@ import type {
 
 import { AutoMovieCoreLoftChain } from "../../../geometry/loft/AutoMovieCoreLoftChain";
 import { AutoMovieCoreSolidMeshWrite } from "../../../geometry/solid/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
+
 import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+
 import { gridSolidMesh } from "../../solid-chart-mesh/gridSolidMesh";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { solidSurfaceJet1 } from "../../solid-join/solidSurfaceJet1";
@@ -59,7 +60,7 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
         ): IAutoMovieViewPart.IOutline["knots"][number] => ({
           site: `s.${i}`,
           station,
-          value: AutoMovieCoreViewSection.ELLIPSE,
+          value: AutoMovieGeometryViewSection.ELLIPSE,
         }),
       ),
     };
@@ -89,7 +90,7 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
     };
     const part: IAutoMovieViewPart = {
       name: "barrel",
-      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+      axis: AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
       stations,
       front: { positive: outline("fp", 1), negative: outline("fn", -1) },
       side: { positive: outline("sp", 1), negative: outline("sn", -1) },
@@ -200,13 +201,13 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
         ): IAutoMovieViewPart.IOutline["knots"][number] => ({
           site: `s.${i}`,
           station,
-          value: AutoMovieCoreViewSection.ELLIPSE,
+          value: AutoMovieGeometryViewSection.ELLIPSE,
         }),
       ),
     };
     const part: IAutoMovieViewPart = {
       name: "capsule",
-      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+      axis: AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
       stations,
       pole: "both",
       front: { positive: outline("fp", 1), negative: outline("fn", -1) },
@@ -502,7 +503,7 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
         }),
       ),
     });
-    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
       [0, 0, 0],
       [0, 1, 0],
       [1, 0, 0],
@@ -530,7 +531,7 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
       side: { positive: outlineOf("sp", 10), negative: outlineOf("sn", -10) },
       fullness: {
         kind: "shoulder",
-        shoulder: outlineOf("s", AutoMovieCoreViewSection.ELLIPSE),
+        shoulder: outlineOf("s", AutoMovieGeometryViewSection.ELLIPSE),
       },
       order: 12,
       samples: 24,

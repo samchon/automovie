@@ -1,10 +1,13 @@
+import type { AutoMovieGeometryGradedGroundOperations } from "@automovie/geometry";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import { GROUND_LATTICE } from "./GROUND_LATTICE";
 import { GROUND_TRIANGLE_LIMIT } from "./GROUND_TRIANGLE_LIMIT";
-import type { IGradedGround } from "./IGradedGround";
+
 import { boundGroundTriangle } from "./boundGroundTriangle";
 import type { IGroundTriangles } from "./IGroundTriangles";
+
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
 
 /**
  * Divide a ground until every triangle misses it by at most its tolerance.

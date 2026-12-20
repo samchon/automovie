@@ -20,7 +20,6 @@ describe("prepareResolveCenterOfMassExtrapolate", (): void => {
   });
 });
 
-
 const STANDARD_GRAVITY: number = 9.80665;
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 

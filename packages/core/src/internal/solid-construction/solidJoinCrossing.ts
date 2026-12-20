@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Scan a join's host rail, as an ordered chart polygon, for a strict proper
  * crossing between two of its nonadjacent edges.
@@ -39,11 +38,11 @@ export function solidJoinCrossing(
       )
         continue;
       if (
-        AutoMovieCoreMath.orient2d(a, b, c) *
-          AutoMovieCoreMath.orient2d(a, b, d) <
+        AutoMovieGeometryMath.orient2d(a, b, c) *
+          AutoMovieGeometryMath.orient2d(a, b, d) <
           0 &&
-        AutoMovieCoreMath.orient2d(c, d, a) *
-          AutoMovieCoreMath.orient2d(c, d, b) <
+        AutoMovieGeometryMath.orient2d(c, d, a) *
+          AutoMovieGeometryMath.orient2d(c, d, b) <
           0
       )
         return [i, j];

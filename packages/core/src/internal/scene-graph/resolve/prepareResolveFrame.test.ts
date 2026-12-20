@@ -1,3 +1,4 @@
+import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -11,7 +12,6 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { AutoMovieCoreResolve } from "../../../index";
 import { prepareResolveFrame } from "./prepareResolveFrame";
 
 // A quarter turn about +Y, which carries +X to -Z.

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSound } from "@automovie/core";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieDialogueVisemeCompilation,
   IAutoMovieHumanVisemeWeights,
@@ -19,7 +19,7 @@ export function prepareHumanCapturePhrase(
   const fps: number = 24;
   const frames: number = 2 * fps;
   const { timeline }: IAutoMovieDialogueVisemeCompilation =
-    AutoMovieCoreSound.joinDialogueVisemes({
+    AutoMovieFilmSound.joinDialogueVisemes({
       line: {
         id: "viseme-matrix",
         text: "He packed three fresh blue socks.",
@@ -31,7 +31,7 @@ export function prepareHumanCapturePhrase(
       bindings: [{ speaker: person, actor: person }],
       sourceSampleRate: fps,
       fps,
-      visemes: AutoMovieCoreSound.phonemesToVisemes({
+      visemes: AutoMovieFilmSound.phonemesToVisemes({
         chunks: [
           { phonemes: "hi", startSample: 0, endSample: 4 },
           { phonemes: "pækt", startSample: 4, endSample: 14 },
@@ -47,6 +47,6 @@ export function prepareHumanCapturePhrase(
     fps,
     frames,
     at: (frame: number): IAutoMovieHumanVisemeWeights =>
-      AutoMovieCoreSound.sampleDialogueVisemeWeights({ timeline, frame, fps }),
+      AutoMovieFilmSound.sampleDialogueVisemeWeights({ timeline, frame, fps }),
   };
 }

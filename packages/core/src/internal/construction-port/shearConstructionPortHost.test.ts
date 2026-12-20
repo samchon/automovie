@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,9 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 describe("shearConstructionPortHost", () => {
   // A cylinder of radius 80 mm about +y, station u in millimetres down -y, phase v from +x toward +z.

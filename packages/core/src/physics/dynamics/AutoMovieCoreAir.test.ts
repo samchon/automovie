@@ -1,13 +1,16 @@
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieProjectile, IAutoMovieProjectileState, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareProjectileDragFlight } from "../../internal/projectile-flight/prepareProjectileDragFlight";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+
 import { AutoMovieCoreAir } from "./AutoMovieCoreAir";
-import { AutoMovieCoreGravity } from "./AutoMovieCoreGravity";
 
 /** Rounding of a few closed-form products, metres and radians. */
 const ROUNDING: number = 1e-9;
@@ -28,10 +31,10 @@ describe("AutoMovieCoreAir.prepareProjectile", () => {
   it("reads zero drag as the closed form and quadratic drag as a slowing, shortened, repeatable flight", () => {
     const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const velocity: IAutoMovieVector3 = { x: 12, y: 9, z: -3 };
-    const zeroAt = AutoMovieCoreAir.prepareProjectile({ origin, velocity, gravity: AutoMovieCoreGravity.down(), drag: { coefficient: 0, area: 0.01, mass: 1 } });
+    const zeroAt = AutoMovieCoreAir.prepareProjectile({ origin, velocity, gravity: AutoMovieGeometryGravity.down(), drag: { coefficient: 0, area: 0.01, mass: 1 } });
     for (let k: number = 0; k <= 20; ++k) {
       const t: number = k / 10;
-      const closed = AutoMovieCoreVector3.add(AutoMovieCoreVector3.add(origin, AutoMovieCoreVector3.scale(velocity, t)), AutoMovieCoreVector3.scale(AutoMovieCoreGravity.down(), 0.5 * t * t));
+      const closed = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.add(origin, AutoMovieGeometryVector3.scale(velocity, t)), AutoMovieGeometryVector3.scale(AutoMovieGeometryGravity.down(), 0.5 * t * t));
       assert.ok(vclose(zeroAt(t).position, closed, ROUNDING), `${t} s`);
     }
     // A 2.72 kg, 0.093 m round shot at 439 m/s and 5 degrees, drag coefficient 0.47.
@@ -40,11 +43,11 @@ describe("AutoMovieCoreAir.prepareProjectile", () => {
     const shot = (drag: boolean): IAutoMovieProjectile => ({
       origin,
       velocity: { x: 0, y: 439 * Math.sin(angle), z: 439 * Math.cos(angle) },
-      gravity: AutoMovieCoreGravity.down(),
+      gravity: AutoMovieGeometryGravity.down(),
       ...(drag ? { drag: { coefficient: 0.47, area: Math.PI * radius * radius, mass: 2.72 } } : {}),
     });
     const dragged = AutoMovieCoreAir.prepareProjectile(shot(true));
-    const speeds: number[] = Array.from({ length: 51 }, (_, k) => AutoMovieCoreVector3.length(dragged(k / 50).velocity));
+    const speeds: number[] = Array.from({ length: 51 }, (_, k) => AutoMovieGeometryVector3.length(dragged(k / 50).velocity));
     assert.ok(speeds.every((speed, k) => k === 0 || speed < speeds[k - 1]!));
     /** The z where the flight comes back down through its launch height, at 10 ms resolution. */
     const range = (at: (t: number) => IAutoMovieProjectileState): number => {
@@ -57,17 +60,17 @@ describe("AutoMovieCoreAir.prepareProjectile", () => {
   });
 
   it("turns only the attitude: a spin about +x, or the nose along the velocity", () => {
-    const launch = { origin: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0, y: 3, z: 9 }, gravity: AutoMovieCoreGravity.down() };
+    const launch = { origin: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0, y: 3, z: 9 }, gravity: AutoMovieGeometryGravity.down() };
     const spun = AutoMovieCoreAir.prepareProjectile({ ...launch, attitude: { kind: "spin", axis: { x: 1, y: 0, z: 0 }, rate: 720 } });
     const nosed = AutoMovieCoreAir.prepareProjectile({ ...launch, attitude: { kind: "velocity" } });
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const turned = (t: number): number => Math.acos(Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(AutoMovieCoreQuaternion.rotateVector(spun(t).rotation!, up), up))));
+    const turned = (t: number): number => Math.acos(Math.max(-1, Math.min(1, AutoMovieGeometryVector3.dot(AutoMovieGeometryQuaternion.rotateVector(spun(t).rotation!, up), up))));
     // 720 degrees a second: a full turn by 1 s, a quarter turn by 1/8 s.
     assert.ok(turned(1) <= ROUNDING && nclose(turned(0.125), Math.PI / 2, ROUNDING));
     for (let k: number = 0; k < 10; ++k) assert.deepEqual(spun(k / 10).position, nosed(k / 10).position);
     const state = nosed(0.4);
-    const nose = AutoMovieCoreQuaternion.rotateVector(state.rotation!, { x: 0, y: 0, z: 1 });
-    assert.ok(AutoMovieCoreVector3.dot(nose, AutoMovieCoreVector3.normalize(state.velocity)) >= 1 - ROUNDING);
+    const nose = AutoMovieGeometryQuaternion.rotateVector(state.rotation!, { x: 0, y: 0, z: 1 });
+    assert.ok(AutoMovieGeometryVector3.dot(nose, AutoMovieGeometryVector3.normalize(state.velocity)) >= 1 - ROUNDING);
   });
 });
 
@@ -123,10 +126,10 @@ describe("AutoMovieCoreAir.prepareProjectile in moving air", () => {
   });
 });
 
-describe("AutoMovieCoreGravity.down", () => {
+describe("AutoMovieGeometryGravity.down", () => {
   it("hands out standard gravity as a new vector that a caller's edit cannot reach", () => {
-    const edited: IAutoMovieVector3 = AutoMovieCoreGravity.down();
+    const edited: IAutoMovieVector3 = AutoMovieGeometryGravity.down();
     edited.y = 0;
-    assert.deepEqual(AutoMovieCoreGravity.down(), { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 });
+    assert.deepEqual(AutoMovieGeometryGravity.down(), { x: 0, y: -AutoMovieGeometryGravity.STANDARD, z: 0 });
   });
 });

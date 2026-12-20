@@ -1,5 +1,4 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
@@ -8,6 +7,9 @@ import type { IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IA
 import { ConstructionBlendFixture as Fixture } from "../test/engine/construction/ConstructionBlendFixture";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidClipRail } from "./solidClipRail";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 function near(actual: number, expected: number, tolerance: number): boolean {
   return Math.abs(actual - expected) <= tolerance;
@@ -18,7 +20,6 @@ function railOf(fixture: Fixture.IFixture): IAutoMovieSolidClip.IRailPoint[] {
   if (!read.success) throw new Error(`rail: ${readGeometryFailureReason(read)}`);
   return read.value;
 }
-
 
 // A flat chart read directly in millimetres, with either face orientation.
 function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {

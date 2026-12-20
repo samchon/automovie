@@ -1,4 +1,4 @@
-import { AutoMovieCoreAffordanceMarks } from "@automovie/core";
+import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMark,
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeMarks {
     placement?: IAutoMovieTransform,
     arrow: number | undefined = undefined,
   ): IAutoMovieMark[] {
-    return AutoMovieCoreAffordanceMarks.of({
+    return AutoMovieGeometryAffordanceMarks.of({
       path,
       affordances,
       placement,

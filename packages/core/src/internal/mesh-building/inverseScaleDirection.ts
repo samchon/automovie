@@ -1,11 +1,16 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBinary64Dyadic,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
-import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import type { IScaledRatio } from "./IScaledRatio";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const decomposeFiniteBinary64 = AutoMovieGeometryMath.decomposeFiniteBinary64;
 
 /* Keep the normal's direction when a reciprocal scale loses magnitude. */
 export function inverseScaleDirection(

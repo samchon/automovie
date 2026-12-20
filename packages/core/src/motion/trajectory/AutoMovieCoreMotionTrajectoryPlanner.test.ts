@@ -1,3 +1,5 @@
+import { AutoMovieCoreMotionTrajectoryPlanner } from "./AutoMovieCoreMotionTrajectoryPlanner";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,11 +8,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import {
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-} from "../../index";
 
 /* Plan a trajectory, failing the case on refusal. */
 function plan(
@@ -513,7 +510,7 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
 
   /* A state's heading, degrees, positive toward `+X`. */
   function heading(state: IAutoMovieMotionTrajectory.IState): number {
-    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       state.placement.rotation,
       { x: 0, y: 0, z: 1 },
     );
@@ -689,7 +686,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
   /** Projection, square root and trigonometry at this fixture's metre scale. */
   const PATH_ROUNDING: number = 128 * Number.EPSILON;
 
-
   /* A trajectory's plan, failing the test on a defect. */
   function planned(
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
@@ -703,7 +699,7 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
 
   /* The horizontal direction a state faces, the placement's +Z on the floor. */
   function facing(state: IAutoMovieMotionTrajectory.IState): IAutoMovieVector3 {
-    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       state.placement.rotation,
       { x: 0, y: 0, z: 1 },
     );
@@ -906,7 +902,7 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.timed", (): void => {
       `x never decreases and every interval stays between its samples (${first ?? "none"})`,
     );
 
-    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       plan.at(2.01).placement.rotation,
       { x: 0, y: 0, z: 1 },
     );

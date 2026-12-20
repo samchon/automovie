@@ -1,6 +1,7 @@
+import { AutoMovieGeometryConvexHullOperations } from "@automovie/geometry";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+const readPhysicalShapeHull = AutoMovieGeometryConvexHullOperations.readPhysicalShapeHull;
 
 /** Refuse a shape whose dimensions cannot give a distance. */
 export function validateCurlChain(shape: IAutoMoviePhysicalShape): void {

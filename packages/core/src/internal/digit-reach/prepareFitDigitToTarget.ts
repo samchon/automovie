@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -16,27 +23,19 @@ import type {
 import { prepareResolveHumanoidSurfaceNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfaceNormal";
 import { prepareResolveHumanoidSurfacePoint } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePoint";
 import type { IClamp } from "../joint-rom/IClamp";
-import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
+
 import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { indexResolvedBones } from "../kinematics/indexResolvedBones";
+
 import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
 import { prepareDirectionJacobian } from "../kinematics/jacobian/prepareDirectionJacobian";
 import { preparePointJacobian } from "../kinematics/jacobian/preparePointJacobian";
-import { swingTwistRangeOf } from "../kinematics/swing-twist/swingTwistRangeOf";
+
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-import { DEG2RAD } from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import {
-  addScaled,
-  dot,
-  length as lengthVector3,
-  normalize,
-  subtract,
-} from "../vectors/vector3";
+
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
 import type { IDigitFit } from "./IDigitFit";
@@ -45,6 +44,17 @@ import type { IDigitLink } from "./IDigitLink";
 import type { IDigitVariable } from "./IDigitVariable";
 import { prepareDigitAxes } from "./prepareDigitAxes";
 import { prepareSoftTarget } from "./prepareSoftTarget";
+
+const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
+const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
+const swingTwistRangeOf = AutoMovieGeometryKinematicsOperations.swingTwistRangeOf;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const addScaled = AutoMovieGeometryVector3.addScaled;
+const dot = AutoMovieGeometryVector3.dot;
+const lengthVector3 = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareFitDigitToTarget(
   input: IDigitFit,

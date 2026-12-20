@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
@@ -29,8 +29,8 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
     assert.equal(inside.rides, "raise");
     assert.ok(Math.abs(outside.frame.translation.z - inside.frame.translation.z - 0.008) <= 1e-12);
     assert.ok(Math.abs(outside.frame.translation.z - archetypeExtent(wheel, "z", ["wall"]).high) <= 1e-12, "on the wall's outer face");
-    const out = AutoMovieCoreQuaternion.rotateVector(outside.frame.rotation, { x: 0, y: 1, z: 0 });
-    const into = AutoMovieCoreQuaternion.rotateVector(inside.frame.rotation, { x: 0, y: 1, z: 0 });
+    const out = AutoMovieGeometryQuaternion.rotateVector(outside.frame.rotation, { x: 0, y: 1, z: 0 });
+    const into = AutoMovieGeometryQuaternion.rotateVector(inside.frame.rotation, { x: 0, y: 1, z: 0 });
     assert.ok(Math.abs(out.z - 1) <= 1e-12 && Math.abs(into.z + 1) <= 1e-12, "the fingers face each other through the wall");
     assert.ok(Math.abs(archetypeExtent(wheel, "y", ["wall"]).high - raise.frame.translation.y) <= 1e-12);
   });

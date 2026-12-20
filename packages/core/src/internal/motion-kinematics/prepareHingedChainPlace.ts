@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -6,9 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
@@ -73,7 +75,7 @@ export function prepareHingedChainPlace(
   ): AutoMovieCoreMotionKinematics.IHingedChainPlacement => {
     const index: number = branchOf(at, branch);
     const stop: IAutoMovieHingedArmSwivel.IStop = at.branches[index]!;
-    const posed: AutoMovieCoreHingedArmSwivel.IPoseResult = at.posed.pose(
+    const posed: AutoMovieGeometryHingedArmSwivel.IPoseResult = at.posed.pose(
       stop.theta,
     )(swivel);
     const unclamped: IProximal = proximal(posed);
@@ -84,19 +86,19 @@ export function prepareHingedChainPlace(
     // composed as the hinged fit composes a candidate's.
     let blocked: number = 0;
     if (obstruction !== undefined) {
-      const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      const turned: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         prepared.upper.worldRotation,
         posed.upper,
       );
-      const mid: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      const mid: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         prepared.upper.worldPosition,
-        AutoMovieCoreQuaternion.rotateVector(turned, prepared.lowerOffset),
+        AutoMovieGeometryQuaternion.rotateVector(turned, prepared.lowerOffset),
       );
-      const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      const end: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         mid,
-        AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.multiply(
-            AutoMovieCoreQuaternion.multiply(turned, prepared.lowerRotation),
+        AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.multiply(turned, prepared.lowerRotation),
             posed.lower,
           ),
           prepared.effectorOffset,

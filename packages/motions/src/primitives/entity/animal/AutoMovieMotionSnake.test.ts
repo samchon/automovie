@@ -1,5 +1,7 @@
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeSnake } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -30,7 +32,7 @@ test("the serpentine pose undulates the stock snake archetype on its own hinges"
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(snake);
   const placement: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0.5, z: -1 },
-    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSnake.serpentinePose({

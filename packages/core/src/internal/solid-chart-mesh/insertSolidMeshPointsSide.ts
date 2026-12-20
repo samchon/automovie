@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,8 +6,9 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * The triangle from the point to a containing triangle's side `k`, published in

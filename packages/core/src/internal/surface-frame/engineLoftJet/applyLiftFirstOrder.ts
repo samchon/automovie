@@ -1,6 +1,6 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISurfaceJet1 } from "./ISurfaceJet1";
 
 /**
@@ -16,17 +16,17 @@ export function applyLiftFirstOrder(
   h1Value: number,
   h0Phase: number,
 ): void {
-  jet.p = AutoMovieCoreSolidVector.sum(
+  jet.p = AutoMovieGeometrySolidVector.sum(
     jet.p,
-    AutoMovieCoreSolidVector.scale(w0, h0Value),
+    AutoMovieGeometrySolidVector.scale(w0, h0Value),
   );
-  jet.s = AutoMovieCoreSolidVector.sum(
+  jet.s = AutoMovieGeometrySolidVector.sum(
     jet.s,
-    AutoMovieCoreSolidVector.scale(w0, h1Value),
-    AutoMovieCoreSolidVector.scale(w1, h0Value),
+    AutoMovieGeometrySolidVector.scale(w0, h1Value),
+    AutoMovieGeometrySolidVector.scale(w1, h0Value),
   );
-  jet.t = AutoMovieCoreSolidVector.sum(
+  jet.t = AutoMovieGeometrySolidVector.sum(
     jet.t,
-    AutoMovieCoreSolidVector.scale(w0, h0Phase),
+    AutoMovieGeometrySolidVector.scale(w0, h0Phase),
   );
 }

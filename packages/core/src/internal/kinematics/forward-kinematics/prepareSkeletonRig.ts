@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -8,24 +14,27 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { copy as copyQuaternion } from "../../rotation/quaternion/copy";
-import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
-import { copy as copyVector3 } from "../../vectors/vector3/copy";
-import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
-import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
-import type { IPreparedJointConvention } from "./IPreparedJointConvention";
+
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { copyJointAxes } from "./copyJointAxes";
 import { copyRestFrame } from "./copyRestFrame";
 import { definedConventionBones } from "./definedConventionBones";
-import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
+
 import { prepareJointConvention } from "./prepareJointConvention";
 import { preparePoseFrameTables } from "./preparePoseFrameTables";
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
+
+const copyQuaternion = AutoMovieGeometryQuaternion.copy;
+const BONE_COUNT = AutoMovieGeometrySkeletonBonesOperations.BONE_COUNT;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const BONE_NAMES = AutoMovieGeometrySkeletonBonesOperations.BONE_NAMES;
+const copyVector3 = AutoMovieGeometryVector3.copy;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
+type IPreparedJointConvention = AutoMovieGeometryKinematicsOperations.IPreparedJointConvention;
+const prepareAdmitPreparedJointInto = AutoMovieGeometryKinematicsOperations.prepareAdmitPreparedJointInto;
 
 /**
  * Capture the skeleton and its joint conventions for repeated reads.

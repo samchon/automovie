@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieBinary64Dyadic,
   IAutoMovieRecoveryEventRegion,
@@ -24,7 +24,7 @@ export function createRecoveryEventRegionSource(
   // Binary64 coordinates are integers in units of 2^-1074 mm.
   function integer(x: number): bigint {
     const { significand, exponent }: IAutoMovieBinary64Dyadic =
-      AutoMovieCoreMath.decomposeFiniteBinary64(x);
+      AutoMovieGeometryMath.decomposeFiniteBinary64(x);
     return significand << BigInt(exponent + 1074);
   }
   const encoded: bigint[][] = [];

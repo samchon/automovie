@@ -1,3 +1,13 @@
+import {
+  AutoMovieGeometryInterpolationOperations,
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometryLoftCoefficientSourceOperations,
+  AutoMovieGeometryLoftReliefComposeOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySplineCurve,
+  AutoMovieGeometryStationHermite,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,21 +17,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
-import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
-import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { normal } from "../../surface-frame/engineLoftFrame/normal";
-import { place } from "../../surface-frame/engineLoftFrame/place";
-import { controls } from "../engineLoftCoefficientSource/controls";
-import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
-import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
-import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
-import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { refuseLoftPhase } from "../refuseLoftPhase";
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
+
+const cubicHermiteBasis = AutoMovieGeometryInterpolationOperations.cubicHermiteBasis;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
+const place = AutoMovieGeometrySurfaceFrameOperations.place;
+const controls = AutoMovieGeometryLoftCoefficientSourceOperations.controls;
+const coefficientWeights = AutoMovieGeometryLoftCoefficientSourceOperations.weights;
+const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
+const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
+const readLoftChainFrame = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainFrame;
 
 /**
  * Spline sampler that combines only the controls a phase reads.
@@ -60,7 +69,7 @@ export function lazy(
     bc: readonly number[] | undefined,
   ): ((k: number) => number) => {
     if (ac !== undefined && bc !== undefined) {
-      const w: number[] = AutoMovieCoreStationHermite.weights(u, H, 0, true);
+      const w: number[] = AutoMovieGeometryStationHermite.weights(u, H, 0, true);
       return (k: number): number =>
         w[0]! * av(k) +
         w[1]! * am(k) +
@@ -91,7 +100,7 @@ export function lazy(
           b.curvatures,
         )
       : (k: number): number =>
-          AutoMovieCoreStationHermite.component(
+          AutoMovieGeometryStationHermite.component(
             source.a,
             source.b,
             weights!,
@@ -138,14 +147,14 @@ export function lazy(
       Math.floor(positiveModulo(t / (2 * Math.PI), 1) * N),
     );
     for (let d: number = -1; d <= 2; d++) fill((i + d + N) % N);
-    const p: [number, number, number, number] = AutoMovieCoreSplineCurve.evaluate(
+    const p: [number, number, number, number] = AutoMovieGeometrySplineCurve.evaluate(
       c,
       N,
       t,
     );
     const q: [number, number, number] = place(f, p[0], p[1]);
     if (lifted !== null) {
-      const h: number = AutoMovieCoreSplineCurve.evaluate(lifted, N, t)[0];
+      const h: number = AutoMovieGeometrySplineCurve.evaluate(lifted, N, t)[0];
       for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
     }
     if (applyRelief === null) return { success: true, value: q };

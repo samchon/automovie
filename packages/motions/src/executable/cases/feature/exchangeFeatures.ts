@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieAffordance,
@@ -435,7 +432,7 @@ function bottle(): IAutoMovieMotionHumanProp {
     subject: "bottle",
     frame: {
       position: { x: 0, y: 0.9, z: 0.3 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     shapes: [
@@ -444,7 +441,7 @@ function bottle(): IAutoMovieMotionHumanProp {
         material: "glass",
         transform: {
           position: { x: 0, y: 0.095, z: 0 },
-          rotation: AutoMovieCoreQuaternion.identity(),
+          rotation: AutoMovieGeometryQuaternion.identity(),
         },
         kind: "capsule",
         radius: 0.035,
@@ -460,10 +457,10 @@ function handle(id: string, y: number, toward: number): IAutoMovieAffordance {
   return {
     id,
     kind: "handle",
-    frame: AutoMovieCoreTransform.of(
+    frame: AutoMovieGeometryTransform.of(
       { x: 0, y, z: 0 },
-      AutoMovieCoreQuaternion.normalize(
-        AutoMovieCoreQuaternion.multiply(FACING(toward > 0 ? 180 : 0), LAID),
+      AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(FACING(toward > 0 ? 180 : 0), LAID),
       ),
     ),
     extent: null,
@@ -474,13 +471,13 @@ function handle(id: string, y: number, toward: number): IAutoMovieAffordance {
 
 /** The turn about the vertical a handle faces by, degrees to its quaternion. */
 const FACING: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /** The handle's own lay: a quarter turn about z over one about x. */
-const LAID: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-  AutoMovieCoreQuaternion.multiply(
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+const LAID: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+  AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
   ),
 );
 

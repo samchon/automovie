@@ -1,4 +1,5 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMeshRayCaster,
   IAutoMovieResolvedBone,
@@ -95,7 +96,7 @@ export function prepareHumanLashInspection(
       const b: IAutoMovieVector3 = vertex(positions, root.edge[2]);
       const c: IAutoMovieVector3 = vertex(positions, root.shelf);
       const start: number = 3 * rings * lash;
-      attachment = Math.max(attachment, AutoMovieCoreMath.preparePointSegmentDistance(a, b)({
+      attachment = Math.max(attachment, AutoMovieGeometryMath.preparePointSegmentDistance(a, b)({
         x: points[start]!, y: points[start + 1]!, z: points[start + 2]!,
       }));
       if (!(readHumanLashFrame(positions, root, frame) > 0))
@@ -216,7 +217,7 @@ export function prepareHumanLashInspection(
           if (bound > 0 && bound >= least) continue;
           for (let k: number = 0; k < set.segments; ++k)
             for (let m: number = 0; m < set.segments; ++m) {
-              const distance: number = AutoMovieCoreMath.segmentSegmentDistance(
+              const distance: number = AutoMovieGeometryMath.segmentSegmentDistance(
                 point(i, k), point(i, k + 1), point(j, m), point(j, m + 1),
               ) - reach;
               least = Math.min(least, distance);

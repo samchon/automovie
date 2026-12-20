@@ -1,9 +1,14 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySortedSearchOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { locateSpan } from "../sorted-search/locateSpan";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { mapNeighbourPhase } from "./mapNeighbourPhase";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const locateSpan = AutoMovieGeometrySortedSearchOperations.locateSpan;
 
 /** Keep and cross the new boundary at the query's native host phase. */
 export function readSplitParentCycle(

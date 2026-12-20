@@ -2,10 +2,12 @@ import {
   AutoMovieCoreLoftStations,
   AutoMovieCoreSolidChain,
   AutoMovieCoreSolidMesh,
-  AutoMovieCoreSolidMeshTessellate,
   AutoMovieCoreSolidMeshWrite,
-  AutoMovieCoreSolidVector,
 } from "@automovie/core";
+import {
+  AutoMovieGeometrySolidMeshTessellate,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -104,7 +106,7 @@ export function humanBodySurfaceSolidsDraw(
     const blend: IAutoMovieSolidSurface | null = surfaces.get(m.blend) ?? null;
     if (host === null || part === null || blend === null) continue;
     const start: number = mesh.indices.length;
-    const joined: ReturnType<typeof AutoMovieCoreSolidMeshTessellate.seam> = AutoMovieCoreSolidMeshTessellate.seam(
+    const joined: ReturnType<typeof AutoMovieGeometrySolidMeshTessellate.seam> = AutoMovieGeometrySolidMeshTessellate.seam(
       mesh,
       {
         host,
@@ -149,8 +151,8 @@ export function humanBodySurfaceSolidsDraw(
       }
       const u: number = source.chart[0];
       const v: number = source.chart[1];
-      const sample: ReturnType<typeof AutoMovieCoreSolidMeshTessellate.point> =
-        AutoMovieCoreSolidMeshTessellate.point(surface, u, v);
+      const sample: ReturnType<typeof AutoMovieGeometrySolidMeshTessellate.point> =
+        AutoMovieGeometrySolidMeshTessellate.point(surface, u, v);
       if (sample.warnings !== undefined) warnings.push(...sample.warnings);
       if (!sample.success) {
         for (const error of sample.errors)
@@ -334,7 +336,7 @@ export function humanBodySurfaceSolidsDraw(
             report("face bridge", `${name}: ${error.reason}`, error);
           continue;
         }
-        const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+        const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
           j.value.u,
           j.value.v,
         );
@@ -376,7 +378,7 @@ export function humanBodySurfaceSolidsDraw(
           apex,
         ],
       );
-      AutoMovieCoreSolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
+      AutoMovieGeometrySolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
     }
   }
 
@@ -417,7 +419,7 @@ export function humanBodySurfaceSolidsDraw(
   };
   for (const b of bridges) {
     humanLoftMeshGroup(context.mesh, `${b.chain}/solid`);
-    const band: [number, number, number][] = AutoMovieCoreSolidMeshTessellate.bridge(
+    const band: [number, number, number][] = AutoMovieGeometrySolidMeshTessellate.bridge(
       view,
       b.ring,
       b.cycle.map((v: number): number => v + offset),

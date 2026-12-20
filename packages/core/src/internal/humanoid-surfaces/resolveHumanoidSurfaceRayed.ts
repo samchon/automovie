@@ -1,6 +1,7 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
-import { HUMANOID_SURFACE_REGION_TABLE } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_TABLE";
+const HUMANOID_SURFACE_REGION_TABLE = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE;
 
 export function resolveHumanoidSurfaceRayed(
   region: AutoMovieHumanoidRegion,

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryLoftRelief } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftRelief } from "@automovie/core";
+
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -34,8 +35,8 @@ for (const mirror of [humanTrunkReliefNetMirror, mirrorHumanBreastRelief])
     const right: IAutoMovieLoftRelief = mirror(left, "right");
     for (const s of [20, 47, 54, 80])
       for (const t of [-0.08, 0.21, 0.47]) {
-        const a: number[] = AutoMovieCoreLoftRelief.jet(left, s, t);
-        const b: number[] = AutoMovieCoreLoftRelief.jet(right, s, -t);
+        const a: number[] = AutoMovieGeometryLoftRelief.jet(left, s, t);
+        const b: number[] = AutoMovieGeometryLoftRelief.jet(right, s, -t);
         // Reflection negates the lateral coordinate and each odd phase derivative.
         for (const [i, value] of a.entries())
           assert.ok(nclose(b[i]!, i === 2 || i === 4 ? -value : value, 1e-10));
@@ -43,10 +44,10 @@ for (const mirror of [humanTrunkReliefNetMirror, mirrorHumanBreastRelief])
           assert.ok(b.every((v: number): boolean => nclose(v, 0, 1e-12)));
           continue;
         }
-        const p: ReturnType<typeof AutoMovieCoreLoftRelief.bearing> =
-          AutoMovieCoreLoftRelief.bearing(left, s, t);
-        const q: ReturnType<typeof AutoMovieCoreLoftRelief.bearing> =
-          AutoMovieCoreLoftRelief.bearing(right, s, -t);
+        const p: ReturnType<typeof AutoMovieGeometryLoftRelief.bearing> =
+          AutoMovieGeometryLoftRelief.bearing(left, s, t);
+        const q: ReturnType<typeof AutoMovieGeometryLoftRelief.bearing> =
+          AutoMovieGeometryLoftRelief.bearing(right, s, -t);
         assert.ok(p.success && q.success);
         for (const key of [
           "direction", "station", "phase", "stationSecond", "stationPhase", "phaseSecond",

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-} from "@automovie/core";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -58,7 +56,7 @@ export function humanHeadTapeStationPartition(
       station > plane.range.start && station < plane.range.end,
   );
   for (const station of stations) {
-    const inputsResult = AutoMovieCoreLoftViewRead.values(
+    const inputsResult = AutoMovieGeometryLoftViewRead.values(
       reader.source,
       station,
     );

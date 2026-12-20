@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePrepareJointRotationCoefficientDots,
@@ -9,12 +10,16 @@ import { prepareBilinearQuaternionSwivelRoots } from "../../internal/rotation/pr
 import { prepareFiniteQuaternionDot } from "../../internal/rotation/prepareFiniteQuaternionDot";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
-import { identity, multiply, prepareAxisAngle } from "../rotation/quaternion";
+
 import type { IFactor } from "./IFactor";
 import type { IFixed } from "./IFixed";
 import type { IJointRotationCoefficientReader } from "./IJointRotationCoefficientReader";
 import type { IProps } from "./IProps";
 import type { IVariant } from "./IVariant";
+
+const identity = AutoMovieGeometryQuaternion.identity;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 /**
  * Prepare the box objective's fixed-rig coefficients for actual fixed outputs.

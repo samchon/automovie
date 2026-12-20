@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewParallelAxis,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewParallelAxis,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanTrunkConnection,
@@ -92,7 +92,7 @@ export function humanTrunkConnectionApply(
     // The native part queries the original mm station. Its metre round trip
     // can land one ulp inside the previous quintic, where the neighbouring
     // curvature is already different. Retain the actual shared knot in mm.
-    const x: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
+    const x: IAutoMovieViewPart.IOutline = AutoMovieGeometryViewOutline.scale(
       axis.origin.x,
       1000,
       1000,
@@ -101,11 +101,11 @@ export function humanTrunkConnectionApply(
       (k: IAutoMovieViewPart.IKnot): boolean => k.station === at * c,
     );
     x.knots[index]!.station = at;
-    const evaluated = AutoMovieCoreViewParallelAxis.create(
+    const evaluated = AutoMovieGeometryViewParallelAxis.create(
       {
         x,
-        y: AutoMovieCoreViewOutline.scale(axis.origin.y, 1000, 1000),
-        z: AutoMovieCoreViewOutline.scale(axis.origin.z, 1000, 1000),
+        y: AutoMovieGeometryViewOutline.scale(axis.origin.y, 1000, 1000),
+        z: AutoMovieGeometryViewOutline.scale(axis.origin.z, 1000, 1000),
       },
       [axis.u.x, axis.u.y, axis.u.z],
       [axis.v.x, axis.v.y, axis.v.z],

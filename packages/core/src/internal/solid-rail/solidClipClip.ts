@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidCycleOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -6,15 +10,16 @@ import type {
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { keepsSolidClipSide } from "./keepsSolidClipSide";
 import { solidClipCarried } from "./solidClipCarried";
 import { solidClipLost } from "./solidClipLost";
 import { solidClipPlace } from "./solidClipPlace";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidCyclePiece = AutoMovieGeometrySolidCycleOperations.solidCyclePiece;
+const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
 
 /** Clip one face by one run of the rail. */
 export function solidClipClip(

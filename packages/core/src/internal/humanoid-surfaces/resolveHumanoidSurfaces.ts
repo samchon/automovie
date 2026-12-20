@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -14,14 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
-import { HUMANOID_SURFACE_REGION_LIST } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_LIST";
-import {
-  add,
-  normalize,
-  prepareLerp,
-  scale,
-  subtract,
-} from "../vectors/vector3";
+
 import { GRIP_RADIUS } from "./GRIP_RADIUS";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { KNUCKLE_RADIUS } from "./KNUCKLE_RADIUS";
@@ -34,6 +31,13 @@ import { resolveHumanoidSurfaceCentred } from "./resolveHumanoidSurfaceCentred";
 import { resolveHumanoidSurfaceMedian } from "./resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
+
+const HUMANOID_SURFACE_REGION_LIST = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_LIST;
+const add = AutoMovieGeometryVector3.add;
+const normalize = AutoMovieGeometryVector3.normalize;
+const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function resolveHumanoidSurfaces(
   skeleton: IAutoMovieSkeleton,

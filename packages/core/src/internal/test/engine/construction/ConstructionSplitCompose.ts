@@ -1,3 +1,6 @@
+import {
+  AutoMovieCoreConstruction,
+} from "../../../../geometry/construction/AutoMovieCoreConstruction";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
@@ -5,11 +8,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConstruction } from "../../../../index";
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionRead } from "./ConstructionRead";
 import { ConstructionShapes } from "./ConstructionShapes";
-
 
 /**
  * The composed-split fixture (metres, the `DOWN` frame, stations advancing

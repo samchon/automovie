@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanHairDraws } from "./IHumanHairDraws";
 
 /**
@@ -24,7 +23,7 @@ export function sweepHumanBrowHair(
 ): (readonly [x: number, y: number])[] {
   const lateral: number = 1 - Math.exp(-6 * root);
   const lower: boolean = draws.uniform(0, 1) <
-    (0.1 + 0.61 * dispersion) * AutoMovieCoreMath.pow(level, 2.3) * lateral;
+    (0.1 + 0.61 * dispersion) * AutoMovieGeometryMath.pow(level, 2.3) * lateral;
   const height: number = draws.beta(1.9, 4.2) * 0.93 + 0.01;
   const start: number = lower ? 1 - height : height;
   const reach: number = Math.min(0.989 - root, Math.max(

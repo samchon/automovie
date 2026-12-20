@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -17,8 +18,8 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
     const caught = cue(slip, "caught");
     const pose = performance.bones("walker");
     const travel = (part: "leftFoot" | "rightFoot"): number => {
-      const index = AutoMovieCoreBoneIndex[part];
-      return AutoMovieCoreVector3.distance(pose(start)[index]!.worldPosition, pose(caught)[index]!.worldPosition);
+      const index = AutoMovieGeometryBoneIndex[part];
+      return AutoMovieGeometryVector3.distance(pose(start)[index]!.worldPosition, pose(caught)[index]!.worldPosition);
     };
     assert(travel("leftFoot") > AutoMovieCoreFilmTolerance.SITE);
     assert(travel("rightFoot") <= AutoMovieCoreFilmTolerance.SITE);
@@ -42,7 +43,7 @@ export const checkBalanceScene: checkSceneTakes.IReader = {
       const riding = cue(ride, "riding");
       const beforeBrake = brake - 0.1;
       const read = performance.bones(subject);
-      const hips = AutoMovieCoreBoneIndex.hips;
+      const hips = AutoMovieGeometryBoneIndex.hips;
       const at = (time: number) => read(time)[hips]!.worldPosition;
       assert(beforeBrake > riding);
       assert(at(beforeBrake).z - at(riding).z > 1, "the passenger moves with the actual bus");

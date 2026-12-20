@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewAxisJet,
-  AutoMovieCoreViewHermite,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewAxisJet,
+  AutoMovieGeometryViewHermite,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   AutoMovieScalarJet2,
   AutoMovieVector3Jet2,
@@ -74,7 +74,7 @@ export function humanHeadEarRidgeAxisOf(
       ),
     };
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(input);
+      AutoMovieGeometryViewOutline.create(input);
     if (!preparedResult.success)
       throw new Error(`Ear source path ${name}: ${humanResultReason(preparedResult)}`);
     return preparedResult.value;
@@ -88,7 +88,7 @@ export function humanHeadEarRidgeAxisOf(
   if (parent === undefined)
     return {
       coordinates,
-      axis: AutoMovieCoreViewAxis.minimal(
+      axis: AutoMovieGeometryViewAxis.minimal(
         stations.map(
           (station: number, i: number): IAutoMovieViewAxis.IAxisKnot => ({
             station,
@@ -104,7 +104,7 @@ export function humanHeadEarRidgeAxisOf(
       (
         outline: IAutoMovieViewOutline.IOutline,
       ): IAutoMovieViewOutline.IReading => {
-        const read = AutoMovieCoreViewOutlineRead.at(outline, station);
+        const read = AutoMovieGeometryViewOutlineRead.at(outline, station);
         if (!read.success || read.value.stationJet === null)
           throw new Error(`Ear source ${name} has no regular path frame`);
         return read.value;
@@ -170,7 +170,7 @@ export function humanHeadEarRidgeAxisOf(
         (
           curve: IAutoMovieViewHermite.ICurve,
         ): [number, number, number, number] =>
-          AutoMovieCoreViewHermite.readThroughThird(curve, station),
+          AutoMovieGeometryViewHermite.readThroughThird(curve, station),
       );
       const origin: AutoMovieVector3Jet2 = rows.map(
         ([value, first, second]): AutoMovieScalarJet2 => [value, first, second],
@@ -185,7 +185,7 @@ export function humanHeadEarRidgeAxisOf(
       const v: AutoMovieVector3Jet2 = humanJetCross(u, tangent);
       if (!u.every((row: AutoMovieScalarJet2): boolean => row.every(Number.isFinite)) ||
           !v.every((row: AutoMovieScalarJet2): boolean => row.every(Number.isFinite))) return null;
-      return AutoMovieCoreViewAxisJet.parameter({
+      return AutoMovieGeometryViewAxisJet.parameter({
         value: { origin: humanJetValue(origin), u: humanJetValue(u), v: humanJetValue(v) },
         first: { origin: humanJetFirst(origin), u: humanJetFirst(u), v: humanJetFirst(v) },
         second: { origin: humanJetSecond(origin), u: humanJetSecond(u), v: humanJetSecond(v) },

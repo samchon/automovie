@@ -1,14 +1,17 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryLoftSectionSourceOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+  AutoMovieGeometryViewOutlineOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { create as outline } from "../../curve/engineViewOutline/create";
-import { create } from "../engineLoftSectionBoundary/create";
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase as sectionPhase } from "../engineLoftSectionNative/phase";
-import { bind } from "../engineLoftSectionSource/bind";
-import { values as viewValues } from "../engineLoftViewRead/values";
+
 import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
 import { familyPhase } from "./familyPhase";
 import { nativePhase } from "./nativePhase";
@@ -16,6 +19,11 @@ import { otherPhase } from "./otherPhase";
 import { phase } from "./phase";
 import { phaseProduct } from "./phaseProduct";
 import { weight } from "./types/weight";
+
+const outline = AutoMovieGeometryViewOutlineOperations.create;
+const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;
+const bind = AutoMovieGeometryLoftSectionSourceOperations.bind;
+const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
   extents: [[2, 0, 0], [2, 0, 0], [2, 0, 0], [2, 0, 0]],

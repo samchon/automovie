@@ -1,12 +1,15 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { FILM_JUMP } from "../internal/film-tolerance/FILM_JUMP";
 import { FILM_RANGE } from "../internal/film-tolerance/FILM_RANGE";
-import { FILM_REFINEMENT } from "../internal/film-tolerance/FILM_REFINEMENT";
-import { FILM_REFINEMENT_ANGLE } from "../internal/film-tolerance/FILM_REFINEMENT_ANGLE";
+
 import { FILM_RIGID } from "../internal/film-tolerance/FILM_RIGID";
 import { FILM_SELF } from "../internal/film-tolerance/FILM_SELF";
 import { FILM_SITE } from "../internal/film-tolerance/FILM_SITE";
 import { FILM_SITE_ATTITUDE } from "../internal/film-tolerance/FILM_SITE_ATTITUDE";
 import { FILM_SLIP } from "../internal/film-tolerance/FILM_SLIP";
+
+const FILM_REFINEMENT = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT;
+const FILM_REFINEMENT_ANGLE = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
 
 /**
  * Film-scale tolerances shared by every law, planner and check.
@@ -14,7 +17,7 @@ import { FILM_SLIP } from "../internal/film-tolerance/FILM_SLIP";
  * A frame resolves a body to about a millimetre, so a solve refines no finer
  * and a check grades what a camera shows. Read these bounds here, never from a
  * local constant. A value measured for one case keeps its own constant, and the
- * solver's joint resolution stays `AutoMovieCoreRomTolerance`.
+ * solver's joint resolution stays `AutoMovieGeometryRomTolerance`.
  */
 export namespace AutoMovieCoreFilmTolerance {
   /** Position refinement resolution, in metres. */

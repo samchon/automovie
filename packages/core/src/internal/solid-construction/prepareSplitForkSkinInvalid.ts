@@ -1,4 +1,5 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Name why the fork tangent chart cannot supply a sample. */
 export function prepareSplitForkSkinInvalid(

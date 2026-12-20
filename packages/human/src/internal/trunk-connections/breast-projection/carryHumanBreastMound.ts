@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
@@ -47,10 +47,10 @@ export function carryHumanBreastMound(
   const start: number = hold - spans * pitch;
   const frame: IAutoMovieLoftSectionFrame = part.axis.at(root);
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.cross(frame.v, frame.u),
+    AutoMovieGeometrySolidVector.cross(frame.v, frame.u),
   );
   const gain: number = advanceMm *
-    AutoMovieCoreMath.pow(pitch / (hold - root), 3);
+    AutoMovieGeometryMath.pow(pitch / (hold - root), 3);
   // Two opposite periodic cubic B-spline windows sum identically to 1 around the section.
   // Control sequence `gain * (i^3 - i)` reproduces `advanceMm * ((hold - s) / (hold - root))^3`
   // with vanishing value, first, and second derivatives at `s = hold`.
@@ -59,7 +59,7 @@ export function carryHumanBreastMound(
     { length: rows },
     (_: unknown, k: number): number[] => {
       const i: number = spans - k + 1;
-      const value: number = k < 3 || k >= rows - 3 ? 0 : gain * (AutoMovieCoreMath.pow(i, 3) - i);
+      const value: number = k < 3 || k >= rows - 3 ? 0 : gain * (AutoMovieGeometryMath.pow(i, 3) - i);
       return angular.map((weight: number): number => value * weight);
     },
   ).flat();

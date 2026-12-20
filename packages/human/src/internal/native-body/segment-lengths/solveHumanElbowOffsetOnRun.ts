@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -25,16 +25,16 @@ export function solveHumanElbowOffsetOnRun(
 ): AutoMovieVector3Tuple {
   if (!(targetLength > 0 && Number.isFinite(targetLength)))
     throw new Error("upper arm length must be positive and finite");
-  const run: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const run: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     referenceOffset,
     turnLocal,
   );
-  const a: number = AutoMovieCoreSolidVector.dot(run, run);
+  const a: number = AutoMovieGeometrySolidVector.dot(run, run);
   if (a === 0)
     throw new Error("elbow offset coincides with shoulder turn datum");
-  const b: number = 2 * AutoMovieCoreSolidVector.dot(turnLocal, run);
+  const b: number = 2 * AutoMovieGeometrySolidVector.dot(turnLocal, run);
   const c: number =
-    AutoMovieCoreSolidVector.dot(turnLocal, turnLocal) -
+    AutoMovieGeometrySolidVector.dot(turnLocal, turnLocal) -
     targetLength * targetLength;
   const disc: number = b * b - 4 * a * c;
   const t: number = disc >= 0 && (b < 0 || c < 0)
@@ -44,8 +44,8 @@ export function solveHumanElbowOffsetOnRun(
     throw new Error(
       "upper arm " + targetLength + " mm cannot reach the shoulder turn's run",
     );
-  return AutoMovieCoreSolidVector.add(
+  return AutoMovieGeometrySolidVector.add(
     turnLocal,
-    AutoMovieCoreSolidVector.scale(run, t),
+    AutoMovieGeometrySolidVector.scale(run, t),
   );
 }

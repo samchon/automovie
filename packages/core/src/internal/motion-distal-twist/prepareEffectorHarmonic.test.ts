@@ -1,10 +1,12 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHarmonic } from "../kinematics/distal-swivel/IHarmonic";
-import { prepareHarmonic } from "../kinematics/distal-swivel/prepareHarmonic";
 import { prepareEffectorHarmonic } from "./prepareEffectorHarmonic";
+
+type IHarmonic = AutoMovieGeometryKinematicsOperations.IHarmonic;
+const prepareHarmonic = AutoMovieGeometryKinematicsOperations.prepareHarmonic;
 
 describe("prepareEffectorHarmonic", (): void => {
   test("reuses the rest-prepared harmonic once and rotates the local axis only when a placed base is supplied", (): void => {

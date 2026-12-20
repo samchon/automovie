@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
@@ -18,9 +19,7 @@ import {
   readBuiltSpaceVolumeBounds,
 } from "../built-space-volume/readBuiltSpaceVolumeBounds";
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { add } from "../vectors/vector3/add";
-import { scale } from "../vectors/vector3/scale";
+
 import { CENTRE_VIEWS } from "./CENTRE_VIEWS";
 import { CORNER_VIEWS } from "./CORNER_VIEWS";
 import type { IStationPose } from "./IStationPose";
@@ -31,6 +30,10 @@ import { interiorCentre } from "./interiorCentre";
 import { observationEye } from "./observationEye";
 import { openingCentre } from "./openingCentre";
 import { readingAnchor } from "./readingAnchor";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
+const add = AutoMovieGeometryVector3.add;
+const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * Place an ordered population of observations in one logical space.

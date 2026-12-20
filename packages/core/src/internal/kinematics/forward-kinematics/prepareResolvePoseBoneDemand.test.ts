@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,11 +7,12 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 function link(
   bone: AutoMovieHumanoidBone,

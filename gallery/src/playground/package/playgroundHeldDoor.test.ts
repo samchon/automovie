@@ -1,9 +1,7 @@
-﻿import { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+
 import type {
   IAutoMovieMotionAckermannVehicleBinding,
   IAutoMovieMotionDefinition,
@@ -117,7 +115,7 @@ test("boarding holds the sedan at its cue while the driver door carries the hand
     assert.closeTo(delayed.at(0).position.x - held.at(0).position.x, 0.5, 1e-12);
     for (const time of [open + 1, 0, open / 4, open, open / 2, 0, open / 4]) {
       const pose: IAutoMovieRigidTransform = held.at(time);
-      const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(pose.rotation, arm);
+      const offset: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(pose.rotation, arm);
       // World yaw is +90 degrees minus the opening angle. The fixed pivot
       // maps (x, z) to (z, -x) before adding the parked translation.
       const yaw: number = Math.PI / 2 - Math.min(1, time / open) * Math.PI / 4;

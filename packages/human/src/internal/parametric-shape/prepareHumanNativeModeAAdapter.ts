@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -428,7 +428,7 @@ export function prepareHumanNativeModeAAdapter(
               },
             );
             const rootMove: AutoMovieVector3Tuple =
-              AutoMovieCoreSolidVector.sub(
+              AutoMovieGeometrySolidVector.sub(
                 resolveHumanPlacementFrame("pelvis", boneFrames).origin,
                 originalPelvisOrigin,
               );

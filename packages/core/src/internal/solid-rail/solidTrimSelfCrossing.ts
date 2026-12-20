@@ -1,4 +1,5 @@
-import { segmentsCrossProperly2D } from "../planar-intersection/segmentsCrossProperly2D";
+import { AutoMovieGeometryPlanarIntersectionOperations } from "@automovie/geometry";
+const segmentsCrossProperly2D = AutoMovieGeometryPlanarIntersectionOperations.segmentsCrossProperly2D;
 
 /**
  * Find a closed polygon's first sample whose edge crosses a later one.

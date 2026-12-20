@@ -1,5 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
-
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
@@ -12,9 +11,9 @@ export function humanFeatureTemplateAdmit(
 ): void {
   const { along, across }: AutoMovieHumanFeatureTemplate.ITemplate = template;
   if (
-    Math.abs(AutoMovieCoreSolidVector.dot(along, along) - 1) > 1e-9 ||
-    Math.abs(AutoMovieCoreSolidVector.dot(across, across) - 1) > 1e-9 ||
-    Math.abs(AutoMovieCoreSolidVector.dot(along, across)) > 1e-9
+    Math.abs(AutoMovieGeometrySolidVector.dot(along, along) - 1) > 1e-9 ||
+    Math.abs(AutoMovieGeometrySolidVector.dot(across, across) - 1) > 1e-9 ||
+    Math.abs(AutoMovieGeometrySolidVector.dot(along, across)) > 1e-9
   )
     throw new Error("feature template: the directions of " + template.name + " must be unit and square");
   if (template.extent.along <= 0 || template.extent.across <= 0)

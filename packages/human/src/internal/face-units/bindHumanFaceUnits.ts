@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
@@ -303,11 +302,11 @@ export function bindHumanFaceUnits(
   // A power of two above every sample's index, so a distance in nanometres
   // times it plus the index stays an exact float64 below 2^53 for any
   // distance under a metre.
-  const sampleSpan: number = AutoMovieCoreMath.pow(
+  const sampleSpan: number = AutoMovieGeometryMath.pow(
     2,
     Math.ceil(Math.log2(sampleCount + 1)),
   );
-  if (1e9 * sampleSpan >= AutoMovieCoreMath.pow(2, 53))
+  if (1e9 * sampleSpan >= AutoMovieGeometryMath.pow(2, 53))
     throw new Error(`Too many samples to key: ${sampleCount}`);
   const admitted = (c: number, a: number): boolean => {
     if ((c & 1) !== 0 && (a & ((c & 2) !== 0 ? 2 : 1)) === 0) return false;

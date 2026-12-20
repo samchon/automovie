@@ -1,6 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2";
 import { constructionContactPortCross } from "./constructionContactPortCross";
 
@@ -41,7 +41,7 @@ export function constructionContactPortChartPole(
       upper: null,
     });
   }
-  const fit = AutoMovieCoreMath.solveQuadraticProgram({
+  const fit = AutoMovieGeometryMath.solveQuadraticProgram({
     diagonal: [0, 0, 0],
     linear: [0, 0, -1],
     rows,

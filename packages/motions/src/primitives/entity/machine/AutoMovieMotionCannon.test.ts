@@ -1,8 +1,10 @@
+import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -48,7 +50,7 @@ describe("AutoMovieMotionCannon", () => {
         returned: Math.abs(travel(at("inBattery"))) <= RIGID,
         runUp: [at("runUpStart"), at("inBattery")],
         elevation: [fire, stopped, at("inBattery")].map((t) => plan.pose(t).travels["elevation"]),
-        standing: [fire, stopped].every((t) => AutoMovieCoreVector3.distance(plan.pose(t).root.position, ORIGIN.position) <= RIGID),
+        standing: [fire, stopped].every((t) => AutoMovieGeometryVector3.distance(plan.pose(t).root.position, ORIGIN.position) <= RIGID),
       };
     };
     const light = read(fired(0.8, 900, 0));
@@ -94,7 +96,7 @@ describe("AutoMovieMotionCannon", () => {
       const plan = playMovementRig(movement);
       const centre = (t: number) => plan.pose(t).root.position;
       // 0.05 s after the shot leaves at 0.2 s it has fallen g t^2 / 2 at most.
-      const flight = AutoMovieCoreVector3.distance(centre(0.2), centre(0.25));
+      const flight = AutoMovieGeometryVector3.distance(centre(0.2), centre(0.25));
       return {
         speed: Math.abs(flight - speed * 0.05) <= 9.80665 * 0.05 ** 2 / 2 + RIGID,
         above: Array.from({ length: 281 }, (_, i) => 0.2 + i / 100).every((t) => centre(t).y >= CALIBRE / 2 - RIGID),

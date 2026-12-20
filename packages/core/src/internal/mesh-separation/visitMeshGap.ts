@@ -1,10 +1,12 @@
+import { AutoMovieGeometryMeshSeparationOperations } from "@automovie/geometry";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IMeshGapBest } from "./IMeshGapBest";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
 import { boxDistance2 } from "./boxDistance2";
 import { boxSpan } from "./boxSpan";
-import { triangleDistance2 } from "./triangleDistance2";
+
+const triangleDistance2 = AutoMovieGeometryMeshSeparationOperations.triangleDistance2;
 
 /**
  * Walk two hierarchies together. A pair of nodes no nearer than the running

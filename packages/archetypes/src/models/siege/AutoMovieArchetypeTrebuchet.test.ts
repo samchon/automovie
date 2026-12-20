@@ -1,5 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -30,7 +31,7 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
   for (const arm of [-cocked, release]) {
     const posed = requireArchetypeFixture(engine.articulate({ arm }));
     const weight = posed.parts.find(({ id }) => id === "counterweight")!;
-    const up = AutoMovieCoreQuaternion.rotateVector(weight.transform!.rotation, {
+    const up = AutoMovieGeometryQuaternion.rotateVector(weight.transform!.rotation, {
       x: 0,
       y: 1,
       z: 0,

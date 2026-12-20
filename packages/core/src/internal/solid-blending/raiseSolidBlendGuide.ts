@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionJoin,
@@ -7,11 +11,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { powBinary64 } from "../binary64/binary64Operations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { raiseSolidBlendGuidePositive } from "./raiseSolidBlendGuidePositive";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
  * Raise a blend's interior without altering either incident owner.

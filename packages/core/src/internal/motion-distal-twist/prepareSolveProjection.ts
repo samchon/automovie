@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMotionDistalTwistOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
@@ -10,9 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
@@ -20,11 +25,9 @@ import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/reta
 import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { prepareFlexedCeiling } from "../joint-rom/prepareFlexedCeiling";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import type { IHarmonic } from "../kinematics/distal-swivel/IHarmonic";
-import { prepareHarmonic } from "../kinematics/distal-swivel/prepareHarmonic";
+
 import type { Harmonic } from "./Harmonic";
 import type { IEffectorHarmonic } from "./IEffectorHarmonic";
 import type { IMiss } from "./IMiss";
@@ -35,7 +38,12 @@ import { TIE } from "./TIE";
 import { prepareEffectorHarmonic } from "./prepareEffectorHarmonic";
 import { prepareMissed } from "./prepareMissed";
 import { sinusoidAt } from "./sinusoidAt";
-import { sinusoidZeros } from "./sinusoidZeros";
+
+const prepareFlexedCeiling = AutoMovieGeometryJointRomOperations.prepareFlexedCeiling;
+const prepareToClinicalAngle = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;
+type IHarmonic = AutoMovieGeometryKinematicsOperations.IHarmonic;
+const prepareHarmonic = AutoMovieGeometryKinematicsOperations.prepareHarmonic;
+const sinusoidZeros = AutoMovieGeometryMotionDistalTwistOperations.sinusoidZeros;
 
 /**
  * Prepare the solves of one chain, optionally retaining only the selected
@@ -126,32 +134,32 @@ export function prepareSolveProjection(
     (preparedProject ?? props.projectEffector)!;
   const projectWithQuaternion: PairReader | undefined =
     props.projectEffectorWithQuaternion ?? preparedProject?.withQuaternion;
-  const composeEffector: AutoMovieCoreKinematicsJointRotation.IComposer =
-    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const composeEffector: AutoMovieGeometryKinematicsJointRotation.IComposer =
+    AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       props.effectorBasis,
       props.effectorFrame,
     );
   const rest: IAutoMovieQuaternion = props.effectorRest;
   const restInverse: IAutoMovieQuaternion =
     props.effectorRestInverse ??
-    AutoMovieCoreQuaternion.inverse(rest);
-  const lowerRotation: AutoMovieCoreKinematicsJointRotation.IComposer =
+    AutoMovieGeometryQuaternion.inverse(rest);
+  const lowerRotation: AutoMovieGeometryKinematicsJointRotation.IComposer =
     props.composeLower ??
-    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       props.lowerBasis,
       props.lowerFrame,
     );
   const decomposeLower: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       props.lowerBasis,
       props.lowerFrame,
     );
   const splitTwist: (
     rotation: IAutoMovieQuaternion,
   ) => IAutoMovieSwingTwistResult =
-    AutoMovieCoreMath.prepareDecomposeSwingTwist(props.lowerBasis.twist);
+    AutoMovieGeometryMath.prepareDecomposeSwingTwist(props.lowerBasis.twist);
   const toClinical: (rig: number | null) => number | null =
     prepareToClinicalAngle(props.lowerFrame?.twist);
   const restTwist: number | null = toClinical(0);
@@ -194,7 +202,7 @@ export function prepareSolveProjection(
     const effectorRestInverse: IAutoMovieQuaternion =
       placed === undefined
         ? restInverse
-        : AutoMovieCoreQuaternion.inverse(placed);
+        : AutoMovieGeometryQuaternion.inverse(placed);
     const reqJoint: IAutoMovieJointPose = request.joint;
     const reqAbove: IAutoMovieQuaternion = request.above;
     const reqRot: IAutoMovieQuaternion = request.rotation;
@@ -261,7 +269,7 @@ export function prepareSolveProjection(
     function multiplyInvAboveLowerRot(
       low: IAutoMovieQuaternion,
     ): IAutoMovieQuaternion {
-      // Inline inverse(above * low) * reqRot: AutoMovieCoreQuaternion.inverse
+      // Inline inverse(above * low) * reqRot: AutoMovieGeometryQuaternion.inverse
       // returns the unit-normalized conjugate `conj(p) / |p|`.
       const lx: number = low.x;
       const ly: number = low.y;
@@ -283,7 +291,7 @@ export function prepareSolveProjection(
         iz = -pz * invLen;
         iw = pw * invLen;
       } else {
-        const invQ: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse({
+        const invQ: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({
           x: px,
           y: py,
           z: pz,
@@ -346,7 +354,7 @@ export function prepareSolveProjection(
           iz = -pz * invLen;
           iw = pw * invLen;
         } else {
-          const invQ: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse({
+          const invQ: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({
             x: px,
             y: py,
             z: pz,
@@ -371,7 +379,7 @@ export function prepareSolveProjection(
         const inv: number = 1 / Math.sqrt(sq);
         return { x: ex * inv, y: ey * inv, z: ez * inv, w: ew * inv };
       }
-      return AutoMovieCoreQuaternion.normalize({
+      return AutoMovieGeometryQuaternion.normalize({
         x: ex,
         y: ey,
         z: ez,
@@ -389,24 +397,24 @@ export function prepareSolveProjection(
       const needed: IAutoMovieQuaternion = getNeeded();
       const held: IAutoMovieQuaternion =
         request.readHeldRotation?.() ??
-        AutoMovieCoreQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(
           effectorRest,
           composeEffector(request.effector),
         );
       const { twist }: IAutoMovieSwingTwistResult =
         splitTwist(
-          AutoMovieCoreQuaternion.normalize(
-            AutoMovieCoreQuaternion.multiply(
+          AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(
               needed,
               request.readHeldInverse?.(held) ??
-                AutoMovieCoreQuaternion.inverse(held),
+                AutoMovieGeometryQuaternion.inverse(held),
             ),
           ),
         );
       asked =
         decomposeLower(
-          AutoMovieCoreQuaternion.normalize(
-            AutoMovieCoreQuaternion.multiply(articulated, twist),
+          AutoMovieGeometryQuaternion.normalize(
+            AutoMovieGeometryQuaternion.multiply(articulated, twist),
           ),
         ).twist ?? 0;
     }
@@ -452,13 +460,13 @@ export function prepareSolveProjection(
       Object.is(articulated.w, untwisted.w);
     const K: IAutoMovieQuaternion = sameRawRotation
       ? needed
-      : AutoMovieCoreQuaternion.multiply(
-          AutoMovieCoreQuaternion.inverse(
-            AutoMovieCoreQuaternion.multiply(request.above, untwisted),
+      : AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.inverse(
+            AutoMovieGeometryQuaternion.multiply(request.above, untwisted),
           ),
           request.rotation,
         );
-    const x: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const x: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       K,
       e.flexion,
     );
@@ -467,11 +475,11 @@ export function prepareSolveProjection(
     let P: Harmonic;
     let Q: Harmonic;
     if (charted) {
-      P = flexion!(AutoMovieCoreQuaternion.rotateVector(K, e.abduction));
+      P = flexion!(AutoMovieGeometryQuaternion.rotateVector(K, e.abduction));
       Q = flexion!(x);
     } else if (distal) {
       P = abduction!(x);
-      Q = abduction!(AutoMovieCoreQuaternion.rotateVector(K, e.abduction));
+      Q = abduction!(AutoMovieGeometryQuaternion.rotateVector(K, e.abduction));
     } else {
       P = abduction!(x);
       Q = flexion!(x);
@@ -601,7 +609,7 @@ export function prepareSolveProjection(
         return { distance, joint, read: missed(demand), low: lastLow };
       }
       let inside: IReading | undefined;
-      const { high: inBand } = AutoMovieCoreMath.bracketedCrossing({
+      const { high: inBand } = AutoMovieGeometryMath.bracketedCrossing({
         f: (distance: number): number => {
           const reading: IReading = readAt(distance);
           const error: number = reading.read.miss - ceiling;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandProfile64,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { IConstructionSplitBandSectionsResultItem } from "./IConstructionSplitBandSectionsResultItem";
 import { constructionSplitBandClamped } from "./constructionSplitBandClamped";
 import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
@@ -69,17 +69,17 @@ export function constructionSplitBandSections(
       );
       if (!sampled.success) return sampled;
       const { p, u, uu } = sampled.value;
-      const d1: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(u, L);
-      const d2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+      const d1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(u, L);
+      const d2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         uu,
         lengthSquared,
       );
       const carried: ReturnType<IAutoMovieSolidSurface["jet"]> =
         normals === plain ? sampled : normals.jet(station, c);
       if (!carried.success) return carried;
-      const normal: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-        AutoMovieCoreSolidVector.scale(
-          AutoMovieCoreSolidVector.cross(carried.value.u, carried.value.v),
+      const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+        AutoMovieGeometrySolidVector.scale(
+          AutoMovieGeometrySolidVector.cross(carried.value.u, carried.value.v),
           normals.orientation,
         ),
       );
@@ -95,17 +95,17 @@ export function constructionSplitBandSections(
         depth[2] += weight * bend;
       }
       jets.push([
-        AutoMovieCoreSolidVector.sub(
+        AutoMovieGeometrySolidVector.sub(
           p,
-          AutoMovieCoreSolidVector.scale(normal, depth[0]),
+          AutoMovieGeometrySolidVector.scale(normal, depth[0]),
         ),
-        AutoMovieCoreSolidVector.sub(
+        AutoMovieGeometrySolidVector.sub(
           d1,
-          AutoMovieCoreSolidVector.scale(normal, depth[1]),
+          AutoMovieGeometrySolidVector.scale(normal, depth[1]),
         ),
-        AutoMovieCoreSolidVector.sub(
+        AutoMovieGeometrySolidVector.sub(
           d2,
-          AutoMovieCoreSolidVector.scale(normal, depth[2]),
+          AutoMovieGeometrySolidVector.scale(normal, depth[2]),
         ),
       ]);
     }

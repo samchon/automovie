@@ -1,6 +1,8 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { slabTravel } from "./slabTravel";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /**
  * Prepare direction and reciprocal once for all boxes on this segment.

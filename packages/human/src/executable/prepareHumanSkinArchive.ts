@@ -1,4 +1,5 @@
-import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
@@ -114,7 +115,7 @@ export async function prepareHumanSkinArchive(
   const archive: Uint8Array = AutoMovieHumanPreparedSkin.encode(
     prepared,
     identity,
-    AutoMovieCoreMath.pow(1024, 3),
+    AutoMovieGeometryMath.pow(1024, 3),
     hostBindings.encodeOptions,
   );
   if (skinSubStages !== undefined)

@@ -1,9 +1,11 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { scale } from "../vectors/vector3";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
@@ -11,6 +13,11 @@ import type { IArticulatedMove } from "./IArticulatedMove";
 import type { IPreparedArticulation } from "./IPreparedArticulation";
 import { STILL_JOINT } from "./STILL_JOINT";
 import { prepareAdmitArticulatedRotation } from "./prepareAdmitArticulatedRotation";
+
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
+const prepareJointToQuaternionOnBasis = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * Prepare a link's joint motion from its inputs, after checking a spherical

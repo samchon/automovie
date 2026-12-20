@@ -1,10 +1,15 @@
+import {
+  AutoMovieGeometryBuiltSpaceObservationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { length as vectorLength } from "../vectors/vector3/length";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
 import type { IStationPose } from "./IStationPose";
-import { OBSERVATION_EPSILON } from "./OBSERVATION_EPSILON";
+
+const vectorLength = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
+const OBSERVATION_EPSILON = AutoMovieGeometryBuiltSpaceObservationOperations.OBSERVATION_EPSILON;
 
 /**
  * Aim one station at a target, or refuse it when the two coincide.

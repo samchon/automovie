@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwivelArcsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieBoxExcludedSwivels,
@@ -9,19 +16,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSwingTwistRegion } from "../kinematics/swing-twist-region/prepareSwingTwistRegion";
-import { swingTwistBasisOf } from "../kinematics/swing-twist/swingTwistBasisOf";
-import { DEG2RAD, normalize, rotateVector } from "../rotation/quaternion";
-import { unionArcs } from "../swivel-arcs/unionArcs";
-import { dot } from "../vectors/vector3";
 import type { ISample } from "./ISample";
 import { prepareReadsSwingTwistFrame } from "./prepareReadsSwingTwistFrame";
-import { prepareToRigAngle } from "./prepareToRigAngle";
+
 import { refused } from "./refused";
+
+const prepareSwingTwistRegion = AutoMovieGeometryKinematicsOperations.prepareSwingTwistRegion;
+const swingTwistBasisOf = AutoMovieGeometryKinematicsOperations.swingTwistBasisOf;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const normalize = AutoMovieGeometryQuaternion.normalize;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const unionArcs = AutoMovieGeometrySwivelArcsOperations.unionArcs;
+const dot = AutoMovieGeometryVector3.dot;
+const prepareToRigAngle = AutoMovieGeometryJointRomOperations.prepareToRigAngle;
 
 /**
  * Prepare the arcs of swivels a joint's swing-twist range provably refuses, merged
- * (`AutoMovieCoreSwivelArcs.union`), for a joint whose bone-local rotation is a fixed
+ * (`AutoMovieGeometrySwivelArcs.union`), for a joint whose bone-local rotation is a fixed
  * rotation turned about a fixed axis by the swivel: the twist past its rig
  * interval and the swing past the region's greatest radius, each the arc where
  * one sinusoid of the swivel exceeds `MARGIN`, as `swingTwistExcludedSwivels`

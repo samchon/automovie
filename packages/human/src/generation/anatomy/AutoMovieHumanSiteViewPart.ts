@@ -25,7 +25,7 @@ import { humanSiteViewPartLoft } from "../../internal/calibration/site-view-part
  *
  * Fullness by ownership. A tape's site gets its common conic shoulder solved
  * on that site's box by the Illinois rule on the taut-tape girth
- * (`AutoMovieCoreViewSection.solve`; a tape outside the box's reach keeps the
+ * (`AutoMovieGeometryViewSection.solve`; a tape outside the box's reach keeps the
  * reach's end with the operator's diagnostic); an untaped site keeps the
  * caller's sourced shoulder. Both become knots of one shoulder outline
  * (`kind: "shoulder"`), so one owner kind runs along the whole part; the

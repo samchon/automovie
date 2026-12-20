@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMoviePhysicsVectorsOperations } from "@automovie/physics";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
-import { AXES } from "../vectors/vector3/AXES";
+const adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
+const AXES = AutoMoviePhysicsVectorsOperations.AXES;
 
 /** Enclose one projection onto a scaled direction using directed rounding. */
 export function measureProjectionInterval(

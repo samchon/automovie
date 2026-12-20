@@ -1,10 +1,9 @@
 import {
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftSectionSource,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreViewLoft,
-} from "@automovie/core";
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftPoint, AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanConicLoft,
@@ -801,7 +800,7 @@ export function prepareHumanConstructionLeaves(
       (foldBottom === null || stations[0]! >= foldBottom.from) &&
       (foldTop === null || stations[stations.length - 1]! <= foldTop.from);
     const directProbe: IAutoMovieLoftViewSource.IResult | null = allInWall
-      ? AutoMovieCoreLoftViewSource.create(probePart)
+      ? AutoMovieGeometryLoftViewSource.create(probePart)
       : null;
     let chain: IAutoMovieLoftChain | null = null;
     let loft: IAutoMovieViewLoft.IResult | null = null;
@@ -836,11 +835,11 @@ export function prepareHumanConstructionLeaves(
           ? {}
           : { reliefs: probePart.reliefs }),
       };
-      lightChain = AutoMovieCoreLoftFrameSource.retain(
+      lightChain = AutoMovieGeometryLoftFrameSource.retain(
         lightChain,
         probePart.axis,
       );
-      lightChain = AutoMovieCoreLoftSectionSource.retain(
+      lightChain = AutoMovieGeometryLoftSectionSource.retain(
         lightChain,
         directSource,
       );

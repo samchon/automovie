@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionConnectSpanMixed,
@@ -6,9 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { read } from "../engineLoftSectionBoundary/read";
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
-import { jets } from "../engineLoftViewRead/jets";
+
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
@@ -17,6 +20,9 @@ import { jetProduct } from "./jetProduct";
 import { nativeJet } from "./nativeJet";
 import { otherJet } from "./otherJet";
 import { weight } from "./types/weight";
+
+const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
+const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
 /** Compile the full jet of an already admitted section owner. */
 export function prepareOwnedSectionJet(

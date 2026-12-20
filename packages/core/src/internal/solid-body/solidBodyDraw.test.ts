@@ -1,12 +1,18 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidBody, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
-import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
+
 import { solidBodyCreate } from "./solidBodyCreate";
 import { solidBodyDraw } from "./solidBodyDraw";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
 
 function plane(name: string, z: number): IAutoMovieSolidSurface {
   return {

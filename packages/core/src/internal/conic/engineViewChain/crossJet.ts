@@ -1,6 +1,7 @@
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
-import { AD } from "../engineConicFieldJet/AD";
+const AD = AutoMovieGeometryConicOperations.AD;
 
 /** The z component of `a × b` for jet-valued 2D vectors. */
 export function crossJet(

@@ -1,5 +1,7 @@
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeFish } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -29,7 +31,7 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(fish);
   const placement: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0.5, z: -1 },
-    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   };
   // The law asks for the rig's own link lengths at rest: the snout to the
   // first hinge, hinge to hinge, and the last hinge to the tail's tip.

@@ -1,8 +1,8 @@
+import { AutoMovieCoreResolve } from "../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieNode } from "@automovie/interface";
 
-import { AutoMovieCoreResolve } from "../../index";
 import { indexNodeChildren } from "./indexNodeChildren";
 
 test("keeps sibling insertion order and owns each result, even before a parent is seen", () => {

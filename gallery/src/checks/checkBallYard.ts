@@ -1,11 +1,11 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBallPlayHold,
@@ -68,7 +68,7 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
     { name: "decoded", prop: decoded.prop("handball") },
   ];
   const atGrip = (root: IAutoMovieRigidTransform) =>
-    AutoMovieCoreRigidTransform.prepareCompose(root)(grip);
+    AutoMovieGeometryRigidTransform.prepareCompose(root)(grip);
   for (const { name, prop } of sources)
     checkTransfers(holds, flights, performance.end, (time) => {
       if (name === "decoded") decoded.seek(time);
@@ -101,7 +101,7 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
         const placed = place(pose);
         const hands: IPossession["hands"] = {};
         for (const side of sides) {
-          const wrist = pose[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+          const wrist = pose[AutoMovieGeometryBoneIndex[`${side}Hand`]]!;
           hands[side] = {
             wrist: { position: wrist.worldPosition, rotation: wrist.worldRotation },
             segments: placed.filter(({ bone }) => bone.startsWith(side) && HAND.test(bone)),
@@ -117,15 +117,15 @@ export function prepareGripProbes(
   segments: readonly Pick<IAutoMovieMotionHumanColliders.IFramed, "shapes">[],
 ) {
   const probes = new Map<IAutoMoviePhysicalShape, {
-    distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>;
-    nearest: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeNearest>;
+    distance: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance>;
+    nearest: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeNearest>;
   }>();
   for (const segment of segments)
     for (const shape of segment.shapes)
       if (!probes.has(shape))
         probes.set(shape, {
-          distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
-          nearest: AutoMovieCorePhysics.preparePhysicalShapeNearest(shape),
+          distance: AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape),
+          nearest: AutoMovieGeometryPhysics.preparePhysicalShapeNearest(shape),
         });
   return probes;
 }
@@ -179,9 +179,9 @@ export function checkTransfers(
         // release is legal. A position step persists at half the interval.
         const dt = Math.min(CLOCK, (direction < 0 ? time : end - time) / 2) * direction;
         const near = center(time + dt);
-        if (AutoMovieCoreVector3.distance(at, near) <= AutoMovieCoreFilmTolerance.JUMP) continue;
+        if (AutoMovieGeometryVector3.distance(at, near) <= AutoMovieCoreFilmTolerance.JUMP) continue;
         const half = center(time + dt / 2);
-        assert(AutoMovieCoreVector3.distance(at, half) <= AutoMovieCoreFilmTolerance.JUMP,
+        assert(AutoMovieGeometryVector3.distance(at, half) <= AutoMovieCoreFilmTolerance.JUMP,
           `handball jumps at ${time} s`);
       }
     }
@@ -204,12 +204,12 @@ export function checkPossession(
   assert(until > hold.start, `${hold.subject} has no displayed possession`);
   for (const time of contactTimes(hold.start, until, cues)) {
     const { ball, hands } = read(time, sides);
-    const inBall = AutoMovieCoreRigidTransform.prepareLocalPoint(ball);
+    const inBall = AutoMovieGeometryRigidTransform.prepareLocalPoint(ball);
     for (const side of sides) {
       const hand = hands[side];
       const label = `${source} ${hold.subject} ${side} hand at ${time} s`;
       assert(hand, `${label} missing`);
-      const local = AutoMovieCoreRigidTransform.prepareRelative(hand.wrist)(ball);
+      const local = AutoMovieGeometryRigidTransform.prepareRelative(hand.wrist)(ball);
       const start = (first[side] ??= { local, contacts: [] });
       let gap = Infinity;
       for (const [index, { pose, shapes }] of hand.segments.entries())
@@ -223,27 +223,27 @@ export function checkPossession(
             // offset from the sphere stays in the ball frame as it turns.
             start.contacts.push({
               index,
-              finger: AutoMovieCoreRigidTransform.prepareLocalPoint(pose)(point),
+              finger: AutoMovieGeometryRigidTransform.prepareLocalPoint(pose)(point),
               ball: inBall(point),
             });
           }
         }
       assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${label} misses ball by ${gap} m`);
       assert(gap >= -AutoMovieCoreFilmTolerance.RIGID, `${label} penetrates ball by ${-gap} m`);
-      const slip = AutoMovieCoreVector3.distance(start.local.position, local.position);
+      const slip = AutoMovieGeometryVector3.distance(start.local.position, local.position);
       assert(slip <= AutoMovieCoreFilmTolerance.SLIP, `${label} slips ${slip} m on ball`);
       if (time === hold.start) continue;
       for (const contact of start.contacts) {
         const segment = hand.segments[contact.index]!;
-        const point = AutoMovieCoreRigidTransform.preparePoint(segment.pose)(contact.finger);
-        const displacement = AutoMovieCoreVector3.distance(contact.ball, inBall(point));
+        const point = AutoMovieGeometryRigidTransform.preparePoint(segment.pose)(contact.finger);
+        const displacement = AutoMovieGeometryVector3.distance(contact.ball, inBall(point));
         assert(displacement <= AutoMovieCoreFilmTolerance.SLIP,
           `${label} ${segment.bone} slips ${displacement} m on ball surface`);
-        assert(AutoMovieCoreVector3.distance(point, ball.position) - radius <= AutoMovieCoreFilmTolerance.SITE,
+        assert(AutoMovieGeometryVector3.distance(point, ball.position) - radius <= AutoMovieCoreFilmTolerance.SITE,
           `${label} ${segment.bone} lost contact`);
       }
-      const turn = AutoMovieCoreQuaternion.angle(start.local.rotation, local.rotation) /
-        AutoMovieCoreQuaternion.DEG2RAD;
+      const turn = AutoMovieGeometryQuaternion.angle(start.local.rotation, local.rotation) /
+        AutoMovieGeometryQuaternion.DEG2RAD;
       assert(turn <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE, `${label} turns ${turn} degrees on ball`);
     }
   }

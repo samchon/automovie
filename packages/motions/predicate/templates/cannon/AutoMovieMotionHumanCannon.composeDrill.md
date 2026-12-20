@@ -6,7 +6,7 @@ Joins the five crew stations' sponge, load, ram, prime, point and fire chains in
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal chain play and sync nodes plus a parallel AutoMovieCoreChain from authored anchors and scene params, rejecting only duplicate subjects and computing no timing.
+Builds literal chain play and sync nodes plus a parallel AutoMovieMotionChain from authored anchors and scene params, rejecting only duplicate subjects and computing no timing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

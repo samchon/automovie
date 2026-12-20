@@ -1,5 +1,6 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
@@ -66,7 +67,7 @@ function seat(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
                     body.measure.ankleHeight +
                     body.measure.shank -
                     body.measure.thighRadius,
-                  z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+                  z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
                 },
                 yaw: 0,
                 depth: 0.45,
@@ -90,7 +91,7 @@ function seat(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
   const shift = segments.find((segment) => segment.name === "shift")!;
   const bones = performance.bones("a");
   const hipsAt = (t: number): number =>
-    bones(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition.x;
+    bones(t)[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x;
   const before: number = hipsAt(shift.offset);
   const after: number = hipsAt(shift.end);
   // The performer faces +Z, so the right side is -X.

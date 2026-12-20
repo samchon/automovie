@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -8,9 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { identity } from "../../rotation/quaternion/identity";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
@@ -20,6 +21,10 @@ import { createPoseFrames } from "./createPoseFrames";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
 import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
+
+const identity = AutoMovieGeometryQuaternion.identity;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /**
  * Snapshot the complete authoring input once. Each request supplies the

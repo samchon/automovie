@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySubdivisionRefinementOperations,
+  AutoMovieGeometrySubdivisionRingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieLimitSubdivisionLevel,
   IAutoMovieSubdivisionLevel,
@@ -6,13 +10,15 @@ import type {
   IAutoMovieSubdivisionTopology,
 } from "@automovie/interface";
 
-import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
-import { refineSubdivisionPoints } from "../subdivision-refinement/refineSubdivisionPoints";
 import type { ILimitSubdivisionLevelLimit } from "./ILimitSubdivisionLevelLimit";
-import type { SubdivisionRingEigenbasisReader } from "./SubdivisionRingEigenbasisReader";
-import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
+
 import { readSubdivisionRingLimit } from "./readSubdivisionRingLimit";
 import { stepSubdivisionRing } from "./stepSubdivisionRing";
+
+const decaySubdivisionSharpness = AutoMovieGeometrySubdivisionRefinementOperations.decaySubdivisionSharpness;
+const refineSubdivisionPoints = AutoMovieGeometrySubdivisionRefinementOperations.refineSubdivisionPoints;
+type SubdivisionRingEigenbasisReader = AutoMovieGeometrySubdivisionRingOperations.SubdivisionRingEigenbasisReader;
+const prepareSubdivisionRingEigenbasis = AutoMovieGeometrySubdivisionRingOperations.prepareSubdivisionRingEigenbasis;
 
 export function limitSubdivisionLevel(
   level: IAutoMovieSubdivisionLevel,

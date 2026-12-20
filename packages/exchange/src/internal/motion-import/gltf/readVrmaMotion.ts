@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieExternalMotionNodeInspection,
   IAutoMovieImportedNodeBoneMapping,
@@ -92,7 +92,7 @@ export function readVrmaMotion(
       const path: string = `${PATH}.expressions.${kind}`;
       return Object.entries(optionalObject(declared[kind], path))
         .sort(([left]: [string, unknown], [right]: [string, unknown]): number =>
-          AutoMovieCoreText.compareCodeUnits(left, right),
+          AutoMovieGeometryText.compareCodeUnits(left, right),
         )
         .map(
           ([name, value]: [

@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -11,14 +17,11 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import type { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+
 import type { IPlaced } from "./IPlaced";
 import type { IRecords } from "./IRecords";
 import type { ISolution } from "./ISolution";
@@ -28,6 +31,8 @@ import { preparePlaced } from "./preparePlaced";
 import { preparePreparedPlaced } from "./preparePreparedPlaced";
 import { prepareRecords } from "./prepareRecords";
 import { prepareSolve } from "./prepareSolve";
+
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
 
 /**
  * Same distal law for pose-only callers and the immediate orientation consumer.
@@ -62,16 +67,16 @@ export function prepareSplitPose(
     );
   const lowerFrame: IAutoMovieRestFrame | undefined =
     props.restFrames?.[chain.lower];
-  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer =
     rig?.composer(chain.lower, lowerFrame) ??
-    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       lowerBasis,
       lowerFrame,
     );
   const effectorBasis: IAutoMovieJointAxes =
     rig?.basis(chain.effector, "splitDistalTwist axes") ??
     normalizeClinicalJointAxes(
-      axes[chain.effector] ?? AutoMovieCoreDefaultJointAxes,
+      axes[chain.effector] ?? AutoMovieGeometryDefaultJointAxes,
       "splitDistalTwist axes",
     );
   const effectorBone: IAutoMovieBone | undefined =
@@ -85,7 +90,7 @@ export function prepareSplitPose(
   const effectorRest: IAutoMovieQuaternion =
     prepared?.effectorBaseRotation ??
     effectorBone?.rest.rotation ??
-    AutoMovieCoreQuaternion.identity();
+    AutoMovieGeometryQuaternion.identity();
   const project: IAutoMoviePrepareJointRotationProjection.IProjector | undefined =
     rig?.effectorProjection();
   const body: AutoMovieCoreMotionDistalTwist.IBody = {
@@ -170,9 +175,9 @@ export function prepareSplitPose(
     const { joint, projection }: ISolution = solve({
       joint: current,
       effector: held,
-      above: AutoMovieCoreQuaternion.multiply(
+      above: AutoMovieGeometryQuaternion.multiply(
         world.worldRotation,
-        AutoMovieCoreQuaternion.inverse(articulated),
+        AutoMovieGeometryQuaternion.inverse(articulated),
       ),
       rotation,
       readArticulated: (): IAutoMovieQuaternion => articulated,

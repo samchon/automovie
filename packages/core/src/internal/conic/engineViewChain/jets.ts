@@ -1,3 +1,4 @@
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieGeometryError,
@@ -5,15 +6,17 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { AD } from "../engineConicFieldJet/AD";
-import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
-import type { ICompiledChainSection } from "./ICompiledChainSection";
 import type { IJetsPiece } from "./IJetsPiece";
 import { compileChainField } from "./compileChainField";
 import { crossJet } from "./crossJet";
-import { locateCompiledArc } from "./locateCompiledArc";
+
 import { phaseJet } from "./phaseJet";
-import { solveCompiledArcRay } from "./solveCompiledArcRay";
+
+const AD = AutoMovieGeometryConicOperations.AD;
+const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
+const locateCompiledArc = AutoMovieGeometryConicOperations.locateCompiledArc;
+const solveCompiledArcRay = AutoMovieGeometryConicOperations.solveCompiledArcRay;
 
 const TWO_PI: number = 2 * Math.PI;
 

@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanPerformance,
@@ -66,7 +66,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     const tip: IAutoMovieVector3 = driverAt(at)("face").pose.translation;
     const work: IAutoMovieVector3 = benchAt(at)("top").pose.translation;
     assert(
-      AutoMovieCoreVector3.distance(tip, work) <= TIP,
+      AutoMovieGeometryVector3.distance(tip, work) <= TIP,
       take.label + " " + event.name,
     );
   }

@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreModelValidation,
-  AutoMovieCorePicture,
-  AutoMovieCoreRenderMaterial,
-  AutoMovieCoreRenderTexture,
-} from "@automovie/core";
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryRenderMaterial,
+  AutoMovieGeometryRenderTexture,
+} from "@automovie/geometry";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type {
   AutoMovieTextureBinding,
   IAutoMovieExportError,
@@ -130,10 +130,10 @@ export function prepareGltfMaterial(
       else asset.required.add(name);
     }
     const { baseColor, metallic, roughness } = material ??
-      AutoMovieCoreRenderMaterial.defaultMaterial();
+      AutoMovieGeometryRenderMaterial.defaultMaterial();
     const opacity: number = material?.opacity ?? 1;
     const mode: string = material
-      ? AutoMovieCoreRenderMaterial.alphaMode(material)
+      ? AutoMovieGeometryRenderMaterial.alphaMode(material)
       : "opaque";
     const emission: IAutoMovieMaterial["emissive"] = material?.emissive ?? null;
     const normal: IGltfTextureInfo | undefined = bindTexture(
@@ -201,7 +201,7 @@ export function prepareGltfMaterial(
     space: "linear" | "srgb",
   ): IGltfTextureInfo | undefined {
     if (input === undefined || input === null) return undefined;
-    const binding: IAutoMovieTextureReference = AutoMovieCoreRenderTexture.normalizeBinding(
+    const binding: IAutoMovieTextureReference = AutoMovieGeometryRenderTexture.normalizeBinding(
       input,
       space,
     );
@@ -330,7 +330,7 @@ export function prepareGltfMaterial(
     const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(decoded.length);
     for (let i: number = 0; i < decoded.length; ++i)
       bytes[i] = decoded.charCodeAt(i);
-    const digest: string = AutoMovieCorePicture.digestAutoMovieBytes(bytes);
+    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
     payloads?.set(embedded, { bytes, digest });
     return storeImage(id, mimeType, bytes, digest);
   }

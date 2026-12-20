@@ -1,9 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeWheelService } from "@automovie/archetypes";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -137,7 +135,7 @@ describe("AutoMovieMotionHumanGrip", () => {
       motionActionContext(bodyOf("m-average"), {}, {}),
       "gripDrive",
       AutoMovieMotionHumanGrip.drive<string>({
-        target: { type: "world", transform: { position: { x: -0.2, y: 1.1, z: 0.35 }, rotation: AutoMovieCoreQuaternion.identity() } },
+        target: { type: "world", transform: { position: { x: -0.2, y: 1.1, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() } },
         effector: { type: "hand", side: "right", surface: "grip" },
         mechanism: { type: "slide", travel: "forwardStop" },
         time: "hold",
@@ -153,12 +151,12 @@ describe("AutoMovieMotionHumanGrip", () => {
       // A slider before the shoulder at mid-chest, slid along its +X.
       const slider: IAutoMovieRigidTransform = {
         position: { x: lateral * body.measure.shoulderHalfWidth, y: (body.measure.waistHeight + body.measure.shoulderHeight) / 2, z: 0.35 },
-        rotation: AutoMovieCoreQuaternion.identity(),
+        rotation: AutoMovieGeometryQuaternion.identity(),
       };
       // A button above it facing the performer, pressed along its -Y.
       const button: IAutoMovieRigidTransform = {
         position: { ...slider.position, y: slider.position.y + 0.1 },
-        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
       };
       const socket = side === "left" ? "gripLeft" : "gripRight";
       const tip: AutoMovieHumanoidRegion = side === "left" ? "indexTipLeft" : "indexTipRight";
@@ -236,7 +234,7 @@ describe("AutoMovieMotionHumanGrip", () => {
 const WRENCH = AutoMovieMotionHumanObject.prop(
   "wrench",
   AutoMovieArchetypeWheelService.createWrench(),
-  { position: { x: -0.3, y: 0.95, z: 0.3 }, rotation: AutoMovieCoreQuaternion.identity() },
+  { position: { x: -0.3, y: 0.95, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
 );
 
 /**
@@ -246,7 +244,7 @@ const WRENCH = AutoMovieMotionHumanObject.prop(
 const FASTENER = AutoMovieMotionHumanObject.prop(
   "fastener",
   AutoMovieArchetypeWheelService.createFastener(),
-  { position: { x: -0.15, y: 1.15, z: 0.45 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+  { position: { x: -0.15, y: 1.15, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
 );
 
 /** The wrench loosens the fastener by a quarter turn, seating along 45 mm. */
@@ -305,7 +303,7 @@ function refusal(result: ReturnType<typeof compileHumanOperand>): readonly strin
 
 /** The degrees between two attitudes. */
 function between(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  return (2 * Math.acos(Math.min(1, Math.abs(AutoMovieCoreQuaternion.dot(a, b)))) * 180) / Math.PI;
+  return (2 * Math.acos(Math.min(1, Math.abs(AutoMovieGeometryQuaternion.dot(a, b)))) * 180) / Math.PI;
 }
 
 /** A bone's displayed world frame at a second of a compiled motion. */
@@ -321,7 +319,7 @@ function handAt(
   return (time: number): IAutoMovieRigidTransform => {
     const bone = bones.map(
       display(read(time, inputs.map((input) => requireMotionValue(input(time))), undefined, context.entry.posture)),
-    )[AutoMovieCoreBoneIndex[link]]!;
+    )[AutoMovieGeometryBoneIndex[link]]!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   };
 }

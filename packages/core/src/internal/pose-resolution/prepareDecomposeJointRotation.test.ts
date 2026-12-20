@@ -1,9 +1,16 @@
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryPoseResolutionOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+
 import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";
-import { prepareJointToQuaternion } from "./prepareJointToQuaternion";
+
+const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
+const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
 

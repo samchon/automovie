@@ -1,10 +1,9 @@
-﻿import assert from "node:assert/strict";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-} from "@automovie/core";
+
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
@@ -166,8 +165,8 @@ describe("everyday historical standing brace plan", () => {
     }
     const from = body.poseResolution.resolveMap(pose(0));
     const to = body.poseResolution.resolveMap(pose(set));
-    const frontIndex: number = AutoMovieCoreBoneIndex[`${front}Foot`];
-    const rearIndex: number = AutoMovieCoreBoneIndex[`${rear}Foot`];
+    const frontIndex: number = AutoMovieGeometryBoneIndex[`${front}Foot`];
+    const rearIndex: number = AutoMovieGeometryBoneIndex[`${rear}Foot`];
     const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(
       vclose(

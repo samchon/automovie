@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -5,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Admit the numeric chain of field inputs. */
 export function section(

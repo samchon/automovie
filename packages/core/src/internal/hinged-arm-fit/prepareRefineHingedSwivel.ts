@@ -1,14 +1,19 @@
-import { powBinary64 } from "../binary64/binary64Operations";
-import { HINGED_SWIVEL_GOLDEN } from "../kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
-import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryHingedArmSwivel,
+} from "@automovie/geometry";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
 import { orderedMinimum } from "../numeric-search/orderedMinimum";
 import { SWIVEL_REFINE_LIMIT } from "./SWIVEL_REFINE_LIMIT";
 import { swivelProposal } from "./swivelProposal";
 
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const HINGED_SWIVEL_GOLDEN = AutoMovieGeometryHingedArmSwivel.GOLDEN;
+const HINGED_SWIVEL_SWEEP_STEP = AutoMovieGeometryHingedArmSwivel.STEP;
+
 /**
  * Prepare the refinement of one swivel bracket, `half` either way of `angle` (one step unless a
- * continued fit spans more, `AutoMovieCoreHingedArmSwivel.reach`), by Brent's method
+ * continued fit spans more, `AutoMovieGeometryHingedArmSwivel.reach`), by Brent's method
  * for a bracketed one-dimensional extremum (Brent 1973, "Algorithms for
  * Minimization without Derivatives", chapter 5, `localmin`;
  * `orderedMinimum`), under the caller's complete candidate order.

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
@@ -9,11 +14,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
-import { smootherstep } from "../unit-step/smootherstep";
+
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 
 /** Build one band on exactly `input.count` columns. */
 export function createConstructionSplitBandBuild(
@@ -43,8 +49,8 @@ export function createConstructionSplitBandBuild(
   const seam: IAutoMovieConstructionSplitBand.IInput["seam"] = input.seam;
   const reversed: boolean =
     seam !== undefined &&
-    AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(seam.curve.ends[0], finish)) >
-      AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(seam.curve.ends[0], start));
+    AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(seam.curve.ends[0], finish)) >
+      AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(seam.curve.ends[0], start));
   const seamAt: (IAutoMovieConstructionSplitSeam.IPoint | null)[] =
     Array.from(
       { length: n },
@@ -62,7 +68,7 @@ export function createConstructionSplitBandBuild(
       k <= m
         ? [...ring[k]!.p]
         : (seamAt[k]?.point ??
-          AutoMovieCoreSolidVector.add(finish, AutoMovieCoreSolidVector.scale(AutoMovieCoreSolidVector.sub(start, finish), (k - m) / m))),
+          AutoMovieGeometrySolidVector.add(finish, AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(start, finish), (k - m) / m))),
   );
   // The start ribbon: the host's 2-jet leaving its end on the arc; on the
   // chord the declared ruling in the end section's plane, square to the
@@ -72,39 +78,39 @@ export function createConstructionSplitBandBuild(
   // facing out along the end normal). A ruling along the end normal would
   // send both bands off the chord in the same direction: two sheets
   // tangent back to back, a tent along the seam.
-  const along: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.sub(start, finish),
+  const along: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.sub(start, finish),
   );
-  const toward: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const toward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     ring[Math.floor(m / 2)]!.p,
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.add(start, finish),
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.add(start, finish),
       0.5,
     ),
   );
   // A curved seam's ruling: the seam plane's normal toward this band's arc.
   const lateral: AutoMovieVector3Tuple | null =
     seam !== undefined
-      ? AutoMovieCoreSolidVector.dot(seam.curve.normal, toward) === 0
+      ? AutoMovieGeometrySolidVector.dot(seam.curve.normal, toward) === 0
         ? null
-        : AutoMovieCoreSolidVector.scale(
+        : AutoMovieGeometrySolidVector.scale(
             seam.curve.normal,
-            Math.sign(AutoMovieCoreSolidVector.dot(seam.curve.normal, toward)),
+            Math.sign(AutoMovieGeometrySolidVector.dot(seam.curve.normal, toward)),
           )
       : along === null
         ? null
-        : AutoMovieCoreSolidVector.unit(
-            AutoMovieCoreSolidVector.sub(
-              AutoMovieCoreSolidVector.sub(
+        : AutoMovieGeometrySolidVector.unit(
+            AutoMovieGeometrySolidVector.sub(
+              AutoMovieGeometrySolidVector.sub(
                 toward,
-                AutoMovieCoreSolidVector.scale(
+                AutoMovieGeometrySolidVector.scale(
                   along,
-                  AutoMovieCoreSolidVector.dot(toward, along),
+                  AutoMovieGeometrySolidVector.dot(toward, along),
                 ),
               ),
-              AutoMovieCoreSolidVector.scale(
+              AutoMovieGeometrySolidVector.scale(
                 input.normal,
-                AutoMovieCoreSolidVector.dot(toward, input.normal),
+                AutoMovieGeometrySolidVector.dot(toward, input.normal),
               ),
             ),
           );
@@ -137,7 +143,7 @@ export function createConstructionSplitBandBuild(
           success: true,
           value: {
             point: loop[k]!,
-            first: AutoMovieCoreSolidVector.scale(ruling, L),
+            first: AutoMovieGeometrySolidVector.scale(ruling, L),
             second: [0, 0, 0],
           },
         };
@@ -148,7 +154,7 @@ export function createConstructionSplitBandBuild(
       const fromStart: number = (n - k) * step;
       const angle: number =
         (Math.PI / 4) * share(Math.min(fromFinish, fromStart));
-      const away: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+      const away: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         reading.tangent,
         (fromFinish <= fromStart ? 1 : -1) * (reversed ? -1 : 1),
       );
@@ -156,10 +162,10 @@ export function createConstructionSplitBandBuild(
         success: true,
         value: {
           point: loop[k]!,
-          first: AutoMovieCoreSolidVector.scale(
-            AutoMovieCoreSolidVector.add(
-              AutoMovieCoreSolidVector.scale(ruling, Math.cos(angle)),
-              AutoMovieCoreSolidVector.scale(away, Math.sin(angle)),
+          first: AutoMovieGeometrySolidVector.scale(
+            AutoMovieGeometrySolidVector.add(
+              AutoMovieGeometrySolidVector.scale(ruling, Math.cos(angle)),
+              AutoMovieGeometrySolidVector.scale(away, Math.sin(angle)),
             ),
             L,
           ),
@@ -167,7 +173,7 @@ export function createConstructionSplitBandBuild(
         },
       };
     }
-    const hostSpeed: number = AutoMovieCoreSolidVector.norm(ring[k]!.u);
+    const hostSpeed: number = AutoMovieGeometrySolidVector.norm(ring[k]!.u);
     if (hostSpeed <= 0)
       return refuseGeometry("construction", `column ${k}: the host's station speed vanishes at its end`);
     const own: IAutoMovieBlendCrossJet = solidRibbonFromJet(
@@ -182,33 +188,33 @@ export function createConstructionSplitBandBuild(
     // host's tangent plane (the ruling's part square to the host normal and
     // to the ribbon). Read the second derivative in that turned direction
     // on the same host surface.
-    const ahead: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+    const ahead: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
       own.first,
     );
-    const normal: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(ring[k]!.u, ring[k]!.v),
+    const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(ring[k]!.u, ring[k]!.v),
     );
     if (ahead === null || normal === null)
       return refuseGeometry("construction", `column ${k}: the host's tangent plane is degenerate`);
-    const side: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.sub(
-        AutoMovieCoreSolidVector.sub(
+    const side: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.sub(
+        AutoMovieGeometrySolidVector.sub(
           ruling,
-          AutoMovieCoreSolidVector.scale(
+          AutoMovieGeometrySolidVector.scale(
             normal,
-            AutoMovieCoreSolidVector.dot(ruling, normal),
+            AutoMovieGeometrySolidVector.dot(ruling, normal),
           ),
         ),
-        AutoMovieCoreSolidVector.scale(
+        AutoMovieGeometrySolidVector.scale(
           ahead,
-          AutoMovieCoreSolidVector.dot(ruling, ahead),
+          AutoMovieGeometrySolidVector.dot(ruling, ahead),
         ),
       ),
     );
     if (side === null)
       return refuseGeometry("construction", `column ${k}: the seam's ruling has no direction in the host's tangent plane square to its ribbon`);
     const angle: number = (Math.PI / 4) * w;
-    const V = AutoMovieCoreSolidVector;
+    const V = AutoMovieGeometrySolidVector;
     const first: AutoMovieVector3Tuple = V.scale(
       V.add(V.scale(ahead, Math.cos(angle)), V.scale(side, Math.sin(angle))),
       L,
@@ -231,9 +237,9 @@ export function createConstructionSplitBandBuild(
     };
   }
   // The outward side: the host's outward normal at column 0.
-  const outward: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.cross(ring[0]!.u, ring[0]!.v),
+  const outward: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.cross(ring[0]!.u, ring[0]!.v),
       input.host.surface.orientation,
     ),
   );

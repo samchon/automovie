@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreSolidTrim,
-  AutoMovieCoreSolidVector as V,
-} from "@automovie/core";
+import { AutoMovieCoreSolidTrim } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,

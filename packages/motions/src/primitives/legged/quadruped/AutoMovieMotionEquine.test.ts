@@ -1,9 +1,5 @@
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovement,
@@ -128,7 +124,7 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
     return posed.pose(plan.pose(at(plan))).links.trunk;
   };
   const forward = (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-    AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
   /** Degrees the trunk's forward axis rises from the start to the middle of the hold. */
   const pitched = (movement: IAutoMovieMotionMovement): number => {
     const [start, held] = [trunk(movement, () => 0), trunk(movement, () => HOLD)];
@@ -136,7 +132,7 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
   };
   /** Metres the trunk moves from the start to the middle of the hold. */
   const shifted = (movement: IAutoMovieMotionMovement): IAutoMovieVector3 =>
-    AutoMovieCoreVector3.subtract(trunk(movement, () => HOLD).position, trunk(movement, () => 0).position);
+    AutoMovieGeometryVector3.subtract(trunk(movement, () => HOLD).position, trunk(movement, () => 0).position);
   /** Degrees the trunk turns about +Y, and metres it goes forward, by the act's end. */
   const ended = (movement: IAutoMovieMotionMovement) => {
     const [start, end] = [trunk(movement, () => 0), trunk(movement, ({ end }) => end)];
@@ -148,7 +144,7 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
   };
   const near = (actual: number, expected: number, tolerance: number): boolean => Math.abs(actual - expected) <= tolerance;
   const nearVector = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): boolean =>
-    AutoMovieCoreVector3.distance(actual, expected) <= AutoMovieCoreFilmTolerance.SITE;
+    AutoMovieGeometryVector3.distance(actual, expected) <= AutoMovieCoreFilmTolerance.SITE;
   const ANGLE: number = AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
   assert.deepEqual(
     {
@@ -316,7 +312,7 @@ test("legged pose compiles authored keys on the horse rig", (): void => {
   });
   const plan = playMovementRig(movement);
   assert.ok(plan.end >= 1);
-  assert.ok(AutoMovieCoreVector3.length(plan.pose(1).root.position) >= 0);
+  assert.ok(AutoMovieGeometryVector3.length(plan.pose(1).root.position) >= 0);
 });
 
 /** A legged imprint declares lasting ground marks from the walk's stances. */

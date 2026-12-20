@@ -1,3 +1,4 @@
+import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import {
   IAutoMovieAngleRange,
   IAutoMovieFlexedCeiling,
@@ -5,10 +6,11 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { swingConeAngle } from "../joint-rom/swingConeAngle";
 import { CONSTRAINT_AXES } from "../motion-validation/CONSTRAINT_AXES";
 import { constraintSwingCandidates } from "../motion-validation/constraintSwingCandidates";
 import { validateAngleRange } from "./validateAngleRange";
+
+const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
 
 /**
  * Check ordered degree intervals and whether the admitted flexion/abduction

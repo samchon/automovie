@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionWidths,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
@@ -47,16 +47,16 @@ export function createConstructionWidthsTurn(
   if (!part.success) return part;
   const h: ISolidSurfaceJet1 = host.value;
   const q: ISolidSurfaceJet1 = part.value;
-  const nh: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-    AutoMovieCoreSolidVector.cross(h.u, h.v),
+  const nh: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+    AutoMovieGeometrySolidVector.cross(h.u, h.v),
     face.orientation,
   );
-  const np: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-    AutoMovieCoreSolidVector.cross(q.u, q.v),
+  const np: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+    AutoMovieGeometrySolidVector.cross(q.u, q.v),
     curve.part.orientation * (curve.diff ? -1 : 1),
   );
-  const c: number = AutoMovieCoreSolidVector.dot(nh, np) /
-    (AutoMovieCoreSolidVector.norm(nh) *
-    AutoMovieCoreSolidVector.norm(np));
+  const c: number = AutoMovieGeometrySolidVector.dot(nh, np) /
+    (AutoMovieGeometrySolidVector.norm(nh) *
+    AutoMovieGeometrySolidVector.norm(np));
   return { success: true, value: Math.acos(Math.max(-1, Math.min(1, c))) };
 }

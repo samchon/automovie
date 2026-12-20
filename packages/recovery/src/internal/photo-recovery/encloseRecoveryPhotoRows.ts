@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import { exactRecoveryPhotoZero } from "./exactRecoveryPhotoZero";
 
@@ -8,7 +7,7 @@ export function encloseRecoveryPhotoRows(
   rows: readonly IRecoveryPhotoRow[],
   compensation: readonly number[],
 ): [number, number][] {
-  const step: typeof AutoMovieCoreMath.adjacentFloat64 = AutoMovieCoreMath.adjacentFloat64;
+  const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   return rows.map((row: IRecoveryPhotoRow): [number, number] => {
     let low: number = row.target;
     let high: number = low;

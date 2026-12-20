@@ -1,4 +1,5 @@
-import { powBinary64 } from "../binary64/binary64Operations";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 export function ellipsePerimeterRamanujan1(a: number, b: number): number {
   if (a < 0 || b < 0) throw new Error("Ellipse semi-axes must be nonnegative.");

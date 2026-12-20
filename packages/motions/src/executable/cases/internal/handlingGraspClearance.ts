@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShapeCapsule,
@@ -38,7 +36,7 @@ export function handlingGraspClearance(
     body.colliders.segments.filter(({ bone }) => ARM.has(bone)),
     ({ shapes }) =>
       shapes.map((shape) =>
-        AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, glass),
+        AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, glass),
       ),
   );
   const count: number = Math.max(1, Math.ceil(48 * (end - start)));

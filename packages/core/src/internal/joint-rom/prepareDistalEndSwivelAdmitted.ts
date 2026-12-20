@@ -1,17 +1,20 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { APART } from "./APART";
 import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
+
+type IDistalTwistSwivelRange = AutoMovieGeometryKinematicsOperations.IDistalTwistSwivelRange;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const shortestDegrees = AutoMovieGeometryMath.shortestDegrees;
 
 /**
  * Prepare the arc of swivels around a given one over which a chain whose mid segment
  * twists distally (an arm) takes a requested end rotation: outside the arcs its
  * end joint's box refuses (`distalEndSwivelArcs`) and where the twist the
  * rotation leaves the mid segment lies inside its range
- * (`AutoMovieCoreDistalTwistSwivelRange`).
+ * (`AutoMovieGeometryDistalTwistSwivelRange`).
  *
  * The admitted swivels are a union of intervals whose ends are the refused
  * arcs' ends and the twist range's breakpoints (Tolani, Goswami and Badler

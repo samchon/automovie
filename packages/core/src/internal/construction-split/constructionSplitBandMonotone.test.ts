@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBlendColumn } from "@automovie/interface";
 
-
 import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 
 describe("constructionSplitBandMonotone", () => {

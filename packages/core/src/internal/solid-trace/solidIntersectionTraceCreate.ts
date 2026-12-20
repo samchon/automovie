@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
@@ -10,8 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "./solidIntersectionTraceAtlas";
@@ -21,6 +24,8 @@ import { solidTraceLawOf } from "./solidTraceLawOf";
 import { solidTraceSolveAdvance } from "./solidTraceSolveAdvance";
 import { solidTraceSolveShifted } from "./solidTraceSolveShifted";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 export function solidIntersectionTraceCreate(
   input: IAutoMovieSolidIntersection.IInput,
@@ -334,12 +339,12 @@ export function solidIntersectionTraceCreate(
    * speeds.
    */
   const closed: number = Math.max(
-    Math.abs(current.s - first.s) * AutoMovieCoreSolidVector.norm(a0.u),
-    Math.abs(current.phi - partShift - first.phi) * AutoMovieCoreSolidVector.norm(a0.v),
+    Math.abs(current.s - first.s) * AutoMovieGeometrySolidVector.norm(a0.u),
+    Math.abs(current.phi - partShift - first.phi) * AutoMovieGeometrySolidVector.norm(a0.v),
     same
-      ? Math.abs(current.y - first.y) * AutoMovieCoreSolidVector.norm(b0.u)
+      ? Math.abs(current.y - first.y) * AutoMovieGeometrySolidVector.norm(b0.u)
       : Infinity,
-    Math.abs(current.theta - shift - first.theta) * AutoMovieCoreSolidVector.norm(b0.v),
+    Math.abs(current.theta - shift - first.theta) * AutoMovieGeometrySolidVector.norm(b0.v),
   );
   if (closed > 10 * tolerance)
     return report(

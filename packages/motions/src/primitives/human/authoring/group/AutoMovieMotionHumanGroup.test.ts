@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanAssistedTransfer,
@@ -83,7 +84,7 @@ function walked(feature: IMotionFeatureCase, subject: string): IWalked | string 
   if (offs.length === 0) return `${subject} takes no step`;
   if (typeof arrives === "string") return arrives;
   const hips = (time: number): IAutoMovieVector3 =>
-    film.value.bones(subject)(time)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+    film.value.bones(subject)(time)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
   const [from, to] = [hips(0), hips(film.value.end)];
   return { departs: Math.min(...offs), arrives, distance: Math.hypot(to.x - from.x, to.z - from.z) };
 }

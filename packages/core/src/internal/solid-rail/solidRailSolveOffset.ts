@@ -1,6 +1,6 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 export function solidRailSolveOffset(
@@ -15,8 +15,8 @@ export function solidRailSolveOffset(
   if (!(width > 0 && Number.isFinite(width))) return null;
   const j0: ISolidSurfaceJet1 | null = along(0);
   if (j0 === null) return null;
-  const speed: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.combine([
+  const speed: number = AutoMovieGeometrySolidVector.norm(
+    AutoMovieGeometrySolidVector.combine([
       [d[0], j0.u],
       [d[1], j0.v],
     ]),
@@ -25,7 +25,7 @@ export function solidRailSolveOffset(
   let l: number = (start ?? width) / speed;
   if (!(l > 0 && Number.isFinite(l))) return null;
   const tolerance: number =
-    rounding * (width + AutoMovieCoreSolidVector.norm(from));
+    rounding * (width + AutoMovieGeometrySolidVector.norm(from));
   if (!(tolerance >= 0 && Number.isFinite(tolerance))) return null;
   let lower: number = 0;
   let upper: number = Infinity;
@@ -33,14 +33,14 @@ export function solidRailSolveOffset(
   for (let step: number = 0; step < steps || accepted !== null; step++) {
     const j: ISolidSurfaceJet1 | null = along(l);
     if (j === null) return accepted;
-    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
-    const chord: number = AutoMovieCoreSolidVector.norm(r);
+    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, from);
+    const chord: number = AutoMovieGeometrySolidVector.norm(r);
     if (!(chord > 0 && Number.isFinite(chord))) return accepted;
     const miss: number = chord - width;
     const rate: number =
-      AutoMovieCoreSolidVector.dot(
+      AutoMovieGeometrySolidVector.dot(
         r,
-        AutoMovieCoreSolidVector.combine([
+        AutoMovieGeometrySolidVector.combine([
           [d[0], j.u],
           [d[1], j.v],
         ]),

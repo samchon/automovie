@@ -1,10 +1,10 @@
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type {
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionPhase,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { phase } from "./phase";
 
 /**
@@ -20,9 +20,9 @@ export function jet(
     throw new Error("The legacy station has no prepared physical source2.");
   const q: IAutoMovieLoftSectionPhase = phase(prepared, phi);
   const first: [number, number, number, number, number, number] =
-    AutoMovieCoreSplineCurve.jet(prepared.rows[1], prepared.order, phi);
+    AutoMovieGeometrySplineCurve.jet(prepared.rows[1], prepared.order, phi);
   const second: [number, number, number, number, number, number] =
-    AutoMovieCoreSplineCurve.jet(prepared.rows[2], prepared.order, phi);
+    AutoMovieGeometrySplineCurve.jet(prepared.rows[2], prepared.order, phi);
   return {
     ...q,
     s: [first[0], first[1]],

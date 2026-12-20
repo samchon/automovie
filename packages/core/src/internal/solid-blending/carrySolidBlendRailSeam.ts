@@ -1,8 +1,10 @@
-import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ISolidBlendRailSeam } from "./ISolidBlendRailSeam";
+
+const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;
 
 /**
  * Both faces enter their neighbour at the same registered clock. The owner's

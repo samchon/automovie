@@ -1,10 +1,7 @@
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
@@ -131,7 +128,7 @@ function regionAt(
 ): IAutoMovieVector3 {
   const frame = body.surfaces.regions[name];
   return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+    bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
   );
 }
 
@@ -141,7 +138,7 @@ function constantForce(motion: IAutoMovieMotionHumanPrepared): IAutoMovieVector3
     const value = force.force;
     if (typeof value === "function" || !("type" in value) || value.type !== "constant")
       throw new Error("a constant pull reports a constant force");
-    total = AutoMovieCoreVector3.add(total, value.value);
+    total = AutoMovieGeometryVector3.add(total, value.value);
   }
   return total;
 }
@@ -261,7 +258,7 @@ describe("AutoMovieMotionHumanForce declarations", () => {
     assert.ok(motion.forces.every(({ start, end }) => start === 0 && end === 1));
     vclose(
       constantForce(motion),
-      AutoMovieCoreVector3.scale(direction, 80),
+      AutoMovieGeometryVector3.scale(direction, 80),
       1e-6,
     );
   });
@@ -286,7 +283,7 @@ describe("AutoMovieMotionHumanForce declarations", () => {
     assert.ok(motion.forces.every(({ subject, start, end }) =>
       subject === "b" && start === 0 && end === 1));
     const total = constantForce(motion);
-    assert.ok(AutoMovieCoreVector3.length(total) > 0, "a force is chosen for the partner");
+    assert.ok(AutoMovieGeometryVector3.length(total) > 0, "a force is chosen for the partner");
   });
 
   test("enter brings the thrower's fulcrum under the partner's region", () => {

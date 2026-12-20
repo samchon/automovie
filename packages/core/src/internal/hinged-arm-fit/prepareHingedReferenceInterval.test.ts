@@ -1,8 +1,13 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRomTolerance,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreRomTolerance } from "../../rom/AutoMovieCoreRomTolerance";
-import { prepareAxisAngle } from "../rotation/quaternion";
+
 import { prepareHingedReferenceInterval } from "./prepareHingedReferenceInterval";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 const ABOUT_Z = prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
@@ -22,7 +27,7 @@ describe("prepareHingedReferenceInterval", (): void => {
       ABOUT_Z,
       10,
     );
-    const expected: number = 3 + 0.5 * (80 - AutoMovieCoreRomTolerance + 10);
+    const expected: number = 3 + 0.5 * (80 - AutoMovieGeometryRomTolerance + 10);
     assert.ok(Math.abs(withUpper(80, 100) - expected) <= 1e-12);
 
     // Bracket [-5°, 5°] contains the 0° reference -> minimum clamps to 0.

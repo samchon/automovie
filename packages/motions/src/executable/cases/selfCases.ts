@@ -1,8 +1,6 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreChain,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieMotionChain } from "../../composition/AutoMovieMotionChain";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -376,15 +374,15 @@ export function* selfCases(
       const top: number =
         AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           crown,
-        )(bones[AutoMovieCoreBoneIndex[crown.bone]]!).point.y;
+        )(bones[AutoMovieGeometryBoneIndex[crown.bone]]!).point.y;
       const verdicts: IMotionCaptureCase["verdicts"] = [
         ...everydayVerdicts.standard(performance, "a", body),
       ];
       for (const side of raised) {
         const hand: IAutoMovieVector3 =
-          bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition;
+          bones[AutoMovieGeometryBoneIndex[`${side}Hand`]]!.worldPosition;
         const shoulder: IAutoMovieVector3 =
-          bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
+          bones[AutoMovieGeometryBoneIndex[`${side}UpperArm`]]!.worldPosition;
         if (kind === "fistPump") {
           // The fist stands at the eyes' height, a forearm ahead.
           const eye: number = body.measure.eyeHeight;
@@ -464,6 +462,6 @@ function perform(
         proficiency: { type: "level", level: "trained" as const },
       },
     ],
-    composition: new AutoMovieCoreChain(chain.node).node,
+    composition: new AutoMovieMotionChain(chain.node).node,
   });
 }

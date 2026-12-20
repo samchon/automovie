@@ -1,10 +1,12 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Read the admitted direction of an arc point. */
 export function towards(

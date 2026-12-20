@@ -1,4 +1,4 @@
-import { AutoMovieCoreGravity } from "@automovie/core";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type {
   IAutoMovieMotionTarget,
   IAutoMovieMotionHumanExerciseKey,
@@ -67,7 +67,7 @@ const NOD_FLIGHT: number = Math.hypot(
 ) / NOD_SPEED;
 const NOD_LIFT: number =
   (NOD_TARGET.y - THROW_AT.y +
-    AutoMovieCoreGravity.STANDARD * NOD_FLIGHT ** 2 / 2) / NOD_FLIGHT;
+    AutoMovieGeometryGravity.STANDARD * NOD_FLIGHT ** 2 / 2) / NOD_FLIGHT;
 
 /**
  * One side shuffle's foot timing: each foot takes the motion defaults'

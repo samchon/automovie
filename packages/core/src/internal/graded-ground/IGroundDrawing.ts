@@ -1,5 +1,7 @@
-import type { IGradedGround } from "./IGradedGround";
+import type { AutoMovieGeometryGradedGroundOperations } from "@automovie/geometry";
 import type { IGroundTriangles } from "./IGroundTriangles";
+
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
 
 /** A graded ground with the triangles that it is drawn in. */
 export interface IGroundDrawing {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidMeshConstraints } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
@@ -6,8 +7,6 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsCavity } from "./insertSolidMeshPointsCavity";
 
@@ -69,7 +68,7 @@ describe("insertSolidMeshPointsCavity", () => {
   });
 
   test("does not cross a visible source constraint", () => {
-    const constraints: Set<string> = new Set([AutoMovieCoreSolidMeshConstraints.turnKey(0, 2, 0)]);
+    const constraints: Set<string> = new Set([AutoMovieGeometrySolidMeshConstraints.turnKey(0, 2, 0)]);
     const result = insertSolidMeshPointsCavity(square, halves, [hit(0)], constraints, 4, [3, 1], undefined, false);
     assert.deepEqual(result, {
       success: true,
@@ -102,7 +101,7 @@ describe("insertSolidMeshPointsCavity", () => {
   });
 
   test("yields no cavity where the point cannot see a constrained side", () => {
-    const constraints: Set<string> = new Set([AutoMovieCoreSolidMeshConstraints.turnKey(0, 1, 0)]);
+    const constraints: Set<string> = new Set([AutoMovieGeometrySolidMeshConstraints.turnKey(0, 1, 0)]);
     const result = insertSolidMeshPointsCavity(square, halves, [hit(0)], constraints, 4, [3, -1], undefined, false);
     assert.deepEqual(result, { success: true, value: null });
   });
@@ -125,7 +124,7 @@ describe("insertSolidMeshPointsCavity", () => {
   });
 
   test("refuses to erase an original source constraint", () => {
-    const constraints: Set<string> = new Set([AutoMovieCoreSolidMeshConstraints.turnKey(0, 2, 0)]);
+    const constraints: Set<string> = new Set([AutoMovieGeometrySolidMeshConstraints.turnKey(0, 2, 0)]);
     const result = insertSolidMeshPointsCavity(square, halves, [hit(0), hit(1)], constraints, 4, [2, 2], undefined, false);
     assert.equal(
       readMissingGeometryRefusal(result),

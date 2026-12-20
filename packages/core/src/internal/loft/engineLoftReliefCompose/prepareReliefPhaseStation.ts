@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftReliefComposeOperations,
+  AutoMovieGeometryLoftReliefOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,17 +11,19 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { basis } from "../engineLoftRelief/basis";
-import { bearing } from "../engineLoftRelief/bearing";
-import { direction } from "../engineLoftRelief/direction";
-import { height } from "../engineLoftRelief/height";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
-import { admitPole } from "./admitPole";
+
 import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet1 } from "./evalPreparedReliefNet1";
 import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const basis = AutoMovieGeometryLoftReliefOperations.basis;
+const bearing = AutoMovieGeometryLoftReliefOperations.bearing;
+const direction = AutoMovieGeometryLoftReliefOperations.direction;
+const height = AutoMovieGeometryLoftReliefOperations.height;
+const admitPole = AutoMovieGeometryLoftReliefComposeOperations.admitPole;
 
 /**
  * Prepare a station-scoped relief displacement applicator for phase readings

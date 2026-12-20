@@ -1,9 +1,11 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint, IAutoMovieQuaternion, IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { prepareBoxRefusedArcs } from "./prepareBoxRefusedArcs";
+
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 
 const BOX: IAutoMovieJointConstraint = {
   flexion: { min: -10, max: 10 },

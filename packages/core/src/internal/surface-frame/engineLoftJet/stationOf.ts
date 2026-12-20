@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometryLoftCoefficientSourceOperations,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryStationHermite,
+  AutoMovieGeometryStationHermiteOperations,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,20 +15,21 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
 import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
-import { controls } from "../../loft/engineLoftCoefficientSource/controls";
-import { weights as readCoefficientWeights } from "../../loft/engineLoftCoefficientSource/weights";
+
 import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";
 import { jet1 as prepareSectionJet1 } from "../../loft/engineLoftSection/jet1";
-import { admitLayerStation } from "../../loft/loftChainSampling/admitLayerStation";
-import { locateLayerBracket } from "../../loft/loftChainSampling/locateLayerBracket";
-import { flattenSectionFrame } from "../../station-hermite/flattenSectionFrame";
-import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
+
 import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
+
+const controls = AutoMovieGeometryLoftCoefficientSourceOperations.controls;
+const readCoefficientWeights = AutoMovieGeometryLoftCoefficientSourceOperations.weights;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
+const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
+const flattenSectionFrame = AutoMovieGeometryStationHermiteOperations.flattenSectionFrame;
+const readActualFrame = AutoMovieGeometrySurfaceFrameOperations.actual;
 
 /** Prepare a station's part of a jet up to `maxOrder`: section, plane and lift controls. */
 export function stationOf(
@@ -91,7 +100,7 @@ export function stationOf(
   const w: number[][] = hasNative && actual !== null
     ? []
     : orders.map((order: 0 | 1 | 2): number[] =>
-        AutoMovieCoreStationHermite.weights(u, H, order, true),
+        AutoMovieGeometryStationHermite.weights(u, H, order, true),
       );
 
   // Section coefficients and plane up to the requested station derivative order.
@@ -127,7 +136,7 @@ export function stationOf(
     const c: number[][] = coefficientWeights.map((x: number[]): number[] =>
       lazy
         ? new Array<number>(2 * n)
-        : AutoMovieCoreStationHermite.combine(ca, cb, x),
+        : AutoMovieGeometryStationHermite.combine(ca, cb, x),
     );
     section = { a: ca, b: cb, weights: coefficientWeights, c };
   }
@@ -137,11 +146,11 @@ export function stationOf(
     if (maxOrder === 2) f.push(flattenSectionFrame(actual.second));
   } else {
     const fa: IAutoMovieStationHermite.IEnd =
-      AutoMovieCoreStationHermite.frameEnd(a);
+      AutoMovieGeometryStationHermite.frameEnd(a);
     const fb: IAutoMovieStationHermite.IEnd =
-      AutoMovieCoreStationHermite.frameEnd(b);
+      AutoMovieGeometryStationHermite.frameEnd(b);
     f = w.map((x: number[]): number[] =>
-      AutoMovieCoreStationHermite.combine(fa, fb, x),
+      AutoMovieGeometryStationHermite.combine(fa, fb, x),
     );
   }
   const station: IStation = {
@@ -166,11 +175,11 @@ export function stationOf(
       ...(quintic ? { curvature: b.liftCurvatures! } : {}),
     };
     const weights: number[][] = orders.map((order: 0 | 1 | 2): number[] =>
-      AutoMovieCoreStationHermite.weights(u, H, order, quintic),
+      AutoMovieGeometryStationHermite.weights(u, H, order, quintic),
     );
     const rows: number[][] = weights.map((x: number[]): number[] => {
       if (lazy) return new Array<number>(2 * n);
-      const row: number[] = AutoMovieCoreStationHermite.combine(ea, eb, x);
+      const row: number[] = AutoMovieGeometryStationHermite.combine(ea, eb, x);
       return [...row, ...row];
     });
     const U: AutoMovieVector3Tuple[] = f.map(
@@ -180,21 +189,21 @@ export function stationOf(
       (x: number[]): AutoMovieVector3Tuple => [x[6]!, x[7]!, x[8]!],
     );
     const directions: AutoMovieVector3Tuple[] = [
-      AutoMovieCoreSolidVector.cross(W[0]!, U[0]!),
-      AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.cross(W[1]!, U[0]!),
-        AutoMovieCoreSolidVector.cross(W[0]!, U[1]!),
+      AutoMovieGeometrySolidVector.cross(W[0]!, U[0]!),
+      AutoMovieGeometrySolidVector.sum(
+        AutoMovieGeometrySolidVector.cross(W[1]!, U[0]!),
+        AutoMovieGeometrySolidVector.cross(W[0]!, U[1]!),
       ),
     ];
     if (maxOrder === 2)
       directions.push(
-        AutoMovieCoreSolidVector.sum(
-          AutoMovieCoreSolidVector.cross(W[2]!, U[0]!),
-          AutoMovieCoreSolidVector.scale(
-            AutoMovieCoreSolidVector.cross(W[1]!, U[1]!),
+        AutoMovieGeometrySolidVector.sum(
+          AutoMovieGeometrySolidVector.cross(W[2]!, U[0]!),
+          AutoMovieGeometrySolidVector.scale(
+            AutoMovieGeometrySolidVector.cross(W[1]!, U[1]!),
             2,
           ),
-          AutoMovieCoreSolidVector.cross(W[0]!, U[2]!),
+          AutoMovieGeometrySolidVector.cross(W[0]!, U[2]!),
         ),
       );
     station.lift = {

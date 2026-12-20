@@ -1,9 +1,9 @@
 import {
-  AutoMovieCorePhysicalHullFaces,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieHumanCanonicalBody,
@@ -115,7 +115,7 @@ export function* colliderCases(
     const placed = new Map(left.map((segment: IAutoMoviePhysicalSegment) => [
       segment.bone,
       segment.shapes.map((shape: IAutoMoviePhysicalShape) =>
-        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.neutral)),
+        AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape)(segment.neutral)),
     ] as const));
     function hulled(segment: IAutoMoviePhysicalSegment): boolean {
       return segment.shapes.every(
@@ -132,12 +132,12 @@ export function* colliderCases(
         throw new Error(`The drawn ${mesh.joint} has no collider segment`);
       const segment: IAutoMoviePhysicalSegment = found;
       // Each shape's distance reader, prepared once with the segment's pose.
-      const distances: readonly AutoMovieCorePhysics.SegmentDistance[] =
+      const distances: readonly AutoMovieGeometryPhysics.SegmentDistance[] =
         placed.get(segment.bone)!;
       function off(p: THREE.Vector3): number {
         return Math.min(
           ...distances.map(
-            (distance: AutoMovieCorePhysics.SegmentDistance): number =>
+            (distance: AutoMovieGeometryPhysics.SegmentDistance): number =>
               Math.abs(distance(p, p)),
           ),
         );
@@ -150,7 +150,7 @@ export function* colliderCases(
           0,
           Math.min(
             ...distances.map(
-              (distance: AutoMovieCorePhysics.SegmentDistance): number =>
+              (distance: AutoMovieGeometryPhysics.SegmentDistance): number =>
                 distance(p, p),
             ),
           ),
@@ -185,7 +185,7 @@ export function* colliderCases(
       const own: THREE.Triangle[] = meshes
         .filter((mesh: IMesh): boolean => mesh.carrier === segment.bone)
         .flatMap((mesh: IMesh): THREE.Triangle[] => mesh.triangles);
-      const hulls: readonly (AutoMovieCorePhysics.SegmentDistance | undefined)[] =
+      const hulls: readonly (AutoMovieGeometryPhysics.SegmentDistance | undefined)[] =
         placed.get(segment.bone)!.map((distance, index) =>
           segment.shapes[index]!.kind === "hull" ? distance : undefined,
         );
@@ -313,36 +313,36 @@ function samples(
   shape: IAutoMoviePhysicalShape,
   exposed: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => boolean,
 ): THREE.Vector3[] {
-  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     pose.position,
-    AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.rotateVector(
       pose.rotation,
       shape.transform.position,
     ),
   );
-  const rotation = AutoMovieCoreQuaternion.multiply(
+  const rotation = AutoMovieGeometryQuaternion.multiply(
     pose.rotation,
     shape.transform.rotation,
   );
   const out: THREE.Vector3[] = [];
   function push(local: IAutoMovieVector3, normal?: IAutoMovieVector3): void {
-    const p: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    const p: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       centre,
-      AutoMovieCoreQuaternion.rotateVector(rotation, local),
+      AutoMovieGeometryQuaternion.rotateVector(rotation, local),
     );
     if (normal === undefined || exposed(p, normal))
       out.push(new THREE.Vector3(p.x, p.y, p.z));
   }
   if (shape.kind === "hull") {
-    for (const face of AutoMovieCorePhysicalHullFaces.build(shape.points)
+    for (const face of AutoMovieGeometryPhysicalHullFaces.build(shape.points)
       .faces) {
       const normal: IAutoMovieVector3 =
-        AutoMovieCoreQuaternion.rotateVector(rotation, face.normal);
+        AutoMovieGeometryQuaternion.rotateVector(rotation, face.normal);
       let middle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const p of face.loop)
-        middle = AutoMovieCoreVector3.add(
+        middle = AutoMovieGeometryVector3.add(
           middle,
-          AutoMovieCoreVector3.scale(p, 1 / face.loop.length),
+          AutoMovieGeometryVector3.scale(p, 1 / face.loop.length),
         );
       push(middle, normal);
       face.loop.forEach((p: IAutoMovieVector3, i: number): void => {
@@ -352,11 +352,11 @@ function samples(
             const wp: number = (a - b) / 4;
             const wq: number = b / 4;
             push(
-              AutoMovieCoreVector3.add(
-                AutoMovieCoreVector3.scale(middle, 1 - wp - wq),
-                AutoMovieCoreVector3.add(
-                  AutoMovieCoreVector3.scale(p, wp),
-                  AutoMovieCoreVector3.scale(q, wq),
+              AutoMovieGeometryVector3.add(
+                AutoMovieGeometryVector3.scale(middle, 1 - wp - wq),
+                AutoMovieGeometryVector3.add(
+                  AutoMovieGeometryVector3.scale(p, wp),
+                  AutoMovieGeometryVector3.scale(q, wq),
                 ),
               ),
               normal,

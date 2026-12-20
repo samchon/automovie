@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -6,11 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { multiply } from "../../rotation/quaternion/multiply";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import { add } from "../../vectors/vector3/add";
-import { subtract } from "../../vectors/vector3/subtract";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
@@ -18,6 +18,12 @@ import type { NeutralChildDirection } from "./NeutralChildDirection";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const add = AutoMovieGeometryVector3.add;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /** Read a direct child's displacement when only its parent articulates. */
 export function prepareNeutralChildDirection(

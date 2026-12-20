@@ -1,3 +1,11 @@
+import type { AutoMovieGeometryDistalTwistSwivelRange } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryScalarArithmeticOperations,
+  AutoMovieGeometrySwivelArcsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -7,27 +15,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwivelAdmitted";
 import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
-import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
-import { complementArcs } from "../swivel-arcs/complementArcs";
-import { fittedSinusoid } from "../swivel-arcs/fittedSinusoid";
-import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
-import { prepareHoldingArc } from "../swivel-arcs/prepareHoldingArc";
-import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
-import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
-import { unionArcs } from "../swivel-arcs/unionArcs";
+
 import type { IAdmittedHingedChain } from "./IAdmittedHingedChain";
 import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import type { IHingedPoser } from "./IHingedPoser";
+
+const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;
+const complementArcs = AutoMovieGeometrySwivelArcsOperations.complementArcs;
+const fittedSinusoid = AutoMovieGeometrySwivelArcsOperations.fittedSinusoid;
+const leastSinusoidSwivel = AutoMovieGeometrySwivelArcsOperations.leastSinusoidSwivel;
+const prepareHoldingArc = AutoMovieGeometrySwivelArcsOperations.prepareHoldingArc;
+const prepareNearestOutsideArcs = AutoMovieGeometrySwivelArcsOperations.prepareNearestOutsideArcs;
+const scaledSinusoid = AutoMovieGeometrySwivelArcsOperations.scaledSinusoid;
+const unionArcs = AutoMovieGeometrySwivelArcsOperations.unionArcs;
 
 /**
  * Prepare `IHingedChainPlacer.admitted`: the swivels of each bend branch that
@@ -58,9 +64,9 @@ export function prepareHingedChainAdmitted(
   const rotation: IAutoMovieQuaternion | null =
     requested === undefined
       ? null
-      : AutoMovieCoreQuaternion.normalize(requested);
+      : AutoMovieGeometryQuaternion.normalize(requested);
   const back: IAutoMovieQuaternion | null =
-    rotation === null ? null : AutoMovieCoreQuaternion.inverse(rotation);
+    rotation === null ? null : AutoMovieGeometryQuaternion.inverse(rotation);
   const twistRange: ReturnType<typeof prepareDistalTwistRange> | null =
     rotation === null || !model.distal
       ? null
@@ -77,10 +83,10 @@ export function prepareHingedChainAdmitted(
     posed: IHingedPoser,
     swivel: number,
   ): IAutoMovieQuaternion {
-    const at: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(swivel);
-    return AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.multiply(
+    const at: AutoMovieGeometryHingedArmSwivel.IPoseResult = posed(swivel);
+    return AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(
           prepared.upper.worldRotation,
           at.upper,
         ),
@@ -98,9 +104,9 @@ export function prepareHingedChainAdmitted(
     toward: IAutoMovieVector3,
   ): number {
     function read(swivel: number): number {
-      return AutoMovieCoreVector3.dot(
-        AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.multiply(
+      return AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.multiply(
             prepared.upper.worldRotation,
             posed(swivel).upper,
           ),
@@ -122,9 +128,9 @@ export function prepareHingedChainAdmitted(
   ): IAutoMovieSwivelArcs.IArc[] | "all" | null {
     if (back === null || along === null || boxArcs === null) return null;
     return boxArcs((swivel: number): IAutoMovieVector3 =>
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         back,
-        AutoMovieCoreQuaternion.rotateVector(lowerWorld(posed, swivel), along),
+        AutoMovieGeometryQuaternion.rotateVector(lowerWorld(posed, swivel), along),
       ),
     );
   }
@@ -133,7 +139,7 @@ export function prepareHingedChainAdmitted(
     at: IPrepareHingedChainSourcePrepared,
     pole: IAutoMovieVector3,
   ): AutoMovieCoreMotionKinematics.IHingedChainAdmission[] => {
-    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       pole,
       prepared.upper.worldPosition,
     );
@@ -197,11 +203,11 @@ export function prepareHingedChainAdmitted(
           rotation === null || model.distal
             ? null
             : model.immobile((swivel: number): IAutoMovieQuaternion =>
-                AutoMovieCoreQuaternion.normalize(
-                  AutoMovieCoreQuaternion.multiply(
+                AutoMovieGeometryQuaternion.normalize(
+                  AutoMovieGeometryQuaternion.multiply(
                     end.restInverse,
-                    AutoMovieCoreQuaternion.multiply(
-                      AutoMovieCoreQuaternion.inverse(
+                    AutoMovieGeometryQuaternion.multiply(
+                      AutoMovieGeometryQuaternion.inverse(
                         lowerWorld(posed, swivel),
                       ),
                       rotation,
@@ -222,7 +228,7 @@ export function prepareHingedChainAdmitted(
           boxRefused(posed);
         const refused: IAutoMovieSwivelArcs.IArc[] | "all" =
           box === "all" ? "all" : unionArcs([...root, ...(box ?? [])]);
-        const range: AutoMovieCoreDistalTwistSwivelRange.IRange | null =
+        const range: AutoMovieGeometryDistalTwistSwivelRange.IRange | null =
           refused === "all" || rotation === null || twistRange === null
             ? null
             : twistRange({ posed, rotation });
@@ -243,7 +249,7 @@ export function prepareHingedChainAdmitted(
                 : prepareDistalEndSwivelAdmitted(
                     box,
                     range,
-                    AutoMovieCoreHingedArmSwivel.RESOLUTION,
+                    AutoMovieGeometryHingedArmSwivel.RESOLUTION,
                   ),
             );
       },

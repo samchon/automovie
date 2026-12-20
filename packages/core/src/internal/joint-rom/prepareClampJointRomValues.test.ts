@@ -1,9 +1,11 @@
+import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint, IAutoMovieJointPose } from "@automovie/interface";
 
 import { prepareClampJointRomValues } from "./prepareClampJointRomValues";
-import { swingConeAngle } from "./swingConeAngle";
+
+const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
 
 const BOX: IAutoMovieJointConstraint = {
   flexion: { min: 0, max: 120 },

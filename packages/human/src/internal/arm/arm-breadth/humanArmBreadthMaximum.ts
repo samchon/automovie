@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanSectionSource,
@@ -30,7 +30,7 @@ export function humanArmBreadthMaximum(
           ? { bottom: pole.station }
           : { top: pole.station };
   const curveResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(
+    AutoMovieGeometryViewOutline.create(
       humanSiteControlsOutline(input, quarter),
       ends,
     );
@@ -53,14 +53,14 @@ export function humanArmBreadthMaximum(
     ...curve.knots.map(
       (k: (typeof curve.knots)[number]): number => k.station,
     ),
-    ...AutoMovieCoreViewOutline.criticalStations(curve),
+    ...AutoMovieGeometryViewOutline.criticalStations(curve),
   ].filter((s: number): boolean => s >= domain[0] && s <= domain[1]);
   // The domain's ends lead the stations, so the first reading replaces both.
   let radius: number = -Infinity;
   let station: number = domain[0];
   for (const s of stations) {
-    const sample: ReturnType<typeof AutoMovieCoreViewOutlineRead.value> =
-      AutoMovieCoreViewOutlineRead.value(curve, s);
+    const sample: ReturnType<typeof AutoMovieGeometryViewOutlineRead.value> =
+      AutoMovieGeometryViewOutlineRead.value(curve, s);
     if (!sample.success)
       return humanResultContext(sample, `Deltoid source support at ${s}`);
     const value: number = sample.value;

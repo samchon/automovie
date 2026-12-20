@@ -1,8 +1,8 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { site } from "./site";
 
 /** A 2 x 2 lattice whose last cell, (1, 1), is solid. */
@@ -29,13 +29,13 @@ const pond: IAutoMovieFluidDomain = {
 };
 
 test("admits an in-grid open cell", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   site(out, "$input.sources[0]", pond, 1, 0);
   assert.deepEqual(out.items, []);
 });
 
 test("refuses each out-of-grid coordinate without reading solidity", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   site(out, "$s", pond, 2, -1);
   assert.deepEqual(
     out.items.map((item) => [item.path, item.expected]),
@@ -47,7 +47,7 @@ test("refuses each out-of-grid coordinate without reading solidity", () => {
 });
 
 test("refuses a solid in-grid cell at the site's own path", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   site(out, "$s", pond, 1, 1);
   assert.deepEqual(out.items, [
     {

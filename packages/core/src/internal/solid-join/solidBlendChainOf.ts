@@ -1,11 +1,13 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
-import { solidCycleReadPolyline } from "../solid-cycle/solidCycleReadPolyline";
 import type { ISolidBlendChainOfPublished } from "./ISolidBlendChainOfPublished";
 import { solidBlendChainStrip } from "./solidBlendChainStrip";
+
+const solidCycleReadPolyline = AutoMovieGeometrySolidCycleOperations.solidCycleReadPolyline;
 
 export function solidBlendChainOf(
   name: string,

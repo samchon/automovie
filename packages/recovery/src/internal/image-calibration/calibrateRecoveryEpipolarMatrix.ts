@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreMatrix3,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryEpipolarMatrixCalibrate,
@@ -33,12 +33,12 @@ export function calibrateRecoveryEpipolarMatrix(
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   maxSweeps: number,
 ): IAutoMovieRecoveryEpipolarMatrixCalibrate.IResult {
-  const raw: number[] = AutoMovieCoreMatrix3.multiply(
-    AutoMovieCoreMatrix3.transpose(second.matrix),
-    AutoMovieCoreMatrix3.multiply(fundamental, first.matrix),
+  const raw: number[] = AutoMovieGeometryMatrix3.multiply(
+    AutoMovieGeometryMatrix3.transpose(second.matrix),
+    AutoMovieGeometryMatrix3.multiply(fundamental, first.matrix),
   );
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(
+    AutoMovieGeometryMath.decomposeSingularMatrix(
       [raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)],
       { maxEntries: 9, maxSweeps, orthogonalityTolerance: 1e-12 },
     );
@@ -50,7 +50,7 @@ export function calibrateRecoveryEpipolarMatrix(
   for (const columns of [factors.leftColumns, factors.rightColumns]) {
     const a: number[] = columns[0]!;
     const b: number[] = columns[1]!;
-    const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+    const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
       { x: a[0]!, y: a[1]!, z: a[2]! },
       { x: b[0]!, y: b[1]!, z: b[2]! },
     );
@@ -70,14 +70,14 @@ export function calibrateRecoveryEpipolarMatrix(
     ]);
   }
   const u: number[] = frames[0]!;
-  const vt: number[] = AutoMovieCoreMatrix3.transpose(frames[1]!);
-  const essential: number[] = AutoMovieCoreMatrix3.multiply(
+  const vt: number[] = AutoMovieGeometryMatrix3.transpose(frames[1]!);
+  const essential: number[] = AutoMovieGeometryMatrix3.multiply(
     u,
-    AutoMovieCoreMatrix3.multiply([1, 0, 0, 0, 1, 0, 0, 0, 0], vt),
+    AutoMovieGeometryMatrix3.multiply([1, 0, 0, 0, 1, 0, 0, 0, 0], vt),
   );
-  const pixel: number[] = AutoMovieCoreMatrix3.multiply(
-    AutoMovieCoreMatrix3.transpose(second.inverse),
-    AutoMovieCoreMatrix3.multiply(essential, first.inverse),
+  const pixel: number[] = AutoMovieGeometryMatrix3.multiply(
+    AutoMovieGeometryMatrix3.transpose(second.inverse),
+    AutoMovieGeometryMatrix3.multiply(essential, first.inverse),
   );
   const pixelNorm: number = Math.hypot(...pixel);
   if (pixelNorm <= 0)
@@ -91,10 +91,10 @@ export function calibrateRecoveryEpipolarMatrix(
     Math.hypot(1, ratio, thirdRatio);
   const poses: ICalibrateRecoveryEpipolarMatrixPose[] = [];
   const w: number[] = [0, -1, 0, 1, 0, 0, 0, 0, 1];
-  for (const quarterTurn of [w, AutoMovieCoreMatrix3.transpose(w)]) {
-    const rotation: number[] = AutoMovieCoreMatrix3.multiply(
+  for (const quarterTurn of [w, AutoMovieGeometryMatrix3.transpose(w)]) {
+    const rotation: number[] = AutoMovieGeometryMatrix3.multiply(
       u,
-      AutoMovieCoreMatrix3.multiply(quarterTurn, vt),
+      AutoMovieGeometryMatrix3.multiply(quarterTurn, vt),
     );
     for (const sign of [1, -1])
       poses.push({

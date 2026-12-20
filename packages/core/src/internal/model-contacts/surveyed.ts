@@ -1,14 +1,17 @@
+import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { bounds } from "./bounds";
+
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 /*
  * Survey one placed part, refusing it, by name, when it has no triangle.

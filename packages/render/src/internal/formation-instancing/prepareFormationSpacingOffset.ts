@@ -1,4 +1,4 @@
-import { AutoMovieCorePopulationFormation } from "@automovie/core";
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationMotionState,
@@ -27,7 +27,7 @@ export function prepareFormationSpacingOffset(
   baseFacingDeg: number,
 ): (spacing: IAutoMovieFormationMotionState.ISpacingScale) =>
   (point: IAutoMovieVector3, target?: THREE.Vector3) => THREE.Vector3 {
-  const place = AutoMovieCorePopulationFormation.prepareTransformFormationPoints(
+  const place = AutoMovieGeometryPopulationFormation.prepareTransformFormationPoints(
     ROOT_ORIGIN,
     baseFacingDeg,
   );

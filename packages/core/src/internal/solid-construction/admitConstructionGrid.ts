@@ -1,10 +1,11 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
  * Validate the root chord, then each override and face grid in map order.

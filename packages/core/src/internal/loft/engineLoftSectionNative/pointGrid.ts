@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -7,7 +8,7 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { point } from "./point";
+const point = AutoMovieGeometryLoftSectionNativeOperations.point;
 
 /** Bound only grids with exact axes and no interior Hermite inversions. */
 export function pointGrid(

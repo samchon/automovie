@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -46,8 +46,8 @@ export function humanTrunkMassPlacementOf(
       "a level trunk frame on the world X and Z axes",
       "construction",
     );
-  const prepared: ReturnType<typeof AutoMovieCoreLoftViewSource.create> =
-    AutoMovieCoreLoftViewSource.create(part);
+  const prepared: ReturnType<typeof AutoMovieGeometryLoftViewSource.create> =
+    AutoMovieGeometryLoftViewSource.create(part);
   if (prepared === null)
     return humanResultFailure(
       'mass wall source failed: "girth source unavailable"',
@@ -59,8 +59,8 @@ export function humanTrunkMassPlacementOf(
   if (!prepared.success)
     return humanResultContext(prepared, "mass wall source failed");
   const warnings: IAutoMovieGeometryError[] = [...(prepared.warnings ?? [])];
-  const valuesResult: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
-    AutoMovieCoreLoftViewRead.values(prepared.value, y);
+  const valuesResult: ReturnType<typeof AutoMovieGeometryLoftViewRead.values> =
+    AutoMovieGeometryLoftViewRead.values(prepared.value, y);
   if (valuesResult.warnings !== undefined)
     warnings.push(...valuesResult.warnings);
   if (!valuesResult.success) return { ...valuesResult, warnings };

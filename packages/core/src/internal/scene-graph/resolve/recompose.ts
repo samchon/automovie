@@ -1,8 +1,11 @@
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import { IAutoMovieTransform } from "@automovie/interface";
 
-import { compose, multiply } from "../../matrix/matrix4";
 import { readLocal } from "./readLocal";
 import { readWorld } from "./readWorld";
+
+const compose = AutoMovieGeometryMatrix4.compose;
+const multiply = AutoMovieGeometryMatrix4.multiply;
 
 /**
  * Rebuild descendants after an ancestor's world matrix changes.

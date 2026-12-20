@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-
 import { constructionBoundaryFrames } from "./constructionBoundaryFrames";
 
 describe("constructionBoundaryFrames", () => {

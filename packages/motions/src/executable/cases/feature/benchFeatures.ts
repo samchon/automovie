@@ -1,11 +1,10 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBarbell,
   AutoMovieArchetypeBench,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
@@ -77,7 +76,7 @@ function benchPressCase(): IMotionFeatureCase {
   };
   const at = (z: number, y: number) => ({
     position: { x: 0, y, z },
-    rotation: AutoMovieCoreQuaternion.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
   });
   return {
     name: "bench-press",
@@ -151,7 +150,7 @@ function bench(): IAutoMovieMotionHumanProp {
     subject: "bench",
     frame: {
       position: { x: 0, y: 0.42, z: -0.45 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {
       edge: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },

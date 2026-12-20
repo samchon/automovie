@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieQuaternion,
@@ -6,9 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
-import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareMotionTrajectoryPartitionEnd } from "../partition/prepareMotionTrajectoryPartitionEnd";
 import { prepareMotionTrajectoryPartitionSplit } from "../partition/prepareMotionTrajectoryPartitionSplit";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
@@ -29,6 +31,8 @@ import { dormandPrinceErrorRatio } from "./dormandPrinceErrorRatio";
 import { formatMotionTrajectoryFailure } from "./formatMotionTrajectoryFailure";
 import { prepareDormandPrinceSum } from "./prepareDormandPrinceSum";
 import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
  * A trajectory by the Dormand-Prince 5(4) pair under error control: each
@@ -82,7 +86,7 @@ export function prepareDormandPrinceTrajectory(
   const emptyTerms: number[][] | undefined =
     controlled === 0 ? [] : undefined;
   let q: IAutoMovieQuaternion | null = oriented
-    ? AutoMovieCoreQuaternion.normalize(props.q0!)
+    ? AutoMovieGeometryQuaternion.normalize(props.q0!)
     : null;
   let k1: IAutoMovieIntegrateMotionTrajectory.IRate = rate(t, x, q);
   let rateQ: IAutoMovieQuaternion | null = q;
@@ -265,7 +269,7 @@ export function prepareDormandPrinceTrajectory(
       // their shared first stage avoids a spurious defect for constant rates.
       const e: IAutoMovieVector3 = errorSum(us!, h)!;
       const scale: number =
-        absolute + relative * AutoMovieCoreVector3.length(r!);
+        absolute + relative * AutoMovieGeometryVector3.length(r!);
       rotationSquares =
         dormandPrinceErrorRatio(e.x, scale) + dormandPrinceErrorRatio(e.y, scale) + dormandPrinceErrorRatio(e.z, scale);
     }
@@ -357,7 +361,7 @@ export function prepareDormandPrinceTrajectory(
     steps.push(dense!);
     t = last ? t1 : t + h;
     x = xn;
-    q = oriented ? AutoMovieCoreQuaternion.normalize(endpointQ!) : null;
+    q = oriented ? AutoMovieGeometryQuaternion.normalize(endpointQ!) : null;
     k1 = k7;
     rateQ = endpointQ;
     rejected = false;

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -12,12 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 const AXES: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },
@@ -38,7 +42,7 @@ const HAND: IAutoMovieJointConstraint = {
 function bone(z: number): IAutoMovieTransform {
   return {
     translation: { x: 0, y: 0, z },
-    rotation: AutoMovieCoreQuaternion.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
     scale: { x: 1, y: 1, z: 1 },
   };
 }
@@ -99,11 +103,11 @@ function miss(
     workspace.placer.place({ ...source, target }, swivel, branch)!;
   const end: IAutoMovieChainBone = workspace.effector(placed.pose);
   return {
-    distance: AutoMovieCoreVector3.distance(end.worldPosition, target),
+    distance: AutoMovieGeometryVector3.distance(end.worldPosition, target),
     rotation:
       source.effectorRotation === undefined
         ? 0
-        : (AutoMovieCoreQuaternion.angleAfterNormalize(
+        : (AutoMovieGeometryQuaternion.angleAfterNormalize(
             end.worldRotation,
             source.effectorRotation,
           ) *
@@ -214,7 +218,7 @@ describe("prepareHingedChainAdmitted", () => {
     });
     for (const target of TARGETS)
       for (const bend of POLES) {
-        const line = AutoMovieCoreVector3.normalize(target);
+        const line = AutoMovieGeometryVector3.normalize(target);
         const branches = free.placer
           .admitted({ target, bend })
           .filter(({ shortfall }): boolean => shortfall < 1e-9);
@@ -228,13 +232,13 @@ describe("prepareHingedChainAdmitted", () => {
           const mid =
             free.chain.stage.readReference(pose)[BONE_INDEX.rightLowerArm]!
               .worldPosition;
-          const plane = AutoMovieCoreVector3.cross(line, bend);
-          assert.ok(Math.abs(AutoMovieCoreVector3.dot(mid, plane)) < 1e-9);
-          const side = AutoMovieCoreVector3.subtract(
+          const plane = AutoMovieGeometryVector3.cross(line, bend);
+          assert.ok(Math.abs(AutoMovieGeometryVector3.dot(mid, plane)) < 1e-9);
+          const side = AutoMovieGeometryVector3.subtract(
             mid,
-            AutoMovieCoreVector3.scale(line, AutoMovieCoreVector3.dot(mid, line)),
+            AutoMovieGeometryVector3.scale(line, AutoMovieGeometryVector3.dot(mid, line)),
           );
-          assert.ok(AutoMovieCoreVector3.dot(side, bend) > 0);
+          assert.ok(AutoMovieGeometryVector3.dot(side, bend) > 0);
         }
       }
   });
@@ -256,7 +260,7 @@ describe("prepareHingedChainAdmitted", () => {
       const count = holds(
         chain(
           { min: -80, max: 80 },
-          AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees),
+          AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(degrees),
         ),
       );
       admitted += count.admitted;

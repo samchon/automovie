@@ -1,6 +1,7 @@
-import type { ICompiledChainSection } from "./ICompiledChainSection";
-import { locateCompiledArc } from "./locateCompiledArc";
-import { solveCompiledArcRay } from "./solveCompiledArcRay";
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
+const locateCompiledArc = AutoMovieGeometryConicOperations.locateCompiledArc;
+const solveCompiledArcRay = AutoMovieGeometryConicOperations.solveCompiledArcRay;
 
 const TWO_PI: number = 2 * Math.PI;
 

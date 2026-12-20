@@ -1,10 +1,11 @@
-import { AutoMovieArchetypeBird } from "@automovie/archetypes";
 import {
   AutoMovieCoreEntity,
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreVector3,
 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieArchetypeBird } from "@automovie/archetypes";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -131,7 +132,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
       const down: boolean = Math.abs(at.y) <= AutoMovieCoreFilmTolerance.RIGID;
       if (down && before !== null)
         assert.ok(
-          AutoMovieCoreVector3.distance(before, at) <= AutoMovieCoreFilmTolerance.SLIP,
+          AutoMovieGeometryVector3.distance(before, at) <= AutoMovieCoreFilmTolerance.SLIP,
           `${foot} slips at ${t} s`,
         );
       if (down) ++planted;

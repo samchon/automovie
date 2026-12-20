@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieChainBone,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import type { IProps } from "./IProps";
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "./isDescendant";
 import { prepareFromPrepared } from "./prepareFromPrepared";
@@ -48,7 +48,7 @@ export function prepareResolveChainEffectorBaseRotation(
     const rest: IAutoMovieQuaternion =
       props.skeleton.bones.find(
         (bone: IAutoMovieBone): boolean => bone.bone === chain.effector,
-      )?.rest.rotation ?? AutoMovieCoreQuaternion.identity();
+      )?.rest.rotation ?? AutoMovieGeometryQuaternion.identity();
     return (): IAutoMovieQuaternion => rest;
   }
   return prepareFromPrepared(props);

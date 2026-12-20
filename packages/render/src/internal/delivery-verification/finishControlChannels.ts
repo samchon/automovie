@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   AutoMovieGuidePass,
   IAutoMovieControlRecord,
@@ -44,7 +44,7 @@ export function finishControlChannels(
         inputPattern: guidePassFramePattern(pass),
         frameCount: frames.length,
         sequenceSha256: readSha256Hex(
-          AutoMovieCorePicture.digestAutoMovieBytes(
+          AutoMovieGeometryPicture.digestAutoMovieBytes(
             new TextEncoder().encode(lines),
           ),
         ),

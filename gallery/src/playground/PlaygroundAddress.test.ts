@@ -1,6 +1,7 @@
+import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreScheduleCut } from "@automovie/core";
+
 import LZString from "lz-string";
 
 import { PlaygroundAddress } from "./PlaygroundAddress";
@@ -94,10 +95,10 @@ describe("PlaygroundAddress", (): void => {
         ],
       },
     ])));
-    assert.deepEqual(action.until, AutoMovieCoreScheduleCut.normalize({ type: "share", ratio: 0.5 }));
+    assert.deepEqual(action.until, AutoMovieKinematicsScheduleCut.normalize({ type: "share", ratio: 0.5 }));
     assert.deepEqual(action.over!.map((over) => [over.params, over.until]), [
-      [{ hold: 2 }, AutoMovieCoreScheduleCut.normalize({ type: "share", ratio: 0.25 })],
-      [{ seconds: 2, hold: 1 }, AutoMovieCoreScheduleCut.normalize({ type: "anchor-event", of: "ana", event: "contact" })],
+      [{ hold: 2 }, AutoMovieKinematicsScheduleCut.normalize({ type: "share", ratio: 0.25 })],
+      [{ seconds: 2, hold: 1 }, AutoMovieKinematicsScheduleCut.normalize({ type: "anchor-event", of: "ana", event: "contact" })],
     ]);
   });
 

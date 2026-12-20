@@ -1,8 +1,8 @@
 import {
   AutoMovieCoreConstruction,
-  AutoMovieCoreSolidBody,
-  AutoMovieCoreSolidChain,
-} from "../../../../index";
+} from "../../../../geometry/construction/AutoMovieCoreConstruction";
+import { AutoMovieCoreSolidBody } from "../../../../geometry/solid/AutoMovieCoreSolidBody";
+import { AutoMovieCoreSolidChain } from "../../../../geometry/solid/AutoMovieCoreSolidChain";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,

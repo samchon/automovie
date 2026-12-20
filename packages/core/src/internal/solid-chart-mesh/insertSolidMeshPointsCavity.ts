@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshConstraints,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,13 +9,13 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { incircleSolidChart } from "./incircleSolidChart";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * Bowyer and Watson's cavity of the point within the split: the unconstrained
@@ -61,7 +65,7 @@ export function insertSolidMeshPointsCavity(
         first: triangle.lifts[k]! - hit.lift,
         last: triangle.lifts[next]! - hit.lift,
       };
-      const identity: string = AutoMovieCoreSolidMeshConstraints.turnKey(
+      const identity: string = AutoMovieGeometrySolidMeshConstraints.turnKey(
         edge.a,
         edge.b,
         edge.last - edge.first,
@@ -95,7 +99,7 @@ export function insertSolidMeshPointsCavity(
   }
   for (let cursor: number = 0; cursor < pending.length; cursor++) {
     const edge: IInsertSolidMeshPointsBoundary = pending[cursor]!;
-    const identity: string = AutoMovieCoreSolidMeshConstraints.turnKey(
+    const identity: string = AutoMovieGeometrySolidMeshConstraints.turnKey(
       edge.a,
       edge.b,
       edge.last - edge.first,

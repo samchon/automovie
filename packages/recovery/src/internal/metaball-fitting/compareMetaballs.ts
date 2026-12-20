@@ -1,4 +1,4 @@
-import { AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMesh,
@@ -50,7 +50,7 @@ export function compareMetaballs(
       mesh: IAutoMovieMesh;
       low: number[];
       high: number[];
-      query?: AutoMovieCoreMeshCrossingQuery;
+      query?: AutoMovieGeometryMeshCrossingQuery;
     }
     function apart(a: IGeometry, b: IGeometry): boolean {
       for (let axis: number = 0; axis < 3; ++axis)
@@ -114,9 +114,9 @@ export function compareMetaballs(
         };
         for (const other of geometries) {
           if (apart(other, current)) continue;
-          other.query ??= AutoMovieCoreMeshCrossingQuery.prepare(other.mesh);
+          other.query ??= AutoMovieGeometryMeshCrossingQuery.prepare(other.mesh);
           current.query ??=
-            AutoMovieCoreMeshCrossingQuery.prepare(current.mesh);
+            AutoMovieGeometryMeshCrossingQuery.prepare(current.mesh);
           if (other.query.crosses(current.query)) {
             other.row.topology.push("Intersects " + id);
             topology.push("Intersects " + other.row.id);

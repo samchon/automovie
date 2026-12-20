@@ -1,23 +1,29 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTwoBoneArticulation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { inverse, multiply, rotateVector } from "../../rotation/quaternion";
-import { axisAngle } from "../../rotation/quaternion/axisAngle";
-import {
-  add,
-  cross,
-  length,
-  normalize,
-  scale,
-  subtract,
-} from "../../vectors/vector3";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 import type { ITwoBoneTarget } from "./ITwoBoneTarget";
 import { POLE } from "./POLE";
 import { POLE_FALLBACK } from "./POLE_FALLBACK";
+
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const axisAngle = AutoMovieGeometryRotationOperations.axisAngle;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /** Prepare one source's two-bone candidates in the original admission order. */
 export function prepareArticulateTwoBones(

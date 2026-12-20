@@ -1,8 +1,9 @@
+import { AutoMovieGeometryRenderMaterialOperations } from "@automovie/geometry";
 import type { IAutoMovieModel } from "@automovie/interface";
 
-import type { IRenderMaterialCandidate } from "./IRenderMaterialCandidate";
-import type { IRenderMaterialResolution } from "./IRenderMaterialResolution";
-import { resolveRenderMaterialCandidates } from "./resolveRenderMaterialCandidates";
+type IRenderMaterialCandidate = AutoMovieGeometryRenderMaterialOperations.IRenderMaterialCandidate;
+type IRenderMaterialResolution = AutoMovieGeometryRenderMaterialOperations.IRenderMaterialResolution;
+const resolveRenderMaterialCandidates = AutoMovieGeometryRenderMaterialOperations.resolveRenderMaterialCandidates;
 
 /**
  * Resolve every material id the models declare, once each.

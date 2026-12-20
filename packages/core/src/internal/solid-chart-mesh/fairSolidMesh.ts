@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryShortestPathOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFairSolidMesh,
   IAutoMovieGeometryError,
@@ -5,10 +9,11 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
-import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IFairSolidMeshCellsEntryItem } from "./IFairSolidMeshCellsEntryItem";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;
+const searchShortestPaths = AutoMovieGeometryShortestPathOperations.searchShortestPaths;
 
 export function fairSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,

@@ -1,8 +1,8 @@
+import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieCoreResolve } from "../../../index";
 import { recompose } from "./recompose";
 
 test("moves every descendant through a turned parent, leaving other nodes alone", () => {

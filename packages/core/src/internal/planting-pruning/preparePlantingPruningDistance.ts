@@ -1,9 +1,10 @@
+import { AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
 import type {
   IAutoMoviePruningEnvelope,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 
 /**
  * Prepare the forward distance where an inside-base unit-axis segment leaves

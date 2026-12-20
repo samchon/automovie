@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
@@ -8,8 +9,10 @@ import {
 
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
+
 import { reach } from "./reach";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 export function roomVisibility(
   props: IAutoMovieRoomVisibilityQuery,

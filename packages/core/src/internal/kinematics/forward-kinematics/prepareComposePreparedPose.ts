@@ -1,14 +1,16 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { identity } from "../../rotation/quaternion/identity";
-import { create } from "../../vectors/vector3/create";
 import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
+
+const identity = AutoMovieGeometryQuaternion.identity;
+const create = AutoMovieGeometryVector3.create;
 
 /**
  * Compose admitted frames with the identity at the origin as the default root.

@@ -1,7 +1,10 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-import { bracketedCrossing } from "../numeric-search/bracketedSearch/bracketedCrossing";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const bracketedCrossing = AutoMovieGeometryMath.bracketedCrossing;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /**
  * Find the band clock in [0, turn) whose rail phase stands at the target's
@@ -27,7 +30,7 @@ export function invertConstructionRailPhase(
   // Which of two adjacent clocks is returned depends on the probes that
   // rounding noise decides, so the reading carries the side alone and the
   // search stays on bisection.
-  const { low, high }: AutoMovieCoreMath.IBracketedCrossingResult =
+  const { low, high }: AutoMovieGeometryMath.IBracketedCrossingResult =
     bracketedCrossing({
       f: (clock: number): number => (past(clock) < 0 ? 0 : 1),
       past: (value: number): boolean => value > 0,

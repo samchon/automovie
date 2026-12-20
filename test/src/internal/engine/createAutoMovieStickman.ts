@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -96,7 +96,7 @@ function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
   const upperLimb: number = Math.max(limbRadius * 2, height * 0.15);
   const lowerLimb: number = Math.max(limbRadius * 2, height * 0.14);
   const turnZ: (degrees: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   return [
     part(
       "pelvis",
@@ -148,7 +148,7 @@ function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
               sign * lowerLimb * 0.55,
               0,
               0,
-              AutoMovieCoreQuaternion.copy(armRotation),
+              AutoMovieGeometryQuaternion.copy(armRotation),
             ),
           ),
           part(

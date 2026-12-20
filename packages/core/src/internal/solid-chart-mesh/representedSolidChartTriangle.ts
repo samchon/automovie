@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySolidChartMeshOperations } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { orientSolidChart } from "./orientSolidChart";
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * The planner's triangle rule in one output cover: a phase span under half the

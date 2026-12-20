@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { AutoMovieMotionHumanObject, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { assert, test } from "vitest";
@@ -80,7 +80,7 @@ test("the held chopsticks' pinch travel stays within its admitted interval at ev
   const frames: number = Math.ceil(film.end * 240);
   for (let k: number = frames; k >= 0; --k) times.push(Math.min(film.end, k / 240));
   for (const key of keys)
-    times.push(key, AutoMovieCoreMath.adjacentFloat64(key, false), AutoMovieCoreMath.adjacentFloat64(key, true));
+    times.push(key, AutoMovieGeometryMath.adjacentFloat64(key, false), AutoMovieGeometryMath.adjacentFloat64(key, true));
   for (const t of times) {
     if (t < 0 || t > film.end) continue;
     const value: number = pinch(t);

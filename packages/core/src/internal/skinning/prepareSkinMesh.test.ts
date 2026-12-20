@@ -1,11 +1,13 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
-import { prepareSkinMesh } from "./prepareSkinMesh";
-import { prepareSkinMeshInto } from "./prepareSkinMeshInto";
+
+const prepareSkinMesh = AutoMovieGeometrySkinning.prepareSkinMesh;
+const prepareSkinMeshInto = AutoMovieGeometrySkinning.prepareSkinMeshInto;
 
 const S: number = Math.SQRT1_2;
 

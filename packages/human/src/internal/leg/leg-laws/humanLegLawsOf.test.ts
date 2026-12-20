@@ -1,5 +1,6 @@
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreNaturalSpline } from "@automovie/core";
+
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanLegWalk,
@@ -41,11 +42,11 @@ test.each([
   }
 
   // The same profile read at the tape's own share gives the tape itself.
-  const profile: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+  const profile: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
     HUMAN_LEG_GIRTH_THIGH.map(([share]) => share),
     HUMAN_LEG_GIRTH_THIGH.map(([, ratio]) => ratio),
   );
   const share: number = (thigh.height - hip) / (knee - hip);
   assert.ok(share > HUMAN_LEG_GIRTH_THIGH[0]![0], `tape share ${share} inside the table`);
-  assert.ok(nclose(factor * AutoMovieCoreNaturalSpline.evaluate(profile, share), thigh.girth, 1e-12));
+  assert.ok(nclose(factor * AutoMovieGeometryNaturalSpline.evaluate(profile, share), thigh.girth, 1e-12));
 });

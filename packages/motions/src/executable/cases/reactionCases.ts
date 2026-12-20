@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -87,9 +87,9 @@ export function* reactionCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function gap(t: number): number {
-        return AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(
-            bonesOf(t)[AutoMovieCoreBoneIndex.head]!.worldPosition,
+        return AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(
+            bonesOf(t)[AutoMovieGeometryBoneIndex.head]!.worldPosition,
             at,
           ),
         );
@@ -111,14 +111,14 @@ export function* reactionCases(
         },
         everydayVerdicts.within(
           "head travel at the peak",
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(
-              bones[AutoMovieCoreBoneIndex.head]!.worldPosition,
-              start[AutoMovieCoreBoneIndex.head]!.worldPosition,
+          AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(
+              bones[AutoMovieGeometryBoneIndex.head]!.worldPosition,
+              start[AutoMovieGeometryBoneIndex.head]!.worldPosition,
             ),
           ),
-          (start[AutoMovieCoreBoneIndex.head]!.worldPosition.y -
-            start[AutoMovieCoreBoneIndex.hips]!.worldPosition.y) *
+          (start[AutoMovieGeometryBoneIndex.head]!.worldPosition.y -
+            start[AutoMovieGeometryBoneIndex.hips]!.worldPosition.y) *
             Math.sin((FLINCH_LEAN * Math.PI) / 180) +
             FLINCH_SHIFT * body.measure.stature +
             0.03,
@@ -126,15 +126,15 @@ export function* reactionCases(
         ),
       ];
       for (const side of ["left", "right"] as const) {
-        const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-          bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition,
+        const wrist: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+          bones[AutoMovieGeometryBoneIndex[`${side}Hand`]]!.worldPosition,
           face.point,
         );
-        const ahead: number = AutoMovieCoreVector3.dot(wrist, face.normal);
+        const ahead: number = AutoMovieGeometryVector3.dot(wrist, face.normal);
         verdicts.push({
           name: `${side} wrist before the face at the peak`,
-          passed: ahead > 0 && AutoMovieCoreVector3.length(wrist) <= reach,
-          detail: `${(ahead * 1000).toFixed(1)} mm ahead, ${(AutoMovieCoreVector3.length(wrist) * 1000).toFixed(1)} mm away (limit ${(reach * 1000).toFixed(1)} mm)`,
+          passed: ahead > 0 && AutoMovieGeometryVector3.length(wrist) <= reach,
+          detail: `${(ahead * 1000).toFixed(1)} mm ahead, ${(AutoMovieGeometryVector3.length(wrist) * 1000).toFixed(1)} mm away (limit ${(reach * 1000).toFixed(1)} mm)`,
         });
       }
       out.push({
@@ -177,15 +177,15 @@ export function* reactionCases(
       for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
         deepest = Math.min(deepest, lowestOf(bonesOf(t)));
       // The push's way along the floor: from the threat through the body.
-      const away: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
+      const away: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize({
         x: -at.x,
         y: 0,
         z: -at.z,
       });
       const hips = (t: number): IAutoMovieVector3 =>
-        bonesOf(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
-      const carried: number = AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.subtract(hips(end), hips(0)),
+        bonesOf(t)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+      const carried: number = AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryVector3.subtract(hips(end), hips(0)),
         away,
       );
       out.push({

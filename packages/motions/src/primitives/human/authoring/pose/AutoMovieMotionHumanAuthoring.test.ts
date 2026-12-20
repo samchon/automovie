@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPartInput, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -102,13 +103,13 @@ function missOf(feature: IMotionFeatureCase, name: string): number | string {
   if (typeof at === "string") return at;
   const { body } = FamilyCaseKit.body(name);
   const palm = body.surfaces.regions.palmRight;
-  const shown = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm)(film.value.bones("a")(at)[AutoMovieCoreBoneIndex[palm.bone]]!);
-  return AutoMovieCoreVector3.distance(shown, goalOf(name));
+  const shown = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm)(film.value.bones("a")(at)[AutoMovieGeometryBoneIndex[palm.bone]]!);
+  return AutoMovieGeometryVector3.distance(shown, goalOf(name));
 }
 
 /** A point 35 cm under the standing right shoulder and 45 cm ahead of it. */
 function goalOf(name: string): IAutoMovieVector3 {
-  const shoulder = FamilyCaseKit.body(name).body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+  const shoulder = FamilyCaseKit.body(name).body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!;
   return { x: shoulder.x, y: shoulder.y - 0.35, z: shoulder.z + 0.45 };
 }
 

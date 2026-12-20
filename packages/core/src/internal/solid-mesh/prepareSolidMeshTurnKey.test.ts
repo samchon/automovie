@@ -1,7 +1,9 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { prepareSolidMeshTurnKey } from "./prepareSolidMeshTurnKey";
-import { solidMeshConstraintsTurnKey } from "./solidMeshConstraintsTurnKey";
+
+const solidMeshConstraintsTurnKey = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsTurnKey;
 
 describe("prepareSolidMeshTurnKey", (): void => {
   test("packs a pair and a turn of -1, 0 or 1 into one integer", (): void => {

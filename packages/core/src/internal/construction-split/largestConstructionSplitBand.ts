@@ -1,8 +1,13 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieBlendColumn } from "@automovie/interface";
 
-import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const bracketedBisection = AutoMovieGeometryMath.bracketedBisection;
 
 export function largestConstructionSplitBand(
   column: IAutoMovieBlendColumn,

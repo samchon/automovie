@@ -1,9 +1,11 @@
+import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import { nclose, qclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
 import { prepareClampJointToSkeletonOf } from "./prepareClampJointToSkeletonOf";
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
+
+const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
 
 test("clamps joints using the effective skeleton constraint and axes", (): void => {
   /** A transform at rest. */

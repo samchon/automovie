@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
@@ -141,17 +141,17 @@ export function prepareRenderContact(
   }
 
   let baseRegionIndex:
-    | AutoMovieCoreImplicitSkinning.IRegionIndex
+    | AutoMovieGeometryImplicitSkinning.IRegionIndex
     | undefined;
   function ensureBaseRegionIndex():
-    | AutoMovieCoreImplicitSkinning.IRegionIndex
+    | AutoMovieGeometryImplicitSkinning.IRegionIndex
     | undefined {
     if (contact === undefined) return undefined;
     if (baseRegionIndex === undefined) {
       // Share one immutable pair-independent region index across the template and
       // every reshaped instance so live drags reuse pre-sampled 32^3 HRBF grids
       // through closed-form bone-local transport without re-baking (#5154).
-      baseRegionIndex = AutoMovieCoreImplicitSkinning.prepareRegionIndex({
+      baseRegionIndex = AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
         regions: contact.regions,
         restPositions: sourcePositions,
         vertexRegions: contact.vertexRegions,
@@ -277,13 +277,13 @@ export function prepareRenderContact(
     return { members, localBounds };
   }
 
-  let factory: AutoMovieCoreImplicitSkinning.IMeshContact | undefined;
-  function ensureTemplateFactory(): AutoMovieCoreImplicitSkinning.IMeshContact {
+  let factory: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined;
+  function ensureTemplateFactory(): AutoMovieGeometryImplicitSkinning.IMeshContact {
     if (factory === undefined) {
       const index:
-        | AutoMovieCoreImplicitSkinning.IRegionIndex
+        | AutoMovieGeometryImplicitSkinning.IRegionIndex
         | undefined = ensureBaseRegionIndex();
-      factory = AutoMovieCoreImplicitSkinning.prepareMeshContact(
+      factory = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         contactSource,
         rest,
         skeleton.helpers,
@@ -348,8 +348,8 @@ export function prepareRenderContact(
     owned?: THREE.BufferGeometry[],
   ): IContactRestUpdate {
     const read: ReturnType<
-      typeof AutoMovieCoreSkinning.prepareMorphTargetWeights
-    > = AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+      typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
+    > = AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     const slots: [number[], number[], number[]][] = [];
     // Each split piece owns a local list of influences. Expressions write
     // the same weight to every copy. Read one occurrence per source target.
@@ -394,7 +394,7 @@ export function prepareRenderContact(
         }
     let previous: Int32Array = EMPTY_INT32;
     let correct:
-      | ReturnType<typeof AutoMovieCoreSkinning.prepareSkinCorrectives>
+      | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinCorrectives>
       | undefined;
     let corrected: ICorrectedRestSurface | undefined;
     let displaced: boolean = false;
@@ -417,7 +417,7 @@ export function prepareRenderContact(
     let currentRegions: readonly IAutoMovieImplicitRegion[] | undefined =
       contact?.regions;
     let currentRegionIndex:
-      | AutoMovieCoreImplicitSkinning.IRegionIndex
+      | AutoMovieGeometryImplicitSkinning.IRegionIndex
       | undefined = undefined;
     let positionsEdited: boolean = false;
     let dirtyRest: boolean = false;
@@ -489,7 +489,7 @@ export function prepareRenderContact(
         restPositions,
         restNormals ?? readDrawnNormals(),
       );
-      correct ??= AutoMovieCoreSkinning.prepareSkinCorrectives(
+      correct ??= AutoMovieGeometrySkinning.prepareSkinCorrectives(
         correctives,
         currentRest,
         vertexCount,
@@ -567,7 +567,7 @@ export function prepareRenderContact(
 
     function instantiate(): ReturnType<IContactBinding> {
       let activeProject:
-        | AutoMovieCoreImplicitSkinning.IProjectMeshContact
+        | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
         | undefined = undefined;
       return (
         pose: IAutoMoviePose,
@@ -634,7 +634,7 @@ export function prepareRenderContact(
             const transported: ITransportedRegionIndexResult =
               createTransportedRegionIndex(
                 contact,
-                (): AutoMovieCoreImplicitSkinning.IRegionIndex =>
+                (): AutoMovieGeometryImplicitSkinning.IRegionIndex =>
                   ensureBaseRegionIndex()!,
                 rest,
                 currentRest,
@@ -713,10 +713,10 @@ export function prepareRenderContact(
               : { physicalVertices: source.physicalVertices }),
           } as unknown as IAutoMovieMesh;
           const indexForProjector:
-            | AutoMovieCoreImplicitSkinning.IRegionIndex
+            | AutoMovieGeometryImplicitSkinning.IRegionIndex
             | undefined = currentRegionIndex ?? ensureBaseRegionIndex();
-          const nextFactory: AutoMovieCoreImplicitSkinning.IMeshContact =
-            AutoMovieCoreImplicitSkinning.prepareMeshContact(
+          const nextFactory: AutoMovieGeometryImplicitSkinning.IMeshContact =
+            AutoMovieGeometryImplicitSkinning.prepareMeshContact(
               updatedContactSource,
               currentRest,
               currentSkeleton.helpers,
@@ -743,7 +743,7 @@ export function prepareRenderContact(
           vertices,
           positions,
           normalVertices,
-        }: AutoMovieCoreImplicitSkinning.IDisplacement = activeProject(
+        }: AutoMovieGeometryImplicitSkinning.IDisplacement = activeProject(
           resolved,
           driven,
           pose.helpers,

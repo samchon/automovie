@@ -1,4 +1,4 @@
-import { AutoMovieCoreConvexSupportLoft } from "@automovie/core";
+import { AutoMovieGeometryConvexSupportLoft } from "@automovie/geometry";
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMoviePhysicalYInterval,
@@ -87,8 +87,8 @@ export function compileRecoverySupportLoft(
         }),
       ),
     };
-    const realized: ReturnType<typeof AutoMovieCoreConvexSupportLoft.realize> =
-      AutoMovieCoreConvexSupportLoft.realize({
+    const realized: ReturnType<typeof AutoMovieGeometryConvexSupportLoft.realize> =
+      AutoMovieGeometryConvexSupportLoft.realize({
         ...budget,
         loft,
         topologyDomain: `support-loft:${recipe.objectId}`,

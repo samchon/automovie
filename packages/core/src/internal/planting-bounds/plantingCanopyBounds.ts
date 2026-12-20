@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingLeaf,
@@ -5,8 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { IPlantingExtent } from "./IPlantingExtent";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 /**
  * Enclose emitted recipe-local stems and leaf cards for installation

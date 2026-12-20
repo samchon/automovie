@@ -1,12 +1,9 @@
-﻿import assert from "node:assert/strict";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -293,7 +290,7 @@ describe("everyday expression plan", () => {
         read(time, [], ["trunk"], context.entry.posture),
       );
       const spine: IAutoMovieResolvedBone =
-        beneath.bones[AutoMovieCoreBoneIndex[back.bone]]!;
+        beneath.bones[AutoMovieGeometryBoneIndex[back.bone]]!;
       const frame: IAutoMovieMotionFrameSample = {
         transform: {
           position: spine.worldPosition,
@@ -306,13 +303,13 @@ describe("everyday expression plan", () => {
       const bones: motionActionContext.IDisplay["bones"] = display(
         read(time, [frame], undefined, context.entry.posture),
       ).bones;
-      const touched = readBack(bones[AutoMovieCoreBoneIndex[back.bone]]!);
-      const effector = readHand(bones[AutoMovieCoreBoneIndex[hand.bone]]!);
-      const gap: number = AutoMovieCoreVector3.distance(
+      const touched = readBack(bones[AutoMovieGeometryBoneIndex[back.bone]]!);
+      const effector = readHand(bones[AutoMovieGeometryBoneIndex[hand.bone]]!);
+      const gap: number = AutoMovieGeometryVector3.distance(
         effector.point,
         touched.point,
       );
-      const facing: number = AutoMovieCoreVector3.dot(
+      const facing: number = AutoMovieGeometryVector3.dot(
         effector.normal,
         touched.normal,
       );

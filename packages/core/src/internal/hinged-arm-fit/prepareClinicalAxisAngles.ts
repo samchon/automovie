@@ -1,8 +1,10 @@
+import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
 
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
-import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
 import type { IClinicalAxis } from "./prepare-clinical-axis/IClinicalAxis";
+
+const prepareToClinicalAngle = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;
+const prepareToRigAngle = AutoMovieGeometryJointRomOperations.prepareToRigAngle;
 
 /**
  * The conversions of one clinical axis between its rig and clinical angles,

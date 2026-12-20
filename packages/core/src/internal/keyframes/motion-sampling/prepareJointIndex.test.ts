@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMoviePose } from "@automovie/interface";
 
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { prepareJointIndex } from "./prepareJointIndex";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 describe("prepareJointIndex", () => {
   test("keeps each bone's last record at the bone's index", () => {

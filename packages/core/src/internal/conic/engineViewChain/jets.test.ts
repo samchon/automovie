@@ -1,9 +1,11 @@
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieConicFieldJet, IAutoMovieViewChain } from "@automovie/interface";
 
 import { jets } from "./jets";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 const E: number = Math.SQRT2 - 1;
 const constant = (value: number): IAutoMovieConicFieldJet.IJet => [value, 0, 0, 0, 0, 0];

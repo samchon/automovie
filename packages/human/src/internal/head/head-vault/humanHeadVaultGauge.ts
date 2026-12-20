@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanHeadSection } from "@automovie/interface";
 
 import { humanHeadMathLame } from "../head-math/humanHeadMathLame";
@@ -29,7 +29,7 @@ export function humanHeadVaultGauge(
   const narrow: number = front
     ? Math.max(
         0.2,
-        1 + section.taper * AutoMovieCoreMath.pow(Math.min(1, u), 3),
+        1 + section.taper * AutoMovieGeometryMath.pow(Math.min(1, u), 3),
       )
     : 1;
   return humanHeadMathLame(u, z / (section.width * narrow), section.powerBack);

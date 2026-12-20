@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -18,7 +19,7 @@ const KNIVES = [
 ] satisfies [NonNullable<AutoMovieArchetypeTableKnife.IParams["model"]>, number, number, number, number][];
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeTableKnife", (): void => {
@@ -39,8 +40,8 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
       const knife = requireArchetypeFixture(AutoMovieArchetypeTableKnife.create({ model }, 1));
       const face = knife.affordance("face");
       near(face.frame.translation, { x: 0, y: length - blade / 2, z: archetypeExtent(knife, "z", ["blade"]).high }, `${model} mid-blade`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${model} out along +Z`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, `${model} along the blade`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${model} out along +Z`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, `${model} along the blade`);
       assert.equal(face.kind, "ledge");
       assert.ok(face.length !== undefined && Math.abs(face.length - blade) <= 1e-12, `${model} the blade's length`);
       assert.equal(knife.affordance("grip").grip, "precision");

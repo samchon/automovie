@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanPerformance,
@@ -56,7 +57,7 @@ export function prepareMotionFeaturePoint(
   }
   const bones: ReturnType<typeof film.bones> = film.bones(person.subject);
   if (place.type === "joint") {
-    const joint: number = AutoMovieCoreBoneIndex[place.bone];
+    const joint: number = AutoMovieGeometryBoneIndex[place.bone];
     return (t: number): MotionFeaturePlace => {
       const bone: ReturnType<typeof bones>[number] = bones(t)[joint];
       return bone === undefined
@@ -73,6 +74,6 @@ export function prepareMotionFeaturePoint(
   > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     surface,
   );
-  const carrier: number = AutoMovieCoreBoneIndex[surface.bone];
+  const carrier: number = AutoMovieGeometryBoneIndex[surface.bone];
   return (t: number): MotionFeaturePlace => read(bones(t)[carrier]!);
 }

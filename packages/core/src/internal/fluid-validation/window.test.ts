@@ -1,17 +1,18 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { window } from "./window";
 
 test("admits a nonnegative start with an end after it, or no end", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   window(out, "$w", 0, 1);
   window(out, "$w", 2, null);
   assert.deepEqual(out.items, []);
 });
 
 test("refuses negative endpoints", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   window(out, "$w", -1, null);
   assert.deepEqual(out.items, [
     {
@@ -25,7 +26,7 @@ test("refuses negative endpoints", () => {
 });
 
 test("refuses an end at or before its start", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   window(out, "$w", 1, 1);
   window(out, "$w", 1, -2);
   assert.deepEqual(

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
 import { COUNT } from "./COUNT";
 import { GROUP_SIZE } from "./GROUP_SIZE";
-import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+
 import type { IHingedSwivelBoundedBranch } from "./IHingedSwivelBoundedBranch";
 import type { IHingedSwivelBoundedSweepFixed } from "./IHingedSwivelBoundedSweepFixed";
 import type { IHingedSwivelBoundedSweepProps } from "./IHingedSwivelBoundedSweepProps";
@@ -11,6 +12,8 @@ import { compareGroups } from "./compareGroups";
 import { isHingedSwivelLegal } from "./isHingedSwivelLegal";
 import { prepareHingedSwivelRank } from "./prepareHingedSwivelRank";
 import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation";
+
+const HINGED_SWIVEL_SWEEP_STEP = AutoMovieGeometryHingedArmSwivel.STEP;
 
 /**
  * Prepare the sweep's choice over the branches, in their order.

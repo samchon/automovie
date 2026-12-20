@@ -1,9 +1,12 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { addScaled, create } from "../../vectors/vector3";
 import type { IFold } from "./IFold";
 import type { IJacobianCoupling } from "./IJacobianCoupling";
 import type { IJacobianProps } from "./IJacobianProps";
+
+const addScaled = AutoMovieGeometryVector3.addScaled;
+const create = AutoMovieGeometryVector3.create;
 
 export function prepareFold(props: IJacobianProps): IFold {
   const couplings: readonly IJacobianCoupling[] =

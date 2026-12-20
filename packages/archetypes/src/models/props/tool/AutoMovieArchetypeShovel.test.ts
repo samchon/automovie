@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -8,7 +9,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeShovel", (): void => {
@@ -25,7 +26,7 @@ describe("AutoMovieArchetypeShovel", (): void => {
       assert.ok(Math.abs(archetypeExtent(shovel, "y", ["grip"]).high - length) <= 1e-12, `${seed} the D grip on top`);
       assert.ok(Math.abs(shovel.body.mass - mass) <= 1e-12, `${seed} mass`);
       near(face.frame.translation, { x: 0, y: 0, z: 0 }, `${seed} the edge at the origin`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, `${seed} cutting down`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, `${seed} cutting down`);
     }
   });
 

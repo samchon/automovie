@@ -1,5 +1,6 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -163,8 +164,8 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
     assert.equal(performance.bones("a"), boned);
     const bones = boned(0.5);
     assert.ok(bones.length > 0);
-    assert.ok(bones[AutoMovieCoreBoneIndex.leftFoot] !== undefined);
-    assert.ok(Number.isFinite(bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition.y));
+    assert.ok(bones[AutoMovieGeometryBoneIndex.leftFoot] !== undefined);
+    assert.ok(Number.isFinite(bones[AutoMovieGeometryBoneIndex.leftFoot]!.worldPosition.y));
 
     const posture = performance.posture("a")(0.5);
     assert.ok(Number.isFinite(posture.root.x));

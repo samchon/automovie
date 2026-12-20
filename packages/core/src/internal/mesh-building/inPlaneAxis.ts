@@ -1,9 +1,10 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { dot } from "../vectors/vector3/dot";
-import { normalize } from "../vectors/vector3/normalize";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
+const dot = AutoMovieGeometryVector3.dot;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * One world axis projected into a plane and renormalized.

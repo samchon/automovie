@@ -1,6 +1,8 @@
-import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+import { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
 import type { IHingedSwivelSweptBranch } from "./IHingedSwivelSweptBranch";
 import type { IHingedSwivelSweptFirstResult } from "./IHingedSwivelSweptFirstResult";
+
+const HINGED_SWIVEL_SWEEP_STEP = AutoMovieGeometryHingedArmSwivel.STEP;
 
 /**
  * The first candidate the sweep scores, in branch and step order: the first

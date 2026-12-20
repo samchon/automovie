@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -5,9 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { identity as identityMatrix4, transformPoint } from "../matrix/matrix4";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { modelPartMatrices } from "./modelPartMatrices";
+
+const identityMatrix4 = AutoMovieGeometryMatrix4.identity;
+const transformPoint = AutoMovieGeometryMatrix4.transformPoint;
+const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 
 export function modelPartPoints(
   model: IAutoMovieModel,

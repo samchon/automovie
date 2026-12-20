@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreViewChain,
-  AutoMovieCoreViewJointedPath,
-} from "@automovie/core";
+import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewJointedPath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewAxis,
@@ -25,7 +23,7 @@ import { humanF1PathLawHalfLeast } from "./humanF1PathLawHalfLeast";
 export function humanF1PathLawFolds(
   family: IAutoMovieHumanConicLoft.IFamily,
 ): IFold[] {
-  const preparedResult = AutoMovieCoreViewJointedPath.prepare(
+  const preparedResult = AutoMovieGeometryViewJointedPath.prepare(
     family.centres,
     family.halves,
   );

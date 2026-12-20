@@ -1,6 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+const adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
 
 /** Enclose the norm of a nonzero scaled direction from above. */
 export function measureProjectionNormUpper(

@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeZipperPouch } from "./AutoMovieArchetypeZipperPouch";
@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
       const contact = pouch.affordance(id);
       assert.equal(contact.rides, "zipper");
       assert.ok(Math.abs(contact.frame.translation.y - face) <= 1e-12);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(contact.frame.rotation, { x: 0, y: 1, z: 0 }).y - normal) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(contact.frame.rotation, { x: 0, y: 1, z: 0 }).y - normal) <= 1e-12);
       assert.ok(contact.frame.translation.z < stem.low, "clear of the stem");
       assert.ok(contact.frame.translation.z >= archetypeExtent(pouch, "z", ["tab"]).low, "on the tab");
     }

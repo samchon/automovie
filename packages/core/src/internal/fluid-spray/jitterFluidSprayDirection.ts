@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { FLUID_SPRAY_JITTER_X } from "./FLUID_SPRAY_JITTER_X";
 import { FLUID_SPRAY_JITTER_Y } from "./FLUID_SPRAY_JITTER_Y";
 import { FLUID_SPRAY_JITTER_Z } from "./FLUID_SPRAY_JITTER_Z";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /** Add seeded jitter to the prepared axis, then normalize the launch direction. */
 export function jitterFluidSprayDirection(

@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAffect,
@@ -106,10 +107,10 @@ describe("AutoMovieMotionHumanSecondary", () => {
       assert.deepEqual(film.success ? [] : film.errors.map(({ axis, reason }) => `${axis}: ${reason}`), []);
       const bones = film.value!.bones("a");
       return (bone: "neck" | "leftFoot" | "rightFoot"): readonly IAutoMovieVector3[] =>
-        BREATHS.map((t) => bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition);
+        BREATHS.map((t) => bones(t)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition);
     };
     const apart = (a: readonly IAutoMovieVector3[], b: readonly IAutoMovieVector3[]): number =>
-      Math.max(...a.map((p, i) => AutoMovieCoreVector3.distance(p, b[i]!)));
+      Math.max(...a.map((p, i) => AutoMovieGeometryVector3.distance(p, b[i]!)));
     const still = performed([]);
     const resting = performed([requireMotionValue(AutoMovieMotionHumanSecondary.breath({ rate: 15 }))]);
     const quick = performed([requireMotionValue(AutoMovieMotionHumanSecondary.breath({ rate: 30 }))]);

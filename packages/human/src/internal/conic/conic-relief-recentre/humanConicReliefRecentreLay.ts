@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/body/surface/AutoMovieHumanConicReliefRecentre";
@@ -40,7 +40,7 @@ export function humanConicReliefRecentreLay(
       if (side === 0) low = Math.min(low, near);
       else high = Math.max(high, near);
     });
-  const scale: number = AutoMovieCoreMath.pow(10, WINDOW_DECIMALS);
+  const scale: number = AutoMovieGeometryMath.pow(10, WINDOW_DECIMALS);
   const stored: number = (net.phases.start + net.phases.end) / 2;
   let phases: [number, number];
   // How far the window's middle, the phase a turning direction is laid about, moves: nothing where the middle is kept.

@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRig,
@@ -8,15 +12,17 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { IDENTITY_TRANSFORM } from "../keyframes/motion-sampling/IDENTITY_TRANSFORM";
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+
 import { humanoidLimit } from "./humanoidLimit";
 import { lowerArticulations } from "./lowerArticulations";
 import { lowerContacts } from "./lowerContacts";
 import type { ILoweredContacts } from "./ILoweredContacts";
 import type { ILoweredJoint } from "./ILoweredJoint";
+
+const DEFAULT_HUMANOID_ROM = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
 
 export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   if (model.entity !== undefined) return model.entity;

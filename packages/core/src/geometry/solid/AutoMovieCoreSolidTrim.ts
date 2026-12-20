@@ -17,9 +17,9 @@ import { solidTrimCreate } from "../../internal/solid-rail/solidTrimCreate";
  * The margin's points come from the landmarks that define it (endocanthion,
  * palpebrale superius, exocanthion, palpebrale inferius and the paths between
  * them; the cheilia and the stomion line), each taken to its foot on the
- * surface (`AutoMovieCoreSolidFoot`), and the loop is the periodic cubic
+ * surface (`AutoMovieGeometrySolidFoot`), and the loop is the periodic cubic
  * B-spline through the feet at uniform loop parameters
- * (`AutoMovieCoreSplineCurve.interpolate`), so it is C2 in the chart and on
+ * (`AutoMovieGeometrySplineCurve.interpolate`), so it is C2 in the chart and on
  * the skin, and passes through its feet to the inverse filter's stated
  * numerical accuracy. The skin is the surface outside the loop; its
  * tessellation stops at the loop's points, which the margin's consumers (a lid
@@ -27,7 +27,7 @@ import { solidTrimCreate } from "../../internal/solid-rail/solidTrimCreate";
  *
  * A rolled rim, where the skin turns into the opening (the lid margin's rounded
  * edge, the vermilion's inner turn), is one more blend
- * (`AutoMovieCoreSolidBlend`) from {@link ITrim.ribbon}, the skin's jet across
+ * (`AutoMovieGeometrySolidBlend`) from {@link ITrim.ribbon}, the skin's jet across
  * the loop toward the hole, to the inner surface's ribbon.
  *
  * Landmarks must be ordered on one chart sheet, with any periodic phase

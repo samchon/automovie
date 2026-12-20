@@ -1,6 +1,5 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /*
  * The grid stations of a band of a split into more than two: from the loop,
@@ -20,8 +19,8 @@ export function constructionSplitRealizeGraded(
 ): number[] {
   let perimeter: number = 0;
   loop.forEach((p: AutoMovieVector3Tuple, k: number): void => {
-    perimeter += AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(loop[(k + 1) % loop.length]!, p),
+    perimeter += AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(loop[(k + 1) % loop.length]!, p),
     );
   });
   const coarse: number = length / rows;

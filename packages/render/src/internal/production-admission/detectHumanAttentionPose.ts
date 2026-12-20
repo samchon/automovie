@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieResolvedBone,
@@ -281,22 +281,22 @@ function posOf(
 function isAttentionPosture(
   bones: IAutoMovieResolvedBones,
 ): IAutoMovieVector3 | null {
-  const hips = posOf(bones, AutoMovieCoreBoneIndex.hips);
+  const hips = posOf(bones, AutoMovieGeometryBoneIndex.hips);
   const chest =
-    posOf(bones, AutoMovieCoreBoneIndex.upperChest) ??
-    posOf(bones, AutoMovieCoreBoneIndex.chest);
-  const lShoulder = posOf(bones, AutoMovieCoreBoneIndex.leftUpperArm);
-  const lElbow = posOf(bones, AutoMovieCoreBoneIndex.leftLowerArm);
-  const lHand = posOf(bones, AutoMovieCoreBoneIndex.leftHand);
-  const rShoulder = posOf(bones, AutoMovieCoreBoneIndex.rightUpperArm);
-  const rElbow = posOf(bones, AutoMovieCoreBoneIndex.rightLowerArm);
-  const rHand = posOf(bones, AutoMovieCoreBoneIndex.rightHand);
-  const lHip = posOf(bones, AutoMovieCoreBoneIndex.leftUpperLeg);
-  const lKnee = posOf(bones, AutoMovieCoreBoneIndex.leftLowerLeg);
-  const lFoot = posOf(bones, AutoMovieCoreBoneIndex.leftFoot);
-  const rHip = posOf(bones, AutoMovieCoreBoneIndex.rightUpperLeg);
-  const rKnee = posOf(bones, AutoMovieCoreBoneIndex.rightLowerLeg);
-  const rFoot = posOf(bones, AutoMovieCoreBoneIndex.rightFoot);
+    posOf(bones, AutoMovieGeometryBoneIndex.upperChest) ??
+    posOf(bones, AutoMovieGeometryBoneIndex.chest);
+  const lShoulder = posOf(bones, AutoMovieGeometryBoneIndex.leftUpperArm);
+  const lElbow = posOf(bones, AutoMovieGeometryBoneIndex.leftLowerArm);
+  const lHand = posOf(bones, AutoMovieGeometryBoneIndex.leftHand);
+  const rShoulder = posOf(bones, AutoMovieGeometryBoneIndex.rightUpperArm);
+  const rElbow = posOf(bones, AutoMovieGeometryBoneIndex.rightLowerArm);
+  const rHand = posOf(bones, AutoMovieGeometryBoneIndex.rightHand);
+  const lHip = posOf(bones, AutoMovieGeometryBoneIndex.leftUpperLeg);
+  const lKnee = posOf(bones, AutoMovieGeometryBoneIndex.leftLowerLeg);
+  const lFoot = posOf(bones, AutoMovieGeometryBoneIndex.leftFoot);
+  const rHip = posOf(bones, AutoMovieGeometryBoneIndex.rightUpperLeg);
+  const rKnee = posOf(bones, AutoMovieGeometryBoneIndex.rightLowerLeg);
+  const rFoot = posOf(bones, AutoMovieGeometryBoneIndex.rightFoot);
   if (
     hips === undefined || chest === undefined ||
     lShoulder === undefined || lElbow === undefined || lHand === undefined ||
@@ -363,9 +363,9 @@ function movedWithin(
   maxDist: number,
 ): boolean {
   for (const index of [
-    AutoMovieCoreBoneIndex.chest,
-    AutoMovieCoreBoneIndex.leftHand,
-    AutoMovieCoreBoneIndex.rightHand,
+    AutoMovieGeometryBoneIndex.chest,
+    AutoMovieGeometryBoneIndex.leftHand,
+    AutoMovieGeometryBoneIndex.rightHand,
   ]) {
     const a = posOf(prev, index);
     const b = posOf(curr, index);

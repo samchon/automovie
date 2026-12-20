@@ -1,15 +1,16 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createSkeleton } from "../test/archetypes/createSkeleton";
 import { createValidPose } from "../test/engine/createValidPose";
 import { joint } from "../test/engine/joint";
 import { makePose } from "../test/engine/makePose";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { prepareValidatePose } from "./prepareValidatePose";
 
 test("appends skewed pose diagnostics in input order and resets joint membership for each read", () => {
   const read = prepareValidatePose(createSkeleton());
-  const borrowed = new AutoMovieCoreViolationCollector();
+  const borrowed = new AutoMovieGeometryViolationCollector();
   const pose = {
     ...makePose([
       joint("jaw", { flexion: 10 }),

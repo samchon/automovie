@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreEnvelope,
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryEnvelope, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEventJoinRing,
@@ -39,8 +36,8 @@ export function humanEventJoinRingParentRing(
   for (let i: number = 1; i <= HUMAN_EVENT_JOIN_RING_RING; i++)
     length.push(
       length[i - 1]! +
-        AutoMovieCoreSolidVector.norm(
-          AutoMovieCoreSolidVector.sub(ring[i % HUMAN_EVENT_JOIN_RING_RING]!, ring[i - 1]!),
+        AutoMovieGeometrySolidVector.norm(
+          AutoMovieGeometrySolidVector.sub(ring[i % HUMAN_EVENT_JOIN_RING_RING]!, ring[i - 1]!),
         ),
     );
   function at(t: number): number {
@@ -55,7 +52,7 @@ export function humanEventJoinRingParentRing(
     return length[i]! + (u - i) * (length[i + 1]! - length[i]!);
   }
   const perimeter: number = length[HUMAN_EVENT_JOIN_RING_RING]!;
-  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
+  const smooth = AutoMovieGeometryEnvelope.prepareSmooth();
   const whole: boolean = arcs.some(
     ([a, b]: [number, number]): boolean => b - a >= 2 * Math.PI - 1e-9,
   );

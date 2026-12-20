@@ -1,18 +1,21 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewConic,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Read the ray of a conic curve at a raw phase. */
 export function locate(
   geometry: IAutoMovieViewConic.ICurve,
   phi: number,
 ): IAutoMovieResult<IAutoMovieViewConic.IRay, IAutoMovieGeometryError, null> {
-  const ray: IAutoMovieViewConic.IRay | null = AutoMovieCoreViewConic.read(
+  const ray: IAutoMovieViewConic.IRay | null = AutoMovieGeometryViewConic.read(
     geometry,
     phi,
   );

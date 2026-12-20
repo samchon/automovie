@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieGeometryError,
@@ -6,9 +7,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { sampleConstructionCurvesSampleRing } from "./sampleConstructionCurvesSampleRing";
 import { sampleConstructionCurvesStationsOf } from "./sampleConstructionCurvesStationsOf";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * The curves of one chain: its sections in layer order, its guides by quarter,

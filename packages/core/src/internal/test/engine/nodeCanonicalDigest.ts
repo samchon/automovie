@@ -1,5 +1,5 @@
+import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import { createHash } from "node:crypto";
-import { AutoMovieCoreCanonicalJson } from "../../../text/AutoMovieCoreCanonicalJson";
 
 /**
  * Hash the engine's canonical JSON UTF-8 text with Node SHA-256 and return the
@@ -9,7 +9,7 @@ import { AutoMovieCoreCanonicalJson } from "../../../text/AutoMovieCoreCanonical
 export function nodeCanonicalDigest(value: unknown): string {
   return `sha256:${createHash("sha256")
     .update(
-      Buffer.from(AutoMovieCoreCanonicalJson.canonicalize(value), "utf8"),
+      Buffer.from(AutoMovieGeometryCanonicalJson.canonicalize(value), "utf8"),
     )
     .digest("hex")}`;
 }

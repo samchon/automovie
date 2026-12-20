@@ -1,10 +1,11 @@
-import { AutoMovieArchetypeCyclingHelmet, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieArchetypeCyclingHelmet, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -76,7 +77,7 @@ describe("AutoMovieMotionHumanReach", () => {
           declare: () => [
             AutoMovieMotionHumanReach.point<string>({
               side,
-              target: { type: "world", transform: { position: target, rotation: AutoMovieCoreQuaternion.identity() } },
+              target: { type: "world", transform: { position: target, rotation: AutoMovieGeometryQuaternion.identity() } },
               times: { point: "point", relax: "relax" },
             }),
           ],
@@ -87,16 +88,16 @@ describe("AutoMovieMotionHumanReach", () => {
       // At the point instant, which opens the pointing phase 0.8 s into the
       // film.
       const [knuckle, tip] = (["IndexProximal", "IndexIntermediate"] as const).map((joint) =>
-        bones(0.8)[AutoMovieCoreBoneIndex[`${side}${joint}`]]!.worldPosition);
+        bones(0.8)[AutoMovieGeometryBoneIndex[`${side}${joint}`]]!.worldPosition);
       // The degrees between the finger's first phalanx, from its knuckle to
       // its middle joint, and the line from the knuckle to the target.
-      const off = angle(AutoMovieCoreVector3.subtract(tip!, knuckle!), AutoMovieCoreVector3.subtract(target, knuckle!));
-      const hand = (t: number) => bones(t)[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition;
+      const off = angle(AutoMovieGeometryVector3.subtract(tip!, knuckle!), AutoMovieGeometryVector3.subtract(target, knuckle!));
+      const hand = (t: number) => bones(t)[AutoMovieGeometryBoneIndex[`${side}Hand`]]!.worldPosition;
       return [
         `${name}-${side}`,
         [
           off <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE ? "in line" : `${off.toFixed(1)} degrees off`,
-          AutoMovieCoreVector3.distance(hand(0), hand(film.value.end)) <= AutoMovieCoreFilmTolerance.SITE ? "relaxed" : "not back",
+          AutoMovieGeometryVector3.distance(hand(0), hand(film.value.end)) <= AutoMovieCoreFilmTolerance.SITE ? "relaxed" : "not back",
         ],
       ] as const;
     }));
@@ -111,7 +112,7 @@ describe("AutoMovieMotionHumanReach", () => {
       AutoMovieMotionHumanReach.strike<string>({
         limb: "rightArm",
         effector: { type: "hand", side: "right", surface: "palm" },
-        target: { type: "world", transform: { position: STRUCK, rotation: AutoMovieCoreQuaternion.identity() } },
+        target: { type: "world", transform: { position: STRUCK, rotation: AutoMovieGeometryQuaternion.identity() } },
         outcome: { type: "land" },
         speed,
         start: "start",
@@ -130,8 +131,8 @@ describe("AutoMovieMotionHumanReach", () => {
       if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
       const bones = film.value.bones("a");
       const window: number = AutoMovieCoreFilmTolerance.REFINEMENT / speed;
-      const hand = (t: number) => bones(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
-      return AutoMovieCoreVector3.distance(hand(0.4 - window), hand(0.4 + window)) / (2 * window);
+      const hand = (t: number) => bones(t)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition;
+      return AutoMovieGeometryVector3.distance(hand(0.4 - window), hand(0.4 + window)) / (2 * window);
     };
     const [slow, fast] = [atContact(4), atContact(6)];
     keeps({
@@ -265,7 +266,7 @@ describe("AutoMovieMotionHumanReach", () => {
             reach: AutoMovieMotionHumanReach.travel({
               limb: "rightArm",
               side: "right",
-              target: { type: "world", transform: { position: point, rotation: AutoMovieCoreQuaternion.identity() } },
+              target: { type: "world", transform: { position: point, rotation: AutoMovieGeometryQuaternion.identity() } },
             }),
             target: 0,
           },
@@ -360,7 +361,7 @@ const STRUCK: IAutoMovieVector3 = { x: -0.15, y: 1.35, z: 0.55 };
 function palmArm(side: AutoMovieHumanSide, point: IAutoMovieVector3) {
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side, surface: "palm" },
-    target: { type: "world", transform: { position: point, rotation: AutoMovieCoreQuaternion.identity() } },
+    target: { type: "world", transform: { position: point, rotation: AutoMovieGeometryQuaternion.identity() } },
     align: "contact",
   };
   return {
@@ -390,7 +391,7 @@ function landed(side: AutoMovieHumanSide, point: IAutoMovieVector3): readonly IM
 
 /** The degrees between two directions. */
 function angle(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  const cosine = AutoMovieCoreVector3.dot(a, b) / (AutoMovieCoreVector3.length(a) * AutoMovieCoreVector3.length(b));
+  const cosine = AutoMovieGeometryVector3.dot(a, b) / (AutoMovieGeometryVector3.length(a) * AutoMovieGeometryVector3.length(b));
   return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
 }
 

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -10,9 +11,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
 import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import type { Ring } from "./Ring";
 import { bisect } from "./bisect";
@@ -60,7 +60,7 @@ describe("bisect", () => {
   });
 
   test("reuses layer frames and evaluates each new station once on D0", (): void => {
-    const rawAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+    const rawAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
       [0, 0, 0],
       [0, 1, 0],
       [1, 0, 0],
@@ -108,9 +108,9 @@ describe("bisect", () => {
       fullness: {
         kind: "shoulder",
         shoulder: outlineOf("s", [
-          AutoMovieCoreViewSection.ELLIPSE,
-          AutoMovieCoreViewSection.ELLIPSE,
-          AutoMovieCoreViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
         ]),
       },
       order: 12,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreLipSync, AutoMovieCoreSound } from "@automovie/core";
+import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
@@ -26,7 +26,7 @@ export function measureDialogueLipSync(
   props: IMeasureDialogueLipSyncProps,
 ): IAutoMovieDialogueLipSync[] {
   const fps: number = props.track.fps;
-  const reach: number = Math.ceil(AutoMovieCoreLipSync.windowSeconds * fps);
+  const reach: number = Math.ceil(AutoMovieFilmLipSync.windowSeconds * fps);
   function read(
     frame: number,
     actor: string,
@@ -79,7 +79,7 @@ export function measureDialogueLipSync(
         props.plan.totalFrames,
         planned.endFrame + reach,
       );
-      const levels: Float64Array = AutoMovieCoreSound.dialogueFrameLevels(
+      const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(
         props.plan,
         entry.line,
         entry.samples,
@@ -102,7 +102,7 @@ export function measureDialogueLipSync(
         line: entry.line.id,
         actor: planned.actor,
         status: "measured",
-        ...AutoMovieCoreSound.measureLipSyncLag({ mouth, level, fps }),
+        ...AutoMovieFilmSound.measureLipSyncLag({ mouth, level, fps }),
       };
     },
   );

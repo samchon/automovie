@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreIllinois,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionOutline,
   IAutoMovieConstructionOutlineParameter,
@@ -73,13 +73,13 @@ export function humanHeadCaliperClose(
   const glabella: number = named(base.part.front.positive, "glabella");
   fixed(base.view);
   const frontResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(base.part.front.positive, {
+    AutoMovieGeometryViewOutline.create(base.part.front.positive, {
       top: upper,
     });
   if (!frontResult.success)
     throw new Error(`Cranial glabella source: ${humanResultReason(frontResult)}`);
   const front: IAutoMovieViewOutline.IOutline = frontResult.value;
-  const targetValueResult = AutoMovieCoreViewOutlineRead.value(front, glabella);
+  const targetValueResult = AutoMovieGeometryViewOutlineRead.value(front, glabella);
   if (!targetValueResult.success)
     throw new Error(`Cranial glabella source: ${humanResultReason(targetValueResult)}`);
   const targetValue = targetValueResult.value;
@@ -90,7 +90,7 @@ export function humanHeadCaliperClose(
     if (previous !== undefined) return previous;
     const share: number = (reach - plan.reach) / plan.reach;
     const curveResult: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(
+      AutoMovieGeometryViewOutline.create(
         {
           ...first,
           knots: first.knots.map(
@@ -126,7 +126,7 @@ export function humanHeadCaliperClose(
     if (!curveResult.success)
       throw new Error(`Cranial posterior family: ${humanResultReason(curveResult)}`);
     const curve: IAutoMovieViewOutline.IOutline = curveResult.value;
-    const candidatesResult = AutoMovieCoreViewOutline.distanceStations(
+    const candidatesResult = AutoMovieGeometryViewOutline.distanceStations(
       curve,
       glabella,
       targetValue,
@@ -137,7 +137,7 @@ export function humanHeadCaliperClose(
     const candidates = candidatesResult.value;
     let longest: number = 0;
     for (const station of candidates) {
-      const valueResult = AutoMovieCoreViewOutlineRead.value(curve, station);
+      const valueResult = AutoMovieGeometryViewOutlineRead.value(curve, station);
       if (!valueResult.success)
         throw new Error(`Cranial caliper reading: ${humanResultReason(valueResult)}`);
       const value = valueResult.value;
@@ -160,7 +160,7 @@ export function humanHeadCaliperClose(
     throw new Error(
       "Public cranial caliper has no nonnegative reach bracket in the retained family",
     );
-  const reach: number | null = AutoMovieCoreIllinois.root(
+  const reach: number | null = AutoMovieGeometryIllinois.root(
     (candidate: number): number => maximum(candidate) - plan.length,
     lo,
     hi,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreMeshCrossingQuery,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
@@ -37,7 +37,7 @@ test("the five original toe surfaces clear one another at the measured foot brea
       // Check the entire shaft and rounded tip independently of web joins.
       // The projected centre distances and endpoint widths alone miss the
       // overlap between intermediate sections on converging rays.
-      const previous: AutoMovieCoreMeshCrossingQuery[] = [];
+      const previous: AutoMovieGeometryMeshCrossingQuery[] = [];
       for (const { definition } of toes) {
         const part = definition.part;
         assert.ok(part);
@@ -51,7 +51,7 @@ test("the five original toe surfaces clear one another at the measured foot brea
         const geometry = { positions, indices, normals: null, uvs: null, skin: null };
         for (const other of previous)
           assert.ok(!other.crosses(geometry), part.name);
-        previous.push(AutoMovieCoreMeshCrossingQuery.prepare(geometry));
+        previous.push(AutoMovieGeometryMeshCrossingQuery.prepare(geometry));
       }
     }
   }
@@ -90,7 +90,7 @@ test.each([
       const { search, radius }: IAutoMovieHumanBodyLane.IFold = branch.fold;
       const cap: number = branch.fold.cap ?? Math.min(
         ...toes.filter((other) => other !== branch).map((other) =>
-          AutoMovieCoreSolidVector.distance(
+          AutoMovieGeometrySolidVector.distance(
             branch.toe.centres[0]!,
             other.toe.centres[0]!,
           ) / 2,
@@ -117,7 +117,7 @@ test.each([
     assert.deepEqual(result.diagnostics, []);
     assert.equal(result.joins.length, 5);
     const { positions, indices } = result.mesh;
-    const query = AutoMovieCoreMeshCrossingQuery.prepareSelf({
+    const query = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
       positions, indices, normals: null, uvs: null, skin: null,
     });
     assert.equal(query(positions).crossings.length, 0);

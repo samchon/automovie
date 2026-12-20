@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanGestureStroke,
@@ -70,7 +67,7 @@ export function* everydayGestureCases(
       AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         region,
       );
-    const index: number = AutoMovieCoreBoneIndex[region.bone];
+    const index: number = AutoMovieGeometryBoneIndex[region.bone];
     return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
       place(bones[index]!).point;
   }
@@ -127,13 +124,13 @@ export function* everydayGestureCases(
       const tipPoint: ReturnType<typeof humanHandPrepareFrame> =
         humanHandPrepareFrame(body, "right", "indexTip", "point");
       const eye: IAutoMovieVector3 =
-        mid[AutoMovieCoreBoneIndex.rightEye]!.worldPosition;
+        mid[AutoMovieGeometryBoneIndex.rightEye]!.worldPosition;
       verdicts.push(
         within(
           "fingertip on the eye-to-target line",
           angle(
-            AutoMovieCoreVector3.subtract(tipPoint(mid).point, eye),
-            AutoMovieCoreVector3.subtract(goal, eye),
+            AutoMovieGeometryVector3.subtract(tipPoint(mid).point, eye),
+            AutoMovieGeometryVector3.subtract(goal, eye),
           ),
           2,
           "deg",
@@ -149,8 +146,8 @@ export function* everydayGestureCases(
       verdicts.push(
         within(
           "fingertip at the face region",
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(tipFlat(mid).point, at),
+          AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(tipFlat(mid).point, at),
           ),
           0.015 + 0.012,
           "mm",
@@ -191,8 +188,8 @@ export function* everydayGestureCases(
         verdicts.push(
           within(
             `palms meet on beat ${k + 1}`,
-            AutoMovieCoreVector3.length(
-              AutoMovieCoreVector3.subtract(
+            AutoMovieGeometryVector3.length(
+              AutoMovieGeometryVector3.subtract(
                 palmLeft(b).point,
                 palmRight(b).point,
               ),

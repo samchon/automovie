@@ -1,6 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -60,15 +58,15 @@ export function humanBodyStripMetric(
     );
     if (stationLo.warnings !== undefined) warnings.push(...stationLo.warnings);
     if (!stationLo.success) return { ...stationLo, warnings };
-    Pt = AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(
+    Pt = AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sum(
         phaseHi.value,
-        AutoMovieCoreSolidVector.scale(phaseLo.value, -1),
+        AutoMovieGeometrySolidVector.scale(phaseLo.value, -1),
       ),
       1 / 2e-4,
     );
-    Ps = AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(stationHi.value, AutoMovieCoreSolidVector.scale(stationLo.value, -1)),
+    Ps = AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sum(stationHi.value, AutoMovieGeometrySolidVector.scale(stationLo.value, -1)),
       1 / (2 * HumanBodyStripH),
     );
   }
@@ -76,9 +74,9 @@ export function humanBodyStripMetric(
     success: true,
     warnings,
     value: [
-      AutoMovieCoreSolidVector.dot(Pt, Pt),
-      AutoMovieCoreSolidVector.dot(Pt, Ps),
-      AutoMovieCoreSolidVector.dot(Ps, Ps),
+      AutoMovieGeometrySolidVector.dot(Pt, Pt),
+      AutoMovieGeometrySolidVector.dot(Pt, Ps),
+      AutoMovieGeometrySolidVector.dot(Ps, Ps),
     ],
   };
 }

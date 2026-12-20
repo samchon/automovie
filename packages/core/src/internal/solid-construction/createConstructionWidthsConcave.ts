@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionWidths,
@@ -6,8 +7,6 @@ import type {
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /*
  * The greater principal curvature of one side's surface at a traced point,
@@ -44,18 +43,18 @@ export function createConstructionWidthsConcave(
     side === "part"
       ? curve.part.orientation * (curve.diff ? -1 : 1)
       : face.orientation;
-  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(j.u, j.v);
-  const length: number = AutoMovieCoreSolidVector.norm(n);
-  const E: number = AutoMovieCoreSolidVector.dot(j.u, j.u);
-  const F: number = AutoMovieCoreSolidVector.dot(j.u, j.v);
-  const G: number = AutoMovieCoreSolidVector.dot(j.v, j.v);
+  const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(j.u, j.v);
+  const length: number = AutoMovieGeometrySolidVector.norm(n);
+  const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
+  const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
+  const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
   const det: number = E * G - F * F;
   if (length <= 0 || det <= 0) return { success: true, value: 0 };
 
   // The second fundamental form along the outward normal.
-  const L: number = (sign * AutoMovieCoreSolidVector.dot(j.uu, n)) / length;
-  const M: number = (sign * AutoMovieCoreSolidVector.dot(j.uv, n)) / length;
-  const N: number = (sign * AutoMovieCoreSolidVector.dot(j.vv, n)) / length;
+  const L: number = (sign * AutoMovieGeometrySolidVector.dot(j.uu, n)) / length;
+  const M: number = (sign * AutoMovieGeometrySolidVector.dot(j.uv, n)) / length;
+  const N: number = (sign * AutoMovieGeometrySolidVector.dot(j.vv, n)) / length;
   const mean: number = (E * N - 2 * F * M + G * L) / (2 * det);
   const gauss: number = (L * N - M * M) / det;
   return {

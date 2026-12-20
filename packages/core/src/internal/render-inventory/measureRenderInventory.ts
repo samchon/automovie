@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryRenderMaterialOperations,
+  AutoMovieGeometrySemanticMaskOperations,
+  AutoMovieGeometryShadowAdmissionOperations,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   AutoMovieRenderMetric,
   IAutoMovieCompiledInstanceSet,
@@ -21,12 +27,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreRenderMeasureTypes } from "../../render/AutoMovieCoreRenderMeasureTypes";
-import type { IRenderMaterialResolution } from "../render-material/IRenderMaterialResolution";
+
 import { prepareRenderMaterialTable } from "../render-material/prepareRenderMaterialTable";
-import { resolveRenderMaterialCandidates } from "../render-material/resolveRenderMaterialCandidates";
-import { semanticMaskNodeIndex } from "../semantic-mask/semanticMaskNodeIndex";
-import { resolveShadowProfile } from "../shadow-admission/resolveShadowProfile";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
+
 import type { IMeasureRenderInventoryPopulation } from "./IMeasureRenderInventoryPopulation";
 import type { IMeasureRenderInventorySimulation } from "./IMeasureRenderInventorySimulation";
 import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
@@ -39,6 +42,12 @@ import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
 import { measureRenderMorphs } from "./measureRenderMorphs";
 import { measureRenderPasses } from "./measureRenderPasses";
 import { measureRenderTextures } from "./measureRenderTextures";
+
+type IRenderMaterialResolution = AutoMovieGeometryRenderMaterialOperations.IRenderMaterialResolution;
+const resolveRenderMaterialCandidates = AutoMovieGeometryRenderMaterialOperations.resolveRenderMaterialCandidates;
+const semanticMaskNodeIndex = AutoMovieGeometrySemanticMaskOperations.semanticMaskNodeIndex;
+const resolveShadowProfile = AutoMovieGeometryShadowAdmissionOperations.resolveShadowProfile;
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * Measure what one frame of a subject commits the renderer to.

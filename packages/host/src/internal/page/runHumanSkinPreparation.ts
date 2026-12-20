@@ -1,4 +1,4 @@
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
+import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { addAbortListener } from "node:events";
@@ -194,7 +194,7 @@ function report(stdout: string): IHumanSkinPrepareOutcome {
   const bytes: unknown = record.bytes;
   if (
     typeof identity !== "string" ||
-    !AutoMovieCoreSha256DigestPattern.test(identity)
+    !AutoMovieGeometrySha256DigestPattern.test(identity)
   )
     return {
       success: false,

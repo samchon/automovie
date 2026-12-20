@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -32,8 +33,8 @@ export const checkWheelService: checkSceneTakes.IReader = {
       const first = bones(begin);
       const last = bones(end);
       for (const name of ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const) {
-        const slot = AutoMovieCoreBoneIndex[name];
-        const drift = AutoMovieCoreVector3.distance(first[slot]!.worldPosition, last[slot]!.worldPosition);
+        const slot = AutoMovieGeometryBoneIndex[name];
+        const drift = AutoMovieGeometryVector3.distance(first[slot]!.worldPosition, last[slot]!.worldPosition);
         assert(drift <= AutoMovieCoreFilmTolerance.SITE, `${name} drifts ${drift} m during wheel service`);
       }
     }
@@ -65,7 +66,7 @@ export const checkWheelService: checkSceneTakes.IReader = {
     const hubMount = mount("hub");
     const wheelMount = mount("wheel");
     function separation(seconds: number): number {
-      return AutoMovieCoreVector3.distance(
+      return AutoMovieGeometryVector3.distance(
         hubMount(seconds)("mount").pose.translation,
         wheelMount(seconds)("mount").pose.translation,
       );

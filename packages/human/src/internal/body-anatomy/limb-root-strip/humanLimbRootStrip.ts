@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLimbRootStrip,
@@ -35,7 +35,7 @@ export function humanLimbRootStrip(
       la: number;
     } => {
       const a: IAutoMovieHumanLimbRootStrip.IJet = end[m]!;
-      const chord: number = AutoMovieCoreSolidVector.distance(a.point, c.point);
+      const chord: number = AutoMovieGeometrySolidVector.distance(a.point, c.point);
 
       return { c, a, lc: speed(chord, c.first), la: speed(chord, a.first) };
     },

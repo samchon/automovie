@@ -1,11 +1,9 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   IAutoMovieVector3,
   type IAutoMovieChainBone,
   type IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
-
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * Prepare a chain's effector, read from the mid frame its candidate joints give
@@ -16,8 +14,8 @@ export function plantingPrepareResolvePreparedChainEffector(
 ): (lower: IAutoMovieChainBone) => IAutoMovieVector3 {
   const { effectorOffset } = prepared;
   return (lower: IAutoMovieChainBone): IAutoMovieVector3 =>
-    AutoMovieCoreVector3.add(
+    AutoMovieGeometryVector3.add(
       lower.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(lower.worldRotation, effectorOffset),
+      AutoMovieGeometryQuaternion.rotateVector(lower.worldRotation, effectorOffset),
     );
 }

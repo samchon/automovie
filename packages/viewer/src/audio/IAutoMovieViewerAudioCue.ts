@@ -1,6 +1,6 @@
 /**
  * One placed audio source excerpt on the film clock. A film's master comes only
- * from Engine's `AutoMovieCoreSound.renderProductionSound`. To hear what
+ * from Engine's `AutoMovieFilmSound.renderProductionSound`. To hear what
  * the delivery encodes, play the film's mixed soundtrack as one cue at second
  * zero and unit gain.
  */

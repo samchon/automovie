@@ -1,13 +1,18 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionConnectSpanMixed,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../../geometry-result/refuseGeometry";
-import { smootherstep } from "../../../unit-step/smootherstep";
 import { smootherstepJet } from "../../../unit-step/smootherstepJet";
 import type { Weight } from "../Weight";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 
 /**
  * Read a mixed span's quintic blend weight at a station.

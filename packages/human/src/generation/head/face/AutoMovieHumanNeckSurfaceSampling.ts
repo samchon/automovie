@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -40,6 +40,6 @@ export namespace AutoMovieHumanNeckSurfaceSampling {
     point: Readonly<AutoMovieVector3Tuple>,
     scale: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.scale(point, scale);
+    return AutoMovieGeometrySolidVector.scale(point, scale);
   }
 }

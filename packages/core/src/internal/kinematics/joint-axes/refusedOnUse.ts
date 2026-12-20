@@ -1,9 +1,10 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointAxesIssue,
 } from "@automovie/interface";
 
-import { validateClinicalJointAxesBasis } from "./validateClinicalJointAxesBasis";
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
 /**
  * Prepare a reader of one basis, or defer a malformed basis's refusal to the

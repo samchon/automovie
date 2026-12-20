@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -7,8 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { identity } from "../../rotation/quaternion/identity";
-import { create } from "../../vectors/vector3/create";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
@@ -20,6 +19,9 @@ import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";
+
+const identity = AutoMovieGeometryQuaternion.identity;
+const create = AutoMovieGeometryVector3.create;
 
 /** Admit and compose a fixed public demand with its own numeric workspace. */
 export function prepareResolvePoseBoneDemand(

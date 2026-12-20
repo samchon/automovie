@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewCurves } from "@automovie/core";
+import { AutoMovieGeometryViewCurves } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadEarFrame,
   IAutoMovieHumanHeadLayout,
@@ -23,7 +23,7 @@ export function fitHumanAuricleOutline(
 ) {
   // The scalp is immutable throughout this fit. Only the stations
   // change as the projected semi-axis moves.
-  const curves = AutoMovieCoreViewCurves.create(mass);
+  const curves = AutoMovieGeometryViewCurves.create(mass);
   const fullness = new Map<IAutoMovieViewPart.IOutline, IAutoMovieViewOutline.IOutline>();
   const sectionAt = (part: IAutoMovieViewPart, y: number) =>
     humanHeadMassPartSectionAt(part, y, curves, fullness);

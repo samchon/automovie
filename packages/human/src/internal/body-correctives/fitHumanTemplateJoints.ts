@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieQuaternion,
@@ -10,7 +10,7 @@ import type { IHumanBodyWeightRows } from "../body-weights/IHumanBodyWeightRows"
 import type { IHumanBodyWeightSource } from "../body-weights/IHumanBodyWeightSource";
 import { alignHumanVectors } from "./alignHumanVectors";
 
-const Q = AutoMovieCoreQuaternion;
+const Q = AutoMovieGeometryQuaternion;
 
 /**
  * Fit the template's joint rotations to its registered surface.

@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanSegment,
@@ -101,7 +101,7 @@ function apart(
       .map((b) => ({
         a: a.bone,
         b: b.bone,
-        distances: a.shapes.flatMap((x) => b.shapes.map((y) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(x, y))),
+        distances: a.shapes.flatMap((x) => b.shapes.map((y) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(x, y))),
       })),
   );
   assert.ok(pairs.length > 0, `${subject}'s digits have cross-digit pairs`);
@@ -130,8 +130,8 @@ function apart(
   for (const hand of ["left", "right"] as const) {
     const posed: IAutoMovieResolvedBones = bones(segment.offset);
     const moved: (IAutoMovieResolvedBone | undefined)[] = [...posed];
-    const index: number = AutoMovieCoreBoneIndex[`${hand}IndexDistal`];
-    const middle: IAutoMovieResolvedBone = posed[AutoMovieCoreBoneIndex[`${hand}MiddleDistal`]]!;
+    const index: number = AutoMovieGeometryBoneIndex[`${hand}IndexDistal`];
+    const middle: IAutoMovieResolvedBone = posed[AutoMovieGeometryBoneIndex[`${hand}MiddleDistal`]]!;
     moved[index] = { ...posed[index]!, worldPosition: middle.worldPosition, worldRotation: middle.worldRotation };
     assert.ok(least(moved).gap < -touch, `${subject}'s ${hand} index tip on the middle tip is read as overlapping`);
   }

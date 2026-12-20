@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 import { AutoMovieMotionHumanVerdicts, type AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -50,12 +51,12 @@ describe("lifts and carries", () => {
         ++windows;
         const from: number = walk.offset + contact.start * walk.motion.end;
         const to: number = walk.offset + contact.end * walk.motion.end;
-        const bone: number = AutoMovieCoreBoneIndex[contact.part];
+        const bone: number = AutoMovieGeometryBoneIndex[contact.part];
         const decoded: (t: number) => IAutoMovieResolvedBones =
           track.bones(helper, walk.context.body.skeleton.bones, new Set([contact.part]));
         for (let i: number = 0; from + i / RATE <= to; ++i) {
           const time: number = from + i / RATE;
-          const error: number = AutoMovieCoreVector3.distance(
+          const error: number = AutoMovieGeometryVector3.distance(
             decoded(time)[bone]!.worldPosition, bones(time)[bone]!.worldPosition,
           );
           // The page draws the decoded hand: it must stay where the

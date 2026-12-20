@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftViewRead,
@@ -6,9 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { controls0 } from "./controls0";
-import { declares } from "./declares";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const controls0 = AutoMovieGeometryLoftSectionNativeOperations.controls0;
+const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
 
 /**
  * Build the numeric chain section of a view source.

@@ -1,10 +1,12 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
+
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
 
 /**
  * A reader of a query's selected joint, paired with its composition only when the caller

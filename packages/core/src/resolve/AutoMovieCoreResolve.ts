@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import {
   IAutoMovieChannel,
   IAutoMovieChannelLimit,
@@ -33,15 +34,14 @@ import { applyChannelLimit as applyChannelLimitImplementation } from "../interna
 import { applyIterativeIK as applyIterativeIKImplementation } from "../internal/scene-graph/resolve/applyIterativeIK";
 import { applyLightOverride as applyLightOverrideImplementation } from "../internal/scene-graph/resolve/applyLightOverride";
 import { bindProfile as bindProfileImplementation } from "../internal/scene-graph/resolve/bindProfile";
-import { channelIsRotation as channelIsRotationImplementation } from "../internal/scene-graph/resolve/channelIsRotation";
-import { channelKey as channelKeyImplementation } from "../internal/scene-graph/resolve/channelKey";
+
 import { composeScene as composeSceneImplementation } from "../internal/scene-graph/resolve/composeScene";
 import { evaluateDrivenCurve as evaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/evaluateDrivenCurve";
 import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "../internal/scene-graph/resolve/lowerSkeletonNodes";
 import { orderValueDrivers as orderValueDriversImplementation } from "../internal/scene-graph/resolve/orderValueDrivers";
 import { placementChildNode as placementChildNodeImplementation } from "../internal/scene-graph/resolve/placementChildNode";
 import { placementNodePrefix as placementNodePrefixImplementation } from "../internal/scene-graph/resolve/placementNodePrefix";
-import { prepareEvaluateDrivenCurve as prepareEvaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/prepareEvaluateDrivenCurve";
+
 import { prepareResolveFrame as prepareResolveFrameImplementation } from "../internal/scene-graph/resolve/prepareResolveFrame";
 import { profileSemanticKeys as profileSemanticKeysImplementation } from "../internal/scene-graph/resolve/profileSemanticKeys";
 import { readLocal as readLocalImplementation } from "../internal/scene-graph/resolve/readLocal";
@@ -53,6 +53,10 @@ import { resolveShotLighting as resolveShotLightingImplementation } from "../int
 import { resolveWorldDrivers as resolveWorldDriversImplementation } from "../internal/scene-graph/resolve/resolveWorldDrivers";
 import { sceneToNodes as sceneToNodesImplementation } from "../internal/scene-graph/resolve/sceneToNodes";
 import { validateInfluence as validateInfluenceImplementation } from "../internal/scene-graph/resolve/validateInfluence";
+
+const channelIsRotationImplementation = AutoMovieGeometrySceneGraphOperations.channelIsRotation;
+const channelKeyImplementation = AutoMovieGeometrySceneGraphOperations.channelKey;
+const prepareEvaluateDrivenCurveImplementation = AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve;
 
 /** Public operations for Auto Movie Engine Resolve. */
 export namespace AutoMovieCoreResolve {

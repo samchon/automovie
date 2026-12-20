@@ -1,12 +1,14 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionKnownPortSide,
   IAutoMovieConstructionKnownPortSource,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ConstructionKnownPortVector } from "./ConstructionKnownPortVector";
 import { constructionKnownPortChartPoint } from "./constructionKnownPortChartPoint";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * Full second-order chain rule of the actual neighboring function with its own

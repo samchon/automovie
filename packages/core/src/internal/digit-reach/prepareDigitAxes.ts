@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -11,20 +18,24 @@ import type {
 } from "@automovie/interface";
 
 import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
-import { inverse, multiply, rotateVector } from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { scale } from "../vectors/vector3";
+
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
 import type { IDigitFit } from "./IDigitFit";
 import type { IDigitLink } from "./IDigitLink";
 import type { IDigitVariable } from "./IDigitVariable";
+
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
+const prepareJointToQuaternionOnBasis = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const scale = AutoMovieGeometryVector3.scale;
 
 /** Bind revolute coordinates to their own FK convention and effector chain. */
 export function prepareDigitAxes(

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidMeshTessellate } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionState,
   IAutoMovieGeometryError,
@@ -8,7 +9,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/solid/AutoMovieCoreSolidMeshTessellate";
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import { closeConstructionSkinOwnedPoint } from "./closeConstructionSkinOwnedPoint";
 
@@ -72,7 +72,7 @@ export function closeConstructionSkin(
           apex,
         ],
       );
-      AutoMovieCoreSolidMeshTessellate.close(
+      AutoMovieGeometrySolidMeshTessellate.close(
         body.mesh,
         fan,
         f.surface,

@@ -1,8 +1,11 @@
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMoviePhysicsVectorsOperations } from "@automovie/physics";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
 import type { IHumanoidNeutralBounds } from "../../humanoid-body-measure/IHumanoidNeutralBounds";
-import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysicalShapeBounds";
-import { AXES } from "../../vectors/vector3/AXES";
+
+const preparePhysicalShapeBounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds;
+const AXES = AutoMoviePhysicsVectorsOperations.AXES;
 
 /**
  * Measure one segment: every original collider contributes in original

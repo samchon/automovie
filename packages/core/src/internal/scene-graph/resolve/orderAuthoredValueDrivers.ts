@@ -1,10 +1,11 @@
+import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResult,
   IAutoMovieValueDriver,
 } from "@automovie/interface";
 
-import { channelKey } from "./channelKey";
+const channelKey = AutoMovieGeometrySceneGraphOperations.channelKey;
 
 /** Report the source of a cycle before admitting the value-driver policy. */
 export function orderAuthoredValueDrivers(

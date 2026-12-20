@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,7 +8,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
@@ -163,7 +163,7 @@ describe("create", () => {
         },
       );
       const expectedCoeffs: number[] =
-        AutoMovieCoreSplineCurve.interpolate(expectedPts);
+        AutoMovieGeometrySplineCurve.interpolate(expectedPts);
       const actualCoeffs: readonly number[] = loft.chain.layers[sIdx]!.coefficients;
       assert.equal(actualCoeffs.length, expectedCoeffs.length);
       for (let k: number = 0; k < expectedCoeffs.length; ++k)

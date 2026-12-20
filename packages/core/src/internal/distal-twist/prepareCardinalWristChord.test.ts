@@ -1,9 +1,11 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes } from "@automovie/interface";
 
-import { prepareAxisAngle } from "../rotation/quaternion";
 import { prepareCardinalWristChord } from "./prepareCardinalWristChord";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 const CARDINAL: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },

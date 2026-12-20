@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshBuildingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExtrudeProfile,
   IAutoMovieMesh,
@@ -5,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { positive } from "../geometry-admission/positive";
-import { meshOf } from "./meshOf";
+
 import { profileHull } from "./profileHull";
+
+const meshOf = AutoMovieGeometryMeshBuildingOperations.meshOf;
 
 export function extrudeProfile(
   props: IAutoMovieExtrudeProfile.IProps,

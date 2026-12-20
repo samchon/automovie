@@ -1,10 +1,9 @@
-﻿import assert from "node:assert/strict";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
@@ -37,13 +36,13 @@ describe("instep sockets", () => {
     const world = (name: keyof typeof sockets): IAutoMovieVector3 =>
       AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         sockets[name],
-      )(bones[AutoMovieCoreBoneIndex[sockets[name].bone]]!);
+      )(bones[AutoMovieGeometryBoneIndex[sockets[name].bone]]!);
     for (const [Side, foot] of [["Left", "leftFoot"], ["Right", "rightFoot"]] as const) {
       const instep = sockets[`instep${Side}`];
       assert.equal(instep.bone, foot);
       const at: IAutoMovieVector3 = world(`instep${Side}`);
       const ankle: IAutoMovieVector3 =
-        bones[AutoMovieCoreBoneIndex[foot]]!.worldPosition;
+        bones[AutoMovieGeometryBoneIndex[foot]]!.worldPosition;
       assert.ok(at.y > world(`ball${Side}`).y + 0.03, `${Side} instep above the ball`);
       assert.ok(at.y > world(`sole${Side}`).y + 0.03, `${Side} instep above the sole`);
       assert.ok(at.z > ankle.z && at.z < world(`toe${Side}`).z, `${Side} instep between ankle and toe`);

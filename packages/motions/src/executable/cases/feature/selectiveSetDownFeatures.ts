@@ -1,5 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
@@ -113,7 +115,7 @@ function block(
   const size = { x: 0.03, y: 0.02, z: 0.03 };
   return {
     subject,
-    frame: { position: at, rotation: AutoMovieCoreQuaternion.identity() },
+    frame: { position: at, rotation: AutoMovieGeometryQuaternion.identity() },
     points: {},
     affordances: [
       toolCaseContact(
@@ -131,7 +133,7 @@ function block(
         material: "wood",
         transform: {
           position: { x: 0, y: size.y / 2, z: 0 },
-          rotation: AutoMovieCoreQuaternion.identity(),
+          rotation: AutoMovieGeometryQuaternion.identity(),
         },
         kind: "box",
         halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },

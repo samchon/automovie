@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,13 +11,15 @@ import type {
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
-import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
-import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
+
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const pointInTupleRing = AutoMovieGeometryPlanarIntersectionOperations.pointInTupleRing;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /**
  * Keep the walks whose left side is kept, in walk order.

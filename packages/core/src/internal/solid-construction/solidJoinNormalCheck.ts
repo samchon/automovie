@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidJoinOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
@@ -6,10 +11,10 @@ import type {
   IAutoMovieSolidRail,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { solidBlendBasis } from "../solid-join/solidBlendBasis";
 import type { ISolidJoinNormalCheckFailure } from "./ISolidJoinNormalCheckFailure";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const solidBlendBasis = AutoMovieGeometrySolidJoinOperations.solidBlendBasis;
 
 const BLEND_BASIS_BY_SHARES: Map<
   number,
@@ -98,7 +103,7 @@ export function solidJoinNormalCheck(
       n[1] = along[2] * first[0] - along[0] * first[2];
       n[2] = along[0] * first[1] - along[1] * first[0];
       if (k > 0) {
-        const alignment: number = AutoMovieCoreSolidVector.dot(previous, n);
+        const alignment: number = AutoMovieGeometrySolidVector.dot(previous, n);
         if (alignment <= 0) {
           const w: number = k / shares;
           /**
@@ -146,7 +151,7 @@ export function solidJoinNormalCheck(
             firstVector: AutoMovieVector3Tuple,
             normal: AutoMovieVector3Tuple,
           ): object {
-            const length: number = AutoMovieCoreSolidVector.norm(normal);
+            const length: number = AutoMovieGeometrySolidVector.norm(normal);
             return {
               share,
               along: vector(alongVector),

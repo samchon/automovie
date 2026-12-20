@@ -1,9 +1,7 @@
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { AutoMovieArchetypeCart } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+
 import type {
   IAutoMovieError,
   IAutoMovieMotionMoved,
@@ -205,7 +203,7 @@ function fromRoot(
     at: (seconds: number): playgroundEntityLaw.ISample => {
       const { root } = body.pose(seconds);
       return {
-        root: mount === undefined ? root : AutoMovieCoreRigidTransform.prepareCompose(root)(mount),
+        root: mount === undefined ? root : AutoMovieGeometryRigidTransform.prepareCompose(root)(mount),
         parts: [],
       };
     },

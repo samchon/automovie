@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionWidths,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
@@ -67,13 +67,13 @@ export function createConstructionWidthsToward(
   if (!host.success) return host;
   const a: ISolidSurfaceJet1 = part.value;
   const b: ISolidSurfaceJet1 = host.value;
-  const speed: number = AutoMovieCoreSolidVector.dot(p.tangent, p.tangent);
+  const speed: number = AutoMovieGeometrySolidVector.dot(p.tangent, p.tangent);
   if (speed <= 0) return { success: true, value: 0 };
 
   // The curve's curvature vector: the second derivative less its tangential part, over the squared speed.
-  const along: number = AutoMovieCoreSolidVector.dot(p.second, p.tangent) /
+  const along: number = AutoMovieGeometrySolidVector.dot(p.second, p.tangent) /
     speed;
-  const k: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const k: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     [
       p.second[0] - along * p.tangent[0],
       p.second[1] - along * p.tangent[1],
@@ -84,24 +84,24 @@ export function createConstructionWidthsToward(
 
   // The side's square direction and the normal the rail turns toward.
   const own: ISolidSurfaceJet1 = side === "part" ? a : b;
-  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(own.u, own.v);
-  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, p.tangent);
-  const length: number = AutoMovieCoreSolidVector.norm(d);
+  const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(own.u, own.v);
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(n, p.tangent);
+  const length: number = AutoMovieGeometrySolidVector.norm(d);
   if (length <= 0) return { success: true, value: 0 };
   const target: AutoMovieVector3Tuple =
     side === "part"
-      ? AutoMovieCoreSolidVector.scale(
-          AutoMovieCoreSolidVector.cross(b.u, b.v),
+      ? AutoMovieGeometrySolidVector.scale(
+          AutoMovieGeometrySolidVector.cross(b.u, b.v),
           face.orientation * (curve.diff ? -1 : 1),
         )
-      : AutoMovieCoreSolidVector.scale(
-          AutoMovieCoreSolidVector.cross(a.u, a.v),
+      : AutoMovieGeometrySolidVector.scale(
+          AutoMovieGeometrySolidVector.cross(a.u, a.v),
           curve.part.orientation,
         );
-  const facing: number = AutoMovieCoreSolidVector.dot(d, target);
+  const facing: number = AutoMovieGeometrySolidVector.dot(d, target);
   if (Math.abs(facing) <= 0) return { success: true, value: 0 };
   return {
     success: true,
-    value: (AutoMovieCoreSolidVector.dot(k, d) / length) * Math.sign(facing),
+    value: (AutoMovieGeometrySolidVector.dot(k, d) / length) * Math.sign(facing),
   };
 }

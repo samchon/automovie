@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryResultOperations } from "@automovie/geometry";
+import { AutoMoviePhysicsVectorsOperations } from "@automovie/physics";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMeshAttachmentCap,
@@ -11,9 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
-import { AXES } from "../vectors/vector3/AXES";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
 import type { ISeparationProjection } from "./ISeparationProjection";
@@ -25,6 +24,10 @@ import { measureConvexSeparation } from "./measureConvexSeparation";
 import { measureProjectionInterval } from "./measureProjectionInterval";
 import { prepareSeparationProjection } from "./prepareSeparationProjection";
 import { projectionSeparationGap } from "./projectionSeparationGap";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const interpolateTrianglePoint = AutoMovieGeometryMath.interpolateTrianglePoint;
+const AXES = AutoMoviePhysicsVectorsOperations.AXES;
 
 /**
  * Build the resident snapshot from an admitted triangle run.

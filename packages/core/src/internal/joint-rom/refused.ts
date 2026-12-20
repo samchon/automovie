@@ -1,8 +1,10 @@
+import { AutoMovieGeometrySwivelArcsOperations } from "@automovie/geometry";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { arcAboveMargin } from "../swivel-arcs/arcAboveMargin";
-import { fittedSinusoid } from "../swivel-arcs/fittedSinusoid";
 import { MARGIN } from "./MARGIN";
+
+const arcAboveMargin = AutoMovieGeometrySwivelArcsOperations.arcAboveMargin;
+const fittedSinusoid = AutoMovieGeometrySwivelArcsOperations.fittedSinusoid;
 
 /*
  * The swivels at which the sinusoid of three readings, at swivels 0, 90 and 180,

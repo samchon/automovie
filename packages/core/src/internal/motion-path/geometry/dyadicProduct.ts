@@ -1,6 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
-
-import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 
 /**
  * The exact product of doubles as a dyadic.
@@ -12,7 +11,7 @@ export function dyadicProduct(
   let exponent: number = 0;
   for (const value of values) {
     const term: IAutoMovieBinary64Dyadic =
-      AutoMovieCoreMath.decomposeFiniteBinary64(value);
+      AutoMovieGeometryMath.decomposeFiniteBinary64(value);
     integer *= term.significand;
     exponent += term.exponent;
   }

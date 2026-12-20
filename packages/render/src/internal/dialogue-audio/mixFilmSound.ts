@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreCanonicalJson,
-  AutoMovieCorePicture,
-  AutoMovieCoreRandom,
-  AutoMovieCoreRenderTarget,
-  AutoMovieCoreSound,
-} from "@automovie/core";
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryRenderTarget,
+} from "@automovie/geometry";
+import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
   IAutoMovieConstraintError,
@@ -101,7 +101,7 @@ export async function mixFilmSound(
       return refuse(lines.length === 0 ? null : { lines }, supplied.errors);
     const bytes: Uint8Array = supplied.value;
     assetDigests[cue.asset] =
-      AutoMovieCorePicture.digestAutoMovieBytes(bytes);
+      AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
     try {
       assets.set(
         cue.asset,
@@ -120,8 +120,8 @@ export async function mixFilmSound(
     }
   }
 
-  const fingerprint: string = AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-    AutoMovieCoreCanonicalJson.canonicalize({
+  const fingerprint: string = AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+    AutoMovieGeometryCanonicalJson.canonicalize({
       sound,
       lines: lines.map(
         (entry: IAutoMovieMixFilmSound.ILine): string =>
@@ -164,8 +164,8 @@ export async function mixFilmSound(
       ): IAutoMovieProductionSoundPlan["cues"][number] => ({
         ...cue,
         seed: Number.parseInt(
-          AutoMovieCoreRandom.hashFnv1a64(
-            AutoMovieCorePicture.utf8Bytes(`${fingerprint}|cue|${cue.id}`),
+          AutoMovieGeometryRandom.hashFnv1a64(
+            AutoMovieGeometryPicture.utf8Bytes(`${fingerprint}|cue|${cue.id}`),
           ).slice(8),
           16,
         ),
@@ -187,8 +187,8 @@ export async function mixFilmSound(
 
   // The mix levels each line to the dialogue target; the master stage then
   // meets the integrated target under the true-peak ceiling.
-  const mix: ReturnType<typeof AutoMovieCoreSound.renderProductionSound> =
-    AutoMovieCoreSound.renderProductionSound({
+  const mix: ReturnType<typeof AutoMovieFilmSound.renderProductionSound> =
+    AutoMovieFilmSound.renderProductionSound({
       plan,
       dialogue: new Map(
         lines.map(
@@ -202,7 +202,7 @@ export async function mixFilmSound(
       ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
     });
   const rendered: IAutoMovieRenderedProductionSound =
-    AutoMovieCoreSound.masterProductionSound({ plan, rendered: mix.value });
+    AutoMovieFilmSound.masterProductionSound({ plan, rendered: mix.value });
   const frames: number = rendered.pcm.length / 2;
   const left: Float32Array = new Float32Array(frames);
   const right: Float32Array = new Float32Array(frames);
@@ -216,7 +216,7 @@ export async function mixFilmSound(
   );
   const value: IAutoMovieMixFilmSound.IResult = {
     wav,
-    sha256: AutoMovieCorePicture.digestAutoMovieBytes(wav),
+    sha256: AutoMovieGeometryPicture.digestAutoMovieBytes(wav),
     plan,
     analysis: rendered.analysis,
     loudness: rendered.loudness,

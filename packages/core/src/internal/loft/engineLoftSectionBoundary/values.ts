@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryStationHermite,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionBoundary,
@@ -6,9 +11,8 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { admit } from "./admit";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const admit = AutoMovieGeometryLoftSectionBoundaryOperations.admit;
 
 /** Read a bridge's interpolated station values, returning endpoints exactly. */
 export function values(
@@ -36,10 +40,10 @@ export function values(
       },
     };
   const H: number = b.station - a.station;
-  const row: number[] = AutoMovieCoreStationHermite.combine(
+  const row: number[] = AutoMovieGeometryStationHermite.combine(
     bridge.controls[0],
     bridge.controls[1],
-    AutoMovieCoreStationHermite.weights((station - a.station) / H, H, 0, true),
+    AutoMovieGeometryStationHermite.weights((station - a.station) / H, H, 0, true),
   );
   const restored: number[] = row.map((v: number, q: number): number => {
     if (q < 4) return Math.exp(v);

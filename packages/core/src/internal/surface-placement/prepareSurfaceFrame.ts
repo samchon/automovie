@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySurfacePlacementOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
@@ -6,13 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import { representableVector } from "../geometry-admission/representableVector";
-import { cross } from "../vectors/vector3/cross";
-import { dot } from "../vectors/vector3/dot";
-import { length } from "../vectors/vector3/length";
-import { normalize } from "../vectors/vector3/normalize";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
-import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
+
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
+const normalizeSurfaceFrame = AutoMovieGeometrySurfacePlacementOperations.normalizeSurfaceFrame;
 
 export function prepareSurfaceFrame(
   points: readonly IAutoMovieVector3[],

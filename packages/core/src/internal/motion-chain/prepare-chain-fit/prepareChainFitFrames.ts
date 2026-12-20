@@ -1,10 +1,10 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieChainBone,
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareResolvePreparedChainFrames } from "../prepareResolvePreparedChainFrames";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./IWorkspace";
@@ -35,7 +35,7 @@ export function prepareChainFitFrames({
         rotation(pose.joints),
     };
   }
-  const index: number = AutoMovieCoreBoneIndex[props.chain.effector];
+  const index: number = AutoMovieGeometryBoneIndex[props.chain.effector];
   const effector = (pose: IAutoMoviePose): IAutoMovieChainBone =>
     stage.readSource(pose)[index]!;
   return {

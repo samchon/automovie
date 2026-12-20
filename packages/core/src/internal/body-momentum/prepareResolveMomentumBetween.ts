@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryPhysicalInertiaOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieQuaternion,
@@ -5,12 +11,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
-import { inverse, multiply, prepareSlerp } from "../rotation/quaternion";
-import { rotationVectorLog } from "../rotation/rotationVectorLog";
-import { add, scale, subtract } from "../vectors/vector3";
 import type { IMomentumMeasure } from "./IMomentumMeasure";
 import type { IPosedBody } from "./IPosedBody";
+
+const preparePhysicalInertiaSpin = AutoMovieGeometryPhysicalInertiaOperations.preparePhysicalInertiaSpin;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareSlerp = AutoMovieGeometryQuaternion.prepareSlerp;
+const rotationVectorLog = AutoMovieGeometryRotationOperations.rotationVectorLog;
+const add = AutoMovieGeometryVector3.add;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareResolveMomentumBetween(
   model: IAutoMovieResolveCenterOfMass.IModel,

@@ -1,7 +1,11 @@
+import {
+  AutoMovieGeometrySubdivisionRefinementOperations,
+  AutoMovieGeometrySubdivisionRingOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
 
-import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
-import { prepareSubdivisionRingStep } from "./prepareSubdivisionRingStep";
+const decaySubdivisionSharpness = AutoMovieGeometrySubdivisionRefinementOperations.decaySubdivisionSharpness;
+const prepareSubdivisionRingStep = AutoMovieGeometrySubdivisionRingOperations.prepareSubdivisionRingStep;
 
 export function stepSubdivisionRing(
   ring: IAutoMovieSubdivisionRing,

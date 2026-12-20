@@ -1,11 +1,12 @@
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationHero,
   IAutoMovieFormationSlot,
 } from "@automovie/interface";
 
-import { formationSlotPosition } from "../population-formation/formationSlotPosition";
-import { formationSlotRecord } from "../population-formation/formationSlotRecord";
+const formationSlotPosition = AutoMovieGeometryPopulationFormation.formationSlotPosition;
+const formationSlotRecord = AutoMovieGeometryPopulationFormation.formationSlotRecord;
 
 export function compiledFormationSlot(
   formation: IAutoMovieCompiledFormation,

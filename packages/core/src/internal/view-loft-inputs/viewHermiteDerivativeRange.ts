@@ -1,17 +1,21 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryOutwardIntervalOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
-import { addOutwardIntervals } from "../outward-interval/addOutwardIntervals";
-import { divideOutwardIntervals } from "../outward-interval/divideOutwardIntervals";
-import { encloseOutwardInterval } from "../outward-interval/encloseOutwardInterval";
-import { multiplyOutwardIntervals } from "../outward-interval/multiplyOutwardIntervals";
-import { pointOutwardInterval } from "../outward-interval/pointOutwardInterval";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+type IOutwardInterval = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
+const addOutwardIntervals = AutoMovieGeometryOutwardIntervalOperations.addOutwardIntervals;
+const divideOutwardIntervals = AutoMovieGeometryOutwardIntervalOperations.divideOutwardIntervals;
+const encloseOutwardInterval = AutoMovieGeometryOutwardIntervalOperations.encloseOutwardInterval;
+const multiplyOutwardIntervals = AutoMovieGeometryOutwardIntervalOperations.multiplyOutwardIntervals;
+const pointOutwardInterval = AutoMovieGeometryOutwardIntervalOperations.pointOutwardInterval;
 
 export function viewHermiteDerivativeRange(
   curve: IAutoMovieViewHermite.ICurve,
@@ -144,8 +148,8 @@ export function viewHermiteDerivativeRange(
         pointOutwardInterval(h),
       );
       const bounded: IOutwardInterval = encloseOutwardInterval(
-        AutoMovieCoreMath.adjacentFloat64(hull[0] - error, false),
-        AutoMovieCoreMath.adjacentFloat64(hull[1] + error, true),
+        AutoMovieGeometryMath.adjacentFloat64(hull[0] - error, false),
+        AutoMovieGeometryMath.adjacentFloat64(hull[1] + error, true),
       );
       lower = Math.min(lower, bounded[0]);
       upper = Math.max(upper, bounded[1]);

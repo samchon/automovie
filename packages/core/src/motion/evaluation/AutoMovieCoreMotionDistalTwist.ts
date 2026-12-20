@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -8,7 +9,7 @@ import type {
 import { distalTwistPrepare } from "../../internal/motion-distal-twist/distalTwistPrepare";
 import { distalTwistPrepareSolve } from "../../internal/motion-distal-twist/distalTwistPrepareSolve";
 import { distalTwistPrepareWithProjection } from "../../internal/motion-distal-twist/distalTwistPrepareWithProjection";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+
 import type { AutoMovieCoreMotionJointProjectionPairReader } from "../retarget/AutoMovieCoreMotionJointProjectionPairReader";
 import type { AutoMovieCoreMotionJointProjectionReader } from "../retarget/AutoMovieCoreMotionJointProjectionReader";
 
@@ -154,7 +155,7 @@ export namespace AutoMovieCoreMotionDistalTwist {
      * The mid bone's prepared clinical composition on its basis; absent, the
      * solve prepares it.
      */
-    composeLower?: AutoMovieCoreKinematicsJointRotation.IComposer;
+    composeLower?: AutoMovieGeometryKinematicsJointRotation.IComposer;
 
     /**
      * The effector's fixed-source readers (`prepare`); absent, the solve

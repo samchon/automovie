@@ -1,10 +1,12 @@
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
-import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { compileChainSection } from "./compileChainSection";
-import { locateCompiledArc } from "./locateCompiledArc";
-import { solveCompiledArcRay } from "./solveCompiledArcRay";
+
+const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
+const locateCompiledArc = AutoMovieGeometryConicOperations.locateCompiledArc;
+const solveCompiledArcRay = AutoMovieGeometryConicOperations.solveCompiledArcRay;
 
 const TWO_PI: number = 2 * Math.PI;
 

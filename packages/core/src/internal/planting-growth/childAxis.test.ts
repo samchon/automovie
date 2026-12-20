@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,8 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { childAxis } from "./childAxis";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 function recipe(gravitropism: number, directionJitter: number): IAutoMoviePlantingDomain {
   return {

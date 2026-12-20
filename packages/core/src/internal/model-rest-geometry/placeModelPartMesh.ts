@@ -1,7 +1,11 @@
+import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { transformPoint } from "../matrix/matrix4";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+const transformPoint = AutoMovieGeometryMatrix4.transformPoint;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 /**
  * Carry one part's realized mesh into its model's frame.

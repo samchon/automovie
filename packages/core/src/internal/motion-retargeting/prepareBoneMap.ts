@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryBoneNames } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -9,8 +10,6 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
-import { AutoMovieCoreBoneNames } from "../../kinematics/skeleton/AutoMovieCoreBoneNames";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 
@@ -34,9 +33,9 @@ export function prepareBoneMap(
     prepareResolvePose(skeleton, jointAxes, restFrames, topology, requested);
   return (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
     const resolved: (IAutoMovieResolvedBone | undefined)[] =
-      AutoMovieCoreBoneNames.map((): undefined => undefined);
+      AutoMovieGeometryBoneNames.map((): undefined => undefined);
     for (const bone of resolve(pose))
-      resolved[AutoMovieCoreBoneIndex[bone.bone]] = bone;
+      resolved[AutoMovieGeometryBoneIndex[bone.bone]] = bone;
     return resolved;
   };
 }

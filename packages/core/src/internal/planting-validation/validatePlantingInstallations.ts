@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
@@ -19,7 +20,7 @@ import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVo
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
 import { growPlanting } from "../planting-growth/growPlanting";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
 import { prepareCorners } from "./prepareCorners";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
@@ -35,7 +36,7 @@ export function validatePlantingInstallations(
   props: IAutoMovieValidatePlantingInstallations.IProps,
 ): IAutoMovieConstraintValidation {
   const { environment, installations, clusters, domains }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieGeometryViolationCollector();
   const root: string = "$input";
 
   domains.forEach((domain: IAutoMoviePlantingDomain, index: number): void => {

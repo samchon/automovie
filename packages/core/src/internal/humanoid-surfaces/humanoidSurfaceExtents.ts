@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -7,10 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../rotation/quaternion";
-import { distance as distanceVector3, dot } from "../vectors/vector3";
 import { CONTACT } from "./CONTACT";
 import type { IPlaced } from "./IPlaced";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const distanceVector3 = AutoMovieGeometryVector3.distance;
+const dot = AutoMovieGeometryVector3.dot;
 
 export function humanoidSurfaceExtents(
   regions: Readonly<

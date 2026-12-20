@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandFrame,
@@ -22,14 +19,14 @@ export function humanHandJointsToward(
 ): AutoMovieVector3Tuple {
   const across: number = (spread * Math.PI) / 180;
   const down: number = (flexion * Math.PI) / 180;
-  const level: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-    AutoMovieCoreSolidVector.scale(frame.along, Math.cos(across)),
-    AutoMovieCoreSolidVector.scale(frame.across, Math.sin(across)),
+  const level: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+    AutoMovieGeometrySolidVector.scale(frame.along, Math.cos(across)),
+    AutoMovieGeometrySolidVector.scale(frame.across, Math.sin(across)),
   );
-  return AutoMovieCoreVector3.normalizeTuple(
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(level, Math.cos(down)),
-      AutoMovieCoreSolidVector.scale(frame.palmar, Math.sin(down)),
+  return AutoMovieGeometryVector3.normalizeTuple(
+    AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.scale(level, Math.cos(down)),
+      AutoMovieGeometrySolidVector.scale(frame.palmar, Math.sin(down)),
     ),
   );
 }

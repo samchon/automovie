@@ -1,4 +1,4 @@
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieGeometry,
@@ -58,7 +58,7 @@ function createSeparatedContactTubeModel(): {
       const y0: number = r === 0 ? 0 : 1.75;
       const y1: number = r === 0 ? 0.25 : 2.0;
       const field: IAutoMovieImplicitRegion | null =
-        AutoMovieCoreImplicitSkinning.fitRegion(
+        AutoMovieGeometryImplicitSkinning.fitRegion(
           mesh.positions,
           mesh.normals!,
           members,
@@ -486,7 +486,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         const y0: number = r === 0 ? 0 : 1.75;
         const y1: number = r === 0 ? 0.25 : 2.0;
         const field: IAutoMovieImplicitRegion | null =
-          AutoMovieCoreImplicitSkinning.fitRegion(
+          AutoMovieGeometryImplicitSkinning.fitRegion(
             positions,
             normals,
             members,

@@ -1,9 +1,11 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
 import { prepareDistalEndSwivelAdmitted } from "./prepareDistalEndSwivelAdmitted";
+
+type IDistalTwistSwivelRange = AutoMovieGeometryKinematicsOperations.IDistalTwistSwivelRange;
 
 const ARCS: IAutoMovieSwivelArcs.IArc[] = [
   { from: 30, to: 150 },

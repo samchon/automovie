@@ -1,6 +1,7 @@
+import { AutoMovieGeometryRomTolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreRomTolerance } from "../../../rom/AutoMovieCoreRomTolerance";
+
 import { prepareHeld } from "./prepareHeld";
 
 describe("prepareHeld", () => {
@@ -14,7 +15,7 @@ describe("prepareHeld", () => {
 
   test("holds a reading strictly inside the range by the ROM tolerance", () => {
     const held = prepareHeld({ min: -10, max: 30 });
-    const tolerance = AutoMovieCoreRomTolerance;
+    const tolerance = AutoMovieGeometryRomTolerance;
     assert.equal(held(0), true);
     assert.equal(held(-10 + tolerance), true);
     assert.equal(held(30 - tolerance), true);

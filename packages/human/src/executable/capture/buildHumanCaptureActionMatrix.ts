@@ -1,6 +1,4 @@
-import {
-  AutoMovieCoreArkitChannels,
-} from "@automovie/core";
+import { AutoMovieGeometryArkitChannels } from "@automovie/geometry";
 import type {
   AutoMovieArkitChannel,
   IAutoMovieCaptureInstant,
@@ -78,7 +76,7 @@ export function buildHumanCaptureActionMatrix(
       if (part.geometry.type === "mesh")
         for (const target of part.geometry.mesh.targets ?? [])
           if ((target.driver ?? null) === null &&
-              !AutoMovieCoreArkitChannels.has(target.name as AutoMovieArkitChannel))
+              !AutoMovieGeometryArkitChannels.has(target.name as AutoMovieArkitChannel))
             extra.add(target.name);
     actions =
       listHumanCaptureExpressionActions(prepared.skeleton.id, [...extra]);

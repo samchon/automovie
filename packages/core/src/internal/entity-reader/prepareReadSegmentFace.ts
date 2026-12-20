@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysicalShapeOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieRigidTransform,
@@ -5,20 +11,22 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCompose } from "../entity-preparation/prepareCompose";
-import { castPhysicalShapeRay } from "../physical-shape/ray/castPhysicalShapeRay";
-import { inverse } from "../rotation/quaternion/inverse";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFromBasis";
-import { addScaled } from "../vectors/vector3/addScaled";
-import { cross } from "../vectors/vector3/cross";
-import { dot } from "../vectors/vector3/dot";
-import { length } from "../vectors/vector3/length";
-import { normalize } from "../vectors/vector3/normalize";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
+
 import { FACE_DIRECTIONS } from "./FACE_DIRECTIONS";
 import type { ISegmentColliders } from "./ISegmentColliders";
 import type { ISegmentFace } from "./ISegmentFace";
+
+const castPhysicalShapeRay = AutoMovieGeometryPhysicalShapeOperations.castPhysicalShapeRay;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const quaternionFromBasis = AutoMovieGeometryMath.quaternionFromBasis;
+const addScaled = AutoMovieGeometryVector3.addScaled;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * Prepare to trace the station in link coordinates, then place its surface

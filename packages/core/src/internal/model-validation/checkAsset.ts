@@ -1,12 +1,14 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
   type IAutoMovieTextureImageFacts,
 } from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { ICheckAssetProps } from "./ICheckAssetProps";
 import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * Check registration, exact production/consumer authorization, allowed header

@@ -1,5 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeInstrument, AutoMovieArchetypeSideDrum, AutoMovieArchetypeViolin } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -221,13 +223,13 @@ function held(
 ): IAutoMovieMotionHumanProp {
   return {
     subject,
-    frame: { position: { x: hand === "right" ? -0.22 : 0.22, y: 0.95, z: 0.15 }, rotation: AutoMovieCoreQuaternion.identity() },
+    frame: { position: { x: hand === "right" ? -0.22 : 0.22, y: 0.95, z: 0.15 }, rotation: AutoMovieGeometryQuaternion.identity() },
     points: {},
     shapes: [
       {
         id: "shaft",
         material: "wood",
-        transform: { position: { x: 0, y: 0, z: 0.14 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) },
+        transform: { position: { x: 0, y: 0, z: 0.14 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) },
         kind: "capsule",
         radius,
         halfLength: 0.17,

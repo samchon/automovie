@@ -1,8 +1,7 @@
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-
+import { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
 /**
  * The poser of a bend branch: the chain's pose at a swivel, degrees.
  */
 export type IHingedPoser = (
   swivel: number,
-) => AutoMovieCoreHingedArmSwivel.IPoseResult;
+) => AutoMovieGeometryHingedArmSwivel.IPoseResult;

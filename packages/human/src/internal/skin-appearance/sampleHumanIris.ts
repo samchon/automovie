@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 
 /**
@@ -75,7 +74,7 @@ export function sampleHumanIris(
   const inner: number =
     COLLARETTE * (1 - smooth(pupil + 0.08, pupil + 0.4, r + broad * 0.055));
   const crypt: number =
-    AutoMovieCoreMath.pow(1 - fine, 3) *
+    AutoMovieGeometryMath.pow(1 - fine, 3) *
     smooth(pupil + 0.04, pupil + 0.18, r) *
     (1 - smooth(0.55, 0.85, r));
   const outer: number = smooth(1 - LIMBAL, 1, r) * LIMBAL_DARKNESS;

@@ -1,4 +1,5 @@
-import { HINGED_SWIVEL_SWEEP_STEP } from "./HINGED_SWIVEL_SWEEP_STEP";
+import { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
+const HINGED_SWIVEL_SWEEP_STEP = AutoMovieGeometryHingedArmSwivel.STEP;
 
 /*
  * The steps of a turn.

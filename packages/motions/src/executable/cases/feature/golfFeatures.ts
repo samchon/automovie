@@ -1,14 +1,15 @@
 import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import {
   AutoMovieArchetypeBall,
   AutoMovieArchetypeGolfClub,
   AutoMovieArchetypeGolfTee,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetBetween,
@@ -221,8 +222,8 @@ function address(
   hold: number,
 ): IAutoMovieMotionHumanRacket.IParams {
   const putter: boolean = implement === "putter";
-  const face = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
-  const shaft = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  const face = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const shaft = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
     putter ? -6 : -22,
   );
   return {
@@ -240,7 +241,7 @@ function address(
           position: putter
             ? { x: 0.02, y: 0.06, z: 0.22 }
             : { x: 0.08, y: 0.02, z: 0.53 },
-          rotation: AutoMovieCoreQuaternion.multiply(shaft, face),
+          rotation: AutoMovieGeometryQuaternion.multiply(shaft, face),
         },
         support: "supportGrip",
         freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
@@ -267,7 +268,7 @@ function contact(
   radius: number,
   normal: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
-  const { rotation } = AutoMovieCoreTransform.facing(centre, normal, {
+  const { rotation } = AutoMovieGeometryTransform.facing(centre, normal, {
     x: 0,
     y: 0,
     z: -1,
@@ -275,7 +276,7 @@ function contact(
   const guide: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
-      position: AutoMovieCoreVector3.add(centre, normal),
+      position: AutoMovieGeometryVector3.add(centre, normal),
       rotation,
     },
   };

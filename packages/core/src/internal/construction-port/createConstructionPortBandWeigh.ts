@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 import { constructionPortBandScale } from "./constructionPortBandScale";
 import { constructionPortBandSigma } from "./constructionPortBandSigma";
@@ -21,20 +21,20 @@ export function createConstructionPortBandWeigh(
   return {
     p: constructionPortBandScale(E.p, W),
     s: constructionPortBandScale(
-      AutoMovieCoreSolidVector.combine([
+      AutoMovieGeometrySolidVector.combine([
         [W1, E.p],
         [W * g1, E.s],
       ]),
       sign,
     ),
-    ss: AutoMovieCoreSolidVector.combine([
+    ss: AutoMovieGeometrySolidVector.combine([
       [W2, E.p],
       [2 * W1 * g1 + W * g2, E.s],
       [W * g1 * g1, E.ss],
     ]),
     v: constructionPortBandScale(E.v, W),
     sv: constructionPortBandScale(
-      AutoMovieCoreSolidVector.combine([
+      AutoMovieGeometrySolidVector.combine([
         [W1, E.v],
         [W * g1, E.sv],
       ]),

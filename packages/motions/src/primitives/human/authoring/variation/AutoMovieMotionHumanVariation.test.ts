@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -255,11 +255,11 @@ describe("AutoMovieMotionHumanVariation", () => {
       of: world(centre.x, centre.y, centre.z),
       scatter: { type: "region", key: "hit", radius: 0.2, scatter: 0.05 },
     });
-    close(AutoMovieCoreVector3.distance(at({ key: "hit", radius: 0.2, scatter: 0.05 }), centre), 0);
-    close(AutoMovieCoreVector3.distance(at({ key: "hit", radius: 0, scatter: 0.05, manner: { variation: 1 } }), centre), 0);
+    close(AutoMovieGeometryVector3.distance(at({ key: "hit", radius: 0.2, scatter: 0.05 }), centre), 0);
+    close(AutoMovieGeometryVector3.distance(at({ key: "hit", radius: 0, scatter: 0.05, manner: { variation: 1 } }), centre), 0);
     const varied = { key: "hit", radius: 0.2, scatter: 0.05, manner: { variation: 1 } };
     const drawn = at(varied);
-    assert.ok(AutoMovieCoreVector3.distance(drawn, centre) <= 0.2 + 1e-9);
+    assert.ok(AutoMovieGeometryVector3.distance(drawn, centre) <= 0.2 + 1e-9);
     assert.deepEqual(at(varied), drawn);
     assert.notDeepEqual(at(varied, "other"), drawn);
   });
@@ -275,9 +275,9 @@ describe("AutoMovieMotionHumanVariation", () => {
       scatter: { type: "deviation", ...miss },
     });
     const drawn = requireMotionValue(place(contextAt(0.5), target(miss))).position;
-    assert.ok(AutoMovieCoreVector3.distance(drawn, centre) <= 0.03 + 1e-9);
+    assert.ok(AutoMovieGeometryVector3.distance(drawn, centre) <= 0.03 + 1e-9);
     assert.deepEqual(requireMotionValue(place(contextAt(0.5), target(miss))).position, drawn);
-    close(AutoMovieCoreVector3.distance(requireMotionValue(place(contextAt(0.5), target({ ...miss, deviation: 0 }))).position, centre), 0);
+    close(AutoMovieGeometryVector3.distance(requireMotionValue(place(contextAt(0.5), target({ ...miss, deviation: 0 }))).position, centre), 0);
     for (const [props, axis] of [
       [{ ...miss, deviation: -0.1 }, /deviation$/u],
       [{ ...miss, bound: -0.01 }, /bound$/u],

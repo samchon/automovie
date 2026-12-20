@@ -1,10 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { applyRotationVectorJacobian } from "../../rotation/applyRotationVectorJacobian";
 import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
 import { MOTION_TRAJECTORY_DEFECT_NODES } from "../polynomial/MOTION_TRAJECTORY_DEFECT_NODES";
@@ -226,12 +226,12 @@ export function prepareMotionTrajectoryDense({
       // The paired difference is u²(1-u)²(d+u*e). Its derivative factors as
       // u(1-u)[2d+(-4d+3e)u-5e*u²]; 0 and 1 are already method nodes.
       roots.push(
-        ...AutoMovieCoreMath.polynomialUnitRoots([
+        ...AutoMovieGeometryMath.polynomialUnitRoots([
           2 * d,
           -4 * d + 3 * e,
           -5 * e,
         ]),
-        ...AutoMovieCoreMath.polynomialUnitRoots([
+        ...AutoMovieGeometryMath.polynomialUnitRoots([
           2 * d,
           -12 * d + 6 * e,
           12 * d - 24 * e,

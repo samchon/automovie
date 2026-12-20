@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
-import { measureMeshPieces } from "./measureMeshPieces";
+
+const measureMeshPieces = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces;
 
 const CUBE_INDICES: number[] = [
   0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4,

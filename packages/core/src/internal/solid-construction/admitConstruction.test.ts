@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidConstructionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionNode,
@@ -9,7 +10,8 @@ import { test } from "vitest";
 
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
-import { admitConstruction } from "./admitConstruction";
+
+const admitConstruction = AutoMovieGeometrySolidConstructionOperations.admitConstruction;
 
 test("unknown runtime tags refuse the tree before a dependent face lookup", (): void => {
   const split: IAutoMovieConstructionSplit = ConstructionSplitCompose.split({ lean: 0, two: true });

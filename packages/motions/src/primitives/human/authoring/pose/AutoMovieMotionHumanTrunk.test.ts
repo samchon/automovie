@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieVector3,
@@ -89,9 +89,9 @@ describe("AutoMovieMotionHumanTrunk", () => {
       const at = readMotionFeatureInstant(film, own("held"));
       if (typeof at === "string") return [at, true];
       const bones = film.bones("a")(at);
-      const joint = (bone: "rightUpperArm" | "rightLowerArm" | "rightHand") => bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
-      const arm: number = AutoMovieCoreVector3.distance(joint("rightUpperArm"), joint("rightLowerArm")) + AutoMovieCoreVector3.distance(joint("rightLowerArm"), joint("rightHand"));
-      const reach: number = AutoMovieCoreVector3.distance(joint("rightUpperArm"), goal(body).transform.position);
+      const joint = (bone: "rightUpperArm" | "rightLowerArm" | "rightHand") => bones[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
+      const arm: number = AutoMovieGeometryVector3.distance(joint("rightUpperArm"), joint("rightLowerArm")) + AutoMovieGeometryVector3.distance(joint("rightLowerArm"), joint("rightHand"));
+      const reach: number = AutoMovieGeometryVector3.distance(joint("rightUpperArm"), goal(body).transform.position);
       return [reach <= arm + AutoMovieCoreFilmTolerance.SITE || `the goal lies ${reach.toFixed(3)} m from the shoulder, the arm ${arm.toFixed(3)} m`, true];
     }));
   });
@@ -144,7 +144,7 @@ describe("AutoMovieMotionHumanTrunk", () => {
   test("head brings the mouth onto a goal ahead of it, holds it there and returns, and is refused for an effector that is not of the head, for any body", (): void => {
     const target = (body: string): IAutoMovieVector3 => {
       const { body: man } = FamilyCaseKit.body(body);
-      const head = man.rest[AutoMovieCoreBoneIndex.head]!;
+      const head = man.rest[AutoMovieGeometryBoneIndex.head]!;
       return { x: head.x, y: head.y - 0.05, z: head.z + 0.2 };
     };
     const kissed = (body: string, effector: "head" | "hand"): IMotionFeatureCase => leaned(
@@ -234,7 +234,7 @@ function trunkLean(film: IAutoMovieMotionHumanPerformance.IView): { angle: numbe
   const at = readMotionFeatureInstant(film, own("held"));
   if (typeof at === "string") return at;
   const bones = film.bones("a")(at);
-  const line = AutoMovieCoreVector3.subtract(bones[AutoMovieCoreBoneIndex.neck]!.worldPosition, bones[AutoMovieCoreBoneIndex.hips]!.worldPosition);
+  const line = AutoMovieGeometryVector3.subtract(bones[AutoMovieGeometryBoneIndex.neck]!.worldPosition, bones[AutoMovieGeometryBoneIndex.hips]!.worldPosition);
   return {
     angle: (Math.atan2(Math.hypot(line.x, line.z), line.y) * 180) / Math.PI,
     heading: (Math.atan2(line.x, line.z) * 180) / Math.PI,
@@ -247,7 +247,7 @@ function trunkPitch(film: IAutoMovieMotionHumanPerformance.IView, relative: bool
     const at = readMotionFeatureInstant(film, own(event));
     if (typeof at === "string") return at;
     const bones = film.bones("a")(at);
-    const line = AutoMovieCoreVector3.subtract(bones[AutoMovieCoreBoneIndex.neck]!.worldPosition, bones[AutoMovieCoreBoneIndex.hips]!.worldPosition);
+    const line = AutoMovieGeometryVector3.subtract(bones[AutoMovieGeometryBoneIndex.neck]!.worldPosition, bones[AutoMovieGeometryBoneIndex.hips]!.worldPosition);
     return (Math.atan2(line.z, line.y) * 180) / Math.PI;
   };
   const held = pitch("held");
@@ -262,7 +262,7 @@ function yawSince(film: IAutoMovieMotionHumanPerformance.IView, bone: "chest" | 
   const yaw = (event: string): number | string => {
     const at = readMotionFeatureInstant(film, own(event));
     if (typeof at === "string") return at;
-    const facing = AutoMovieCoreQuaternion.rotateVector(film.bones("a")(at)[AutoMovieCoreBoneIndex[bone]]!.worldRotation, { x: 0, y: 0, z: 1 });
+    const facing = AutoMovieGeometryQuaternion.rotateVector(film.bones("a")(at)[AutoMovieGeometryBoneIndex[bone]]!.worldRotation, { x: 0, y: 0, z: 1 });
     return (Math.atan2(facing.x, facing.z) * 180) / Math.PI;
   };
   const held = yaw("held");
@@ -275,7 +275,7 @@ function yawSince(film: IAutoMovieMotionHumanPerformance.IView, bone: "chest" | 
 /** The right shoulder at rest and the arm's length to the wrist. */
 function reachOf(name: string): { shoulder: IAutoMovieVector3; arm: number } {
   const { body } = FamilyCaseKit.body(name);
-  return { shoulder: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!, arm: body.measure.upperArm + body.measure.forearm };
+  return { shoulder: body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!, arm: body.measure.upperArm + body.measure.forearm };
 }
 
 /** An event of the performer's played operations. */

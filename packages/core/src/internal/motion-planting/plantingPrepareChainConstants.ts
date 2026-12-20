@@ -1,14 +1,19 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieJointRotationDomain,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+
 import { plantingPrepareChainRigConstants } from "./plantingPrepareChainRigConstants";
+
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
 
 /**
  * What a parent-child two-bone chain's articulation-free frames depend on in
@@ -52,7 +57,7 @@ export function plantingPrepareChainConstants(
     effectorOffset: { ...effector.rest.translation },
     effectorBaseRotation,
     hinge: normalizeClinicalJointAxes(
-      props.jointAxes?.[chain.lower] ?? AutoMovieCoreDefaultJointAxes,
+      props.jointAxes?.[chain.lower] ?? AutoMovieGeometryDefaultJointAxes,
       "prepareChainConstants axes",
     ).flexion,
     upperDomain,

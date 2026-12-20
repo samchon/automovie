@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -16,10 +17,12 @@ import { createIdentityArticulations } from "../kinematics/forward-kinematics/cr
 import { prepareComposePreparedPose } from "../kinematics/forward-kinematics/prepareComposePreparedPose";
 import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseDemand";
 import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+
 import type { IEditBinding } from "./IEditBinding";
 import type { IEditSchedule } from "./IEditSchedule";
 import type { IEditWrite } from "./IEditWrite";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 const IDENTITY_CACHE: Map<number, Float64Array> = new Map();
 

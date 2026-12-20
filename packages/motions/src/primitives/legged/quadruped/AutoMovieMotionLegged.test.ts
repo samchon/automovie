@@ -1,14 +1,12 @@
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   type AutoMovieArchetype,
   AutoMovieArchetypeCamel,
   AutoMovieArchetypeCat,
   AutoMovieArchetypeDog,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEntity,
@@ -41,7 +39,7 @@ function walking(kind: Kind, tempo: number) {
   const model: AutoMovieArchetype<string, string> = animal(kind);
   const entity = AutoMovieCoreEntity.fromModel(model) as IAutoMovieEntity<AutoMovieQuadrupedLink>;
   const rest = AutoMovieCoreEntity.prepare(entity).pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     links: {},
     travels: {},
   });

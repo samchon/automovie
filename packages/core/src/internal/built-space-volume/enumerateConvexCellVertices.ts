@@ -1,17 +1,22 @@
+import {
+  AutoMovieGeometryBuiltSpaceObservationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConvexSpaceCell,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
-import { add } from "../vectors/vector3/add";
-import { cross } from "../vectors/vector3/cross";
-import { dot } from "../vectors/vector3/dot";
-import { length } from "../vectors/vector3/length";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
 import type { IPlane } from "./IPlane";
 import { unitPlane } from "./unitPlane";
+
+const OBSERVATION_EPSILON = AutoMovieGeometryBuiltSpaceObservationOperations.OBSERVATION_EPSILON;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const length = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Enumerate finite convex-cell corners in world metres.

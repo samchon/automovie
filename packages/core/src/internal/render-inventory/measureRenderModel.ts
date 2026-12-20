@@ -1,3 +1,12 @@
+import {
+  AutoMovieGeometryIndexBytes,
+  AutoMovieGeometryNormalBytes,
+  AutoMovieGeometryPositionBytes,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometrySkinBytes,
+  AutoMovieGeometryText,
+  AutoMovieGeometryUvBytes,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -6,15 +15,11 @@ import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
-import { AutoMovieCoreIndexBytes } from "../../render/AutoMovieCoreIndexBytes";
-import { AutoMovieCoreNormalBytes } from "../../render/AutoMovieCoreNormalBytes";
-import { AutoMovieCorePositionBytes } from "../../render/AutoMovieCorePositionBytes";
-import { AutoMovieCoreSkinBytes } from "../../render/AutoMovieCoreSkinBytes";
-import { AutoMovieCoreUvBytes } from "../../render/AutoMovieCoreUvBytes";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+
+const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * Exact geometry cost of one model at one citation tier.
@@ -88,10 +93,10 @@ export function measureRenderModel(
     const skinBytes: number =
       mesh.skin !== null
         ? (mesh.skin.influences ?? 4) === 8
-          ? 2 * AutoMovieCoreSkinBytes
-          : AutoMovieCoreSkinBytes
+          ? 2 * AutoMovieGeometrySkinBytes
+          : AutoMovieGeometrySkinBytes
         : mesh.partSkin !== undefined
-          ? AutoMovieCoreSkinBytes
+          ? AutoMovieGeometrySkinBytes
           : 0;
     const bufferVertices: number =
       worn && indices !== null ? indices.length : count;
@@ -105,16 +110,16 @@ export function measureRenderModel(
             ? Uint32Array.BYTES_PER_ELEMENT
             : count <= 65535
               ? Uint16Array.BYTES_PER_ELEMENT
-              : AutoMovieCoreIndexBytes;
+              : AutoMovieGeometryIndexBytes;
     const indexBytes: number =
       worn || indices === null ? 0 : indices.length * indexElementBytes;
     vertices += count;
     triangles += indices === null ? count / 3 : indices.length / 3;
     geometryBytes +=
       bufferVertices *
-        (AutoMovieCorePositionBytes +
-          (normals === null ? 0 : AutoMovieCoreNormalBytes) +
-          (uvs === null ? 0 : AutoMovieCoreUvBytes) +
+        (AutoMovieGeometryPositionBytes +
+          (normals === null ? 0 : AutoMovieGeometryNormalBytes) +
+          (uvs === null ? 0 : AutoMovieGeometryUvBytes) +
           (colors === undefined ? 0 : 3 * Float32Array.BYTES_PER_ELEMENT) +
           (reliefWeights === undefined
             ? 0

@@ -1,11 +1,13 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { addScaled } from "../vectors/vector3";
 import type { IBallisticProjectileKinematics } from "./IBallisticProjectileKinematics";
+
+const addScaled = AutoMovieGeometryVector3.addScaled;
 
 /** Independent reads of a drag-free projectile's centre and velocity. */
 export function prepareBallisticProjectileKinematics(

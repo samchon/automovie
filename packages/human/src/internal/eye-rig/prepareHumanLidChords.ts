@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
@@ -46,7 +46,7 @@ export function prepareHumanLidChords(
     start: number,
     end: number,
     surface: IHumanGlobeRadius,
-  ): AutoMovieCoreMath.IBracketedMinimumResult {
+  ): AutoMovieGeometryMath.IBracketedMinimumResult {
     // Brent samples the interior. Include the two endpoints explicitly
     // as for Three.js Line3.closestPointToPointParameter with clamping.
     const length: number = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
@@ -59,8 +59,8 @@ export function prepareHumanLidChords(
       return Math.hypot(x, y, z) - surface(x, y, z);
     }
     // Convert the picometre depth resolution to a fraction of this edge.
-    const inner: AutoMovieCoreMath.IBracketedMinimumResult =
-      AutoMovieCoreMath.bracketedMinimum(evalClearance, 0, 1, 1e-12 / length);
+    const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
+      AutoMovieGeometryMath.bracketedMinimum(evalClearance, 0, 1, 1e-12 / length);
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
     return inner;
@@ -199,7 +199,7 @@ export function prepareHumanLidChords(
       }
       let previous: number = -Infinity;
       for (;;) {
-        const minimum: AutoMovieCoreMath.IBracketedMinimumResult =
+        const minimum: AutoMovieGeometryMath.IBracketedMinimumResult =
           nearest(p, q, gap(a, la), gap(b, lb), surface);
         if (minimum.value >= target || minimum.value <= previous) break;
         previous = minimum.value;

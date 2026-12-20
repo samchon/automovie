@@ -1,7 +1,9 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { measureConvexSeparation } from "./measureConvexSeparation";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 /** Bound convex separation without an optional work refusal. */
 export function boundConvexSeparation(

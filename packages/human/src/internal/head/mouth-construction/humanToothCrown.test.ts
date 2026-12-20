@@ -1,8 +1,9 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
+import assert from "node:assert/strict";
+
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieViewPart,
@@ -32,14 +33,14 @@ describe("humanToothCrown", (): void => {
     test(`keeps the whole interpolated ${kind} within half its width mesiodistally`, (): void => {
       const placed: IAutoMovieHumanToothPlacement = tooth(kind);
       const part: IAutoMovieViewPart = humanToothCrown(placed, humanToothCrownSections(placed), 1);
-      const prepared = AutoMovieCoreLoftViewSource.create(part);
+      const prepared = AutoMovieGeometryLoftViewSource.create(part);
       assert.ok(prepared !== null && prepared.success);
       const height: number = part.stations.at(-1)!;
       const n: number = 64 * (part.stations.length - 1);
       let widest: number = 0;
       for (let j: number = 1; j < n; ++j) {
         const sample =
-          AutoMovieCoreLoftViewRead.values(prepared.value, (j * height) / n);
+          AutoMovieGeometryLoftViewRead.values(prepared.value, (j * height) / n);
         assert.ok(sample.success);
         widest = Math.max(widest, sample.value.extents[0]!, sample.value.extents[2]!);
       }

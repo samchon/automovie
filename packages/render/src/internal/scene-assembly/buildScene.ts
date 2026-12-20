@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderShadow } from "@automovie/core";
+import { AutoMovieFilmRenderShadow } from "@automovie/film";
 import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieScene,
@@ -66,8 +66,8 @@ export function buildScene(
   softFrame?: readonly IAutoMovieRenderSoftPropFrame[],
 ): IAutoMovieRenderSceneObject {
   const shadowProfile: ReturnType<
-    typeof AutoMovieCoreRenderShadow.resolveAutoMovieShadowProfile
-  > = AutoMovieCoreRenderShadow.resolveAutoMovieShadowProfile({
+    typeof AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile
+  > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
     lights: scene.lights,
     shadows: scene.environment?.shadows ?? null,
   });

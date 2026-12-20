@@ -6,7 +6,7 @@ The source function `AutoMovieArchetypeArticulation.kinds` returns a fresh uniqu
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Returns the articulation kinds that Core's `AutoMovieCoreAffordanceArticulation.kinds` lists; no family declares a second list.
+Returns the articulation kinds that Core's `AutoMovieGeometryAffordanceArticulation.kinds` lists; no family declares a second list.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

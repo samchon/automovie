@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
@@ -73,7 +74,7 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
       assert.ok(Math.abs(archetypeExtent(tool, "z").low + diameter / 2) <= 1e-9, `${seed} poll flush with the handle's back`);
       const face = tool.affordance("face");
       assert.ok(Math.abs(face.frame.translation.z - (headLength - diameter / 2)) <= 1e-9, `${seed} edge ahead of the handle`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-9, `${seed} face along +Z`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-9, `${seed} face along +Z`);
     }
   });
 

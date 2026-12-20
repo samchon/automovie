@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -6,15 +10,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { read } from "../engineLoftSectionBoundary/read";
 import type { ISectionJet1 } from "../engineLoftSectionNative/ISectionJet1";
 import { jet1 as sectionJet1 } from "../engineLoftSectionNative/jet1";
-import { jets } from "../engineLoftViewRead/jets";
+
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import { prepareOwnedSectionJet } from "./prepareOwnedSectionJet";
 import { present } from "./present";
 import { owner } from "./types/owner";
+
+const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
+const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
 /**
  * Prepare the first-order (`D1`) section jet reader at a station.

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryConstructionSplitOperations,
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
@@ -7,11 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
-import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
+const cutConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.cutConstructionSplitCompose;
 
 /*
  * A child's rail from its declaration: its own cut, else the composed end's,

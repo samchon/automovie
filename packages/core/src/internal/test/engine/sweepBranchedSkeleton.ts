@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /**
  * Each bone's parent and rest origin, metres, in the branched test body's
  * frame.

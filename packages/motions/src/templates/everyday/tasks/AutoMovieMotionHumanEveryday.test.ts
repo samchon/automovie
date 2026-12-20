@@ -1,12 +1,13 @@
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
@@ -147,7 +148,7 @@ describe("everyday lean on plan", () => {
           displayed,
           { target },
         )(0)).position;
-        const slip: number = AutoMovieCoreVector3.distance(actual, expected);
+        const slip: number = AutoMovieGeometryVector3.distance(actual, expected);
         assert.ok(
           slip <= AutoMovieCoreFilmTolerance.SLIP,
           `${target.site} at ${time}: ${slip} m`,
@@ -156,7 +157,7 @@ describe("everyday lean on plan", () => {
     }
     assert.ok(
       nclose(
-        AutoMovieCoreVector3.distance(sample(0.75).root, atContact.root),
+        AutoMovieGeometryVector3.distance(sample(0.75).root, atContact.root),
         0,
       ),
     );
@@ -420,13 +421,13 @@ describe("everyday pat surface plan", () => {
       );
       const bones = body.poseResolution.resolveMap(display(sample(at)));
       return {
-        leftHand: AutoMovieCoreVector3.distance(
-          bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
-          entryBones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
+        leftHand: AutoMovieGeometryVector3.distance(
+          bones[AutoMovieGeometryBoneIndex.leftHand]!.worldPosition,
+          entryBones[AutoMovieGeometryBoneIndex.leftHand]!.worldPosition,
         ),
-        rightHand: AutoMovieCoreVector3.distance(
-          bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
-          entryBones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        rightHand: AutoMovieGeometryVector3.distance(
+          bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
+          entryBones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
         ),
       };
     }
@@ -504,7 +505,7 @@ describe("everyday type text plan", () => {
     const board = everydayTypeCaseBoard({
       x: 0,
       y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
-      z: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z + reach,
+      z: body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!.z + reach,
     });
     const context = motionActionContext(
       body,
@@ -571,7 +572,7 @@ describe("everyday type text plan", () => {
         y: board.frame.position.y - (travel.value as number),
         z: board.frame.position.z + placed.at.z,
       };
-      const miss: number = AutoMovieCoreVector3.distance(tip, target);
+      const miss: number = AutoMovieGeometryVector3.distance(tip, target);
       assert.ok(
         miss <= 0.002,
         `the ${side} ${digit} presses "${character}" at ${event.time} s within 2 mm: ${miss} m`,
@@ -637,7 +638,7 @@ describe("everyday swipe touchscreen plan", () => {
           kind: "surface",
           frame: {
             translation: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieCoreQuaternion.multiply(
+            rotation: AutoMovieGeometryQuaternion.multiply(
               { x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) },
               { x: Math.sin(pitch), y: 0, z: 0, w: Math.cos(pitch) },
             ),

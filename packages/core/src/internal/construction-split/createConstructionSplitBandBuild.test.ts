@@ -1,10 +1,13 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 // A cylinder of radius r about the vertical line through (0, cy), its stations running along z from z0 in direction dir.
 const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | 0 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({

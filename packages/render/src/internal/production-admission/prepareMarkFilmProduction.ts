@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreCompositionContact,
-  AutoMovieCorePhysicalSkeleton,
-} from "@automovie/core";
+import { AutoMovieCorePhysicalSkeleton } from "@automovie/core";
+import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
@@ -51,7 +49,7 @@ export function prepareMarkFilmProduction(
       typeof performance.ownership === "function"
         ? performance.ownership()
         : performance.ownership;
-    return AutoMovieCoreCompositionContact.prepareMarkContactsOutcome({
+    return AutoMoviePhysicsCompositionContact.prepareMarkContactsOutcome({
       receipts,
       metresPerNewton,
       ...(maximumArrowLength === undefined
@@ -63,7 +61,7 @@ export function prepareMarkFilmProduction(
   function prepareSupports(
     supports: IAutoMovieRenderFilmProduction.ISupportHistory,
   ): Prepared {
-    return AutoMovieCoreCompositionContact.prepareMarkSupportWrenchesOutcome({
+    return AutoMoviePhysicsCompositionContact.prepareMarkSupportWrenchesOutcome({
       wrenches: supports.wrenches,
       interval: supports.interval,
       metresPerNewton,

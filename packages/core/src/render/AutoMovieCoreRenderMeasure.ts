@@ -70,7 +70,7 @@ export namespace AutoMovieCoreRenderMeasure {
    * A directly rendered film, `subject.film`, draws each feed through its
    * optics on a film response stage of the feed's own, so every feed layer also
    * holds that stage's targets at its raster
-   * (`AutoMovieCoreFilmPass.responseTargets`) and, when the scene carries a
+   * (`AutoMovieFilmPass.responseTargets`) and, when the scene carries a
    * medium, the stage's march target.
    *
    * The face size is the `surface` affordance the track names on the model its
@@ -87,7 +87,7 @@ export namespace AutoMovieCoreRenderMeasure {
 
   /**
    * Measure what a directly rendered film's stage adds to one frame: the targets
-   * and draws of every pass `AutoMovieCoreFilmPass.plan` lists for
+   * and draws of every pass `AutoMovieFilmPass.plan` lists for
    * `subject.film` at the beauty pass's drawing buffer, `width × pixelRatio` by
    * `height × pixelRatio` pixels (the draw host's is twice the delivered raster
    * on each side). It adds nothing without `subject.film`.

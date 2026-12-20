@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -29,15 +29,15 @@ export function toolCaseContact(
   along: IAutoMovieVector3,
   extra: Partial<IAutoMovieAffordance> = {},
 ): IAutoMovieAffordance {
-  const rotation: IAutoMovieQuaternion = AutoMovieCoreMath.quaternionFromBasis(
+  const rotation: IAutoMovieQuaternion = AutoMovieGeometryMath.quaternionFromBasis(
     along,
     out,
-    AutoMovieCoreVector3.cross(along, out),
+    AutoMovieGeometryVector3.cross(along, out),
   );
   return {
     id,
     kind,
-    frame: AutoMovieCoreTransform.of(at, rotation),
+    frame: AutoMovieGeometryTransform.of(at, rotation),
     extent: null,
     ...extra,
   };

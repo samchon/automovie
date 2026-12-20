@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysicalHullFaces,
-  AutoMovieCorePhysics,
-} from "@automovie/core";
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPhysics,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanCanonicalSolids,
@@ -55,7 +55,7 @@ export function humanCanonicalSolidsBuild(
     points: IAutoMovieVector3[],
   ): IAutoMoviePhysicalHullFaces.IHull | undefined {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
-      AutoMovieCorePhysicalHullFaces.build(points, false);
+      AutoMovieGeometryPhysicalHullFaces.build(points, false);
     if (hull.buried > hull.tolerance || hull.faces.length === 0)
       return undefined;
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
@@ -138,15 +138,15 @@ export function humanCanonicalSolidsBuild(
       index: number,
     ): void => {
       const built: IAutoMoviePhysicalHullFaces.IHull =
-        hull ?? AutoMovieCorePhysicalHullFaces.build(points, false);
-      const solid: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> =
-        AutoMovieCorePhysics.hullFacesMass(built);
+        hull ?? AutoMovieGeometryPhysicalHullFaces.build(points, false);
+      const solid: ReturnType<typeof AutoMovieGeometryPhysics.hullFacesMass> =
+        AutoMovieGeometryPhysics.hullFacesMass(built);
       solids.push({
         id: runs.length === 1 ? module.bone : `${module.bone}.${index}`,
         carrier,
         centre: solid.centerOfMass,
         // Store the points in the centroid frame of the computed solid.
-        points: AutoMovieCorePhysicalHullFaces.shift(
+        points: AutoMovieGeometryPhysicalHullFaces.shift(
           points,
           solid.centerOfMass,
         ),

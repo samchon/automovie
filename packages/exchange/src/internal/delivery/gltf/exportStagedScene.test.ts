@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import type {
@@ -22,7 +23,6 @@ import { type Document, type Node, WebIO } from "@gltf-transform/core";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
-import { AutoMovieCorePicture } from "@automovie/core";
 import { AutoMovieExport } from "../../../index";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
@@ -113,7 +113,7 @@ function capture(
 }
 
 function checker(): Buffer {
-  return Buffer.from(AutoMovieCorePicture.encodeAutoMoviePng({
+  return Buffer.from(AutoMovieGeometryPicture.encodeAutoMoviePng({
     width: 2, height: 2, channels: 4,
     pixels: Uint8Array.of(255, 0, 0, 127, 0, 255, 0, 128, 0, 0, 255, 255, 255, 255, 255, 0),
   }), "base64");
@@ -126,7 +126,7 @@ describe("staged file set", (): void => {
     const bytes: Buffer = checker();
     const texture: IAutoMovieExportResource = {
       id: "paint.png", bytes: bytes.length, mimeType: "image/png", distributable: true,
-      digest: AutoMovieCorePicture.digestAutoMovieBytes(bytes), texture: { row: "first", premultiplied: false },
+      digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), texture: { row: "first", premultiplied: false },
     };
     const restricted: IAutoMovieExportResource = { ...texture, id: "hidden.png", distributable: false };
     model.materials[0]!.baseColorTexture = texture.id;

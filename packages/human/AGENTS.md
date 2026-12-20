@@ -16,7 +16,7 @@ Check the intent of each model and movement that reads Human data. Verify the la
 - Keep restricted exemplar data local and out of commits.
 - Define anatomical nodes, frames and surface rules here. Give shared geometric operators independent unit tests in the package that owns them.
 - Limit `src/index.ts` to the public Human and garment query surface, generation, lofting, schema, skeleton and typings. Keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
-- Use the shared deterministic power operation (`AutoMovieCoreMath.pow` while owned by Core) instead of `Math.pow`, `**=` or non-square floating-point `**` (`lint.config.ts` enforces `deterministicPow`).
+- Use the shared deterministic power operation (`AutoMovieGeometryMath.pow` in `@automovie/geometry`) instead of `Math.pow`, `**=` or non-square floating-point `**` (`lint.config.ts` enforces `deterministicPow`).
 - Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.
 - Bump `PREPARED_SKIN_VERSION` and update the archive digest in `encodeHumanSkin.test.ts` whenever skin preparation output or archive encoding changes. [Reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin)
 

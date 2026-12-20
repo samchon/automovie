@@ -1,4 +1,10 @@
 import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import {
   IAutoMovieIKDriver,
   IAutoMovieMatrix4,
   IAutoMovieQuaternion,
@@ -7,25 +13,25 @@ import {
 } from "@automovie/interface";
 
 import { blendVector } from "../../animation-channels/blendVector";
-import { compose, decompose, position } from "../../matrix/matrix4";
-import {
-  multiply,
-  prepareAxisAngle,
-  prepareSlerp,
-  rotateVector,
-} from "../../rotation/quaternion";
-import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import {
-  add,
-  cross,
-  length,
-  normalize,
-  scale,
-  subtract,
-} from "../../vectors/vector3";
+
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
+
+const compose = AutoMovieGeometryMatrix4.compose;
+const decompose = AutoMovieGeometryMatrix4.decompose;
+const position = AutoMovieGeometryMatrix4.position;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const prepareSlerp = AutoMovieGeometryQuaternion.prepareSlerp;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const shortestArcBetween = AutoMovieGeometryRotationOperations.shortestArcBetween;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Bend a root, mid and tip chain analytically so its tip reaches the goal.

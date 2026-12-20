@@ -1,8 +1,8 @@
+import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieLightBase } from "@automovie/interface";
 
-import { AutoMovieCoreResolve } from "../../../index";
 import { applyLightOverride } from "./applyLightOverride";
 
 const lamp: IAutoMovieLightBase = {

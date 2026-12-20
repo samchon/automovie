@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreMotionSampling,
-} from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieHumanHeadEarFrame } from "@automovie/interface";
 
 /**
@@ -47,7 +44,7 @@ export function prepareHumanAuricleCuts(
   // Estimate the rise by bisecting the exterior angle of the fold.
   // Da Silva Freitas et al., mean scaphaconchal angle, degrees.
   const rise = half * Math.tan((Math.PI - 106.7 * Math.PI / 180) / 2);
-  const ramp = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+  const ramp = AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
 
   function at(phase: number) {
     const x = Math.cos(phase);
@@ -85,5 +82,5 @@ export function prepareHumanAuricleCuts(
 
 /** Compact C2 support with a unit central height. */
 function bump(t: number): number {
-  return AutoMovieCoreMath.pow(Math.max(0, 1 - t * t), 3);
+  return AutoMovieGeometryMath.pow(Math.max(0, 1 - t * t), 3);
 }

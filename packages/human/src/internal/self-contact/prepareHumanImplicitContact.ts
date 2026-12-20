@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreImplicitSkinning,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -66,7 +64,7 @@ export function prepareHumanImplicitContact(input: {
   coordinates: ArrayLike<number>;
   owners: readonly string[];
   lining: ReadonlySet<string>;
-  batchMap?: AutoMovieCoreImplicitSkinning.IBatchMap;
+  batchMap?: AutoMovieGeometryImplicitSkinning.IBatchMap;
   onProgress?: (part: string) => void;
 }): IHumanImplicitContact {
   const { mesh, skeleton, restBones } = input;
@@ -311,7 +309,7 @@ export function prepareHumanImplicitContact(input: {
       evaluateSample(jobIndex, angle);
   };
   const bakeJob = (jobIndex: number): IBakedSample[] =>
-    AutoMovieCoreImplicitSkinning.bakeInBetweens({
+    AutoMovieGeometryImplicitSkinning.bakeInBetweens({
       from: 0,
       to: jobs[jobIndex]!.limit,
       tolerance: TOLERANCE,
@@ -319,7 +317,7 @@ export function prepareHumanImplicitContact(input: {
       sample: samplerOf(jobIndex),
       batchMap: input.batchMap,
     });
-  const batchMap: AutoMovieCoreImplicitSkinning.IBatchMap =
+  const batchMap: AutoMovieGeometryImplicitSkinning.IBatchMap =
     input.batchMap ??
     (<T, U>(items: readonly T[], run: (item: T, index: number) => U): U[] =>
       items.map((item: T, index: number): U => run(item, index)));

@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentTopology,
   IAutoMovieMotionHumanColliders,
@@ -214,8 +214,8 @@ function openingParticles(
 
 function prepareShape(shape: IAutoMoviePhysicalShape) {
   return {
-    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
-    distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
+    bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape),
+    distance: AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape),
   };
 }
 

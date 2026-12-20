@@ -1,3 +1,5 @@
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieDetailedMeshRayHit,
@@ -5,11 +7,12 @@ import type {
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
-import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { assertRayTrial } from "./assertRayTrial";
 import { prepareBoxRay } from "./prepareBoxRay";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
 export function castRayHierarchy(

@@ -1,11 +1,13 @@
+import { AutoMovieGeometrySurfaceGroundOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSurface,
   IAutoMovieTessellation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { vertexNormals } from "./vertexNormals";
+
+const prepareSurfaceGround = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround;
 
 /*
  * Fan each convex plan polygon, lifting every shared plan vertex once by the

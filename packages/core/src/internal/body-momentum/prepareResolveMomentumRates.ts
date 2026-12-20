@@ -1,3 +1,5 @@
+import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
+import { AutoMovieGeometryPhysicalInertiaOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMomentum,
   IAutoMovieCombinePhysicalMassProperties,
@@ -7,11 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 import { segmentIndices } from "../center-of-mass/segmentIndices";
-import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
+
 import type { IPartRate } from "./IPartRate";
 import type { IPosedBody } from "./IPosedBody";
+
+const preparePhysicalInertiaSpin = AutoMovieGeometryPhysicalInertiaOperations.preparePhysicalInertiaSpin;
 
 export function prepareResolveMomentumRates(
   model: IAutoMovieResolveCenterOfMass.IModel,
@@ -19,7 +22,7 @@ export function prepareResolveMomentumRates(
   posed: IPosedBody,
   bones: IAutoMovieResolvedBones,
   rates: readonly (
-    | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+    | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
     | undefined
   )[],
 ) => IAutoMovieBodyMomentum {
@@ -28,7 +31,7 @@ export function prepareResolveMomentumRates(
     posed: IPosedBody,
     bones: IAutoMovieResolvedBones,
     rates: readonly (
-      | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+      | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
       | undefined
     )[],
   ): IAutoMovieBodyMomentum => {
@@ -52,7 +55,7 @@ export function prepareResolveMomentumRates(
       const index: number = indices[i]!;
       const bone: IAutoMovieResolvedBone | undefined = bones[index];
       const rate:
-      | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+      | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
       | undefined = rates[index];
       if (bone === undefined || rate === undefined)
       throw new Error(

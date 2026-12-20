@@ -1,4 +1,4 @@
-import { AutoMovieCoreHumanoidBoneParents } from "@automovie/core";
+import { AutoMovieHumanoidBoneParents } from "@automovie/human";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IHumanoidSlot } from "./IHumanoidSlot";
@@ -44,9 +44,9 @@ export function admitVrmHumanoid(
     );
   for (const { bone, node } of slots) {
     let parent: AutoMovieHumanoidBone | null =
-      AutoMovieCoreHumanoidBoneParents[bone];
+      AutoMovieHumanoidBoneParents[bone];
     while (parent !== null && !nodeOf.has(parent))
-      parent = AutoMovieCoreHumanoidBoneParents[parent];
+      parent = AutoMovieHumanoidBoneParents[parent];
     let ancestor: number | undefined = parents[node];
     while (ancestor !== undefined && !boneOf.has(ancestor))
       ancestor = parents[ancestor];

@@ -1,10 +1,16 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySwivelArcsOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
-import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
 import { NEAREST_SWIVEL_APART } from "./NEAREST_SWIVEL_APART";
+
+type IDistalTwistSwivelRange = AutoMovieGeometryKinematicsOperations.IDistalTwistSwivelRange;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const shortestDegrees = AutoMovieGeometryMath.shortestDegrees;
+const prepareNearestOutsideArcs = AutoMovieGeometrySwivelArcsOperations.prepareNearestOutsideArcs;
 
 export function prepareDistalEndSwivelNearest(
   arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",

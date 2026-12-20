@@ -1,3 +1,4 @@
+import { AutoMovieGeometryConstructionViews } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { CreateConstructionWidthsWidthLaw } from "./CreateConstructionWidthsWidthLaw";
 import type { ICreateConstructionWidthsLawContact } from "./ICreateConstructionWidthsLawContact";
 import { createConstructionWidthsAcross } from "./createConstructionWidthsAcross";
@@ -17,6 +17,8 @@ import { createConstructionWidthsPeriodic } from "./createConstructionWidthsPeri
 import { createConstructionWidthsToward } from "./createConstructionWidthsToward";
 import { createConstructionWidthsTurn } from "./createConstructionWidthsTurn";
 import { readSolidFoldContactChords } from "./readSolidFoldContactChords";
+
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 /*
  * One side's law in millimetres; `square` says whether that side's rail

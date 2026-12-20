@@ -1,9 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { refuseTrajectory } from "../timing/refuseTrajectory";
 import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
@@ -15,6 +15,8 @@ import type { IMotionTrajectoryPathMeasure } from "./IMotionTrajectoryPathMeasur
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import { prepareLayMotionTrajectoryRow } from "./prepareLayMotionTrajectoryRow";
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
+
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * A trajectory's path: its legs measured, eased where it asks, and laid end

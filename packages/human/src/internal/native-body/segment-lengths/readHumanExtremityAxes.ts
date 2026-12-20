@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentJoint,
@@ -48,7 +48,7 @@ export function readHumanExtremityAxes(
     jointOffset("middle.proximal"),
   );
   const handAcross: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       jointOffset("index.proximal"),
       jointOffset("pinky.proximal"),
     ),
@@ -61,7 +61,7 @@ export function readHumanExtremityAxes(
   );
   const footAcross: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
     humanSegmentFramePerpendicular(
-      AutoMovieCoreSolidVector.sub(
+      AutoMovieGeometrySolidVector.sub(
         jointOffset("bigtoe.proximal"),
         jointOffset("littletoe.proximal"),
       ),

@@ -1,11 +1,13 @@
+import { AutoMovieGeometrySwivelArcsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
 import type { ISwingTwistExcludedSwivelsProps } from "./ISwingTwistExcludedSwivelsProps";
 import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
+
+const prepareArcsCover = AutoMovieGeometrySwivelArcsOperations.prepareArcsCover;
 
 /**
  * Prepare the swivels a joint's swing-twist range provably refuses: for a joint whose
@@ -30,13 +32,13 @@ import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
  * swivel (Rodrigues' formula); every swing past the region's greatest radius on
  * any great circle is refused, where `cos` of that radius less the sinusoid is
  * positive. Each sinusoid is fitted exactly from the rotation at 0, 90 and 180
- * degrees, and each refuses the arc where it exceeds `MARGIN` (`AutoMovieCoreSwivelArcs`).
+ * degrees, and each refuses the arc where it exceeds `MARGIN` (`AutoMovieGeometrySwivelArcs`).
  *
  * Every refusal is certain. The twist's product above `MARGIN` puts both sines
  * above it, so the half twist lies past its interval by more than `MARGIN`
  * radians, the twist by twice that; the swing's cosine short of the greatest
  * radius's by more than `MARGIN` puts the swing past it by more than `MARGIN`
- * radians. `MARGIN` is the joints' tolerance (`AutoMovieCoreRomTolerance`) in radians, far
+ * radians. `MARGIN` is the joints' tolerance (`AutoMovieGeometryRomTolerance`) in radians, far
  * beyond the rounding of the fit and the arcs' ends. The range reads the
  * rotation the caller's angles compose in its own frame (`scanJointRom`), which
  * is the swivel's rotation only when the caller decomposes it on that same

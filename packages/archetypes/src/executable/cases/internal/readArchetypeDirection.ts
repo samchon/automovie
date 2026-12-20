@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
@@ -20,19 +17,19 @@ export function readArchetypeDirection(
 ): IAutoMovieVector3 {
   if (typeof direction === "string") return unit(direction);
   if ("site" in direction)
-    return AutoMovieCoreQuaternion.rotateVector(
+    return AutoMovieGeometryQuaternion.rotateVector(
       model.affordance(direction.site).frame.rotation,
       unit(direction.axis),
     );
-  const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+  const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     readArchetypePoint(model, direction.to),
     readArchetypePoint(model, direction.from),
   );
-  if (!(AutoMovieCoreVector3.length(way) > 0))
+  if (!(AutoMovieGeometryVector3.length(way) > 0))
     throw new Error("the two points of a direction coincide");
-  return AutoMovieCoreVector3.normalize(way);
+  return AutoMovieGeometryVector3.normalize(way);
 }
 
 function unit(axis: "x" | "y" | "z"): IAutoMovieVector3 {
-  return { ...AutoMovieCoreVector3.create(), [axis]: 1 };
+  return { ...AutoMovieGeometryVector3.create(), [axis]: 1 };
 }

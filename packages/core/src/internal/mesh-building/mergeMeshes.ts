@@ -1,11 +1,15 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalSource,
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+const resolveMeshPhysicalVertices = AutoMovieGeometryMath.resolveMeshPhysicalVertices;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
   meshes.forEach((mesh: IAutoMovieMesh, member: number): void => {

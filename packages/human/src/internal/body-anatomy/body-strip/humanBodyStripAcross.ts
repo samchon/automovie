@@ -1,6 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -39,14 +37,14 @@ export function humanBodyStripAcross(
   const j: IAutoMovieLoftSurfaceJet | null = sampled.value;
   if (j !== null) {
     const value: ReturnType<typeof humanBodyStripArc> = humanBodyStripArc(
-      AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.scale(j.s, ds),
-        AutoMovieCoreSolidVector.scale(j.t, dt),
+      AutoMovieGeometrySolidVector.sum(
+        AutoMovieGeometrySolidVector.scale(j.s, ds),
+        AutoMovieGeometrySolidVector.scale(j.t, dt),
       ),
-      AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.scale(j.ss, ds * ds),
-        AutoMovieCoreSolidVector.scale(j.st, 2 * ds * dt),
-        AutoMovieCoreSolidVector.scale(j.tt, dt * dt),
+      AutoMovieGeometrySolidVector.sum(
+        AutoMovieGeometrySolidVector.scale(j.ss, ds * ds),
+        AutoMovieGeometrySolidVector.scale(j.st, 2 * ds * dt),
+        AutoMovieGeometrySolidVector.scale(j.tt, dt * dt),
       ),
     );
     return { success: true, warnings, value };
@@ -65,9 +63,9 @@ export function humanBodyStripAcross(
   );
   if (centre.warnings !== undefined) warnings.push(...centre.warnings);
   if (!centre.success) return { ...centre, warnings };
-  const probe: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sum(
+  const probe: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sum(
     offset.value,
-    AutoMovieCoreSolidVector.scale(centre.value, -1),
+    AutoMovieGeometrySolidVector.scale(centre.value, -1),
   );
   const step: number = HumanBodyStripH / (Math.hypot(...probe) / 1e-4 || 1);
   function q(e: number): ReturnType<typeof humanBodyStripSurface> {
@@ -83,12 +81,12 @@ export function humanBodyStripAcross(
   const c: AutoMovieVector3Tuple = centre.value;
   const m: AutoMovieVector3Tuple = before.value;
   const value: ReturnType<typeof humanBodyStripArc> = humanBodyStripArc(
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(p, AutoMovieCoreSolidVector.scale(m, -1)),
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sum(p, AutoMovieGeometrySolidVector.scale(m, -1)),
       1 / (2 * HumanBodyStripH),
     ),
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(p, AutoMovieCoreSolidVector.scale(c, -2), m),
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sum(p, AutoMovieGeometrySolidVector.scale(c, -2), m),
       1 / (HumanBodyStripH * HumanBodyStripH),
     ),
   );

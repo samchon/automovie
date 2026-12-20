@@ -1,4 +1,4 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createConstructionWidths } from "./createConstructionWidths";
@@ -9,6 +9,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 function cylinderTrace(radius: number): IAutoMovieConstructionWidths.ITraced {
   const part: IAutoMovieSolidSurface = {

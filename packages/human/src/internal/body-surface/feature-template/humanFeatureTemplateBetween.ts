@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
@@ -17,15 +17,15 @@ export function humanFeatureTemplateBetween(
   to: AutoMovieVector3Tuple,
   span: AutoMovieHumanFeatureTemplate.ISpan,
 ): AutoMovieHumanFeatureTemplate.ITemplate {
-  const line: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(to, from);
+  const line: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(to, from);
   const length: number = Math.hypot(line[0], line[1], line[2]);
   if (length <= 0)
     throw new Error("feature template: the landmarks of " + span.name + " coincide");
-  const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     line,
     1 / length,
   );
-  const side: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     span.outward,
     along,
   );
@@ -41,7 +41,7 @@ export function humanFeatureTemplateBetween(
     segment: span.segment,
     centre: humanSegmentFrameMid(from, to),
     along,
-    across: AutoMovieCoreSolidVector.scale(side, 1 / breadth),
+    across: AutoMovieGeometrySolidVector.scale(side, 1 / breadth),
     extent: { along: length / 2, across: span.half },
     height: span.height,
     ...(span.squareness === undefined ? {} : { squareness: span.squareness }),

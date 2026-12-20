@@ -1,4 +1,4 @@
-import { AutoMovieCoreCanonicalJson, AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryCanonicalJson, AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieExternalMotionSource,
   IAutoMovieImportedNodeBoneMapping,
@@ -36,10 +36,10 @@ export function recordImportedMotion(
       `Imported motion file "${file.path}" is pinned as ${file.digest} with ${file.byteLength} bytes, but ${reading.digest} with ${reading.byteLength} bytes was read.`,
     );
   return {
-    key: AutoMovieCorePicture.digestAutoMovieBytes(
+    key: AutoMovieGeometryPicture.digestAutoMovieBytes(
       Uint8Array.from(
-        AutoMovieCorePicture.utf8Bytes(
-          AutoMovieCoreCanonicalJson.canonicalize({
+        AutoMovieGeometryPicture.utf8Bytes(
+          AutoMovieGeometryCanonicalJson.canonicalize({
             version: IMPORTED_MOTION_VERSION,
             reading,
             take,

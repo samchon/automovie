@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -151,9 +149,9 @@ export namespace StanceVerdicts {
   ): (t: number) => number {
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones(subject);
-    const first: number = AutoMovieCoreBoneIndex[a];
-    const middle: number = AutoMovieCoreBoneIndex[b];
-    const last: number = AutoMovieCoreBoneIndex[c];
+    const first: number = AutoMovieGeometryBoneIndex[a];
+    const middle: number = AutoMovieGeometryBoneIndex[b];
+    const last: number = AutoMovieGeometryBoneIndex[c];
     return (t: number): number => {
       const bones = bonesOf(t);
       const p: IAutoMovieVector3 = bones[first]!.worldPosition;

@@ -1,11 +1,12 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
-import type { ISolidCyclePrepared } from "../solid-cycle/ISolidCyclePrepared";
-import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
+type ISolidCyclePrepared = AutoMovieGeometrySolidCycleOperations.ISolidCyclePrepared;
+const solidCycleHeld = AutoMovieGeometrySolidCycleOperations.solidCycleHeld;
 
 export function solidBodyMergeKept(
   face: IAutoMovieSolidBody.IFace,

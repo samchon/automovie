@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidBody, IAutoMovieSolidMesh } from "@automovie/interface";
 
-
 import { meshConstructionSkin } from "./meshConstructionSkin";
 
 describe("meshConstructionSkin", () => {

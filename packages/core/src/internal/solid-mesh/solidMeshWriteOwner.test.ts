@@ -1,11 +1,16 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshOperations,
+  AutoMovieGeometrySolidMeshTessellate,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/solid/AutoMovieCoreSolidMeshTessellate";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshCreate } from "./solidMeshCreate";
-import { solidMeshWriteOwner } from "./solidMeshWriteOwner";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
 
 function jet(u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
   return { success: true, value: {
@@ -36,7 +41,7 @@ describe("solidMeshWriteOwner", (): void => {
       const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
       const index: number = solidMeshWriteOwner(mesh, surface);
       assert.equal(gets, 0);
-      assert.equal(AutoMovieCoreSolidMeshTessellate.point(surface, 1, 2), refusal);
+      assert.equal(AutoMovieGeometrySolidMeshTessellate.point(surface, 1, 2), refusal);
       assert.equal(gets, 1);
       assert.equal(mesh.owners[index]!.point(1, 2), refusal);
       assert.equal(gets, 2);

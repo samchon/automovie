@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
@@ -37,7 +38,7 @@ describe("AutoMovieArchetypePhone", (): void => {
       assert.ok((screen.width ?? 0) < x.size && (screen.depth ?? 0) < y.size, `${seed} inside the front's edges`);
       const lens = phone.affordance("lens");
       assert.ok(Math.abs(lens.frame.translation.z - z.low) <= 1e-12 && lens.frame.translation.y > (y.low + y.high) / 2, `${seed} high on the back`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(lens.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} looking out of the back`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(lens.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} looking out of the back`);
     }
   });
 
@@ -53,7 +54,7 @@ describe("AutoMovieArchetypePhone", (): void => {
       const length: number = grip.length ?? 0;
       assert.ok(length > 0 && length < y.size && grip.frame.translation.y - length / 2 >= y.low - 1e-12, `${seed} up the case from the bottom`);
       assert.ok(grip.frame.translation.y < (y.low + y.high) / 2, `${seed} on the lower half`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
       const pinch = phone.affordance("pinch");
       assert.equal(pinch.grip, "lateral");
       assert.ok(Math.abs((pinch.length ?? 0) - x.size) <= 1e-12 && Math.abs((pinch.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the width`);

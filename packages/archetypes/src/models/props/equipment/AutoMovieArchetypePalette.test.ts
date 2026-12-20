@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -16,7 +16,7 @@ describe("AutoMovieArchetypePalette", (): void => {
       const free: number = board.affordance("face").width ?? 0;
       assert.ok(hold.frame.translation.x > x.low && hold.frame.translation.x < x.high - free, `${kind} inside the held band`);
       assert.ok(Math.abs(hold.frame.translation.y - y.low) <= 1e-12, `${kind} on the underside`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(hold.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12, `${kind} from below`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(hold.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12, `${kind} from below`);
       assert.ok(Math.abs((hold.aperture ?? 0) - y.size) <= 1e-12, `${kind} through its thickness`);
     }
   });

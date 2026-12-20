@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,9 +9,10 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
-import { orientSolidChart } from "./orientSolidChart";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * Locate every incident triangle by exact edge signs in the point's own cover:

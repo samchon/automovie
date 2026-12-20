@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import type { IHumanHairDraws } from "./IHumanHairDraws";
@@ -18,7 +18,7 @@ import type { IHumanHairDraws } from "./IHumanHairDraws";
  * @param seed Sixteen hexadecimal digits, as `deriveSeed` returns.
  */
 export function createHumanHairDraws(seed: string): IHumanHairDraws {
-  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(seed);
+  const random: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(seed);
   let next: number = 0;
 
   function unit(): number {

@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySubdivisionRingOperations } from "@automovie/geometry";
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
 
-import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
+const limitSubdivisionRingPoint = AutoMovieGeometrySubdivisionRingOperations.limitSubdivisionRingPoint;
 
 /*
  * The faces from edge `lead` to edge `trail` of a crease ring as a boundary

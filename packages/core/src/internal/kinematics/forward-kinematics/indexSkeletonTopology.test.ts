@@ -1,8 +1,10 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBone, IAutoMovieSkeletonTopology, IAutoMovieTransform, IAutoMovieSkeleton } from "@automovie/interface";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 const REST: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -66,7 +68,6 @@ describe("indexSkeletonTopology", () => {
     );
   });
 });
-
 
 describe("indexSkeletonTopology", () => {
   test("traverses root-connected bones in parent-first order", () => {

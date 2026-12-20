@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieLoftSurfaceJet } from "@automovie/interface";
 
-
 import { normal } from "./normal";
 
 const jet = (s: number[], t: number[]): IAutoMovieLoftSurfaceJet => ({ s, t }) as unknown as IAutoMovieLoftSurfaceJet;

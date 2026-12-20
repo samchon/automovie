@@ -1,16 +1,24 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometryLoftOperations,
+  AutoMovieGeometryLoftSectionConnectOperations,
+  AutoMovieGeometryLoftSectionSourceOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../../geometry-result/refuseGeometry";
-import { active } from "../../engineLoftSectionConnect/active";
-import { endpoint as readEndpoint } from "../../engineLoftSectionSource/endpoint";
-import { validate } from "../../engineLoftSectionSource/validate";
-import { readLoftChainLayerBracket } from "../../loftChainSampling";
-import { admitLayerStation } from "../../loftChainSampling/admitLayerStation";
 import type { Owner } from "../Owner";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const active = AutoMovieGeometryLoftSectionConnectOperations.active;
+const readEndpoint = AutoMovieGeometryLoftSectionSourceOperations.endpoint;
+const validate = AutoMovieGeometryLoftSectionSourceOperations.validate;
+const readLoftChainLayerBracket = AutoMovieGeometryLoftOperations.readLoftChainLayerBracket;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
 
 /**
  * Select the admitted section owner of a station.

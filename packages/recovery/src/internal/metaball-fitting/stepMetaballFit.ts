@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreSolidVector as V,
-} from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
   AutoMovieVector3Tuple as Point,
@@ -78,7 +75,7 @@ export function stepMetaballFit(
         ) => col[d]!));
     }
   }
-  const step: number[] | null = AutoMovieCoreMath.solveLinearSystem(
+  const step: number[] | null = AutoMovieGeometryMath.solveLinearSystem(
     matrix,
     right,
   );

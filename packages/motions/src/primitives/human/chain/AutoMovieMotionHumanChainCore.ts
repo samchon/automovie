@@ -1,4 +1,4 @@
-import { AutoMovieCoreChain } from "@automovie/core";
+import { AutoMovieMotionChain } from "../../../composition/AutoMovieMotionChain";
 import type {
   IAutoMovieComposition,
   IAutoMovieIntent,
@@ -33,7 +33,7 @@ import { syncHumanActionChain } from "../../../internal/human-action-chain/syncH
  * body part at one time), `cut` (a cut outside the windows the action allows)
  * and `base` (the state the action is entered from does not allow it).
  */
-export class AutoMovieMotionHumanChainCore extends AutoMovieCoreChain {
+export class AutoMovieMotionHumanChainCore extends AutoMovieMotionChain {
   /** The person whose actions this chain appends. */
   public readonly subject: string;
 

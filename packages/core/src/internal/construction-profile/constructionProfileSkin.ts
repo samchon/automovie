@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySolidMeshConstraints,
+  AutoMovieGeometrySolidMeshTessellate,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -8,8 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidBodyMerge } from "../../geometry/solid/AutoMovieCoreSolidBodyMerge";
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/solid/AutoMovieCoreSolidMeshTessellate";
+
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 
 export function constructionProfileSkin(
@@ -30,7 +33,7 @@ export function constructionProfileSkin(
       for (const boundary of list)
         for (let k: number = 0; k < boundary.vertices.length; k++)
           edges.add(
-            AutoMovieCoreSolidMeshConstraints.pairKey(
+            AutoMovieGeometrySolidMeshConstraints.pairKey(
               boundary.vertices[k]!,
               boundary.vertices[(k + 1) % boundary.vertices.length]!,
             ),
@@ -86,7 +89,7 @@ export function constructionProfileSkin(
       end.checks.some(
         (arc: (typeof end.checks)[number]): boolean =>
           !pairs[arc.face]?.has(
-            AutoMovieCoreSolidMeshConstraints.pairKey(arc.from, arc.to),
+            AutoMovieGeometrySolidMeshConstraints.pairKey(arc.from, arc.to),
           ),
       )
     ) {
@@ -129,7 +132,7 @@ export function constructionProfileSkin(
         apex,
       ],
     );
-    AutoMovieCoreSolidMeshTessellate.close(
+    AutoMovieGeometrySolidMeshTessellate.close(
       body.mesh,
       triangles,
       end.surface,

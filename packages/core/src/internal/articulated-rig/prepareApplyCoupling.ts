@@ -1,8 +1,10 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieJointCoupling } from "@automovie/interface";
 
-import { DEG2RAD } from "../rotation/quaternion";
 import { prepareCrankSliderTravel } from "./prepareCrankSliderTravel";
 import { prepareInterpolateCoupling } from "./prepareInterpolateCoupling";
+
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * Prepare a follower's value from its leader's: the ratio with its offset, or the

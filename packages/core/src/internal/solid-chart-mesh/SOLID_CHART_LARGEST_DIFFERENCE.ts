@@ -1,4 +1,5 @@
-import { powBinary64 } from "../binary64/binary64Operations";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /*
  * Largest difference the filter accepts: a fourth power stays below 2^800,

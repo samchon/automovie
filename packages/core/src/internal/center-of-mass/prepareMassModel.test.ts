@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -5,9 +6,10 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import { prepareMassModel } from "./prepareMassModel";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const BONE_NAMES = AutoMovieGeometrySkeletonBonesOperations.BONE_NAMES;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const YAW_90 = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };

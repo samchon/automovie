@@ -1,6 +1,7 @@
-import { smootherstep } from "./smootherstep";
-import { smootherstepAcceleration } from "./smootherstepAcceleration";
-import { smootherstepRate } from "./smootherstepRate";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
+const smootherstepAcceleration = AutoMovieGeometryUnitStepOperations.smootherstepAcceleration;
+const smootherstepRate = AutoMovieGeometryUnitStepOperations.smootherstepRate;
 
 /** The quintic step `smootherstep` and its first two derivatives at `u`. */
 export function smootherstepJet(u: number): [number, number, number] {

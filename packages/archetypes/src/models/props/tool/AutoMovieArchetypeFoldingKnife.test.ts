@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -8,7 +9,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { AutoMovieArchetypeFoldingKnife } from "./AutoMovieArchetypeFoldingKnife";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 function knife() {
@@ -38,7 +39,7 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     assert.equal(hinge.travel, 180);
     assert.deepEqual(hinge.parts, ["blade"]);
     near(hinge.frame.translation, { x: 0, y: 0, z: hinge.frame.translation.z }, "the pivot on the handle's axis");
-    near(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "the hinge axis");
+    near(AutoMovieGeometryQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "the hinge axis");
     assert.equal(built.affordance("point").rides, "blade");
     assert.equal(built.affordance("stud").rides, "blade");
   });
@@ -58,6 +59,6 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     near(grip.frame.translation, { x: 0, y: below, z: handle / 2 }, "the grip");
     assert.equal(grip.grip, "power");
     assert.ok(grip.length !== undefined && Math.abs(grip.length - handle) <= 1e-12, "the handle's whole length");
-    near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, "taken from below");
+    near(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, "taken from below");
   });
 });

@@ -1,8 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ICircle } from "./ICircle";
 import { prepareRead } from "./prepareRead";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /**
  * The swivel at which the hint-side term is least, the pole of two-bone IK.

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieProjectile,
   IAutoMovieProjectileFlight,
@@ -7,13 +12,15 @@ import type {
 
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
-import { identity } from "../rotation/quaternion/identity";
-import { multiply } from "../rotation/quaternion/multiply";
-import { normalize } from "../rotation/quaternion/normalize";
-import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
-import { shortestArcBetween } from "../rotation/shortestArcBetween";
-import { length } from "../vectors/vector3/length";
+
 import { PROJECTILE_FORWARD } from "./PROJECTILE_FORWARD";
+
+const identity = AutoMovieGeometryQuaternion.identity;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const normalize = AutoMovieGeometryQuaternion.normalize;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const shortestArcBetween = AutoMovieGeometryRotationOperations.shortestArcBetween;
+const length = AutoMovieGeometryVector3.length;
 
 /** Prepare a reader of a projectile's state `t` seconds after launch. */
 export function prepareAirProjectile(

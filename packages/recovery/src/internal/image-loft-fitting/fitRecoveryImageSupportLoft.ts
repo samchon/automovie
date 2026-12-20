@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreConvexSupportLoft,
-  AutoMovieCoreGeometry,
-} from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryConvexSupportLoft } from "@automovie/geometry";
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMovieCreateSupportSectionQuery,
@@ -63,7 +61,7 @@ export function fitRecoveryImageSupportLoft(
       policy.maximumResidualPx <= 0 ||
       policy.minimumSplineRatio <= 0 ||
       policy.minimumSplineRatio >= 1 ||
-      !AutoMovieCoreConvexSupportLoft.isValidControls(policy.generation)
+      !AutoMovieGeometryConvexSupportLoft.isValidControls(policy.generation)
     )
       throw new Error(
         "invalid-support-fit: explicit family, residual/rank and generation budgets required",
@@ -218,8 +216,8 @@ export function fitRecoveryImageSupportLoft(
         last = `Implied support residual at least ${residual} px`;
         continue;
       }
-      const realized: ReturnType<typeof AutoMovieCoreConvexSupportLoft.realize> =
-        AutoMovieCoreConvexSupportLoft.realize({
+      const realized: ReturnType<typeof AutoMovieGeometryConvexSupportLoft.realize> =
+        AutoMovieGeometryConvexSupportLoft.realize({
           ...policy.generation,
           loft,
           topologyDomain: `support-fit:${observation.objectId}`,

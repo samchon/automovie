@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -10,25 +15,29 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { identity } from "../../rotation/quaternion/identity";
-import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { ZERO } from "../../vectors/vector3/ZERO";
-import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
-import { NO_JOINT_AXES } from "../joint-axes/NO_JOINT_AXES";
-import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
+
 import { refusedOnUse } from "../joint-axes/refusedOnUse";
-import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
+
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
 import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import { createIdentityArticulations } from "./createIdentityArticulations";
 import { createPoseFrames } from "./createPoseFrames";
-import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
+
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseFrameTables } from "./preparePoseFrameTables";
+
+const identity = AutoMovieGeometryQuaternion.identity;
+const BONE_COUNT = AutoMovieGeometrySkeletonBonesOperations.BONE_COUNT;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const BONE_NAMES = AutoMovieGeometrySkeletonBonesOperations.BONE_NAMES;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const NO_JOINT_AXES = AutoMovieGeometryKinematicsOperations.NO_JOINT_AXES;
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
+const prepareAdmitPreparedJointInto = AutoMovieGeometryKinematicsOperations.prepareAdmitPreparedJointInto;
 
 /**
  * Prepare a reader of a pose's joint angles and root transform as fresh bones,

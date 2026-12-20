@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
@@ -109,7 +109,7 @@ function seek(
         ].sort((a: number, b: number): number => a - b);
   function read(at: number): IAutoMovieResolvedBone[] {
     return readers.map(({ subject, bones }): IAutoMovieResolvedBone => {
-      const hips: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieCoreBoneIndex.hips];
+      const hips: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieGeometryBoneIndex.hips];
       assert(hips, `${subject} has no displayed hips at ${at} s`);
       return hips;
     });
@@ -147,7 +147,7 @@ function joins(
   let read: number = 0;
   for (const { subject, bones } of readers) {
     function hips(at: number): IAutoMovieResolvedBone {
-      const bone: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieCoreBoneIndex.hips];
+      const bone: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieGeometryBoneIndex.hips];
       assert(bone, `${subject} has no displayed hips at ${at} s`);
       return bone;
     }

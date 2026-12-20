@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAttachment,
@@ -11,9 +16,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
-import { multiply, rotateVector } from "../../rotation/quaternion";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import { add } from "../../vectors/vector3";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const add = AutoMovieGeometryVector3.add;
 
 /** Resolve one bone with a cached demand or bind raw forward kinematics. */
 export function prepareResolveAttachment(

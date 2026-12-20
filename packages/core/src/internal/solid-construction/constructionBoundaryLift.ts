@@ -1,10 +1,11 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * Absence means the declared zero displacement; present lift needs all actual

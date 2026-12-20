@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBallSport,
@@ -132,7 +132,7 @@ export function* ballSportCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+        return bonesOf(t)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -186,7 +186,7 @@ export function* ballSportCases(
               for (let t: number = release; t <= performance.end; t += 1 / 480)
                 miss = Math.min(
                   miss,
-                  AutoMovieCoreVector3.distance(centre(t).position, aim),
+                  AutoMovieGeometryVector3.distance(centre(t).position, aim),
                 );
             verdicts.push(
               everydayVerdicts.within(
@@ -228,8 +228,8 @@ export function* ballSportCases(
           const local: ReturnType<ReturnType<typeof prepareHumanTouchEffectorLocal>>["value"] =
             prepareHumanTouchEffectorLocal(body, "right")(palm).value;
           for (const t of lows) {
-            const hand = bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!;
-            const n: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+            const hand = bonesOf(t)[AutoMovieGeometryBoneIndex.rightHand]!;
+            const n: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
               hand.worldRotation,
               local.normal,
             );
@@ -249,8 +249,8 @@ export function* ballSportCases(
           break;
         }
         case "dig": {
-          const apart: number = AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(
+          const apart: number = AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(
               at(stroke, "leftHand"),
               at(stroke, "rightHand"),
             ),
@@ -264,12 +264,12 @@ export function* ballSportCases(
             ),
           );
           for (const side of ["left", "right"] as const) {
-            const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+            const d: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
               at(stroke, `${side}Hand`),
               at(stroke, `${side}LowerArm`),
             );
             const below: number =
-              (Math.asin(-d.y / AutoMovieCoreVector3.length(d)) * 180) /
+              (Math.asin(-d.y / AutoMovieGeometryVector3.length(d)) * 180) /
               Math.PI;
             verdicts.push({
               name: `${side} forearm 10 to 60 deg below the horizontal`,
@@ -296,14 +296,14 @@ export function* ballSportCases(
             // side is toward -X on the left and +X on the right.
             const inward: number = side === "left" ? -1 : 1;
             const bone: AutoMovieHumanoidBone = `${side}Hand`;
-            const hand = bonesOf(stroke)[AutoMovieCoreBoneIndex[bone]]!;
+            const hand = bonesOf(stroke)[AutoMovieGeometryBoneIndex[bone]]!;
             const local: ReturnType<ReturnType<typeof prepareHumanTouchEffectorLocal>>["value"] =
               prepareHumanTouchEffectorLocal(body, side)(palm).value;
-            const n: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+            const n: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
               hand.worldRotation,
               local.normal,
             );
-            const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+            const f: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
               hand.worldRotation,
               local.forward,
             );
@@ -336,15 +336,15 @@ export function* ballSportCases(
             t + 1 / 96 <= stroke + 1e-9;
             t += 1 / 96
           ) {
-            const v: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-              AutoMovieCoreVector3.subtract(
+            const v: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.subtract(
                 at(t + 1 / 96, "rightHand"),
                 at(t, "rightHand"),
               ),
               96,
             );
-            if (AutoMovieCoreVector3.length(v) > fastest.speed)
-              fastest = { speed: AutoMovieCoreVector3.length(v), v };
+            if (AutoMovieGeometryVector3.length(v) > fastest.speed)
+              fastest = { speed: AutoMovieGeometryVector3.length(v), v };
           }
           const angle: number =
             (Math.atan2(fastest.v.y, Math.hypot(fastest.v.x, fastest.v.z)) *
@@ -444,8 +444,8 @@ function courtDribbleCase(
   // turned by its yaw, pitch and roll; the hips bone would add the pelvis
   // joint's own turn.
   const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
-  const authored: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-    body.rest[AutoMovieCoreBoneIndex.hips]!,
+  const authored: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+    body.rest[AutoMovieGeometryBoneIndex.hips]!,
     params.palm,
   );
   const palm = { surface: "palm", shape: "flat" } as const;
@@ -457,8 +457,8 @@ function courtDribbleCase(
   let off: number = 0;
   for (const t of pushes) {
     const bones = bonesOf(t);
-    const hand = bones[AutoMovieCoreBoneIndex.rightHand]!;
-    const n: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const hand = bones[AutoMovieGeometryBoneIndex.rightHand]!;
+    const n: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       hand.worldRotation,
       local.normal,
     );
@@ -470,11 +470,11 @@ function courtDribbleCase(
     const place: IAutoMovieVector3 =
       root === null
         ? authored
-        : AutoMovieCoreVector3.add(
+        : AutoMovieGeometryVector3.add(
             root.translation,
-            AutoMovieCoreQuaternion.rotateVector(root.rotation, authored),
+            AutoMovieGeometryQuaternion.rotateVector(root.rotation, authored),
           );
-    off = Math.max(off, AutoMovieCoreVector3.distance(pointOf(bones), place));
+    off = Math.max(off, AutoMovieGeometryVector3.distance(pointOf(bones), place));
   }
 
   // Each flight's lowest point, sampled every 0.1 ms so a bounce's turn is
@@ -492,7 +492,7 @@ function courtDribbleCase(
   for (const t of catches)
     jump = Math.max(
       jump,
-      AutoMovieCoreVector3.distance(
+      AutoMovieGeometryVector3.distance(
         ballAt(t - 1e-5).position,
         ballAt(t + 1e-5).position,
       ),
@@ -568,7 +568,7 @@ const BALL: IAutoMovieMotionHumanProp = {
     {
       id: "grip",
       kind: "handle",
-      frame: AutoMovieCoreTransform.identity(),
+      frame: AutoMovieGeometryTransform.identity(),
       extent: null,
       grip: "power",
       aperture: 2 * RADIUS,

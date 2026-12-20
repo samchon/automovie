@@ -1,4 +1,4 @@
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
 import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
 import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
 
@@ -18,7 +18,7 @@ export function prepareMotionTrajectoryInterval(
   if (steps.length === 0) return () => undefined;
   // A segment per step: the last key is only its end.
   const locate: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       steps.length + 1,
       (index: number): number => steps[index]!.time,
       "next",

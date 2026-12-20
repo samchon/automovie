@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySweep } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import type {
@@ -14,7 +15,8 @@ import { sweepManifold } from "../test/engine/sweepManifold";
 import { sweepTransitionTube } from "../test/engine/sweepTransitionTube";
 import { evaluateSubdivisionStencilTable } from "../subdivision-limit/evaluateSubdivisionStencilTable";
 import { subdivideSurface } from "../subdivision-refinement/subdivideSurface";
-import { rigSurfaceNetwork } from "./rigSurfaceNetwork";
+
+const rigSurfaceNetwork = AutoMovieGeometrySweep.rigSurfaceNetwork;
 
 function fixed(n: number): IAutoMovieSurfaceNetwork.ICounts {
   return { lowest: n, low: n, medium: n, high: n };

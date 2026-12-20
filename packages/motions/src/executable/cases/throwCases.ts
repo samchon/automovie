@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreAir,
-  AutoMovieCoreGravity,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreAir } from "@automovie/core";
+import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformance,
@@ -115,7 +112,7 @@ function build(
   function palmGap(t: number): number {
     const at: IAutoMovieVector3 = centre(t);
     return Math.max(...palms.map((palm): number =>
-      Math.abs(AutoMovieCoreVector3.distance(palm(t), at) - RADIUS),
+      Math.abs(AutoMovieGeometryVector3.distance(palm(t), at) - RADIUS),
     ));
   }
 
@@ -125,13 +122,13 @@ function build(
   const point: IAutoMovieVector3 = centre(release);
   const recent: IAutoMovieVector3 = centre(release - h);
   const earlier: IAutoMovieVector3 = centre(release - 2 * h);
-  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.subtract(point, recent),
+  const velocity: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(point, recent),
         3,
       ),
-      AutoMovieCoreVector3.subtract(earlier, recent),
+      AutoMovieGeometryVector3.subtract(earlier, recent),
     ),
     1 / (2 * h),
   );
@@ -139,12 +136,12 @@ function build(
     AutoMovieCoreAir.prepareProjectile({
       origin: point,
       velocity,
-      gravity: AutoMovieCoreGravity.down(),
+      gravity: AutoMovieGeometryGravity.down(),
     });
-  const planned: number = AutoMovieCoreVector3.length(
+  const planned: number = AutoMovieGeometryVector3.length(
     flight.published.velocity,
   );
-  const shownSpeed: number = AutoMovieCoreVector3.length(velocity);
+  const shownSpeed: number = AutoMovieGeometryVector3.length(velocity);
   let kept: number = palmGap(held);
   for (let t: number = contact; t < held; t += 1 / 48)
     kept = Math.max(kept, palmGap(t));
@@ -190,7 +187,7 @@ function build(
       ...everydayVerdicts.standard(performance, "b", who.body),
       everydayVerdicts.within(
         "displayed release reaches the target",
-        AutoMovieCoreVector3.distance(
+        AutoMovieGeometryVector3.distance(
           displayed(contact - release).position,
           target,
         ),
@@ -199,7 +196,7 @@ function build(
       ),
       everydayVerdicts.within(
         "displayed ball reaches the target at contact",
-        AutoMovieCoreVector3.distance(centre(contact), target),
+        AutoMovieGeometryVector3.distance(centre(contact), target),
         0.01,
         "mm",
       ),
@@ -234,7 +231,7 @@ function prepareReception(
   const source = context.action("delivery");
   if (!source.success) return source;
   const launch: IAutoMovieMotionPropLaunch = source.value.motion.launches[0]!;
-  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+  const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     context.params.target,
     launch.point,
   );

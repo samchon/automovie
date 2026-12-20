@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -7,8 +8,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { point } from "./point";
 import { pointGrid } from "./pointGrid";
+
+const point = AutoMovieGeometryLoftSectionNativeOperations.point;
 
 const asymmetric: IAutoMovieLoftViewRead.IValues = {
   extents: [103, 83, 92, 95],

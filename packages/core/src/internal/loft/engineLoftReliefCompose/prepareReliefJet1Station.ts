@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftReliefOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,11 +9,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { basis } from "../engineLoftRelief/basis";
-import { bearing } from "../engineLoftRelief/bearing";
-import { direction } from "../engineLoftRelief/direction";
-import { jet as reliefJet } from "../engineLoftRelief/jet";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacement1";
 import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";
@@ -18,6 +17,12 @@ import { evalPreparedReliefNet1 } from "./evalPreparedReliefNet1";
 import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { hasNonZeroReliefSecondPartials } from "./hasNonZeroReliefSecondPartials";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const basis = AutoMovieGeometryLoftReliefOperations.basis;
+const bearing = AutoMovieGeometryLoftReliefOperations.bearing;
+const direction = AutoMovieGeometryLoftReliefOperations.direction;
+const reliefJet = AutoMovieGeometryLoftReliefOperations.jet;
 
 /**
  * Prepare a first-order station-scoped relief displacement applicator for

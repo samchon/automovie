@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPick,
@@ -92,7 +92,7 @@ export function readFramePicks(
       a: IAutoMovieInspectionDiagnostics.IPart,
       b: IAutoMovieInspectionDiagnostics.IPart,
     ): number =>
-      AutoMovieCoreText.compareCodeUnits(a.path, b.path),
+      AutoMovieGeometryText.compareCodeUnits(a.path, b.path),
   );
   const pose: string = JSON.stringify(
     parts.map(({ path, inputs }) => [path, inputs.placement]),

@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
@@ -67,7 +67,7 @@ export function subjects(): Readonly<
               name,
               create(),
               ENTITY_INSPECTION_SUBJECTS.has(name)
-                ? await AutoMovieCorePhysicalGeometry.prepare()
+                ? await AutoMoviePhysicsPhysicalGeometry.prepare()
                 : undefined,
             ),
           },

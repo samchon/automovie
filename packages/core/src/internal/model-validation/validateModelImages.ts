@@ -1,15 +1,17 @@
+import { AutoMovieGeometryPictureEncodingOperations } from "@automovie/geometry";
 import {
   IAutoMovieImage,
   type IAutoMovieTextureImageFacts,
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { isPaddedBase64 } from "../picture-encoding/isPaddedBase64";
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
 import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
 import { readImageFacts } from "./readImageFacts";
 import { validateUniqueValues } from "./validateUniqueValues";
+
+const isPaddedBase64 = AutoMovieGeometryPictureEncodingOperations.isPaddedBase64;
 
 /**
  * Admit the images a model carries: unique ids, strict base64 data, and a PNG

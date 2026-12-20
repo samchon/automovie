@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,8 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
 import * as implementation from "../../internal/loft/engineLoftChain";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 /**
  * Read a chain from its immutable principal values and explicit

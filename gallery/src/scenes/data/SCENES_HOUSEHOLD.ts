@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetWorld,
@@ -31,7 +31,7 @@ const MOP_PARKED: IAutoMovieRigidTransform = {
 
 /** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
 const MOP_TILT: number = 20;
-const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieCoreQuaternion.DEG2RAD);
+const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieGeometryQuaternion.DEG2RAD);
 
 /** Refer to a placed object's own contact site. */
 function site(subject: string, point: string): SceneBuild.PropTarget {
@@ -215,7 +215,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           ready: MOP_PARKED,
           far: {
             position: { x: MOP_PARKED.position.x, y: MOP_LIFT, z: MOP_PARKED.position.z + 0.25 },
-            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
+            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
           },
           recovered: MOP_PARKED,
           strokeSeconds: 1,

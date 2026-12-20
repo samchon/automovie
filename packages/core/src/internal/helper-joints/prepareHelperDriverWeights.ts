@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryDenseLinearAlgebraOperations,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieHelperDriver,
@@ -9,14 +16,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
-import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
-import { prepareSwingTwistProjection } from "../rotation/prepareSwingTwistProjection";
-import { angle, identity } from "../rotation/quaternion";
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+const prepareDenseSolver = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseSolver;
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
+const prepareJointToQuaternionOnBasis = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis;
+const prepareSplitSwingTwist = AutoMovieGeometryRotationOperations.prepareSplitSwingTwist;
+const prepareSwingTwistProjection = AutoMovieGeometryRotationOperations.prepareSwingTwistProjection;
+const angle = AutoMovieGeometryQuaternion.angle;
+const identity = AutoMovieGeometryQuaternion.identity;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * Prepare the example weights of a pose-space helper driver.

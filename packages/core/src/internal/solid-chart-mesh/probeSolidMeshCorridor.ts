@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometrySolidChartMeshOperations,
+  AutoMovieGeometrySolidMeshConstraints,
+  AutoMovieGeometrySortedSearchOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,12 +10,13 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { searchSorted } from "../sorted-search/searchSorted";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
-import { orientSolidChart } from "./orientSolidChart";
+
 import { probeSolidMeshDistance } from "./probeSolidMeshDistance";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
+
+const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * A witnessed probe on the left of one boundary edge, null when that edge
@@ -30,7 +36,7 @@ export function probeSolidMeshCorridor(
     stored[1] + edge.turn * (period ?? 0),
   ];
   const middle: Readonly<AutoMovieVector2Tuple> =
-    AutoMovieCoreSolidMeshConstraints.midpoint(first, end);
+    AutoMovieGeometrySolidMeshConstraints.midpoint(first, end);
   const dx: number = end[0] - first[0];
   const dy: number = end[1] - first[1];
   const length: number = Math.hypot(dx, dy);

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,10 +10,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
 export function solidRailSolveSection(
   surface: IAutoMovieSolidSurface,
@@ -19,7 +24,7 @@ export function solidRailSolveSection(
   steps: number,
   rounding: number,
 ): IAutoMovieResult<[number, number] | null, IAutoMovieGeometryError, null> {
-  if (AutoMovieCoreSolidVector.norm(m) <= 0)
+  if (AutoMovieGeometrySolidVector.norm(m) <= 0)
     return refuseGeometry("construction", "The supplied normal cannot define a section plane.", {
       path: "$input.normal",
       value: [...m],
@@ -35,7 +40,7 @@ export function solidRailSolveSection(
       ? { success: true, value }
       : { success: true, value, warnings };
   }
-  const scale: number = width + AutoMovieCoreSolidVector.norm(from);
+  const scale: number = width + AutoMovieGeometrySolidVector.norm(from);
   let x: [number, number] = [start[0], start[1]];
   for (let step: number = 0; step < steps; step++) {
     const sampled = solidDomainJet1(surface, x[0], x[1]);
@@ -44,17 +49,17 @@ export function solidRailSolveSection(
       return warnings.length === 0 ? sampled : { ...sampled, warnings };
     const j = sampled.value;
     if (j === null) return settled(null);
-    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
-    const f1: number = AutoMovieCoreSolidVector.dot(r, m);
-    const f2: number = AutoMovieCoreSolidVector.dot(r, r) - width * width;
+    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, from);
+    const f1: number = AutoMovieGeometrySolidVector.dot(r, m);
+    const f2: number = AutoMovieGeometrySolidVector.dot(r, r) - width * width;
     const done: boolean =
       Math.abs(f1) <= rounding * scale &&
       Math.abs(f2) <= 2 * width * rounding * scale;
-    const dx: [number, number] | null = AutoMovieCoreSolidVector.solve2(
-      AutoMovieCoreSolidVector.dot(j.u, m),
-      AutoMovieCoreSolidVector.dot(j.v, m),
-      2 * AutoMovieCoreSolidVector.dot(r, j.u),
-      2 * AutoMovieCoreSolidVector.dot(r, j.v),
+    const dx: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+      AutoMovieGeometrySolidVector.dot(j.u, m),
+      AutoMovieGeometrySolidVector.dot(j.v, m),
+      2 * AutoMovieGeometrySolidVector.dot(r, j.u),
+      2 * AutoMovieGeometrySolidVector.dot(r, j.v),
       [-f1, -f2],
     );
     if (dx === null) return settled(null);

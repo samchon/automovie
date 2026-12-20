@@ -1,12 +1,14 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import { solidCycleRead } from "../solid-cycle/solidCycleRead";
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
+
+const solidCycleRead = AutoMovieGeometrySolidCycleOperations.solidCycleRead;
+const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
 
 /**
  * Count the points trim `old` removes that the candidate would keep.

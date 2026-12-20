@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmResponse } from "@automovie/core";
+import { AutoMovieFilmResponse } from "@automovie/film";
 import type { IAutoMoviePlanFilmSamples } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -35,7 +35,7 @@ export async function accumulateFilmSamples(
   props: IAutoMovieRenderAccumulateFilmSamplesProps,
 ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
   const samples: IAutoMoviePlanFilmSamples.ISample[] =
-    AutoMovieCoreFilmResponse.planAutoMovieFilmSamples({
+    AutoMovieFilmResponse.planAutoMovieFilmSamples({
       seconds: props.seconds,
       fps: props.fps,
       optics: props.optics,

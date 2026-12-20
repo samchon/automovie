@@ -1,8 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
@@ -95,7 +94,7 @@ function cymbal(): IAutoMovieMotionHumanProp {
     subject: "cymbal",
     frame: {
       position: { x: -0.15, y: 1, z: 0.45 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     fixed: true,
@@ -132,7 +131,7 @@ function stick(): IAutoMovieMotionHumanProp {
     subject: "stick",
     frame: {
       position: { x: -0.22, y: 0.95, z: 0.15 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     shapes: [
@@ -141,7 +140,7 @@ function stick(): IAutoMovieMotionHumanProp {
         material: "wood",
         transform: {
           position: { x: 0, y: 0, z: 0.14 },
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
             x: 1,
             y: 0,
             z: 0,

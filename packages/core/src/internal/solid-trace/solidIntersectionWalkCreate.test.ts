@@ -1,10 +1,13 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidIntersectionWalkCreate } from "./solidIntersectionWalkCreate";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 const R: number = 2;
 /* A vertical cylinder of radius R: u is height, v the phase about +Z. */

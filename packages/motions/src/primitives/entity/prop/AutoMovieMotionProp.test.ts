@@ -1,5 +1,7 @@
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeFlower, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -56,16 +58,16 @@ test("a wind leans the stock flower's stem downwind about its held base", (): vo
   const shown = AutoMovieCoreEntity.prepare(entity);
   const rest = shown.pose({ root: placement, links: {}, travels: {} }).links.stem!;
   const along = (rotation: IAutoMovieRigidTransform["rotation"]): IAutoMovieVector3 =>
-    AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
+    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
   for (const time of [2, 4, 6]) {
     const stem = shown.pose(plan.pose(time)).links.stem!;
     assert.ok(
-      AutoMovieCoreVector3.distance(stem.position, rest.position) <= 1e-9,
+      AutoMovieGeometryVector3.distance(stem.position, rest.position) <= 1e-9,
       `the stem's base moves at ${time} s`,
     );
     assert.ok(
-      AutoMovieCoreVector3.dot(along(stem.rotation), wind) >
-        AutoMovieCoreVector3.dot(along(rest.rotation), wind),
+      AutoMovieGeometryVector3.dot(along(stem.rotation), wind) >
+        AutoMovieGeometryVector3.dot(along(rest.rotation), wind),
       `the stem does not lean downwind at ${time} s`,
     );
   }

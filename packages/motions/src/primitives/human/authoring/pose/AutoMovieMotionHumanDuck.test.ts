@@ -1,9 +1,6 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreHumanoidBoneParents,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieHumanoidBoneParents } from "@automovie/human";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -25,7 +22,7 @@ describe("AutoMovieMotionHumanDuck", () => {
   test("bowJoints lists a fresh chain from the lower spine up to the head, each joint the parent of the next", (): void => {
     const joints = AutoMovieMotionHumanDuck.bowJoints();
     assert.deepEqual(
-      { first: joints[0], last: joints.at(-1), chained: joints.slice(1).every((bone, i) => AutoMovieCoreHumanoidBoneParents[bone] === joints[i]) },
+      { first: joints[0], last: joints.at(-1), chained: joints.slice(1).every((bone, i) => AutoMovieHumanoidBoneParents[bone] === joints[i]) },
       { first: "spine", last: "head", chained: true },
     );
     joints.push("hips");
@@ -103,13 +100,13 @@ function kept(
 function heads(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones): number[] {
   return HEAD.map((region) => {
     const surface = body.surfaces.regions[region];
-    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(bones[AutoMovieCoreBoneIndex[surface.bone]]!).y;
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(bones[AutoMovieGeometryBoneIndex[surface.bone]]!).y;
   });
 }
 
 /** The height of the head's joint on a body standing at rest. */
 function headOf(name: string): number {
-  return FamilyCaseKit.body(name).body.rest[AutoMovieCoreBoneIndex.head]!.y;
+  return FamilyCaseKit.body(name).body.rest[AutoMovieGeometryBoneIndex.head]!.y;
 }
 
 /** An event of the performer's played operations. */

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -7,8 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { bearLeaves } from "./bearLeaves";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 function recipe(foliage: IAutoMoviePlantingFoliage | null): IAutoMoviePlantingDomain {
   return {

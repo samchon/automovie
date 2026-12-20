@@ -4,7 +4,6 @@ import { requireGeometryValue } from "../test/engine/geometry/requireGeometryVal
 import type { ISplitRailVertices } from "./ISplitRailVertices";
 import type { IAutoMovieConstructionBandEdge, IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import { bandRailCycle } from "./bandRailCycle";
 

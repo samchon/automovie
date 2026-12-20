@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -10,13 +11,13 @@ import type {
 
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
 
 const HELPERS: readonly IAutoMovieHelperBone[] = HELPER_TEST_SKELETON.helpers!;
 
 function paths(helpers: readonly IAutoMovieHelperBone[]): string[] {
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   const skeleton: IAutoMovieSkeleton = { ...HELPER_TEST_SKELETON, helpers: [...helpers] };
   validateSkeletonHelpers(skeleton, "$skeleton", out);
   return out.items.map((item) => item.path);
@@ -62,7 +63,7 @@ describe("validateSkeletonHelpers", (): void => {
 
 describe("validateSkeletonHelpers with drivers and segment-twist helpers", (): void => {
   function driverPaths(change: (skeleton: IAutoMovieSkeleton) => IAutoMovieSkeleton): string[] {
-    const out = new AutoMovieCoreViolationCollector();
+    const out = new AutoMovieGeometryViolationCollector();
     validateSkeletonHelpers(change(HELPER_DRIVER_TEST_SKELETON), "$skeleton", out);
     return out.items.map((item) => item.path);
   }

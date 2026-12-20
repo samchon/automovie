@@ -1,12 +1,12 @@
+import { AutoMovieCoreGeometry } from "../../../geometry/primitive/AutoMovieCoreGeometry";
+import { AutoMovieGeometrySweep } from "@automovie/geometry";
 import type {
   AutoMovieSurfaceTier,
   IAutoMovieSubdivisionSurface,
   IAutoMovieSurfaceCage,
 } from "@automovie/interface";
 
-import { AutoMovieCoreGeometry, AutoMovieCoreSweep } from "../../../index";
 import { sweepTransitionTube } from "./sweepTransitionTube";
-
 
 /**
  * Measure how far the straight transition tube's limit surface departs from
@@ -22,7 +22,7 @@ import { sweepTransitionTube } from "./sweepTransitionTube";
 export function sweepTransitionDeviation(
   tier: AutoMovieSurfaceTier,
 ): [number, number] {
-  const cage: IAutoMovieSurfaceCage = AutoMovieCoreSweep.sampleSurfaceNetwork(
+  const cage: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork(
     {
       network: sweepTransitionTube({ bow: 0 }),
       tier,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMeshContact,
@@ -38,8 +38,8 @@ import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexRes
 export function createTransportedRegionIndex(
   contact: IAutoMovieMeshContact,
   baseRegionIndex:
-    | AutoMovieCoreImplicitSkinning.IRegionIndex
-    | (() => AutoMovieCoreImplicitSkinning.IRegionIndex),
+    | AutoMovieGeometryImplicitSkinning.IRegionIndex
+    | (() => AutoMovieGeometryImplicitSkinning.IRegionIndex),
   templateRest: readonly IAutoMovieResolvedBone[],
   currentRest: readonly IAutoMovieResolvedBone[],
   carrierIndices: Int32Array,
@@ -50,12 +50,12 @@ export function createTransportedRegionIndex(
   currentNormals: ArrayLike<number> | null,
   positionsEdited: boolean,
 ): ITransportedRegionIndexResult {
-  let resolvedBase: AutoMovieCoreImplicitSkinning.IRegionIndex | undefined =
+  let resolvedBase: AutoMovieGeometryImplicitSkinning.IRegionIndex | undefined =
     typeof baseRegionIndex === "function" ? undefined : baseRegionIndex;
-  function readBaseRegionIndex(): AutoMovieCoreImplicitSkinning.IRegionIndex {
+  function readBaseRegionIndex(): AutoMovieGeometryImplicitSkinning.IRegionIndex {
     if (resolvedBase === undefined) {
       resolvedBase = (
-        baseRegionIndex as () => AutoMovieCoreImplicitSkinning.IRegionIndex
+        baseRegionIndex as () => AutoMovieGeometryImplicitSkinning.IRegionIndex
       )();
     }
     return resolvedBase;
@@ -238,7 +238,7 @@ export function createTransportedRegionIndex(
   const restSurfaces: (RegionSurfaceQuery | null)[] = new Array<
     RegionSurfaceQuery | null
   >(regionCount).fill(null);
-  let geodesicIndex: AutoMovieCoreImplicitSkinning.IRegionIndex | undefined;
+  let geodesicIndex: AutoMovieGeometryImplicitSkinning.IRegionIndex | undefined;
 
   function gridOf(r: number): GridSampler {
     const cached: GridSampler | null = wrappedGrids[r]!;
@@ -362,7 +362,7 @@ export function createTransportedRegionIndex(
     // per-edit geodesic index.
     if (readBaseRegionIndex().geodesicToPartner(selfR, partnerR) === null)
       return null;
-    geodesicIndex ??= AutoMovieCoreImplicitSkinning.prepareRegionIndex({
+    geodesicIndex ??= AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
       regions: transportedRegions,
       restPositions: currentPositions,
       vertexRegions: contact.vertexRegions,
@@ -395,11 +395,11 @@ const MAX_LOCAL_SCALE: number = 10.0;
 const MIN_EXTENT_M: number = 1e-9;
 
 type RegionSurfaceQuery = NonNullable<
-  ReturnType<AutoMovieCoreImplicitSkinning.IRegionIndex["restSurfaceOf"]>
+  ReturnType<AutoMovieGeometryImplicitSkinning.IRegionIndex["restSurfaceOf"]>
 >;
 
 type GridSampler = ReturnType<
-  AutoMovieCoreImplicitSkinning.IRegionIndex["gridOf"]
+  AutoMovieGeometryImplicitSkinning.IRegionIndex["gridOf"]
 >;
 
 interface IRegionAffineTransform {

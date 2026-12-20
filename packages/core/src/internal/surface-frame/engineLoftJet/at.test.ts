@@ -1,12 +1,15 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+
 import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieLoftSurfaceJet, IAutoMovieSolidSurface } from "@automovie/interface";
 import { ring } from "../../loft/engineLoftChain/ring";
 
 import { at } from "./at";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 const J: IAutoMovieSolidSurface.IJet = { p: [1, 0, 0], u: [0, 1, 0], v: [0, 0, 1], uu: [2, 0, 0], uv: [0, 2, 0], vv: [0, 0, 2] };
 function solid(jet: IAutoMovieSolidSurface["jet"]): IAutoMovieLoftChain {

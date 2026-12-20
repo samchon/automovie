@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportFile,
@@ -24,7 +24,7 @@ export async function createExportCard(
       {
         id: "checker",
         mimeType: "image/png",
-        data: AutoMovieCorePicture.encodeAutoMoviePng({
+        data: AutoMovieGeometryPicture.encodeAutoMoviePng({
           width: 2,
           height: 2,
           channels: 4,
@@ -99,7 +99,7 @@ export async function createExportCard(
     model.images!.push({
       id: "tilt",
       mimeType: "image/png",
-      data: AutoMovieCorePicture.encodeAutoMoviePng({
+      data: AutoMovieGeometryPicture.encodeAutoMoviePng({
         width: 1,
         height: 1,
         channels: 3,

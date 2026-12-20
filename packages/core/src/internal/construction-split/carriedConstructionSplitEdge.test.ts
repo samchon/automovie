@@ -1,10 +1,11 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
 import type { IAutoMovieConstructionSkinCut, IAutoMovieSolidSurface } from "@automovie/interface";
 
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 const plane: IAutoMovieSolidSurface = {
   name: "plane",

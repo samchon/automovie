@@ -32,9 +32,9 @@ import type { IHumanJointStrengthPerson } from "../../internal/joint/read-human-
  * Each segment's centre of mass and inertia are those of its colliders as
  * uniform solids, combined by the parallel-axis theorem, the way physics
  * engines derive inertia from shapes. Joints sit at each child joint with
- * identity frames; every clinical axis of `AutoMovieCoreDefaultHumanoidRom`
- * becomes a physical axis along its `AutoMovieCoreHumanoidJointAxes`
- * direction with limits read through `AutoMovieCoreHumanoidRestFrame`, so the
+ * identity frames; every clinical axis of `AutoMovieHumanDefaultHumanoidRom`
+ * becomes a physical axis along its `AutoMovieGeometryHumanoidJointAxes`
+ * direction with limits read through `AutoMovieHumanoidRestFrame`, so the
  * physical zero is the T-pose. A drive's strength is the person's peak joint
  * torque where Harbo, Brincks and Andersen (2012) measured the motion, each
  * direction its own: hip and knee flexion and

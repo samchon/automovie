@@ -1,10 +1,10 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieValidateProfileCapabilities,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { bounded } from "./bounded";
 import { nonBlank } from "./nonBlank";
 import { positive } from "./positive";
@@ -19,7 +19,7 @@ export function validateProfileCapabilities(
   props: IAutoMovieValidateProfileCapabilities.IProps,
 ): IAutoMovieConstraintValidation {
   const collector: IAutoMovieViolationCollector =
-    new AutoMovieCoreViolationCollector();
+    new AutoMovieGeometryViolationCollector();
   const profileIds: Set<string> = new Set<string>();
   for (const [profileIndex, profile] of props.profiles.entries()) {
     const path: string = `$input.profiles[${profileIndex}]`;

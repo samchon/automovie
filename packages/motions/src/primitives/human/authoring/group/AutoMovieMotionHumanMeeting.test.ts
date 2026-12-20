@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreEntity,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+
 import type {
   IAutoMovieComposition,
   IAutoMovieEntity,
@@ -184,7 +184,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
             entity: model,
             start: 0,
             end: 2,
-            pose: () => ({ root: { position: { x: 2, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() }, links: {}, travels: {} }),
+            pose: () => ({ root: { position: { x: 2, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }, links: {}, travels: {} }),
             rate: () => null,
             cycles: [],
             instants: [],
@@ -262,13 +262,13 @@ describe("AutoMovieMotionHumanMeeting", () => {
   test("mesh fits a key pose of two performers to their bodies, keeping its contact's offset and its anchored ankle at their places in the frame, and refuses an absent role", (): void => {
     const lead = key(bodies["m-average"], -0.35, 0);
     const follow = key(bodies["m-average"], 0.35, 180);
-    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      lead.bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
-      follow.bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
+    const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      lead.bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
+      follow.bones[AutoMovieGeometryBoneIndex.leftHand]!.worldPosition,
     );
-    const anchored: IAutoMovieVector3 = lead.bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+    const anchored: IAutoMovieVector3 = lead.bones[AutoMovieGeometryBoneIndex.leftFoot]!.worldPosition;
     const placed = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.add(FRAME.position, AutoMovieCoreQuaternion.rotateVector(FRAME.rotation, point));
+      AutoMovieGeometryVector3.add(FRAME.position, AutoMovieGeometryQuaternion.rotateVector(FRAME.rotation, point));
     const meshed = (role: string): IAutoMovieComposition => AutoMovieMotionHumanChain.together(
       (["a", "b"] as const).map((subject) => {
         const played: string = subject === "a" ? "lead" : "follow";
@@ -305,11 +305,11 @@ describe("AutoMovieMotionHumanMeeting", () => {
       const at: number | string = readMotionFeatureInstant(film.value, own("a", "embrace", "hold"));
       if (typeof at === "string") return at;
       const [a, b] = [film.value.bones("a")(at), film.value.bones("b")(at)];
-      const contact: number = AutoMovieCoreVector3.distance(
-        AutoMovieCoreVector3.subtract(a[AutoMovieCoreBoneIndex.rightHand]!.worldPosition, b[AutoMovieCoreBoneIndex.leftHand]!.worldPosition),
-        AutoMovieCoreQuaternion.rotateVector(FRAME.rotation, offset),
+      const contact: number = AutoMovieGeometryVector3.distance(
+        AutoMovieGeometryVector3.subtract(a[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition, b[AutoMovieGeometryBoneIndex.leftHand]!.worldPosition),
+        AutoMovieGeometryQuaternion.rotateVector(FRAME.rotation, offset),
       );
-      const anchor: number = AutoMovieCoreVector3.distance(a[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition, placed(anchored));
+      const anchor: number = AutoMovieGeometryVector3.distance(a[AutoMovieGeometryBoneIndex.leftFoot]!.worldPosition, placed(anchored));
       return {
         contact: contact <= AutoMovieCoreFilmTolerance.SITE || `${(contact * 1000).toFixed(1)} mm off`,
         anchor: anchor <= AutoMovieCoreFilmTolerance.SITE || `${(anchor * 1000).toFixed(1)} mm off`,
@@ -326,7 +326,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
 /** The frame the key pose stands in: two metres aside, turned a quarter. */
 const FRAME: IAutoMovieRigidTransform = {
   position: { x: 2, y: 0, z: 1 },
-  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
 };
 
 /** The key pose's clock, the same for both roles: come together, hold, part. */

@@ -1,5 +1,4 @@
-import { AutoMovieCoreMatrix4 } from "@automovie/core";
-
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfReduction } from "./IGltfReduction";
@@ -47,14 +46,14 @@ export function prepareGltfReductionProbe(
       const { translation: t, rotation: q, scale: s } = node;
       const local: number[] = node.matrix
         ? Array.from(node.matrix)
-        : AutoMovieCoreMatrix4.compose(
+        : AutoMovieGeometryMatrix4.compose(
             { x: t?.[0] ?? 0, y: t?.[1] ?? 0, z: t?.[2] ?? 0 },
             { x: q?.[0] ?? 0, y: q?.[1] ?? 0, z: q?.[2] ?? 0, w: q?.[3] ?? 1 },
             { x: s?.[0] ?? 1, y: s?.[1] ?? 1, z: s?.[2] ?? 1 },
           );
       const parent: number = parents[index]!;
       world[index] =
-        parent < 0 ? local : AutoMovieCoreMatrix4.multiply(world[parent]!, local);
+        parent < 0 ? local : AutoMovieGeometryMatrix4.multiply(world[parent]!, local);
     }
     for (const study of studies)
       measureGltfReduction(study, world, nodes[study.node]!.weights, witness, scratch);

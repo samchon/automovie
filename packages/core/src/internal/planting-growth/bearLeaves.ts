@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePlantingFoliage,
   IAutoMoviePlantingLeaf,
@@ -6,17 +11,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { plantingYaw } from "../planting-arrangement/plantingYaw";
 import { SALT_LEAF_ROLL } from "../planting-salts/SALT_LEAF_ROLL";
 import { SALT_LEAF_SCALE } from "../planting-salts/SALT_LEAF_SCALE";
-import { axisAngle } from "../rotation/quaternion/axisAngle";
-import { multiply } from "../rotation/quaternion/multiply";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
+
 import type { IBearLeavesProps } from "./IBearLeavesProps";
 import { jitter } from "./jitter";
 import { shortestArcFromUp } from "./shortestArcFromUp";
 import { taperAt } from "./taperAt";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
+const axisAngle = AutoMovieGeometryRotationOperations.axisAngle;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 /**
  * Leaves borne by one derived branch, in stable index order.

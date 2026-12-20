@@ -1,8 +1,11 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { prepareAxisAngle } from "../rotation/quaternion";
+
 import { prepareCompose } from "./prepareCompose";
 import { relativeRigidTransform } from "./relativeRigidTransform";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 describe("prepareCompose and relativeRigidTransform", (): void => {
   test("prepareCompose and relativeRigidTransform invert each other under rigid rotation and translation", (): void => {

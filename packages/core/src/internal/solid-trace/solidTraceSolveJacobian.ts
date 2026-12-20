@@ -1,10 +1,9 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /*
  * The 4 by 4 Jacobian by rows: the meeting's three, then the parameter's.
@@ -21,8 +20,8 @@ export function solidTraceSolveJacobian(
     [a.u[1], a.v[1], -b.u[1], -b.v[1]],
     [a.u[2], a.v[2], -b.u[2], -b.v[2]],
     [
-      AutoMovieCoreSolidVector.dot(gp, a.u),
-      AutoMovieCoreSolidVector.dot(gp, a.v) + gphi,
+      AutoMovieGeometrySolidVector.dot(gp, a.u),
+      AutoMovieGeometrySolidVector.dot(gp, a.v) + gphi,
       0,
       0,
     ],

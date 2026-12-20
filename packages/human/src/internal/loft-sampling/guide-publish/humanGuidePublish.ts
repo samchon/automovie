@@ -1,4 +1,4 @@
-import { AutoMovieCorePolarSector } from "@automovie/core";
+import { AutoMovieGeometryPolarSector } from "@automovie/geometry";
 import type {
   IAutoMovieArcLengthJet,
   IAutoMoviePolarSector,
@@ -16,7 +16,7 @@ export function humanGuidePublish(
   guide: IAutoMoviePolarSector.IGuide,
   scale: number = 1,
 ): IAutoMovieArcLengthJet {
-  const [p, d1, d2] = AutoMovieCorePolarSector.point(
+  const [p, d1, d2] = AutoMovieGeometryPolarSector.point(
     [scale * guide.value, scale * guide.slope, scale * guide.curvature],
     guide.angle,
   );

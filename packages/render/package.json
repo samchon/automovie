@@ -39,6 +39,11 @@
     }
   },
   "dependencies": {
+    "@automovie/film": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/human": "workspace:^",
+    "@automovie/kinematics": "workspace:^",
+    "@automovie/physics": "workspace:^",
     "@automovie/core": "workspace:^",
     "@automovie/exchange": "workspace:^",
     "@automovie/interface": "workspace:^",

@@ -5,7 +5,6 @@ import type {
   IAutoMovieBuildupState,
 } from "@automovie/interface";
 
-
 import { resolveBuildup } from "./resolveBuildup";
 
 /** A set dressed in three stages, with a part standing before and one leaving. */

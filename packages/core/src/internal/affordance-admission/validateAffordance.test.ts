@@ -1,8 +1,8 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { validateAffordance } from "./validateAffordance";
 
 const frame = {
@@ -12,7 +12,7 @@ const frame = {
 };
 
 const paths = (affordance: object): string[] => {
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   validateAffordance({ id: "a", frame, extent: null, ...affordance } as IAutoMovieAffordance, "$a", out);
   return out.items.map((item) => item.path);
 };

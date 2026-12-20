@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRenderTextureOperations } from "@automovie/geometry";
 import type {
   IAutoMovieLight,
   IAutoMovieMaterial,
@@ -5,12 +6,13 @@ import type {
   IAutoMovieRenderTextureCost,
 } from "@automovie/interface";
 
-import { measureRenderTextureClosure } from "../render-texture/measureRenderTextureClosure";
-import { sumRenderTextureAllocations } from "../render-texture/sumRenderTextureAllocations";
 import type { IMeasureRenderTexturesProps } from "./IMeasureRenderTexturesProps";
 import type { IMeasureRenderTexturesResult } from "./IMeasureRenderTexturesResult";
 import { sumTextureBytes } from "./sumTextureBytes";
 import { textureDiagnosticName } from "./textureDiagnosticName";
+
+const measureRenderTextureClosure = AutoMovieGeometryRenderTextureOperations.measureRenderTextureClosure;
+const sumRenderTextureAllocations = AutoMovieGeometryRenderTextureOperations.sumRenderTextureAllocations;
 
 /**
  * The render inventory's material and texture phase: complete the material table with every drawn model's part materials,

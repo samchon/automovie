@@ -1,6 +1,8 @@
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IModelValueHeld } from "./IModelValueHeld";
 import { isModelRecord } from "./isModelRecord";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * Fold a declared value into an unsigned 32-bit FNV-1a hash of its structure,

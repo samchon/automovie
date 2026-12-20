@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
@@ -7,8 +12,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
@@ -29,7 +32,9 @@ import { constructionPortBandSigma } from "./constructionPortBandSigma";
 import { createConstructionPortBandWeigh } from "./createConstructionPortBandWeigh";
 import { createConstructionPortBandWeigh1 } from "./createConstructionPortBandWeigh1";
 import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
-import { periodicConstructionPortField } from "./periodicConstructionPortField";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
 export function createConstructionPortBand(
   input: ICreateConstructionPortBandInput,
@@ -100,12 +105,12 @@ export function createConstructionPortBand(
         : child.surface.jet(station, childPhases[k]!);
     if (!distant.success) return distant;
     const far: ISolidSurfaceJet1 = distant.value;
-    const chord: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(
+    const chord: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(
         far.p,
         recess === undefined
           ? h.p
-          : AutoMovieCoreSolidVector.add(h.p, recess[k]!),
+          : AutoMovieGeometrySolidVector.add(h.p, recess[k]!),
       ),
     );
     const [du, dv]: ConstructionPortBandV2 = curve.inward[k]!;
@@ -113,14 +118,14 @@ export function createConstructionPortBand(
     const speed: number =
       crease !== undefined
         ? 1
-        : AutoMovieCoreSolidVector.norm(
-            AutoMovieCoreSolidVector.combine([
+        : AutoMovieGeometrySolidVector.norm(
+            AutoMovieGeometrySolidVector.combine([
               [du, h.u],
               [dv, h.v],
             ]),
           );
     starts.push((field[k]! * chord) / speed);
-    ends.push((field[k]! * chord) / AutoMovieCoreSolidVector.norm(far.u));
+    ends.push((field[k]! * chord) / AutoMovieGeometrySolidVector.norm(far.u));
   }
   const ga: IAutoMovieConstructionPortField.IField =
     crossConstructionPortSpeed(starts);
@@ -265,20 +270,20 @@ export function createConstructionPortBand(
     return {
       success: true,
       value: {
-        p: AutoMovieCoreSolidVector.combine([
+        p: AutoMovieGeometrySolidVector.combine([
           [1, on.p],
           [1, [e[0]![0], e[1]![0], e[2]![0]]],
           [t * g, D],
         ]),
-        s: AutoMovieCoreSolidVector.scale(D, g),
-        v: AutoMovieCoreSolidVector.combine([
+        s: AutoMovieGeometrySolidVector.scale(D, g),
+        v: AutoMovieGeometrySolidVector.combine([
           [1, on.v],
           [1, [e[0]![1], e[1]![1], e[2]![1]]],
           [t * g1, D],
         ]),
         ss: [0, 0, 0],
-        sv: AutoMovieCoreSolidVector.scale(D, g1),
-        vv: AutoMovieCoreSolidVector.combine([
+        sv: AutoMovieGeometrySolidVector.scale(D, g1),
+        vv: AutoMovieGeometrySolidVector.combine([
           [1, on.vv],
           [1, [e[0]![2], e[1]![2], e[2]![2]]],
           [t * g2, D],
@@ -385,13 +390,13 @@ export function createConstructionPortBand(
     return {
       ...onResult,
       value: {
-        p: AutoMovieCoreSolidVector.combine([
+        p: AutoMovieGeometrySolidVector.combine([
           [1, on.p],
           [1, [e[0]![0], e[1]![0], e[2]![0]]],
           [t * g, D],
         ]),
-        s: AutoMovieCoreSolidVector.scale(D, g),
-        v: AutoMovieCoreSolidVector.combine([
+        s: AutoMovieGeometrySolidVector.scale(D, g),
+        v: AutoMovieGeometrySolidVector.combine([
           [1, on.v],
           [1, [e[0]![1], e[1]![1], e[2]![1]]],
           [t * g1, D],

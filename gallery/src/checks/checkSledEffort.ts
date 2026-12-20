@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -29,8 +30,8 @@ function press({ performance }: checkSceneTakes.IPlayed): void {
     for (const time of [contact, middle, release]) {
       assert.deepEqual(sled(time), start, `${id} leaves the sled at rest`);
       for (const part of ["leftFoot", "rightFoot"] as const) {
-        const bone = AutoMovieCoreBoneIndex[part];
-        const drift = AutoMovieCoreVector3.distance(
+        const bone = AutoMovieGeometryBoneIndex[part];
+        const drift = AutoMovieGeometryVector3.distance(
           standing(time)[bone]!.worldPosition,
           standing(contact)[bone]!.worldPosition,
         );
@@ -53,7 +54,7 @@ function drag({ performance }: checkSceneTakes.IPlayed): void {
   const middle = (roll + release) / 2;
   handPair(action, middle, "grip");
   for (const time of [roll, middle, release]) {
-    const hip = hips(time)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+    const hip = hips(time)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
     assert(requireSceneResult(left(time)).position.z < hip.z && requireSceneResult(right(time)).position.z < hip.z, "both handles trail the hips");
   }
   assert(sled(release).position.z - sled(roll).position.z > 1, "the sled follows the athlete down the lane");
@@ -88,7 +89,7 @@ function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
     handPair(action, middle, "grip", "cart");
     assert(cart(stop).position.z - cart(roll).position.z >= 0.75);
     for (const second of [roll, middle, stop])
-      assert(AutoMovieCoreVector3.distance(cargo(second).position, requireSceneResult(basket(second)).position) <=
+      assert(AutoMovieGeometryVector3.distance(cargo(second).position, requireSceneResult(basket(second)).position) <=
         AutoMovieCoreFilmTolerance.SITE);
   }
   const start = time("crate-drag", "roll");
@@ -97,7 +98,7 @@ function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
   const deck: ReturnType<typeof performance.site> = performance.site("skid", "deck");
   assert(crate(end).position.z - crate(start).position.z > 1);
   for (const second of [start, end])
-    assert(AutoMovieCoreVector3.distance(crate(second).position, requireSceneResult(deck(second)).position) <=
+    assert(AutoMovieGeometryVector3.distance(crate(second).position, requireSceneResult(deck(second)).position) <=
       AutoMovieCoreFilmTolerance.SITE);
   const swing = time("door-hinge", "strokeStart");
   const opened = time("door-hinge", "strokeEnd");
@@ -134,6 +135,6 @@ function workout({ performance }: checkSceneTakes.IPlayed): void {
   const deck: ReturnType<typeof performance.site> = performance.site("sled", "deck");
   assert(sled(release).position.z - sled(roll).position.z > 1.5, "the loaded sled moves down the lane");
   for (const time of [roll, middle, release, performance.end])
-    assert(AutoMovieCoreVector3.distance(load(time).position, requireSceneResult(deck(time)).position) <= AutoMovieCoreFilmTolerance.SITE);
+    assert(AutoMovieGeometryVector3.distance(load(time).position, requireSceneResult(deck(time)).position) <= AutoMovieCoreFilmTolerance.SITE);
   assert.deepEqual(sled(performance.end), sled(release), "the sled stays where it was released");
 }

@@ -1,12 +1,15 @@
+import type { AutoMovieGeometryConicOperations } from "@automovie/geometry";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { ChainScalarJet1 } from "./ChainScalarJet1";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
-import type { ICompiledChainSection } from "./ICompiledChainSection";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 const TWO_PI: number = 2 * Math.PI;
 

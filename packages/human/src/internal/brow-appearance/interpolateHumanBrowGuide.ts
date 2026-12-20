@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Interpolate a brow's middle line and height by its arc length.
  *
@@ -44,7 +43,7 @@ export function interpolateHumanBrowGuide(
     let i: number = 0;
     while (i < last - 1 && arc[i + 1]! <= s) ++i;
     const step: number = arc[i + 1]! - arc[i]!;
-    const t: number = AutoMovieCoreMath.clamp((s - arc[i]!) / step, 0, 1);
+    const t: number = AutoMovieGeometryMath.clamp((s - arc[i]!) / step, 0, 1);
     function hermite(axis: 0 | 1): number {
       return (
         (1 + 2 * t) * (1 - t) * (1 - t) * stations[i]![axis] +

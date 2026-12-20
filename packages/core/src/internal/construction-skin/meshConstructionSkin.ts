@@ -1,9 +1,10 @@
+import { AutoMovieGeometryConstructionViews } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 export function meshConstructionSkin(
   body: IAutoMovieSolidBody.IBody,

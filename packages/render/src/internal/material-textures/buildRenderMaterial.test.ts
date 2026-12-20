@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieGeometryMaterial } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreMaterial, AutoMovieCoreModelValidation } from "@automovie/core";
+
 import type {
   AutoMovieTextureBinding,
   IAutoMovieColor,
@@ -236,10 +238,10 @@ describe("procedural shaders", (): void => {
    *    after the chunks they extend.
    * 2. The sample point the uniforms give, `(uvTransform · (u, v, 1)).xy × tile +
    *    pieceOffset` with the normal offset as third coordinate, yields through
-   *    `AutoMovieCoreMaterial.proceduralPattern` the same value as
-   *    `AutoMovieCoreMaterial.sampleProceduralSurface` at 64 UV points, within
+   *    `AutoMovieGeometryMaterial.proceduralPattern` the same value as
+   *    `AutoMovieGeometryMaterial.sampleProceduralSurface` at 64 UV points, within
    *    1e-12.
-   * 3. The axis frame uniforms equal `AutoMovieCoreMaterial.proceduralFrame`, and
+   * 3. The axis frame uniforms equal `AutoMovieGeometryMaterial.proceduralFrame`, and
    *    the colour, roughness and relief uniforms equal the surface's.
    * 4. Two stone materials with different seeds share a program key, a stone and a
    *    wood material do not, and a piece material's key differs from an
@@ -298,14 +300,14 @@ describe("procedural shaders", (): void => {
       const sheet: THREE.Vector3 = new THREE.Vector3(u, v, 1).applyMatrix3(
         transform,
       );
-      const value: number = AutoMovieCoreMaterial.proceduralPattern(piece, [
+      const value: number = AutoMovieGeometryMaterial.proceduralPattern(piece, [
         sheet.x * tile.x + shift.x,
         sheet.y * tile.y + shift.y,
         0.004 + shift.z,
       ]);
       agree &&= nclose(
         value,
-        AutoMovieCoreMaterial.sampleProceduralSurface({
+        AutoMovieGeometryMaterial.sampleProceduralSurface({
           type: "piece",
           surface: piece,
           uv: { u, v },
@@ -318,8 +320,8 @@ describe("procedural shaders", (): void => {
     );
 
     // 3. Frame and the interpolated pairs.
-    const frame: ReturnType<typeof AutoMovieCoreMaterial.proceduralFrame> =
-      AutoMovieCoreMaterial.proceduralFrame(piece.axis!);
+    const frame: ReturnType<typeof AutoMovieGeometryMaterial.proceduralFrame> =
+      AutoMovieGeometryMaterial.proceduralFrame(piece.axis!);
     function vector(name: string): number[] {
       return uniforms[name]!.value.toArray();
     }

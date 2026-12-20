@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCorePopulationFormation,
-  AutoMovieCoreProjection,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPopulationFormation,
+} from "@automovie/geometry";
+import { AutoMovieCoreProjection } from "@automovie/core";
 import {
   IAutoMovieCompiledFormationHero,
   IAutoMovieCompiledFormationLod,
@@ -75,7 +75,7 @@ export function buildInstancedFormation(
         input.formation.facingDeg,
       );
       const sampleMotion =
-        AutoMovieCorePopulationFormation.prepareSampleFormationMotion(
+        AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
           input.motions ?? [],
           input.formation.id,
         );
@@ -127,7 +127,7 @@ export function buildInstancedFormation(
                 slot,
                 position,
                 facingDeg: formationFacingDeg,
-                motionPhase: AutoMovieCoreMath.seededValue(
+                motionPhase: AutoMovieGeometryMath.seededValue(
                   formationSeed,
                   slot,
                   0x70686173,
@@ -262,7 +262,7 @@ export function buildInstancedFormation(
       const slotMotions: readonly IAutoMovieFormationSlotMotion[] =
         input.slotMotions ?? [];
       const sampleCadence =
-        AutoMovieCorePopulationFormation.prepareFormationCadenceSegments(
+        AutoMovieGeometryPopulationFormation.prepareFormationCadenceSegments(
           input.motions ?? [],
           input.formation.id,
         );
@@ -273,7 +273,7 @@ export function buildInstancedFormation(
         ),
       );
       const turnOffset =
-        AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(
+        AutoMovieGeometryPopulationFormation.prepareRotateFormationLocalOffset(
           input.formation.facingDeg,
         );
       // Every member a cue singles out, located once. Nothing is stored for the
@@ -302,7 +302,7 @@ export function buildInstancedFormation(
           designed: chunk.slots[index]!,
         });
       }
-      const sampleSlot = AutoMovieCorePopulationFormation.prepareSampleFormationSlotMotions(
+      const sampleSlot = AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotions(
         slotMotions,
         input.formation.id,
         members.map(({ slot }): number => slot),
@@ -335,7 +335,7 @@ export function buildInstancedFormation(
           object,
           visual: input.heroVisualObjects?.get(hero.actor) ?? object,
           source: objectTransform(object),
-          place: AutoMovieCorePopulationFormation.prepareComposeFormationHeroTransform(
+          place: AutoMovieGeometryPopulationFormation.prepareComposeFormationHeroTransform(
             hero.transform,
             input.formation.anchor,
             input.formation.facingDeg,
@@ -654,7 +654,7 @@ export function buildInstancedFormation(
             let selected: IAutoMovieCompiledFormationLod;
             if (view === null) selected = singleLod!;
             else
-              selected = AutoMovieCorePopulationFormation.selectFormationLod({
+              selected = AutoMovieGeometryPopulationFormation.selectFormationLod({
                 lod: input.formation.lod,
                 ...view(chunkCenterWorld, selectionRadius),
                 previous: chunk.selected,

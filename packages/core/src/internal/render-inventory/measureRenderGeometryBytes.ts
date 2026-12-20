@@ -1,12 +1,14 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieModelPart,
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderGeometryBytesProps } from "./IMeasureRenderGeometryBytesProps";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * The render inventory's geometry memory phase: the resident buffer bytes of

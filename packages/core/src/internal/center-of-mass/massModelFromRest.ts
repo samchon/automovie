@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalProfile,
@@ -9,15 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexResolvedBones } from "../kinematics/indexResolvedBones";
-import {
-  inverse,
-  multiply,
-  normalize,
-  rotateVector,
-} from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { subtract } from "../vectors/vector3";
+const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const normalize = AutoMovieGeometryQuaternion.normalize;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * One segmental construction consumes actual fresh rest FK, never a public

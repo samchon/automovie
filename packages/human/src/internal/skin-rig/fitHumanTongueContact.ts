@@ -54,7 +54,7 @@ export function fitHumanTongueContact(
         Math.abs(input.teeth[i + 2]!) < advance
       )
         crest = Math.max(crest, input.teeth[i + 1]! + clearance);
-  // Scalar Cramer 3x3 solve matching `AutoMovieCoreSolidVector.solve3` bit-for-bit
+  // Scalar Cramer 3x3 solve matching `AutoMovieGeometrySolidVector.solve3` bit-for-bit
   // with zero per-vertex tuple allocations and cached `(x12, det)` across both
   // position residual and posed-normal inverse calls.
   const invCache: Float64Array = new Float64Array(4 * count);

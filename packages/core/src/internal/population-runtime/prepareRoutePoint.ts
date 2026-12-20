@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieInstanceSetLayout,
   IAutoMovieInstanceSetPlacement,
@@ -5,7 +6,7 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /** Prepare a route member's ground-plan point, spaced by arc length and jittered sideways. */
 export function prepareRoutePoint(

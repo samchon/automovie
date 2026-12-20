@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySwivelArcsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
@@ -5,10 +6,11 @@ import type {
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import { prepareBoxRefusedArcs } from "./prepareBoxRefusedArcs";
 import { prepareSwingTwistExcludedSwivels } from "./prepareSwingTwistExcludedSwivels";
+
+const prepareArcsCover = AutoMovieGeometrySwivelArcsOperations.prepareArcsCover;
 
 export function prepareBoxExcludedSwivels(
   props: ISwivelJoint,

@@ -1,7 +1,12 @@
+import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometrySceneGraphOperations,
+} from "@automovie/geometry";
 import { IAutoMovieNode, IAutoMovieTransform } from "@automovie/interface";
 
-import { compose, multiply } from "../../matrix/matrix4";
-import { deferPreparation } from "./deferPreparation";
+const compose = AutoMovieGeometryMatrix4.compose;
+const multiply = AutoMovieGeometryMatrix4.multiply;
+const deferPreparation = AutoMovieGeometrySceneGraphOperations.deferPreparation;
 
 /**
  * Prepare parent-first world matrix composition over a fixed node hierarchy.

@@ -1,9 +1,11 @@
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import { of } from "./of";
 import { radius } from "./radius";
+
+const of = AutoMovieGeometryConicOperations.of;
 
 const E: number = Math.SQRT2 - 1;
 // Four tangent-corner arcs with weight 1/sqrt(2): exactly the ellipse x^2/a^2 + y^2/b^2 = 1.

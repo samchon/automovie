@@ -1,6 +1,5 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-
 /**
  * Copy caller-owned positions and optional triangle indices into a fixture mesh with no normals/UVs/skin. Optional ids create per-slot physical source records in the supplied domain, defaulting to fixture-instance, and an identity vertex-to-source map; production consumers own length, finiteness and correspondence admission.
  *

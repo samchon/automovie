@@ -1,7 +1,9 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /** Select unique, reachable rows in ascending order. Omission selects all. */
 export function preparePoseBoneDemand(

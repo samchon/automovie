@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMatrix4, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieNode, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, IAutoMovieQuaternion, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, IAutoMovieScene, type IAutoMovieSkeleton, IAutoMovieTrack, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
@@ -8,8 +9,7 @@ import { createDoorPropSpec } from "../internal/test/engine/createDoorPropSpec";
 import { createModel } from "../internal/test/engine/createModel";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
 import { resolveScene } from "../internal/test/resolve/resolveScene";
-import { AutoMovieCoreMatrix4 } from "../math/algebra/AutoMovieCoreMatrix4";
-import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+
 import { AutoMovieCoreResolve } from "./AutoMovieCoreResolve";
 
 function readShotLighting(
@@ -2002,7 +2002,7 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
           "vcloseMatrix4Position",
           (): boolean =>
             vclose(
-              AutoMovieCoreMatrix4.position(rest.get("actor")!),
+              AutoMovieGeometryMatrix4.position(rest.get("actor")!),
               placement.translation,
             ),
         ],
@@ -2010,17 +2010,17 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
           "qcloseMatrix4Decompose",
           (): boolean =>
             qclose(
-              AutoMovieCoreMatrix4.decompose(rest.get("actor")!).rotation,
+              AutoMovieGeometryMatrix4.decompose(rest.get("actor")!).rotation,
               placement.rotation,
             ),
         ],
       ]), { vcloseMatrix4Position: true, qcloseMatrix4Decompose: true }, "placement group world equals its scene transform");
-    assert.ok(vclose(AutoMovieCoreMatrix4.position(rest.get("cam")!), {
+    assert.ok(vclose(AutoMovieGeometryMatrix4.position(rest.get("cam")!), {
         x: 0,
         y: 1.5,
         z: 4,
       }), "camera node world equals the camera transform");
-    assert.ok(vclose(AutoMovieCoreMatrix4.position(rest.get("sun")!), {
+    assert.ok(vclose(AutoMovieGeometryMatrix4.position(rest.get("sun")!), {
         x: 0,
         y: 5,
         z: 0,
@@ -2072,7 +2072,7 @@ describe("AutoMovieCoreResolve.recompose", (): void => {
    */
   test("recompose writes each descendant's world matrix as its parent's world matrix times its own local matrix, walking the children map", (): void => {
     const world: Map<string, number[]> = new Map([
-      ["root", AutoMovieCoreMatrix4.identity()],
+      ["root", AutoMovieGeometryMatrix4.identity()],
     ]);
     AutoMovieCoreResolve.recompose(
       "root",
@@ -2126,7 +2126,7 @@ describe("AutoMovieCoreResolve.resolveFrame matrices", (): void => {
 
   /** The world place of a node of a result. */
   function at(result: IAutoMovieResolveOutput, id: string): IAutoMovieVector3 {
-    return AutoMovieCoreMatrix4.position(result.world.get(id)!);
+    return AutoMovieGeometryMatrix4.position(result.world.get(id)!);
   }
 
   /**
@@ -2298,12 +2298,12 @@ describe("AutoMovieCoreResolve.resolveShotLighting transform channels", (): void
 
   /** Rotation of `deg` about world Y, the axis a light swings across a sky on. */
   function aboutY(deg: number): IAutoMovieQuaternion {
-    return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
+    return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
   }
 
   /** The direction a light shines: its local −Z, carried by its rotation. */
   function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
-    return AutoMovieCoreQuaternion.rotateVector(light.transform.rotation, {
+    return AutoMovieGeometryQuaternion.rotateVector(light.transform.rotation, {
       x: 0,
       y: 0,
       z: -1,

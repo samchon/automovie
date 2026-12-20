@@ -1,7 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { SECTOR_ROUNDOFF } from "./SECTOR_ROUNDOFF";
+
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * The largest dot of a planar direction with any point on a short unit arc.

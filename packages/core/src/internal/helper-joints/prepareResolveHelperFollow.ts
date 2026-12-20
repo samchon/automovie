@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
@@ -13,8 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { CLINICAL_AXES } from "../kinematics/joint-axes/CLINICAL_AXES";
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import type { IHelperAddition } from "./IHelperAddition";
 import type { IPreparedHelperDriver } from "./IPreparedHelperDriver";
 import { clampHelperPose } from "./clampHelperPose";
@@ -23,6 +22,9 @@ import { findLastJointPose } from "./findLastJointPose";
 import { prepareCloseHelpers } from "./prepareCloseHelpers";
 import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 import { shareOfFollowTerm } from "./shareOfFollowTerm";
+
+const CLINICAL_AXES = AutoMovieGeometryKinematicsOperations.CLINICAL_AXES;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 
 /**
  * Prepare what following helpers and pose-space drivers add to a pose's

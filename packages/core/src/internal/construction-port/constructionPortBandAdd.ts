@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 
 /** Sum two 2-jets. */
@@ -7,27 +7,27 @@ export function constructionPortBandAdd(
   b: IConstructionPortBandJet2,
 ): IConstructionPortBandJet2 {
   return {
-    p: AutoMovieCoreSolidVector.combine([
+    p: AutoMovieGeometrySolidVector.combine([
       [1, a.p],
       [1, b.p],
     ]),
-    s: AutoMovieCoreSolidVector.combine([
+    s: AutoMovieGeometrySolidVector.combine([
       [1, a.s],
       [1, b.s],
     ]),
-    v: AutoMovieCoreSolidVector.combine([
+    v: AutoMovieGeometrySolidVector.combine([
       [1, a.v],
       [1, b.v],
     ]),
-    ss: AutoMovieCoreSolidVector.combine([
+    ss: AutoMovieGeometrySolidVector.combine([
       [1, a.ss],
       [1, b.ss],
     ]),
-    sv: AutoMovieCoreSolidVector.combine([
+    sv: AutoMovieGeometrySolidVector.combine([
       [1, a.sv],
       [1, b.sv],
     ]),
-    vv: AutoMovieCoreSolidVector.combine([
+    vv: AutoMovieGeometrySolidVector.combine([
       [1, a.vv],
       [1, b.vv],
     ]),

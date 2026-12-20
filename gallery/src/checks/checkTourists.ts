@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -83,14 +83,14 @@ function read(played: checkSceneTakes.IPlayed): void {
   const nose = body.surfaces.regions.noseBridge;
   const nosePoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);
   const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  type Distance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
+  type Distance = ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
   const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
   for (const segment of body.colliders.segments) {
     if (!LEFT_HAND.test(segment.bone)) continue;
     for (const shape of segment.shapes)
       if (!probes.has(shape))
         probes.set(shape, shell.map((part) =>
-          AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part),
+          AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part),
         ));
   }
   const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(body);
@@ -108,8 +108,8 @@ function read(played: checkSceneTakes.IPlayed): void {
     const bones: IAutoMovieResolvedBones =
       bonesAt(at);
     assert(
-      AutoMovieCoreVector3.distance(
-        nosePoint(bones[AutoMovieCoreBoneIndex[nose.bone]]!),
+      AutoMovieGeometryVector3.distance(
+        nosePoint(bones[AutoMovieGeometryBoneIndex[nose.bone]]!),
         screen,
       ) <= TOUCH,
       take.label + " screen at the eye",

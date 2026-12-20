@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieSpaceShell } from "@automovie/interface";
 
-
 import { prepareSpaceShellContainsPoint } from "./prepareSpaceShellContainsPoint";
 
 const SHELL: IAutoMovieSpaceShell = {

@@ -1,13 +1,18 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
-import { solidDomainContains } from "./solidDomainContains";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
 /**
  * Read a surface's first-order chart jet `(p, u, v)` inside its station

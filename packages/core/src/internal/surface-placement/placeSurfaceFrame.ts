@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySurfacePlacementOperations } from "@automovie/geometry";
 import type {
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
@@ -5,8 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import { place } from "./place";
+
+const normalizeSurfaceFrame = AutoMovieGeometrySurfacePlacementOperations.normalizeSurfaceFrame;
 
 export function placeSurfaceFrame(
   prepared: IAutoMoviePreparedSurfaceFrame,

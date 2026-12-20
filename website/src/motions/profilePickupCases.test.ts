@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { PlaygroundPerformance } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanSide,
@@ -103,9 +104,9 @@ function clear(performance: AutoMovieMotionHumanPerformance, subject: string): v
 
 /** The bones with one hand moved to the chest's origin. */
 function sunk(bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide): IAutoMovieResolvedBones {
-  const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+  const hand: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
   const moved: (IAutoMovieResolvedBone | undefined)[] = [...bones];
-  moved[hand] = { ...bones[hand]!, worldPosition: bones[AutoMovieCoreBoneIndex.chest]!.worldPosition };
+  moved[hand] = { ...bones[hand]!, worldPosition: bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition };
   return moved;
 }
 
@@ -121,13 +122,13 @@ function closest(path: readonly IAutoMovieVector3[], point: IAutoMovieVector3): 
   let least: number = Infinity;
   for (let i: number = 1; i < path.length; ++i) {
     const a: IAutoMovieVector3 = path[i - 1]!;
-    const chord: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(path[i]!, a);
-    const span: number = AutoMovieCoreVector3.dot(chord, chord);
+    const chord: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(path[i]!, a);
+    const span: number = AutoMovieGeometryVector3.dot(chord, chord);
     const share: number = span === 0
       ? 0
-      : Math.min(1, Math.max(0, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, a), chord) / span));
-    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.add(a, AutoMovieCoreVector3.scale(chord, share));
-    least = Math.min(least, AutoMovieCoreVector3.distance(foot, point));
+      : Math.min(1, Math.max(0, AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(point, a), chord) / span));
+    const foot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(a, AutoMovieGeometryVector3.scale(chord, share));
+    least = Math.min(least, AutoMovieGeometryVector3.distance(foot, point));
   }
   return least;
 }

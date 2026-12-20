@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { ISolution } from "../motion-distal-twist/ISolution";
 
@@ -21,7 +21,7 @@ export interface IHingedRotationModel {
   readonly decomposeLower: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles;
-  readonly composeLower: AutoMovieCoreKinematicsJointRotation.IComposer;
+  readonly composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer;
   readonly untwisted: number | null;
   readonly twist:
     | ((request: AutoMovieCoreMotionDistalTwist.IRequest) => ISolution)

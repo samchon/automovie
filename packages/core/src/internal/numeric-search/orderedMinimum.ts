@@ -1,6 +1,8 @@
-import { GOLDEN_SHARE } from "./GOLDEN_SHARE";
+import { AutoMovieGeometryNumericSearchOperations } from "@automovie/geometry";
 import type { IOrderedMinimumProps } from "./IOrderedMinimumProps";
-import { MINIMUM_ARGUMENT_TOLERANCE } from "./MINIMUM_ARGUMENT_TOLERANCE";
+
+const GOLDEN_SHARE = AutoMovieGeometryNumericSearchOperations.GOLDEN_SHARE;
+const MINIMUM_ARGUMENT_TOLERANCE = AutoMovieGeometryNumericSearchOperations.MINIMUM_ARGUMENT_TOLERANCE;
 
 /**
  * Run Brent's minimum search over candidates ranked by a strict order.

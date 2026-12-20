@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreMatrix3,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPointTriangulation,
@@ -30,11 +30,11 @@ export function triangulateRecoveryCameraPoint(
   minimumDesignRatio: number,
   maxSweeps: number,
 ): IAutoMovieRecoveryCameraPointTriangulation.IResult {
-  const ray1: [number, number, number] = AutoMovieCoreMatrix3.apply(
+  const ray1: [number, number, number] = AutoMovieGeometryMatrix3.apply(
     first.inverse,
     [...firstPoint, 1],
   );
-  const ray2: [number, number, number] = AutoMovieCoreMatrix3.apply(
+  const ray2: [number, number, number] = AutoMovieGeometryMatrix3.apply(
     second.inverse,
     [...secondPoint, 1],
   );
@@ -63,7 +63,7 @@ export function triangulateRecoveryCameraPoint(
     ],
   ];
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieCoreMath.decomposeSingularMatrix(rows, {
+    AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
       maxEntries: 16,
       maxSweeps,
       orthogonalityTolerance: 1e-12,
@@ -81,7 +81,7 @@ export function triangulateRecoveryCameraPoint(
   // A near-zero homogeneous weight overflows the point it divides. Test it
   // before the rotation, whose Engine action refuses an infinite product.
   if (point.some(isInfinite) || point[2] === 0) return null;
-  const rotated: [number, number, number] = AutoMovieCoreMatrix3.apply(
+  const rotated: [number, number, number] = AutoMovieGeometryMatrix3.apply(
     r,
     point,
   );
@@ -141,7 +141,7 @@ function projectCalibratedPoint(
   vector: readonly number[],
 ): [number, number, number] | null {
   try {
-    return AutoMovieCoreMatrix3.apply(matrix, vector);
+    return AutoMovieGeometryMatrix3.apply(matrix, vector);
   } catch (error: unknown) {
     if (!isRecoveryCameraNumericalRefusal(error)) throw error;
     return null;
@@ -157,8 +157,8 @@ function measureParallax(
   rotation: readonly number[],
 ): number | null {
   // A free ray rotates into the first frame without a camera-centre shift.
-  const backward: [number, number, number] = AutoMovieCoreMatrix3.apply(
-    AutoMovieCoreMatrix3.transpose(rotation),
+  const backward: [number, number, number] = AutoMovieGeometryMatrix3.apply(
+    AutoMovieGeometryMatrix3.transpose(rotation),
     second,
   );
   const norm1: number = Math.hypot(...first);
@@ -176,8 +176,8 @@ function measureParallax(
     y: backward[1] / norm2,
     z: backward[2] / norm2,
   };
-  const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(unit1, unit2);
+  const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(unit1, unit2);
   const sine: number = Math.hypot(cross.x, cross.y, cross.z);
   if (sine <= PARALLEL_RAY_RESOLUTION) return null;
-  return Math.atan2(sine, AutoMovieCoreVector3.dot(unit1, unit2));
+  return Math.atan2(sine, AutoMovieGeometryVector3.dot(unit1, unit2));
 }

@@ -1,3 +1,5 @@
+import { AutoMovieCoreSolidIntersectionTrace } from "./AutoMovieCoreSolidIntersectionTrace";
+import { AutoMovieCoreSolidMerge } from "./AutoMovieCoreSolidMerge";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,10 +10,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreSolidIntersectionTrace,
-  AutoMovieCoreSolidMerge,
-} from "../../index";
 import { HumanSolidShapes } from "../../internal/test/engine/HumanSolidShapes";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 

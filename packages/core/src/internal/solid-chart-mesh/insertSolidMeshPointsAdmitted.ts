@@ -1,8 +1,11 @@
+import { AutoMovieGeometrySolidChartMeshOperations } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
-import { orientSolidChart } from "./orientSolidChart";
+
 import { representedSolidChartTriangle } from "./representedSolidChartTriangle";
+
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * Every cavity edge must see the point, and its actual output triangle must

@@ -1,9 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import type { IReading } from "./IReading";
 
 /**
@@ -17,11 +17,11 @@ export function prepareEffectorRotation({
   "effectorBaseRotation"
 >): (reading: IReading) => IAutoMovieQuaternion {
   return (reading: IReading): IAutoMovieQuaternion =>
-    AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.multiply(
+    AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(
         reading.lower.worldRotation,
         effectorBaseRotation,
       ),
-      reading.endArticulation ?? AutoMovieCoreQuaternion.identity(),
+      reading.endArticulation ?? AutoMovieGeometryQuaternion.identity(),
     );
 }

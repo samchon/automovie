@@ -351,15 +351,24 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../packages/core
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../packages/geometry
       '@automovie/human':
         specifier: workspace:^
         version: link:../packages/human
       '@automovie/interface':
         specifier: workspace:^
         version: link:../packages/interface
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../packages/kinematics
       '@automovie/motions':
         specifier: workspace:^
         version: link:../packages/motions
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../packages/physics
       '@automovie/render':
         specifier: workspace:^
         version: link:../packages/render
@@ -397,6 +406,9 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -407,6 +419,9 @@ importers:
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
       '@automovie/render':
         specifier: workspace:^
         version: link:../render
@@ -544,9 +559,15 @@ importers:
 
   packages/core:
     dependencies:
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
     devDependencies:
       '@automovie/config':
         specifier: workspace:^
@@ -609,6 +630,12 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
+      '@automovie/human':
+        specifier: workspace:^
+        version: link:../human
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -622,6 +649,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../film
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
@@ -726,6 +756,12 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../film
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -794,9 +830,15 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../film
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
       '@automovie/recovery':
         specifier: workspace:^
         version: link:../recovery
@@ -931,12 +973,18 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
       '@automovie/human':
         specifier: workspace:^
         version: link:../human
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../kinematics
       '@automovie/render':
         specifier: workspace:^
         version: link:../render
@@ -1025,6 +1073,9 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -1086,9 +1137,24 @@ importers:
       '@automovie/exchange':
         specifier: workspace:^
         version: link:../exchange
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../film
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
+      '@automovie/human':
+        specifier: workspace:^
+        version: link:../human
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../kinematics
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
       three:
         specifier: catalog:three
         version: 0.187.0
@@ -1284,6 +1350,9 @@ importers:
       '@automovie/gallery':
         specifier: workspace:^
         version: link:../gallery
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../packages/geometry
       '@automovie/human':
         specifier: workspace:^
         version: link:../packages/human

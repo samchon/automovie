@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometrySkeletonBonesOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieClampPose,
@@ -8,16 +12,18 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
+
 import type { IPair } from "./IPair";
 import { declareOwnedClamp } from "./declareOwnedClamp";
 import { prepareConstraintPair } from "./prepareConstraintPair";
 import { readJointRomConstraint } from "./readJointRomConstraint";
+
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
+const swingTwistRangeFromAxes = AutoMovieGeometryKinematicsOperations.swingTwistRangeFromAxes;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const BONE_NAMES = AutoMovieGeometrySkeletonBonesOperations.BONE_NAMES;
 
 export function prepareClampJointToSkeleton(
   skeleton: IAutoMovieSkeleton,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -134,9 +134,9 @@ export namespace everydayCaseKit {
           -1,
           Math.min(
             1,
-            AutoMovieCoreVector3.dot(
-              AutoMovieCoreVector3.normalize(a),
-              AutoMovieCoreVector3.normalize(b),
+            AutoMovieGeometryVector3.dot(
+              AutoMovieGeometryVector3.normalize(a),
+              AutoMovieGeometryVector3.normalize(b),
             ),
           ),
         ),

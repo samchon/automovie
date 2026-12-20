@@ -1,11 +1,13 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { subtract } from "../../vectors/vector3";
 import type { IFold } from "./IFold";
 import type { IJacobianProps } from "./IJacobianProps";
 import type { IJacobianVariable } from "./IJacobianVariable";
 import { column } from "./column";
 import { prepareFold } from "./prepareFold";
+
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function preparePointJacobian(
   props: IJacobianProps,

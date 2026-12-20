@@ -1,10 +1,15 @@
+import {
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { length } from "../vectors/vector3/length";
 import { readRotationVectorExponential } from "./readRotationVectorExponential";
-import { rotationVectorLog } from "./rotationVectorLog";
+
+const length = AutoMovieGeometryVector3.length;
+const rotationVectorLog = AutoMovieGeometryRotationOperations.rotationVectorLog;
 
 function close(actual: number, expected: number, tolerance: number = 1e-12): void {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);

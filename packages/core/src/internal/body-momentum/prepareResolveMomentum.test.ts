@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { prepareResolveMomentum } from "./prepareResolveMomentum";
@@ -5,9 +10,16 @@ import type { IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieRes
 import { prepareApplyMomentumTensor } from "./prepareApplyMomentumTensor";
 import { prepareResolveMomentumInertia } from "./prepareResolveMomentumInertia";
 import { prepareResolveCenterOfMassPlace } from "../center-of-mass/prepareResolveCenterOfMassPlace";
-import { prepareAxisAngle, rotateVector, multiply } from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { normalize, add, subtract, length, scale } from "../vectors/vector3";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const normalize = AutoMovieGeometryVector3.normalize;
+const add = AutoMovieGeometryVector3.add;
+const subtract = AutoMovieGeometryVector3.subtract;
+const length = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const MODEL = {
@@ -35,7 +47,6 @@ describe("prepareResolveMomentum", (): void => {
     assert.throws((): unknown => momentum(at(0), at(0), 0), /positive interval, got 0/);
   });
 });
-
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const REST: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

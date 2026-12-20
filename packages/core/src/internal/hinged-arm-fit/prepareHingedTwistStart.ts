@@ -1,14 +1,18 @@
+import type { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { prepareThroughRoot } from "./prepareThroughRoot";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /**
  * The swivel at which a hinged chain whose mid segment twists distally (a
@@ -49,18 +53,18 @@ export function prepareHingedTwistStart(
 ): (
   wanted: IAutoMovieQuaternion,
 ) => (
-  posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+  posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
 ) => number | null {
-  const length: number = AutoMovieCoreVector3.length(prepared.effectorOffset);
+  const length: number = AutoMovieGeometryVector3.length(prepared.effectorOffset);
   if (length <= 1e-12) return (): (() => null) => (): null => null;
-  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     prepared.effectorOffset,
     1 / length,
   );
-  const intoUpper: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+  const intoUpper: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
     prepared.upper.worldRotation,
   );
-  const intoEffector: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+  const intoEffector: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
     prepared.effectorBaseRotation,
   );
   const along = (q: IAutoMovieQuaternion): number =>
@@ -68,24 +72,24 @@ export function prepareHingedTwistStart(
   return (
     wanted: IAutoMovieQuaternion,
   ): ((
-    posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+    posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
   ) => number | null) => {
     // P(s) = out upper(s)^-1 into, read at the two swivels that span it.
-    const into: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.multiply(
+    const into: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.multiply(
         intoUpper,
-        AutoMovieCoreQuaternion.normalize(wanted),
+        AutoMovieGeometryQuaternion.normalize(wanted),
       ),
       intoEffector,
     );
     return (
-      posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+      posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
     ): number | null => {
-      const zero: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(0);
+      const zero: AutoMovieGeometryHingedArmSwivel.IPoseResult = posed(0);
       const remaining: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =
         prepareThroughRoot(
-          AutoMovieCoreQuaternion.inverse(
-            AutoMovieCoreQuaternion.multiply(
+          AutoMovieGeometryQuaternion.inverse(
+            AutoMovieGeometryQuaternion.multiply(
               prepared.lowerRotation,
               zero.lower,
             ),

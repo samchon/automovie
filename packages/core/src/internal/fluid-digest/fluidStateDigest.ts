@@ -1,6 +1,7 @@
+import { AutoMoviePhysicsCounterRandomOperations } from "@automovie/physics";
 import type { IAutoMovieFluidState } from "@automovie/interface";
 
-import { hashFnv1a32Float64 } from "../counter-random/hashFnv1a32Float64";
+const hashFnv1a32Float64 = AutoMoviePhysicsCounterRandomOperations.hashFnv1a32Float64;
 
 /**
  * A 32-bit FNV-1a digest, as eight lowercase hex digits, of the little-endian

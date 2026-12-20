@@ -1,22 +1,27 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPeriodicBsplineOperations,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySplineCurve,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { powBinary64 } from "../binary64/binary64Operations";
-import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const periodicBSplineWeights = AutoMovieGeometryPeriodicBsplineOperations.periodicBSplineWeights;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 export function solidTraceLawArc(
   points: readonly AutoMovieVector3Tuple[],
 ): IAutoMovieSolidTraceLaw.ILaw {
   const n: number = points.length;
-  const xy: number[] = AutoMovieCoreSplineCurve.interpolate(
+  const xy: number[] = AutoMovieGeometrySplineCurve.interpolate(
     points.map((p: AutoMovieVector3Tuple): [number, number] => [p[0], p[1]]),
   );
-  const z: number[] = AutoMovieCoreSplineCurve.interpolate(
+  const z: number[] = AutoMovieGeometrySplineCurve.interpolate(
     points.map((p: AutoMovieVector3Tuple): [number, number] => [p[2], 0]),
   );
   const control: AutoMovieVector3Tuple[] = Array.from(
@@ -70,12 +75,12 @@ export function solidTraceLawArc(
   return {
     g: (p: AutoMovieVector3Tuple, _phi: number, t: number): number => {
       const [q, q1] = at(t);
-      return AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, q), q1);
+      return AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, q), q1);
     },
     grad: (t: number): [AutoMovieVector3Tuple, number] => [at(t)[1], 0],
     gt: (p: AutoMovieVector3Tuple, t: number): number => {
       const [q, q1, q2] = at(t);
-      return -AutoMovieCoreSolidVector.dot(q1, q1) + AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, q), q2);
+      return -AutoMovieGeometrySolidVector.dot(q1, q1) + AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, q), q2);
     },
     extra: (
       p: AutoMovieVector3Tuple,
@@ -83,7 +88,7 @@ export function solidTraceLawArc(
       t: number,
     ): number => {
       const [q, q1, q2, q3] = at(t);
-      return 2 * AutoMovieCoreSolidVector.dot(dp, q2) - 3 * AutoMovieCoreSolidVector.dot(q1, q2) + AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, q), q3);
+      return 2 * AutoMovieGeometrySolidVector.dot(dp, q2) - 3 * AutoMovieGeometrySolidVector.dot(q1, q2) + AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, q), q3);
     },
     angle: (): number => 0,
   };

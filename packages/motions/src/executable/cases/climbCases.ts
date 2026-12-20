@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
@@ -81,7 +79,7 @@ export function* climbCases(
         for (const digit of ["Index", "Middle"] as const) {
           const finger: number =
             toRung(
-              bonesOf(t)[AutoMovieCoreBoneIndex[`${side}${digit}Distal`]]!
+              bonesOf(t)[AutoMovieGeometryBoneIndex[`${side}${digit}Distal`]]!
                 .worldPosition,
             ) -
             RADIUS -
@@ -143,7 +141,7 @@ export function* climbCases(
       const frame =
         who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
       return {
-        bone: AutoMovieCoreBoneIndex[frame.bone],
+        bone: AutoMovieGeometryBoneIndex[frame.bone],
         place:
           AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             frame,

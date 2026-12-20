@@ -1,3 +1,4 @@
+import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -8,7 +9,6 @@ import type {
   IAutoMovieProfileBinding,
 } from "@automovie/interface";
 
-import { AutoMovieCoreResolve } from "../../../index";
 import { bindProfile } from "./bindProfile";
 
 test("qualifies semantic nodes while keeping global pointers and bound data in place", () => {

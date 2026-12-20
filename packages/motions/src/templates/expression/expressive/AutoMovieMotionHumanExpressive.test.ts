@@ -1,13 +1,14 @@
-﻿import assert from "node:assert/strict";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
@@ -136,7 +137,7 @@ describe("expressive plan", () => {
     );
     const shoulder: IAutoMovieVector3 = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(entry.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+      .map(entry.entry.pose)[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition;
     const point: IAutoMovieVector3 = {
       x: shoulder.x,
       y: shoulder.y - 0.25,
@@ -148,7 +149,7 @@ describe("expressive plan", () => {
         type: "world",
         transform: {
           position: point,
-          rotation: AutoMovieCoreMath.rotationBetween(
+          rotation: AutoMovieGeometryMath.rotationBetween(
             { x: 0, y: 1, z: 0 },
             { x: 0, y: 0, z: -1 },
           ),
@@ -182,9 +183,9 @@ describe("expressive plan", () => {
     const bound: number = AutoMovieCoreFilmTolerance.SITE;
     for (const time of [1.125, 0.75, 1.25, 1.125]) {
       const placed: IAutoMovieMotionHumanHand.IFrame = palm(shown(read(time)));
-      assert.ok(AutoMovieCoreVector3.distance(placed.point, point) <= bound, `palm stays within the 5 mm film bound at ${time} s`);
+      assert.ok(AutoMovieGeometryVector3.distance(placed.point, point) <= bound, `palm stays within the 5 mm film bound at ${time} s`);
     }
-    assert.ok(AutoMovieCoreVector3.distance(palm(shown(read(2))).point, point) > bound, "the palm leaves the wall by the end");
+    assert.ok(AutoMovieGeometryVector3.distance(palm(shown(read(2))).point, point) > bound, "the palm leaves the wall by the end");
 
     const refused: ReturnType<typeof AutoMovieMotionHumanExpressive.mimeWall> = AutoMovieMotionHumanExpressive.mimeWall({
           ...context,
@@ -221,7 +222,7 @@ describe("expressive plan", () => {
       subject: "coin",
       frame: {
         position: REST.root,
-        rotation: AutoMovieCoreQuaternion.identity(),
+        rotation: AutoMovieGeometryQuaternion.identity(),
       },
       points: {},
     };

@@ -1,12 +1,12 @@
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
@@ -153,7 +153,7 @@ function socketAt(
 ): IAutoMovieVector3 {
   const frame = body.surfaces.sockets[name];
   return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+    bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
   );
 }
 
@@ -163,7 +163,7 @@ function regionAt(
 ): IAutoMovieVector3 {
   const frame = body.surfaces.regions[name];
   return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+    bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
   );
 }
 
@@ -393,11 +393,11 @@ describe("AutoMovieMotionHumanStep declarations", () => {
         },
       })(0.6),
     ).position;
-    const rightForward = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(rightForwardFrame, startRight),
+    const rightForward = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(rightForwardFrame, startRight),
     );
-    const behind = AutoMovieCoreVector3.dot(
-      AutoMovieCoreVector3.subtract(target, startRight),
+    const behind = AutoMovieGeometryVector3.dot(
+      AutoMovieGeometryVector3.subtract(target, startRight),
       rightForward,
     );
     assert.ok(behind < -0.05, `target lies ${behind} m ahead of the right heading`);
@@ -437,12 +437,12 @@ describe("AutoMovieMotionHumanStep declarations", () => {
         },
       })(0.6),
     ).position;
-    const leftForward = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(leftForwardFrame, startLeft),
+    const leftForward = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(leftForwardFrame, startLeft),
     );
     assert.ok(
-      AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.subtract(mirroredTarget, startLeft),
+      AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryVector3.subtract(mirroredTarget, startLeft),
         leftForward,
       ) < -0.05,
     );
@@ -505,7 +505,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     }
     const partnerStart = socketAt(bonesAt(context, motion, 0), "soleLeft");
     const moved = socketAt(bonesAt(context, motion, motion.end), "soleLeft");
-    assert.ok(AutoMovieCoreVector3.distance(moved, partnerStart) >= 0);
+    assert.ok(AutoMovieGeometryVector3.distance(moved, partnerStart) >= 0);
 
     const followTemplate: IAutoMovieMotionHumanTemplate<object> = (templateContext) => {
       const program = AutoMovieMotionCompiler.human<"follow">({
@@ -616,13 +616,13 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const walked = compileTimed(slow.operation, slow.clock);
     const motion = requireMotionValue(walked.result);
     const endBones = bonesAt(walked.context, motion, motion.end);
-    const middle = AutoMovieCoreVector3.mean([
+    const middle = AutoMovieGeometryVector3.mean([
       socketAt(endBones, "soleLeft"),
       socketAt(endBones, "soleRight"),
     ]);
     vclose(middle, { x: 0, y: middle.y, z: 1.2 }, 0.05);
     const endHeading = AutoMovieMotionHumanFrame.heading(
-      endBones[AutoMovieCoreBoneIndex.hips]!.worldRotation,
+      endBones[AutoMovieGeometryBoneIndex.hips]!.worldRotation,
     );
     assert.ok(nclose(endHeading, 90, 3), `${endHeading} deg`);
     const faster = requireMotionValue(compileTimed(fast.operation, fast.clock).result);
@@ -675,7 +675,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
   test("toward travels to a root frame and stands facing its heading", () => {
     const target = world(
       { x: 0.4, y: 0, z: 1.0 },
-      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
     );
     const phases = [
       { name: "wait", length: 0.2, fixed: true, event: false },
@@ -707,7 +707,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
       `${posture.root.z - context.entry.posture.root.z} m`,
     );
     const endHeading = AutoMovieMotionHumanFrame.heading(
-      bonesAt(context, motion, motion.end)[AutoMovieCoreBoneIndex.hips]!.worldRotation,
+      bonesAt(context, motion, motion.end)[AutoMovieGeometryBoneIndex.hips]!.worldRotation,
     );
     assert.ok(nclose(endHeading, 30, 5), `${endHeading} deg`);
     assertSharedLaws(
@@ -750,7 +750,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
         motion.contacts.some((contact) => contact.part === part && contact.kind === "plant"),
         `${part} bears`,
       );
-    assert.ok(AutoMovieCoreVector3.distance(regionAt(end, "sternum"), regionAt(bonesAt(context, motion, 0), "sternum")) > 0);
+    assert.ok(AutoMovieGeometryVector3.distance(regionAt(end, "sternum"), regionAt(bonesAt(context, motion, 0), "sternum")) > 0);
     assertSharedLaws(
       AutoMovieMotionHumanStep.capture({
         impulse: { x: 0, y: 0, z: 5 },
@@ -793,11 +793,11 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const motion = requireMotionValue(result);
     const entry = bonesAt(context, motion, 0);
     const ended = bonesAt(context, motion, motion.end);
-    const entryMiddle = AutoMovieCoreVector3.mean([
+    const entryMiddle = AutoMovieGeometryVector3.mean([
       socketAt(entry, "soleLeft"),
       socketAt(entry, "soleRight"),
     ]);
-    const endMiddle = AutoMovieCoreVector3.mean([
+    const endMiddle = AutoMovieGeometryVector3.mean([
       socketAt(ended, "soleLeft"),
       socketAt(ended, "soleRight"),
     ]);
@@ -865,10 +865,10 @@ describe("AutoMovieMotionHumanStep declarations", () => {
       );
     const entryBones = bonesAt(context, motion, 0);
     const endBones = bonesAt(context, motion, motion.end);
-    const rise = AutoMovieCoreVector3.mean([
+    const rise = AutoMovieGeometryVector3.mean([
       socketAt(endBones, "soleLeft"),
       socketAt(endBones, "soleRight"),
-    ]).y - AutoMovieCoreVector3.mean([
+    ]).y - AutoMovieGeometryVector3.mean([
       socketAt(entryBones, "soleLeft"),
       socketAt(entryBones, "soleRight"),
     ]).y;
@@ -953,7 +953,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const motion = requireMotionValue(result);
     assert.equal(motion.ends?.kind, "standing");
     const end = bonesAt(motionActionContext(body, {}), motion, motion.end);
-    const middle = AutoMovieCoreVector3.mean([
+    const middle = AutoMovieGeometryVector3.mean([
       socketAt(end, "soleLeft"),
       socketAt(end, "soleRight"),
     ]);
@@ -968,7 +968,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const backward = requireMotionValue(compileBase(backpedal, phases).result);
     const backEnd = bonesAt(motionActionContext(body, {}), backward, backward.end);
     assert.ok(
-      AutoMovieCoreVector3.mean([
+      AutoMovieGeometryVector3.mean([
         socketAt(backEnd, "soleLeft"),
         socketAt(backEnd, "soleRight"),
       ]).z < -0.4,
@@ -991,7 +991,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
       const { context, result } = compileBase(operation, phases);
       const motion = requireMotionValue(result);
       const end = bonesAt(context, motion, motion.end);
-      const middle = AutoMovieCoreVector3.mean([
+      const middle = AutoMovieGeometryVector3.mean([
         socketAt(end, "soleLeft"),
         socketAt(end, "soleRight"),
       ]);
@@ -1009,7 +1009,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const motion = requireMotionValue(result);
     assert.equal(motion.ends?.kind, "standing");
     const end = bonesAt(context, motion, motion.end);
-    const middle = AutoMovieCoreVector3.mean([
+    const middle = AutoMovieGeometryVector3.mean([
       socketAt(end, "soleLeft"),
       socketAt(end, "soleRight"),
     ]);
@@ -1043,7 +1043,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const { context, result } = compilePart(operation, phases);
     const motion = requireMotionValue(result);
     assert.equal(motion.ends?.kind, "standing");
-    const middle = AutoMovieCoreVector3.mean([
+    const middle = AutoMovieGeometryVector3.mean([
       socketAt(bonesAt(context, motion, motion.end), "soleLeft"),
       socketAt(bonesAt(context, motion, motion.end), "soleRight"),
     ]);
@@ -1072,7 +1072,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const phases = [
       { name: "slide", length: 1.5, fixed: true, event: false },
     ] as const;
-    const tilt = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10);
+    const tilt = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10);
     const { context, result } = compileBase(
       AutoMovieMotionHumanStep.slip({
         plane: { position: { x: 0, y: 0, z: 0 }, rotation: tilt },
@@ -1085,7 +1085,7 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const motion = requireMotionValue(result);
     const entry = bonesAt(context, motion, 0);
     const slid = bonesAt(context, motion, motion.end);
-    const moved = AutoMovieCoreVector3.distance(
+    const moved = AutoMovieGeometryVector3.distance(
       socketAt(entry, "soleLeft"),
       socketAt(slid, "soleLeft"),
     );
@@ -1103,11 +1103,11 @@ describe("AutoMovieMotionHumanStep declarations", () => {
     const entryBones = body.poseResolution.resolveMap(
       AutoMovieMotionHumanPosture.prepareDisplay(body)(entry.entry.posture),
     );
-    const leftTarget = AutoMovieCoreVector3.add(
+    const leftTarget = AutoMovieGeometryVector3.add(
       socketAt(entryBones, "soleLeft"),
       { x: 0, y: 0, z: 0.15 },
     );
-    const rightTarget = AutoMovieCoreVector3.add(
+    const rightTarget = AutoMovieGeometryVector3.add(
       socketAt(entryBones, "soleRight"),
       { x: 0, y: 0, z: 0.15 },
     );
@@ -1116,11 +1116,11 @@ describe("AutoMovieMotionHumanStep declarations", () => {
         onto: {
           left: world(
             leftTarget,
-            entryBones[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation,
+            entryBones[AutoMovieGeometryBoneIndex.leftFoot]!.worldRotation,
           ),
           right: world(
             rightTarget,
-            entryBones[AutoMovieCoreBoneIndex.rightFoot]!.worldRotation,
+            entryBones[AutoMovieGeometryBoneIndex.rightFoot]!.worldRotation,
           ),
         },
         lead: "left",
@@ -1147,11 +1147,11 @@ describe("AutoMovieMotionHumanStep declarations", () => {
         onto: {
           left: world(
             leftTarget,
-            entryBones[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation,
+            entryBones[AutoMovieGeometryBoneIndex.leftFoot]!.worldRotation,
           ),
           right: world(
             rightTarget,
-            entryBones[AutoMovieCoreBoneIndex.rightFoot]!.worldRotation,
+            entryBones[AutoMovieGeometryBoneIndex.rightFoot]!.worldRotation,
           ),
         },
         lead: "left",

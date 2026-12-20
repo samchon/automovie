@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySortedSearchOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,13 +11,15 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
-import { searchSorted } from "../sorted-search/searchSorted";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
-import { orientSolidChart } from "./orientSolidChart";
+
 import { solidChartCrosses } from "./solidChartCrosses";
 import { solidChartImages } from "./solidChartImages";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const isOnSolidChartSegment = AutoMovieGeometrySolidConstructionOperations.isOnSolidChartSegment;
+const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 export function witnessSolidChartTriangle(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,11 +12,12 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { preparePoseTuples } from "./preparePoseTuples";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const { hips, spine, head, leftHand, jaw } = BONE_INDEX;

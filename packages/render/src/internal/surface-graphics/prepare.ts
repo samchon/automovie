@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreAffordanceArticulation,
-  AutoMovieCorePractical,
-  AutoMovieCoreRenderNode,
-  AutoMovieCoreRenderTexture,
-} from "@automovie/core";
+  AutoMovieGeometryAffordanceArticulation,
+  AutoMovieGeometryRenderTexture,
+} from "@automovie/geometry";
+import { AutoMovieCorePractical } from "@automovie/core";
+import { AutoMovieFilmRenderNode } from "@automovie/film";
 import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintError,
@@ -115,7 +115,7 @@ export async function prepare(
     for (const [trackIndex, track] of tracks.entries()) {
       const path: string = `$input.shot.surfaceGraphics[${trackIndex}]`;
       const label: string =
-        AutoMovieCoreRenderNode.autoMovieSurfaceGraphicNodeName(
+        AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName(
           track.node,
           track.surface,
         );
@@ -164,7 +164,7 @@ export async function prepare(
       }
 
       const carrier: IAutoMovieModelPart | undefined =
-        AutoMovieCoreAffordanceArticulation.surfaceCarrier(
+        AutoMovieGeometryAffordanceArticulation.surfaceCarrier(
           surface,
           model.affordances,
           model.parts,
@@ -229,7 +229,7 @@ export async function prepare(
               // rule the render inventory counts the target with.
               const target: THREE.WebGLRenderTarget =
                 new THREE.WebGLRenderTarget(
-                  AutoMovieCoreRenderTexture.autoMovieSurfaceFeedWidth(
+                  AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
                     layer,
                     surface.width!,
                     surface.depth!,

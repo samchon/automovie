@@ -1,17 +1,23 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareApplyMomentumTensor } from "./prepareApplyMomentumTensor";
 import { prepareResolveMomentumInertia } from "./prepareResolveMomentumInertia";
-import { prepareAxisAngle } from "../rotation/quaternion";
-import { rotateVector } from "../rotation/quaternion";
-import { multiply } from "../rotation/quaternion";
-import { inverse } from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { normalize } from "../vectors/vector3";
-import { add } from "../vectors/vector3";
-import { subtract } from "../vectors/vector3";
-import { length } from "../vectors/vector3";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const normalize = AutoMovieGeometryVector3.normalize;
+const add = AutoMovieGeometryVector3.add;
+const subtract = AutoMovieGeometryVector3.subtract;
+const length = AutoMovieGeometryVector3.length;
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const REST: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

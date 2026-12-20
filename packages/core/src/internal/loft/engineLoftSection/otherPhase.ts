@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftViewReadOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionConnectSpanMixed,
@@ -9,9 +10,11 @@ import type {
 
 import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
-import { values } from "../engineLoftViewRead/values";
+
 import { withSectionReading } from "../withSectionReading";
 import { extension } from "./extension";
+
+const values = AutoMovieGeometryLoftViewReadOperations.values;
 
 /**
  * Read a mixed span's opposite law at a station.

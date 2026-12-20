@@ -1,9 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieResolvedPhysicalVertices,
 } from "@automovie/interface";
 
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
+const resolveMeshPhysicalVertices = AutoMovieGeometryMath.resolveMeshPhysicalVertices;
 
 /**
  * Share a cut and its normal across explicit skin seams. Only submit the

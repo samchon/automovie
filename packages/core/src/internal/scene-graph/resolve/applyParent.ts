@@ -1,12 +1,15 @@
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import {
   IAutoMovieMatrix4,
   IAutoMovieParentDriver,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { compose, decompose } from "../../matrix/matrix4";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
+
+const compose = AutoMovieGeometryMatrix4.compose;
+const decompose = AutoMovieGeometryMatrix4.decompose;
 
 /**
  * Give the owner the parent's world translation, rotation or scale, as flagged.

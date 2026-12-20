@@ -1,6 +1,8 @@
-import { smoothstep } from "../../unit-step/smoothstep";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
+
+const smoothstep = AutoMovieGeometryUnitStepOperations.smoothstep;
 
 /**
  * A reader of a clothoid or Bloss row's curvature at a ground distance into

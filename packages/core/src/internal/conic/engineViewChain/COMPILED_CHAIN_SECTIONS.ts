@@ -1,6 +1,7 @@
+import type { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import type { ICompiledChainSection } from "./ICompiledChainSection";
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /** WeakMap cache attaching SoA arc buffers to immutable `ISection` objects. */
 export const COMPILED_CHAIN_SECTIONS: WeakMap<

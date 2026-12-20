@@ -1,7 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { preparePointInHull } from "../convex-hull/hullQueries";
 import { prepareHullMargin } from "./prepareHullMargin";
+
+const preparePointInHull = AutoMovieGeometryMath.preparePointInHull;
 
 /*
  * Prepare how far a point may move along a direction before it leaves a convex

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,8 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { plantingPreparePinStanceTargets } from "./plantingPreparePinStanceTargets";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 describe("plantingPreparePinStanceTargets", () => {
   test("pins the legs on the given sample clock", () => {

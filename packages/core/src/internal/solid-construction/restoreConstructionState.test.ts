@@ -1,15 +1,20 @@
+import {
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySolidMeshOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieConstructionState, IAutoMovieSolidBody, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
-import { SOLID_MESH_AUTHORITIES } from "../solid-mesh/SOLID_MESH_AUTHORITIES";
+
 import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
-import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
-import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
-import { restoreConstructionState } from "./restoreConstructionState";
-import { snapConstructionState } from "./snapConstructionState";
+
+const SOLID_MESH_AUTHORITIES = AutoMovieGeometrySolidMeshOperations.SOLID_MESH_AUTHORITIES;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
+const solidMeshWriteVertex = AutoMovieGeometrySolidMeshOperations.solidMeshWriteVertex;
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
 
 describe("restoreConstructionState", () => {
   const surface = (name: string): IAutoMovieSolidSurface => ({

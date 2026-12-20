@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieChainBone,
@@ -8,8 +9,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { prepareBoneMap } from "../../motion-retargeting/prepareBoneMap";
 import { prepareResolveChainEffectorBaseRotation } from "../resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
 import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./IOrientChainEffectorSource";
@@ -24,8 +23,8 @@ export function prepareOrientPlaced(
   axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   effectorRest: IAutoMovieQuaternion,
 ): (pose: IAutoMoviePose) => IOrientPlaced {
-  const lowerIndex: number = AutoMovieCoreBoneIndex[props.chain.lower];
-  const effectorIndex: number = AutoMovieCoreBoneIndex[props.chain.effector];
+  const lowerIndex: number = AutoMovieGeometryBoneIndex[props.chain.lower];
+  const effectorIndex: number = AutoMovieGeometryBoneIndex[props.chain.effector];
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
     prepareBoneMap(props.skeleton, props.topology, axes, props.restFrames, [
       props.chain.lower,
@@ -45,7 +44,7 @@ export function prepareOrientPlaced(
     const end: IAutoMovieResolvedBone | undefined = resolved[effectorIndex];
     return {
       lower,
-      restInverse: AutoMovieCoreQuaternion.inverse(
+      restInverse: AutoMovieGeometryQuaternion.inverse(
         end !== undefined ? fixedFrame(pose, lower, end) : effectorRest,
       ),
     };

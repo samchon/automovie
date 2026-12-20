@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -45,11 +45,11 @@ describe("AutoMovieArchetypeCamera", (): void => {
       const grip = camera.affordance("grip");
       assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - bar.x.size) <= 1e-12 && Math.abs((grip.length ?? 0) - bar.y.size) <= 1e-12, `${model} round the whole bar`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).x + 1) <= 1e-12, `${model} taken from -X`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).x + 1) <= 1e-12, `${model} taken from -X`);
       assert.ok(Math.abs(camera.affordance("button").frame.translation.y - bar.y.high) <= 1e-12, `${model} the shutter atop the bar`);
       const support = camera.affordance("support");
       assert.ok(Math.abs(support.frame.translation.x - body.high) <= 1e-12, `${model} on the +X edge`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(support.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12, `${model} from below`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(support.frame.rotation, { x: 0, y: 1, z: 0 }).y + 1) <= 1e-12, `${model} from below`);
       assert.ok(Math.abs((support.aperture ?? 0) - archetypeExtent(camera, "y").size) <= 1e-12, `${model} across the body's height`);
     }
   });

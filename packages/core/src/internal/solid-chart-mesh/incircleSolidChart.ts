@@ -1,8 +1,10 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { SOLID_CHART_LARGEST_DIFFERENCE } from "./SOLID_CHART_LARGEST_DIFFERENCE";
 import { SOLID_CHART_SMALLEST_DIFFERENCE } from "./SOLID_CHART_SMALLEST_DIFFERENCE";
+
+const finiteBinary64Grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid;
 
 export function incircleSolidChart(
   a: Readonly<AutoMovieVector2Tuple>,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,7 +6,7 @@ import type {
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import { solidCycleRead } from "../solid-cycle/solidCycleRead";
+const solidCycleRead = AutoMovieGeometrySolidCycleOperations.solidCycleRead;
 
 /** Compare the cycle's classifications on either side of the rail. */
 export function keepsSolidClipSide(

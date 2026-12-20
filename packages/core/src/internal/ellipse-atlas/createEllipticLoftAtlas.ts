@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCreateEllipticLoftAtlas,
@@ -7,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function createEllipticLoftAtlas(
   input: IAutoMovieCreateEllipticLoftAtlas.IInput,

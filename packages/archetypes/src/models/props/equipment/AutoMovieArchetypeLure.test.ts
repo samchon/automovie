@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -17,7 +17,7 @@ describe("AutoMovieArchetypeLure", (): void => {
       const eye = lure.affordance("eye");
       assert.ok(Math.abs(eye.frame.translation.z - length / 2) <= 1e-12, `${seed} half the length out`);
       assert.ok(Math.abs(eye.frame.translation.z - z.high) <= 1e-12, `${seed} at the nose`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(eye.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} toward +Z`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(eye.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} toward +Z`);
     }
   });
 });

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieLinkBody,
@@ -14,15 +15,17 @@ import type { IPlacedEntity } from "../entity-preparation/IPlacedEntity";
 import type { IPlacedFrames } from "../entity-preparation/IPlacedFrames";
 import { prepareCompose } from "../entity-preparation/prepareCompose";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
-import { add } from "../vectors/vector3/add";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
+
 import type { ILinkReading } from "./ILinkReading";
 import type { IPlacedPart } from "./IPlacedPart";
 import type { ISegmentEnds } from "./ISegmentEnds";
 import type { ISegmentFace } from "./ISegmentFace";
 import { prepareReadSegmentFace } from "./prepareReadSegmentFace";
 import { prepareSegmentColliders } from "./prepareSegmentColliders";
+
+const add = AutoMovieGeometryVector3.add;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareEntityReader<Link extends string>(
   plan: IAutoMovieMotionEntityPlan<Link>,

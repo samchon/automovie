@@ -1,7 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreMath } from "@automovie/core";
+
 import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
@@ -79,7 +80,7 @@ describe("projectRecoveryMapPoint", (): void => {
         target.push(projection.pointJacobian[axis]![0]! * Math.sign(x) * 0.005 * unit);
       }
       for (const count of [2, 4]) {
-        const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(rows.slice(0, count), {
+        const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(rows.slice(0, count), {
           maxEntries: 8,
           maxSweeps: 32,
           orthogonalityTolerance: 64 * Number.EPSILON,

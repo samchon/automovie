@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewConic,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,9 +11,8 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { cartesian } from "./cartesian";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;
 
 /** Prepare the point reader of prepared conic geometry. */
 export function pointFrom(
@@ -23,7 +27,7 @@ export function pointFrom(
     phi: number,
   ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> => {
     const ray: Pick<IAutoMovieViewConic.IRay, "point" | "quarter"> | null =
-      AutoMovieCoreViewConic.point(geometry, phi);
+      AutoMovieGeometryViewConic.point(geometry, phi);
     if (ray === null)
       return refuseGeometry(
         "surface",

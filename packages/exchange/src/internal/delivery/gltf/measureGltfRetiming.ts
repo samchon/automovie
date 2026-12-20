@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieQuaternion,
@@ -80,7 +80,7 @@ export function measureGltfRetiming(
     array: ArrayLike<number>,
     offset: number,
   ): IAutoMovieQuaternion {
-    return AutoMovieCoreQuaternion.normalize({
+    return AutoMovieGeometryQuaternion.normalize({
       x: array[offset]!,
       y: array[offset + 1]!,
       z: array[offset + 2]!,

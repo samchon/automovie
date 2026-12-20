@@ -1,10 +1,10 @@
+import { AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
 import {
   IAutoMovieVector3,
   type IAutoMovieFootPlant,
   type IAutoMoviePinStanceTargets,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
 import type { IPinLeg } from "./IPinLeg";
@@ -24,7 +24,7 @@ export function preparePinTimedStanceTargets(
     (a: number, b: number): number => a - b,
   );
   const firstBoundary: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieGeometryKeyframeSearch.prepareFirstAtOrAfter(
       boundaries.length,
       (index: number): number => boundaries[index]!,
     );

@@ -1,13 +1,19 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryLoftSectionSourceOperations,
+  AutoMovieGeometryViewOutlineOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { create as outline } from "../../../curve/engineViewOutline/create";
-import { create } from "../../engineLoftSectionBoundary/create";
-import { bind } from "../../engineLoftSectionSource/bind";
 import { requireGeometryValue as admitted } from "../../../test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../../test/engine/geometry/readGeometryRefusal";
 import { owner } from "./owner";
+
+const outline = AutoMovieGeometryViewOutlineOperations.create;
+const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;
+const bind = AutoMovieGeometryLoftSectionSourceOperations.bind;
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
   extents: [[2, 0, 0], [2, 0, 0], [2, 0, 0], [2, 0, 0]],

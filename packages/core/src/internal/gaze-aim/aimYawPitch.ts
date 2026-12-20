@@ -1,9 +1,10 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
   IAutoMovieVector3,
   IAutoMovieYawPitch,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 const LOW_SCALE: number = powBinary64(2, -511);
 

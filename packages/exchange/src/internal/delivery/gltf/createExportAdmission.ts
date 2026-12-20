@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
   IAutoMovieExportAdmission,
@@ -135,7 +135,7 @@ export function createExportAdmission(
           : null;
         if (
           owned === null ||
-          AutoMovieCorePicture.digestAutoMovieBytes(owned) !== resource.digest
+          AutoMovieGeometryPicture.digestAutoMovieBytes(owned) !== resource.digest
         )
           errors.push(exportError("resource", "resources", resource.id, "The captured bytes",
             "The resource is unavailable or its length or digest changed.",

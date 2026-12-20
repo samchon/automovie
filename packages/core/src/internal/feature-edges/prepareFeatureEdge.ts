@@ -1,7 +1,9 @@
+import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
 import type { IAutoMovieMeasureFeatureEdges } from "@automovie/interface";
 
-import { preparePointSegmentLength } from "../segment-geometry/pointSegmentParameter/preparePointSegmentLength";
 import type { IFeatureEdgeReader } from "./IFeatureEdgeReader";
+
+const preparePointSegmentLength = AutoMovieGeometrySegmentGeometryOperations.preparePointSegmentLength;
 
 export function prepareFeatureEdge(
   edge: IAutoMovieMeasureFeatureEdges.IEdge,

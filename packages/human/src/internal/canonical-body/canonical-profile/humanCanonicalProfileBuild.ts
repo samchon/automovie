@@ -1,15 +1,17 @@
 import {
-  AutoMovieCoreDefaultHumanoidRom,
-  AutoMovieCoreDefaultJointAxes,
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMath,
-  AutoMovieCorePhysicalHull,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysicalHull,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import {
+  AutoMovieHumanDefaultHumanoidRom,
+} from "../../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCombinePhysicalMassProperties,
@@ -61,8 +63,8 @@ export function humanCanonicalProfileBuild(
     return found;
   }
   const hulls: ReturnType<
-    typeof AutoMovieCorePhysicalHull.createShapeFactory
-  > = AutoMovieCorePhysicalHull.createShapeFactory();
+    typeof AutoMovieGeometryPhysicalHull.createShapeFactory
+  > = AutoMovieGeometryPhysicalHull.createShapeFactory();
   const identity: IAutoMovieQuaternion = hulls.rotation;
   function at(name: string): IAutoMovieVector3 {
     return j(name).position;
@@ -99,25 +101,25 @@ export function humanCanonicalProfileBuild(
     radius: number,
     tip: boolean,
   ): void {
-    const span: number = AutoMovieCoreVector3.length(
-      AutoMovieCoreVector3.subtract(end, from),
+    const span: number = AutoMovieGeometryVector3.length(
+      AutoMovieGeometryVector3.subtract(end, from),
     );
     const inward: number = tip ? Math.min(radius, span) : 0;
     const to: IAutoMovieVector3 =
       span > 1e-9
-        ? AutoMovieCoreVector3.subtract(
+        ? AutoMovieGeometryVector3.subtract(
             end,
-            AutoMovieCoreVector3.scale(
-              AutoMovieCoreVector3.subtract(end, from),
+            AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.subtract(end, from),
               inward / span,
             ),
           )
         : end;
-    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(to, from);
-    const length: number = AutoMovieCoreVector3.length(axis);
+    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
+    const length: number = AutoMovieGeometryVector3.length(axis);
     const rotation: IAutoMovieQuaternion =
       length > 1e-9
-        ? AutoMovieCoreMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis)
+        ? AutoMovieGeometryMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis)
         : identity;
     const full: number = length + 2 * radius;
     const transverse: number = (3 * radius * radius + full * full) / 12;
@@ -126,9 +128,9 @@ export function humanCanonicalProfileBuild(
         id: "body",
         material: "skin",
         transform: {
-          position: AutoMovieCoreVector3.subtract(
-            AutoMovieCoreVector3.scale(
-              AutoMovieCoreVector3.add(from, to),
+          position: AutoMovieGeometryVector3.subtract(
+            AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.add(from, to),
               0.5,
             ),
             origin(bone),
@@ -140,7 +142,7 @@ export function humanCanonicalProfileBuild(
         halfLength: length / 2,
       },
       volume:
-        Math.PI * radius * radius * length + (4 / 3) * Math.PI * AutoMovieCoreMath.pow(radius, 3),
+        Math.PI * radius * radius * length + (4 / 3) * Math.PI * AutoMovieGeometryMath.pow(radius, 3),
       inertia: { x: transverse, y: (radius * radius) / 2, z: transverse },
       inertiaRotation: rotation,
     });
@@ -234,14 +236,14 @@ export function humanCanonicalProfileBuild(
     group.bones.forEach(
       (bone: AutoMovieHumanoidBone, index: number): void => {
         const whole: IAutoMovieCombinePhysicalMassProperties.IPart =
-          AutoMovieCorePhysics.combineMassProperties(
+          AutoMovieGeometryPhysics.combineMassProperties(
             members[index]!.map(
               (
                 part: IPart,
               ): IAutoMovieCombinePhysicalMassProperties.IPart => ({
                 mass: density * part.volume,
                 centerOfMass: part.shape.transform.position,
-                inertia: AutoMovieCoreVector3.scale(
+                inertia: AutoMovieGeometryVector3.scale(
                   part.inertia,
                   density * part.volume,
                 ),
@@ -305,31 +307,31 @@ export function humanCanonicalProfileBuild(
     function of(bone: AutoMovieHumanoidBone): number {
       const s: IAutoMoviePhysicalSegment = segmentByBone.get(bone)!;
       const principal: IAutoMovieVector3 =
-        AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.inverse(
-            AutoMovieCoreQuaternion.multiply(
+        AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.inverse(
+            AutoMovieGeometryQuaternion.multiply(
               s.neutral.rotation,
               s.inertiaRotation,
             ),
           ),
           axis,
         );
-      const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        AutoMovieCoreVector3.add(
+      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        AutoMovieGeometryVector3.add(
           s.neutral.position,
-          AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.rotateVector(
             s.neutral.rotation,
             s.centerOfMass,
           ),
         ),
         pivot,
       );
-      const along: number = AutoMovieCoreVector3.dot(arm, axis);
+      const along: number = AutoMovieGeometryVector3.dot(arm, axis);
       return (
         s.inertia.x * principal.x * principal.x +
         s.inertia.y * principal.y * principal.y +
         s.inertia.z * principal.z * principal.z +
-        s.mass * (AutoMovieCoreVector3.dot(arm, arm) - along * along) +
+        s.mass * (AutoMovieGeometryVector3.dot(arm, arm) - along * along) +
         children(bone).reduce(
           (sum: number, c: AutoMovieHumanoidBone): number => sum + of(c),
           0,
@@ -347,7 +349,7 @@ export function humanCanonicalProfileBuild(
       parent,
       child,
       parentFrame: {
-        position: AutoMovieCoreVector3.subtract(
+        position: AutoMovieGeometryVector3.subtract(
           origin(child),
           origin(parent),
         ),
@@ -372,10 +374,10 @@ export function humanCanonicalProfileBuild(
         sum: IAutoMovieVector3,
         s: IAutoMoviePhysicalSegment,
       ): IAutoMovieVector3 =>
-        AutoMovieCoreVector3.add(
+        AutoMovieGeometryVector3.add(
           sum,
-          AutoMovieCoreVector3.scale(
-            AutoMovieCoreVector3.add(s.neutral.position, s.centerOfMass),
+          AutoMovieGeometryVector3.scale(
+            AutoMovieGeometryVector3.add(s.neutral.position, s.centerOfMass),
             s.mass / total,
           ),
         ),
@@ -543,13 +545,13 @@ function soleOf(
     y: axis === "y" ? 1 : 0,
     z: axis === "z" ? 1 : 0,
   };
-  const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    AutoMovieCoreVector3.subtract(
+  const up: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.subtract(
       { x: 0, y: 1, z: 0 },
-      AutoMovieCoreVector3.scale(lateral, lateral.y),
+      AutoMovieGeometryVector3.scale(lateral, lateral.y),
     ),
   );
-  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.cross(up, lateral);
+  const forward: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(up, lateral);
   const vertices: ISoleVertex[] = [];
   const centroids: IAutoMovieVector3[] = [];
   for (const part of parts) {
@@ -561,18 +563,18 @@ function soleOf(
     if (shape.kind !== "hull" || (!heel && !fore)) continue;
     const points: IAutoMovieVector3[] = shape.points.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieCorePhysics.preparePhysicalSupportPoint(point)(
+        AutoMovieGeometryPhysics.preparePhysicalSupportPoint(point)(
           shape.transform,
         ),
     );
     for (const point of points) vertices.push({ point, heel });
     centroids.push(
-      AutoMovieCoreVector3.scale(
+      AutoMovieGeometryVector3.scale(
         points.reduce(
           (
             sum: IAutoMovieVector3,
             point: IAutoMovieVector3,
-          ): IAutoMovieVector3 => AutoMovieCoreVector3.add(sum, point),
+          ): IAutoMovieVector3 => AutoMovieGeometryVector3.add(sum, point),
           { x: 0, y: 0, z: 0 },
         ),
         1 / points.length,
@@ -669,61 +671,61 @@ function soleOf(
     }
   }
   if (best === undefined) return undefined;
-  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.scale(forward, s(best.fore) - s(best.heel)),
-      AutoMovieCoreVector3.scale(up, h(best.fore) - h(best.heel)),
+  const along: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.scale(forward, s(best.fore) - s(best.heel)),
+      AutoMovieGeometryVector3.scale(up, h(best.fore) - h(best.heel)),
     ),
   );
-  let normal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(along, lateral);
-  if (AutoMovieCoreVector3.dot(normal, up) < 0)
-    normal = AutoMovieCoreVector3.scale(normal, -1);
+  let normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(along, lateral);
+  if (AutoMovieGeometryVector3.dot(normal, up) < 0)
+    normal = AutoMovieGeometryVector3.scale(normal, -1);
   const widths: number[] = vertices.map((v: ISoleVertex): number =>
-    AutoMovieCoreVector3.dot(v.point, lateral),
+    AutoMovieGeometryVector3.dot(v.point, lateral),
   );
   const low: number = Math.min(...widths);
   const high: number = Math.max(...widths);
   const thickness: number = Math.min(
     ...centroids.map((c: IAutoMovieVector3): number =>
-      AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.subtract(c, best!.heel),
+      AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryVector3.subtract(c, best!.heel),
         normal,
       ),
     ),
   );
   if (thickness <= 0 || high <= low) return undefined;
-  const base: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const base: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     best.heel,
-    AutoMovieCoreVector3.scale(
+    AutoMovieGeometryVector3.scale(
       lateral,
-      (low + high) / 2 - AutoMovieCoreVector3.dot(best.heel, lateral),
+      (low + high) / 2 - AutoMovieGeometryVector3.dot(best.heel, lateral),
     ),
   );
-  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     base,
-    AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.scale(along, span / 2),
-      AutoMovieCoreVector3.scale(normal, thickness / 2),
+    AutoMovieGeometryVector3.add(
+      AutoMovieGeometryVector3.scale(along, span / 2),
+      AutoMovieGeometryVector3.scale(normal, thickness / 2),
     ),
   );
   // The box's local Y is the sole's normal and its local X the flexion axis
   // (either way along it: the box is symmetric), so the second turn is about
   // the normal and never a half turn.
-  const tilt: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
+  const tilt: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(
     { x: 0, y: 1, z: 0 },
     normal,
   );
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(tilt, {
+  const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(tilt, {
     x: 1,
     y: 0,
     z: 0,
   });
-  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-    AutoMovieCoreMath.rotationBetween(
+  const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryMath.rotationBetween(
       turned,
-      AutoMovieCoreVector3.scale(
+      AutoMovieGeometryVector3.scale(
         lateral,
-        AutoMovieCoreVector3.dot(turned, lateral) < 0 ? -1 : 1,
+        AutoMovieGeometryVector3.dot(turned, lateral) < 0 ? -1 : 1,
       ),
     ),
     tilt,
@@ -777,7 +779,7 @@ function orderOf(
   bone: AutoMovieHumanoidBone,
 ): Pick<IAutoMoviePhysicalJoint, "order"> {
   const axes: IAutoMovieJointAxes =
-    AutoMovieCoreHumanoidJointAxes[bone] ?? AutoMovieCoreDefaultJointAxes;
+    AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
   const flexion: IAutoMoviePhysicalJointAxis["axis"] = letterOf(axes.flexion);
   const abduction: IAutoMoviePhysicalJointAxis["axis"] = letterOf(
     axes.abduction,
@@ -802,9 +804,9 @@ function axesOf(
   person: IHumanJointStrengthPerson,
   inertia: (letter: IAutoMoviePhysicalJointAxis["axis"]) => number,
 ): IAutoMoviePhysicalJointAxis[] {
-  const rom = AutoMovieCoreDefaultHumanoidRom[bone];
+  const rom = AutoMovieHumanDefaultHumanoidRom[bone];
   const axes: IAutoMovieJointAxes =
-    AutoMovieCoreHumanoidJointAxes[bone] ?? AutoMovieCoreDefaultJointAxes;
+    AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
   const out: IAutoMoviePhysicalJointAxis[] = [];
   for (const clinical of ["flexion", "abduction", "twist"] as const) {
     const range = rom?.[clinical];
@@ -816,7 +818,7 @@ function axesOf(
     )
       continue;
     const sign: number = Math.sign(d[letter]);
-    const frame = AutoMovieCoreHumanoidRestFrame[bone]?.[clinical];
+    const frame = AutoMovieHumanoidRestFrame[bone]?.[clinical];
     const rigAngle = AutoMovieCoreKinematics.prepareToRigAngle(frame);
     function physical(c: number): number {
       return (

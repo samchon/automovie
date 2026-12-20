@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidTraceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidSurface,
@@ -5,10 +6,12 @@ import type {
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
+
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidTraceTrial1 } from "./ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "./ISolidTraceTrialWarning";
+
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
 /** Evaluate one host-atlas trial using first-order (`D1`) derivatives only. */
 export function solidTraceTrial1(

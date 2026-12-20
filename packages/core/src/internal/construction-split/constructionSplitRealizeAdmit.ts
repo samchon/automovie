@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryConstructionSplitOperations,
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryLoftFrame,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
@@ -10,12 +16,13 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
 import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
-import { basisConstructionSplitCompose } from "./basisConstructionSplitCompose";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
+const basisConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.basisConstructionSplitCompose;
 
 /*
  * Walk every child and admit its face: realized after the checkpoint and not
@@ -51,7 +58,7 @@ export function constructionSplitRealizeAdmit(
       chain.layers[child.partEnd === "bottom" ? 0 : chain.layers.length - 1]!;
     const basis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(
-        layer.frame ?? AutoMovieCoreLoftFrame.horizontal(layer.y),
+        layer.frame ?? AutoMovieGeometryLoftFrame.horizontal(layer.y),
         into,
       );
     out.push({

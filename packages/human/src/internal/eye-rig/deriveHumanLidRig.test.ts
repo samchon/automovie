@@ -1,7 +1,9 @@
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
+
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinHelperBone,
@@ -820,13 +822,13 @@ describe("deriveHumanLidRig", (): void => {
       ),
     );
     const active: (number | undefined)[] =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets)(pose);
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets)(pose);
     const blinkIdx: number = targets.findIndex(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === blinkName,
     );
     assert.ok(blinkIdx >= 0);
     active[blinkIdx] = 1;
-    const posed: Float64Array = AutoMovieCoreSkinning.prepareSkinMeshInto(
+    const posed: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
       {
         positions,
         indices,
@@ -889,11 +891,11 @@ describe("deriveHumanLidRig", (): void => {
       ),
     );
     const active: (number | undefined)[] =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets)(pose);
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets)(pose);
     const channel: number = targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === name);
     assert.ok(channel >= 0);
     active[channel] = 1;
-    const p: Float64Array = AutoMovieCoreSkinning.prepareSkinMeshInto(
+    const p: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
       {
         positions, indices, normals, targets, uvs: null,
         skin: { joints: palette, boneIndices, weights, method: "dual-quaternion" },
@@ -1055,8 +1057,8 @@ describe("deriveHumanLidRig", (): void => {
     };
     const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
       AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
-    const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
-      AutoMovieCoreSkinning.prepareHelperLocals(lids.helpers);
+    const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
+      AutoMovieGeometrySkinning.prepareHelperLocals(lids.helpers);
     const head: IAutoMovieResolvedBone = restBones.find(
       (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
     )!;
@@ -1095,8 +1097,8 @@ describe("deriveHumanLidRig", (): void => {
     const head: IAutoMovieResolvedBone = restBones.find(
       (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
     )!;
-    const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
-      AutoMovieCoreSkinning.prepareHelperLocals(lids.helpers);
+    const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
+      AutoMovieGeometrySkinning.prepareHelperLocals(lids.helpers);
     const angles: readonly number[] = [-30, -7, 0, 11, 25];
     for (const side of lids.sides)
       for (const bone of [side.upper, side.lower]) {
@@ -1311,8 +1313,8 @@ describe("deriveHumanLidRig", (): void => {
       },
     });
     assert.ok(stored > 0);
-    const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-      AutoMovieCoreSkinning.prepareSkinMeshInto(
+    const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
         {
           positions, indices: null, normals: null, uvs: null, targets,
           skin: { joints: palette, boneIndices, weights, method: "dual-quaternion" },
@@ -1320,8 +1322,8 @@ describe("deriveHumanLidRig", (): void => {
         restBones,
         lids.helpers,
       );
-    const read: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+    const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     const posed: Float64Array = new Float64Array(positions.length);
     for (const blink of [0, 0.25, 0.5, 0.75, 1]) {
       const pose: IAutoMoviePose = follow(add(

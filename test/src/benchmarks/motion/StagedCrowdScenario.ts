@@ -1,14 +1,13 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreComposition,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCorePopulationFormation,
-  AutoMovieCorePopulationRuntime,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieMotionComposition } from "@automovie/motions";
 import {
   SCENES_COMBAT,
   SceneTake,
@@ -198,7 +197,7 @@ export namespace StagedCrowdScenario {
     const performance = new AutoMovieMotionHumanPerformance({
       seed: input.motion.seed,
       performers,
-      composition: AutoMovieCoreComposition.parallel(
+      composition: AutoMovieMotionComposition.parallel(
         cast,
         ...probes,
         ...measured,
@@ -215,11 +214,11 @@ export namespace StagedCrowdScenario {
   ) {
     const people = contactPeople(3, 0);
     const group = groupContacts(people, contact);
-    const displacement = AutoMovieCoreVector3.scale(contact.outerShift, -1);
+    const displacement = AutoMovieGeometryVector3.scale(contact.outerShift, -1);
     const attempted = AutoMovieMotionHumanPerformance.prepare({
       seed: "staged-crowd-contact-refusal",
       performers: people.map((person) => performer(person, contact.body)),
-      composition: AutoMovieCoreComposition.parallel(...people.map((
+      composition: AutoMovieMotionComposition.parallel(...people.map((
         person,
         index,
       ) =>
@@ -421,12 +420,12 @@ function formation(
       easing: "linear",
     },
   ];
-  const state = AutoMovieCorePopulationFormation.prepareSampleFormationMotion(
+  const state = AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
     motions,
     id,
   );
   const slots = state.prepareSlots(design);
-  const transform = AutoMovieCorePopulationFormation.prepareTransformFormationPoints(
+  const transform = AutoMovieGeometryPopulationFormation.prepareTransformFormationPoints(
     design.anchor,
     design.facingDeg,
   );
@@ -536,17 +535,17 @@ function canonicalContactBody(
     let best: { reach: number; bone: AutoMovieHumanoidBone; point: IAutoMovieVector3 } | undefined;
     for (const { bone, pose, shapes } of segments)
       for (const shape of shapes) {
-        const support = AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
+        const support = AutoMovieGeometryPhysics.preparePhysicalShapeSupport(shape)(
           pose,
           axis,
         );
         const reach = sign * support.x;
         if (best === undefined || reach > best.reach) {
-          const direction = AutoMovieCoreQuaternion.rotateVector(
-            AutoMovieCoreQuaternion.inverse(pose.rotation),
+          const direction = AutoMovieGeometryQuaternion.rotateVector(
+            AutoMovieGeometryQuaternion.inverse(pose.rotation),
             axis,
           );
-          const { point } = AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor(shape)(
+          const { point } = AutoMovieGeometryPhysics.preparePhysicalShapeSurfaceAnchor(shape)(
             pose,
             direction,
           );
@@ -555,11 +554,11 @@ function canonicalContactBody(
       }
     if (best === undefined)
       throw new Error("The benchmark rig has no lateral support");
-    const bone = bones[AutoMovieCoreBoneIndex[best.bone]]!;
-    const inverse = AutoMovieCoreQuaternion.inverse(bone.worldRotation);
-    const point = AutoMovieCoreQuaternion.rotateVector(
+    const bone = bones[AutoMovieGeometryBoneIndex[best.bone]]!;
+    const inverse = AutoMovieGeometryQuaternion.inverse(bone.worldRotation);
+    const point = AutoMovieGeometryQuaternion.rotateVector(
       inverse,
-      AutoMovieCoreVector3.subtract(best.point, bone.worldPosition),
+      AutoMovieGeometryVector3.subtract(best.point, bone.worldPosition),
     );
     const names = Object.keys(
       source.surfaces.regions,
@@ -569,7 +568,7 @@ function canonicalContactBody(
     for (const candidate of names) {
       const region = source.surfaces.regions[candidate]!;
       if (region.bone !== best.bone) continue;
-      const gap = AutoMovieCoreVector3.distance(point, region.point);
+      const gap = AutoMovieGeometryVector3.distance(point, region.point);
       if (gap < distance) {
         name = candidate;
         distance = gap;
@@ -583,7 +582,7 @@ function canonicalContactBody(
       region: {
         bone: best.bone,
         point,
-        normal: AutoMovieCoreQuaternion.rotateVector(inverse, axis),
+        normal: AutoMovieGeometryQuaternion.rotateVector(inverse, axis),
       },
     };
   }
@@ -774,7 +773,7 @@ function backgroundModel(
         },
         material: "cloth",
         attachedBone: bone,
-        transform: AutoMovieCoreTransform.of(
+        transform: AutoMovieGeometryTransform.of(
           { x: 0, y: offset, z: 0 },
           IDENTITY,
         ),

@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareResolveBoneRates } from "./prepareResolveBoneRates";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 const { hips, spine, chest } = BONE_INDEX;
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
@@ -11,19 +16,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ISolidIntersectionWalkAdaptiveWalk } from "./ISolidIntersectionWalkAdaptiveWalk";
 import { SOLID_INTERSECTION_WALK_CLOSING } from "./SOLID_INTERSECTION_WALK_CLOSING";
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
 import { formatSolidTraceFailure } from "./formatSolidTraceFailure";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
-import { solidDomainJet } from "./solidDomainJet";
+
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceLawArc } from "./solidTraceLawArc";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 export function solidIntersectionWalkCreate(
   part: IAutoMovieSolidSurface,
@@ -56,15 +63,15 @@ export function solidIntersectionWalkCreate(
         p.theta,
       ).value;
       if (a1 === null || b1 === null) return null;
-      const t1: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-        AutoMovieCoreSolidVector.cross(
-          AutoMovieCoreSolidVector.cross(a1.u, a1.v),
-          AutoMovieCoreSolidVector.cross(b1.u, b1.v),
+      const t1: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+        AutoMovieGeometrySolidVector.cross(
+          AutoMovieGeometrySolidVector.cross(a1.u, a1.v),
+          AutoMovieGeometrySolidVector.cross(b1.u, b1.v),
         ),
       );
       if (t1 === null) return null;
-      return along !== null && AutoMovieCoreSolidVector.dot(t1, along) < 0
-        ? AutoMovieCoreSolidVector.scale(t1, -1)
+      return along !== null && AutoMovieGeometrySolidVector.dot(t1, along) < 0
+        ? AutoMovieGeometrySolidVector.scale(t1, -1)
         : t1;
     }
     /*
@@ -96,10 +103,10 @@ export function solidIntersectionWalkCreate(
     /*
      * Original normalized intersection tangent, absent at degeneracy.
      */
-    const t: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(
-        AutoMovieCoreSolidVector.cross(a.u, a.v),
-        AutoMovieCoreSolidVector.cross(b.u, b.v),
+    const t: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(
+        AutoMovieGeometrySolidVector.cross(a.u, a.v),
+        AutoMovieGeometrySolidVector.cross(b.u, b.v),
       ),
     );
     if (t === null)
@@ -110,8 +117,8 @@ export function solidIntersectionWalkCreate(
         p.face,
         { part: a, host: b },
       );
-    return along !== null && AutoMovieCoreSolidVector.dot(t, along) < 0
-      ? AutoMovieCoreSolidVector.scale(t, -1)
+    return along !== null && AutoMovieGeometrySolidVector.dot(t, along) < 0
+      ? AutoMovieGeometrySolidVector.scale(t, -1)
       : t;
   }
 
@@ -124,7 +131,7 @@ export function solidIntersectionWalkCreate(
   ): IAutoMovieSolidTraceLaw.ILaw {
     return {
       g: (p: AutoMovieVector3Tuple): number =>
-        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, c), m),
+        AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), m),
       grad: (): [AutoMovieVector3Tuple, number] => [m, 0],
       gt: (): number => 0,
       extra: (): number => 0,
@@ -172,10 +179,10 @@ export function solidIntersectionWalkCreate(
   /*
    * Original seed tangent before the existing correction solve.
    */
-  const t0: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.cross(
-      AutoMovieCoreSolidVector.cross(a0.u, a0.v),
-      AutoMovieCoreSolidVector.cross(b0.u, b0.v),
+  const t0: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.cross(
+      AutoMovieGeometrySolidVector.cross(a0.u, a0.v),
+      AutoMovieGeometrySolidVector.cross(b0.u, b0.v),
     ),
   );
   if (t0 === null)
@@ -219,9 +226,9 @@ export function solidIntersectionWalkCreate(
     /*
      * World tangent prediction at the requested mm chord.
      */
-    const predicted: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const predicted: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       p.point,
-      AutoMovieCoreSolidVector.scale(T, h),
+      AutoMovieGeometrySolidVector.scale(T, h),
     );
 
     /*
@@ -233,8 +240,8 @@ export function solidIntersectionWalkCreate(
     const previousChord: number =
       previous === null || previous.face !== p.face
         ? 0
-        : AutoMovieCoreSolidVector.norm(
-            AutoMovieCoreSolidVector.sub(p.point, previous.point),
+        : AutoMovieGeometrySolidVector.norm(
+            AutoMovieGeometrySolidVector.sub(p.point, previous.point),
           );
     const advance: number = previousChord === 0 ? 0 : h / previousChord;
 
@@ -274,8 +281,8 @@ export function solidIntersectionWalkCreate(
       observation,
     );
     if (next === null) return null;
-    const distance: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(next.point, predicted),
+    const distance: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(next.point, predicted),
     );
     const allowance: number = 0.25 * h + 10 * tolerance;
     if (observation?.step !== undefined && observation.step !== null) {
@@ -299,7 +306,7 @@ export function solidIntersectionWalkCreate(
    * halvings.
    */
   const n: number = walkPoints * count;
-  const stride: number = (AutoMovieCoreSolidVector.norm(a0.v) *
+  const stride: number = (AutoMovieGeometrySolidVector.norm(a0.v) *
     2 *
     Math.PI) /
     count;
@@ -328,7 +335,7 @@ export function solidIntersectionWalkCreate(
     /*
      * Current consistently directed tangent.
      */
-    let T: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(T0, sense);
+    let T: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(T0, sense);
 
     /*
      * Previous first-walk iterate used by the existing predictor.
@@ -373,16 +380,16 @@ export function solidIntersectionWalkCreate(
       /*
        * Displacement from the current point back toward its start.
        */
-      const ahead: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const ahead: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         start.point,
         p.point,
       );
-      const closing: number = AutoMovieCoreSolidVector.norm(ahead);
+      const closing: number = AutoMovieGeometrySolidVector.norm(ahead);
       if (
         k > 2 &&
         closing <= SOLID_INTERSECTION_WALK_CLOSING * h &&
-        AutoMovieCoreSolidVector.dot(ahead, T) > 0 &&
-        AutoMovieCoreSolidVector.dot(T0, T) * sense > 0
+        AutoMovieGeometrySolidVector.dot(ahead, T) > 0 &&
+        AutoMovieGeometrySolidVector.dot(T0, T) * sense > 0
       ) {
         points.push(start.point);
         distances.push(length + closing);
@@ -417,7 +424,7 @@ export function solidIntersectionWalkCreate(
         );
       }
       length +=
-        AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(next.point, p.point));
+        AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(next.point, p.point));
       points.push(next.point);
       distances.push(length);
       previous = p;
@@ -482,9 +489,9 @@ export function solidIntersectionWalkCreate(
       const share: number =
         (target - distances[edge - 1]!) /
         (distances[edge]! - distances[edge - 1]!);
-      return AutoMovieCoreSolidVector.add(
+      return AutoMovieGeometrySolidVector.add(
         points[edge - 1]!,
-        AutoMovieCoreSolidVector.scale(AutoMovieCoreSolidVector.sub(points[edge]!, points[edge - 1]!), share),
+        AutoMovieGeometrySolidVector.scale(AutoMovieGeometrySolidVector.sub(points[edge]!, points[edge - 1]!), share),
       );
     },
   );

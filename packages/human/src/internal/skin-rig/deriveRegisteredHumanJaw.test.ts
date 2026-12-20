@@ -1,4 +1,5 @@
-import { AutoMovieCoreKinematics, AutoMovieCoreSolidVector as V } from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,

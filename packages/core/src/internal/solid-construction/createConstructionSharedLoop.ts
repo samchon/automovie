@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPortCurve,
@@ -12,11 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidSharedCurve } from "../../geometry/solid/AutoMovieCoreSolidSharedCurve";
-import { curveConstructionPortCurve } from "../construction-port/curveConstructionPortCurve";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+
 import { createConstructionWidths } from "./createConstructionWidths";
 import { readConstructionSeed } from "./readConstructionSeed";
+
+const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 export function createConstructionSharedLoop(
   node: IAutoMovieConstructionJoin,

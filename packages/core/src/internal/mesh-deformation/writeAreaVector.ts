@@ -1,4 +1,5 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /*
  * Write the area vector `(b - a) x (c - a)` of three flat-XYZ vertices into

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryShapeValidationOperations } from "@automovie/geometry";
 import {
   IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
@@ -6,10 +7,11 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { ARKIT_CHANNELS } from "./ARKIT_CHANNELS";
-import { EXPRESSION_PRESETS } from "./EXPRESSION_PRESETS";
 import { validateBufferLength } from "./validateBufferLength";
 import { validateTupleBuffer } from "./validateTupleBuffer";
+
+const ARKIT_CHANNELS = AutoMovieGeometryShapeValidationOperations.ARKIT_CHANNELS;
+const EXPRESSION_PRESETS = AutoMovieGeometryShapeValidationOperations.EXPRESSION_PRESETS;
 
 /**
  * Require each morph target to carry a unique name, one delta triple per

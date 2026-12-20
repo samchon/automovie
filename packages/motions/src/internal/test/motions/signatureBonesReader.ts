@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanSignature,
@@ -25,7 +25,7 @@ export function signatureBonesReader(
         reads.push(t);
         const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
         for (const [bone, at] of Object.entries(place) as [AutoMovieHumanoidBone, (t: number) => IAutoMovieVector3][])
-          resolved[AutoMovieCoreBoneIndex[bone]] = {
+          resolved[AutoMovieGeometryBoneIndex[bone]] = {
             bone,
             localRotation: identity,
             worldPosition: at(t),

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidConstructionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionSource,
   IAutoMovieViewPart,
@@ -6,7 +7,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ConstructionNativeContinuation } from "../test/engine/construction/ConstructionNativeContinuation";
-import { partConstructionViews } from "./partConstructionViews";
+
+const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 
 describe("partConstructionViews", (): void => {
   function view(source: string): IAutoMovieConstructionSource {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -5,9 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { ORIGIN_RIGID_TRANSFORM } from "../entity-preparation/ORIGIN_RIGID_TRANSFORM";
-import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
-import { preparePhysicalShapeDistanceRead } from "../physical-shape/query/preparePhysicalShapeDistanceRead";
+
 import type { ISegmentColliders } from "./ISegmentColliders";
+
+const preparePhysicalShapeBounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds;
+const preparePhysicalShapeDistanceRead = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance;
 
 export function prepareSegmentColliders(
   shapes: readonly IAutoMoviePhysicalShape[],

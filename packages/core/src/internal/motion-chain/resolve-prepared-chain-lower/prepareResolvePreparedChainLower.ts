@@ -1,10 +1,10 @@
+import type { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
 import type {
   IAutoMovieChainBone,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
 import { prepareComposer } from "./prepareComposer";
 import { prepareFromRotations } from "./prepareFromRotations";
@@ -26,9 +26,9 @@ export function prepareResolvePreparedChainLower(
     upper: IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
   ) => IAutoMovieChainBone = prepareFromRotations(source.prepared);
-  const composeUpper: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeUpper: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareComposer(source, source.prepared.chain.upper);
-  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareComposer(source, source.prepared.chain.lower);
   return (
     upper: IAutoMovieJointPose,

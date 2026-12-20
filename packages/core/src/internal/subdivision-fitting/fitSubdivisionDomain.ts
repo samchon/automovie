@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySubdivisionFittingOperations,
+  AutoMovieGeometrySubdivisionRefinementOperations,
+  AutoMovieGeometrySweep,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieQuadraticRow,
@@ -6,14 +12,16 @@ import type {
   IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram/prepareEqualityQuadraticProgram";
-import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
-import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
-import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
+
 import { subdivisionBendingRows } from "./subdivisionBendingRows";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const prepareEqualityQuadraticProgram = AutoMovieGeometryMath.prepareEqualityQuadraticProgram;
+const stencilSubdivisionLimit = AutoMovieGeometrySweep.stencilSubdivisionLimit;
+const admitSubdivisionCage = AutoMovieGeometrySubdivisionRefinementOperations.admitSubdivisionCage;
+const refineSubdivisionLevel = AutoMovieGeometrySubdivisionRefinementOperations.refineSubdivisionLevel;
+const refineSubdivisionStencils = AutoMovieGeometrySubdivisionFittingOperations.refineSubdivisionStencils;
 
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,

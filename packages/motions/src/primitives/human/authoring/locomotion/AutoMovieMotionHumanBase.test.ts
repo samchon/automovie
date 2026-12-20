@@ -1,5 +1,11 @@
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -60,7 +66,7 @@ const seatOf = (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanSeated.IS
   at: {
     x: 0,
     y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-    z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+    z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
   },
   yaw: 0,
   depth: 0.45,
@@ -101,7 +107,7 @@ function samePrepared(
     const a = readFirst(time, inputs, undefined, context.entry.posture);
     const b = readSecond(time, inputs, undefined, context.entry.posture);
     assert.ok(
-      AutoMovieCoreVector3.distance(a.root, b.root) <= 1e-9,
+      AutoMovieGeometryVector3.distance(a.root, b.root) <= 1e-9,
       `root differs at ${time} s`,
     );
     for (const value of [
@@ -158,7 +164,7 @@ function assertMotionLaws(
       }
     }
     if (previous !== undefined) {
-      const jump = AutoMovieCoreVector3.distance(posture.root, previous);
+      const jump = AutoMovieGeometryVector3.distance(posture.root, previous);
       assert.ok(
         jump <= body.measure.stature * 4 * step,
         `root jumps ${jump} m in ${step} s at sample ${i}`,
@@ -268,7 +274,7 @@ const boneAt = (
     context.entry.posture,
   );
   const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
-  return body.poseResolution.resolveMap(pose)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+  return body.poseResolution.resolveMap(pose)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
 };
 
 function events(motion: IAutoMovieMotionHumanPrepared): string[] {
@@ -283,7 +289,7 @@ function assertRootHeld(
   for (const t of [0, motion.end / 2, motion.end]) {
     const root = rootAt(body, motion, context, t);
     assert.ok(
-      AutoMovieCoreVector3.distance(root, context.entry.posture.root) <= AutoMovieCoreFilmTolerance.SITE,
+      AutoMovieGeometryVector3.distance(root, context.entry.posture.root) <= AutoMovieCoreFilmTolerance.SITE,
       `${t} s: ${JSON.stringify(root)}`,
     );
   }
@@ -384,7 +390,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     const grasps = (["left", "right"] as const).map((side) =>
       AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "grip")(entered.entry.pose).point,
     );
-    const centre = AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(grasps[0]!, grasps[1]!), 0.5);
+    const centre = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(grasps[0]!, grasps[1]!), 0.5);
     bar = {
       subject: "bar",
       fixed: true,
@@ -399,7 +405,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
         type: "offset" as const,
         of: { type: "site" as const, entity: "bar", site: "bar" },
         transform: {
-          position: AutoMovieCoreVector3.subtract(grasps[index]!, centre),
+          position: AutoMovieGeometryVector3.subtract(grasps[index]!, centre),
           rotation: identity,
         },
       },
@@ -677,7 +683,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     const peak = (motion: IAutoMovieMotionHumanPrepared): number =>
       Math.max(
         ...Array.from({ length: 33 }, (_, i) =>
-          AutoMovieCoreVector3.horizontalDistance(
+          AutoMovieGeometryVector3.horizontalDistance(
             rootAt(body, motion, context, (i / 32) * motion.end),
             rootAt(body, motion, context, 0),
           ),
@@ -1032,7 +1038,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       ),
     );
     const arrived = rootAt(body, motion, context, motion.end);
-    assert.ok(AutoMovieCoreVector3.distance(arrived, end) <= AutoMovieCoreFilmTolerance.SITE, JSON.stringify(arrived));
+    assert.ok(AutoMovieGeometryVector3.distance(arrived, end) <= AutoMovieCoreFilmTolerance.SITE, JSON.stringify(arrived));
     const landed = requireMotionValue(
       compileOperand(
         context,
@@ -1075,7 +1081,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     assert.equal(motion.ends?.kind, "standing");
     const arrived = boneAt(body, motion, context, motion.end, "hips");
     assert.ok(
-      AutoMovieCoreVector3.horizontalDistance(arrived, target) <= 0.05,
+      AutoMovieGeometryVector3.horizontalDistance(arrived, target) <= 0.05,
       `${arrived.x}, ${arrived.z}`,
     );
     const short = declined(
@@ -1110,7 +1116,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     assert.ok(motion.end > 0, `${motion.end} s`);
     const arrived = boneAt(body, motion, context, motion.end, "hips");
     assert.ok(
-      AutoMovieCoreVector3.horizontalDistance(arrived, target) <= 0.05,
+      AutoMovieGeometryVector3.horizontalDistance(arrived, target) <= 0.05,
       `${arrived.x}, ${arrived.z}`,
     );
   });
@@ -1684,7 +1690,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     assert.ok(motion.contacts.some(({ part, kind }) => part === "rightHand" && kind === "grip"));
     const moved = rootAt(body, motion, hanging, motion.end);
     const started = rootAt(body, motion, hanging, 0);
-    assert.ok(AutoMovieCoreVector3.distance(moved, started) > 0.01);
+    assert.ok(AutoMovieGeometryVector3.distance(moved, started) > 0.01);
     const refused = declined(
       compileOperand(hanging, AutoMovieMotionHumanBase.hang({ stances: [] }), timing),
     );
@@ -1787,19 +1793,19 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       const target = barHolds[index]!.target;
       return target.type === "offset" ? target.transform.position : { x: 0, y: 0, z: 0 };
     };
-    const axis = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(offset(1), offset(0)),
+    const axis = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(offset(1), offset(0)),
     );
     function openingOf(contextToRead: IAutoMovieMotionHumanActionContext): number {
       const bones = body.poseResolution.resolveMap(
         AutoMovieMotionHumanPosture.prepareDisplay(body)(contextToRead.entry.posture),
       );
       const centre = AutoMovieCoreKinematics.prepareAutoMovieMassModel(body.massModel).pose(bones).centre;
-      const pivot = AutoMovieCoreVector3.add(bar.frame.position, offset(0));
-      const relative = AutoMovieCoreVector3.subtract(centre, pivot);
-      const radial = AutoMovieCoreVector3.subtract(
+      const pivot = AutoMovieGeometryVector3.add(bar.frame.position, offset(0));
+      const relative = AutoMovieGeometryVector3.subtract(centre, pivot);
+      const radial = AutoMovieGeometryVector3.subtract(
         relative,
-        AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(relative, axis)),
+        AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(relative, axis)),
       );
       return (Math.atan2(axis.z * radial.x - axis.x * radial.z, -radial.y) * 180) / Math.PI;
     }
@@ -1808,7 +1814,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       ...hanging.entry.posture,
       rotation: {
         about: bar.frame.position,
-        turn: AutoMovieCoreQuaternion.prepareAxisAngle(axis)(20 - opening),
+        turn: AutoMovieGeometryQuaternion.prepareAxisAngle(axis)(20 - opening),
       },
     };
     const tilted = motionActionContext(body, {}, {
@@ -1884,16 +1890,16 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     });
     const edge = model.affordance("rightSide");
     const edgeFrame = {
-      position: AutoMovieCoreVector3.add(
+      position: AutoMovieGeometryVector3.add(
         bed.frame.position,
-        AutoMovieCoreQuaternion.rotateVector(bed.frame.rotation, edge.frame.translation),
+        AutoMovieGeometryQuaternion.rotateVector(bed.frame.rotation, edge.frame.translation),
       ),
-      rotation: AutoMovieCoreQuaternion.multiply(bed.frame.rotation, edge.frame.rotation),
+      rotation: AutoMovieGeometryQuaternion.multiply(bed.frame.rotation, edge.frame.rotation),
     };
-    const outward = AutoMovieCoreQuaternion.rotateVector(edgeFrame.rotation, { x: 0, y: 0, z: 1 });
-    const entry = AutoMovieCoreVector3.add(
+    const outward = AutoMovieGeometryQuaternion.rotateVector(edgeFrame.rotation, { x: 0, y: 0, z: 1 });
+    const entry = AutoMovieGeometryVector3.add(
       edgeFrame.position,
-      AutoMovieCoreVector3.scale(outward, body.measure.ankleHeight),
+      AutoMovieGeometryVector3.scale(outward, body.measure.ankleHeight),
     );
     const yaw = (Math.atan2(outward.x, outward.z) * 180) / Math.PI;
     const seat: IAutoMovieMotionHumanSeated.ISeat = {

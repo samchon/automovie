@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-} from "@automovie/core";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
 import type { IAutoMovieHumanFootSource } from "@automovie/interface";
 
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
@@ -18,10 +16,10 @@ export function humanFootSourceAt(
   if (owner.region !== undefined) return owner.region.at(station);
   if (owner.field === undefined)
     throw new Error("A direct original contact has no prepared native field");
-  const valuesResult = AutoMovieCoreLoftViewRead.values(owner.field, station);
+  const valuesResult = AutoMovieGeometryLoftViewRead.values(owner.field, station);
   if (!valuesResult.success) throw new Error(humanResultReason(valuesResult));
   const values = valuesResult.value;
-  const jets = AutoMovieCoreLoftViewRead.jets(owner.field, station);
+  const jets = AutoMovieGeometryLoftViewRead.jets(owner.field, station);
   return {
     phase: humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(values)),
     jet:

@@ -1,4 +1,4 @@
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type {
   IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
@@ -48,7 +48,7 @@ export async function inspectProductionCheckCapture(
     IAutoMovieCaptureRecord.IObserved,
     IAutoMovieCaptureObservationError,
     null
-  > = AutoMovieCoreCaptureRecord.observe(record);
+  > = AutoMovieGeometryCaptureRecord.observe(record);
   if (!observation.success)
     return absent(
       observation.errors

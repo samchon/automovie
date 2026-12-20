@@ -1,6 +1,7 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 import { meshArchetypePart } from "../../../executable/cases/internal/meshArchetypePart";
@@ -55,11 +56,11 @@ describe("AutoMovieArchetypePoolWater", (): void => {
     const { positions, indices } = placed(AutoMovieArchetypePoolWater.create({}, 3));
     assert.ok(indices !== null && indices.length > 0, "an indexed surface");
     const vertex = (index: number): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.create(positions[3 * index]!, positions[3 * index + 1]!, positions[3 * index + 2]!);
+      AutoMovieGeometryVector3.create(positions[3 * index]!, positions[3 * index + 1]!, positions[3 * index + 2]!);
     for (let t: number = 0; t < indices.length; t += 3) {
       const [a, b, c] = [vertex(indices[t]!), vertex(indices[t + 1]!), vertex(indices[t + 2]!)];
-      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        AutoMovieCoreVector3.cross(AutoMovieCoreVector3.subtract(b, a), AutoMovieCoreVector3.subtract(c, a)),
+      const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+        AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.subtract(c, a)),
       );
       assert.ok(Math.abs(normal.y - 1) <= 1e-12, `triangle ${t / 3} faces up: ${JSON.stringify(normal)}`);
     }

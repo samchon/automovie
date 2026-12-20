@@ -1,10 +1,9 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
-
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 
 /**
  * Whether one root-reachable bone lies strictly below another in the same
@@ -29,7 +28,7 @@ export function isDescendant(
   descendant: AutoMovieHumanoidBone,
 ): boolean {
   const children: readonly IAutoMovieBone[] | undefined =
-    topology.children[AutoMovieCoreBoneIndex[ancestor]];
+    topology.children[AutoMovieGeometryBoneIndex[ancestor]];
   if (children === undefined) return false;
 
   // Preserve some's entry length and missing-slot behavior without a new

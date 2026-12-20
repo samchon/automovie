@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -38,7 +36,7 @@ export function prepareHumanNailRing(
       IAutoMovieLoftViewRead.IValues,
       IAutoMovieGeometryError,
       null
-    > = AutoMovieCoreLoftViewRead.values(source, station);
+    > = AutoMovieGeometryLoftViewRead.values(source, station);
     if (!values.success) return false;
     const input: IAutoMovieViewChain.IInput | null = buildNativeChainInput(
       values.value,

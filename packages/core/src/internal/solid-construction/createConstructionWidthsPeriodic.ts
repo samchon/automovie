@@ -1,5 +1,4 @@
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
-
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 /*
  * The periodic cubic B-spline through values at uniform parameters from a
  * start, one turn.
@@ -12,9 +11,9 @@ export function createConstructionWidthsPeriodic(
   start: number,
 ): (t: number) => number {
   const n: number = values.length;
-  const coefficients: number[] = AutoMovieCoreSplineCurve.interpolate(
+  const coefficients: number[] = AutoMovieGeometrySplineCurve.interpolate(
     values.map((v: number): [number, number] => [v, 0]),
   );
   return (t: number): number =>
-    AutoMovieCoreSplineCurve.evaluate(coefficients, n, t - start)[0];
+    AutoMovieGeometrySplineCurve.evaluate(coefficients, n, t - start)[0];
 }

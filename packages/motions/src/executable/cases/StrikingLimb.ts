@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -153,21 +153,21 @@ export namespace StrikingLimb {
       : ["leftFoot", "rightFoot"];
     function seen(bones: Bones, bone: End): IAutoMovieVector3 {
       const world: IAutoMovieVector3 =
-        bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+        bones[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
       if (!punch) return world;
       const chest: IAutoMovieResolvedBone = (bones[
-        AutoMovieCoreBoneIndex.upperChest
-      ] ?? bones[AutoMovieCoreBoneIndex.chest])!;
-      return AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(chest.worldRotation),
-        AutoMovieCoreVector3.subtract(world, chest.worldPosition),
+        AutoMovieGeometryBoneIndex.upperChest
+      ] ?? bones[AutoMovieGeometryBoneIndex.chest])!;
+      return AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(chest.worldRotation),
+        AutoMovieGeometryVector3.subtract(world, chest.worldPosition),
       );
     }
     let best: End = candidates[0]!;
     let far: number = -1;
     for (const bone of candidates) {
-      const moved: number = AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(seen(mid, bone), seen(start, bone)),
+      const moved: number = AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(seen(mid, bone), seen(start, bone)),
       );
       if (moved > far) {
         far = moved;
@@ -255,9 +255,9 @@ export namespace StrikingLimb {
         AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
         );
-      const hip: number = AutoMovieCoreBoneIndex[BONES[s].upperLeg];
-      const kneeAt: number = AutoMovieCoreBoneIndex[BONES[s].lowerLeg];
-      const ankle: number = AutoMovieCoreBoneIndex[BONES[s].foot];
+      const hip: number = AutoMovieGeometryBoneIndex[BONES[s].upperLeg];
+      const kneeAt: number = AutoMovieGeometryBoneIndex[BONES[s].lowerLeg];
+      const ankle: number = AutoMovieGeometryBoneIndex[BONES[s].foot];
       return (bones: Bones): ICapsule[] => {
         const foot: IAutoMovieResolvedBone = bones[ankle]!;
         const knee: IAutoMovieVector3 = bones[kneeAt]!.worldPosition;
@@ -296,17 +296,17 @@ export namespace StrikingLimb {
       readonly [number, number],
       readonly [number, number],
     ] = humanWeaponGirthArmRadii(body);
-    const shoulder: number = AutoMovieCoreBoneIndex[BONES[s].upperArm];
-    const elbowAt: number = AutoMovieCoreBoneIndex[BONES[s].lowerArm];
-    const wrist: number = AutoMovieCoreBoneIndex[BONES[s].hand];
+    const shoulder: number = AutoMovieGeometryBoneIndex[BONES[s].upperArm];
+    const elbowAt: number = AutoMovieGeometryBoneIndex[BONES[s].lowerArm];
+    const wrist: number = AutoMovieGeometryBoneIndex[BONES[s].hand];
     return (bones: Bones): ICapsule[] => {
       const hand: IAutoMovieResolvedBone = bones[wrist]!;
       const elbow: IAutoMovieVector3 = bones[elbowAt]!.worldPosition;
-      const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      const reach: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         fist(hand).point,
         hand.worldPosition,
       );
-      const span: number = AutoMovieCoreVector3.length(reach);
+      const span: number = AutoMovieGeometryVector3.length(reach);
       return [
         {
           name: "upper arm",
@@ -325,9 +325,9 @@ export namespace StrikingLimb {
         {
           name: "fist",
           a: hand.worldPosition,
-          b: AutoMovieCoreVector3.add(
+          b: AutoMovieGeometryVector3.add(
             hand.worldPosition,
-            AutoMovieCoreVector3.scale(
+            AutoMovieGeometryVector3.scale(
               reach,
               Math.max(0, span - r) / Math.max(1e-9, span),
             ),
@@ -353,20 +353,20 @@ export namespace StrikingLimb {
    * Returns: Metres, negative inside.
    */
   export function surface(point: IAutoMovieVector3, capsule: ICapsule): number {
-    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       capsule.b,
       capsule.a,
     );
-    const length: number = AutoMovieCoreVector3.length(axis);
+    const length: number = AutoMovieGeometryVector3.length(axis);
     function at(u: number): number {
       return (
-        AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(
+        AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(
             point,
             length > 1e-12
-              ? AutoMovieCoreVector3.add(
+              ? AutoMovieGeometryVector3.add(
                   capsule.a,
-                  AutoMovieCoreVector3.scale(axis, u / length),
+                  AutoMovieGeometryVector3.scale(axis, u / length),
                 )
               : capsule.a,
           ),
@@ -378,13 +378,13 @@ export namespace StrikingLimb {
     if (length <= 1e-12) return at(0);
     const k: number = (capsule.tail - capsule.radius) / length;
     if (Math.abs(k) >= 1) return Math.min(at(0), at(length));
-    const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const from: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       point,
       capsule.a,
     );
-    const s: number = AutoMovieCoreVector3.dot(from, axis) / length;
+    const s: number = AutoMovieGeometryVector3.dot(from, axis) / length;
     const h: number = Math.sqrt(
-      Math.max(0, AutoMovieCoreVector3.dot(from, from) - s * s),
+      Math.max(0, AutoMovieGeometryVector3.dot(from, from) - s * s),
     );
     return at(
       Math.min(length, Math.max(0, s + (k * h) / Math.sqrt(1 - k * k))),

@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type { IAutoMoviePose } from "@automovie/interface";
 
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 export function indexPoseJoints(
   pose: IAutoMoviePose,

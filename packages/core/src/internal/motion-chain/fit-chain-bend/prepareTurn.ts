@@ -1,6 +1,5 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 
 /**
  * A reader of the squared-radian turn from a raw candidate rotation to the
@@ -10,8 +9,8 @@ export function prepareTurn(
   reference: IAutoMovieQuaternion,
 ): (rotation: IAutoMovieQuaternion) => number {
   return (rotation: IAutoMovieQuaternion): number => {
-    const angle: number = AutoMovieCoreQuaternion.angle(
-      AutoMovieCoreQuaternion.normalize(rotation),
+    const angle: number = AutoMovieGeometryQuaternion.angle(
+      AutoMovieGeometryQuaternion.normalize(rotation),
       reference,
     );
     return angle * angle;

@@ -1,11 +1,11 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -192,7 +192,7 @@ export namespace checkPickupTakes {
     const owner = entry.context.prop(prop).holderAt;
     assert.ok(owner, `${prop} reports its holder`);
     const closed: number = cue(entry, "gripClosed");
-    const holder = owner(AutoMovieCoreMath.adjacentFloat64(closed, true));
+    const holder = owner(AutoMovieGeometryMath.adjacentFloat64(closed, true));
     assert.ok(holder, `${prop} is held once the grip closes`);
     const subject: string = holder.subject;
     const side: AutoMovieHumanSide = holder.side;
@@ -204,14 +204,14 @@ export namespace checkPickupTakes {
     const rest: IAutoMovieRigidTransform = frame(entry.offset);
     for (const t of times(entry.offset, closed))
       assert.ok(
-        AutoMovieCoreVector3.distance(frame(t).position, rest.position) <= AutoMovieCoreFilmTolerance.REFINEMENT,
+        AutoMovieGeometryVector3.distance(frame(t).position, rest.position) <= AutoMovieCoreFilmTolerance.REFINEMENT,
         `${prop} moves before the ${side} grip closes at ${t} s`,
       );
     const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
-    const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+    const wrist: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
     const local = (t: number): IAutoMovieRigidTransform => {
       const hand: IAutoMovieResolvedBone = bones(t)[wrist]!;
-      return AutoMovieCoreRigidTransform.prepareRelative(frame(t))({
+      return AutoMovieGeometryRigidTransform.prepareRelative(frame(t))({
         position: hand.worldPosition,
         rotation: hand.worldRotation,
       });
@@ -223,8 +223,8 @@ export namespace checkPickupTakes {
     let turnAt: number = released;
     for (const t of times(closed, released)) {
       const now: IAutoMovieRigidTransform = local(t);
-      const moved: number = AutoMovieCoreVector3.distance(now.position, grasp.position);
-      const turned: number = AutoMovieCoreQuaternion.angle(now.rotation, grasp.rotation);
+      const moved: number = AutoMovieGeometryVector3.distance(now.position, grasp.position);
+      const turned: number = AutoMovieGeometryQuaternion.angle(now.rotation, grasp.rotation);
       if (moved > slip) [slip, slipAt] = [moved, t];
       if (turned > turn) [turn, turnAt] = [turned, t];
     }
@@ -281,9 +281,9 @@ export namespace checkPickupTakes {
 
   /** The bones with one hand moved to the chest's origin. */
   function sunk(bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide): IAutoMovieResolvedBones {
-    const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+    const hand: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
     const moved: (IAutoMovieResolvedBone | undefined)[] = [...bones];
-    moved[hand] = { ...bones[hand]!, worldPosition: bones[AutoMovieCoreBoneIndex.chest]!.worldPosition };
+    moved[hand] = { ...bones[hand]!, worldPosition: bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition };
     return moved;
   }
 
@@ -294,7 +294,7 @@ export namespace checkPickupTakes {
    * end when the hand never lets go.
    */
   function release(held: (t: number) => boolean, closed: number, end: number): number {
-    let low: number = AutoMovieCoreMath.adjacentFloat64(closed, true);
+    let low: number = AutoMovieGeometryMath.adjacentFloat64(closed, true);
     assert.ok(held(low), "the hold begins once the grip closes");
     let high: number = low;
     for (let step: number = 1; held(high); ++step) {
@@ -302,7 +302,7 @@ export namespace checkPickupTakes {
       low = high;
       high = Math.min(end, closed + step / RATE);
     }
-    while (AutoMovieCoreMath.adjacentFloat64(low, true) < high) {
+    while (AutoMovieGeometryMath.adjacentFloat64(low, true) < high) {
       const middle: number = low + (high - low) / 2;
       if (middle <= low || middle >= high) break;
       if (held(middle)) low = middle;

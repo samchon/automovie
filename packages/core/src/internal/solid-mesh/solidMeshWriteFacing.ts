@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidMeshWriteOutward } from "./solidMeshWriteOutward";
 
 export function solidMeshWriteFacing(
@@ -22,7 +22,7 @@ export function solidMeshWriteFacing(
       mesh.coordinates[3 * vertex + 2]!,
     );
     if (!out.success) return out;
-    const length: number = AutoMovieCoreSolidVector.norm(out.value);
+    const length: number = AutoMovieGeometrySolidVector.norm(out.value);
     if (length > 0)
       for (let k: number = 0; k < 3; k++)
         result[k] = result[k]! + out.value[k]! / length;

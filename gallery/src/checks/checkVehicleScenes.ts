@@ -1,10 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
@@ -142,10 +141,10 @@ function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
     assert.equal(accent, trumpet);
     assert.equal(performance.flights(`s${index}`).length, 0);
     const prop = performance.prop(`s${index}`);
-    const upright = AutoMovieCoreQuaternion.rotateVector(prop(accent).rotation, { x: 0, y: 1, z: 0 });
+    const upright = AutoMovieGeometryQuaternion.rotateVector(prop(accent).rotation, { x: 0, y: 1, z: 0 });
     assert(upright.y > 0.8, "the padded display stays upright at the shared cue");
     const bones = performance.bones(`r${index}`);
-    const hips = AutoMovieCoreBoneIndex.hips;
+    const hips = AutoMovieGeometryBoneIndex.hips;
     assert(bones(accent)[hips]!.worldPosition.z > bones(accent - 0.5)[hips]!.worldPosition.z);
   }
 }
@@ -189,9 +188,9 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
     const dimensions = model(id).dimensions;
     for (const x of [-0.5, 0.5])
       for (const z of [-0.5, 0.5]) {
-        const corner = AutoMovieCoreVector3.add(
+        const corner = AutoMovieGeometryVector3.add(
           pose.position,
-          AutoMovieCoreQuaternion.rotateVector(pose.rotation, {
+          AutoMovieGeometryQuaternion.rotateVector(pose.rotation, {
             x: x * dimensions["width"]!, y: 0, z: z * dimensions["depth"]!,
           }),
         );
@@ -215,7 +214,7 @@ function readLoading({ composition, performance }: checkSceneTakes.IPlayed): voi
       const window = stroke.motion.contacts.find(({ kind, support }) =>
         kind === "grip" && support.kind === "prop" && support.subject === vehicle);
       assert(window && (window.part === "leftHand" || window.part === "rightHand"));
-      const slot = AutoMovieCoreBoneIndex[window.part];
+      const slot = AutoMovieGeometryBoneIndex[window.part];
       for (const fraction of PUSH_FRACTIONS) {
         const share = window.start + fraction * (window.end - window.start);
         const at = stroke.offset + share * stroke.motion.end;
@@ -331,7 +330,7 @@ function checkRide(
   const vehicleAt = sceneAffordanceFrame.prepare(performance, model, subject);
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     actor.body.surfaces.sockets.seat;
-  const seatSocketSlot: number = AutoMovieCoreBoneIndex[socket.bone];
+  const seatSocketSlot: number = AutoMovieGeometryBoneIndex[socket.bone];
   const resolveSeat =
     AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
   const { rest, measure } = actor.body;
@@ -340,7 +339,7 @@ function checkRide(
     0,
     rest[seatSocketSlot]!.y +
       socket.point.y -
-      (rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.y - measure.thighRadius),
+      (rest[AutoMovieGeometryBoneIndex.leftUpperLeg]!.y - measure.thighRadius),
   );
   for (const share of RIDE_SHARES) {
     const at: number = ride.offset + share * ride.motion.end;
@@ -349,9 +348,9 @@ function checkRide(
     const siteAt: sceneAffordanceFrame.AtTime = vehicleAt(at);
     const support: sceneAffordanceFrame.IPlaced = siteAt(params.seat!);
     const seatPoint: IAutoMovieVector3 = resolveSeat(bones[seatSocketSlot]!);
-    const onSeat: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(support.pose.rotation),
-      AutoMovieCoreVector3.subtract(seatPoint, support.pose.translation),
+    const onSeat: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(support.pose.rotation),
+      AutoMovieGeometryVector3.subtract(seatPoint, support.pose.translation),
     );
     assert(
       Math.abs(onSeat.y - lift) <= AutoMovieMotionHumanFoot.BEARING,
@@ -369,7 +368,7 @@ function checkRide(
         )!.point;
         const anchor: IAutoMovieVector3 = siteAt(foot.rest).pose.translation;
         assert(
-          AutoMovieCoreVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
+          AutoMovieGeometryVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
           label + " " + foot.rest,
         );
       }
@@ -378,7 +377,7 @@ function checkRide(
         const hand: AutoMovieHumanoidBone =
           side === "left" ? "leftHand" : "rightHand";
         const anchor: sceneAffordanceFrame.IPlaced = siteAt(grip);
-        const index = AutoMovieCoreBoneIndex[hand];
+        const index = AutoMovieGeometryBoneIndex[hand];
         const selected: IAutoMovieResolvedBones = Object.assign([], {
           [index]: bones[index],
         });
@@ -411,7 +410,7 @@ function checkPush(
       actor.body.surfaces.sockets[key];
     return {
       id,
-      slot: AutoMovieCoreBoneIndex[hand.bone],
+      slot: AutoMovieGeometryBoneIndex[hand.bone],
       resolve: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand),
     };
   });
@@ -424,9 +423,9 @@ function checkPush(
     for (const { id, slot, resolve } of handles) {
       const wrist: IAutoMovieVector3 = resolve(bones[slot]!);
       const handle: sceneAffordanceFrame.IPlaced = siteAt(id);
-      const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(handle.pose.rotation),
-        AutoMovieCoreVector3.subtract(wrist, handle.pose.translation),
+      const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(handle.pose.rotation),
+        AutoMovieGeometryVector3.subtract(wrist, handle.pose.translation),
       );
       const radial: number = Math.hypot(local.y, local.z);
       const band: number = handle.site.length! / 2 + GRIP;
@@ -455,7 +454,7 @@ function checkTravel(
     performance.end,
   );
   assert(
-    AutoMovieCoreVector3.distance(start.position, stopped.position) > TRAVEL,
+    AutoMovieGeometryVector3.distance(start.position, stopped.position) > TRAVEL,
     label,
   );
   assert.deepEqual(

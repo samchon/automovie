@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-
 import { domainSolidMesh } from "./domainSolidMesh";
 
 describe("domainSolidMesh", () => {

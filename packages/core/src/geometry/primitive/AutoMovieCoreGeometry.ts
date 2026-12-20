@@ -1,4 +1,18 @@
 import {
+  AutoMovieGeometryBicubicAtlasOperations,
+  AutoMovieGeometryMeshBuildingOperations,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometryPlanarIntersectionOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometrySubdivisionFittingOperations,
+  AutoMovieGeometrySubdivisionLimitOperations,
+  AutoMovieGeometrySubdivisionRefinementOperations,
+  AutoMovieGeometrySupportSectionOperations,
+  AutoMovieGeometrySurfacePlacementOperations,
+} from "@automovie/geometry";
+import {
   type IAutoMovieAdmitBicubicAtlas,
   type IAutoMovieBicubicAtlasGeometry,
   type IAutoMovieBuildWall,
@@ -79,8 +93,6 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { admitBicubicAtlas as admitBicubicAtlasImplementation } from "../../internal/bicubic-atlas/admitBicubicAtlas";
-import { realizeBicubicAtlas64 as realizeBicubicAtlas64Implementation } from "../../internal/bicubic-atlas/realizeBicubicAtlas64";
 import { createEllipticLoftAtlas as createEllipticLoftAtlasImplementation } from "../../internal/ellipse-atlas/createEllipticLoftAtlas";
 import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
 import { ellipseSemiAxisRamanujan1 as ellipseSemiAxisRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipseSemiAxisRamanujan1";
@@ -93,12 +105,11 @@ import { buildConvexHull as buildConvexHullImplementation } from "../../internal
 import { buildPolyhedron as buildPolyhedronImplementation } from "../../internal/mesh-building/buildPolyhedron";
 import { buildWall as buildWallImplementation } from "../../internal/mesh-building/buildWall";
 import { displaceSurface as displaceSurfaceImplementation } from "../../internal/mesh-building/displaceSurface";
-import { emptyMeshTarget as emptyMeshTargetImplementation } from "../../internal/mesh-building/emptyMeshTarget";
+
 import { extrudeProfile as extrudeProfileImplementation } from "../../internal/mesh-building/extrudeProfile";
 import { mergeMeshParts as mergeMeshPartsImplementation } from "../../internal/mesh-building/mergeMeshParts";
 import { mergeMeshes as mergeMeshesImplementation } from "../../internal/mesh-building/mergeMeshes";
-import { meshOf as meshOfImplementation } from "../../internal/mesh-building/meshOf";
-import { pushFlatTriangle as pushFlatTriangleImplementation } from "../../internal/mesh-building/pushFlatTriangle";
+
 import { revolveProfile as revolveProfileImplementation } from "../../internal/mesh-building/revolveProfile";
 import { roundedRectangleProfile as roundedRectangleProfileImplementation } from "../../internal/mesh-building/roundedRectangleProfile";
 import { transformMesh as transformMeshImplementation } from "../../internal/mesh-building/transformMesh";
@@ -108,15 +119,12 @@ import { minimizeMeshClearance as minimizeMeshClearanceImplementation } from "..
 import { assertDeformedTriangles as assertDeformedTrianglesImplementation } from "../../internal/mesh-deformation/assertDeformedTriangles";
 import { createMeshDeformer as createMeshDeformerImplementation } from "../../internal/mesh-deformation/createMeshDeformer";
 import { countMeshComponents as countMeshComponentsImplementation } from "../../internal/mesh-inspection/countMeshComponents";
-import { inspectMeshTopology as inspectMeshTopologyImplementation } from "../../internal/mesh-inspection/inspectMeshTopology";
+
 import { measureMeshDefects as measureMeshDefectsImplementation } from "../../internal/mesh-inspection/measureMeshDefects";
-import { measureMeshPieces as measureMeshPiecesImplementation } from "../../internal/mesh-inspection/measureMeshPieces";
-import { weldedDegenerateTriangles as weldedDegenerateTrianglesImplementation } from "../../internal/mesh-inspection/weldedDegenerateTriangles";
+
 import { subjectBoxesOverlap as subjectBoxesOverlapImplementation } from "../../internal/mesh-measures/subjectBoxesOverlap";
 import { boundMeshQueryPoint as boundMeshQueryPointImplementation } from "../../internal/mesh-query-hierarchy/boundMeshQueryPoint";
-import { buildMeshQueryHierarchy as buildMeshQueryHierarchyImplementation } from "../../internal/mesh-query-hierarchy/buildMeshQueryHierarchy";
-import { collectSpatialQueryCandidates as collectSpatialQueryCandidatesImplementation } from "../../internal/mesh-query-hierarchy/collectSpatialQueryCandidates";
-import { refitMeshQueryHierarchy as refitMeshQueryHierarchyImplementation } from "../../internal/mesh-query-hierarchy/refitMeshQueryHierarchy";
+
 import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../../internal/mesh-ray-query/createMeshDepthSampler";
 import { createMeshRayCaster as createMeshRayCasterImplementation } from "../../internal/mesh-ray-query/createMeshRayCaster";
 import { createMeshRayRefitter as createMeshRayRefitterImplementation } from "../../internal/mesh-ray-query/createMeshRayRefitter";
@@ -128,47 +136,68 @@ import { createMeshSeparationQuery as buildMeshSeparation } from "../../internal
 import { measureProjectionIntervals as readProjectionIntervals } from "../../internal/mesh-separation/measureProjectionIntervals";
 import { prepareMeshSeparationQuery as bindMeshSeparation } from "../../internal/mesh-separation/prepareMeshSeparationQuery";
 import { createSignedMeshQuery as createSignedMeshQueryImplementation } from "../../internal/mesh-signed-query/createSignedMeshQuery";
-import { triangleIndicesOf as readTriangleIndices } from "../../internal/mesh-topology/triangleIndicesOf";
+
 import { createMeshWindingQuery as createMeshWindingQueryImplementation } from "../../internal/mesh-winding/createMeshWindingQuery";
 import { measureModelContacts as measureModelContactsImplementation } from "../../internal/model-contacts/measureModelContacts";
 import { measureModelCrossings as measureModelCrossingsImplementation } from "../../internal/model-contacts/measureModelCrossings";
 import { separateMeshSequence as separateMeshSequenceImplementation } from "../../internal/model-contacts/separateMeshSequence";
 import { intersectConvexPolygons as intersectConvexPolygonsImplementation } from "../../internal/planar-intersection/intersectConvexPolygons";
-import { planarCross as planarCrossImplementation } from "../../internal/planar-intersection/planarCross";
-import { planarSegmentsMeet as planarSegmentsMeetImplementation } from "../../internal/planar-intersection/planarSegmentsMeet";
-import { pointInPlanarRing as pointInPlanarRingImplementation } from "../../internal/planar-intersection/pointInPlanarRing";
-import { realizeGeometryResult as realizeGeometryImplementation } from "../../internal/primitive-meshing/realizeGeometryResult";
-import { tessellate as tessellateImplementation } from "../../internal/primitive-meshing/tessellate";
+
 import { tessellateSpace as tessellateSpaceImplementation } from "../../internal/primitive-meshing/tessellateSpace";
 import { tessellateSurface as tessellateSurfaceImplementation } from "../../internal/primitive-meshing/tessellateSurface";
-import { tessellateToMesh as tessellateToMeshImplementation } from "../../internal/primitive-meshing/tessellateToMesh";
+
 import { integrateRadialField as integrateRadialFieldImplementation } from "../../internal/radial-field/integrateRadialField";
 import { fitSubdivisionDomain as fitSubdivisionDomainImplementation } from "../../internal/subdivision-fitting/fitSubdivisionDomain";
 import { fitSubdivisionRegions as fitSubdivisionRegionsImplementation } from "../../internal/subdivision-fitting/fitSubdivisionRegions";
-import { refineSubdivisionStencils as refineSubdivisionStencilsImplementation } from "../../internal/subdivision-fitting/refineSubdivisionStencils";
+
 import { subdivisionBendingRows as subdivisionBendingRowsImplementation } from "../../internal/subdivision-fitting/subdivisionBendingRows";
 import { evaluateSubdivisionStencilTable as evaluateSubdivisionStencilTableImplementation } from "../../internal/subdivision-limit/evaluateSubdivisionStencilTable";
-import { refineSubdivisionCage as refineSubdivisionCageImplementation } from "../../internal/subdivision-limit/refineSubdivisionCage";
-import { admitSubdivisionCage as admitSubdivisionCageImplementation } from "../../internal/subdivision-refinement/admitSubdivisionCage";
-import { buildSubdivisionTopology as buildSubdivisionTopologyImplementation } from "../../internal/subdivision-refinement/buildSubdivisionTopology";
-import { decaySubdivisionSharpness as decaySubdivisionSharpnessImplementation } from "../../internal/subdivision-refinement/decaySubdivisionSharpness";
+
 import { evaluateSubdivisionLevel as evaluateSubdivisionLevelImplementation } from "../../internal/subdivision-refinement/evaluateSubdivisionLevel";
-import { refineSubdivisionLevel as refineSubdivisionLevelImplementation } from "../../internal/subdivision-refinement/refineSubdivisionLevel";
-import { refineSubdivisionPoints as refineSubdivisionPointsImplementation } from "../../internal/subdivision-refinement/refineSubdivisionPoints";
-import { refineSubdivisionUvs as refineSubdivisionUvsImplementation } from "../../internal/subdivision-refinement/refineSubdivisionUvs";
+
 import { subdivideSurface as subdivideSurfaceImplementation } from "../../internal/subdivision-refinement/subdivideSurface";
-import { subdivisionEdgeSmoothness as subdivisionEdgeSmoothnessImplementation } from "../../internal/subdivision-refinement/subdivisionEdgeSmoothness";
-import { subdivisionVertexMask as subdivisionVertexMaskImplementation } from "../../internal/subdivision-refinement/subdivisionVertexMask";
+
 import { limitSubdivisionLevel as limitSubdivisionLevelImplementation } from "../../internal/subdivision-ring/limitSubdivisionLevel";
 import { limitSubdivisionRing as limitSubdivisionRingImplementation } from "../../internal/subdivision-ring/limitSubdivisionRing";
 import { stepSubdivisionRing as stepSubdivisionRingImplementation } from "../../internal/subdivision-ring/stepSubdivisionRing";
 import { subdivisionRingEigenbasis as subdivisionRingEigenbasisImplementation } from "../../internal/subdivision-ring/subdivisionRingEigenbasis";
-import { createSupportSectionQuery as createSupportSectionQueryImplementation } from "../../internal/support-section/createSupportSectionQuery";
+
 import { evaluateSupportSection as evaluateSupportSectionImplementation } from "../../internal/support-section/evaluateSupportSection";
-import { normalizeSurfaceFrame as normalizeSurfaceFrameImplementation } from "../../internal/surface-placement/normalizeSurfaceFrame";
+
 import { placeSurfaceFrame as placeSurfaceFrameImplementation } from "../../internal/surface-placement/placeSurfaceFrame";
 import { prepareSurfaceFrame as prepareSurfaceFrameImplementation } from "../../internal/surface-placement/prepareSurfaceFrame";
 import { selectTriangleRegion as selectTriangleRegionImplementation } from "../../internal/triangle-regions/selectTriangleRegion";
+
+const admitBicubicAtlasImplementation = AutoMovieGeometryBicubicAtlasOperations.admitBicubicAtlas;
+const realizeBicubicAtlas64Implementation = AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64;
+const emptyMeshTargetImplementation = AutoMovieGeometryMeshBuildingOperations.emptyMeshTarget;
+const meshOfImplementation = AutoMovieGeometryMeshBuildingOperations.meshOf;
+const pushFlatTriangleImplementation = AutoMovieGeometryMeshBuildingOperations.pushFlatTriangle;
+const inspectMeshTopologyImplementation = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology;
+const measureMeshPiecesImplementation = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces;
+const weldedDegenerateTrianglesImplementation = AutoMovieGeometryMeshInspectionOperations.weldedDegenerateTriangles;
+const buildMeshQueryHierarchyImplementation = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy;
+const collectSpatialQueryCandidatesImplementation = AutoMovieGeometryMeshQueryHierarchyOperations.collectSpatialQueryCandidates;
+const refitMeshQueryHierarchyImplementation = AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy;
+const readTriangleIndices = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+const planarCrossImplementation = AutoMovieGeometryPlanarIntersectionOperations.planarCross;
+const planarSegmentsMeetImplementation = AutoMovieGeometryPlanarIntersectionOperations.planarSegmentsMeet;
+const pointInPlanarRingImplementation = AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing;
+const realizeGeometryImplementation = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult;
+const tessellateImplementation = AutoMovieGeometryPrimitiveMeshingOperations.tessellate;
+const tessellateToMeshImplementation = AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh;
+const refineSubdivisionStencilsImplementation = AutoMovieGeometrySubdivisionFittingOperations.refineSubdivisionStencils;
+const refineSubdivisionCageImplementation = AutoMovieGeometrySubdivisionLimitOperations.refineSubdivisionCage;
+const admitSubdivisionCageImplementation = AutoMovieGeometrySubdivisionRefinementOperations.admitSubdivisionCage;
+const buildSubdivisionTopologyImplementation = AutoMovieGeometrySubdivisionRefinementOperations.buildSubdivisionTopology;
+const decaySubdivisionSharpnessImplementation = AutoMovieGeometrySubdivisionRefinementOperations.decaySubdivisionSharpness;
+const refineSubdivisionLevelImplementation = AutoMovieGeometrySubdivisionRefinementOperations.refineSubdivisionLevel;
+const refineSubdivisionPointsImplementation = AutoMovieGeometrySubdivisionRefinementOperations.refineSubdivisionPoints;
+const refineSubdivisionUvsImplementation = AutoMovieGeometrySubdivisionRefinementOperations.refineSubdivisionUvs;
+const subdivisionEdgeSmoothnessImplementation = AutoMovieGeometrySubdivisionRefinementOperations.subdivisionEdgeSmoothness;
+const subdivisionVertexMaskImplementation = AutoMovieGeometrySubdivisionRefinementOperations.subdivisionVertexMask;
+const createSupportSectionQueryImplementation = AutoMovieGeometrySupportSectionOperations.createSupportSectionQuery;
+const normalizeSurfaceFrameImplementation = AutoMovieGeometrySurfacePlacementOperations.normalizeSurfaceFrame;
 
 /** Public operations for Auto Movie Engine Geometry. */
 export namespace AutoMovieCoreGeometry {
@@ -1200,7 +1229,7 @@ export namespace AutoMovieCoreGeometry {
    * appears once, in model part order, only when at least one triangle on
    * either side is crossed, with each side's crossed triangle count and their
    * combined coplanar count. Touching is not crossing: the underlying
-   * `AutoMovieCoreMeshCrossingQuery.measure` test is strict, so shells
+   * `AutoMovieGeometryMeshCrossingQuery.measure` test is strict, so shells
    * meeting along a seam do not report.
    *
    * An empty result does not mean a healthy model, nor a full one a broken one.
@@ -1335,7 +1364,7 @@ export namespace AutoMovieCoreGeometry {
    * topology weld grid.
    *
    * Two corners repeat when their positions round to the same cell of the
-   * engine's shared nanometre grid, `AutoMovieCoreMeshWeldGrid`, even if they
+   * engine's shared nanometre grid, `AutoMovieGeometryMeshWeldGrid`, even if they
    * are different index entries, so a seam pole or a collapsed fan counts. The
    * portrait Float32 gate uses these ordinals to tell an existing seam or pole
    * from a face newly collapsed by single precision, the physical partition
@@ -1515,7 +1544,7 @@ export namespace AutoMovieCoreGeometry {
    * genus.
    *
    * Corners are welded exactly as `inspectMeshTopology` welds them, through the
-   * shared `weldMeshCorners`: on the `AutoMovieCoreMeshWeldGrid` lattice, or
+   * shared `weldMeshCorners`: on the `AutoMovieGeometryMeshWeldGrid` lattice, or
    * by declared physical sources. Degenerate triangles are skipped as that
    * report skips them. The remaining triangles split into pieces connected
    * through shared edges, so a cube whose faces carry their own corners is one
@@ -1791,7 +1820,7 @@ export namespace AutoMovieCoreGeometry {
    * triangles no camera reaches that a budget still counts.
    *
    * Wall extents, opening origins and opening far edges are canonicalized to
-   * cells of the shared mesh weld lattice, `AutoMovieCoreMeshWeldGrid`, by the
+   * cells of the shared mesh weld lattice, `AutoMovieGeometryMeshWeldGrid`, by the
    * same rounding `weldMeshCorners` applies to output coordinates. Two authored
    * edges in one cell are one edge: touching openings and an opening at a wall
    * end therefore share an exact cut instead of leaving a sub-cell column or
@@ -2045,7 +2074,7 @@ export namespace AutoMovieCoreGeometry {
    * carried into the model frame by `placeModelPartMesh` with its
    * `AutoMovieCoreModel.partMatrices` entry, as `measureModelCrossings` places its parts. One
    * record follows for every unordered pair, in model part order. A pair
-   * crosses when `AutoMovieCoreMeshCrossingQuery.measure` finds a transverse
+   * crosses when `AutoMovieGeometryMeshCrossingQuery.measure` finds a transverse
    * or coplanar crossing in either direction, which it can only where the two
    * placed boxes overlap. The gap is 0 for a crossing pair and otherwise the
    * least distance between the surfaces by `measureMeshGap`, for every pair
@@ -2110,7 +2139,7 @@ export namespace AutoMovieCoreGeometry {
    * zero for collinear points.
    *
    * It is the free-form region kernel's raw orientation measure; callers
-   * compare it against the absolute `AutoMovieCorePlanarEpsilon`. The
+   * compare it against the absolute `AutoMovieGeometryPlanarEpsilon`. The
    * architecture graph's `planarSide` asks the same question with a tolerance
    * that grows with the figure, which is why the two are not merged.
    *
@@ -2134,7 +2163,7 @@ export namespace AutoMovieCoreGeometry {
    * regions with a shared corner; it is a surface pinched to a line, the same
    * shape `buildWall` refuses when two openings meet at a corner. A proper
    * crossing needs each segment's endpoints on strictly opposite sides of the
-   * other's line, each side more than `AutoMovieCorePlanarEpsilon` from zero;
+   * other's line, each side more than `AutoMovieGeometryPlanarEpsilon` from zero;
    * otherwise the segments meet when an endpoint of one is collinear with the
    * other within that absolute tolerance and its projection parameter lies in
    * [0, 1] widened by the same constant. A zero-length segment never reports a
@@ -2356,14 +2385,14 @@ export namespace AutoMovieCoreGeometry {
    * The footprint is taken as the convex pieces whose union is the region
    * itself, so an L-shaped plate keeps its notch and a slab with an atrium void
    * is drawn with the void open. Drawing the hull instead would put floor under
-   * a camera looking down the atrium while `AutoMovieCoreSpace.prepareSurfaceContains` said there was
+   * a camera looking down the atrium while `AutoMovieGeometrySpace.prepareSurfaceContains` said there was
    * none, which is the same disagreement between the drawn ground and the
    * queried ground that this function exists to prevent.
    *
    * Level and planar patches fan each piece. Heightfields split each piece at
    * every lattice coordinate inside its plan bounds, clip each lattice cell
    * against the piece, and evaluate every resulting vertex through
-   * `AutoMovieCoreSpace.prepareSurfaceHeightAt`. Every vertex therefore sits exactly on the bilinear
+   * `AutoMovieGeometrySpace.prepareSurfaceHeightAt`. Every vertex therefore sits exactly on the bilinear
    * rule that feet and placement queries obey; inside a cell the drawn surface
    * is the fan's planar interpolation of those vertices, which departs from the
    * bilinear patch where a cell is twisted.

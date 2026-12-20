@@ -1,7 +1,9 @@
+import { AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IInterval } from "../built-space-slice/IInterval";
-import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+
+const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 
 /**
  * The parameters where the line is nearer than `radius` in plan to a point.

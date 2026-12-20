@@ -1,13 +1,14 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieWallOpening } from "@automovie/interface";
 
 import { appendMeshTopology } from "../shape-validation/appendMeshTopology";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { buildWall } from "./buildWall";
 
 function assertClosed(mesh: IAutoMovieMesh): void {
-  const collector = new AutoMovieCoreViolationCollector();
+  const collector = new AutoMovieGeometryViolationCollector();
   appendMeshTopology(mesh, "$input", collector, true);
   assert.deepEqual(collector.toValidation(), { success: true, value: null });
 }

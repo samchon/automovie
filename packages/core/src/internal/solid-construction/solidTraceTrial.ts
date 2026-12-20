@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidTraceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidSurface,
@@ -6,9 +7,11 @@ import type {
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { rejectSolidTraceTrial } from "../solid-trace/rejectSolidTraceTrial";
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+
 import type { ISolidTraceTrialWarning } from "./ISolidTraceTrialWarning";
+
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
+const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 export function solidTraceTrial(
   host: IAutoMovieSolidAtlas,

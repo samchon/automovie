@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -6,10 +7,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_GRID } from "./CONSTRUCTION_SEEDS_GRID";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Find the coarse grid chart point nearest a world point. */
 export function createConstructionSeedsNearest(

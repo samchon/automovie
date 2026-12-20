@@ -1,4 +1,4 @@
-import { AutoMovieCoreSweep } from "../../../index";
+import { AutoMovieGeometrySweep } from "@automovie/geometry";
 import type {
   IAutoMovieSurfaceNetwork,
   IAutoMovieSurfaceNetworkCurveEdge,
@@ -128,7 +128,7 @@ export function sweepBottle(
   const nodes: Record<string, IAutoMovieSurfaceNetwork.INode> = {};
   const curves: Record<string, IAutoMovieSurfaceNetwork.ICurve> = {};
   const surface: IAutoMovieSweepSurface =
-    AutoMovieCoreSweep.compileSweep(bottle);
+    AutoMovieGeometrySweep.compileSweep(bottle);
   function rim(v: number): IAutoMovieVector3 {
     return surface.point(0, v);
   }

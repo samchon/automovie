@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -16,7 +16,7 @@ export function deriveGltfTangents(
   normals: Float32Array,
 ): Float32Array | null {
   if (mesh.uvs === null) return null;
-  const { subtract, scale, dot, cross } = AutoMovieCoreVector3;
+  const { subtract, scale, dot, cross } = AutoMovieGeometryVector3;
   const uv: Float32Array = new Float32Array(mesh.uvs);
   const tangents: Float32Array = new Float32Array(4 * (positions.length / 3));
   const elements: number = mesh.indices?.length ?? positions.length / 3;
@@ -48,7 +48,7 @@ export function deriveGltfTangents(
     const y: number = Math.fround(unit.y);
     const z: number = Math.fround(unit.z);
     const w: number = Math.sign(det);
-    const face: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    const face: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
       cross(ab, ac),
     );
     const bx: number = Math.fround(bitangent.x / opposite);
@@ -80,7 +80,7 @@ export function deriveGltfTangents(
       const axis: IAutoMovieVector3 = Math.abs(normal.x) < Math.abs(normal.y)
         ? { x: 1, y: 0, z: 0 }
         : { x: 0, y: 1, z: 0 };
-      const unit: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      const unit: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
         cross(normal, axis),
       );
       tangents[i] = unit.x;

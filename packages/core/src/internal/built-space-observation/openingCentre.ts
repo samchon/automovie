@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryPlanarGeometry,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltOpening,
@@ -5,12 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { outlineCentroid } from "../planar-outline/outlineCentroid";
-import { outlineHull } from "../planar-outline/outlineHull";
-import { polygonBounds } from "../planar-outline/polygonBounds";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { add } from "../vectors/vector3/add";
 import type { IOpeningCentreBox } from "./IOpeningCentreBox";
+
+const outlineCentroid = AutoMovieGeometryPlanarGeometry.outlineCentroid;
+const outlineHull = AutoMovieGeometryPlanarGeometry.outlineHull;
+const polygonBounds = AutoMovieGeometryPlanarGeometry.polygonBounds;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
 
 /**
  * World centre of one opening's void, or of its host face when uncut, or null

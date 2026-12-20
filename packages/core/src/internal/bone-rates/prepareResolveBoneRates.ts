@@ -1,3 +1,9 @@
+import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieResolvedBone,
@@ -6,22 +12,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
-import { rotateVector } from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { add, cross, subtract } from "../vectors/vector3";
 import type { IRateLink } from "./IRateLink";
 import { countDefined } from "./countDefined";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareResolveBoneRates(
   topology: IAutoMovieSkeletonTopology,
 ): (
   bones: IAutoMovieResolvedBones,
   localBodyAngularRates: readonly (IAutoMovieVector3 | undefined)[],
-  root: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsRootRate,
+  root: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsRootRate,
 ) =>
   | (
-      | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+      | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
       | undefined
     )[]
   | undefined {
@@ -36,21 +44,21 @@ export function prepareResolveBoneRates(
   return (
     bones: IAutoMovieResolvedBones,
     localBodyAngularRates: readonly (IAutoMovieVector3 | undefined)[],
-    root: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsRootRate,
+    root: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsRootRate,
   ):
     | (
-        | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+        | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
         | undefined
       )[]
     | undefined => {
     const resolved: (
-      | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+      | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
       | undefined
     )[] = [];
     for (const link of links) {
       // A bone below one the snapshot lacks is never visited.
       const parentRate:
-        | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+        | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
         | undefined = link.parent < 0 ? root : resolved[link.parent];
       if (parentRate === undefined) continue;
       const bone: IAutoMovieResolvedBone | undefined = bones[link.index];

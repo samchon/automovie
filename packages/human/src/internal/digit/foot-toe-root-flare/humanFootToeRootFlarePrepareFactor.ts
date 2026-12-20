@@ -1,5 +1,4 @@
-import { AutoMovieCoreEnvelope } from "@automovie/core";
-
+import { AutoMovieGeometryEnvelope } from "@automovie/geometry";
 /**
  * The flare's factor at a length along the line.
  *
@@ -13,7 +12,7 @@ export function humanFootToeRootFlarePrepareFactor(
 ) => number {
   const fade: number = FADE * length;
   const smooth: (ratio: number) => number =
-    AutoMovieCoreEnvelope.prepareSmooth();
+    AutoMovieGeometryEnvelope.prepareSmooth();
   return (s: number): number => 1 + FLARE * (1 - smooth(s / fade));
 }
 

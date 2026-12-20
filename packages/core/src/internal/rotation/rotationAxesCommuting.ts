@@ -1,6 +1,7 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
+const determinantMatrix3 = AutoMovieGeometryMath.determinantMatrix3;
 
 /**
  * Outside the first chart, only an exact zero cross admits an axial rate. The

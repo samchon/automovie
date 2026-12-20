@@ -8,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { constructionSplitRealizeCompose } from "./constructionSplitRealizeCompose";
 

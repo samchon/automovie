@@ -1,9 +1,12 @@
+import { AutoMovieGeometryGradedGroundOperations } from "@automovie/geometry";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import type { IGradedGround } from "./IGradedGround";
 import { divideGround } from "./divideGround";
-import { prepareGradedGround } from "./prepareGradedGround";
+
 import type { IGroundDrawing } from "./IGroundDrawing";
+
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
+const prepareGradedGround = AutoMovieGeometryGradedGroundOperations.prepareGradedGround;
 
 /**
  * Prepare a graded rule for drawing: its ground and the triangles it is drawn

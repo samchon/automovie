@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingChild,
@@ -7,8 +8,6 @@ import type {
   IAutoMoviePlantingStructure,
 } from "@automovie/interface";
 
-import { deriveSeed } from "../counter-random/deriveSeed";
-import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
 import { plantingCanopyBounds } from "../planting-bounds/plantingCanopyBounds";
 import { preparePlantingContainsPoint } from "../planting-pruning/preparePlantingContainsPoint";
 import { preparePlantingPruningDistance } from "../planting-pruning/preparePlantingPruningDistance";
@@ -22,6 +21,9 @@ import { childAxis } from "./childAxis";
 import { jitter } from "./jitter";
 import { taperAt } from "./taperAt";
 import { unitOr } from "./unitOr";
+
+const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
+const mixSeed = AutoMovieGeometryMath.mixSeed;
 
 /**
  * Derive recipe-local depth-first branches and leaves at one normalized

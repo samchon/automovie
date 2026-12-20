@@ -1,5 +1,6 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanProp,
@@ -30,10 +31,10 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
     y: measure.shoulderHeight - measure.upperArm,
     z: 0.5,
   };
-  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const opened: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const opened: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     crossing,
-    AutoMovieCoreQuaternion.rotateVector(turn(-45), { x: 0.02, y: 0.03, z: -0.04 }),
+    AutoMovieGeometryQuaternion.rotateVector(turn(-45), { x: 0.02, y: 0.03, z: -0.04 }),
   );
   const present = (
     tool: IAutoMovieMotionHumanProp,
@@ -46,7 +47,7 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
       type: "world",
       transform: {
         position,
-        rotation: AutoMovieCoreQuaternion.multiply(
+        rotation: AutoMovieGeometryQuaternion.multiply(
           rotation,
           tool.affordances!.find((a) => a.id === "tip")!.frame.rotation,
         ),

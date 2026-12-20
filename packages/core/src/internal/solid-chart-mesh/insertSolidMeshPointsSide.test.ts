@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import type { IAutoMovieSolidMeshPlan } from "@automovie/interface";
 
-
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";
 

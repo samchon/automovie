@@ -1,11 +1,11 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometrySkinning,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import assert from "node:assert/strict";
+
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieHumanPreparedSkin,
@@ -112,7 +112,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const field: IAutoMovieImplicitRegion | null =
-        AutoMovieCoreImplicitSkinning.fitRegion(
+        AutoMovieGeometryImplicitSkinning.fitRegion(
           positions,
           normals,
           Array.from(
@@ -127,8 +127,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       return field;
     },
   );
-  const project: AutoMovieCoreImplicitSkinning.IProjectContact =
-    AutoMovieCoreImplicitSkinning.prepareContact({
+  const project: AutoMovieGeometryImplicitSkinning.IProjectContact =
+    AutoMovieGeometryImplicitSkinning.prepareContact({
       regions,
       carriers: [0, 1],
       restBones,
@@ -140,12 +140,12 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       clearance: AutoMovieCoreFilmTolerance.REFINEMENT / 2,
     });
   const read: ReturnType<
-    typeof AutoMovieCoreSkinning.prepareMorphTargetWeights
-  > = AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
-  const raw: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-    AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones);
-  const baked: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-    AutoMovieCoreSkinning.prepareSkinMeshInto(
+    typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
+  > = AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
+  const raw: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+  const baked: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(
       { ...mesh, targets },
       restBones,
     );
@@ -207,12 +207,12 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
       (target: IAutoMovieMeshMorphTarget): boolean => target.name.startsWith(`contact.${bone}.`),
     );
     assert.ok(targets.length > 0);
-    const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-      AutoMovieCoreSkinning.prepareSkinMeshInto(
+    const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
         { ...bodyMesh, targets }, restBones, skeleton.helpers,
       );
-    const weights: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+    const weights: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     for (const target of targets) {
       const peak = target.driver?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);
@@ -240,11 +240,11 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
             y: p[3 * v + 1]! - p[3 * a + 1]!,
             z: p[3 * v + 2]! - p[3 * a + 2]!,
           });
-          return AutoMovieCoreVector3.cross(edge(b), edge(c));
+          return AutoMovieGeometryVector3.cross(edge(b), edge(c));
         };
         const n: IAutoMovieVector3 = normal(before);
-        if (AutoMovieCoreVector3.dot(n, n) === 0) continue;
-        assert.ok(AutoMovieCoreVector3.dot(n, normal(after)) > 0,
+        if (AutoMovieGeometryVector3.dot(n, n) === 0) continue;
+        assert.ok(AutoMovieGeometryVector3.dot(n, normal(after)) > 0,
           `${target.name} at ${peak.source} degrees reversed face ${t / 3}`);
         ++checked;
       }

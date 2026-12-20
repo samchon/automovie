@@ -1,13 +1,11 @@
+import { AutoMovieCoreConstruction } from "../construction/AutoMovieCoreConstruction";
+import { AutoMovieCoreLoftChain } from "./AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftStations } from "./AutoMovieCoreLoftStations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreLoftStations,
-} from "../../index";
 import {
   ConstructionShapes,
 } from "../../internal/test/engine/construction/ConstructionShapes";

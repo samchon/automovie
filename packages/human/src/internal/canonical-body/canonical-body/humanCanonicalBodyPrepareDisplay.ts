@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
@@ -52,9 +52,9 @@ export function humanCanonicalBodyPrepareDisplay(
   for (const bone of body.skeleton.bones)
     rest.set(
       bone.bone,
-      AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.add(
         bone.parent === null
-          ? AutoMovieCoreVector3.create(0, 0, 0)
+          ? AutoMovieGeometryVector3.create(0, 0, 0)
           : rest.get(bone.parent)!,
         bone.rest.translation,
       ),
@@ -70,7 +70,7 @@ export function humanCanonicalBodyPrepareDisplay(
     const joint: IAutoMovieHumanCanonicalBody.IJoint = body.joints[i]!;
     jointNames[i] = joint.bone;
     carrierIndices[i] = topology.reachableBones.indexOf(joint.carrier);
-    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       humanCanonicalBodyVector(joint.position),
       rest.get(joint.carrier)!,
     );
@@ -81,8 +81,8 @@ export function humanCanonicalBodyPrepareDisplay(
   const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
     AutoMovieCoreKinematics.prepareResolvePose(
       body.skeleton,
-      AutoMovieCoreHumanoidJointAxes,
-      AutoMovieCoreHumanoidRestFrame,
+      AutoMovieGeometryHumanoidJointAxes,
+      AutoMovieHumanoidRestFrame,
       topology,
     );
   return {
@@ -119,7 +119,7 @@ export function humanCanonicalBodyPrepareDisplay(
             pz += rz;
           } else {
             const rotated: IAutoMovieVector3 =
-              AutoMovieCoreQuaternion.rotateVector(wr, offset);
+              AutoMovieGeometryQuaternion.rotateVector(wr, offset);
             px += rotated.x;
             py += rotated.y;
             pz += rotated.z;

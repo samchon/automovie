@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -10,7 +10,7 @@ import type {
 /** A steel bar presents a separate handle to each shoulder. */
 export function drivenCarrierFixture(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp {
   const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieCoreQuaternion.identity();
+    AutoMovieGeometryQuaternion.identity();
   const aperture: number = 0.036;
   const affordances: IAutoMovieAffordance[] = (["left", "right"] as const).map(
     (side: AutoMovieHumanSide): IAutoMovieAffordance => ({
@@ -53,7 +53,7 @@ export function drivenCarrierFixture(body: IAutoMovieMotionHumanBody): IAutoMovi
         halfLength: body.measure.shoulderHalfWidth + 0.12,
         transform: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
             90,
           ),
         },

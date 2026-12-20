@@ -1,5 +1,10 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
-import { AutoMovieCoreQuaternion, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
@@ -39,14 +44,14 @@ function fielderGlove(): ReturnType<typeof object> {
   const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
-  const { rotation } = AutoMovieCoreTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
+  const { rotation } = AutoMovieGeometryTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
   return {
     ...object("fielder-glove", "createGlove", "fielder", 0, 0),
     worn: {
       subject: "fie",
       bone: "leftHand",
       offset: {
-        position: AutoMovieCoreVector3.scale(AutoMovieCoreQuaternion.rotateVector(rotation, opening), -1),
+        position: AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(rotation, opening), -1),
         rotation,
       },
     },

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
@@ -8,14 +13,14 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
+
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function carriedConstructionSplitEdge(
   strip: IAutoMovieSolidSurface,
@@ -53,11 +58,11 @@ export function carriedConstructionSplitEdge(
     const sampled = child.jet(r, chi);
     if (!sampled.success) return sampled;
     const j: IAutoMovieSolidSurface.IJet = sampled.value;
-    const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [r1, j.u],
       [1, j.v],
     ]);
-    const bend: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+    const bend: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [r1 * r1, j.uu],
       [2 * r1, j.uv],
       [1, j.vv],
@@ -67,8 +72,8 @@ export function carriedConstructionSplitEdge(
       ...sampled,
       value: {
         p: j.p,
-        d1: AutoMovieCoreSolidVector.combine([[chi1, along]]),
-        d2: AutoMovieCoreSolidVector.combine([
+        d1: AutoMovieGeometrySolidVector.combine([[chi1, along]]),
+        d2: AutoMovieGeometrySolidVector.combine([
           [chi1 * chi1, bend],
           [chi2, along],
         ]),
@@ -102,7 +107,7 @@ export function carriedConstructionSplitEdge(
     > = readChild1 !== undefined ? readChild1(r, chi) : child.jet(r, chi);
     if (!sampled.success) return sampled;
     const j: ISolidSurfaceJet1 = sampled.value;
-    const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+    const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [r1, j.u],
       [1, j.v],
     ]);
@@ -110,7 +115,7 @@ export function carriedConstructionSplitEdge(
       ...sampled,
       value: {
         p: j.p,
-        d1: AutoMovieCoreSolidVector.combine([[chi1, along]]),
+        d1: AutoMovieGeometrySolidVector.combine([[chi1, along]]),
       },
     };
   }

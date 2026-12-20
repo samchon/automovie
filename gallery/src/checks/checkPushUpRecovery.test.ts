@@ -1,11 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -31,16 +30,16 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
   for (const side of ["left", "right"] as const) {
     const socket = body.surfaces.sockets[side === "left" ? "soleLeft" : "soleRight"];
     const sole = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
-    const index = AutoMovieCoreBoneIndex[socket.bone];
+    const index = AutoMovieGeometryBoneIndex[socket.bone];
     const planted = sole(entry[index]!);
     const feet = ([`${side}Foot`, `${side}Toes`] as const).flatMap((name) =>
       body.colliders.segments
         .filter(({ bone }) => bone === name)
         .map(({ offset, rotation, shapes }) => ({
-          bone: AutoMovieCoreBoneIndex[name],
+          bone: AutoMovieGeometryBoneIndex[name],
           offset,
           rotation,
-          bounds: shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBoundsLowestFromParent),
+          bounds: shapes.map(AutoMovieGeometryPhysics.preparePhysicalShapeBoundsLowestFromParent),
         })),
     );
     for (const time of [
@@ -50,16 +49,16 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
       stretch.end,
     ]) {
       const pose = bones(time);
-      const slip = AutoMovieCoreVector3.distance(sole(pose[index]!), planted);
+      const slip = AutoMovieGeometryVector3.distance(sole(pose[index]!), planted);
       assert.ok(slip <= AutoMovieCoreFilmTolerance.SLIP, `${side} at ${time} slipped ${slip} m`);
       let height = Infinity;
       for (const segment of feet) {
         const bone = pose[segment.bone]!;
-        const y = bone.worldPosition.y + AutoMovieCoreQuaternion.rotateVectorY(
+        const y = bone.worldPosition.y + AutoMovieGeometryQuaternion.rotateVectorY(
           bone.worldRotation,
           segment.offset,
         );
-        const rotation = AutoMovieCoreQuaternion.multiply(bone.worldRotation, segment.rotation);
+        const rotation = AutoMovieGeometryQuaternion.multiply(bone.worldRotation, segment.rotation);
         for (const lowest of segment.bounds)
           height = Math.min(height, lowest(y, rotation));
       }

@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaceRays,
@@ -16,30 +23,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
-import { indexResolvedBones } from "../kinematics/indexResolvedBones";
+
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import { preparePhysicalShapeNormal } from "../physical-shape/normal/preparePhysicalShapeNormal";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-import {
-  inverse as inverseQuaternion,
-  rotateVector,
-} from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import {
-  add,
-  normalize,
-  prepareLerp,
-  scale,
-  subtract,
-} from "../vectors/vector3";
+
 import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import type { IHumanoidSurfaceRayTrace } from "./IHumanoidSurfaceRayTrace";
 import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReading";
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
+
+const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
+const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
+const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const add = AutoMovieGeometryVector3.add;
+const normalize = AutoMovieGeometryVector3.normalize;
+const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareHumanoidSurfaceRayTools(
   skeleton: IAutoMovieSkeleton,

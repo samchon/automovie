@@ -1,7 +1,8 @@
+import {
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryRenderTarget,
+} from "@automovie/geometry";
 import type { IAutoMovieModel } from "@automovie/interface";
-
-import { AutoMovieCoreRenderTarget } from "../../render/AutoMovieCoreRenderTarget";
-import { AutoMovieCoreCanonicalJson } from "../../text/AutoMovieCoreCanonicalJson";
 
 export function compiledLodModelDigest(
   models: ReadonlyMap<string, IAutoMovieModel>,
@@ -9,16 +10,16 @@ export function compiledLodModelDigest(
 ): string {
   const model: IAutoMovieModel | undefined = models.get(id);
   if (model === undefined)
-    return AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-      AutoMovieCoreCanonicalJson.canonicalize({ id, missing: true }),
+    return AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+      AutoMovieGeometryCanonicalJson.canonicalize({ id, missing: true }),
     );
   try {
-    return AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-      AutoMovieCoreCanonicalJson.canonicalize(model),
+    return AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+      AutoMovieGeometryCanonicalJson.canonicalize(model),
     );
   } catch {
-    return AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-      AutoMovieCoreCanonicalJson.canonicalize({ id, unencodable: true }),
+    return AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+      AutoMovieGeometryCanonicalJson.canonicalize({ id, unencodable: true }),
     );
   }
 }

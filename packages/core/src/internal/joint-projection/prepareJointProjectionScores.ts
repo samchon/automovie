@@ -1,3 +1,9 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -15,18 +21,20 @@ import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/A
 import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import { prepareFlexedCeiling } from "../joint-rom/prepareFlexedCeiling";
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
-import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
-import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
+
 import { GAMMA } from "./GAMMA";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./IJointProjectionScorer";
 import { axisSlot } from "./axisSlot";
+
+const prepareFlexedCeiling = AutoMovieGeometryJointRomOperations.prepareFlexedCeiling;
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
+const ORDINARY_QUATERNION_SQUARED_MAX = AutoMovieGeometryRotationOperations.ORDINARY_QUATERNION_SQUARED_MAX;
+const ORDINARY_QUATERNION_SQUARED_MIN = AutoMovieGeometryRotationOperations.ORDINARY_QUATERNION_SQUARED_MIN;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const quaternionNormalizationDivisor = AutoMovieGeometryRotationOperations.quaternionNormalizationDivisor;
 
 interface IScoreScratch {
   capacity: number;

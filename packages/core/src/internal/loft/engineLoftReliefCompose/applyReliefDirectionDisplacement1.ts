@@ -1,6 +1,5 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 
 /** Add a fixed/turning relief's first-order displacement to `(p, s, t)` in place. */
 export function applyReliefDirectionDisplacement1(
@@ -15,19 +14,19 @@ export function applyReliefDirectionDisplacement1(
   h1: number,
   h2: number,
 ): void {
-  value.p = AutoMovieCoreSolidVector.sum(
+  value.p = AutoMovieGeometrySolidVector.sum(
     value.p,
-    AutoMovieCoreSolidVector.scale(e, h0),
+    AutoMovieGeometrySolidVector.scale(e, h0),
   );
-  value.s = AutoMovieCoreSolidVector.sum(
+  value.s = AutoMovieGeometrySolidVector.sum(
     value.s,
-    AutoMovieCoreSolidVector.scale(e, h1),
+    AutoMovieGeometrySolidVector.scale(e, h1),
   );
-  value.t = AutoMovieCoreSolidVector.sum(
-    AutoMovieCoreSolidVector.sum(
+  value.t = AutoMovieGeometrySolidVector.sum(
+    AutoMovieGeometrySolidVector.sum(
       value.t,
-      AutoMovieCoreSolidVector.scale(e, h2),
+      AutoMovieGeometrySolidVector.scale(e, h2),
     ),
-    AutoMovieCoreSolidVector.scale(e1, h0),
+    AutoMovieGeometrySolidVector.scale(e1, h0),
   );
 }

@@ -282,7 +282,7 @@ export namespace AutoMovieHostRender {
     readonly AutoMovieRenderDelivery: IRenderVideoDelivery;
     /**
      * Creates the delivery loudness meter. Defaults to
-     * `AutoMovieCoreSound.createLoudnessMeter`.
+     * `AutoMovieFilmSound.createLoudnessMeter`.
      */
     createAutoMovieLoudnessMeter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter;
   }

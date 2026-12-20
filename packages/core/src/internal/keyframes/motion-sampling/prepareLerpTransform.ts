@@ -1,12 +1,14 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSlerp } from "../../rotation/quaternion/prepareSlerp";
-import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
+
+const prepareSlerp = AutoMovieGeometryQuaternion.prepareSlerp;
+const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 
 /**
  * Prepare the blend of two transforms; `null` is the identity, kept only when

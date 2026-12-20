@@ -1,10 +1,10 @@
-import { AutoMovieCorePchip64 } from "@automovie/core";
+import { AutoMovieGeometryPchip64 } from "@automovie/geometry";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
 /**
  * A view outline through measured knots that holds their shape over a run of
  * them: each knot of the run takes the shape-preserving cubic's slope through
- * the run (Fritsch and Butland 1984, `AutoMovieCorePchip64.slopes`) and zero
+ * the run (Fritsch and Butland 1984, `AutoMovieGeometryPchip64.slopes`) and zero
  * curvature, so the quintic between two of its knots keeps within their
  * values wherever its neighbours rise or fall with it. The knots outside the
  * run keep the natural cubic's derivatives, as a rounded end closing every
@@ -25,7 +25,7 @@ export function humanMouthOutline(
   run: readonly [number, number],
 ): IAutoMovieViewPart.IOutline {
   const held: (readonly [number, number])[] = knots.slice(run[0], run[1] + 1);
-  const slopes: number[] = AutoMovieCorePchip64.slopes(
+  const slopes: number[] = AutoMovieGeometryPchip64.slopes(
     held.map(([station]: readonly [number, number]): number => station),
     held.map(([, value]: readonly [number, number]): number => value),
   );

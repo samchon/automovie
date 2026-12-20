@@ -1,13 +1,15 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieEuler,
   IAutoMovieInstanceSetPlacement,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import { identity } from "../rotation/quaternion/identity";
-import { prepareFromEuler } from "../rotation/quaternion/prepareFromEuler";
 import { stableInterpolate } from "./stableInterpolate";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
+const identity = AutoMovieGeometryQuaternion.identity;
+const prepareFromEuler = AutoMovieGeometryQuaternion.prepareFromEuler;
 
 /**
  * Prepare the seeded XYZ Euler offset applied after the set heading, or

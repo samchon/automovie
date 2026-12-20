@@ -1,8 +1,10 @@
+import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import { scale } from "../vectors/vector3";
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
+
+const STANDARD_GRAVITY = AutoMovieGeometryGravity.STANDARD;
+const scale = AutoMovieGeometryVector3.scale;
 
 export function prepareResolveCenterOfMassExtrapolate(
   length: number,

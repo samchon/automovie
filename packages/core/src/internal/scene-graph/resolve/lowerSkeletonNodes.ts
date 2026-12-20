@@ -1,3 +1,4 @@
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import {
   IAutoMovieNode,
   type IAutoMovieLowerSkeletonNodes,
@@ -6,7 +7,9 @@ import {
 import {
   AutoMovieCoreMotionRootNodeId,
 } from "../../../resolve/AutoMovieCoreMotionRootNodeId";
-import { identity, of } from "../../rigid-transforms/transform";
+
+const identity = AutoMovieGeometryTransform.identity;
+const of = AutoMovieGeometryTransform.of;
 
 /**
  * Create rest-pose nodes for an admitted skeleton, under one synthetic

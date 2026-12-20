@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieEncodePng,
@@ -60,7 +60,7 @@ export function bakeHumanBrowHair(
   const rows: number = band - 2 * pad;
   for (let layer: number = 0; layer < layers; ++layer) {
     const draws: IHumanHairDraws = createHumanHairDraws(
-      AutoMovieCoreRandom.deriveSeed("human.brow", side, String(layer)),
+      AutoMovieGeometryRandom.deriveSeed("human.brow", side, String(layer)),
     );
     const level: number = layer / (layers - 1);
     const retain: number = (0.4 + 0.41 * density + 0.31 * DEPTH) *

@@ -1,4 +1,5 @@
-import { AutoMovieCoreMatrix4, AutoMovieCoreProjection } from "@automovie/core";
+import { AutoMovieCoreProjection } from "@automovie/core";
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
   IAutoMovieExportError,
@@ -250,7 +251,7 @@ export function prepareGltfScene(
     id: string,
   ): number[] | null {
     const { x, y, z } = transform.scale;
-    const matrix: number[] = AutoMovieCoreMatrix4.compose(
+    const matrix: number[] = AutoMovieGeometryMatrix4.compose(
       transform.translation,
       transform.rotation,
       transform.scale,

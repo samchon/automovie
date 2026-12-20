@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreCurve,
-  AutoMovieCoreNativeCoordinate,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryCurve,
+  AutoMovieGeometryNativeCoordinate,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -45,7 +45,7 @@ export function humanHeadNeckBaseTrialCreate(
 ): IAutoMovieResult<IAutoMovieHumanHeadNeckBaseTrial.IOutput, IAutoMovieGeometryError, null> {
   const radius: IAutoMovieViewPart.IOutline = family.radius(base);
   const centre: IAutoMovieViewPart.IOutline = family.centre;
-  const preparedRadius = AutoMovieCoreViewOutline.create(radius);
+  const preparedRadius = AutoMovieGeometryViewOutline.create(radius);
   if (!preparedRadius.success) return preparedRadius;
   const radial = preparedRadius.value;
   const axis: IAutoMovieViewOutline.IOutline = family.preparedCentre;
@@ -74,7 +74,7 @@ export function humanHeadNeckBaseTrialCreate(
   if (!sideCentre.success) return sideCentre;
   const q: number = sideRadius.value.value / r;
   const located =
-    AutoMovieCoreNativeCoordinate.locate(
+    AutoMovieGeometryNativeCoordinate.locate(
       {
         extents: [
           q * extents.front,
@@ -83,10 +83,10 @@ export function humanHeadNeckBaseTrialCreate(
           q * extents.right,
         ],
         shoulders: [
-          AutoMovieCoreViewSection.ELLIPSE,
-          AutoMovieCoreViewSection.ELLIPSE,
-          AutoMovieCoreViewSection.ELLIPSE,
-          AutoMovieCoreViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
+          AutoMovieGeometryViewSection.ELLIPSE,
         ],
       },
       0,
@@ -96,7 +96,7 @@ export function humanHeadNeckBaseTrialCreate(
   if (!located.success) return { ...located, value: null };
   const height: IAutoMovieViewPart.IOutline =
     humanHeadNeckScalarsHeight(input, located.value.phase);
-  const preparedHeight = AutoMovieCoreViewOutline.create(height);
+  const preparedHeight = AutoMovieGeometryViewOutline.create(height);
   if (!preparedHeight.success) return preparedHeight;
   const native: IAutoMovieHumanHeadNeckBaseTrial.IPolar =
     sharedPolar ?? humanHeadNeckBaseTrialPrepareNative(template, work);
@@ -141,7 +141,7 @@ export function humanHeadNeckBaseTrialCreate(
   );
   const turn: number = (2 * Math.PI) / family.clock;
   if (work !== undefined) work.baseMeasurements++;
-  const measured = AutoMovieCoreCurve.measureCurveLength64(
+  const measured = AutoMovieGeometryCurve.measureCurveLength64(
       partition
         .slice(1)
         .map(
@@ -201,7 +201,7 @@ export function humanHeadNeckBaseTrialCreate(
     const centre = read(axis, knot.value);
     if (!centre.success) return centre;
     const rho: number = (radius.value.value / r) *
-      AutoMovieCoreViewSection.radius(template, theta)[0];
+      AutoMovieGeometryViewSection.radius(template, theta)[0];
     points.push([
       centre.value.value + rho * Math.cos(theta),
       knot.value,
@@ -240,7 +240,7 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> {
-  const outcome = AutoMovieCoreViewOutlineRead.at(outline, station);
+  const outcome = AutoMovieGeometryViewOutlineRead.at(outline, station);
   if (!outcome.success) return outcome;
   if (outcome.value.stationJet === null)
     return humanResultFailure(

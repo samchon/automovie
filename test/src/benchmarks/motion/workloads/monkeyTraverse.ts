@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanProp,
@@ -60,7 +60,7 @@ export async function monkeyTraverse(): Promise<void> {
   const rope: IAutoMovieMotionHumanProp = {
     subject: "rope",
     fixed: true,
-    frame: { position: origin, rotation: AutoMovieCoreQuaternion.identity() },
+    frame: { position: origin, rotation: AutoMovieGeometryQuaternion.identity() },
     points: {},
     affordances: [
       testAffordance("line", "bar", line, undefined, { length: 3.8 }),
@@ -84,7 +84,7 @@ export async function monkeyTraverse(): Promise<void> {
         "line",
         "bar",
         line,
-        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
         { length: 3.8 },
       ),
     ],
@@ -194,8 +194,8 @@ export async function monkeyTraverse(): Promise<void> {
     rightHand: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
   };
   const feet = {
-    leftFoot: AutoMovieCoreBoneIndex.leftToes,
-    rightFoot: AutoMovieCoreBoneIndex.rightToes,
+    leftFoot: AutoMovieGeometryBoneIndex.leftToes,
+    rightFoot: AutoMovieGeometryBoneIndex.rightToes,
   };
   const hands = ["leftHand", "rightHand"] as const;
   const hooks = ["leftFoot", "rightFoot"] as const;
@@ -230,7 +230,7 @@ export async function monkeyTraverse(): Promise<void> {
       const faults = samples.flatMap((time) => {
         const measured = read(part, time);
         const miss = distanceToLine(measured);
-        const slip = AutoMovieCoreVector3.distance(measured, point);
+        const slip = AutoMovieGeometryVector3.distance(measured, point);
         return miss > tolerance || slip > tolerance
           ? [{ time, measured, miss, slip }]
           : [];
@@ -262,22 +262,22 @@ export async function monkeyTraverse(): Promise<void> {
     const terminal = read(part, motion.end);
     if (part === "leftHand" || part === "rightHand") ends.push(terminal.x);
     check(
-      AutoMovieCoreVector3.distance(terminal, read(part, motion.end - 0.01)) <= tolerance,
+      AutoMovieGeometryVector3.distance(terminal, read(part, motion.end - 0.01)) <= tolerance,
       `${part} jumps at the terminal key`,
     );
     const nextFrame = resumed.offset + 1 / 30 - offset;
     if (resumed.motion.contacts.some((contact) =>
       contact.part === part && contact.start === 0 && contact.end * resumed.motion.end >= 1 / 30))
       check(
-        AutoMovieCoreVector3.distance(terminal, read(part, nextFrame)) <= tolerance,
+        AutoMovieGeometryVector3.distance(terminal, read(part, nextFrame)) <= tolerance,
         `${part} slips from its retained station in the successor's first frame`,
       );
   }
   const final = shown(resumed.offset);
   const left = final[feet.leftFoot]!.worldPosition;
   const right = final[feet.rightFoot]!.worldPosition;
-  const hips = final[AutoMovieCoreBoneIndex.hips]!.worldPosition;
-  const head = final[AutoMovieCoreBoneIndex.head]!.worldPosition;
+  const hips = final[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+  const head = final[AutoMovieGeometryBoneIndex.head]!.worldPosition;
   check(
     Math.abs(left.x - right.x) > tolerance,
     "the feet share a terminal station",
@@ -420,16 +420,16 @@ export async function monkeyTraverse(): Promise<void> {
       "leftToes",
       "rightToes",
     ] as const) {
-      const index = AutoMovieCoreBoneIndex[bone];
+      const index = AutoMovieGeometryBoneIndex[bone];
       check(
-        AutoMovieCoreVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
+        AutoMovieGeometryVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
         `${bone} shifts at the join`,
       );
-      check(AutoMovieCoreQuaternion.angle(seam[index]!.worldRotation, incoming[index]!.worldRotation) <=
-        AutoMovieCoreFilmTolerance.SITE_ATTITUDE * AutoMovieCoreQuaternion.DEG2RAD,
+      check(AutoMovieGeometryQuaternion.angle(seam[index]!.worldRotation, incoming[index]!.worldRotation) <=
+        AutoMovieCoreFilmTolerance.SITE_ATTITUDE * AutoMovieGeometryQuaternion.DEG2RAD,
         `${bone} turns at the join`);
       for (const nearby of around)
-        check(AutoMovieCoreVector3.distance(seam[index]!.worldPosition, nearby[index]!.worldPosition) <= AutoMovieCoreFilmTolerance.JUMP,
+        check(AutoMovieGeometryVector3.distance(seam[index]!.worldPosition, nearby[index]!.worldPosition) <= AutoMovieCoreFilmTolerance.JUMP,
           `${bone} jumps within ${subframe} s of the join`);
     }
     const seamVerdict = AutoMovieMotionHumanVerdicts.read(take, 30, {
@@ -491,7 +491,7 @@ export async function monkeyTraverse(): Promise<void> {
         ]) {
           const current = read(part, time - offset);
           check(
-            distanceToLine(current) <= tolerance && AutoMovieCoreVector3.distance(current, point) <= tolerance,
+            distanceToLine(current) <= tolerance && AutoMovieGeometryVector3.distance(current, point) <= tolerance,
             `${part} loses its station at ${time} s`,
           );
           const pointAt: ReturnType<typeof material> = material(time);
@@ -500,7 +500,7 @@ export async function monkeyTraverse(): Promise<void> {
               failures.push(`${part} at ${time} s, ${finding.path}: ${finding.reason}`);
           if (pointAt.value !== null)
             check(
-              AutoMovieCoreVector3.distance(current, pointAt.value.position) <= tolerance,
+              AutoMovieGeometryVector3.distance(current, pointAt.value.position) <= tolerance,
               `${part} misses its published material point at ${time} s`,
             );
         }
@@ -516,7 +516,7 @@ export async function monkeyTraverse(): Promise<void> {
       const last = read(part, resumed.offset + duration - offset);
       if (part === "leftHand" || part === "rightHand") ahead.push(last.x);
       check(
-        AutoMovieCoreVector3.distance(last, read(part, after.offset + 1 / 30 - offset)) <= tolerance,
+        AutoMovieGeometryVector3.distance(last, read(part, after.offset + 1 / 30 - offset)) <= tolerance,
         `${part} slips as the holding successor begins`,
       );
     }

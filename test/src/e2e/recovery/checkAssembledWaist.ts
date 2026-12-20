@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreMeshExtract,
-} from "@automovie/core";
+import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLane,
@@ -23,7 +21,7 @@ export function checkAssembledWaist(
   const { positions, indices } = assembly.mesh;
   // The body tree is in calibration metres. Convert to subject millimetres
   // before intersecting the section. With normal Y, its axes are Z and X.
-  const [cut] = AutoMovieCoreMeshExtract.outline(
+  const [cut] = AutoMovieGeometryMeshExtract.outline(
     {
       positions: Float64Array.from(
         positions,

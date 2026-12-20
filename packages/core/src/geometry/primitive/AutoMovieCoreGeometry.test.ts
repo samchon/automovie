@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
+import { AutoMovieCoreGeometry } from "./AutoMovieCoreGeometry";
 import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,16 +18,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreMath,
-} from "../../index";
 import { appendMeshTopology } from "../../internal/shape-validation/appendMeshTopology";
 import {
   createBicubicPlaneRecipe,
 } from "../../internal/test/engine/createBicubicPlaneRecipe";
 import { createPhysicalMesh } from "../../internal/test/engine/createPhysicalMesh";
-import { AutoMovieCoreViolationCollector } from "../../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
 
 /**
  * The first triangle of an indexed mesh that contains a point lying on its
@@ -1048,7 +1048,7 @@ describe("AutoMovieCoreGeometry.createMeshDeformer", (): void => {
       [0, 1, 2, 0],
     );
     function vertices(m: IAutoMovieMesh): number[] {
-      return AutoMovieCoreMath.resolveMeshPhysicalVertices(m).vertices;
+      return AutoMovieGeometryMath.resolveMeshPhysicalVertices(m).vertices;
     }
     const deform = AutoMovieCoreGeometry.createMeshDeformer([
       {
@@ -1100,7 +1100,7 @@ describe("AutoMovieCoreGeometry.createMeshDeformer", (): void => {
     // 3.
     const deformed: IAutoMovieMesh = deform(mesh);
     assert.deepEqual(vertices(deformed), [0, 1, 2, 0], "common field");
-    assert.equal(AutoMovieCoreMath.createMeshPhysicalPartitionMatcher(mesh)(deformed), true, "partition kept");
+    assert.equal(AutoMovieGeometryMath.createMeshPhysicalPartitionMatcher(mesh)(deformed), true, "partition kept");
     owned("deformation", deformed);
     assert.ok(throwsError(
         (): unknown => deform(mesh, influence(4, 3)),
@@ -1115,7 +1115,7 @@ describe("AutoMovieCoreGeometry.createMeshDeformer", (): void => {
     const changed: IAutoMovieMesh = deform(mixed, influence(8, 7));
     assert.deepEqual(changed.physicalVertices!.vertices.slice(4), [null, null, null, null], "legacy null");
     assert.deepEqual(vertices(changed), [0, 1, 2, 0, 3, 4, 5, 6], "legacy recomputed");
-    assert.equal(AutoMovieCoreMath.createMeshPhysicalPartitionMatcher(mixed)(changed), false, "partition changed");
+    assert.equal(AutoMovieGeometryMath.createMeshPhysicalPartitionMatcher(mixed)(changed), false, "partition changed");
 
     // 5.
     const invalid: IAutoMovieMesh = createPhysicalMesh(
@@ -1176,13 +1176,13 @@ describe("AutoMovieCoreGeometry.mergeMeshes", (): void => {
       "actual-instance",
     );
     function vertices(mesh: IAutoMovieMesh): number[] {
-      return AutoMovieCoreMath.resolveMeshPhysicalVertices(mesh).vertices;
+      return AutoMovieGeometryMath.resolveMeshPhysicalVertices(mesh).vertices;
     }
 
     // 1.
     const combined: IAutoMovieMesh = AutoMovieCoreGeometry.mergeMeshes([a, b]);
     assert.deepEqual(vertices(combined), [0, 1, 2, 1, 0, 3], "shared edge");
-    const collector = new AutoMovieCoreViolationCollector();
+    const collector = new AutoMovieGeometryViolationCollector();
     appendMeshTopology(combined, "$input", collector, false);
     assert.deepEqual(collector.toValidation(), { success: true, value: null }, "manifold");
     const remerged: IAutoMovieMesh = AutoMovieCoreGeometry.mergeMeshes([

@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometrySolidMeshOperations,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -24,13 +30,13 @@ import type {
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
+
 import { AutoMovieCoreViewChain } from "../../geometry/surface/AutoMovieCoreViewChain";
 import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../geometry/surface/AutoMovieCoreViewSection";
+
 import type { IChainFieldInput1 } from "../conic/engineViewChain/IChainFieldInput1";
 import { controls } from "../loft/engineLoftSectionNative/controls";
-import { controls0 } from "../loft/engineLoftSectionNative/controls0";
+
 import { controls1 } from "../loft/engineLoftSectionNative/controls1";
 import { valued } from "../loft/engineLoftSectionNative/valued";
 import { solidBodyMergeReverses } from "../solid-body/solidBodyMergeReverses";
@@ -41,13 +47,16 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidJoinCompose } from "../solid-join/solidJoinCompose";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
-import { solidMeshTessellatePoint } from "../solid-mesh/solidMeshTessellatePoint";
+
 import { solidMeshWriteOutward } from "../solid-mesh/solidMeshWriteOutward";
 import { solidRailExplain } from "../solid-rail/solidRailExplain";
 import { solidTrimCreate } from "../solid-rail/solidTrimCreate";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidIntersectionTraceCreate } from "./solidIntersectionTraceCreate";
 import { solidTraceSolveSolveOn } from "./solidTraceSolveSolveOn";
+
+const controls0 = AutoMovieGeometryLoftSectionNativeOperations.controls0;
+const solidMeshTessellatePoint = AutoMovieGeometrySolidMeshOperations.solidMeshTessellatePoint;
 
 function cylinderSurface(
   name: string,
@@ -73,7 +82,7 @@ function cylinderSurface(
   });
   const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create({
     name,
-    axis: AutoMovieCoreViewAxis.straight(origin, uAxis, vAxis),
+    axis: AutoMovieGeometryViewAxis.straight(origin, uAxis, vAxis),
     stations,
     front: {
       positive: makeOutline("fp", radius),
@@ -85,7 +94,7 @@ function cylinderSurface(
     },
     fullness: {
       kind: "shoulder",
-      shoulder: makeOutline("s", AutoMovieCoreViewSection.ELLIPSE),
+      shoulder: makeOutline("s", AutoMovieGeometryViewSection.ELLIPSE),
     },
     order: 12,
     samples: 24,
@@ -609,7 +618,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
     assert.equal(host.d2, 0);
 
     // 7. solidChainSurface 8-slot station LRU under interleaved & evicting queries.
-    const rawAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+    const rawAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
       [0, 0, 0],
       [1, 0, 0],
       [0, 1, 0],
@@ -652,7 +661,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
       side: { positive: outlineOf("sp", 10), negative: outlineOf("sn", -10) },
       fullness: {
         kind: "shoulder",
-        shoulder: outlineOf("s", AutoMovieCoreViewSection.ELLIPSE),
+        shoulder: outlineOf("s", AutoMovieGeometryViewSection.ELLIPSE),
       },
       order: 12,
       samples: 24,

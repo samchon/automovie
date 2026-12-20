@@ -1,4 +1,4 @@
-import { AutoMovieCoreWind } from "@automovie/core";
+import { AutoMoviePhysicsWind } from "@automovie/physics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
@@ -18,7 +18,7 @@ import { readLeafBlades } from "./readLeafBlades";
 /**
  * Teach each kind of leaf to turn on its stem in the shot's wind.
  *
- * `AutoMovieCoreWind.leaves` gives the kind's numbers once. Each leaf's base and
+ * `AutoMoviePhysicsWind.leaves` gives the kind's numbers once. Each leaf's base and
  * tip are read from its blade ({@link readLeafBlades}) into two vertex
  * attributes, and every material that draws the mesh, its own shadow
  * projections included, takes one patch that reads them and the shared cells.
@@ -37,7 +37,7 @@ export function prepareLeafFlutter(
   props: IAutoMovieRenderPrepareLeavesProps,
 ): IAutoMovieRenderLeavesObject {
   const undo: Array<() => void> = [];
-  const bound: [ILeafFlutter, readonly AutoMovieCoreWind.IGust[]][] = [];
+  const bound: [ILeafFlutter, readonly AutoMoviePhysicsWind.IGust[]][] = [];
   function release(): void {
     for (const step of undo.splice(0).reverse()) step();
   }
@@ -55,13 +55,13 @@ export function prepareLeafFlutter(
         throw new Error(
           `Leaves "${mesh.name}" are skinned, morphed, batched, marching, already turned or project their own shadow`,
         );
-      const result: ReturnType<typeof AutoMovieCoreWind.leaves> =
-        AutoMovieCoreWind.leaves(beam, props.wind);
+      const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
+        AutoMoviePhysicsWind.leaves(beam, props.wind);
       if (!result.success)
         throw new Error(
           `Leaves "${mesh.name}" cannot turn: ${result.errors.map((error) => error.expected).join("; ")}`,
         );
-      const leaves: AutoMovieCoreWind.ILeaves = result.value;
+      const leaves: AutoMoviePhysicsWind.ILeaves = result.value;
       if (leaves.peak(Infinity) === 0) continue;
       if (leaves.harmonics.length > LEAF_FLUTTER_GUSTS)
         throw new Error(`Leaves "${mesh.name}" meet more than ${LEAF_FLUTTER_GUSTS} gusts`);
@@ -98,7 +98,7 @@ export function prepareLeafFlutter(
             value: Array.from(
               { length: LEAF_FLUTTER_GUSTS },
               (_: unknown, i: number): THREE.Vector3 => {
-                const gust: AutoMovieCoreWind.IGust | undefined = leaves.harmonics[i];
+                const gust: AutoMoviePhysicsWind.IGust | undefined = leaves.harmonics[i];
                 return new THREE.Vector3(gust?.gain ?? 0, gust?.wavenumber ?? 0, gust?.phase ?? 0);
               },
             ),
@@ -161,7 +161,7 @@ export function prepareLeafFlutter(
   return {
     apply: (seconds: number): void => {
       for (const [{ uniforms }, harmonics] of bound)
-        harmonics.forEach(({ phase, rate }: AutoMovieCoreWind.IGust, i: number): void => {
+        harmonics.forEach(({ phase, rate }: AutoMoviePhysicsWind.IGust, i: number): void => {
           // Reduce in double precision, so a long shot keeps the phase a float holds.
           const advanced: number = (phase - rate * seconds) % TURN;
           uniforms.automovieLeafGusts.value[i]!.z = advanced < 0 ? advanced + TURN : advanced;

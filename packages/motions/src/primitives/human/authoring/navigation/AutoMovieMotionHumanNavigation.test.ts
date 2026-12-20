@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreSpace,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometrySpace,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -51,7 +51,7 @@ function floor(): IAutoMovieMotionHumanWalkableFloor {
   ];
   return {
     area: {
-      outer: AutoMovieCoreSpace.footprintRing(corners([-2, 2], [-1, 5])),
+      outer: AutoMovieGeometrySpace.footprintRing(corners([-2, 2], [-1, 5])),
       holes: [],
     },
     obstacles: [{ footprint: corners([-0.5, 0.5], [1.5, 2.5]), top: 1 }],
@@ -85,7 +85,7 @@ function assertMotionLaws(
     const inputs = sampleInputs(context, motion, time);
     const a = first(time, inputs, undefined, context.entry.posture);
     const b = second(time, inputs, undefined, context.entry.posture);
-    assert.ok(AutoMovieCoreVector3.distance(a.root, b.root) <= 1e-9);
+    assert.ok(AutoMovieGeometryVector3.distance(a.root, b.root) <= 1e-9);
     for (const value of [
       a.root.x,
       a.root.y,
@@ -108,7 +108,7 @@ function assertMotionLaws(
     }
     if (previous !== undefined)
       assert.ok(
-        AutoMovieCoreVector3.distance(a.root, previous) <=
+        AutoMovieGeometryVector3.distance(a.root, previous) <=
           body.measure.stature * 4 * step,
       );
     previous = a.root;
@@ -168,11 +168,11 @@ describe("AutoMovieMotionHumanNavigation.walkPath in travel", () => {
       const bones = body.poseResolution.resolveMap(
         AutoMovieMotionHumanPosture.prepareDisplay(body)(pose(t)),
       );
-      return bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+      return bones[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
     };
     const arrived = hips(motion.end);
     assert.ok(
-      AutoMovieCoreVector3.horizontalDistance(arrived, target) <= 0.05,
+      AutoMovieGeometryVector3.horizontalDistance(arrived, target) <= 0.05,
       `${arrived.x}, ${arrived.z}`,
     );
     for (let i: number = 0; i <= 64; ++i) {

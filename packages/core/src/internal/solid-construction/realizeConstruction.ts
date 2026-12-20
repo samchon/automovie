@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySolidMeshOperations,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstruction,
@@ -38,8 +45,7 @@ import { constructionProfileSkin } from "../construction-profile/constructionPro
 import { closeConstructionSkin } from "../construction-skin/closeConstructionSkin";
 import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin";
 import { constructionSplitRealize } from "../construction-split/constructionSplitRealize";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
 import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
@@ -49,12 +55,10 @@ import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings"
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
 import { solidChainPointSources } from "../solid-join/solidChainPointSources";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
-import { SOLID_MESH_AUTHORITIES } from "../solid-mesh/SOLID_MESH_AUTHORITIES";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import type { IConstructionSelection } from "./IConstructionSelection";
-import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
+
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
 import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
@@ -62,7 +66,7 @@ import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
 import type { IRealizeConstructionWithSkinProps } from "./IRealizeConstructionWithSkinProps";
 import type { IRealizeConstructionWithoutSkinProps } from "./IRealizeConstructionWithoutSkinProps";
-import { admitConstruction } from "./admitConstruction";
+
 import { admitConstructionGrid } from "./admitConstructionGrid";
 import { constructionContactPort } from "./constructionContactPort";
 import { constructionContinuationRealize } from "./constructionContinuationRealize";
@@ -72,18 +76,28 @@ import { createConstructionWidths } from "./createConstructionWidths";
 import { createRealizationProfiler } from "./createRealizationProfiler";
 import { detachConstructionFinding } from "./detachConstructionFinding";
 import { extendConstructionPoleGrid } from "./extendConstructionPoleGrid";
-import { parameterConstructionViews } from "./parameterConstructionViews";
-import { partConstructionViews } from "./partConstructionViews";
-import { pointConstructionViews } from "./pointConstructionViews";
+
 import { prepareConstructionTriangleReader } from "./prepareConstructionTriangleReader";
 import { prepareConstructionVertexReader } from "./prepareConstructionVertexReader";
 import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
 import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases";
 import { resolveConstructionLoft } from "./resolveConstructionLoft";
-import { restoreConstructionState } from "./restoreConstructionState";
-import { snapConstructionState } from "./snapConstructionState";
+
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 import { tracedConstructionWidths } from "./tracedConstructionWidths";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const SOLID_MESH_AUTHORITIES = AutoMovieGeometrySolidMeshOperations.SOLID_MESH_AUTHORITIES;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
+type IConstructionSourceSlot = AutoMovieGeometrySolidConstructionOperations.IConstructionSourceSlot;
+const admitConstruction = AutoMovieGeometrySolidConstructionOperations.admitConstruction;
+const parameterConstructionViews = AutoMovieGeometrySolidConstructionOperations.parameterConstructionViews;
+const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
+const pointConstructionViews = AutoMovieGeometrySolidConstructionOperations.pointConstructionViews;
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
 
 /**
  * Realize operator and boundary records with no final skin when explicitly

@@ -1,8 +1,9 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { multiply } from "../rotation/quaternion/multiply";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { add } from "../vectors/vector3/add";
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
 
 export function prepareCompose(
   local: IAutoMovieRigidTransform,

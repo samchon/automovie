@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,9 +7,10 @@ import type {
   IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { probeSolidMeshCorridor } from "./probeSolidMeshCorridor";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function probeSolidMesh(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

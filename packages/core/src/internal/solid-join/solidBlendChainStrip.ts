@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySplineCurve,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
@@ -5,9 +9,8 @@ import type {
   IAutoMovieSolidBlendChain,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+
 import { SOLID_BLEND_CHAIN_LEVEL } from "./SOLID_BLEND_CHAIN_LEVEL";
 import { SOLID_BLEND_CHAIN_STILL } from "./SOLID_BLEND_CHAIN_STILL";
 
@@ -46,7 +49,7 @@ export function solidBlendChainStrip(
   ): IAutoMovieLoftChain.ILayer {
     /** Read world X/Z ribbon components in the level storage plane. */
     function plane(k: 0 | 1 | 2, by: number): number[] {
-      return AutoMovieCoreSplineCurve.interpolate(
+      return AutoMovieGeometrySplineCurve.interpolate(
         rows.map(
           (
             r: readonly [
@@ -61,7 +64,7 @@ export function solidBlendChainStrip(
 
     /** Read the world Y lift along the level frame's normal. */
     function height(k: 0 | 1 | 2, by: number): number[] {
-      return AutoMovieCoreSplineCurve.interpolate(
+      return AutoMovieGeometrySplineCurve.interpolate(
         rows.map(
           (
             r: readonly [
@@ -137,8 +140,8 @@ export function solidBlendChainStrip(
   const sampled = AutoMovieCoreLoftJet.at(chain, 0, 0);
   if (!sampled.success) return null;
   const edge: IAutoMovieLoftSurfaceJet = sampled.value;
-  const facing: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.cross(edge.s, edge.t),
+  const facing: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.cross(edge.s, edge.t),
     outward,
   );
   if (Math.abs(facing) <= 0) return null;

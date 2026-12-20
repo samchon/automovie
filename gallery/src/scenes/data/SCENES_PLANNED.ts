@@ -1,12 +1,10 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   AutoMovieArchetypeCar,
   type AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypeDoor,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieRigidTransform,
@@ -302,18 +300,18 @@ function vanDoorStance(
   open: IAutoMovieVector3,
 ): ITurnPlacement {
   const closed = VAN_HANDLE[side];
-  const along = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(open, closed));
+  const along = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(open, closed));
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
-  const middle = AutoMovieCoreVector3.addScaled(closed, AutoMovieCoreVector3.subtract(open, closed), 0.5);
+  const middle = AutoMovieGeometryVector3.addScaled(closed, AutoMovieGeometryVector3.subtract(open, closed), 0.5);
   // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
   // and put the working shoulder on the chord's middle.
-  const mark = AutoMovieCoreVector3.addScaled(
-    AutoMovieCoreVector3.addScaled(middle, inward, 0.4),
+  const mark = AutoMovieGeometryVector3.addScaled(
+    AutoMovieGeometryVector3.addScaled(middle, inward, 0.4),
     along,
     -0.18,
   );
-  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieCoreQuaternion.DEG2RAD };
+  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieGeometryQuaternion.DEG2RAD };
 }
 
 /**
@@ -1305,25 +1303,25 @@ function dinner(): IScene {
   // pointing back toward his midline. Draw the scoop along the shaft.
   const ready: IAutoMovieRigidTransform = {
     position: { x: -0.08, y: table + 0.021, z: 0.35 },
-    rotation: AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+    rotation: AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
       { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     ),
   };
   const loaded: IAutoMovieRigidTransform = {
     ...ready,
-    position: AutoMovieCoreVector3.add(
+    position: AutoMovieGeometryVector3.add(
       ready.position,
-      AutoMovieCoreQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
+      AutoMovieGeometryQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
     ),
   };
   const lifted: IAutoMovieRigidTransform = {
     ...loaded,
     position: { ...loaded.position, y: table + 0.09 },
   };
-  const morsel: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const morsel: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     loaded.position,
-    AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.rotateVector(
       loaded.rotation,
       ArchetypeRegistry.build("createSpoon", {}).affordance("face").frame.translation,
     ),

@@ -1,3 +1,12 @@
+import {
+  AutoMovieGeometryFlowBytes,
+  AutoMovieGeometryIndexBytes,
+  AutoMovieGeometryNormalBytes,
+  AutoMovieGeometryPositionBytes,
+  AutoMovieGeometryText,
+  AutoMovieGeometryUvBytes,
+} from "@automovie/geometry";
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type {
   AutoMovieRenderMetric,
   IAutoMovieFluidBudget,
@@ -10,19 +19,15 @@ import type {
   IAutoMovieSoftBodyBudget,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFlowBytes } from "../../render/AutoMovieCoreFlowBytes";
-import { AutoMovieCoreIndexBytes } from "../../render/AutoMovieCoreIndexBytes";
-import { AutoMovieCoreNormalBytes } from "../../render/AutoMovieCoreNormalBytes";
-import { AutoMovieCorePositionBytes } from "../../render/AutoMovieCorePositionBytes";
-import { AutoMovieCoreUvBytes } from "../../render/AutoMovieCoreUvBytes";
-import { AutoMovieCoreSoftBody } from "../../soft/AutoMovieCoreSoftBody";
 import { fluidDomainBudget } from "../fluid-budget/fluidDomainBudget";
 import { fluidSurfaceVertexCount } from "../fluid-surface/fluidSurfaceVertexCount";
 import { plantingBudget } from "../planting-budget/plantingBudget";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
+
 import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";
 import { measurePrototypeBytes } from "./measurePrototypeBytes";
 import { readStatedPrototypeCost } from "./readStatedPrototypeCost";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * Extend prior counts with simulated drawable costs and explicit missing
@@ -108,10 +113,10 @@ export function measureInventorySimulation(
     instanceSlots += cap;
     simulatedBytes +=
       4 *
-        (AutoMovieCorePositionBytes +
-          AutoMovieCoreNormalBytes +
-          AutoMovieCoreUvBytes) +
-      6 * AutoMovieCoreIndexBytes;
+        (AutoMovieGeometryPositionBytes +
+          AutoMovieGeometryNormalBytes +
+          AutoMovieGeometryUvBytes) +
+      6 * AutoMovieGeometryIndexBytes;
     ++simulatedNodes;
     add(owner, source, "triangles", effectTriangles);
     add(owner, source, "vertices", effectVertices);
@@ -141,7 +146,7 @@ export function measureInventorySimulation(
     // geometry changes. A lattice one particle wide holds no quad, so it is a
     // cord, it draws nothing, and the viewer hides it rather than submitting a
     // degenerate mesh.
-    const cost: IAutoMovieSoftBodyBudget = AutoMovieCoreSoftBody.softBodyBudget(
+    const cost: IAutoMovieSoftBodyBudget = AutoMoviePhysicsSoftBody.softBodyBudget(
       panel.domain,
     );
     const panelVertices: number = cost.particles;
@@ -149,10 +154,10 @@ export function measureInventorySimulation(
     const panelDraws: 1 | 0 = panelTriangles === 0 ? 0 : 1;
     const panelBytes: number =
       panelVertices *
-        (AutoMovieCorePositionBytes +
-          AutoMovieCoreNormalBytes +
-          AutoMovieCoreUvBytes) +
-      panelTriangles * 3 * AutoMovieCoreIndexBytes;
+        (AutoMovieGeometryPositionBytes +
+          AutoMovieGeometryNormalBytes +
+          AutoMovieGeometryUvBytes) +
+      panelTriangles * 3 * AutoMovieGeometryIndexBytes;
     triangles += panelTriangles;
     vertices += panelVertices;
     drawCalls += panelDraws;
@@ -303,11 +308,11 @@ export function measureInventorySimulation(
     const waterDraws: 1 | 0 = waterTriangles === 0 ? 0 : 1;
     const waterBytes: number =
       waterVertices *
-        (AutoMovieCorePositionBytes +
-          AutoMovieCoreNormalBytes +
-          AutoMovieCoreUvBytes +
-          AutoMovieCoreFlowBytes) +
-      waterTriangles * 3 * AutoMovieCoreIndexBytes;
+        (AutoMovieGeometryPositionBytes +
+          AutoMovieGeometryNormalBytes +
+          AutoMovieGeometryUvBytes +
+          AutoMovieGeometryFlowBytes) +
+      waterTriangles * 3 * AutoMovieGeometryIndexBytes;
     triangles += waterTriangles;
     vertices += waterVertices;
     drawCalls += waterDraws;

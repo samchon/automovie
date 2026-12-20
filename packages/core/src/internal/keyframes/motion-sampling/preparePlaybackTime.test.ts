@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,9 +7,10 @@ import type {
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { prepareNormalizeClipTime } from "../normalizeClipTime";
-import { preparePlaybackTime } from "./preparePlaybackTime";
 import { prepareReadMotion } from "./prepareReadMotion";
+
+const prepareNormalizeClipTime = AutoMovieGeometryKeyframesOperations.prepareNormalizeClipTime;
+const preparePlaybackTime = AutoMovieGeometryKeyframesOperations.preparePlaybackTime;
 
 describe("preparePlaybackTime", () => {
   test("selects scalar native seconds at the exact clamped and looped boundaries", () => {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import {
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
@@ -5,9 +6,9 @@ import {
   type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
 
-import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
-import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
+const createMeshEdgeKey = AutoMovieGeometryMath.createMeshEdgeKey;
+const resolveMeshPhysicalVertices = AutoMovieGeometryMath.resolveMeshPhysicalVertices;
+const weldMeshVertices = AutoMovieGeometryMath.weldMeshVertices;
 
 /**
  * Append shared welded edge-incidence, winding and optional boundary findings.

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnFilmCameras,
@@ -112,7 +113,7 @@ function reproject(
   camera: IAutoMoviePinholeCamera,
   point: IAutoMovieVector3,
 ): number[] {
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(camera.rotation, point);
+  const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(camera.rotation, point);
   const depth: number = turned.z + camera.translation.z;
   return [
     (camera.fx * (turned.x + camera.translation.x)) / depth + camera.cx,

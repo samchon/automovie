@@ -1,9 +1,10 @@
-import { vclose } from "@automovie/config";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { vclose } from "@automovie/config";
+
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -94,8 +95,8 @@ function tipOf(
   const bones = body.poseResolution.prepareBones(["rightHand"]);
   return (pose) => {
     const wrist: IAutoMovieResolvedBone =
-      bones.map(pose)[AutoMovieCoreBoneIndex.rightHand]!;
-    return AutoMovieCoreRigidTransform.prepareCompose({
+      bones.map(pose)[AutoMovieGeometryBoneIndex.rightHand]!;
+    return AutoMovieGeometryRigidTransform.prepareCompose({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,
     })({ position: { x: 0, y: -0.025, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } })
@@ -161,7 +162,7 @@ describe("AutoMovieMotionHumanTrace", () => {
     assert.ok(Math.abs(contact.end - closing / shown.motion.end) < 1e-12);
     // The pad sits 40 mm right of the screen's centre at the opening and 40 mm left at the closing.
     const pad = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad");
-    const local = AutoMovieCoreRigidTransform.prepareLocalPoint(screen);
+    const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(screen);
     for (const [time, x] of [[opening, 0.04], [closing, -0.04]] as const)
       vclose(local(pad(shown.pose(time)).point), { x, y: 0, z: 0 }, AutoMovieCoreFilmTolerance.SITE);
   });

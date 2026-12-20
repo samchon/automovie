@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConstructionNativeProfile,
@@ -14,10 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftViewRead } from "../../geometry/loft/AutoMovieCoreLoftViewRead";
-import { AutoMovieCoreLoftViewSource } from "../../geometry/loft/AutoMovieCoreLoftViewSource";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function constructionNativeProfile(
   part: IAutoMovieViewPart,
@@ -36,7 +41,7 @@ export function constructionNativeProfile(
       { path: "identity", value: identity },
     );
   const prepared: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (prepared === null)
     return refuseGeometry(
       "construction",
@@ -112,7 +117,7 @@ export function constructionNativeProfile(
       );
     if (latest?.at === station) return { success: true, value: latest };
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
-      AutoMovieCoreLoftViewRead.values(source, station);
+      AutoMovieGeometryLoftViewRead.values(source, station);
     if (!reading.success) return reading;
     const values: IAutoMovieLoftViewRead.IValues = reading.value;
     const value: IConstructionNativeProfileStation = {
@@ -178,7 +183,7 @@ export function constructionNativeProfile(
         );
       if (current.jet === undefined) {
         const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> =
-          AutoMovieCoreLoftViewRead.jets(source, station);
+          AutoMovieGeometryLoftViewRead.jets(source, station);
         current.jet = inputs.success ? AutoMovieCoreLoftSectionNative.jet(inputs.value) : inputs;
       }
       if (!current.jet.success) return current.jet;

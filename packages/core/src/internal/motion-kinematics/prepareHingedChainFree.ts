@@ -1,6 +1,6 @@
+import type { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
 import type { IAutoMovieFitChainToTargetProps } from "@automovie/interface";
 
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
@@ -28,7 +28,7 @@ export function prepareHingedChainFree(
     swivel: number,
     branch: number,
   ): AutoMovieCoreMotionKinematics.IHingedChainFreeFit => {
-    const posed: AutoMovieCoreHingedArmSwivel.IPoseResult = at.posed.pose(
+    const posed: AutoMovieGeometryHingedArmSwivel.IPoseResult = at.posed.pose(
       at.branches[branchOf(at, branch)]!.theta,
     )(swivel);
     const { upper, lower }: IProximal = rig.proximal(posed);

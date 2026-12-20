@@ -1,6 +1,9 @@
+import { AutoMovieGeometrySolidChartMeshOperations } from "@automovie/geometry";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
-import { orientSolidChart } from "./orientSolidChart";
+
 import { triangulateSolidBoundaryRepresented } from "./triangulateSolidBoundaryRepresented";
+
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * Do not cut a boxed original point off behind a diagonal with no represented

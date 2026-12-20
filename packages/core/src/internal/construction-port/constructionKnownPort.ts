@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionKnownPort,
   IAutoMovieConstructionKnownPortSource,
@@ -7,8 +12,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { constructionKnownPortCombine } from "./constructionKnownPortCombine";
 import { constructionKnownPortDifference } from "./constructionKnownPortDifference";
 import { constructionKnownPortInterval } from "./constructionKnownPortInterval";
@@ -17,8 +20,11 @@ import { constructionKnownPortPullback } from "./constructionKnownPortPullback";
 import { constructionKnownPortRegular } from "./constructionKnownPortRegular";
 import { constructionKnownPortSide } from "./constructionKnownPortSide";
 import { constructionKnownPortTranspose } from "./constructionKnownPortTranspose";
-import { smootherstep } from "../unit-step/smootherstep";
+
 import { smootherstepJet } from "../unit-step/smootherstepJet";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 
 export function constructionKnownPort(
   source: IAutoMovieConstructionKnownPortSource,
@@ -123,17 +129,17 @@ export function constructionKnownPort(
       const out: IAutoMovieSolidSurface.IJet = {
         p: constructionKnownPortCombine(a.p, b.p, h),
         u: constructionKnownPortCombine(a.u, b.u, h),
-        v: AutoMovieCoreSolidVector.add(
+        v: AutoMovieGeometrySolidVector.add(
           constructionKnownPortCombine(a.v, b.v, h),
           constructionKnownPortDifference(a.p, b.p, d),
         ),
         uu: constructionKnownPortCombine(a.uu, b.uu, h),
-        uv: AutoMovieCoreSolidVector.add(
+        uv: AutoMovieGeometrySolidVector.add(
           constructionKnownPortCombine(a.uv, b.uv, h),
           constructionKnownPortDifference(a.u, b.u, d),
         ),
-        vv: AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.add(
+        vv: AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.add(
             constructionKnownPortCombine(a.vv, b.vv, h),
             constructionKnownPortDifference(a.v, b.v, 2 * d),
           ),

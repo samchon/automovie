@@ -1,19 +1,24 @@
+import {
+  AutoMovieGeometrySegmentGeometryOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeasureFeatureEdges,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
-import { add } from "../vectors/vector3/add";
-import { cross } from "../vectors/vector3/cross";
-import { dot } from "../vectors/vector3/dot";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
 import { FEATURE_COSINE } from "./FEATURE_COSINE";
 import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
 import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
 import { LIST_LIMIT } from "./LIST_LIMIT";
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
+
+const prepareClosestSegment = AutoMovieGeometrySegmentGeometryOperations.prepareClosestSegment;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function measureFeatureEdges(
   props: IAutoMovieMeasureFeatureEdges.IProps,

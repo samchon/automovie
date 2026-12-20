@@ -1,10 +1,16 @@
 import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import {
   AutoMovieArchetypeHammer,
   AutoMovieArchetypeKeyboard,
   AutoMovieArchetypeScissors,
   AutoMovieArchetypeUprightPiano,
 } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
@@ -450,7 +456,7 @@ function piano(): { prop: IAutoMovieMotionHumanProp; travel: number } {
   return {
     prop: AutoMovieMotionHumanObject.prop("piano", model, {
       position: { x: -0.1 + middle.x, y: 0.95 - middle.y, z: 0.35 + middle.z },
-      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
       fixed: true,
     }),
     travel: model.dimensions.dip!,
@@ -462,7 +468,7 @@ function laid(subject: string, model: Parameters<typeof AutoMovieMotionHumanObje
   return AutoMovieMotionHumanObject.prop(subject, model, {
     position: { x: -0.25, y: 0.9, z: 0.3 },
     // A quarter turn about +X lays the tool's +Y handle along +Z.
-    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
     fixed: true,
   });
 }
@@ -502,9 +508,9 @@ function tipToWrist(feature: IMotionFeatureCase, instant: IMotionFeatureCase.Ins
   const time = readMotionFeatureInstant(film.value, instant);
   if (typeof time === "string") return time;
   const bones = film.value.bones("a")(time);
-  return AutoMovieCoreVector3.distance(
-    bones[AutoMovieCoreBoneIndex.rightIndexDistal]!.worldPosition,
-    bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+  return AutoMovieGeometryVector3.distance(
+    bones[AutoMovieGeometryBoneIndex.rightIndexDistal]!.worldPosition,
+    bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
   );
 }
 

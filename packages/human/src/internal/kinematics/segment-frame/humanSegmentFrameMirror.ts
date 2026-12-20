@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -21,6 +21,6 @@ export function humanSegmentFrameMirror(
   ] = frame.axes;
   return {
     origin: s(frame.origin),
-    axes: [s(x), s(y), AutoMovieCoreSolidVector.scale(s(z), -1)],
+    axes: [s(x), s(y), AutoMovieGeometrySolidVector.scale(s(z), -1)],
   };
 }

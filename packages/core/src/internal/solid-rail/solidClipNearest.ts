@@ -1,4 +1,5 @@
-import { segmentShare } from "../segment-geometry/segmentShare";
+import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;
 
 /** Find the point of segment `a`-`b` nearest `x`, in any dimension. */
 export function solidClipNearest(

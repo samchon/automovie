@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryDisjointSetOperations,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -5,14 +9,15 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import { createDisjointSet } from "../disjoint-set/createDisjointSet";
-import { findDisjointSet } from "../disjoint-set/findDisjointSet";
-import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderMorphsProps } from "./IMeasureRenderMorphsProps";
 import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 
 /**
  * Measure the runtime GPU texture count and uncompressed resident bytes of

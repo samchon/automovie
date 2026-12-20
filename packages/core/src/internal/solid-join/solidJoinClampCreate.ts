@@ -1,10 +1,9 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type {
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
@@ -12,6 +11,8 @@ import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { SOLID_JOIN_CLAMP_SPREAD } from "./SOLID_JOIN_CLAMP_SPREAD";
 import { SOLID_JOIN_CLAMP_STEPS } from "./SOLID_JOIN_CLAMP_STEPS";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 export function solidJoinClampCreate(
   input: IAutoMovieSolidJoin.IInput,
@@ -105,7 +106,7 @@ export function solidJoinClampCreate(
       for (let k: number = 0; k < n; ++k) factors[k] = factors[k]! * cut[k]!;
       if (factors.some((x: number): boolean => x < SOLID_JOIN_CLAMP_LEAST))
         return result;
-      const coefficients: number[] = AutoMovieCoreSplineCurve.interpolate(
+      const coefficients: number[] = AutoMovieGeometrySplineCurve.interpolate(
         factors.map((x: number): [number, number] => [x, 0]),
       );
       // The part, host and lean read the same spline in succession. Only
@@ -115,7 +116,7 @@ export function solidJoinClampCreate(
       function factor(t: number): number {
         if (!Object.is(lastT, t)) {
           lastFactor =
-            AutoMovieCoreSplineCurve.evaluate(coefficients, n, t - start)[0];
+            AutoMovieGeometrySplineCurve.evaluate(coefficients, n, t - start)[0];
           lastT = t;
         }
         return lastFactor;

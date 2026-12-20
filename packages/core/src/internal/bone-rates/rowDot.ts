@@ -1,4 +1,5 @@
-import { addCompensatedProduct } from "../quadratic-program/addCompensatedProduct";
+import { AutoMovieGeometryQuadraticProgramOperations } from "@automovie/geometry";
+const addCompensatedProduct = AutoMovieGeometryQuadraticProgramOperations.addCompensatedProduct;
 
 /*
  * Accumulate a signed dot; only original residuals also demand the absolute

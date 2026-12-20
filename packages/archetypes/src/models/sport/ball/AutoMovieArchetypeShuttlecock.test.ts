@@ -1,5 +1,6 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -9,10 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeShuttlecock } from "./AutoMovieArchetypeShuttlecock";
 
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
-  return AutoMovieCoreVector3.scale(
+  return AutoMovieGeometryVector3.scale(
     points.reduce(
-      (sum, point) => AutoMovieCoreVector3.add(sum, point),
-      AutoMovieCoreVector3.create(0, 0, 0),
+      (sum, point) => AutoMovieGeometryVector3.add(sum, point),
+      AutoMovieGeometryVector3.create(0, 0, 0),
     ),
     1 / points.length,
   );
@@ -48,9 +49,9 @@ test("lays each feather its drawn length from the base's top to its tip, the tip
       assert.equal(shape.kind, "hull", shape.id);
       if (shape.kind !== "hull") continue;
       const points: IAutoMovieVector3[] = shape.points.map((point) =>
-        AutoMovieCoreVector3.add(
+        AutoMovieGeometryVector3.add(
           shape.transform.position,
-          AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, point),
+          AutoMovieGeometryQuaternion.rotateVector(shape.transform.rotation, point),
         ),
       );
       const y = archetypeExtent(shuttle, "y", [shape.id]);
@@ -62,7 +63,7 @@ test("lays each feather its drawn length from the base's top to its tip, the tip
       const label: string = `seed ${seed} ${shape.id}`;
       assert.ok(
         Math.abs(
-          AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(tip, root)) *
+          AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(tip, root)) *
             above -
             featherLength!,
         ) <= 1e-9,

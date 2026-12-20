@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionSplitSeam,
   IAutoMovieGeometryError,
@@ -5,8 +6,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as V } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
@@ -21,6 +20,8 @@ import { prepareSplitForkSkinMultiply } from "./prepareSplitForkSkinMultiply";
 import { prepareSplitForkSkinPlaneWindow } from "./prepareSplitForkSkinPlaneWindow";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { stationWindow } from "./stationWindow";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /**
  * Carry the actual host skin across the fork in its chart, then change its

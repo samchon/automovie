@@ -1,9 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { readRotationVectorExponential } from "../../rotation/readRotationVectorExponential";
 
 /**
@@ -17,7 +17,7 @@ export function turnMotionTrajectoryQuaternion(
   if (q === null || v === undefined) return q;
   const angle: number = Math.hypot(v.x, v.y, v.z);
   if (angle === 0) return q;
-  return AutoMovieCoreQuaternion.multiply(
+  return AutoMovieGeometryQuaternion.multiply(
     q,
     readRotationVectorExponential(v, angle),
   );

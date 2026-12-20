@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieFitChainToTargetProps,
@@ -7,10 +12,6 @@ import type {
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * The mid joint's flexion range as rotation about its own hinge, radians: what
@@ -35,16 +36,16 @@ export function readHingeRange(
   const flexion: IAutoMovieAngleRange | null | undefined =
     prepared.lowerDomain.constraint?.flexion;
   if (flexion === null || flexion === undefined) return null;
-  const length: number = AutoMovieCoreVector3.length(axes.flexion);
+  const length: number = AutoMovieGeometryVector3.length(axes.flexion);
   if (length < 1e-6) return null;
-  const hinge: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+  const hinge: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     axes.flexion,
     1 / length,
   );
   const about: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle(hinge);
+    AutoMovieGeometryQuaternion.prepareAxisAngle(hinge);
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       basis,
       props.restFrames?.[props.chain.lower],
     );

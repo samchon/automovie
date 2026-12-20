@@ -132,7 +132,7 @@ export function buildHumanDigitNail(
   // `buildHumanDigitNail` only evaluates uniform `phaseAngles` across the
   // distal skin grid, never `chain.phases`, so stripping `turn` avoids
   // redundant phase-turn scans bit-identically and sampling directly from
-  // `AutoMovieCoreLoftViewSource` + `part.axis` bypasses throwaway B-spline
+  // `AutoMovieGeometryLoftViewSource` + `part.axis` bypasses throwaway B-spline
   // loft creation (`AutoMovieCoreViewLoft.create`) altogether.
   const loftFamily: IAutoMovieHumanConicLoft.IFamily =
     family.turn === undefined ? family : { ...family, turn: undefined };

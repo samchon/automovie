@@ -1,11 +1,15 @@
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { compose, identity, multiply } from "../matrix/matrix4";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+
+const compose = AutoMovieGeometryMatrix4.compose;
+const identity = AutoMovieGeometryMatrix4.identity;
+const multiply = AutoMovieGeometryMatrix4.multiply;
 
 export function modelPartMatrices(
   model: IAutoMovieModel,

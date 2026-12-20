@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionKinematics,
-  AutoMovieCoreRomTolerance,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics, AutoMovieCoreMotionKinematics } from "@automovie/core";
+import { AutoMovieGeometryRomTolerance } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieVector3Tuple,
@@ -194,7 +191,7 @@ export function prepareHumanCapturePalmReach(
     );
     const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
       AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
-        step: AutoMovieCoreRomTolerance,
+        step: AutoMovieGeometryRomTolerance,
         project: (x: readonly number[]): number[] => joints(x).map(clamp).flatMap(angles),
         read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
           const resolved: IAutoMovieResolvedBone[] = resolve({

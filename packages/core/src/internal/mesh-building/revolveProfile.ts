@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshBuildingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieProfilePoint,
@@ -5,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { countAtLeast } from "../form-check/countAtLeast";
-import { meshOf } from "./meshOf";
+
+const meshOf = AutoMovieGeometryMeshBuildingOperations.meshOf;
 
 export function revolveProfile(
   props: IAutoMovieRevolveProfile.IProps,

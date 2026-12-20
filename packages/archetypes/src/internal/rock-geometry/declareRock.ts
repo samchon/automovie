@@ -1,4 +1,5 @@
-import { AutoMovieCoreModelCompiler, AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -50,8 +51,8 @@ export function declareRock(
             : {
                 type: "stone",
                 diameter,
-                seed: AutoMovieCoreRandom.deriveSeed(
-                  AutoMovieCoreRandom.deriveSeed(
+                seed: AutoMovieGeometryRandom.deriveSeed(
+                  AutoMovieGeometryRandom.deriveSeed(
                     String(seed),
                     "archetype",
                     "rock",

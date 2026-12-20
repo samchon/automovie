@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieConstraintError,
@@ -437,14 +437,14 @@ export namespace PlaygroundObjects {
           location: { ...error.location, subject: error.location?.subject ?? subject },
         }] };
       }
-      const facing = AutoMovieCoreTransform.facing(
-        AutoMovieCoreVector3.add(region.point, worn.offset.position),
-        AutoMovieCoreVector3.scale(region.normal, -1),
-        AutoMovieCoreQuaternion.rotateVector(worn.offset.rotation, AutoMovieCoreTransform.axis(site, "x")),
+      const facing = AutoMovieGeometryTransform.facing(
+        AutoMovieGeometryVector3.add(region.point, worn.offset.position),
+        AutoMovieGeometryVector3.scale(region.normal, -1),
+        AutoMovieGeometryQuaternion.rotateVector(worn.offset.rotation, AutoMovieGeometryTransform.axis(site, "x")),
       );
-      offset = AutoMovieCoreRigidTransform.prepareCompose({
+      offset = AutoMovieGeometryRigidTransform.prepareCompose({
         position: facing.translation, rotation: facing.rotation,
-      })(AutoMovieCoreRigidTransform.inverse({ position: site.translation, rotation: site.rotation }));
+      })(AutoMovieGeometryRigidTransform.inverse({ position: site.translation, rotation: site.rotation }));
     } else if (worn.hip !== undefined) {
       const hung = PlaygroundConstraintRefusal.located(
         playMovement(motions.AutoMovieMotionProp.hang(

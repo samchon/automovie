@@ -1,21 +1,28 @@
+import {
+  AutoMovieGeometryCurveMath64Operations,
+  AutoMovieGeometrySubdivisionRingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieLimitSubdivisionRing,
   IAutoMovieSubdivisionRing,
   IAutoMovieSubdivisionRingEigenbasis,
 } from "@automovie/interface";
 
-import { sub } from "../curve/engineCurveMath64/sub";
 import type { ILimitSubdivisionRingBasis } from "./ILimitSubdivisionRingBasis";
 import type { ILimitSubdivisionRingBasisShape } from "./ILimitSubdivisionRingBasisShape";
 import type { ILimitSubdivisionRingSmooth } from "./ILimitSubdivisionRingSmooth";
 import { crossTangent } from "./crossTangent";
 import { length } from "./length";
-import { limitSubdivisionRingCross } from "./limitSubdivisionRingCross";
+
 import { limitSubdivisionRingUnit } from "./limitSubdivisionRingUnit";
 import { oriented } from "./oriented";
 import { side } from "./side";
-import { smoothLimit } from "./smoothLimit";
+
 import { winding } from "./winding";
+
+const sub = AutoMovieGeometryCurveMath64Operations.sub;
+const limitSubdivisionRingCross = AutoMovieGeometrySubdivisionRingOperations.limitSubdivisionRingCross;
+const smoothLimit = AutoMovieGeometrySubdivisionRingOperations.smoothLimit;
 
 export function readSubdivisionRingLimit(
   ring: IAutoMovieSubdivisionRing,

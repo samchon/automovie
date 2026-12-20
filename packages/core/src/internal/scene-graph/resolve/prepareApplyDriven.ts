@@ -1,14 +1,17 @@
+import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import {
   IAutoMovieChannel,
   IAutoMovieDrivenDriver,
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import { channelKey } from "./channelKey";
 import { drivenOutputFinding } from "./drivenOutputFinding";
 import { missingDrivenRange } from "./missingDrivenRange";
-import { prepareEvaluateDrivenCurve } from "./prepareEvaluateDrivenCurve";
+
 import { setChannel } from "./setChannel";
+
+const channelKey = AutoMovieGeometrySceneGraphOperations.channelKey;
+const prepareEvaluateDrivenCurve = AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve;
 
 export function prepareApplyDriven(
   d: IAutoMovieDrivenDriver,

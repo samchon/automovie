@@ -1,11 +1,15 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryMeshCrossingQuery as Crossing,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieCoreMeshCrossingQuery as Crossing } from "../../geometry/intersection/AutoMovieCoreMeshCrossingQuery";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
-import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
+
+const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 
 test("a bent groove keeps both ends of its collar free of folds", (): void => {
   const count: number = 64;

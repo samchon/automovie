@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,8 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { distalTwistPrepare } from "../motion-distal-twist/distalTwistPrepare";
-import { prepareAxisAngle } from "../rotation/quaternion";
+
 import { prepareDistalTwistRange } from "./prepareDistalTwistRange";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const BASIS: IAutoMovieJointAxes = {

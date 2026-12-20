@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkFeatureFrame,
@@ -18,17 +18,17 @@ export function humanTrunkFeatureFrameCreate(
   up: AutoMovieVector3Tuple = [0, 1, 0],
 ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
   // A zero direction stays zero.
-  const a: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.unit(axis) ??
+  const a: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.unit(axis) ??
     [0, 0, 0];
-  const d: number = AutoMovieCoreSolidVector.dot(up, a);
+  const d: number = AutoMovieGeometrySolidVector.dot(up, a);
   const u: AutoMovieVector3Tuple =
-    AutoMovieCoreSolidVector.unit(AutoMovieCoreSolidVector.sub(up, AutoMovieCoreSolidVector.scale(a, d))) ??
+    AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.sub(up, AutoMovieGeometrySolidVector.scale(a, d))) ??
       [0, 0, 0];
 
   return {
     origin,
     axis: a,
     up: u,
-    lateral: AutoMovieCoreSolidVector.cross(a, u),
+    lateral: AutoMovieGeometrySolidVector.cross(a, u),
   };
 }

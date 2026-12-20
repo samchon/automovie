@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -10,15 +15,12 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+
 import type { ICaptured } from "./prepare-orient-chain-effector/ICaptured";
 import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "./prepare-orient-chain-effector/IOrientChainEffector";
 import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./prepare-orient-chain-effector/IOrientChainEffectorSource";
@@ -26,6 +28,9 @@ import type { IOrientPlaced } from "./prepare-orient-chain-effector/IOrientPlace
 import { prepareCaptured } from "./prepare-orient-chain-effector/prepareCaptured";
 import { prepareOrientPlaced } from "./prepare-orient-chain-effector/prepareOrientPlaced";
 import { prepareOrientPreparedPlaced } from "./prepare-orient-chain-effector/prepareOrientPreparedPlaced";
+
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
 
 /**
  * A reader that turns a fitted effector toward a requested model-frame rotation
@@ -87,7 +92,7 @@ export function prepareOrientChainEffector(
       ? prepareOrientPlaced(
           props,
           axes,
-          effectorBone?.rest.rotation ?? AutoMovieCoreQuaternion.identity(),
+          effectorBone?.rest.rotation ?? AutoMovieGeometryQuaternion.identity(),
         )
       : prepareOrientPreparedPlaced(props, axes, prepared, rig);
   const project: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose =
@@ -101,7 +106,7 @@ export function prepareOrientChainEffector(
         ),
       },
       basis: normalizeClinicalJointAxes(
-        axes[bone] ?? AutoMovieCoreDefaultJointAxes,
+        axes[bone] ?? AutoMovieGeometryDefaultJointAxes,
         "jointToQuaternion axes",
       ),
       frame,
@@ -122,11 +127,11 @@ export function prepareOrientChainEffector(
     const { pose, projection: previous }: AutoMovieCoreMotionChainTwist.IResult =
       split(fitted, wanted, near);
     const { lower, restInverse }: IOrientPlaced = placed(pose);
-    const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-      AutoMovieCoreQuaternion.multiply(
+    const local: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+      AutoMovieGeometryQuaternion.multiply(
         restInverse,
-        AutoMovieCoreQuaternion.multiply(
-          AutoMovieCoreQuaternion.inverse(lower.worldRotation),
+        AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.inverse(lower.worldRotation),
           wanted,
         ),
       ),

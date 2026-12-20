@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidSocket,
@@ -101,7 +98,7 @@ export function* grappleCases(
           AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             frame,
           );
-        const bone: number = AutoMovieCoreBoneIndex[frame.bone];
+        const bone: number = AutoMovieGeometryBoneIndex[frame.bone];
         const partner: ReturnType<typeof TouchVerdicts.preparePlace> =
           TouchVerdicts.preparePlace(performance!, {
             subject: "b",
@@ -115,13 +112,13 @@ export function* grappleCases(
             place(bonesA(t)[bone]!).point,
           want: (t: number): IAutoMovieVector3 => {
             const bones = bonesB(t);
-            return AutoMovieCoreVector3.add(
+            return AutoMovieGeometryVector3.add(
               partner(t).point,
-              AutoMovieCoreVector3.scale(
-                AutoMovieCoreVector3.normalize(
-                  AutoMovieCoreVector3.subtract(
-                    bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
-                    bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
+              AutoMovieGeometryVector3.scale(
+                AutoMovieGeometryVector3.normalize(
+                  AutoMovieGeometryVector3.subtract(
+                    bones[AutoMovieGeometryBoneIndex.leftUpperArm]!.worldPosition,
+                    bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition,
                   ),
                 ),
                 shift,
@@ -142,8 +139,8 @@ export function* grappleCases(
         for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
           const hand = hands[side].hand(t);
           const want = hands[side].want(t);
-          const gap: number = AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(hand, want),
+          const gap: number = AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(hand, want),
           );
           if (gap > worst.value)
             worst = { value: gap, where: `${side} at ${t.toFixed(2)} s` };

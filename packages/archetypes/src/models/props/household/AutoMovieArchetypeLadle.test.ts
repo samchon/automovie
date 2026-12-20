@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -13,7 +14,7 @@ const BOWL: number = 0.09;
 const MASS: number = 0.218;
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeLadle", (): void => {
@@ -32,10 +33,10 @@ describe("AutoMovieArchetypeLadle", (): void => {
     const ladle = requireArchetypeFixture(AutoMovieArchetypeLadle.create());
     const face = ladle.affordance("face");
     near(face.frame.translation, { x: 0, y: LENGTH - BOWL / 2, z: BOWL / 2 }, "the bowl's top");
-    near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, "opening along +Z");
+    near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, "opening along +Z");
     assert.equal(face.direction, "normal");
     const grip = ladle.affordance("grip");
     assert.equal(grip.grip, "precision");
-    near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, "the grip faces -Z");
+    near(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, "the grip faces -Z");
   });
 });

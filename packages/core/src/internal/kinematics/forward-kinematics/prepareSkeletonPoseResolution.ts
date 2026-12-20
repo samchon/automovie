@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -13,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
@@ -25,6 +26,8 @@ import { preparePoseTuples } from "./preparePoseTuples";
 import { prepareReadPoseChannels } from "./prepareReadPoseChannels";
 import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /** Bind one captured rig to its reusable admission and frame readers. */
 export function prepareSkeletonPoseResolution(

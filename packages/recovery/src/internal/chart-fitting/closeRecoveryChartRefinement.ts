@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryChartRefinementClosure,
   IAutoMovieRecoveryError,
@@ -237,7 +237,7 @@ export function closeRecoveryChartRefinement(
         return (
           a.start - b.start ||
           a.end - b.end ||
-          AutoMovieCoreText.compareCodeUnits(a.leaf, b.leaf)
+          AutoMovieGeometryText.compareCodeUnits(a.leaf, b.leaf)
         );
       }
       line.positive.sort(order);
@@ -286,7 +286,7 @@ export function closeRecoveryChartRefinement(
     success: true,
     value: {
       leaves: [...leaves.values()].sort((a: Leaf, b: Leaf): number =>
-        AutoMovieCoreText.compareCodeUnits(a.id, b.id),
+        AutoMovieGeometryText.compareCodeUnits(a.id, b.id),
       ),
       splits,
       diagnostics: [

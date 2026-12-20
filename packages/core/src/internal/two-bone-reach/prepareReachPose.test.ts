@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,10 +10,11 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { prepareReachPose } from "./prepareReachPose";
+
+const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 

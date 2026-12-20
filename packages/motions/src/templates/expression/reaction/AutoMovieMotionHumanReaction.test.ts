@@ -1,6 +1,7 @@
-﻿import assert from "node:assert/strict";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { AutoMovieArchetypeSword } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
 import { describe, test } from "vitest";
@@ -378,7 +379,7 @@ test("a targetless trunk give carries the chest forward toward and back away", a
     const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.give(context));
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const z = (t: number): number =>
-      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieCoreBoneIndex.chest]!.worldPosition.z;
+      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition.z;
     const stroke: number | undefined = plan.events.find(({ name }) => name === "stroke")?.time;
     assert.ok(stroke !== undefined, `the ${way} give names its held peak`);
     return { entered: z(0), held: z(stroke) };
@@ -593,8 +594,8 @@ describe("combat guard preservation across reactions", () => {
     const readBalance = AutoMovieMotionHumanEvaluator.prepareRead(body, balanced);
     for (const t of [0, 0.25, balanced.end]) {
       const bones = display(readBalance(t, [], undefined, guardPosture)).bones;
-      const handY: number = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
-      const shoulderY: number = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y;
+      const handY: number = bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y;
+      const shoulderY: number = bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.y;
       assert.ok(
         handY > shoulderY + 0.1,
         `balanceRecovery at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,
@@ -630,8 +631,8 @@ describe("combat guard preservation across reactions", () => {
     const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
     for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
       const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;
-      const handY: number = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
-      const shoulderY: number = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y;
+      const handY: number = bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y;
+      const shoulderY: number = bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.y;
       assert.ok(
         handY > shoulderY + 0.1,
         `perturb absorb at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,

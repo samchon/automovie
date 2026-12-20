@@ -1,7 +1,9 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { DEG2RAD } from "../../rotation/quaternion";
-import { cross, scale } from "../../vectors/vector3";
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const cross = AutoMovieGeometryVector3.cross;
+const scale = AutoMovieGeometryVector3.scale;
 
 /** Shift a revolute column to the goal with world-aligned axes. */
 export function column(

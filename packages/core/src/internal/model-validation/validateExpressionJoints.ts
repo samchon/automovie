@@ -1,3 +1,4 @@
+import { AutoMovieGeometryShapeValidationOperations } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieBone,
@@ -9,7 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { GAZE_CHANNELS } from "../gaze-aim/GAZE_CHANNELS";
-import { ARKIT_CHANNELS } from "../shape-validation/ARKIT_CHANNELS";
+
+const ARKIT_CHANNELS = AutoMovieGeometryShapeValidationOperations.ARKIT_CHANNELS;
 
 /**
  * Admit a model's channel-to-joint bindings against its skeleton and gaze.

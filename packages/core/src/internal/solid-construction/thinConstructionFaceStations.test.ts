@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,9 +9,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
  * Analytic closed-form cylinder with an optional localized radial bump

@@ -1,5 +1,7 @@
-import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
+
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 
 /** Keep one slot per referenced vertex, even for a small subset of a mesh. */
 export function prepareRayRefitTopology(

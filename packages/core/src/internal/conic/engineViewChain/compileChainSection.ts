@@ -1,7 +1,9 @@
+import type { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
 import { COMPILED_CHAIN_SECTIONS } from "./COMPILED_CHAIN_SECTIONS";
-import type { ICompiledChainSection } from "./ICompiledChainSection";
+
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /**
  * Pack each arc's data on the section's first read.

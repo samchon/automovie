@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
@@ -112,7 +113,7 @@ describe("AutoMovieMotionHumanBend", () => {
         if (typeof at === "string") return [`bend-crossed-over-${body}`, [at, true]];
         const bones = film.value.bones("a")(at);
         const forearm = (side: "left" | "right"): number =>
-          (bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition.z + bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition.z) / 2;
+          (bones[AutoMovieGeometryBoneIndex[`${side}LowerArm`]]!.worldPosition.z + bones[AutoMovieGeometryBoneIndex[`${side}Hand`]]!.worldPosition.z) / 2;
         // The body faces +Z: the forearm over the other lies ahead of it.
         const over: number = forearm("right") - forearm("left");
         return [`bend-crossed-over-${body}`, [over > 0 || `the right forearm lies ${over.toFixed(4)} m ahead of the left`, true]];
@@ -170,7 +171,7 @@ function elbowAt(feature: IMotionFeatureCase): IAutoMovieVector3 | string {
   if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
   const at = readMotionFeatureInstant(film.value, own("hold"));
   if (typeof at === "string") return at;
-  return film.value.bones("a")(at)[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+  return film.value.bones("a")(at)[AutoMovieGeometryBoneIndex.rightLowerArm]!.worldPosition;
 }
 
 /** Whether the segment from one joint to the next lies level at the hold, or its pitch. */
@@ -184,8 +185,8 @@ function pitch(
   const at = readMotionFeatureInstant(film.value, own("hold"));
   if (typeof at === "string") return at;
   const bones = film.value.bones("a")(at);
-  const a = bones[AutoMovieCoreBoneIndex[from]]!.worldPosition;
-  const b = bones[AutoMovieCoreBoneIndex[to]]!.worldPosition;
+  const a = bones[AutoMovieGeometryBoneIndex[from]]!.worldPosition;
+  const b = bones[AutoMovieGeometryBoneIndex[to]]!.worldPosition;
   const degrees: number = (Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)) * 180) / Math.PI;
   return Math.abs(degrees) <= LEVEL || `${degrees.toFixed(2)} degrees from level`;
 }
@@ -212,7 +213,7 @@ function pole(body: string, out: number, up: number): IAutoMovieVector3 {
 function reachOf(name: string): { shoulder: IAutoMovieVector3; arm: number } {
   const { body } = FamilyCaseKit.body(name);
   return {
-    shoulder: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!,
+    shoulder: body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!,
     arm: body.measure.upperArm + body.measure.forearm,
   };
 }

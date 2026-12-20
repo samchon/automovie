@@ -1,11 +1,13 @@
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionReader";
 import type { IMiss } from "./IMiss";
 import type { PairReader } from "./PairReader";
@@ -17,7 +19,7 @@ import type { PairReader } from "./PairReader";
 export function prepareMissed(
   project: AutoMovieCoreMotionJointProjectionReader,
   projectWithQuaternion: PairReader | undefined,
-  composeEffector: AutoMovieCoreKinematicsJointRotation.IComposer,
+  composeEffector: AutoMovieGeometryKinematicsJointRotation.IComposer,
   paired: boolean,
 ): (local: IAutoMovieQuaternion) => IMiss {
   const projection: (
@@ -36,7 +38,7 @@ export function prepareMissed(
       quaternion,
     }: IAutoMoviePrepareJointRotationProjection.IProjection = projection(local);
     return {
-      miss: AutoMovieCoreQuaternion.angleAfterNormalize(quaternion, local),
+      miss: AutoMovieGeometryQuaternion.angleAfterNormalize(quaternion, local),
       projection: paired ? { local, joint, quaternion } : undefined,
     };
   };

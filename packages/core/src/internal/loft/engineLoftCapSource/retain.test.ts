@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftCapSourceOperations,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,12 +12,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
 import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import { check } from "./check";
-import { retain } from "./retain";
+
+const check = AutoMovieGeometryLoftCapSourceOperations.check;
+const retain = AutoMovieGeometryLoftCapSourceOperations.retain;
 
 const axis: IAutoMovieViewPart["axis"] = { at: () => ({ origin: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1] }) };
 
@@ -69,13 +74,13 @@ describe("retain", () => {
         ): IAutoMovieViewPart.IOutline["knots"][number] => ({
           site: `s.${i}`,
           station,
-          value: AutoMovieCoreViewSection.ELLIPSE,
+          value: AutoMovieGeometryViewSection.ELLIPSE,
         }),
       ),
     };
     const part: IAutoMovieViewPart = {
       name: "capsule",
-      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+      axis: AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
       stations,
       pole: "both",
       front: { positive: outline("fp", 1), negative: outline("fn", -1) },

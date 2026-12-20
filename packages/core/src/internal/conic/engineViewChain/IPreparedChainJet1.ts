@@ -1,4 +1,5 @@
-import type { ICompiledChainSection } from "./ICompiledChainSection";
+import type { AutoMovieGeometryConicOperations } from "@automovie/geometry";
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 
 /**
  * Precomputed station-only first-order (`D1`) arc coefficients for a prepared

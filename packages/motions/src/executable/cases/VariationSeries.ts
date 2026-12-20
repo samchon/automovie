@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
@@ -63,10 +63,10 @@ export namespace VariationSeries {
    * The root mean square distance of points from their mean, metres.
    */
   export function dispersion(points: IAutoMovieVector3[]): number {
-    const mean: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    const mean: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       points.reduce(
         (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieCoreVector3.add(sum, p),
+          AutoMovieGeometryVector3.add(sum, p),
         { x: 0, y: 0, z: 0 },
       ),
       1 / points.length,
@@ -75,8 +75,8 @@ export namespace VariationSeries {
       points.reduce(
         (sum: number, p: IAutoMovieVector3): number =>
           sum +
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(p, mean),
+          AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(p, mean),
           ) **
             2,
         0,

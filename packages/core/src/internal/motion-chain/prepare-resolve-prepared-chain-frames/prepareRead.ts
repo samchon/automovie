@@ -1,11 +1,11 @@
+import type { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieChainBone,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import type { IResolvePreparedChainLowerSource } from "../resolve-prepared-chain-lower/IResolvePreparedChainLowerSource";
 import { prepareComposer } from "../resolve-prepared-chain-lower/prepareComposer";
 import { prepareFromRotations } from "../resolve-prepared-chain-lower/prepareFromRotations";
@@ -18,11 +18,11 @@ export function prepareRead(
   source: IResolvePreparedChainLowerSource,
 ): (joints: readonly IAutoMovieJointPose[]) => IReading {
   const { chain } = source.prepared;
-  const composeUpper: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeUpper: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareComposer(source, chain.upper);
-  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareComposer(source, chain.lower);
-  const composeEffector: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeEffector: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareComposer(source, chain.effector);
   const fromRotations: (
     upper: IAutoMovieQuaternion,
@@ -44,8 +44,8 @@ export function prepareRead(
         endArticulation = composeEffector(joint);
     return {
       lower: fromRotations(
-        upperArticulation ?? AutoMovieCoreQuaternion.identity(),
-        lowerArticulation ?? AutoMovieCoreQuaternion.identity(),
+        upperArticulation ?? AutoMovieGeometryQuaternion.identity(),
+        lowerArticulation ?? AutoMovieGeometryQuaternion.identity(),
       ),
       endArticulation,
     };

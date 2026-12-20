@@ -1,6 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { createConstructionLocalScaleMinorantRefuse } from "./createConstructionLocalScaleMinorantRefuse";
 
 export function createConstructionLocalScaleMinorant(
@@ -86,7 +86,7 @@ export function createConstructionLocalScaleMinorant(
     } else if (quotient === ratio) limitingIndices.push(cap.index);
   }
   const alpha: number = violated
-    ? AutoMovieCoreMath.adjacentFloat64(ratio, false)
+    ? AutoMovieGeometryMath.adjacentFloat64(ratio, false)
     : 1;
   if (alpha <= 0 || alpha > 1)
     return createConstructionLocalScaleMinorantRefuse(

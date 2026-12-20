@@ -1,11 +1,12 @@
-import { AutoMovieArchetypeSled } from "@automovie/archetypes";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieArchetypeSled } from "@automovie/archetypes";
+
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -28,7 +29,7 @@ const subject = "a";
 const sled = "sled";
 const sides = ["left", "right"] as const;
 const radius = AutoMovieArchetypeSled.POLE / 2;
-const identity = AutoMovieCoreQuaternion.identity();
+const identity = AutoMovieGeometryQuaternion.identity();
 /** Load transport and open-palm pressure on the same two-post apparatus. */
 export function* pushPullCases(
   bodies: readonly string[] = ["m-average"],
@@ -126,21 +127,21 @@ function capture(
     checks.push(
       TouchVerdicts.within(
         `${side} ${press ? "palm on material" : "grip on handle"}`,
-        (t): number => AutoMovieCoreVector3.distance(hand(bones(t)), point(t)),
+        (t): number => AutoMovieGeometryVector3.distance(hand(bones(t)), point(t)),
         hold,
         siteTolerance,
       ),
     );
     if (row === "drag") {
-      const handIndex: number = AutoMovieCoreBoneIndex[`${side}Hand`];
-      const shoulderIndex: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
+      const handIndex: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
+      const shoulderIndex: number = AutoMovieGeometryBoneIndex[`${side}UpperArm`];
       checks.push({
         name: `${side} arm trails the shoulder and hips`,
         passed: hold.every((t): boolean => {
           const posed = bones(t);
           const wrist = posed[handIndex]!.worldPosition;
           const shoulder = posed[shoulderIndex]!.worldPosition;
-          const hip = posed[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+          const hip = posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
           return wrist.y < shoulder.y && wrist.z < shoulder.z && point(t).z < hip.z;
         }),
         detail: "wrist below and behind the shoulder, with the handle behind the hip",
@@ -154,10 +155,10 @@ function capture(
   );
   const initial = bones(0);
   const chest = (posed: ReturnType<typeof bones>): IAutoMovieVector3 =>
-    AutoMovieCoreVector3.subtract(
-      (posed[AutoMovieCoreBoneIndex.upperChest] ??
-        posed[AutoMovieCoreBoneIndex.chest])!.worldPosition,
-      posed[AutoMovieCoreBoneIndex.hips]!.worldPosition,
+    AutoMovieGeometryVector3.subtract(
+      (posed[AutoMovieGeometryBoneIndex.upperChest] ??
+        posed[AutoMovieGeometryBoneIndex.chest])!.worldPosition,
+      posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition,
     );
   const neutral: number = chest(initial).z;
   const lean: number =
@@ -173,7 +174,7 @@ function capture(
     checks.push(
       TouchVerdicts.within(
         "the pressed prop stays where it stands",
-        (t): number => AutoMovieCoreVector3.distance(readProp(t).position, entry.position),
+        (t): number => AutoMovieGeometryVector3.distance(readProp(t).position, entry.position),
         [0, ...hold, release, performance.end],
         AutoMovieCoreFilmTolerance.REFINEMENT,
       ),
@@ -185,7 +186,7 @@ function capture(
       everydayVerdicts.within(
         "the pressed prop keeps its entry rotation",
         Math.max(...hold.map((t) =>
-          (AutoMovieCoreQuaternion.angle(readProp(t).rotation, entry.rotation) * 180) / Math.PI)),
+          (AutoMovieGeometryQuaternion.angle(readProp(t).rotation, entry.rotation) * 180) / Math.PI)),
         AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
         "deg",
       ),
@@ -243,7 +244,7 @@ function apparatus(
     aperture: 2 * radius,
     length: AutoMovieArchetypeSled.HAND,
     extent: null,
-    frame: AutoMovieCoreTransform.facing(
+    frame: AutoMovieGeometryTransform.facing(
       { x: (side === "left" ? 1 : -1) * measure.shoulderHalfWidth, y, z: 0 },
       { x: 0, y: 0, z: -direction },
       { x: 0, y: 1, z: 0 },

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPointSeed,
@@ -102,7 +100,7 @@ function derived(
           actual: [found.part, old.phase],
           target: found.target,
           point: found.point,
-          residual: AutoMovieCoreSolidVector.sub(found.point, found.target),
+          residual: AutoMovieGeometrySolidVector.sub(found.point, found.target),
           sourceClock: null,
         },
         {
@@ -110,7 +108,7 @@ function derived(
           actual: [found.part, old.phase],
           target: original,
           point: found.point,
-          residual: AutoMovieCoreSolidVector.sub(found.point, original),
+          residual: AutoMovieGeometrySolidVector.sub(found.point, original),
           sourceClock: null,
         },
       ],

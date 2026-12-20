@@ -1,9 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -32,11 +28,11 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
   const palm = body.surfaces.regions.palmRight;
   const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm);
   const parts = model.shapes();
-  const bar = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(parts.find(({ id }) => id === "handle")!);
+  const bar = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(parts.find(({ id }) => id === "handle")!);
   const active = /^right(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
   const gaps = new Map(body.colliders.segments.filter(({ bone }) => active.test(bone)).flatMap(
     ({ shapes }) => shapes.map((shape) => [
-      shape, parts.map((part) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part)),
+      shape, parts.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part)),
     ] as const),
   ));
   for (const share of [
@@ -58,14 +54,14 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
           assert.ok(read(segment.pose, frame) >= -AutoMovieCoreFilmTolerance.RIGID,
             `${segment.bone} penetrates the crutch at ${t}`);
     if (share < start) continue;
-    const actual = point(b[AutoMovieCoreBoneIndex[palm.bone]]!);
+    const actual = point(b[AutoMovieGeometryBoneIndex[palm.bone]]!);
     assert.ok(Math.abs(bar(frame)(actual, actual)) <= AutoMovieCoreFilmTolerance.SITE);
     // The planted crutch turns about world Y. Its horizontal opening
     // must contain the arm section even when no collider touches the ring.
     const cuff = at(t)("cuff");
     const c = cuff.pose.translation;
-    const w = b[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
-    const e = b[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+    const w = b[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition;
+    const e = b[AutoMovieGeometryBoneIndex.rightLowerArm]!.worldPosition;
     assert.ok(w.y < c.y && c.y < e.y);
     const u = (c.y - w.y) / (e.y - w.y);
     assert.ok(Math.hypot(w.x + u * (e.x - w.x) - c.x, w.z + u * (e.z - w.z) - c.z) <= cuff.site.radius!);

@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreRandom,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieError,
   IAutoMovieModelPart,
@@ -31,8 +28,8 @@ export function playgroundFracture(
 ): IPreparedFracture {
   const { geometry, release, floor, friction, velocities, variation } = law.params;
   const initial = playgroundEntityLaw.placement(object);
-  const random = AutoMovieCoreRandom.createRandom(
-    AutoMovieCoreRandom.deriveSeed(seed, object.subject, law.name),
+  const random = AutoMovieGeometryRandom.createRandom(
+    AutoMovieGeometryRandom.deriveSeed(seed, object.subject, law.name),
   );
   const drop: IAutoMovieMotionMovement = AutoMovieMotionProp.slide({
     entity: { ...AutoMovieCoreEntity.fromModel(model), id: object.subject },
@@ -91,7 +88,7 @@ export function playgroundFracture(
 
   const broken: number = pieces[0]!.body.start;
   const root: IAutoMovieRigidTransform = whole(broken);
-  const relative = AutoMovieCoreRigidTransform.prepareRelative(root);
+  const relative = AutoMovieGeometryRigidTransform.prepareRelative(root);
   const parts: IAutoMovieModelPart[] = pieces.map(({ part }): IAutoMovieModelPart => part);
   const rests: number[] = pieces.map(({ body }): number =>
     body.instants.find(({ name }) => name === "rest")?.time ?? body.end);

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,10 +8,12 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { distalTwistPrepareSolve } from "./distalTwistPrepareSolve";
 import { distalTwistPrepareWithProjection } from "./distalTwistPrepareWithProjection";
 import { prepareSolveProjection } from "./prepareSolveProjection";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const BASIS: IAutoMovieJointAxes = {
@@ -154,7 +157,7 @@ describe("prepareSolveProjection", (): void => {
     assert.ok(Math.abs(overTwisted.joint.twist! - 80) <= 1e-4, `clamped twist ${overTwisted.joint.twist}`);
   });
 
-  test("unit-normalizes the inverse of above*lower matching AutoMovieCoreQuaternion.inverse", (): void => {
+  test("unit-normalizes the inverse of above*lower matching AutoMovieGeometryQuaternion.inverse", (): void => {
     const solvePaired = distalTwistPrepareWithProjection(body);
     const target = multiply(ABOUT_Z(35), ABOUT_X(25));
     const unitRes = solvePaired({

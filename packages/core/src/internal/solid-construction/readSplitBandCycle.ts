@@ -1,8 +1,10 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
-import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { mapNeighbourPhase } from "./mapNeighbourPhase";
+
+const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;
 
 /** Map a band's start back to the parent cut or to the adjacent band's seam. */
 export function readSplitBandCycle(

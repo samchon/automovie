@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMassPart,
@@ -71,39 +69,39 @@ export function humanMassPartDefine(
     input.originalSource?.orientation ?? input.host?.orientation;
   if (orientation === undefined)
     return fail("The actual parent has no outward chart orientation");
-  const raw: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.cross(j.u, j.v),
+  const raw: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.cross(j.u, j.v),
   );
   if (raw === null)
     return fail(
       `the host's chart degenerates at [${input.centre.join(", ")}]`,
     );
-  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     raw,
     orientation,
   );
   const levelled: AutoMovieVector3Tuple | null =
     input.sourceFrame !== undefined
-      ? AutoMovieCoreSolidVector.unit(input.sourceFrame.normal)
+      ? AutoMovieGeometrySolidVector.unit(input.sourceFrame.normal)
       : input.level === true
-        ? AutoMovieCoreSolidVector.unit([normal[0], 0, normal[2]])
+        ? AutoMovieGeometrySolidVector.unit([normal[0], 0, normal[2]])
         : normal;
   if (levelled === null)
     return fail("the requested mass axis has no nonzero direction");
   const n: AutoMovieVector3Tuple = levelled;
   const origin: AutoMovieVector3Tuple = input.sourceFrame?.origin ?? j.p;
-  const u: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.sub(
+  const u: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.sub(
       input.up,
-      AutoMovieCoreSolidVector.scale(
+      AutoMovieGeometrySolidVector.scale(
         n,
-        AutoMovieCoreSolidVector.dot(input.up, n),
+        AutoMovieGeometrySolidVector.dot(input.up, n),
       ),
     ),
   );
   if (u === null) return fail("the up direction lies along the host's normal");
-  const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(u, n);
-  const lean: number = AutoMovieCoreSolidVector.dot(v, input.lateral);
+  const v: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(u, n);
+  const lean: number = AutoMovieGeometrySolidVector.dot(v, input.lateral);
   if (lean === 0)
     return fail(
       "the lateral direction lies square to the footprint's plane across",
@@ -144,12 +142,12 @@ export function humanMassPartDefine(
   // chart components (a, b) solve the first fundamental form
   // [[E, F], [F, G]] (a, b) = (d . S_u, d . S_v), and
   // kappa = N . S_dd / |S_d|^2 along it.
-  const facing: number = AutoMovieCoreSolidVector.dot(n, normal);
+  const facing: number = AutoMovieGeometrySolidVector.dot(n, normal);
   if (facing <= 0)
     return fail("the axis turns away from the host's outward side");
-  const E: number = AutoMovieCoreSolidVector.dot(j.u, j.u);
-  const F: number = AutoMovieCoreSolidVector.dot(j.u, j.v);
-  const G: number = AutoMovieCoreSolidVector.dot(j.v, j.v);
+  const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
+  const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
+  const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
   const det: number = E * G - F * F;
   if (det <= 0)
     return fail(
@@ -159,32 +157,32 @@ export function humanMassPartDefine(
     ...[
       u,
       v,
-      AutoMovieCoreSolidVector.scale(u, -1),
-      AutoMovieCoreSolidVector.scale(v, -1),
+      AutoMovieGeometrySolidVector.scale(u, -1),
+      AutoMovieGeometrySolidVector.scale(v, -1),
     ].map((d: AutoMovieVector3Tuple, q: number): number => {
-      const du: number = AutoMovieCoreSolidVector.dot(d, j.u);
-      const dv: number = AutoMovieCoreSolidVector.dot(d, j.v);
+      const du: number = AutoMovieGeometrySolidVector.dot(d, j.u);
+      const dv: number = AutoMovieGeometrySolidVector.dot(d, j.v);
       const a: number = (G * du - F * dv) / det;
       const b: number = (E * dv - F * du) / det;
-      const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(j.u, a),
-        AutoMovieCoreSolidVector.scale(j.v, b),
+      const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(j.u, a),
+        AutoMovieGeometrySolidVector.scale(j.v, b),
       );
-      const second: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(j.uu, a * a),
-          AutoMovieCoreSolidVector.scale(j.uv, 2 * a * b),
+      const second: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(j.uu, a * a),
+          AutoMovieGeometrySolidVector.scale(j.uv, 2 * a * b),
         ),
-        AutoMovieCoreSolidVector.scale(j.vv, b * b),
+        AutoMovieGeometrySolidVector.scale(j.vv, b * b),
       );
-      const length2: number = AutoMovieCoreSolidVector.dot(along, along);
+      const length2: number = AutoMovieGeometrySolidVector.dot(along, along);
       const kappa: number =
         length2 > 0
-          ? Math.abs(AutoMovieCoreSolidVector.dot(normal, second)) / length2
+          ? Math.abs(AutoMovieGeometrySolidVector.dot(normal, second)) / length2
           : 0;
       const tilt: number = Math.max(
         0,
-        (footprint[q]! * AutoMovieCoreSolidVector.dot(d, normal)) / facing,
+        (footprint[q]! * AutoMovieGeometrySolidVector.dot(d, normal)) / facing,
       );
       if (kappa <= 0) return tilt;
       const R: number = 1 / kappa;
@@ -241,9 +239,9 @@ export function humanMassPartDefine(
       axis: {
         type: "straight",
         origin: humanConstructionViewPoint(
-          AutoMovieCoreSolidVector.sub(
+          AutoMovieGeometrySolidVector.sub(
             origin,
-            AutoMovieCoreSolidVector.scale(n, embed),
+            AutoMovieGeometrySolidVector.scale(n, embed),
           ),
         ),
         u: humanConstructionViewDirection(u),

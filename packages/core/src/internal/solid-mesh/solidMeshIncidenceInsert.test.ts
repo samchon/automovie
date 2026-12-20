@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,9 +7,10 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import type { ISolidMeshIncidenceState } from "./ISolidMeshIncidenceState";
 import { solidMeshIncidenceInsert } from "./solidMeshIncidenceInsert";
-import { solidMeshIncidencePrepare } from "./solidMeshIncidencePrepare";
+
+type ISolidMeshIncidenceState = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceState;
+const solidMeshIncidencePrepare = AutoMovieGeometrySolidMeshOperations.solidMeshIncidencePrepare;
 
 const period: number = 2 * Math.PI;
 

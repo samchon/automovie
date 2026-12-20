@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -9,15 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  dot,
-  normalize,
-  prepareLerp,
-  scale,
-  subtract,
-} from "../vectors/vector3";
 import { DIGITS } from "./DIGITS";
 import { humanoidDigitBones } from "./humanoidDigitBones";
+
+const dot = AutoMovieGeometryVector3.dot;
+const normalize = AutoMovieGeometryVector3.normalize;
+const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function humanoidDigitSurfaces(
   rays: Pick<IAutoMovieHumanoidSurfaceReader, "at" | "local" | "surface">,

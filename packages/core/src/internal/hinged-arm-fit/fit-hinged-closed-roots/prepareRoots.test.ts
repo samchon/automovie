@@ -1,10 +1,13 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes } from "@automovie/interface";
 
-import { inverse, prepareAxisAngle } from "../../rotation/quaternion";
 import { prepareRoots } from "./prepareRoots";
 import { SAMPLES } from "./SAMPLES";
+
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const BASIS: IAutoMovieJointAxes = {

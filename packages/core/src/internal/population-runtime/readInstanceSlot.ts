@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieExplicitInstanceTransform,
@@ -7,10 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import { multiply } from "../rotation/quaternion/multiply";
-import { normalize } from "../rotation/quaternion/normalize";
 import { stableInterpolate } from "./stableInterpolate";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const normalize = AutoMovieGeometryQuaternion.normalize;
 
 /** One member of the set, its seeded rotation read through the set's prepared reader. */
 export function readInstanceSlot(

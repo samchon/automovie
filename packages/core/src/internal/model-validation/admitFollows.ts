@@ -1,14 +1,16 @@
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import {
   IAutoMovieAffordance,
   type IAutoMovieAffordanceCoupling,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
-import type { IEndpointDomain } from "../affordance-admission/IEndpointDomain";
-import { affordanceFollowedTravel } from "../affordance-admission/affordanceFollowedTravel";
 import { affordanceLeadingTravel } from "../affordance-admission/affordanceLeadingTravel";
-import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+
+const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;
+type IEndpointDomain = AutoMovieGeometryAffordanceAdmissionOperations.IEndpointDomain;
+const affordanceFollowedTravel = AutoMovieGeometryAffordanceAdmissionOperations.affordanceFollowedTravel;
+const affordanceTravelRange = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;
 
 /**
  * Admit one follower's coupling, its invertibility when requested, and its

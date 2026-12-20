@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftTopology } from "@automovie/core";
+import { AutoMovieGeometryLoftTopology } from "@automovie/geometry";
 import type { IAutoMovieHumanLoftMesh } from "@automovie/interface";
 
 /**
@@ -27,7 +27,7 @@ export function humanLoftMeshZipper(
   upper: readonly number[],
   upperPhases: readonly number[],
 ): void {
-  AutoMovieCoreLoftTopology.zipper(
+  AutoMovieGeometryLoftTopology.zipper(
     context.indices,
     lower,
     lowerPhases,

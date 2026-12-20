@@ -1,3 +1,4 @@
+import { AutoMovieGeometryConstructionViews } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
@@ -6,10 +7,11 @@ import type {
   IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { CreateConstructionWidthsWidthLaw } from "./CreateConstructionWidthsWidthLaw";
 import { createConstructionWidthsFailure } from "./createConstructionWidthsFailure";
 import { createConstructionWidthsLaw } from "./createConstructionWidthsLaw";
+
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 export function createConstructionWidths(
   part: IAutoMovieConstructionWidth,

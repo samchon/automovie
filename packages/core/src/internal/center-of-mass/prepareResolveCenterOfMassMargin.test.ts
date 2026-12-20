@@ -27,7 +27,6 @@ describe("prepareResolveCenterOfMassMargin", (): void => {
   });
 });
 
-
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 function close(actual: number, expected: number, tolerance = 1e-12): void {

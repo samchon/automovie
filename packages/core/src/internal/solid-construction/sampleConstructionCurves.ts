@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieConstructionRealization,
@@ -7,8 +8,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { sampleConstructionCurvesSampleChain } from "./sampleConstructionCurvesSampleChain";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function sampleConstructionCurves(
   realization: Pick<

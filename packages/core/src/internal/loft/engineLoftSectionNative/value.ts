@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewConic,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionNative,
@@ -7,13 +12,14 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { declares } from "./declares";
-import { prepare } from "./prepare";
+
 import { section } from "./section";
 import { valued } from "./valued";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
+const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;
 
 /** Prepare the native section's scalar radius without derivatives. */
 export function value(
@@ -50,7 +56,7 @@ export function value(
     value(
       phi: number,
     ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-      return AutoMovieCoreViewConic.value(geometry.value, phi);
+      return AutoMovieGeometryViewConic.value(geometry.value, phi);
     },
   };
 }

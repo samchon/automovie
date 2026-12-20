@@ -1,6 +1,8 @@
-import { powBinary64 } from "../binary64/binary64Operations";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import { MAXIMUM_ASPECT_EDGE } from "./MAXIMUM_ASPECT_EDGE";
 import { MINIMUM_ASPECT_EDGE } from "./MINIMUM_ASPECT_EDGE";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /*
  * A triangle's aspect: its longest edge squared divided by twice its area,

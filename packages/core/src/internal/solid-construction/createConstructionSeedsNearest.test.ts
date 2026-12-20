@@ -1,11 +1,14 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 describe("createConstructionSeedsNearest", () => {
   const jet: IAutoMovieSolidSurface["jet"] = (u, v) => ({

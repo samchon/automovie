@@ -1,5 +1,7 @@
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -74,7 +76,7 @@ test("a sail turn brings the hull around to the authored heading", (): void => {
       turn: { heading: 225, start: 1, rate: 30, acceleration: 45 },
     }),
   );
-  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     plan.pose(6).root.rotation,
     { x: 0, y: 0, z: 1 },
   );

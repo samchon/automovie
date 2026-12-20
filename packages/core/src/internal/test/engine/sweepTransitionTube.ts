@@ -4,7 +4,6 @@ import type {
   IAutoMovieSweep,
 } from "@automovie/interface";
 
-
 /** Coarse columns round the tube's first part by tier. */
 const COARSE: IAutoMovieSurfaceNetwork.ICounts = {
   lowest: 4,

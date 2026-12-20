@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPosture,
@@ -45,7 +45,7 @@ export function stagePropCueCase(
     );
     const held: IAutoMovieRigidTransform = entry.prop(MARKER.subject)(0);
     const resting: IAutoMovieRigidTransform =
-      AutoMovieCoreRigidTransform.prepareRelative(root)(held);
+      AutoMovieGeometryRigidTransform.prepareRelative(root)(held);
     const pose: IAutoMovieRigidTransform = {
       ...resting,
       position: { ...resting.position, y: resting.position.y + 0.05 },
@@ -95,14 +95,14 @@ export function stagePropCueCase(
     "a",
   );
   const local = (time: number): IAutoMovieVector3 =>
-    AutoMovieCoreRigidTransform.prepareRelative(
+    AutoMovieGeometryRigidTransform.prepareRelative(
       readHumanPostureRootFrame(posture(time)),
     )(marker(time)).position;
-  const heldGap: number = AutoMovieCoreVector3.distance(
+  const heldGap: number = AutoMovieGeometryVector3.distance(
     raised,
     local((accent + restore) / 2),
   );
-  const returnGap: number = AutoMovieCoreVector3.distance(resting, local(end));
+  const returnGap: number = AutoMovieGeometryVector3.distance(resting, local(end));
   out.push({
     name,
     times: FamilyCaseKit.times(performance, 0.1, [
@@ -149,7 +149,7 @@ const MARKER: IAutoMovieMotionHumanProp = {
     {
       id: "grip",
       kind: "handle",
-      frame: AutoMovieCoreTransform.identity(),
+      frame: AutoMovieGeometryTransform.identity(),
       extent: null,
       grip: "power",
       aperture: 0.045,

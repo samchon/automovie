@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -30,7 +28,7 @@ export function humanSkeletonChainGirth(
   const ring: AutoMovieVector3Tuple[] = sampled.value;
   let perimeter: number = 0;
   ring.forEach((p: AutoMovieVector3Tuple, i: number): void => {
-    perimeter += AutoMovieCoreSolidVector.distance(ring[(i + 1) % ring.length]!, p);
+    perimeter += AutoMovieGeometrySolidVector.distance(ring[(i + 1) % ring.length]!, p);
   });
   return { ...sampled, value: perimeter / (2 * Math.PI) };
 }

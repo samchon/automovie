@@ -1,8 +1,8 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { admitFollows } from "./admitFollows";
 
 const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;
@@ -13,7 +13,7 @@ const door = affordance({ id: "door", kind: "hinge", travel: 90 });
 const paths = (follows: object, own: object = {}, others: IAutoMovieAffordance[] = [door]): string[] => {
   const follower = affordance({ id: "latch", kind: "knob", travel: 45, follows, ...own });
   const byId = new Map<string, IAutoMovieAffordance>([...others, follower].map((a): [string, IAutoMovieAffordance] => [a.id, a]));
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   admitFollows(follower, byId, "$f", out);
   return out.items.map((item) => item.path);
 };

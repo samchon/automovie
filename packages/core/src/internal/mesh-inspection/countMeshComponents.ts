@@ -1,9 +1,13 @@
+import {
+  AutoMovieGeometryDisjointSetOperations,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { createDisjointSet } from "../disjoint-set/createDisjointSet";
-import { findDisjointSet } from "../disjoint-set/findDisjointSet";
-import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;
+const findDisjointSet = AutoMovieGeometryDisjointSetOperations.findDisjointSet;
+const joinDisjointSet = AutoMovieGeometryDisjointSetOperations.joinDisjointSet;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 export function countMeshComponents(mesh: IAutoMovieMesh): number {
   const indices: number[] = triangleIndicesOf(mesh, "mesh components");

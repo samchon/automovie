@@ -1,5 +1,6 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreSkinning } from "@automovie/core";
+
 import type {
   IAutoMovieExportAdmission,
   IAutoMovieExportFile,
@@ -473,7 +474,7 @@ describe("committed rest shape", (): void => {
 
   test("uses the evaluated neutral sentinel only for explicit undriven slots", (): void => {
     const props: AutoMovieExport.IShape = edit();
-    const weights: (number | undefined)[] = AutoMovieCoreSkinning.prepareMorphTargetWeights(
+    const weights: (number | undefined)[] = AutoMovieGeometrySkinning.prepareMorphTargetWeights(
       mesh(props.model).targets!,
     )({ skeleton: "body", root: null, joints: [] });
     assert.deepEqual(weights, [undefined, 0, undefined]);

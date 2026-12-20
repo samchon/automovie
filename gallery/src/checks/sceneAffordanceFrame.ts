@@ -1,4 +1,4 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
@@ -83,7 +83,7 @@ export namespace sceneAffordanceFrame {
         const site: IAutoMovieAffordance = posed.affordance(id);
         return {
           site,
-          pose: AutoMovieCoreTransform.compose(base, site.frame),
+          pose: AutoMovieGeometryTransform.compose(base, site.frame),
         };
       };
     };

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
-import { AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieMotionHumanPropFlight, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -44,7 +45,7 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   const caught = baseball(hit.capturedAt)("grip");
   const diameter = caught.site.aperture;
   assert(diameter !== undefined && diameter > 0, "the caught ball declares its diameter");
-  const gap = AutoMovieCoreVector3.distance(glove.translation, caught.pose.translation);
+  const gap = AutoMovieGeometryVector3.distance(glove.translation, caught.pose.translation);
   assert(gap <= diameter / 2 + CONTACT_POINT, `the live ball misses the glove's pocket by ${gap} m`);
 }
 
@@ -67,7 +68,7 @@ function golf(played: checkSceneTakes.IPlayed): void {
   contact(putter, puttBall, putt, "putter", "face");
   const tee = teeMount(drive.launch)("seat").pose.translation;
   const ballBase = played.performance.prop("golfBall")(drive.launch).position;
-  assert(AutoMovieCoreVector3.distance(tee, ballBase) <= CONTACT_POINT, "the driver starts with the ball resting on its tee");
+  assert(AutoMovieGeometryVector3.distance(tee, ballBase) <= CONTACT_POINT, "the driver starts with the ball resting on its tee");
   assert(drive.published.velocity.y > 0, "the drive lifts off the tee");
   assert.equal(putt.published.velocity.y, 0, "the putt leaves level with the green");
 
@@ -86,7 +87,7 @@ function hammer(played: checkSceneTakes.IPlayed): void {
   assert.equal(flight.source.subject, "thr");
   assert.equal(flight.launch, requireSceneResult(played.performance.time({ of: "hammer-release", event: "release" })));
   assert(flight.end > flight.launch, "the released hammer has an independent flight");
-  assert(AutoMovieCoreVector3.length(flight.published.velocity) > 0, "the held implement gives the release a tangent");
+  assert(AutoMovieGeometryVector3.length(flight.published.velocity) > 0, "the held implement gives the release a tangent");
   const attitude = flight.published.attitude;
   assert(attitude?.kind === "spin" && attitude.rate > 0, "the released implement carries its spin into flight");
 }
@@ -104,12 +105,12 @@ function contact(
   const ball = ballMount(flight.launch)("grip");
   const diameter: number | undefined = ball.site.aperture;
   assert(diameter !== undefined && diameter > 0, `${flight.prop} has no diameter`);
-  const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+  const tangent: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
     working.translation,
-    AutoMovieCoreTransform.axis(working, "y"),
+    AutoMovieGeometryTransform.axis(working, "y"),
     diameter / 2,
   );
-  const gap: number = AutoMovieCoreVector3.distance(tangent, ball.pose.translation);
+  const gap: number = AutoMovieGeometryVector3.distance(tangent, ball.pose.translation);
   assert(gap <= CONTACT_POINT, `${tool} misses ${flight.prop} by ${gap} m`);
 }
 

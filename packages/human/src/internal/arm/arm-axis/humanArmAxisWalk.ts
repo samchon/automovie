@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreEnvelope,
-  AutoMovieCoreMath,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryEnvelope,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmAxis,
@@ -23,7 +23,7 @@ export function humanArmAxisWalk(
 ): IAutoMovieHumanArmAxis.IAxis {
   const u: AutoMovieVector3Tuple = bones.upper;
   const l: AutoMovieVector3Tuple = bones.lower;
-  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
+  const smooth = AutoMovieGeometryEnvelope.prepareSmooth();
 
   // The heading turns from the humerus' direction onto the forearm's by a
   // smoothstep share over 2 soft, centred at `middle`.
@@ -43,9 +43,9 @@ export function humanArmAxisWalk(
   function sampled(middle: number): AutoMovieVector3Tuple[] {
     const start: number = middle - soft;
     const out: AutoMovieVector3Tuple[] = [
-      AutoMovieCoreSolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         bones.shoulder,
-        AutoMovieCoreSolidVector.scale(u, start),
+        AutoMovieGeometrySolidVector.scale(u, start),
       ),
     ];
     const h: number = (2 * soft) / count;
@@ -54,14 +54,14 @@ export function humanArmAxisWalk(
       const a: AutoMovieVector3Tuple = blend(start + (i - 1) * h, middle);
       const m: AutoMovieVector3Tuple = blend(start + (i - 0.5) * h, middle);
       const b: AutoMovieVector3Tuple = blend(start + i * h, middle);
-      const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.add(a, AutoMovieCoreSolidVector.scale(m, 4)),
+      const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.add(a, AutoMovieGeometrySolidVector.scale(m, 4)),
           b,
         ),
         h / 6,
       );
-      out.push(AutoMovieCoreSolidVector.add(out[i - 1]!, d));
+      out.push(AutoMovieGeometrySolidVector.add(out[i - 1]!, d));
     }
 
     return out;
@@ -84,13 +84,13 @@ export function humanArmAxisWalk(
   const h: number = (2 * soft) / count;
   const tangents: readonly AutoMovieVector3Tuple[] = points.map(
     (_point, index): AutoMovieVector3Tuple =>
-      AutoMovieCoreSolidVector.scale(blend(start + index * h, middle), h),
+      AutoMovieGeometrySolidVector.scale(blend(start + index * h, middle), h),
   );
 
   // The forearm's run past the turn: from the turn's end along the forearm,
   // measured from the elbow centre, which the corner has been placed on.
-  const beyond: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(end, bones.elbow),
+  const beyond: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(end, bones.elbow),
     l,
   );
   function heading(s: number): AutoMovieVector3Tuple {
@@ -98,9 +98,9 @@ export function humanArmAxisWalk(
   }
   function at(s: number): AutoMovieVector3Tuple {
     if (s <= start)
-      return AutoMovieCoreSolidVector.add(bones.shoulder, AutoMovieCoreSolidVector.scale(u, s));
+      return AutoMovieGeometrySolidVector.add(bones.shoulder, AutoMovieGeometrySolidVector.scale(u, s));
     if (s >= finish)
-      return AutoMovieCoreSolidVector.add(end, AutoMovieCoreSolidVector.scale(l, s - finish));
+      return AutoMovieGeometrySolidVector.add(end, AutoMovieGeometrySolidVector.scale(l, s - finish));
 
     // Inside the turn the axis is the cubic Hermite of its samples with the
     // heading as their derivative, so it is C1 with the straight runs.
@@ -111,10 +111,10 @@ export function humanArmAxisWalk(
     const b: AutoMovieVector3Tuple = points[i + 1]!;
     const ta: AutoMovieVector3Tuple = tangents[i]!;
     const tb: AutoMovieVector3Tuple = tangents[i + 1]!;
-    const h00: number = 2 * AutoMovieCoreMath.pow(t, 3) - 3 * t ** 2 + 1;
-    const h10: number = AutoMovieCoreMath.pow(t, 3) - 2 * t ** 2 + t;
-    const h01: number = -2 * AutoMovieCoreMath.pow(t, 3) + 3 * t ** 2;
-    const h11: number = AutoMovieCoreMath.pow(t, 3) - t ** 2;
+    const h00: number = 2 * AutoMovieGeometryMath.pow(t, 3) - 3 * t ** 2 + 1;
+    const h10: number = AutoMovieGeometryMath.pow(t, 3) - 2 * t ** 2 + t;
+    const h01: number = -2 * AutoMovieGeometryMath.pow(t, 3) + 3 * t ** 2;
+    const h11: number = AutoMovieGeometryMath.pow(t, 3) - t ** 2;
 
     return [0, 1, 2].map(
       (k: number): number =>
@@ -160,9 +160,9 @@ function cornerAlong(
   point: AutoMovieVector3Tuple,
   l: AutoMovieVector3Tuple,
 ): number {
-  const w: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(origin, point);
-  const p: number = AutoMovieCoreSolidVector.dot(u, l);
-  const q: number = AutoMovieCoreSolidVector.dot(u, w);
-  const r: number = AutoMovieCoreSolidVector.dot(l, w);
+  const w: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(origin, point);
+  const p: number = AutoMovieGeometrySolidVector.dot(u, l);
+  const q: number = AutoMovieGeometrySolidVector.dot(u, w);
+  const r: number = AutoMovieGeometrySolidVector.dot(l, w);
   return (p * r - q) / (1 - p * p);
 }

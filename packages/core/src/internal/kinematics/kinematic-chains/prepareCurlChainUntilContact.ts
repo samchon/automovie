@@ -1,3 +1,14 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysicalGeometryOperations,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
@@ -10,19 +21,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
-import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
 import { prepareClampJointToSkeletonOf } from "../../joint-rom/prepareClampJointToSkeletonOf";
-import { bracketedCrossing } from "../../numeric-search/bracketedSearch";
-import { preparePhysicalShapeBounds } from "../../physical-bounds/preparePhysicalShapeBounds";
-import { segmentBoxBound } from "../../physical-geometry/segmentBoxBound";
+
 import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
-import { rotateVector } from "../../rotation/quaternion";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import { add, distance } from "../../vectors/vector3";
+
 import type { DigitColliderGap } from "../digit-fit/DigitColliderGap";
 import { prepareCurlColliderGap } from "../digit-fit/prepareCurlColliderGap";
-import { indexResolvedBones } from "../indexResolvedBones";
+
 import { CURL_CLEARED } from "./CURL_CLEARED";
 import { CURL_HALVINGS } from "./CURL_HALVINGS";
 import type { ICurlChain } from "./ICurlChain";
@@ -30,6 +35,17 @@ import type { ICurlInput } from "./ICurlInput";
 import type { ICurlLink } from "./ICurlLink";
 import type { ICurlReading } from "./ICurlReading";
 import { validateCurlChain } from "./validateCurlChain";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
+const bracketedCrossing = AutoMovieGeometryMath.bracketedCrossing;
+const preparePhysicalShapeBounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds;
+const segmentBoxBound = AutoMovieGeometryPhysicalGeometryOperations.segmentBoxBound;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const add = AutoMovieGeometryVector3.add;
+const distance = AutoMovieGeometryVector3.distance;
+const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
 
 export function prepareCurlChainUntilContact(
   input: ICurlInput,

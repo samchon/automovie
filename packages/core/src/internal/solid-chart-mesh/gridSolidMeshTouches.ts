@@ -1,9 +1,8 @@
+import { AutoMovieGeometrySolidMeshAuthorities } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
-
-import { AutoMovieCoreSolidMeshAuthorities } from "../../geometry/solid/AutoMovieCoreSolidMeshAuthorities";
 
 /*
  * True cuts retain their conservative bound; exactly consumed domain sides do
@@ -46,7 +45,7 @@ export function gridSolidMeshTouches(
       if (vMax >= v0 && vMin <= v1)
         if (
           index < domainFrom ||
-          !AutoMovieCoreSolidMeshAuthorities.consumedByCell(
+          !AutoMovieGeometrySolidMeshAuthorities.consumedByCell(
             [au, first],
             [bu, last],
             [u0, u1],

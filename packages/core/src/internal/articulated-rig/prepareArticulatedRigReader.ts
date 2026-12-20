@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieQuaternion,
@@ -5,8 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { multiply, rotateVector } from "../rotation/quaternion";
-import { add } from "../vectors/vector3";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
@@ -19,6 +18,10 @@ import { couplingOrder } from "./couplingOrder";
 import { isScalarJoint } from "./isScalarJoint";
 import { prepareArticulatedMotion } from "./prepareArticulatedMotion";
 import { prepareResolveTravels } from "./prepareResolveTravels";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
 
 /**
  * Prepare generic rigid FK over an admitted rig binding.

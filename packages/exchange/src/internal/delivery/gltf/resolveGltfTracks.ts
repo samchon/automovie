@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix4 } from "@automovie/core";
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOptions,
@@ -114,7 +114,7 @@ export function resolveGltfTracks(
       path !== "weights"))
       return invalid(source);
     if (path !== "weights" && node.matrix) {
-      const { position, rotation, scale } = AutoMovieCoreMatrix4.decompose(
+      const { position, rotation, scale } = AutoMovieGeometryMatrix4.decompose(
         Array.from(node.matrix),
       );
       node.translation = [position.x, position.y, position.z];

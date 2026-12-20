@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConstructionSplitOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
@@ -6,12 +10,13 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
-import { deriveConstructionSplitCompose } from "./deriveConstructionSplitCompose";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const deriveConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.deriveConstructionSplitCompose;
 
 /*
- * A composed end's derived members (`AutoMovieCoreConstructionSplitCompose.derive`)
+ * A composed end's derived members (`AutoMovieGeometryConstructionSplitCompose.derive`)
  * from the admitted faces, or the refusal.
  */
 export function constructionSplitRealizeCompose(

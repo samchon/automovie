@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import { kinematicsPrepareHingedChainAt } from "./kinematicsPrepareHingedChainAt";
 
@@ -21,7 +22,7 @@ const axes: IAutoMovieJointAxes = {
   twist: { x: 0, y: 0, z: 1 },
 };
 function rest(z: number): IAutoMovieTransform {
-  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
+  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
 }
 const skeleton: IAutoMovieSkeleton = {
   id: "hinged-chain-at",
@@ -40,7 +41,7 @@ function request(target: IAutoMovieVector3, rotate: boolean): IAutoMovieFitChain
     target,
     topology,
     jointAxes: { rightUpperArm: axes, rightLowerArm: axes, rightHand: axes },
-    ...(rotate ? { effectorRotation: AutoMovieCoreQuaternion.prepareAxisAngle(axes.abduction)(25) } : {}),
+    ...(rotate ? { effectorRotation: AutoMovieGeometryQuaternion.prepareAxisAngle(axes.abduction)(25) } : {}),
   };
 }
 function bend(distance: number): number {

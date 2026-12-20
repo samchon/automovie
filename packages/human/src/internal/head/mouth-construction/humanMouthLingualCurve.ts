@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -30,7 +30,7 @@ export function humanMouthLingualCurve(
     .map((tooth: IAutoMovieHumanToothPlacement): [number, number] => {
       const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
       const [above, , , lingual] = crown.held.at(-1)!;
-      const point: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
         [1, tooth.neck],
         [above, crown.axis],
         [-lingual, crown.v],

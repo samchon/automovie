@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import type {
   IAutoMovieViewCurves,
   IAutoMovieViewOutline,
@@ -33,7 +33,7 @@ export function humanHeadMassPartFrontReading(
       `Head attachment lateral place ${z} is outside its source section at ${y}`,
     );
   function lateral(phi: number): number {
-    return AutoMovieCoreViewSection.radius(section, phi)[0] * Math.sin(phi);
+    return AutoMovieGeometryViewSection.radius(section, phi)[0] * Math.sin(phi);
   }
   let lo: number = 0;
   let hi: number = Math.PI / 2;
@@ -44,7 +44,7 @@ export function humanHeadMassPartFrontReading(
   }
   const phi: number = target === side ? Math.PI / 2 : (lo + hi) / 2;
   const [r, first, second]: [number, number, number] =
-    AutoMovieCoreViewSection.radius(section, phi);
+    AutoMovieGeometryViewSection.radius(section, phi);
   const turn: number = r * r + 2 * first * first - r * second;
   if (turn <= 0)
     throw new Error(
@@ -52,6 +52,6 @@ export function humanHeadMassPartFrontReading(
     );
   return {
     forward: centre + r * Math.cos(phi),
-    radius: AutoMovieCoreMath.pow(r * r + first * first, 1.5) / turn,
+    radius: AutoMovieGeometryMath.pow(r * r + first * first, 1.5) / turn,
   };
 }

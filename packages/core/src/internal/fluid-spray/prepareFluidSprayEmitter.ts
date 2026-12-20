@@ -1,10 +1,12 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
 } from "@automovie/interface";
 
-import { length as lengthVector3 } from "../vectors/vector3/length";
 import type { IPreparedFluidSprayEmitter } from "./IPreparedFluidSprayEmitter";
+
+const lengthVector3 = AutoMovieGeometryVector3.length;
 
 /** Bind the world-space bed position and normalized launch axis of one emitter. */
 export function prepareFluidSprayEmitter(

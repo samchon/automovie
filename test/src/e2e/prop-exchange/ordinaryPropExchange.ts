@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -232,7 +232,7 @@ function transferWitness(
 
   const frame = performance.prop(propId);
   const resting = frame((released + closed) / 2).position;
-  if (AutoMovieCoreVector3.distance(resting, counterMark) > 0.01)
+  if (AutoMovieGeometryVector3.distance(resting, counterMark) > 0.01)
     throw new Error("The carton missed the counter mark by more than 0.01 m.");
   return {
     placed,

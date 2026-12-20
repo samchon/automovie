@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResolveBalanceOutcome,
@@ -5,20 +10,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareConvexHull2D } from "../convex-hull/hullQueries";
-import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import {
-  add,
-  cross,
-  dot,
-  horizontal,
-  length as lengthVector3,
-  scale,
-  subtract,
-} from "../vectors/vector3";
 import { prepareExit } from "./prepareExit";
 import { prepareHullMargin } from "./prepareHullMargin";
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
+
+const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
+const STANDARD_GRAVITY = AutoMovieGeometryGravity.STANDARD;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const horizontal = AutoMovieGeometryVector3.horizontal;
+const lengthVector3 = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareResolveBalanceOutcome(
   props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IAutoMovieResolveBalanceOutcome.IMoment>,

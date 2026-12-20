@@ -1,14 +1,20 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJoint,
   IAutoMovieJointCoupling,
 } from "@automovie/interface";
 
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { length as lengthVector3, scale } from "../vectors/vector3";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import { articulatedRange } from "./articulatedRange";
 import { copyCoupling } from "./copyCoupling";
 import { rotationLimit } from "./rotationLimit";
+
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const lengthVector3 = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * Copy and admit a declared joint: unit axes, ordered ranges, coupling tables

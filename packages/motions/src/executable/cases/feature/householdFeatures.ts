@@ -1,11 +1,10 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeCleaning,
   AutoMovieArchetypePourVessel,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanProp,
@@ -46,7 +45,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           baseSite: "face",
           receiving: world(
             { x: -0.15, y: 0.9, z: 0.4 },
-            AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
+            AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
           ),
           approachSeconds: 0.8,
           dwellSeconds: 0.3,
@@ -152,7 +151,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     {
       name: "household-use-inhaler",
       performers: [PERFORMER],
-      props: [slim(0.09, 0.015, AutoMovieCoreQuaternion.identity())],
+      props: [slim(0.09, 0.015, AutoMovieGeometryQuaternion.identity())],
       composition: taken().play({
         name: "work",
         template: AutoMovieMotionHumanHousehold.useInhaler,
@@ -198,12 +197,12 @@ function medicine(): IMotionFeatureCase {
     (site) => site.id === "lip",
   )!.frame.translation;
   // Turned half round so the lip faces the mouth, then stood up in its frame.
-  const facing: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+  const facing: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     UPRIGHT,
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
   );
-  const tipped: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
+  const tipped: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
     facing,
   );
   return {
@@ -311,7 +310,7 @@ function slim(
         material: "wood",
         transform: {
           position: { x: 0, y: length / 2, z: 0 },
-          rotation: AutoMovieCoreQuaternion.identity(),
+          rotation: AutoMovieGeometryQuaternion.identity(),
         },
         kind: "capsule",
         radius,
@@ -351,7 +350,7 @@ function atMouth(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieRigidTransform {
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+  const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     rotation,
     point,
   );
@@ -375,7 +374,7 @@ function lowered(sealed: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
 
 function world(
   position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity(),
+  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): IAutoMovieMotionFrameTargetWorld {
   return { type: "world", transform: { position, rotation } };
 }
@@ -384,7 +383,7 @@ function pose(
   x: number,
   y: number,
   z: number,
-  rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity(),
+  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): IAutoMovieRigidTransform {
   return { position: { x, y, z }, rotation };
 }
@@ -399,14 +398,14 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 const SHELF: IAutoMovieVector3 = { x: -0.25, y: 0.95, z: 0.3 };
 
 /** An object's +Y stood up in the mouth's frame, where up is -Z. */
-const UPRIGHT: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+const UPRIGHT: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
   x: 1,
   y: 0,
   z: 0,
 })(-90);
 
 /** A long object laid level, its +Y ahead. */
-const LAID: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+const LAID: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
   x: 1,
   y: 0,
   z: 0,

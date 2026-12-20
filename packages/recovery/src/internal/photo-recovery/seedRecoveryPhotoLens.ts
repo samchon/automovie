@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSingularDecomposition,
@@ -61,7 +61,7 @@ export function seedRecoveryPhotoLens(
       ),
     );
   }
-  const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(
+  const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
     rows,
     {
       maxEntries: Math.max(36, rows.length * 6),

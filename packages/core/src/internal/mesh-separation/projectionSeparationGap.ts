@@ -1,4 +1,5 @@
-import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+const adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
 
 /** Round a positive interval gap down to a distance bound in metres. */
 export function projectionSeparationGap(

@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySegmentGeometryOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMovieGeometryError,
@@ -5,16 +11,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
-import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
-import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
-import { cross } from "../vectors/vector3/cross";
-import { subtract } from "../vectors/vector3/subtract";
 import { boundProjectionSeparation } from "./boundProjectionSeparation";
 import { divideVector } from "./divideVector";
 import { vertexPairs } from "./vertexPairs";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+type IPreparedClosestSegment = AutoMovieGeometrySegmentGeometryOperations.IPreparedClosestSegment;
+const closestPreparedSegmentPoints = AutoMovieGeometrySegmentGeometryOperations.closestPreparedSegmentPoints;
+const prepareClosestSegment = AutoMovieGeometrySegmentGeometryOperations.prepareClosestSegment;
+const cross = AutoMovieGeometryVector3.cross;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Bound convex-hull separation in metres.

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
 /**
@@ -14,7 +14,7 @@ export function exactRecoveryPhotoZero(
   left: readonly number[],
   right: (index: number) => number,
 ): boolean {
-  const base: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(
+  const base: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(
     offset,
   );
   let total: bigint = base.significand << BigInt(base.exponent + 2148);
@@ -22,10 +22,10 @@ export function exactRecoveryPhotoZero(
     if (value === 0) continue;
     const other: number = right(i);
     if (other === 0) continue;
-    const a: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(
+    const a: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(
       value,
     );
-    const b: IAutoMovieBinary64Dyadic = AutoMovieCoreMath.decomposeFiniteBinary64(
+    const b: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(
       other,
     );
     total +=

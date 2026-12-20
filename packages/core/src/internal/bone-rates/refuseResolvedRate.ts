@@ -1,16 +1,15 @@
+import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
-
 /** Preserve the cause when a resolved-rate system cannot be solved. */
 export function refuseResolvedRate(
-  type: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsSolveResolvedRateRefusal["type"],
+  type: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsSolveResolvedRateRefusal["type"],
   observed: unknown = type,
 ): IAutoMovieResult.IFailure<
-  AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsSolveResolvedRateRefusal,
+  AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsSolveResolvedRateRefusal,
   IAutoMovieConstraintError
 > {
   const detail: Pick<IAutoMovieConstraintError, "kind" | "path" | "expected" | "reason" | "fix"> =

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
@@ -29,13 +29,13 @@ export function humanFeatureTemplateRead(
     normal,
   );
   if (template.through === undefined) {
-    const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       p,
       template.centre,
     );
     return {
-      x: AutoMovieCoreSolidVector.dot(d, template.along),
-      y: AutoMovieCoreSolidVector.dot(d, template.across),
+      x: AutoMovieGeometrySolidVector.dot(d, template.along),
+      y: AutoMovieGeometrySolidVector.dot(d, template.across),
     };
   }
   const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(
@@ -43,26 +43,26 @@ export function humanFeatureTemplateRead(
   );
   const u: number = centre.nearest(p);
   const tangent: AutoMovieVector3Tuple = centre.tangent(u);
-  const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     n,
     tangent,
   );
   const length: number = Math.hypot(across[0], across[1], across[2]);
   if (length <= 0)
     throw new Error("feature template: the height of " + template.name + " stands along its centre line");
-  const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const offset: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     p,
     centre.point(u),
   );
   // Past an end the line runs on along its end tangent, so a point beyond it reads past `x = +-a` and meets the end's ramp.
   const past: number = u <= 0 || u >= centre.end
-    ? AutoMovieCoreSolidVector.dot(offset, humanLimbFrameUnit(tangent))
+    ? AutoMovieGeometrySolidVector.dot(offset, humanLimbFrameUnit(tangent))
     : 0;
   return {
     x: centre.arc(u) - centre.length / 2 + past,
-    y: AutoMovieCoreSolidVector.dot(
+    y: AutoMovieGeometrySolidVector.dot(
       offset,
-      AutoMovieCoreSolidVector.scale(across, 1 / length),
+      AutoMovieGeometrySolidVector.scale(across, 1 / length),
     ),
   };
 }

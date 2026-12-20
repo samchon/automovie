@@ -1,10 +1,13 @@
 import {
+  AutoMovieCoreArticulation,
   AutoMovieCorePhysicalBalance,
   AutoMovieCorePhysicalSimulation,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
 } from "@automovie/core";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
@@ -161,7 +164,7 @@ function observeFrame(
         bones.includes(contact.bone) && contact.touching,
     );
     const endpoint: IAutoMovieVector3 =
-      AutoMovieCorePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+      AutoMovieGeometryPhysics.preparePhysicalSupportPoint(limb.localPoint)(
         poses[limb.bone]!,
       );
     if (samples.length && recovery?.swing?.bone !== limb.bone)
@@ -227,18 +230,18 @@ function observeFrame(
       const child: IAutoMovieRigidTransform = poses[joint.child]!;
       anchorError = Math.max(
         anchorError,
-        AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(
-            AutoMovieCorePhysics.preparePhysicalSupportPoint(
+        AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(
+            AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
               joint.parentFrame.position,
             )(parent),
-            AutoMovieCorePhysics.preparePhysicalSupportPoint(
+            AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
               joint.childFrame.position,
             )(child),
           ),
         ),
       );
-      return AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(joint)(
+      return AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint)(
         parent,
         child,
       ).flatMap(
@@ -321,19 +324,19 @@ function centerOfMass(
   for (const segment of profile.segments) {
     const pose: IAutoMoviePhysicalFrame["bodies"][string][string] =
       poses[segment.bone]!;
-    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       pose.rotation,
       segment.centerOfMass,
     );
     const fraction: number = segment.mass / profile.mass;
-    center = AutoMovieCoreVector3.add(
+    center = AutoMovieGeometryVector3.add(
       center,
-      AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(pose.position, offset), fraction),
+      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(pose.position, offset), fraction),
     );
-    velocity = AutoMovieCoreVector3.add(
+    velocity = AutoMovieGeometryVector3.add(
       velocity,
-      AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.add(pose.velocity, AutoMovieCoreVector3.cross(pose.angularVelocity, offset)),
+      AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.add(pose.velocity, AutoMovieGeometryVector3.cross(pose.angularVelocity, offset)),
         fraction,
       ),
     );
@@ -361,7 +364,7 @@ function carrierHeight(
   return Math.min(
     ...segment.shapes.map(
       (shape: (typeof segment.shapes)[number]): number =>
-        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
+        AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
     ),
   );
 }

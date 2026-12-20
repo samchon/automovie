@@ -6,7 +6,7 @@ The source function `AutoMovieArchetypeMarks.of` returns an arrow and any extent
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates the inspection marks of the given affordances to `AutoMovieCoreAffordanceMarks.of` in Core.
+Delegates the inspection marks of the given affordances to `AutoMovieGeometryAffordanceMarks.of` in Core.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

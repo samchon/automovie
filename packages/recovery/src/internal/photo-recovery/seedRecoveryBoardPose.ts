@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
@@ -42,11 +42,11 @@ export function seedRecoveryBoardPose(
     if (!vector.every(Number.isFinite))
       throw recoveryPhotoNumericalError("photo-board: unrepresentable board frame");
   }
-  const c: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
-    AutoMovieCoreMatrix3.skew(a),
+  const c: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(
+    AutoMovieGeometryMatrix3.skew(a),
     b,
   );
-  const factor: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(
+  const factor: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
     [a, b, c],
     {
       maxEntries: 9,

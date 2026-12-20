@@ -1,4 +1,4 @@
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
+import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -284,7 +284,7 @@ export function createHumanSkinCachePlugin(
       return refuse(res, 400, "the preparation request holds no version");
     if (
       typeof identity !== "string" ||
-      !AutoMovieCoreSha256DigestPattern.test(identity)
+      !AutoMovieGeometrySha256DigestPattern.test(identity)
     )
       return refuse(res, 400, "the preparation request holds no identity");
     if (typeof entry !== "string" || entry.length === 0)

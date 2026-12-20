@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import { RAD2DEG } from "../quaternion/RAD2DEG";
-import { prepareNearestAngleAlias } from "../rotationOperations/prepareNearestAngleAlias";
 import type { IBilinearBoundary } from "./IBilinearBoundary";
 import type { IPreparedBilinearAngleBoxCandidates } from "./IPreparedBilinearAngleBoxCandidates";
 import { appendBilinearPair } from "./appendBilinearPair";
 import { bilinearBoundaries } from "./bilinearBoundaries";
 import { narrowBilinearRange } from "./narrowBilinearRange";
+
+const RAD2DEG = AutoMovieGeometryRotationOperations.RAD2DEG;
+const prepareNearestAngleAlias = AutoMovieGeometryMath.prepareNearestAngleAlias;
 
 /**
  * The enumeration on one box, read for each matrix and reference.

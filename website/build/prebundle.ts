@@ -33,6 +33,31 @@ const ENTRIES: readonly {
     entry: "packages/core/src/index.ts",
   },
   {
+    specifier: "@automovie/geometry",
+    file: "geometry.mjs",
+    entry: "packages/geometry/src/index.ts",
+  },
+  {
+    specifier: "@automovie/physics",
+    file: "physics.mjs",
+    entry: "packages/physics/src/index.ts",
+  },
+  {
+    specifier: "@automovie/kinematics",
+    file: "kinematics.mjs",
+    entry: "packages/kinematics/src/index.ts",
+  },
+  {
+    specifier: "@automovie/film",
+    file: "film.mjs",
+    entry: "packages/film/src/index.ts",
+  },
+  {
+    specifier: "@automovie/compiler",
+    file: "compiler.mjs",
+    entry: "packages/compiler/src/index.ts",
+  },
+  {
     specifier: "@automovie/exchange",
     file: "exchange.mjs",
     entry: "packages/exchange/src/index.ts",

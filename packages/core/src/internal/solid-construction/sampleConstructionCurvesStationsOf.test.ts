@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-
 import { sampleConstructionCurvesStationsOf } from "./sampleConstructionCurvesStationsOf";
 
 describe("sampleConstructionCurvesStationsOf", () => {

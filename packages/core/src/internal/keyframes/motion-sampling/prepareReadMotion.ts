@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryKeyframeSearch,
+  AutoMovieGeometryKeyframesOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieKeyframe,
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { prepareSegment } from "../keyframeSearch/prepareSegment";
 import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareEasedSegment } from "./prepareEasedSegment";
-import { prepareNativePlaybackTime } from "./prepareNativePlaybackTime";
+
+const prepareSegment = AutoMovieGeometryKeyframeSearch.prepareSegment;
+const prepareNativePlaybackTime = AutoMovieGeometryKeyframesOperations.prepareNativePlaybackTime;
 
 /**
  * Read an authored key directly and ease only between keys.

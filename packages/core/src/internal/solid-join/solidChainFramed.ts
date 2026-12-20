@@ -1,13 +1,17 @@
+import {
+  AutoMovieGeometryLoftFrame,
+  AutoMovieGeometrySeamStationOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
 import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
 import { AutoMovieCoreLoftSection } from "../../geometry/loft/AutoMovieCoreLoftSection";
-import { continueSeamStations } from "../seam-station/continueSeamStations";
+
+const continueSeamStations = AutoMovieGeometrySeamStationOperations.continueSeamStations;
 
 export function solidChainFramed(
   chain: IAutoMovieLoftChain,
@@ -27,7 +31,7 @@ export function solidChainFramed(
         layers: chain.layers.map(
           (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
             ...l,
-            frame: AutoMovieCoreLoftFrame.horizontal(l.y),
+            frame: AutoMovieGeometryLoftFrame.horizontal(l.y),
             frameSlopes: { origin: [0, 1, 0], u: [0, 0, 0], v: [0, 0, 0] },
             frameCurvatures: { origin: [0, 0, 0], u: [0, 0, 0], v: [0, 0, 0] },
           }),
@@ -40,7 +44,7 @@ export function solidChainFramed(
       layers: chain.layers.map(
         (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
           ...l,
-          frame: l.frame ?? AutoMovieCoreLoftFrame.horizontal(l.y),
+          frame: l.frame ?? AutoMovieGeometryLoftFrame.horizontal(l.y),
         }),
       ),
     },

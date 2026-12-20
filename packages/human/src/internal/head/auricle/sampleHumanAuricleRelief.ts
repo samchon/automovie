@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 /**
@@ -44,10 +44,10 @@ function cubicBasis(x: number, count: number): [number, number[]] {
   return [
     i,
     [
-      AutoMovieCoreMath.pow(1 - f, 3) / 6,
-      (3 * AutoMovieCoreMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
-      (-3 * AutoMovieCoreMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
-      AutoMovieCoreMath.pow(f, 3) / 6,
+      AutoMovieGeometryMath.pow(1 - f, 3) / 6,
+      (3 * AutoMovieGeometryMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
+      (-3 * AutoMovieGeometryMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
+      AutoMovieGeometryMath.pow(f, 3) / 6,
     ],
   ];
 }

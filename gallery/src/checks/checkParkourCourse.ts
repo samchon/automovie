@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -164,15 +164,15 @@ export namespace checkParkourCourse {
         if (segment.bone === bone)
           for (const shape of segment.shapes)
             for (const part of obstacle.shapes)
-              distance = AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part)(
+              distance = AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part)(
                 segment.pose, obstacle.pose, distance);
       return distance;
     };
-    const index: number = AutoMovieCoreBoneIndex[bone];
+    const index: number = AutoMovieGeometryBoneIndex[bone];
     return {
       performed: least(performed),
       decoded: least(decoded),
-      joint: AutoMovieCoreVector3.distance(performed[index]!.worldPosition, decoded[index]!.worldPosition),
+      joint: AutoMovieGeometryVector3.distance(performed[index]!.worldPosition, decoded[index]!.worldPosition),
     };
   }
 }
@@ -296,15 +296,15 @@ function searchPerformed(
   const tangles = AutoMovieMotionHumanVerdicts.prepareTangle(body);
   const pairs: Map<
     IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-    ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>[][]
+    ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>[][]
   > = new Map();
   for (const segment of body.colliders.segments)
     for (const shape of segment.shapes)
       pairs.set(shape, obstacles.map((obstacle) =>
-        obstacle.shapes.map((part) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part))));
+        obstacle.shapes.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part))));
   const boxes = obstacles.map((obstacle) => {
     const corners = obstacle.shapes.map((shape) =>
-      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(obstacle.pose));
+      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(obstacle.pose));
     return {
       min: {
         x: Math.min(...corners.map(({ min }) => min.x)),
@@ -369,7 +369,7 @@ function compareDecoded(
     decoded.forEach((joint, index: number): void => {
       const source = performed[index];
       if (joint === undefined || source === undefined) return;
-      const error: number = AutoMovieCoreVector3.distance(joint.worldPosition, source.worldPosition);
+      const error: number = AutoMovieGeometryVector3.distance(joint.worldPosition, source.worldPosition);
       if (error > found.value) found = { time: seconds, bone: joint.bone, value: error };
     });
     return found;

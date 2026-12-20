@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModelValidationOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieMaterial,
@@ -10,12 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { isMaterialExtension } from "../internal/model-validation/isMaterialExtension";
-import { materialTextureSlots as materialTextureSlotsImplementation } from "../internal/model-validation/materialTextureSlots";
+
 import { readImageFacts } from "../internal/model-validation/readImageFacts";
 import { validateModel as validateModelImplementation } from "../internal/model-validation/validateModel";
 import { validateProfileCapabilities as validateProfileCapabilitiesImplementation } from "../internal/model-validation/validateProfileCapabilities";
 import { validateTextureAssets as validateTextureAssetsImplementation } from "../internal/model-validation/validateTextureAssets";
 import { validateTextureScale as validateTextureScaleImplementation } from "../internal/model-validation/validateTextureScale";
+
+const materialTextureSlotsImplementation = AutoMovieGeometryModelValidationOperations.materialTextureSlots;
 
 /** Validate models, their materials, textures and profile capabilities. */
 export namespace AutoMovieCoreModelValidation {

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -33,12 +33,12 @@ describe("AutoMovieMotionHumanPosture", () => {
     assert.equal(placed.length, body.colliders.segments.length);
     for (const [index, segment] of body.colliders.segments.entries()) {
       const shown = placed[index]!;
-      const bone = bones[AutoMovieCoreBoneIndex[segment.bone as keyof typeof AutoMovieCoreBoneIndex]]!;
-      const expected = AutoMovieCoreVector3.add(
+      const bone = bones[AutoMovieGeometryBoneIndex[segment.bone as keyof typeof AutoMovieGeometryBoneIndex]]!;
+      const expected = AutoMovieGeometryVector3.add(
         bone.worldPosition,
-        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, segment.offset),
+        AutoMovieGeometryQuaternion.rotateVector(bone.worldRotation, segment.offset),
       );
-      assert.ok(AutoMovieCoreVector3.distance(shown.pose.position, expected) < 1e-12, segment.bone);
+      assert.ok(AutoMovieGeometryVector3.distance(shown.pose.position, expected) < 1e-12, segment.bone);
       assert.equal(shown.shapes, segment.shapes);
     }
     const onlyChest = place(resolvedBones([["chest", { x: 0, y: 1, z: 0 }]]));
@@ -59,7 +59,7 @@ describe("AutoMovieMotionHumanPosture", () => {
       }),
     );
     const read = AutoMovieMotionHumanPosture.prepareColliderDistance(body)(bones);
-    const chest = bones[AutoMovieCoreBoneIndex.chest]!.worldPosition;
+    const chest = bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition;
     const inside: IAutoMovieMotionHumanColliders.IDistance = read(chest, chest);
     assert.ok(Number.isFinite(inside.distance));
     assert.ok(inside.distance <= 0, `${inside.distance}`);

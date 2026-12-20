@@ -1,13 +1,18 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import {
+  AutoMovieGeometryCurveInterpolationOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewHermiteOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
-
-import { createNaturalSpline } from "../curve-interpolation/createNaturalSpline";
-import { create as createViewHermite } from "../curve/engineViewHermite/create";
-import { derivative as deriveViewHermite } from "../curve/engineViewHermite/derivative";
 import { viewHermiteDerivativeRange } from "./viewHermiteDerivativeRange";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const createNaturalSpline = AutoMovieGeometryCurveInterpolationOperations.createNaturalSpline;
+const createViewHermite = AutoMovieGeometryViewHermiteOperations.create;
+const deriveViewHermite = AutoMovieGeometryViewHermiteOperations.derivative;
 
 describe("viewHermiteDerivativeRange", () => {
   const epsilon: number = 65536 * Number.EPSILON;

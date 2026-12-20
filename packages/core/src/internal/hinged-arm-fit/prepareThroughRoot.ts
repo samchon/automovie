@@ -1,7 +1,8 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { inverse } from "../rotation/quaternion/inverse";
-import { multiply } from "../rotation/quaternion/multiply";
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
 
 /**
  * A reader, by the root's rotation, of `out upper^-1 into`: the rotation a

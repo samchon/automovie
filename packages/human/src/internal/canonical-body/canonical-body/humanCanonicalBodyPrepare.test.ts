@@ -1,15 +1,16 @@
+import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanCanonicalBody,
@@ -162,7 +163,7 @@ test("registers the facial sites on the head hull and the neck sites on the neck
       const carrier: IAutoMoviePhysicalSegment = segment(body, bone);
       const frame: IAutoMovieHumanoidSurfaces.IFrame = regions[site];
       assert.equal(frame.bone, bone, `${id} ${site} carrier`);
-      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         carrier.neutral.position,
         frame.point,
       );
@@ -171,7 +172,7 @@ test("registers the facial sites on the head hull and the neck sites on the neck
         `${id} ${site} lies on its hull`,
       );
       assert(
-        nclose(AutoMovieCoreVector3.length(frame.normal), 1, TOLERANCE),
+        nclose(AutoMovieGeometryVector3.length(frame.normal), 1, TOLERANCE),
         `${id} ${site} normal is unit`,
       );
     }
@@ -202,7 +203,7 @@ test("posed head modules share the pivot and carry the mouth in the head frame",
     const mouthAt =
       AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(mouth);
     const translation: IAutoMovieVector3 = { x: 0.4, y: -0.2, z: 0.7 };
-    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    const pivot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       head.neutral.position,
       translation,
     );
@@ -248,7 +249,7 @@ test("posed head modules share the pivot and carry the mouth in the head frame",
       assert(
         vclose(
           observed.point,
-          AutoMovieCoreVector3.add(pivot, turn(mouth.point)),
+          AutoMovieGeometryVector3.add(pivot, turn(mouth.point)),
           TOLERANCE,
         ),
         `${label} mouth point`,
@@ -319,7 +320,7 @@ test("plants each foot's sites on its own hull extremes and carriers", () => {
       assert(
         vclose(
           frame.point,
-          AutoMovieCoreVector3.subtract(world, carrier.neutral.position),
+          AutoMovieGeometryVector3.subtract(world, carrier.neutral.position),
           TOLERANCE,
         ),
         `${side} ${site} sits at its hull extreme`,
@@ -338,21 +339,21 @@ test("plants each foot's sites on its own hull extremes and carriers", () => {
     assert(sole !== undefined, `${side} foot has a contact sole`);
     assert(foot.shapes.every((shape) => shape.id !== sole.id));
     assert(sole.halfExtents.x > 0 && sole.halfExtents.z > 0);
-    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       sole.transform.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    const base: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    const base: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       ankle,
-      AutoMovieCoreVector3.subtract(
+      AutoMovieGeometryVector3.subtract(
         sole.transform.position,
-        AutoMovieCoreVector3.scale(up, sole.halfExtents.y),
+        AutoMovieGeometryVector3.scale(up, sole.halfExtents.y),
       ),
     );
     const height = (points: readonly IAutoMovieVector3[]): number =>
       Math.min(
         ...points.map((p) =>
-          AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(p, base), up),
+          AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(p, base), up),
         ),
       );
     assert(up.y > 0, `${side} sole faces up`);
@@ -371,8 +372,8 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
   const bones: IAutoMovieResolvedBone[] =
     AutoMovieCoreKinematics.prepareResolvePose(
       body.skeleton,
-      AutoMovieCoreHumanoidJointAxes,
-      AutoMovieCoreHumanoidRestFrame,
+      AutoMovieGeometryHumanoidJointAxes,
+      AutoMovieHumanoidRestFrame,
     )({
       skeleton: body.skeleton.id,
       root: null,
@@ -393,7 +394,7 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
       AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         sockets.toeLeft,
       )(toes),
-      AutoMovieCoreVector3.add(toes.worldPosition, turned),
+      AutoMovieGeometryVector3.add(toes.worldPosition, turned),
       TOLERANCE,
     ),
   );
@@ -402,7 +403,7 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
       AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         sockets.soleLeft,
       )(foot),
-      AutoMovieCoreVector3.add(foot.worldPosition, sockets.soleLeft.point),
+      AutoMovieGeometryVector3.add(foot.worldPosition, sockets.soleLeft.point),
       TOLERANCE,
     ),
   );
@@ -435,7 +436,7 @@ function hullDistance(
   point: IAutoMovieVector3,
 ) => number {
   const shapes = carrier.shapes.map((shape) =>
-    AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
+    AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape),
   );
   return (pose, point) =>
     Math.min(...shapes.map((distance) => distance(pose)(point, point)));
@@ -446,13 +447,13 @@ function hullPoints(
   carrier: IAutoMoviePhysicalSegment,
   module?: string,
 ): IAutoMovieVector3[] {
-  const place = AutoMovieCoreRigidTransform.prepareCompose(carrier.neutral);
+  const place = AutoMovieGeometryRigidTransform.prepareCompose(carrier.neutral);
   return carrier.shapes.flatMap((shape) =>
     shape.kind !== "hull" ||
     (module !== undefined && shape.id !== module && !shape.id.startsWith(`${module}.`))
       ? []
       : shape.points.map(
-          AutoMovieCoreRigidTransform.preparePoint(place(shape.transform)),
+          AutoMovieGeometryRigidTransform.preparePoint(place(shape.transform)),
         ),
   );
 }

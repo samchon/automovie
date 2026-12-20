@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { readSplitBandCycle } from "./readSplitBandCycle";
 

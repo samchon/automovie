@@ -1,4 +1,10 @@
 import {
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import {
   IAutoMovieAimDriver,
   IAutoMovieMatrix4,
   IAutoMovieQuaternion,
@@ -6,26 +12,25 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compose, decompose, position } from "../../matrix/matrix4";
-import {
-  multiply,
-  prepareAxisAngle,
-  prepareSlerp,
-  rotateVector,
-} from "../../rotation/quaternion";
-import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import {
-  cross,
-  dot,
-  length,
-  normalize,
-  scale,
-  subtract,
-} from "../../vectors/vector3";
 import { aimVectorFinding } from "./aimVectorFinding";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
+
+const compose = AutoMovieGeometryMatrix4.compose;
+const decompose = AutoMovieGeometryMatrix4.decompose;
+const position = AutoMovieGeometryMatrix4.position;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const prepareSlerp = AutoMovieGeometryQuaternion.prepareSlerp;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const shortestArcBetween = AutoMovieGeometryRotationOperations.shortestArcBetween;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Turn the owner's aim axis toward the target, rolling its up axis toward

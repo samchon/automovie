@@ -83,7 +83,7 @@ export namespace AutoMovieMotionHumanHandFrame {
    * Bind a hand surface to resolved world bones.
    *
    * Supply bones from the body's canonical rig at their
-   * `AutoMovieCoreBoneIndex` slots. Every read needs the hand slot. A digit
+   * `AutoMovieGeometryBoneIndex` slots. Every read needs the hand slot. A digit
    * tip or pad also needs the slot of the bone declared by its region.
    *
    * @param body The body that owns the bones and surface geometry.

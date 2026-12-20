@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionNode,
@@ -10,13 +14,16 @@ import type {
 
 import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
 import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+
 import { applyConstructionContinuation } from "./applyConstructionContinuation";
 import { constructionBridgeRealize } from "./constructionBridgeRealize";
 import { createConstructionRing } from "./createConstructionRing";
-import { restoreConstructionState } from "./restoreConstructionState";
+
 import { signConstructionContinuation } from "./signConstructionContinuation";
-import { snapConstructionState } from "./snapConstructionState";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
 
 export function constructionContinuationRealize(
   node: IAutoMovieConstructionContinuation,

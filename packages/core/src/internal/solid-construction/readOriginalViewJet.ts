@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewLoftInputsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAxis,
   IAutoMovieGeometryError,
@@ -10,11 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftViewRead } from "../../geometry/loft/AutoMovieCoreLoftViewRead";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
+
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const loftWorldJet = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet;
 
 /**
  * Read an original positive section's world jet without first lofting it.
@@ -36,7 +42,7 @@ export function readOriginalViewJet(
   if (readAxis === undefined)
     return refuseGeometry("construction", "Original view world2 requires actual axis2, not frame values alone.");
   const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> =
-    AutoMovieCoreLoftViewRead.jets(source, station);
+    AutoMovieGeometryLoftViewRead.jets(source, station);
   if (!inputs.success)
     return mapGeometryFailureReason(inputs, (reason) => `Original view world2: ${reason}`);
 

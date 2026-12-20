@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectRecipe,
@@ -6,9 +11,6 @@ import type {
   IAutoMovieWorldEffectZone,
 } from "@automovie/interface";
 
-import { AutoMovieCoreRenderTarget } from "../../render/AutoMovieCoreRenderTarget";
-import { AutoMovieCoreCanonicalJson } from "../../text/AutoMovieCoreCanonicalJson";
-import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 import { admitEffectTransport } from "./admitEffectTransport";
 
 export function materializeCompiledEffects(
@@ -17,7 +19,7 @@ export function materializeCompiledEffects(
   return [...props.cues]
     .sort(
       (left: IAutoMovieShotEffectCue, right: IAutoMovieShotEffectCue): number =>
-        AutoMovieCoreText.compareCodeUnits(left.id, right.id),
+        AutoMovieGeometryText.compareCodeUnits(left.id, right.id),
     )
     .flatMap((cue: IAutoMovieShotEffectCue): IAutoMovieCompiledEffect[] => {
       const zone: IAutoMovieWorldEffectZone | undefined =
@@ -34,8 +36,8 @@ export function materializeCompiledEffects(
             );
       if (zone === undefined || recipe === undefined) return [];
       admitEffectTransport(recipe);
-      const seedDigest: string = AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-        AutoMovieCoreCanonicalJson.canonicalize(
+      const seedDigest: string = AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+        AutoMovieGeometryCanonicalJson.canonicalize(
           props.type === "shot"
             ? {
                 protocol: "automovie.effect-stream.v1",
@@ -70,7 +72,7 @@ export function materializeCompiledEffects(
       return [
         {
           ...core,
-          digest: AutoMovieCoreRenderTarget.autoMovieRenderDigest(AutoMovieCoreCanonicalJson.canonicalize(core)),
+          digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(AutoMovieGeometryCanonicalJson.canonicalize(core)),
         },
       ];
     });

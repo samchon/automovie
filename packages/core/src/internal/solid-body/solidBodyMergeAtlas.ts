@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBody,
@@ -5,15 +6,16 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { ISolidCyclePrepared } from "../solid-cycle/ISolidCyclePrepared";
-import { prepareSolidCycleChart } from "../solid-cycle/prepareSolidCycleChart";
-import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
-import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
-import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
-import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ISolidBodyMergeAtlasBest } from "./ISolidBodyMergeAtlasBest";
 import { solidBodyMergeKept } from "./solidBodyMergeKept";
+
+type ISolidCyclePrepared = AutoMovieGeometrySolidCycleOperations.ISolidCyclePrepared;
+const prepareSolidCycleChart = AutoMovieGeometrySolidCycleOperations.prepareSolidCycleChart;
+const solidCycleCopy = AutoMovieGeometrySolidCycleOperations.solidCycleCopy;
+const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;
+const solidCycleHeld = AutoMovieGeometrySolidCycleOperations.solidCycleHeld;
+const solidCyclePiece = AutoMovieGeometrySolidCycleOperations.solidCyclePiece;
 
 export function solidBodyMergeAtlas(
   body: IAutoMovieSolidBody.IBody,
@@ -163,7 +165,7 @@ export function solidBodyMergeAtlas(
         if (to === undefined) return { success: true, value: null };
 
         // A segment of a boundary one owner supplies to both faces maps the point by that owner's correspondence, between vertices
-        // as well as at them (`AutoMovieCoreSolidCycle.piece`), so the point reached lies on the same physical boundary point as the
+        // as well as at them (`AutoMovieGeometrySolidCycle.piece`), so the point reached lies on the same physical boundary point as the
         // foot; a segment a clip made maps by its chord's share.
         const exact: IAutoMovieSolidCycle.IExact | null =
           solidCyclePiece(best.cycle, best.foot.segment)

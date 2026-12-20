@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -5,11 +6,10 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { validateMaterialLobes } from "./validateMaterialLobes";
 
 const paths = (material: object, parts: object[] = []): string[] => {
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   validateMaterialLobes({
     material: { id: "silk", ...material } as IAutoMovieMaterial,
     path: "$m",

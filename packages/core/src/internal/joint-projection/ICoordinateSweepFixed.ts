@@ -1,6 +1,7 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type { IAutoMovieRestFrame } from "@automovie/interface";
 
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
 
 /*
  * What every query of one projector shares.

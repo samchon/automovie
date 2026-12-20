@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
@@ -44,7 +44,7 @@ export function subdivideRecoveryFeatureChartCuts(
   // and its rounding error therefore use units of 2^-1075 mm below.
   function integer(value: number): bigint {
     const { significand, exponent }: IAutoMovieBinary64Dyadic =
-      AutoMovieCoreMath.decomposeFiniteBinary64(value);
+      AutoMovieGeometryMath.decomposeFiniteBinary64(value);
     return significand << BigInt(exponent + 1074);
   }
   // Retain 53 significant bits and at least the binary64 subnormal quantum.

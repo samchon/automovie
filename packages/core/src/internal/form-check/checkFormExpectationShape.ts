@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
@@ -7,10 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import { CHECK_FORM_EXPECTATION_AXES } from "./CHECK_FORM_EXPECTATION_AXES";
 import { ascending } from "./ascending";
+
+const measureMeshPieces = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces;
 
 /*
  * The findings of every given shape field on one subject's mesh, in field

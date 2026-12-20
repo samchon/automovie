@@ -1,4 +1,8 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import type { AutoMovieGeometryGradedGroundOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometrySurfaceGroundOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHeightRule,
   IAutoMovieTessellation,
@@ -6,16 +10,20 @@ import type {
 } from "@automovie/interface";
 
 import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
-import { upwardNormal } from "../surface-ground/upwardNormal";
-import type { IGradedGround } from "./IGradedGround";
-import type { IGroundBed } from "./IGroundBed";
+
 import type { IGroundFace } from "./IGroundFace";
-import type { IGroundSlope } from "./IGroundSlope";
+
 import type { IGroundWeld } from "./IGroundWeld";
 import { createGroundWeld } from "./createGroundWeld";
 import type { IGroundTriangles } from "./IGroundTriangles";
 import type { IGroundDivision } from "./IGroundDivision";
 import { subtractBed } from "./subtractBed";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const upwardNormal = AutoMovieGeometrySurfaceGroundOperations.upwardNormal;
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
+type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
+type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
 
 type Corner = IAutoMovieHeightRule.IBedCorner;
 

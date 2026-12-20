@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometrySwivelArcsOperations,
+  AutoMovieGeometrySwivelJointReadings,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
@@ -5,18 +10,6 @@ import type {
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
-import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
-import type { SwivelReadInput } from "../kinematics/swivel-readings/SwivelReadInput";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
-import { prepareSwivelConeExceeded } from "../kinematics/swivel-readings/prepareSwivelConeExceeded";
-import { prepareSwivelConeWithin } from "../kinematics/swivel-readings/prepareSwivelConeWithin";
-import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
-import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
-import { arcAboveMargin } from "../swivel-arcs/arcAboveMargin";
-import { prepareArcsCover } from "../swivel-arcs/prepareArcsCover";
-import { unionArcs } from "../swivel-arcs/unionArcs";
 import type { IChart } from "./IChart";
 import type { IReading } from "./IReading";
 import type { IRefused } from "./IRefused";
@@ -24,6 +17,19 @@ import { MARGIN } from "./MARGIN";
 import { PIECE } from "./PIECE";
 import { TURN } from "./TURN";
 import { prepareChartCeilings } from "./prepareChartCeilings";
+
+type ISwivelReadingCone = AutoMovieGeometryKinematicsOperations.ISwivelReadingCone;
+const SWIVEL_READING_AXES = AutoMovieGeometrySwivelJointReadings.AXES;
+type SwivelReadInput = AutoMovieGeometryKinematicsOperations.SwivelReadInput;
+type SwivelReadingAxis = AutoMovieGeometryKinematicsOperations.SwivelReadingAxis;
+const prepareSwivelConeExceeded = AutoMovieGeometryKinematicsOperations.prepareSwivelConeExceeded;
+const prepareSwivelConeWithin = AutoMovieGeometryKinematicsOperations.prepareSwivelConeWithin;
+const prepareSwivelReadingBounds = AutoMovieGeometryKinematicsOperations.prepareSwivelReadingBounds;
+const swivelReadingInterval = AutoMovieGeometryKinematicsOperations.swivelReadingInterval;
+const swivelReadingRig = AutoMovieGeometryKinematicsOperations.swivelReadingRig;
+const arcAboveMargin = AutoMovieGeometrySwivelArcsOperations.arcAboveMargin;
+const prepareArcsCover = AutoMovieGeometrySwivelArcsOperations.prepareArcsCover;
+const unionArcs = AutoMovieGeometrySwivelArcsOperations.unionArcs;
 
 /*
  * Prepare one chart of a box: each limited axis with its bounds.

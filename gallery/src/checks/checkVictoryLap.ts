@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanFoot,
@@ -87,7 +87,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const runnerUp: IArrival = arrival(performance, "w2");
   assert(Math.abs(winner.time - runnerUp.time) <= 1e-7, label);
   assert(
-    AutoMovieCoreVector3.distance(winner.point, runnerUp.point) <= MEET,
+    AutoMovieGeometryVector3.distance(winner.point, runnerUp.point) <= MEET,
     label,
   );
 
@@ -105,8 +105,8 @@ function read(played: checkSceneTakes.IPlayed): void {
   const home: IAutoMovieResolvedBones =
     performance.bones("w2")(performance.end);
   assert(
-    pose[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y >
-      home[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y + RAISED,
+    pose[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y >
+      home[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y + RAISED,
     label,
   );
   for (const side of ["left", "right"] as const)

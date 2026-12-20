@@ -1,6 +1,5 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 
 /**
  * Compose the first-order bearing direction frame `(e, e_s, e_t)` and its
@@ -26,24 +25,24 @@ export function composeReliefBearing1(
   const sf: number = Math.sin(phi[0]!);
   const cp: number = Math.cos(psi[0]!);
   const sp: number = Math.sin(psi[0]!);
-  const g: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const g: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [cf, a],
     [sf, b],
   ]);
-  const hVec: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const hVec: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [-sf, a],
     [cf, b],
   ]);
-  const e: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const e: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [cp, g],
     [sp, c],
   ]);
-  const es: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const es: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [-sp * psi[1]!, g],
     [cp * phi[1]!, hVec],
     [cp * psi[1]!, c],
   ]);
-  const et: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const et: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [-sp * psi[2]!, g],
     [cp * phi[2]!, hVec],
     [cp * psi[2]!, c],

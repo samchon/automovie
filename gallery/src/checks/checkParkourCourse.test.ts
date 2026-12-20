@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -89,11 +90,11 @@ describe("checkParkourCourse", () => {
     let worst: number = 0;
     let at: number = start;
     for (let time: number = start; time <= end; time += 1 / checkParkourCourse.RATE)
-      for (const index of Object.values(AutoMovieCoreBoneIndex)) {
+      for (const index of Object.values(AutoMovieGeometryBoneIndex)) {
         const a = whole(time)[index];
         const b = cut(time)[index];
         if (a === undefined || b === undefined) continue;
-        const error: number = AutoMovieCoreVector3.distance(a.worldPosition, b.worldPosition);
+        const error: number = AutoMovieGeometryVector3.distance(a.worldPosition, b.worldPosition);
         if (error > worst) {
           worst = error;
           at = time;

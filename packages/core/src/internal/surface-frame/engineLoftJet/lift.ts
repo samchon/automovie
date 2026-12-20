@@ -1,10 +1,12 @@
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySplineCurve,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSurfaceJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ILift } from "./ILift";
 import type { SectionJetRow } from "./SectionJetRow";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
@@ -23,7 +25,7 @@ export function lift(
 ): void {
   // The lift values interpolate over phase as the x block of a section.
   const h: SectionJetRow[] = prepared.c.map((x: number[]): SectionJetRow =>
-    AutoMovieCoreSplineCurve.jet(x, n, t),
+    AutoMovieGeometrySplineCurve.jet(x, n, t),
   );
   const [w0, w1, w2] = prepared.directions as [
     AutoMovieVector3Tuple,
@@ -31,17 +33,17 @@ export function lift(
     AutoMovieVector3Tuple,
   ];
   applyLiftFirstOrder(jet, w0, w1, h[0]![0], h[1]![0], h[0]![2]);
-  jet.ss = AutoMovieCoreSolidVector.sum(
+  jet.ss = AutoMovieGeometrySolidVector.sum(
     jet.ss,
-    AutoMovieCoreSolidVector.scale(w0, h[2]![0]),
-    AutoMovieCoreSolidVector.scale(w1, 2 * h[1]![0]),
-    AutoMovieCoreSolidVector.scale(w2, h[0]![0]),
+    AutoMovieGeometrySolidVector.scale(w0, h[2]![0]),
+    AutoMovieGeometrySolidVector.scale(w1, 2 * h[1]![0]),
+    AutoMovieGeometrySolidVector.scale(w2, h[0]![0]),
   );
-  jet.st = AutoMovieCoreSolidVector.sum(
+  jet.st = AutoMovieGeometrySolidVector.sum(
     jet.st,
-    AutoMovieCoreSolidVector.scale(w0, h[1]![2]),
-    AutoMovieCoreSolidVector.scale(w1, h[0]![2]),
+    AutoMovieGeometrySolidVector.scale(w0, h[1]![2]),
+    AutoMovieGeometrySolidVector.scale(w1, h[0]![2]),
   );
   jet.tt =
-    AutoMovieCoreSolidVector.sum(jet.tt, AutoMovieCoreSolidVector.scale(w0, h[0]![4]));
+    AutoMovieGeometrySolidVector.sum(jet.tt, AutoMovieGeometrySolidVector.scale(w0, h[0]![4]));
 }

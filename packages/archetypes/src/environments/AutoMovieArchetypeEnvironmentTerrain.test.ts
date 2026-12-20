@@ -1,6 +1,8 @@
+import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
+import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, qclose, vclose } from "@automovie/config";
-import { AutoMovieCoreEnvironmentCompiler, AutoMovieCoreSpace } from "@automovie/core";
+
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentTerrain,
@@ -86,7 +88,7 @@ describe("a terrain parcel declared by the public call", (): void => {
     const space = place.stage.space!;
     assert.ok(space.walkable.includes("yard/land/ground"));
     assert.ok(!space.walkable.includes("yard/land/water/pond"));
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(space);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(space);
     assert.ok(nclose(heightAt(10, 10)!, 0), "level ground stands at the relief");
   });
 
@@ -98,7 +100,7 @@ describe("a terrain parcel declared by the public call", (): void => {
       { x: 5, z: 15 },
       { x: 35, z: 15 },
     ]);
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
     for (const [name, x] of [["start", 5], ["end", 35]] as const) {
       const anchor = place.anchors[`land/paths/lane/${name}`]!.translation;
       assert.ok(nclose(anchor.x, x), name);
@@ -110,7 +112,7 @@ describe("a terrain parcel declared by the public call", (): void => {
   test("rests a point on the ground at its plan place", (): void => {
     const place = compile(parcel());
     const bench = place.anchors["land/amenities/bench"]!.translation;
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
     assert.ok(nclose(bench.x, 20));
     assert.ok(nclose(bench.z, 5));
     assert.ok(nclose(bench.y, heightAt(20, 5)!));
@@ -131,7 +133,7 @@ describe("the ground of a terrain parcel", (): void => {
       size: { width: 40, depth: 30 },
       relief: { kind: "plane", height: 1, slope: { risePerX: 0.05, risePerZ: -0.02 } },
     });
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
     for (const [x, z] of [
       [5, 5],
       [20, 12],
@@ -151,7 +153,7 @@ describe("the ground of a terrain parcel", (): void => {
       holes: [box(5, 5, 4, 4)],
       pads: { slab: { outline: box(25, 10, 6, 6), height: 0, cut: true } },
     });
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
     assert.equal(heightAt(7, 7), null, "the hole holds no ground");
     assert.equal(heightAt(28, 13), null, "the cut pad holds no ground");
     for (const [x, z] of [
@@ -179,7 +181,7 @@ describe("a disk of trees on a terrain parcel", (): void => {
     const place = compile(disk(6), 2);
     const trees = plants(place);
     assert.equal(trees.length, 6);
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
     for (const { translation: { x, y, z }, rotation, scale } of trees) {
       assert.ok(Math.hypot(x - 20, z - 20) <= 8 + 1e-9, "inside the disk");
       assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
@@ -266,7 +268,7 @@ describe("a wood of real trees on a terrain parcel", (): void => {
     const place = compile(content());
     const trees = plants(place);
     assert.ok(trees.length > 1, "a wood has trees");
-    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
     trees.forEach(({ translation: { x, y, z } }, i): void => {
       assert.ok(x >= 8 && x <= 32 && z >= 3 && z <= 27, "inside the wood's outline");
       assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
@@ -447,7 +449,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     });
     const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) => {
       const place = compile(recipe(pad));
-      return AutoMovieCoreSpace.prepareHeightAt(place.stage.space!)(x, 20)!;
+      return AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!)(x, 20)!;
     };
     const pad = { height: 0.5, outline: box(18, 18, 4, 4) };
     assert.ok(nclose(heightAt(pad, 20), 0.5, 1e-6), "pad centre at its height");
@@ -460,7 +462,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
 
   test("returns the ground one in two past the level half of a one-metre shoulder where the author states neither, and as they state where they do", (): void => {
     const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) =>
-      AutoMovieCoreSpace.prepareHeightAt(
+      AutoMovieGeometrySpace.prepareHeightAt(
         compile({
           size: { width: 40, depth: 40 },
           relief: { kind: "level" },

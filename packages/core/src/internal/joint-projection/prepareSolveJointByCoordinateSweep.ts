@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryScalarArithmeticOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieJointPose,
@@ -5,10 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
-import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
-import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
-import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
+
 import type { IComposed } from "./IComposed";
 import type { ICoordinateSweepFixed } from "./ICoordinateSweepFixed";
 import type { ICoordinateSweepInput } from "./ICoordinateSweepInput";
@@ -17,6 +18,11 @@ import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import { RATIO } from "./RATIO";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";
 import { preparePairJointProjection } from "./preparePairJointProjection";
+
+const ORDINARY_QUATERNION_SQUARED_MAX = AutoMovieGeometryRotationOperations.ORDINARY_QUATERNION_SQUARED_MAX;
+const ORDINARY_QUATERNION_SQUARED_MIN = AutoMovieGeometryRotationOperations.ORDINARY_QUATERNION_SQUARED_MIN;
+const quaternionNormalizationDivisor = AutoMovieGeometryRotationOperations.quaternionNormalizationDivisor;
+const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;
 
 /**
  * A reader that projects one target by refining a clinical coordinate at a time, for a

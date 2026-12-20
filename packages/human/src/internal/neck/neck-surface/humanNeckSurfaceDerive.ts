@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -168,7 +166,7 @@ export function humanNeckSurfaceDerive(
     crown: {
       chain: crown.chain,
       end: crown.end,
-      point: AutoMovieCoreSolidVector.scale(crown.point, scale),
+      point: AutoMovieGeometrySolidVector.scale(crown.point, scale),
       critical: crown.critical,
     },
     visibleLength: sections[sections.length - 1]!.centre[1] - lower.centre[1],

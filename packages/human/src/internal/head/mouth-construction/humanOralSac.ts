@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanOralCavitySection,
@@ -329,14 +329,14 @@ export function humanOralSac(
   // The section's box at each station, as the loft reads its closing outlines.
   function sample(outline: IAutoMovieViewPart.IOutline): number[] {
     const prepared: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(outline, {
+      AutoMovieGeometryViewOutline.create(outline, {
         bottom: start,
         top: end,
       });
     if (!prepared.success)
       throw new Error(`sac outline is not admitted: ${prepared.errors.map((e) => e.reason).join("; ")}`);
     return stations.map((station: number): number => {
-      const value = AutoMovieCoreViewOutlineRead.value(
+      const value = AutoMovieGeometryViewOutlineRead.value(
         prepared.value,
         station,
       );
@@ -348,7 +348,7 @@ export function humanOralSac(
   return {
     part: {
       name: "mouth.sac",
-      axis: AutoMovieCoreViewAxis.straight(
+      axis: AutoMovieGeometryViewAxis.straight(
         [back[0], back[1], 0],
         [0, 0, 1],
         [v[0], v[1], 0],

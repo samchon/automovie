@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanDress,
@@ -29,15 +29,15 @@ export function dressCaseWearable(
     id: "hold",
     kind: "handle",
     symmetry: "none",
-    frame: AutoMovieCoreTransform.of(
+    frame: AutoMovieGeometryTransform.of(
       hat ? { x: -0.13, y: 0.002, z: 0 } : { x: 0, y: 0.02, z: 0 },
       hat
-        ? AutoMovieCoreMath.quaternionFromBasis(
+        ? AutoMovieGeometryMath.quaternionFromBasis(
             { x: 0, y: 0, z: 1 },
             { x: 0, y: 1, z: 0 },
             { x: -1, y: 0, z: 0 },
           )
-        : AutoMovieCoreMath.quaternionFromBasis(
+        : AutoMovieGeometryMath.quaternionFromBasis(
             { x: 1, y: 0, z: 0 },
             { x: 0, y: 0, z: 1 },
             { x: 0, y: -1, z: 0 },
@@ -84,7 +84,7 @@ export function dressCaseWearable(
  * The turn about the vertical an item faces by, degrees to its quaternion.
  */
 const FACING: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * The items' wear sockets.
@@ -97,17 +97,17 @@ export namespace dressCaseWearable {
   export const WEAR: Readonly<
     Record<IAutoMovieMotionHumanDress.Item, IAutoMovieAffordance["frame"]>
   > = {
-    hat: AutoMovieCoreTransform.of(
+    hat: AutoMovieGeometryTransform.of(
       { x: 0, y: 0.11, z: 0 },
-      AutoMovieCoreMath.quaternionFromBasis(
+      AutoMovieGeometryMath.quaternionFromBasis(
         { x: 0, y: 0, z: 1 },
         { x: 0, y: -1, z: 0 },
         { x: 1, y: 0, z: 0 },
       ),
     ),
-    glasses: AutoMovieCoreTransform.of(
+    glasses: AutoMovieGeometryTransform.of(
       { x: 0, y: 0.016, z: -0.002 },
-      AutoMovieCoreMath.quaternionFromBasis(
+      AutoMovieGeometryMath.quaternionFromBasis(
         { x: 1, y: 0, z: 0 },
         { x: 0, y: 0, z: -1 },
         { x: 0, y: 1, z: 0 },

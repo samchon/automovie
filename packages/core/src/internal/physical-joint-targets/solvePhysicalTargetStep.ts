@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
@@ -5,9 +6,10 @@ import type {
   IAutoMovieSolvePhysicalTargetStep,
 } from "@automovie/interface";
 
-import { decomposeSingularMatrix } from "../dense-linear-algebra/matrixReduction";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
+
+const decomposeSingularMatrix = AutoMovieGeometryMath.decomposeSingularMatrix;
 
 export function solvePhysicalTargetStep(
   input: IAutoMovieSolvePhysicalTargetStep.IInput,

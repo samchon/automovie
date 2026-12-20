@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryPriorityQueueOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,16 +11,18 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
-import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import type { ISolidBoundaryEar } from "./ISolidBoundaryEar";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
-import { orientSolidChart } from "./orientSolidChart";
+
 import { triangulateSolidBoundaryIdentity } from "./triangulateSolidBoundaryIdentity";
 import { triangulateSolidBoundaryLocality } from "./triangulateSolidBoundaryLocality";
 import { triangulateSolidBoundaryRepresented } from "./triangulateSolidBoundaryRepresented";
 import { triangulateSolidBoundarySeparable } from "./triangulateSolidBoundarySeparable";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+type IBinaryMinHeap<T> = AutoMovieGeometryPriorityQueueOperations.IBinaryMinHeap<T>;
+const createBinaryMinHeap = AutoMovieGeometryPriorityQueueOperations.createBinaryMinHeap;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 export function triangulateSolidBoundary(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

@@ -4,7 +4,6 @@ import type {
   IAutoMovieSolidTrim,
 } from "@automovie/interface";
 
-
 /**
  * Lookups into a realized construction by the names its tree gave: a face's
  * surface by its view part's or join's name, a join by its name (its blend

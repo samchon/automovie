@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
@@ -45,11 +46,11 @@ describe("AutoMovieArchetypeRemote", (): void => {
       const z = archetypeExtent(remote, "z");
       const button = remote.affordance("button");
       assert.ok(Math.abs(button.frame.translation.z - z.high) <= 1e-12, `${seed} on the front face`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} pressed into the front`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} pressed into the front`);
       const grip = remote.affordance("grip");
       assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the thickness`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
       assert.ok(grip.frame.translation.y < button.frame.translation.y, `${seed} below the button`);
       const pinch = remote.affordance("pinch");
       assert.ok(Math.abs((pinch.length ?? 0) - x.size) <= 1e-12 && Math.abs((pinch.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the width`);

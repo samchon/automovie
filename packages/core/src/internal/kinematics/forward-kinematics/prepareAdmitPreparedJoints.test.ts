@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,10 +8,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { HIPS_BONE_INDEX } from "../../skeleton-bones/HIPS_BONE_INDEX";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
+
+const HIPS_BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.HIPS_BONE_INDEX;
 
 // The canonical index of each bone the closure names.
 const HIPS: number = HIPS_BONE_INDEX;

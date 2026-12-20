@@ -1,14 +1,16 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieProjectionIntervals,
   IAutoMovieTriangleAttachmentContactBound,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { cross } from "../vectors/vector3/cross";
-import { subtract } from "../vectors/vector3/subtract";
 import { measureProjectionIntervals } from "./measureProjectionIntervals";
+
+const adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const cross = AutoMovieGeometryVector3.cross;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Bound contact with one support triangle in metres.

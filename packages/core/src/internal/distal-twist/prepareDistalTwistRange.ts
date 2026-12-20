@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryDistalTwistSwivelRange,
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwivelJointReadings,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
@@ -5,11 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreSwivelJointReadings } from "../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { IDistalTwistRangeProps } from "./IDistalTwistRangeProps";
 import type { IDistalTwistRangeRequest } from "./IDistalTwistRangeRequest";
@@ -17,7 +19,7 @@ import type { IDistalTwistRangeRequest } from "./IDistalTwistRangeRequest";
 /**
  * The swivels of one bend branch at which a prepared chain's distally twisting
  * mid segment (a forearm) can take, inside its twist range, the twist a
- * requested effector rotation leaves it (`AutoMovieCoreDistalTwistSwivelRange`), read from
+ * requested effector rotation leaves it (`AutoMovieGeometryDistalTwistSwivelRange`), read from
  * the chain's preparation as `solveDistalTwist` reads its equation: the
  * effector's rest-carried abduction and flexion axes and its clinical-zero
  * twist give the two directions of the zero-twist reading, and the request seen
@@ -38,7 +40,7 @@ export function prepareDistalTwistRange(
   props: IDistalTwistRangeProps,
 ): (
   request: IDistalTwistRangeRequest,
-) => AutoMovieCoreDistalTwistSwivelRange.IRange | null {
+) => AutoMovieGeometryDistalTwistSwivelRange.IRange | null {
   const constraint: IAutoMovieJointConstraint | null =
     props.prepared.lowerDomain.constraint;
   if (constraint === null) return (): null => null;
@@ -50,38 +52,38 @@ export function prepareDistalTwistRange(
     props.fixed.zero();
   const abduction: IAutoMovieVector3 = props.fixed.abduction();
   const flexion: IAutoMovieVector3 = props.fixed.flexion();
-  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(props.axis);
-  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    AutoMovieCoreVector3.scale(abduction, cosine),
-    AutoMovieCoreVector3.scale(flexion, sine),
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(props.axis);
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.scale(abduction, cosine),
+    AutoMovieGeometryVector3.scale(flexion, sine),
   );
-  const ahead: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-    AutoMovieCoreVector3.scale(abduction, sine),
-    AutoMovieCoreVector3.scale(flexion, cosine),
+  const ahead: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+    AutoMovieGeometryVector3.scale(abduction, sine),
+    AutoMovieGeometryVector3.scale(flexion, cosine),
   );
   const read: (
     carried: (swivel: number) => IAutoMovieVector3,
-  ) => AutoMovieCoreDistalTwistSwivelRange.IRange =
-    AutoMovieCoreDistalTwistSwivelRange.prepare({
+  ) => AutoMovieGeometryDistalTwistSwivelRange.IRange =
+    AutoMovieGeometryDistalTwistSwivelRange.prepare({
       axis,
       normal,
       ahead,
-      range: AutoMovieCoreSwivelJointReadings.rig(twist, props.frame),
+      range: AutoMovieGeometrySwivelJointReadings.rig(twist, props.frame),
     });
   return ({
     posed,
     rotation,
-  }: IDistalTwistRangeRequest): AutoMovieCoreDistalTwistSwivelRange.IRange | null => {
+  }: IDistalTwistRangeRequest): AutoMovieGeometryDistalTwistSwivelRange.IRange | null => {
     const wanted: IAutoMovieQuaternion =
-      AutoMovieCoreQuaternion.normalize(rotation);
+      AutoMovieGeometryQuaternion.normalize(rotation);
     return read((swivel: number): IAutoMovieVector3 => {
-      const at: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(swivel);
-      return AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.multiply(
-          AutoMovieCoreQuaternion.inverse(
-            AutoMovieCoreQuaternion.multiply(
-              AutoMovieCoreQuaternion.multiply(
-                AutoMovieCoreQuaternion.multiply(
+      const at: AutoMovieGeometryHingedArmSwivel.IPoseResult = posed(swivel);
+      return AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.inverse(
+            AutoMovieGeometryQuaternion.multiply(
+              AutoMovieGeometryQuaternion.multiply(
+                AutoMovieGeometryQuaternion.multiply(
                   props.prepared.upper.worldRotation,
                   at.upper,
                 ),

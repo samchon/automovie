@@ -1,3 +1,12 @@
+import type { AutoMovieGeometryConstructionSplitSeam } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstructionSplitOperations,
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryLoftFrame,
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
@@ -16,30 +25,27 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionSplitSeam } from "../../geometry/construction/AutoMovieCoreConstructionSplitSeam";
 import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
-import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
+
 import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
 import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { prepareSplitForkSkin } from "../solid-construction/prepareSplitForkSkin";
 import { readSplitBandCycle } from "../solid-construction/readSplitBandCycle";
 import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle";
-import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
+
 import { roundSplitBandForks } from "../solid-construction/roundSplitBandForks";
-import { snapConstructionState } from "../solid-construction/snapConstructionState";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
 import type { IConstructionSplitRealizeChildrenItem } from "./IConstructionSplitRealizeChildrenItem";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
 import type { IConstructionSplitRealizeSeam } from "./IConstructionSplitRealizeSeam";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
 import { bandRailCycle } from "./bandRailCycle";
-import { basisConstructionSplitCompose } from "./basisConstructionSplitCompose";
+
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
 import { constructionSplitRealizeAdmit } from "./constructionSplitRealizeAdmit";
 import { constructionSplitRealizeChordLoop } from "./constructionSplitRealizeChordLoop";
@@ -48,11 +54,18 @@ import { constructionSplitRealizeFan } from "./constructionSplitRealizeFan";
 import { constructionSplitRealizeRailJet } from "./constructionSplitRealizeRailJet";
 import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
 import { createConstructionSplitBand } from "./createConstructionSplitBand";
-import { createConstructionSplitSeam } from "./createConstructionSplitSeam";
+
 import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
-import { straightConstructionSplitSeam } from "./straightConstructionSplitSeam";
+
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const basisConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.basisConstructionSplitCompose;
+const createConstructionSplitSeam = AutoMovieGeometryConstructionSplitOperations.createConstructionSplitSeam;
+const straightConstructionSplitSeam = AutoMovieGeometryConstructionSplitOperations.straightConstructionSplitSeam;
 
 export function constructionSplitRealize(
   node: IAutoMovieConstructionSplit,
@@ -124,17 +137,17 @@ export function constructionSplitRealize(
     const hostInto: 1 | -1 = node.hostEnd === "bottom" ? -1 : 1;
 
     // The end section's normal out of the host: the stations advance along
-    // `v x u` of a section's frame (`AutoMovieCoreLoftFrame`), so the outward
+    // `v x u` of a section's frame (`AutoMovieGeometryLoftFrame`), so the outward
     // normal at the last station is `v x u` and at the first its negative.
     const layer: IAutoMovieLoftChain.ILayer =
       hostChain.layers[
         node.hostEnd === "bottom" ? 0 : hostChain.layers.length - 1
       ]!;
     const frame: IAutoMovieLoftSectionFrame =
-      layer.frame ?? AutoMovieCoreLoftFrame.horizontal(layer.y);
-    const endNormal: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.cross(frame.v, frame.u),
+      layer.frame ?? AutoMovieGeometryLoftFrame.horizontal(layer.y);
+    const endNormal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.cross(frame.v, frame.u),
         hostInto,
       ),
     );
@@ -208,7 +221,7 @@ export function constructionSplitRealize(
     if (node.profile !== undefined || derived !== undefined) {
       const S: number = CONSTRUCTION_VIEWS_SCALE;
       const made: ReturnType<
-        typeof AutoMovieCoreConstructionSplitSeam.create
+        typeof AutoMovieGeometryConstructionSplitSeam.create
       > = createConstructionSplitSeam(
         {
           host,

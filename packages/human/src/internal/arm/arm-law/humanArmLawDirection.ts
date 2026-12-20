@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -10,5 +10,5 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export function humanArmLawDirection(
   v: readonly number[],
 ): AutoMovieVector3Tuple {
-  return AutoMovieCoreVector3.normalizeTuple([v[0]!, v[1]!, v[2]!]);
+  return AutoMovieGeometryVector3.normalizeTuple([v[0]!, v[1]!, v[2]!]);
 }

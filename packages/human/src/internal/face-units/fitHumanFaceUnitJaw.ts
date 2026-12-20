@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFitRigidMeshTransform } from "@automovie/interface";
 
 import type { IHumanFaceUnitsRegion } from "./IHumanFaceUnitsRegion";
@@ -45,7 +45,7 @@ export function fitHumanFaceUnitJaw(
     moved[k + 2]! += a[6]! * x + a[7]! * y + a[8]! * z;
   });
   const fit: IAutoMovieFitRigidMeshTransform.IResult =
-    AutoMovieCoreMath.prepareFitRigidMeshTransform(
+    AutoMovieGeometryMath.prepareFitRigidMeshTransform(
       reference,
       Array.from({ length: count }, (_, i: number): number => i),
     )(moved);

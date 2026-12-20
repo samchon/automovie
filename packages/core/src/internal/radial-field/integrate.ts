@@ -1,13 +1,19 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPolynomialRootsOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
 import { flux } from "./flux";
 import { gauss } from "./gauss";
 import { integrateRadialFieldCross } from "./integrateRadialFieldCross";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const interiorQuadraticRoots = AutoMovieGeometryPolynomialRootsOperations.interiorQuadraticRoots;
 
 /*
  * Integrate one sphere over its nearest-site cell, with zero field outside its

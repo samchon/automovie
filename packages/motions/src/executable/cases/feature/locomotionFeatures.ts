@@ -1,5 +1,6 @@
+import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { AutoMovieArchetypeCane } from "@automovie/archetypes";
-import { AutoMovieCoreSpace } from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanWalkableFloor,
@@ -202,7 +203,7 @@ function floor(): IAutoMovieMotionHumanWalkableFloor {
   ];
   return {
     area: {
-      outer: AutoMovieCoreSpace.footprintRing(corners([-2, 2], [-1, 5])),
+      outer: AutoMovieGeometrySpace.footprintRing(corners([-2, 2], [-1, 5])),
       holes: [],
     },
     obstacles: [{ footprint: corners([-0.5, 0.5], [1.5, 2.5]), top: 1 }],

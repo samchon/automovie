@@ -1,6 +1,7 @@
+import { AutoMovieCoreSolidChain } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
-import { AutoMovieCoreSolidChain, AutoMovieCoreSolidVector as V } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionJoin,

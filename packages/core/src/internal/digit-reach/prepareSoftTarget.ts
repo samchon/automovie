@@ -1,11 +1,16 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IDigitLink } from "./IDigitLink";
+
+const add = AutoMovieGeometryVector3.add;
+const length = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * /** Exponential soft IK in the radial coordinate: identity below L-s and L-s

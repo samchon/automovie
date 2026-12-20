@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -11,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import { kinematicsPrepareFitHingedRotationError } from "./kinematicsPrepareFitHingedRotationError";
 import type { IHingedRotationModel } from "./IHingedRotationModel";
@@ -23,7 +24,7 @@ const axes: IAutoMovieJointAxes = {
   twist: { x: 0, y: 0, z: 1 },
 };
 function rest(z: number): IAutoMovieTransform {
-  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
+  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
 }
 const skeleton: IAutoMovieSkeleton = {
   id: "hinged-rotation-error",
@@ -41,9 +42,9 @@ const source: Omit<IAutoMovieFitChainToTargetProps, "target"> = {
   jointAxes: { rightUpperArm: axes, rightLowerArm: axes, rightHand: axes },
 };
 const workspace = prepareChainFit(source);
-const identity = AutoMovieCoreQuaternion.identity();
+const identity = AutoMovieGeometryQuaternion.identity();
 
-function error(rotation: ReturnType<typeof AutoMovieCoreQuaternion.identity>): number {
+function error(rotation: ReturnType<typeof AutoMovieGeometryQuaternion.identity>): number {
   return kinematicsPrepareFitHingedRotationError(source, workspace.prepared!, axes, rotation, workspace.rig)(identity, identity);
 }
 
@@ -88,7 +89,7 @@ describe("kinematicsPrepareFitHingedRotationError", () => {
       },
     };
     const turn: (degrees: number) => IAutoMovieQuaternion =
-      AutoMovieCoreQuaternion.prepareAxisAngle(axes.flexion);
+      AutoMovieGeometryQuaternion.prepareAxisAngle(axes.flexion);
     for (const angle of [65, 75, 65]) {
       const miss: number = score(identity, articulated, turn(angle), undefined, branch);
       assert.ok(nclose(miss, angle + 30 - 70, 1e-6));
@@ -103,16 +104,16 @@ describe("kinematicsPrepareFitHingedRotationError", () => {
 
   test("misses nothing when the end joint takes the requested rotation inside its range", () => {
     assert.ok(nclose(error(identity), 0, 1e-9));
-    assert.ok(nclose(error(AutoMovieCoreQuaternion.prepareAxisAngle(axes.abduction)(25)), 0, 1e-9));
-    assert.ok(nclose(error(AutoMovieCoreQuaternion.prepareAxisAngle(axes.flexion)(-60)), 0, 1e-9));
+    assert.ok(nclose(error(AutoMovieGeometryQuaternion.prepareAxisAngle(axes.abduction)(25)), 0, 1e-9));
+    assert.ok(nclose(error(AutoMovieGeometryQuaternion.prepareAxisAngle(axes.flexion)(-60)), 0, 1e-9));
   });
 
   test("misses a one-axis rotation by its excess over the end joint's range", () => {
-    assert.ok(nclose(error(AutoMovieCoreQuaternion.prepareAxisAngle(axes.abduction)(50)), 20, 1e-6));
-    assert.ok(nclose(error(AutoMovieCoreQuaternion.prepareAxisAngle(axes.flexion)(90)), 20, 1e-6));
+    assert.ok(nclose(error(AutoMovieGeometryQuaternion.prepareAxisAngle(axes.abduction)(50)), 20, 1e-6));
+    assert.ok(nclose(error(AutoMovieGeometryQuaternion.prepareAxisAngle(axes.flexion)(90)), 20, 1e-6));
   });
 
   test("misses a twist the end joint cannot take by the whole twist", () => {
-    assert.ok(nclose(error(AutoMovieCoreQuaternion.prepareAxisAngle(axes.twist)(40)), 40, 1e-6));
+    assert.ok(nclose(error(AutoMovieGeometryQuaternion.prepareAxisAngle(axes.twist)(40)), 40, 1e-6));
   });
 });

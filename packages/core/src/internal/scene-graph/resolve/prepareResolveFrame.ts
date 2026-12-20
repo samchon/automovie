@@ -1,4 +1,8 @@
 import {
+  AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometrySceneGraphOperations,
+} from "@automovie/geometry";
+import {
   IAutoMovieChannelLimit,
   IAutoMovieDriver,
   IAutoMovieNode,
@@ -13,21 +17,25 @@ import {
 } from "@automovie/interface";
 
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
-import type { IPreparedClipSequence } from "../../keyframes/clip-playback/IPreparedClipSequence";
-import type { IPreparedTrack } from "../../keyframes/clip-playback/IPreparedTrack";
-import type { IPreparedTracks } from "../../keyframes/clip-playback/IPreparedTracks";
-import { prepareClipSequence } from "../../keyframes/clip-playback/prepareClipSequence";
+
 import { prepareProjectClipSequence } from "../../keyframes/clip-playback/prepareProjectClipSequence";
-import { prepareTracks } from "../../keyframes/clip-playback/prepareTracks";
+
 import { indexNodeChildren } from "../indexNodeChildren";
 import { bindProfile } from "./bindProfile";
-import { channelKey } from "./channelKey";
-import { deferPreparation } from "./deferPreparation";
+
 import { orderValueDrivers } from "./orderValueDrivers";
 import { prepareApplyCopy } from "./prepareApplyCopy";
 import { prepareApplyDriven } from "./prepareApplyDriven";
 import { prepareResolveWorldDrivers } from "./prepareResolveWorldDrivers";
 import { prepareSceneComposition } from "./prepareSceneComposition";
+
+type IPreparedClipSequence = AutoMovieGeometryKeyframesOperations.IPreparedClipSequence;
+type IPreparedTrack = AutoMovieGeometryKeyframesOperations.IPreparedTrack;
+type IPreparedTracks = AutoMovieGeometryKeyframesOperations.IPreparedTracks;
+const prepareClipSequence = AutoMovieGeometryKeyframesOperations.prepareClipSequence;
+const prepareTracks = AutoMovieGeometryKeyframesOperations.prepareTracks;
+const channelKey = AutoMovieGeometrySceneGraphOperations.channelKey;
+const deferPreparation = AutoMovieGeometrySceneGraphOperations.deferPreparation;
 
 /**
  * Prepare the scene graph, their clip channels and resolution policy.

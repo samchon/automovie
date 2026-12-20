@@ -1,4 +1,5 @@
-import { AutoMovieCoreAir, AutoMovieCoreFilmTolerance, AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreAir, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -26,8 +27,8 @@ import { AutoMovieMotionHumanFlight } from "./AutoMovieMotionHumanFlight";
 const PUSH: number = 0.4;
 const APEX: number = 0.4;
 /** Time up and down the same height, from free fall. */
-const AIR: number = (2 * Math.sqrt(2 * AutoMovieCoreGravity.STANDARD * APEX)) / AutoMovieCoreGravity.STANDARD;
-const g: number = AutoMovieCoreGravity.STANDARD;
+const AIR: number = (2 * Math.sqrt(2 * AutoMovieGeometryGravity.STANDARD * APEX)) / AutoMovieGeometryGravity.STANDARD;
+const g: number = AutoMovieGeometryGravity.STANDARD;
 
 type Sequence<Instant extends string> = IAutoMovieMotionHumanPhases.ISequence<Instant>;
 
@@ -106,7 +107,7 @@ describe("AutoMovieMotionHumanFlight declarations in a composition", () => {
     for (const name of ["takeoff", "apex"]) assert.ok(names(motion).includes(name), names(motion).join());
     const before = rootAt(body, motion, context, PUSH - 1e-5);
     const after = rootAt(body, motion, context, PUSH + 1e-5);
-    const gap: number = AutoMovieCoreVector3.distance(before, after);
+    const gap: number = AutoMovieGeometryVector3.distance(before, after);
     assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m at the release`);
   });
 
@@ -156,7 +157,7 @@ describe("AutoMovieMotionHumanFlight declarations in a composition", () => {
     const oracle = AutoMovieCoreAir.prepareProjectile({
       origin: { x: 0, y: 0, z: 0 },
       velocity,
-      gravity: AutoMovieCoreGravity.down(),
+      gravity: AutoMovieGeometryGravity.down(),
       drag: { coefficient: 1, area: drag, mass: context.body.massModel.mass },
     });
     const start = context.entry.posture.root;

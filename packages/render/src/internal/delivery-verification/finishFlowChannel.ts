@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieControlRecordFlow } from "@automovie/interface";
 
 import { framePattern } from "../encoded-media/framePattern";
@@ -27,7 +27,7 @@ export function finishFlowChannel(
     },
     frameCount: writer.frames.length,
     sequenceSha256: readSha256Hex(
-      AutoMovieCorePicture.digestAutoMovieBytes(
+      AutoMovieGeometryPicture.digestAutoMovieBytes(
         new TextEncoder().encode(lines),
       ),
     ),

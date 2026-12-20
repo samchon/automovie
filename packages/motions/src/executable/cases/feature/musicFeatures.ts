@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanProp,
@@ -76,7 +74,7 @@ function baton(): IAutoMovieMotionHumanProp {
     subject: "baton",
     frame: {
       position: { x: -0.22, y: 0.95, z: 0.15 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     shapes: [
@@ -85,7 +83,7 @@ function baton(): IAutoMovieMotionHumanProp {
         material: "wood",
         transform: {
           position: { x: 0, y: 0, z: 0.14 },
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
             x: 1,
             y: 0,
             z: 0,

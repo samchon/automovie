@@ -1,4 +1,5 @@
-import { canBlendDifference } from "./canBlendDifference";
+import { AutoMovieGeometryAnimationChannelsOperations } from "@automovie/geometry";
+const canBlendDifference = AutoMovieGeometryAnimationChannelsOperations.canBlendDifference;
 
 /** Prepare the linear blend between fixed keyframe channels. */
 export function prepareLerpChannelValues(

@@ -1,5 +1,7 @@
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeArrow, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreVector3 } from "@automovie/core";
+
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
 import {
@@ -100,9 +102,9 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
       target: targetPoint,
       speed: 55,
     }));
-    const nockOrigin: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+    const nockOrigin: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
       { x: 0, y: 1.5, z: 0 },
-      AutoMovieCoreVector3.normalize(solved.velocity),
+      AutoMovieGeometryVector3.normalize(solved.velocity),
       -length,
     );
     const plan = admitted(AutoMovieMotionArcheryFlight.prepare({

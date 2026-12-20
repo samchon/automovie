@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -11,7 +18,6 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionJointProjectionPairReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionPairReader";
@@ -33,19 +39,22 @@ import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
-import { prepareFlexedCeiling } from "../joint-rom/prepareFlexedCeiling";
-import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
-import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
-import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
-import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
+
 import {
   prepareBilinearAngleBoxCandidates,
   type IPreparedBilinearAngleBoxCandidates,
 } from "../rotation/bilinearAngleBoxCandidates/index";
-import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
-import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
-import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
+
 import type { ICoordinate } from "./ICoordinate";
+
+const prepareFlexedCeiling = AutoMovieGeometryJointRomOperations.prepareFlexedCeiling;
+const prepareToRigAngle = AutoMovieGeometryJointRomOperations.prepareToRigAngle;
+const prepareAdmitPreparedJointInto = AutoMovieGeometryKinematicsOperations.prepareAdmitPreparedJointInto;
+const ORDINARY_QUATERNION_SQUARED_MAX = AutoMovieGeometryRotationOperations.ORDINARY_QUATERNION_SQUARED_MAX;
+const ORDINARY_QUATERNION_SQUARED_MIN = AutoMovieGeometryRotationOperations.ORDINARY_QUATERNION_SQUARED_MIN;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const RAD2DEG = AutoMovieGeometryRotationOperations.RAD2DEG;
+const quaternionNormalizationDivisor = AutoMovieGeometryRotationOperations.quaternionNormalizationDivisor;
 
 const MODULE_COMPOSE_SCRATCH: Float64Array = new Float64Array(4);
 const MODULE_LOCAL_SCRATCH: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -154,7 +163,7 @@ export function jointProjectionPrepare(
     basis: props.basis,
     frame: props.frame,
   });
-  const compose: AutoMovieCoreKinematicsJointRotation.IComposer = (
+  const compose: AutoMovieGeometryKinematicsJointRotation.IComposer = (
     joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   ): IAutoMovieQuaternion => {
     composeInto(
@@ -174,7 +183,7 @@ export function jointProjectionPrepare(
   const readJointRotation: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       props.basis,
       props.frame,
     );

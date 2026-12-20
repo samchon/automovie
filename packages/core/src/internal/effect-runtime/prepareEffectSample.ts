@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectParticle,
@@ -6,8 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { effectValue } from "./effectValue";
+
+const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
 
 export function prepareEffectSample(
   effect: IAutoMovieCompiledEffect,

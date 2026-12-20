@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import type { BuildResult } from "esbuild";
 import { isBuiltin } from "node:module";
@@ -54,7 +54,7 @@ export async function collectMotionTakeFiles(
   const files: { path: string; sha256: string }[] = [];
   const canonical: Map<string, string> = new Map();
   for (const reference of [...references].sort(
-    AutoMovieCoreText.compareCodeUnits,
+    AutoMovieGeometryText.compareCodeUnits,
   )) {
     const location: string = await resolveMotionTakePath(
       root,

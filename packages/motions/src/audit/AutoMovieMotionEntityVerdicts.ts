@@ -24,7 +24,7 @@ import { readEntityMotionVerdicts } from "../internal/entity-motion-audit/readEn
  *   quadratic through its neighbours, keeping the half it moves farther
  *   over, as `AutoMovieMotionHumanVerdicts` reads continuity.
  * - `pull`: the root never accelerates downward faster than
- *   `AutoMovieCoreGravity.STANDARD`, by the second difference of its
+ *   `AutoMovieGeometryGravity.STANDARD`, by the second difference of its
  *   height, since supports push but never pull.
  *
  * `pull` reads m/s² and the rest metres. Each bound's worst reading per

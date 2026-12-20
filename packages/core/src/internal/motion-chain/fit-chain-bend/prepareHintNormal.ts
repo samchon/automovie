@@ -1,6 +1,5 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * A reader of the bend-plane normal that displaces the mid joint toward a hint: the hint's
@@ -16,23 +15,23 @@ export function prepareHintNormal(
   root: IAutoMovieVector3,
   bend: IAutoMovieVector3,
 ): (target: IAutoMovieVector3) => IAutoMovieVector3 | undefined {
-  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(bend, root);
+  const toward: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(bend, root);
   return (target: IAutoMovieVector3): IAutoMovieVector3 | undefined => {
-    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(target, root);
-    if (AutoMovieCoreVector3.length(axis) < 1e-9) return undefined;
-    const unitAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axis);
-    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, root);
+    if (AutoMovieGeometryVector3.length(axis) < 1e-9) return undefined;
+    const unitAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(axis);
+    const across: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       toward,
-      AutoMovieCoreVector3.scale(
+      AutoMovieGeometryVector3.scale(
         unitAxis,
-        AutoMovieCoreVector3.dot(toward, unitAxis),
+        AutoMovieGeometryVector3.dot(toward, unitAxis),
       ),
     );
-    if (AutoMovieCoreVector3.length(across) < 1e-9) return undefined;
-    return AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.cross(
+    if (AutoMovieGeometryVector3.length(across) < 1e-9) return undefined;
+    return AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.cross(
         unitAxis,
-        AutoMovieCoreVector3.normalize(across),
+        AutoMovieGeometryVector3.normalize(across),
       ),
     );
   };

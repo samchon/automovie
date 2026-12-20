@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewAxisJet } from "@automovie/core";
+import { AutoMovieGeometryViewAxisJet } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
@@ -51,7 +51,7 @@ export function humanMaterialPathCreate(
                 order === 1 ? jet.first[key][k]! * first : jet.second[key][k]! * first * first + jet.first[key][k]! * second,
               ) as [number, number, number];
             }
-            return AutoMovieCoreViewAxisJet.parameter(
+            return AutoMovieGeometryViewAxisJet.parameter(
               {
                 value: jet.value,
                 first: { origin: moved("origin", 1), u: moved("u", 1), v: moved("v", 1) },

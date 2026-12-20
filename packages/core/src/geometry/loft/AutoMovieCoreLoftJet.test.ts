@@ -1,3 +1,9 @@
+import { AutoMovieCoreLoftChain } from "./AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftJet } from "./AutoMovieCoreLoftJet";
+import { AutoMovieCoreLoftPoint } from "./AutoMovieCoreLoftPoint";
+import { AutoMovieCoreLoftViewFullSource } from "./AutoMovieCoreLoftViewFullSource";
+import { AutoMovieCoreViewLoft } from "./AutoMovieCoreViewLoft";
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,15 +19,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreLoftJet,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "../../index";
 import {
   ConstructionNativeContinuation as Made,
 } from "../../internal/test/engine/construction/ConstructionNativeContinuation";
@@ -224,7 +221,7 @@ describe("AutoMovieCoreLoftJet.carries", (): void => {
     });
     const cone: IAutoMovieViewPart = {
       name: "made-cone",
-      axis: AutoMovieCoreViewAxis.horizontal(),
+      axis: AutoMovieGeometryViewAxis.horizontal(),
       stations: [0, 25, 50, 75, 100],
       front: { positive: outline(1), negative: outline(-1) },
       side: { positive: outline(1), negative: outline(-1) },
@@ -235,12 +232,12 @@ describe("AutoMovieCoreLoftJet.carries", (): void => {
             {
               site: "bottom",
               station: 0,
-              value: AutoMovieCoreViewSection.ELLIPSE,
+              value: AutoMovieGeometryViewSection.ELLIPSE,
             },
             {
               site: "top",
               station: 100,
-              value: AutoMovieCoreViewSection.ELLIPSE,
+              value: AutoMovieGeometryViewSection.ELLIPSE,
             },
           ],
         },

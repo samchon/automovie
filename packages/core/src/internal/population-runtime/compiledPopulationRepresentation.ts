@@ -1,11 +1,13 @@
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledPopulationRepresentation,
   IAutoMovieModelLod,
 } from "@automovie/interface";
 
-import { productionRuntimeModelId } from "../production-model/productionRuntimeModelId";
 import { compiledLodModelDigest } from "./compiledLodModelDigest";
+
+const productionRuntimeModelId = AutoMovieGeometryProductionModelOperations.productionRuntimeModelId;
 
 export function compiledPopulationRepresentation(
   props: IAutoMovieCompiledPopulationRepresentation.IProps,

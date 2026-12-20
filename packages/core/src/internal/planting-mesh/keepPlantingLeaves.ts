@@ -1,12 +1,14 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   IAutoMoviePlantingDetail,
   IAutoMoviePlantingLeaf,
 } from "@automovie/interface";
 
-import { deriveSeed } from "../counter-random/deriveSeed";
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { SALT_LEAF_RANK } from "../planting-salts/SALT_LEAF_RANK";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+
+const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /**
  * Keep the leaves whose rank falls under the level's share.

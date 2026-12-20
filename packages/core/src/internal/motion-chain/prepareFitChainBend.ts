@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
@@ -11,9 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreKinematicsChains } from "../../kinematics/forward/AutoMovieCoreKinematicsChains";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+
 import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
@@ -59,23 +62,23 @@ export function prepareFitChainBend(
 
   // The chain's two joints are read on the same clinical bases and frames by
   // every candidate of every target, and compared with the same reference.
-  const composeUpper: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeUpper: AutoMovieGeometryKinematicsJointRotation.IComposer =
     workspace.rig.composer(
       source.chain.upper,
       source.restFrames?.[source.chain.upper],
     );
-  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer =
     workspace.rig.composer(
       source.chain.lower,
       source.restFrames?.[source.chain.lower],
     );
   const turnUpper: (rotation: IAutoMovieQuaternion) => number = prepareTurn(
-    AutoMovieCoreQuaternion.normalize(
+    AutoMovieGeometryQuaternion.normalize(
       composeUpper(workspace.referenceJoints.upper),
     ),
   );
   const turnLower: (rotation: IAutoMovieQuaternion) => number = prepareTurn(
-    AutoMovieCoreQuaternion.normalize(
+    AutoMovieGeometryQuaternion.normalize(
       composeLower(workspace.referenceJoints.lower),
     ),
   );
@@ -129,7 +132,7 @@ export function prepareFitChainBend(
         kind: "fitted",
         upper,
         lower,
-        residual: AutoMovieCoreVector3.distance(
+        residual: AutoMovieGeometryVector3.distance(
           effectorOf(fromRotations(upperRotation, lowerRotation)),
           target,
         ),
@@ -194,7 +197,7 @@ export function prepareFitChainBend(
     const authored: IAutoMovieVector3 = admitted ?? workspace.authored();
     let best: IPlantCandidate = {
       kind: "source",
-      residual: AutoMovieCoreVector3.distance(authored, target),
+      residual: AutoMovieGeometryVector3.distance(authored, target),
       continuity: (): number => authoredContinuity,
     };
 
@@ -214,25 +217,25 @@ export function prepareFitChainBend(
     if (canFinish(best)) return finish(best);
 
     const upper: IAutoMovieResolvedBone = prepared.upper;
-    const reachAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(target, upper.worldPosition),
+    const reachAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(target, upper.worldPosition),
     );
     const normalAt: (cosine: number, sine: number) => IAutoMovieVector3 =
       prepareSweepNormal(reachAxis, pole.hinge);
 
     if (source.referencePose !== undefined) {
       const referenceMid: IAutoMovieResolvedBone = workspace.referenceLower();
-      const referenceNormal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+      const referenceNormal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
         reachAxis,
-        AutoMovieCoreVector3.subtract(
+        AutoMovieGeometryVector3.subtract(
           referenceMid.worldPosition,
           upper.worldPosition,
         ),
       );
-      if (AutoMovieCoreVector3.length(referenceNormal) >= 1e-6) {
+      if (AutoMovieGeometryVector3.length(referenceNormal) >= 1e-6) {
         best = betterPlant(
           best,
-          rank(solve(AutoMovieCoreVector3.normalize(referenceNormal))!),
+          rank(solve(AutoMovieGeometryVector3.normalize(referenceNormal))!),
         );
         if (canFinish(best)) return finish(best);
       }

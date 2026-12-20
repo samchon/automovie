@@ -1,18 +1,16 @@
-import {
-  AutoMovieCoreVector3,
-  type AutoMovieCorePhysics,
-} from "@automovie/core";
+import type { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** A compound hull face belongs to the exterior when its outward side is open. */
 export function colliderCaseExterior(
-  distances: readonly (AutoMovieCorePhysics.SegmentDistance | undefined)[],
+  distances: readonly (AutoMovieGeometryPhysics.SegmentDistance | undefined)[],
   source: number,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
   precision: number,
 ): boolean {
-  const outside: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+  const outside: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
     point,
     normal,
     precision,

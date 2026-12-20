@@ -1,10 +1,7 @@
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
@@ -128,7 +125,7 @@ function socketAt(
 ): IAutoMovieVector3 {
   const frame = body.surfaces.sockets[name];
   return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+    bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
   );
 }
 
@@ -246,14 +243,14 @@ describe("AutoMovieMotionHumanBalance declarations", () => {
     const held = bonesAt(left.context, motion, 1.0);
     const back = bonesAt(left.context, motion, 2.1);
     const hipsMove: number =
-      held[AutoMovieCoreBoneIndex.hips]!.worldPosition.x -
-      entry[AutoMovieCoreBoneIndex.hips]!.worldPosition.x;
+      held[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x -
+      entry[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x;
     assert.ok(nclose(hipsMove, 0.1, 0.03), `${hipsMove} m`);
     for (const socket of ["soleLeft", "soleRight"] as const)
       vclose(socketAt(held, socket), socketAt(entry, socket), AutoMovieCoreFilmTolerance.SITE);
     const returned: number =
-      back[AutoMovieCoreBoneIndex.hips]!.worldPosition.x -
-      entry[AutoMovieCoreBoneIndex.hips]!.worldPosition.x;
+      back[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x -
+      entry[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x;
     assert.ok(Math.abs(returned) < 0.02, `${returned} m`);
 
     const right = shift(-0.1);
@@ -261,8 +258,8 @@ describe("AutoMovieMotionHumanBalance declarations", () => {
     const rightEntry = bonesAt(right.context, rightMotion, 0);
     const rightHeld = bonesAt(right.context, rightMotion, 1.0);
     assert.ok(
-      rightHeld[AutoMovieCoreBoneIndex.hips]!.worldPosition.x -
-        rightEntry[AutoMovieCoreBoneIndex.hips]!.worldPosition.x <
+      rightHeld[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x -
+        rightEntry[AutoMovieGeometryBoneIndex.hips]!.worldPosition.x <
         -0.07,
     );
     assertSharedLaws(
@@ -408,7 +405,7 @@ describe("AutoMovieMotionHumanBalance declarations", () => {
     const rootMotion = requireMotionValue(rootLean.result);
     const rootEntry = postureAt(rootLean.context, rootMotion, 0);
     const rootHeld = postureAt(rootLean.context, rootMotion, 0.6);
-    const rootShift = AutoMovieCoreVector3.distance(
+    const rootShift = AutoMovieGeometryVector3.distance(
       { ...rootEntry.root, y: 0 },
       { ...rootHeld.root, y: 0 },
     );
@@ -436,14 +433,14 @@ describe("AutoMovieMotionHumanBalance declarations", () => {
     const trunkEntry = postureAt(trunkLean.context, trunkMotion, 0);
     const trunkHeld = postureAt(trunkLean.context, trunkMotion, 0.6);
     assert.ok(
-      AutoMovieCoreVector3.distance(
+      AutoMovieGeometryVector3.distance(
         { ...trunkEntry.root, y: 0 },
         { ...trunkHeld.root, y: 0 },
       ) < 0.005,
     );
-    const headMove = AutoMovieCoreVector3.distance(
-      bonesAt(trunkLean.context, trunkMotion, 0)[AutoMovieCoreBoneIndex.head]!.worldPosition,
-      bonesAt(trunkLean.context, trunkMotion, 0.6)[AutoMovieCoreBoneIndex.head]!.worldPosition,
+    const headMove = AutoMovieGeometryVector3.distance(
+      bonesAt(trunkLean.context, trunkMotion, 0)[AutoMovieGeometryBoneIndex.head]!.worldPosition,
+      bonesAt(trunkLean.context, trunkMotion, 0.6)[AutoMovieGeometryBoneIndex.head]!.worldPosition,
     );
     assert.ok(headMove > 0.01, `${headMove} m head travel`);
 
@@ -462,7 +459,7 @@ describe("AutoMovieMotionHumanBalance declarations", () => {
     );
     const weightMotion = requireMotionValue(weightLean.result);
     assert.ok(
-      AutoMovieCoreVector3.distance(
+      AutoMovieGeometryVector3.distance(
         { ...postureAt(weightLean.context, weightMotion, 0).root, y: 0 },
         { ...postureAt(weightLean.context, weightMotion, 0.6).root, y: 0 },
       ) > 0.005,

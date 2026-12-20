@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreConstructionSkin,
-  AutoMovieCoreConstructionState,
-  AutoMovieCoreSolidMeshWrite,
-} from "@automovie/core";
+import { AutoMovieCoreConstructionSkin, AutoMovieCoreSolidMeshWrite } from "@automovie/core";
+import { AutoMovieGeometryConstructionState } from "@automovie/geometry";
 import type { IAutoMovieConstructionState, IAutoMovieSolidBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -36,14 +33,14 @@ test("a retried seam normalizes only the surviving stations after construction r
     write(mesh, [0, 1, 0], host, 2, 2);
     mesh.indices.push(1, 2, 3);
     if (retry) {
-      const outer: IAutoMovieConstructionState.ISnapshot = AutoMovieCoreConstructionState.snap(body, state);
+      const outer: IAutoMovieConstructionState.ISnapshot = AutoMovieGeometryConstructionState.snap(body, state);
       write(mesh, [0, -70, 0], owner("discarded"), -70, 0);
       mesh.indices.push(2, 1, 4);
-      const inner: IAutoMovieConstructionState.ISnapshot = AutoMovieCoreConstructionState.snap(body, state);
+      const inner: IAutoMovieConstructionState.ISnapshot = AutoMovieGeometryConstructionState.snap(body, state);
       write(mesh, [0, 0, 0], owner("rejected-seam"), -80, 1);
       mesh.indices.push(3, 2, 5);
-      AutoMovieCoreConstructionState.restore(body, state, inner);
-      AutoMovieCoreConstructionState.restore(body, state, outer);
+      AutoMovieGeometryConstructionState.restore(body, state, inner);
+      AutoMovieGeometryConstructionState.restore(body, state, outer);
     }
     const replacement: number = owner("replacement");
     write(mesh, [1, 1, 0], replacement, 5, 0);

@@ -1,4 +1,5 @@
-import { searchSorted } from "../sorted-search/searchSorted";
+import { AutoMovieGeometrySortedSearchOperations } from "@automovie/geometry";
+const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 
 /**
  * Prepare piecewise-linear interpolation over strictly increasing abscissae,

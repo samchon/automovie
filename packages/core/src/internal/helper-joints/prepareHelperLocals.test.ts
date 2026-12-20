@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -8,10 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
-import { angle, inverse, multiply } from "../rotation/quaternion";
-import { axisAngle } from "../rotation/quaternion/axisAngle";
+
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
-import { prepareHelperLocals } from "./prepareHelperLocals";
+
+const angle = AutoMovieGeometryQuaternion.angle;
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const axisAngle = AutoMovieGeometryRotationOperations.axisAngle;
+const prepareHelperLocals = AutoMovieGeometrySkinning.prepareHelperLocals;
 
 const resolve = prepareResolvePose(HELPER_DRIVER_TEST_SKELETON);
 const REST: IAutoMovieResolvedBone[] = posed([]);

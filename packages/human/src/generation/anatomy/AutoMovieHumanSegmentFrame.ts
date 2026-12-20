@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -322,7 +322,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.sub(a, b);
+    return AutoMovieGeometrySolidVector.sub(a, b);
   }
 
   /** Sum. */
@@ -330,7 +330,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.add(a, b);
+    return AutoMovieGeometrySolidVector.add(a, b);
   }
 
   /** Multiple. */
@@ -338,7 +338,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.scale(a, s);
+    return AutoMovieGeometrySolidVector.scale(a, s);
   }
 
   /** Scalar product. */
@@ -346,7 +346,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieCoreSolidVector.dot(a, b);
+    return AutoMovieGeometrySolidVector.dot(a, b);
   }
 
   /** Right-handed vector product. */
@@ -354,7 +354,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.cross(a, b);
+    return AutoMovieGeometrySolidVector.cross(a, b);
   }
 
   /** Unit vector; a zero vector has no direction and is refused. */

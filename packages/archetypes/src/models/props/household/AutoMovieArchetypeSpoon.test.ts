@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -8,7 +9,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeSpoon", (): void => {
@@ -33,7 +34,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
       const face = spoon.affordance("face");
       assert.ok(Math.abs(face.frame.translation.y - (bowl.low + bowl.high) / 2) <= 1e-12, `${seed} over the bowl's middle`);
       assert.ok(Math.abs(face.frame.translation.z - archetypeExtent(spoon, "z", ["bowl"]).high) <= 1e-12, `${seed} on the bowl's top`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${seed} toward +Z`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${seed} toward +Z`);
       assert.equal(face.direction, "normal");
       assert.equal(spoon.affordance("grip").grip, "precision");
     }

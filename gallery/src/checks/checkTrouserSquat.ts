@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
@@ -49,7 +50,7 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
       assert(gap >= -AutoMovieCoreFilmTolerance.RIGID, `the cloth lies ${-gap} m inside the body at ${time} s`);
       const extension: number = measureWornCloth.extension(topology, positions);
       assert(extension <= playgroundTrousers.STRETCH, `the cloth stretches by ${extension} at ${time} s`);
-      const { y } = posed[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+      const { y } = posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
       if (y < lowest) {
         lowest = y;
         deepest = frame;
@@ -67,7 +68,7 @@ export const checkTrouserSquat: checkSceneTakes.IReader = {
     }
     const standing = bones(0);
     for (const side of ["left", "right"] as const) {
-      const knee = standing[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition.y;
+      const knee = standing[AutoMovieGeometryBoneIndex[`${side}LowerLeg`]]!.worldPosition.y;
       const patch = measureWornCloth.patch(topology, first, `${side}Back`, knee, KNEE);
       const { span, area } = measureWornCloth.fold(topology, track.frames[deepest]!.mesh.positions, patch);
       assert(area >= 1 - playgroundTrousers.STRETCH, `the cloth behind the ${side} knee shrinks to ${area}`);

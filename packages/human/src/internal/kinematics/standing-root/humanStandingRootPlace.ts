@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -22,7 +22,7 @@ export function humanStandingRootPlace(
   support: string,
   up: AutoMovieVector3Tuple,
 ): readonly IAutoMovieHumanSegmentJoint[] {
-  if (Math.abs(AutoMovieCoreSolidVector.dot(up, up) - 1) > 1e-9)
+  if (Math.abs(AutoMovieGeometrySolidVector.dot(up, up) - 1) > 1e-9)
     throw new Error("standing root needs a unit floor normal");
   const roots: IAutoMovieHumanSegmentJoint[] = person.filter(
     (joint: IAutoMovieHumanSegmentJoint): boolean => joint.parent === null,
@@ -37,7 +37,7 @@ export function humanStandingRootPlace(
     );
     if (frame === undefined)
       throw new Error("standing root's supporting segment is absent: " + support);
-    return AutoMovieCoreSolidVector.dot(frame.origin, up);
+    return AutoMovieGeometrySolidVector.dot(frame.origin, up);
   }
   const rise: number = height(reference) - height(person);
   if (rise === 0) return person;
@@ -48,9 +48,9 @@ export function humanStandingRootPlace(
     (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => (joint === root
       ? {
           ...joint,
-          offset: AutoMovieCoreSolidVector.add(
+          offset: AutoMovieGeometrySolidVector.add(
             joint.offset,
-            AutoMovieCoreSolidVector.scale(up, rise),
+            AutoMovieGeometrySolidVector.scale(up, rise),
           ),
         }
       : joint),

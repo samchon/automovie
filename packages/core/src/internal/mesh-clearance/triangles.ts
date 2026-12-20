@@ -1,9 +1,14 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { orient2d } from "../convex-hull/hullQueries/orient2d";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const orient2d = AutoMovieGeometryMath.orient2d;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 /*
  * Admit a mesh and project each of its triangles.

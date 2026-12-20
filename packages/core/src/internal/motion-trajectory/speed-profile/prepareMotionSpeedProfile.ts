@@ -1,10 +1,10 @@
+import { AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieResult,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import type { IMotionSpeedMoving } from "./IMotionSpeedMoving";
 import type { IMotionSpeedReaching } from "./IMotionSpeedReaching";
@@ -214,12 +214,12 @@ export function prepareMotionSpeedProfile(
       phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
     );
     const phaseAfter: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
+    AutoMovieGeometryKeyframeSearch.prepareFirstAfter(
       inTime.ends.length,
       (index: number): number => inTime.ends[index]!,
     );
     const phaseReaching: (distance: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieGeometryKeyframeSearch.prepareFirstAtOrAfter(
       inDistance.ends.length,
       (index: number): number => inDistance.ends[index]!,
     );

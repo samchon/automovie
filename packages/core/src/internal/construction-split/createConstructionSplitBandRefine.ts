@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
@@ -5,8 +6,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /**
  * Read the strip columns per mesh column for a curved seam, at most 16.
@@ -46,8 +45,8 @@ export function createConstructionSplitBandRefine(
   const start: AutoMovieVector3Tuple = points.get(0)!;
   const finish: AutoMovieVector3Tuple = points.get(m)!;
   const reversed: boolean =
-    AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], finish)) >
-      AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], start));
+    AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(curve.ends[0], finish)) >
+      AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(curve.ends[0], start));
   /** Read the seam's point at seam column `k`, from `m` to `n`. */
   function onSeam(k: number): AutoMovieVector3Tuple {
     return curve.at(reversed ? 1 - (k - m) / m : (k - m) / m).point;
@@ -58,15 +57,15 @@ export function createConstructionSplitBandRefine(
     b: AutoMovieVector3Tuple,
     c: AutoMovieVector3Tuple,
   ): number {
-    const u: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.sub(b, a),
+    const u: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.sub(b, a),
     );
-    const v: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.sub(c, b),
+    const v: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.sub(c, b),
     );
     return u === null || v === null
       ? 0
-      : (Math.acos(Math.max(-1, Math.min(1, AutoMovieCoreSolidVector.dot(u, v)))) * 180) / Math.PI;
+      : (Math.acos(Math.max(-1, Math.min(1, AutoMovieGeometrySolidVector.dot(u, v)))) * 180) / Math.PI;
   }
   const turns: number[] = [
     turn(start, points.get(1)!, points.get(2)!),

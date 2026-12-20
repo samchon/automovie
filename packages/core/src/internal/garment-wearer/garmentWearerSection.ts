@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryPlanarGeometry as Planar,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
@@ -6,13 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCorePlanarGeometry as Planar } from "../../architecture/AutoMovieCorePlanarGeometry";
 import type { AutoMovieCoreGarmentWearer as Wearer } from "../../garment/AutoMovieCoreGarmentWearer";
-import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import { garmentLeftAxis } from "./garmentLeftAxis";
 import { garmentWearerRows } from "./garmentWearerRows";
 import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Own one pose's physical rows and its selected triangles. */
 export function garmentWearerSection(

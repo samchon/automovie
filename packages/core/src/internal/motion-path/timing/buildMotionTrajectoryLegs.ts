@@ -1,10 +1,10 @@
+import { AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieResult,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { prepareMotionSpeedProfile } from "../../motion-trajectory/speed-profile/prepareMotionSpeedProfile";
 import type { IMotionTrajectoryPath } from "../geometry/IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathJoin } from "../geometry/IMotionTrajectoryPathJoin";
@@ -366,7 +366,7 @@ export function buildMotionTrajectoryLegs(
         })
       : (t: number): IMotionTrajectoryJerkState => smoothed.at(t);
   const locate: (distance: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       rows.length + 1,
       (index: number): number => states[index]!.from,
       "next",

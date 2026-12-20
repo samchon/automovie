@@ -1,7 +1,11 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { smootherstep } from "../unit-step/smootherstep";
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 
 export function weightConstructionSplitBand(
   c: number,

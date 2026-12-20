@@ -1,9 +1,11 @@
+import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
 import { restRelativeConstraint } from "./restRelativeConstraint";
+
+const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
 
 void test("projects abduction to each shoulder frame and keeps unframed constraints", () => {
   const clinical: IAutoMovieJointConstraint = {

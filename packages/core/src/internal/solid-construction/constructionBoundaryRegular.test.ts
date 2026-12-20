@@ -4,7 +4,6 @@ import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingG
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import type { ConstructionBoundaryNative } from "./ConstructionBoundaryNative";
 import { constructionBoundaryRegular } from "./constructionBoundaryRegular";

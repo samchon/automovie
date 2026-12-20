@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -91,7 +91,7 @@ export function handlingCases(
       const rehearsed: ReturnType<typeof rehearsal.bones> =
         rehearsal.bones("a");
       function shoulderAt(t: number): IAutoMovieVector3 {
-      return rehearsed(t)[AutoMovieCoreBoneIndex.rightUpperArm]!
+      return rehearsed(t)[AutoMovieGeometryBoneIndex.rightUpperArm]!
           .worldPosition;
     }
       // The bottle stands so its grip, on the axis 0.095 m up, lies 85 % of
@@ -150,7 +150,7 @@ export function handlingCases(
       const bottleAt: ReturnType<typeof performance.prop> =
         performance.prop("bottle");
       function centre(t: number): IAutoMovieVector3 {
-      return AutoMovieCoreRigidTransform.preparePoint(bottleAt(t))(
+      return AutoMovieGeometryRigidTransform.preparePoint(bottleAt(t))(
         glass.transform.position,
       );
     }
@@ -176,7 +176,7 @@ export function handlingCases(
       const frame = bottleAt(closed);
       const gripBones: ReturnType<typeof prepareHumanGripBones> =
         prepareHumanGripBones("right");
-      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         frame.rotation,
         {
           x: 0,
@@ -197,20 +197,20 @@ export function handlingCases(
             ...gripBones(digit).map(
               (bone: AutoMovieHumanoidBone): number => {
                 const r: IAutoMovieResolvedBone =
-                  bones[AutoMovieCoreBoneIndex[bone]]!;
+                  bones[AutoMovieGeometryBoneIndex[bone]]!;
                 const shape = body.profile.segments
                   .find((s) => s.bone === bone)!
                   .shapes.find((s) => s.kind === "capsule")!;
-                const middle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+                const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
                   r.worldPosition,
-                  AutoMovieCoreQuaternion.rotateVector(
+                  AutoMovieGeometryQuaternion.rotateVector(
                     r.worldRotation,
                     shape.transform.position,
                   ),
                 );
                 const along: IAutoMovieVector3 =
-                  AutoMovieCoreQuaternion.rotateVector(
-                    AutoMovieCoreQuaternion.multiply(
+                  AutoMovieGeometryQuaternion.rotateVector(
+                    AutoMovieGeometryQuaternion.multiply(
                       r.worldRotation,
                       shape.transform.rotation,
                     ),
@@ -221,11 +221,11 @@ export function handlingCases(
                     },
                   );
                 return (
-                  AutoMovieCoreMath.closestPointsBetweenSegments(
-                    AutoMovieCoreVector3.subtract(middle, along),
-                    AutoMovieCoreVector3.add(middle, along),
-                    AutoMovieCoreVector3.subtract(centre(closed), axis),
-                    AutoMovieCoreVector3.add(centre(closed), axis),
+                  AutoMovieGeometryMath.closestPointsBetweenSegments(
+                    AutoMovieGeometryVector3.subtract(middle, along),
+                    AutoMovieGeometryVector3.add(middle, along),
+                    AutoMovieGeometryVector3.subtract(centre(closed), axis),
+                    AutoMovieGeometryVector3.add(centre(closed), axis),
                   ).distance -
                   (shape.kind === "capsule" ? shape.radius : 0) -
                   glass.radius
@@ -238,17 +238,17 @@ export function handlingCases(
       // The carry: the bottle's offset in the hand from the grip to the placing.
       function offset(t: number): IAutoMovieVector3 {
       const hand: IAutoMovieResolvedBone =
-          bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!;
-      return AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(hand.worldRotation),
-        AutoMovieCoreVector3.subtract(bottleAt(t).position, hand.worldPosition),
+          bonesOf(t)[AutoMovieGeometryBoneIndex.rightHand]!;
+      return AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(hand.worldRotation),
+        AutoMovieGeometryVector3.subtract(bottleAt(t).position, hand.worldPosition),
       );
     }
       let carried: number = 0;
       for (let t: number = closed; t <= placed; t += 1 / 24)
         carried = Math.max(
           carried,
-          AutoMovieCoreVector3.distance(offset(t), offset(closed)),
+          AutoMovieGeometryVector3.distance(offset(t), offset(closed)),
         );
 
       // Put down, slip during the handling, range of motion.
@@ -257,7 +257,7 @@ export function handlingCases(
         (Math.acos(
           Math.min(
             1,
-            AutoMovieCoreQuaternion.rotateVector(rest.rotation, {
+            AutoMovieGeometryQuaternion.rotateVector(rest.rotation, {
               x: 0,
               y: 1,
               z: 0,
@@ -269,13 +269,13 @@ export function handlingCases(
       let slip: number = 0;
       for (const segment of [up, down])
         for (const foot of ["leftFoot", "rightFoot"] as const) {
-          const index: number = AutoMovieCoreBoneIndex[foot];
+          const index: number = AutoMovieGeometryBoneIndex[foot];
           const from: IAutoMovieVector3 = bonesOf(segment.entryTime)[index]!
             .worldPosition;
           for (let t: number = segment.entryTime; t <= segment.end; t += 1 / 24)
             slip = Math.max(
               slip,
-              AutoMovieCoreVector3.distance(
+              AutoMovieGeometryVector3.distance(
                 bonesOf(t)[index]!.worldPosition,
                 from,
               ),
@@ -294,7 +294,7 @@ export function handlingCases(
         t <= performance.end;
         t += 1 / 48
       ) {
-        trail.push(bonesOf(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition);
+        trail.push(bonesOf(t)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition);
         path.push(centre(t));
       }
       out.push({
@@ -373,8 +373,8 @@ export function handlingCases(
           {
             name: "put down within 1 mm of its place",
             passed:
-              AutoMovieCoreVector3.distance(rest.position, target) <= 0.001,
-            detail: `${(AutoMovieCoreVector3.distance(rest.position, target) * 1000).toFixed(2)} mm`,
+              AutoMovieGeometryVector3.distance(rest.position, target) <= 0.001,
+            detail: `${(AutoMovieGeometryVector3.distance(rest.position, target) * 1000).toFixed(2)} mm`,
           },
           {
             name: "put down upright within 1 degree",

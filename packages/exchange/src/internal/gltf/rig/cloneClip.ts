@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieQuaternion,
@@ -35,7 +35,7 @@ export function cloneClip(
             : turnRotationValues(
                 track.values,
                 helper,
-                AutoMovieCoreQuaternion.identity(),
+                AutoMovieGeometryQuaternion.identity(),
               ),
       };
     }),

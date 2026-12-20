@@ -1,4 +1,11 @@
 import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
   type IAutoMovieBone,
@@ -14,16 +21,14 @@ import {
   type IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "../motion-chain/resolve-chain-effector-base-rotation/isDescendant";
 import { prepareFromPrepared } from "../motion-chain/resolve-chain-effector-base-rotation/prepareFromPrepared";
 import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
+
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
 /**
  * Prepare a rig's two-bone chain, read under a pose: the pose-dependent frames
@@ -37,9 +42,9 @@ export function plantingPrepareChainPlant(
   poseResolution: (IAutoMovieSkeletonPoseResolution.IRig) | undefined,
 ): (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null {
   const { chain } = props;
-  const upperIndex: number = AutoMovieCoreBoneIndex[chain.upper];
-  const lowerIndex: number = AutoMovieCoreBoneIndex[chain.lower];
-  const effectorIndex: number = AutoMovieCoreBoneIndex[chain.effector];
+  const upperIndex: number = AutoMovieGeometryBoneIndex[chain.upper];
+  const lowerIndex: number = AutoMovieGeometryBoneIndex[chain.lower];
+  const effectorIndex: number = AutoMovieGeometryBoneIndex[chain.effector];
   const requested: AutoMovieHumanoidBone[] = [
     chain.upper,
     chain.lower,
@@ -84,7 +89,7 @@ export function plantingPrepareChainPlant(
   const upperDomain: IAutoMovieJointRotationDomain = domainOf(chain.upper);
   const lowerDomain: IAutoMovieJointRotationDomain = domainOf(chain.lower);
   const axes: IAutoMovieJointAxes =
-    props.jointAxes?.[chain.lower] ?? AutoMovieCoreDefaultJointAxes;
+    props.jointAxes?.[chain.lower] ?? AutoMovieGeometryDefaultJointAxes;
 
   // Axes the basis refuses are refused at the read, after the pose's own
   // admission and the chain's.
@@ -121,10 +126,10 @@ export function plantingPrepareChainPlant(
     return null;
     if (!descends) return null;
 
-    const upperInverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    const upperInverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
       upper.worldRotation,
     );
-    const lowerInverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    const lowerInverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
       lower.worldRotation,
     );
 
@@ -143,7 +148,7 @@ export function plantingPrepareChainPlant(
     upperDomain,
     lowerDomain,
     end: effector.worldPosition,
-    hinge: AutoMovieCoreQuaternion.rotateVector(
+    hinge: AutoMovieGeometryQuaternion.rotateVector(
       lower.worldRotation,
       hinge ??
         normalizeClinicalJointAxes(
@@ -151,20 +156,20 @@ export function plantingPrepareChainPlant(
           "prepareChainPlant axes",
         ).flexion,
     ),
-    lowerOffset: AutoMovieCoreQuaternion.rotateVector(
+    lowerOffset: AutoMovieGeometryQuaternion.rotateVector(
       upperInverse,
-      AutoMovieCoreVector3.subtract(
+      AutoMovieGeometryVector3.subtract(
         lower.worldPosition,
         upper.worldPosition,
       ),
     ),
-    lowerRotation: AutoMovieCoreQuaternion.multiply(
+    lowerRotation: AutoMovieGeometryQuaternion.multiply(
       upperInverse,
       lower.worldRotation,
     ),
-    effectorOffset: AutoMovieCoreQuaternion.rotateVector(
+    effectorOffset: AutoMovieGeometryQuaternion.rotateVector(
       lowerInverse,
-      AutoMovieCoreVector3.subtract(
+      AutoMovieGeometryVector3.subtract(
         effector.worldPosition,
         lower.worldPosition,
       ),

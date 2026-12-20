@@ -1,9 +1,10 @@
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceTravelRange,
 } from "@automovie/interface";
 
-import { prepareAffordanceLeadingTravel } from "./prepareAffordanceLeadingTravel";
+const prepareAffordanceLeadingTravel = AutoMovieGeometryAffordanceAdmissionOperations.prepareAffordanceLeadingTravel;
 
 /**
  * The unique leader travel that gives a requested follower travel.

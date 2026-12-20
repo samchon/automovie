@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConstructionProfileOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -11,9 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import type { IConstructionProfileGridIndex } from "./IConstructionProfileGridIndex";
-import { createConstructionProfileGrid } from "./createConstructionProfileGrid";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const createConstructionProfileGrid = AutoMovieGeometryConstructionProfileOperations.createConstructionProfileGrid;
 
 export function appendConstructionProfileBody(
   body: IAutoMovieSolidBody.IBody,

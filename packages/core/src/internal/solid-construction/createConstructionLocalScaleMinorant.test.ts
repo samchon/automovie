@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { createConstructionLocalScaleMinorant } from "./createConstructionLocalScaleMinorant";
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
-
 type Cap = IAutoMovieConstructionLocalScaleMinorant.ICap;
 type Result = IAutoMovieConstructionLocalScaleMinorant.IResult;
 type Stage = IAutoMovieConstructionLocalScaleMinorant.IRefused["stage"];

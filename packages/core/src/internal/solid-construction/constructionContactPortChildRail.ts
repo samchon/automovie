@@ -1,10 +1,15 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-import { powBinary64 } from "../binary64/binary64Operations";
-import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
 export function constructionContactPortChildRail(
   points: readonly ConstructionContactPortPoint[],
@@ -49,7 +54,7 @@ export function constructionContactPortChildRail(
     { length: 2 * modes + 1 },
     (_, i): number => i,
   );
-  const fit = AutoMovieCoreMath.solveQuadraticProgram({
+  const fit = AutoMovieGeometryMath.solveQuadraticProgram({
     diagonal: [
       1,
       ...[...frequencies, ...frequencies].map(

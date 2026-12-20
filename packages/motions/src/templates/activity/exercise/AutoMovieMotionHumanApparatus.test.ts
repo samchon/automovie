@@ -1,9 +1,7 @@
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
@@ -37,7 +35,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
       fixed: true,
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieCoreQuaternion.identity(),
+        rotation: AutoMovieGeometryQuaternion.identity(),
       },
       points: {},
       affordances: [
@@ -94,7 +92,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
           "line",
           "bar",
           line,
-          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
+          AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
           { length: 3.8 },
         ),
       ],
@@ -155,7 +153,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
         type: "world",
         transform: {
           position,
-          rotation: AutoMovieCoreQuaternion.identity(),
+          rotation: AutoMovieGeometryQuaternion.identity(),
         },
       };
     }
@@ -172,7 +170,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
       fixed: true,
       frame: {
         position: { x: 0, y: 3, z: 0 },
-        rotation: AutoMovieCoreQuaternion.identity(),
+        rotation: AutoMovieGeometryQuaternion.identity(),
       },
       points: {},
       affordances: [
@@ -236,7 +234,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const standing = motionActionContext(body, {});
     const height =
-      standing.entry.feet.left.ankle.y - body.rest[AutoMovieCoreBoneIndex.leftFoot]!.y;
+      standing.entry.feet.left.ankle.y - body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.y;
     const params: Omit<AutoMovieMotionHumanApparatus.ITrampolineBounce, "seconds"> = {
       bed: { type: "root", entity: "bed" },
       stiffness: { linear: 5000, cubic: 40000 },

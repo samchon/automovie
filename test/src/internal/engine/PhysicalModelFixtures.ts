@@ -1,8 +1,8 @@
 import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModel,
   IAutoMoviePhysicalJoint,
@@ -35,7 +35,7 @@ export namespace PhysicalModelFixtures {
       limbRadius: 0.04,
       material: material("solid"),
     });
-    const profile: P = AutoMovieCorePhysics.derivePhysicalProfile(model, {
+    const profile: P = AutoMovieGeometryPhysics.derivePhysicalProfile(model, {
       density: 1000,
       densities: {},
       material: "solid",
@@ -93,7 +93,7 @@ export namespace PhysicalModelFixtures {
           depth: dimensions[2],
         }),
       ]);
-      const profile: P = AutoMovieCorePhysics.derivePhysicalProfile(model, {
+      const profile: P = AutoMovieGeometryPhysics.derivePhysicalProfile(model, {
         density,
         densities: {},
         material: "solid",
@@ -192,11 +192,11 @@ export namespace PhysicalModelFixtures {
       anchor: IAutoMovieVector3,
     ): IAutoMovieRigidTransform {
       const inverse: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieCoreQuaternion.inverse(segment.neutral.rotation);
+        AutoMovieGeometryQuaternion.inverse(segment.neutral.rotation);
       return {
-        position: AutoMovieCoreQuaternion.rotateVector(
+        position: AutoMovieGeometryQuaternion.rotateVector(
           inverse,
-          AutoMovieCoreVector3.subtract(anchor, segment.neutral.position),
+          AutoMovieGeometryVector3.subtract(anchor, segment.neutral.position),
         ),
         rotation: inverse,
       };

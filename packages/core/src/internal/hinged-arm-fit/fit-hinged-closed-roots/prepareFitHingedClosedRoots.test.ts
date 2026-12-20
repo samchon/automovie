@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,11 +12,13 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareHingedArmSwivel } from "../../kinematics/hinged-swivel/prepareHingedArmSwivel";
 import { indexSkeletonTopology } from "../../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareChainFit } from "../../motion-chain/prepareChainFit";
-import { multiply } from "../../rotation/quaternion";
+
 import { prepareFitHingedClosedRoots } from "./prepareFitHingedClosedRoots";
+
+const prepareHingedArmSwivel = AutoMovieGeometryKinematicsOperations.prepareHingedArmSwivel;
+const multiply = AutoMovieGeometryQuaternion.multiply;
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const AXES: IAutoMovieJointAxes = {

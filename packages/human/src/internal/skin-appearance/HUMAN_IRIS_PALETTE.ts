@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieHumanIrisColor } from "@automovie/interface";
 
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
@@ -43,7 +43,7 @@ function linear(
   function decode(value: number): number {
     return value <= 0.04045
       ? value / 12.92
-      : AutoMovieCoreMath.pow((value + 0.055) / 1.055, 2.4);
+      : AutoMovieGeometryMath.pow((value + 0.055) / 1.055, 2.4);
   }
   return [decode(r), decode(g), decode(b)];
 }

@@ -1,10 +1,11 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFitChainToTargetProps, IAutoMovieJointAxes, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
 
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import { prepareProximalAngles } from "./prepareProximalAngles";
 
@@ -14,7 +15,7 @@ const axes: IAutoMovieJointAxes = {
   twist: { x: 0, y: 0, z: 1 },
 };
 function rest(z: number): IAutoMovieTransform {
-  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
+  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
 }
 const skeleton: IAutoMovieSkeleton = {
   id: "proximal-angles",
@@ -37,8 +38,8 @@ describe("prepareProximalAngles", () => {
 
   test("decomposes each joint's own rotation on its basis", () => {
     const angles = read({
-      upper: AutoMovieCoreQuaternion.prepareAxisAngle(axes.abduction)(35),
-      lower: AutoMovieCoreQuaternion.prepareAxisAngle(axes.flexion)(70),
+      upper: AutoMovieGeometryQuaternion.prepareAxisAngle(axes.abduction)(35),
+      lower: AutoMovieGeometryQuaternion.prepareAxisAngle(axes.flexion)(70),
     });
     assert.equal(angles.upper.bone, "rightUpperArm");
     assert.equal(angles.lower.bone, "rightLowerArm");
@@ -47,7 +48,7 @@ describe("prepareProximalAngles", () => {
   });
 
   test("reads the rest as zero on both joints", () => {
-    const identity = AutoMovieCoreQuaternion.identity();
+    const identity = AutoMovieGeometryQuaternion.identity();
     const angles = read({ upper: identity, lower: identity });
     assert.ok(nclose(angles.upper.flexion!, 0, 1e-12) && nclose(angles.lower.flexion!, 0, 1e-12));
   });

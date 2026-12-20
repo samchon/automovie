@@ -1,4 +1,5 @@
-import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+import { AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
+const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 
 /**
  * The other semi-axis of an ellipse of a given perimeter, in closed form from

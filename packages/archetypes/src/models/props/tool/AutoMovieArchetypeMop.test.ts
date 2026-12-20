@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -8,7 +9,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeMop", (): void => {
@@ -22,7 +23,7 @@ describe("AutoMovieArchetypeMop", (): void => {
       assert.ok(Math.abs(mop.body.mass - mass) <= 1e-12, `${seed} mass`);
       const face = mop.affordance("face");
       near(face.frame.translation, { x: 0, y: 0, z: 0 }, `${seed} the face at the origin`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, `${seed} facing down`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, `${seed} facing down`);
     }
   });
 
@@ -41,7 +42,7 @@ describe("AutoMovieArchetypeMop", (): void => {
         assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - diameter) <= 1e-12, `${seed} ${id} aperture`);
         assert.ok(Math.hypot(grip.frame.translation.x, grip.frame.translation.z) <= 1e-12, `${seed} ${id} on the axis`);
         assert.ok(grip.frame.translation.y > pad, `${seed} ${id} above the pad`);
-        near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, `${seed} ${id} toward -Z`);
+        near(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, `${seed} ${id} toward -Z`);
         return grip.frame.translation.y;
       });
       assert.ok(heights[1]! > heights[0]!, `${seed} the upper hand above the lower`);

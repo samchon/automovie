@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCorePopulationFormation,
-  AutoMovieCorePopulationRuntime,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPopulationFormation,
+} from "@automovie/geometry";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import type {
   IAutoMovieColor,
   IAutoMovieCompiledFormationLod,
@@ -287,7 +287,7 @@ export function buildInstancedInstanceSet(
                       );
                       if (paint === undefined) {
                         const linear: IAutoMovieColor =
-                          AutoMovieCoreMath.srgbHexToLinearColor(
+                          AutoMovieGeometryMath.srgbHexToLinearColor(
                             slot.palette,
                           );
                         paint = new THREE.Color(linear.r, linear.g, linear.b);
@@ -427,7 +427,7 @@ export function buildInstancedInstanceSet(
             }
             for (const prototype of chunk.prototypes) {
               const selected: IAutoMovieCompiledFormationLod =
-                AutoMovieCorePopulationFormation.selectFormationLod({
+                AutoMovieGeometryPopulationFormation.selectFormationLod({
                   lod: prototype.lod,
                   ...view(center, prototype.projectionRadius),
                   previous: prototype.selected,

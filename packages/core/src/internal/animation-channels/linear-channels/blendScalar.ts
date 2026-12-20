@@ -1,4 +1,5 @@
-import { canBlendDifference } from "./canBlendDifference";
+import { AutoMovieGeometryAnimationChannelsOperations } from "@automovie/geometry";
+const canBlendDifference = AutoMovieGeometryAnimationChannelsOperations.canBlendDifference;
 
 /**
  * Blend two channel values linearly by `t`.

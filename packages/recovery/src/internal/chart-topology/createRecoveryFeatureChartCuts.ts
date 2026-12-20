@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
@@ -113,7 +113,7 @@ export function createRecoveryFeatureChartCuts(
       JSON.stringify(
         t
           .map((id: number): string => keys[id]!)
-          .sort(AutoMovieCoreText.compareCodeUnits),
+          .sort(AutoMovieGeometryText.compareCodeUnits),
       ),
     );
   }
@@ -124,7 +124,7 @@ export function createRecoveryFeatureChartCuts(
     cuts: ReadonlyMap<string, Feature>,
   ) => Map<number, string>[] = labelRecoveryFeatureChartFans(
     faceWords,
-    AutoMovieCoreText.compareCodeUnits,
+    AutoMovieGeometryText.compareCodeUnits,
   );
   const initialFans: Map<number, string>[] = fanLabels(
     source,
@@ -166,7 +166,7 @@ export function createRecoveryFeatureChartCuts(
       analyze,
       fail,
       edge,
-      AutoMovieCoreText.compareCodeUnits,
+      AutoMovieGeometryText.compareCodeUnits,
     );
   const labels: Map<number, string>[] = fanLabels(
     subdivided,
@@ -184,7 +184,7 @@ export function createRecoveryFeatureChartCuts(
     generatedKeys: Set<string> = new Set(occurrences);
   for (let vertex: number = 0; vertex < vertices.length; vertex++) {
     const words: string[] = [...new Set(labels[vertex]!.values())].sort(
-      AutoMovieCoreText.compareCodeUnits,
+      AutoMovieGeometryText.compareCodeUnits,
     ),
       ids: Map<string, number> = new Map();
     words.forEach((word: string, fan: number): void => {
@@ -270,14 +270,14 @@ export function createRecoveryFeatureChartCuts(
         faces,
         word: faces.reduce(
           (best: string, face: number): string =>
-            AutoMovieCoreText.compareCodeUnits(words[face]!, best) < 0
+            AutoMovieGeometryText.compareCodeUnits(words[face]!, best) < 0
               ? words[face]!
               : best,
           words[faces[0]!]!,
         ),
       }))
       .sort((a: { word: string }, b: { word: string }): number =>
-        AutoMovieCoreText.compareCodeUnits(a.word, b.word),
+        AutoMovieGeometryText.compareCodeUnits(a.word, b.word),
       )
       .map((component: { faces: number[] }): number[] => component.faces);
   const charts: IAutoMovieRecoveryFeatureChartCuts.IResult["charts"] = [],
@@ -301,7 +301,7 @@ export function createRecoveryFeatureChartCuts(
           ]),
         ),
       ].sort((a: number, b: number): number =>
-        AutoMovieCoreText.compareCodeUnits(
+        AutoMovieGeometryText.compareCodeUnits(
           cutOccurrences[a]!,
           cutOccurrences[b]!,
         ),
@@ -314,7 +314,7 @@ export function createRecoveryFeatureChartCuts(
       );
     const faces: number[] = [...component].sort(
       (a: number, b: number): number =>
-        AutoMovieCoreText.compareCodeUnits(words[a]!, words[b]!),
+        AutoMovieGeometryText.compareCodeUnits(words[a]!, words[b]!),
     ),
       chart: number = charts.length;
     for (const [id, ordinal] of local) {
@@ -330,7 +330,7 @@ export function createRecoveryFeatureChartCuts(
         fail("one boundary crosses edge components");
       const start: number = cycle.reduce(
           (best: number, id: number): number =>
-            AutoMovieCoreText.compareCodeUnits(
+            AutoMovieGeometryText.compareCodeUnits(
               cutOccurrences[id]!,
               cutOccurrences[best]!,
             ) < 0
@@ -344,7 +344,7 @@ export function createRecoveryFeatureChartCuts(
       );
     });
     cycles.sort((a: number[], b: number[]): number =>
-      AutoMovieCoreText.compareCodeUnits(
+      AutoMovieGeometryText.compareCodeUnits(
         cutOccurrences[ids[a[0]!]!]!,
         cutOccurrences[ids[b[0]!]!]!,
       ),
@@ -383,6 +383,6 @@ export function createRecoveryFeatureChartCuts(
     },
     fail,
     edge,
-    AutoMovieCoreText.compareCodeUnits,
+    AutoMovieGeometryText.compareCodeUnits,
   );
 }

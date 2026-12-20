@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector as V } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 

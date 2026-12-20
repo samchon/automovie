@@ -1,9 +1,8 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /*
  * The host's end ring at a phase that runs at `rate` radians per radian of
@@ -22,8 +21,8 @@ export function constructionSplitRealizeOnRing(
     ...sampled,
     value: {
       p: [...j.p],
-      d1: AutoMovieCoreSolidVector.scale(j.v, rate),
-      d2: AutoMovieCoreSolidVector.scale(j.vv, rate * rate),
+      d1: AutoMovieGeometrySolidVector.scale(j.v, rate),
+      d2: AutoMovieGeometrySolidVector.scale(j.vv, rate * rate),
     },
   };
 }

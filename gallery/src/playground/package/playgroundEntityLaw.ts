@@ -1,14 +1,12 @@
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   type AutoMovieArchetype,
   AutoMovieArchetypeCar,
   AutoMovieArchetypeFish,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieArticulatedRig,
@@ -312,7 +310,7 @@ export namespace playgroundEntityLaw {
   }
 }
 
-const yaw = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yaw = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },

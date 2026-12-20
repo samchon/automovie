@@ -1,10 +1,8 @@
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysicalGeometry,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
@@ -103,16 +101,16 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
           assert.ok(Math.abs(sole) < ROUND_OFF, `${label} sole ${sole} m stands on the floor at rest`);
 
           const length: number = feet[side].footLength / 1000;
-          const drawnAlong: number[] = drawn.map((p) => AutoMovieCoreVector3.dot(p, along));
-          const hullAlong: number[] = hull.map((p) => AutoMovieCoreVector3.dot(p, along));
+          const drawnAlong: number[] = drawn.map((p) => AutoMovieGeometryVector3.dot(p, along));
+          const hullAlong: number[] = hull.map((p) => AutoMovieGeometryVector3.dot(p, along));
           assert.ok(Math.abs(span(drawnAlong) - length) < FLOAT32_MARGIN, `${label} drawn length ${span(drawnAlong)} m is ${length} m`);
           assert.ok(Math.abs(Math.max(...hullAlong) - Math.max(...drawnAlong)) < FLOAT32_MARGIN, `${label} toe end`);
           assert.ok(Math.abs(Math.min(...hullAlong) - Math.min(...drawnAlong)) < FLOAT32_MARGIN, `${label} heel end`);
           lengths.push(span(hullAlong));
 
           const breadth: number = feet[side].footBreadth / 1000;
-          const drawnAcross: number = span(drawn.map((p) => AutoMovieCoreVector3.dot(p, across)));
-          const hullAcross: number = span(hull.map((p) => AutoMovieCoreVector3.dot(p, across)));
+          const drawnAcross: number = span(drawn.map((p) => AutoMovieGeometryVector3.dot(p, across)));
+          const hullAcross: number = span(hull.map((p) => AutoMovieGeometryVector3.dot(p, across)));
           assert.ok(Math.abs(drawnAcross - breadth) <= METHOD * breadth, `${label} drawn breadth ${drawnAcross} m is ${breadth} m`);
           assert.ok(Math.abs(hullAcross - breadth) <= METHOD * breadth, `${label} hull breadth ${hullAcross} m is ${breadth} m`);
           breadths.push(hullAcross);
@@ -263,7 +261,7 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
       mass: M_AVERAGE.mass,
     });
     const rest: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed"> = AutoMovieHumanCanonicalBody.display(body);
-    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await AutoMoviePhysicsPhysicalGeometry.prepare();
     function observe(
       posed: readonly IAutoMovieHumanBonePlacement[],
       profile: boolean,
@@ -426,11 +424,11 @@ function hullFoot(body: IAutoMovieHumanCanonicalBody.IBody, side: "left" | "righ
       if (shape.kind === "hull")
         for (const p of shape.points)
           points.push(
-            AutoMovieCoreVector3.add(
+            AutoMovieGeometryVector3.add(
               segment.neutral.position,
-              AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieGeometryQuaternion.rotateVector(
                 segment.neutral.rotation,
-                AutoMovieCoreVector3.add(shape.transform.position, AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, p)),
+                AutoMovieGeometryVector3.add(shape.transform.position, AutoMovieGeometryQuaternion.rotateVector(shape.transform.rotation, p)),
               ),
             ),
           );

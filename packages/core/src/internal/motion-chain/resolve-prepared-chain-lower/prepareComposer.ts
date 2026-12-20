@@ -1,8 +1,10 @@
+import type { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
+import { AutoMovieGeometryPoseResolutionOperations } from "@automovie/geometry";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
+
+const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
 
 /**
  * The composer of one chain bone's records. Without a rig the bone's clinical
@@ -12,7 +14,7 @@ import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLo
 export function prepareComposer(
   source: Omit<IResolvePreparedChainLowerSource, "prepared">,
   bone: IAutoMovieJointPose["bone"],
-): AutoMovieCoreKinematicsJointRotation.IComposer {
+): AutoMovieGeometryKinematicsJointRotation.IComposer {
   if (source.rig !== undefined)
     return source.rig.composer(bone, source.restFrames?.[bone]);
   try {

@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieConstructionBandEdge, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
 
 describe("constructionSplitRealizeEnds", () => {

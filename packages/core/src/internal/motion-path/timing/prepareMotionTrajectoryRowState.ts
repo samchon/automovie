@@ -1,13 +1,14 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryPathPose } from "../geometry/IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "../geometry/IMotionTrajectoryPathRow";
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
+
+const DEGREE = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * A reader of the state on one row by the profile's state there.
@@ -23,20 +24,20 @@ export function prepareMotionTrajectoryRowState(
       ? 0
       : (Math.atan(row.rise / row.run) / DEGREE) * (row.reverse ? -1 : 1);
   const tipped: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-climb);
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-climb);
   const direction: number = row.reverse ? -1 : 1;
   const grade: number = row.rise === 0 ? 0 : row.rise / row.run;
   const squared: number = row.span * row.span;
   const yawed: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const rotation: (heading: number) => IAutoMovieQuaternion = (
     heading: number,
   ): IAutoMovieQuaternion => {
     const yaw: IAutoMovieQuaternion = yawed(heading);
     return climb === 0
       ? yaw
-      : AutoMovieCoreQuaternion.normalize(
-          AutoMovieCoreQuaternion.multiply(yaw, tipped),
+      : AutoMovieGeometryQuaternion.normalize(
+          AutoMovieGeometryQuaternion.multiply(yaw, tipped),
         );
   };
   return ({

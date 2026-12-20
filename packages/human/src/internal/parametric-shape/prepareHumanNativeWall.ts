@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -36,14 +36,14 @@ export function prepareHumanNativeWall(
   const trunkRefAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(trunkPrior);
   const trunkRefFrame: IAutoMovieLoftSectionFrame = trunkRefAxis.at(0);
   const trunkRefTangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.cross(trunkRefFrame.v, trunkRefFrame.u),
+    AutoMovieGeometrySolidVector.cross(trunkRefFrame.v, trunkRefFrame.u),
   );
   const originalHumerusOrigin: AutoMovieVector3Tuple = resolveHumanPlacementFrame(
     "humerus",
     original.frames,
   ).origin;
-  const shoulderStation: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(originalHumerusOrigin, trunkRefFrame.origin),
+  const shoulderStation: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(originalHumerusOrigin, trunkRefFrame.origin),
     trunkRefTangent,
   );
 

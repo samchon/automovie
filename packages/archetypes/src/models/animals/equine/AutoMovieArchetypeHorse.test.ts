@@ -1,6 +1,7 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { spanArchetypeParts } from "../../../executable/cases/internal/spanArchetypeParts";
@@ -23,11 +24,11 @@ describe("AutoMovieArchetypeHorse", (): void => {
         ] as const) {
           const a: IAutoMovieVector3 = horse.site(site, ...from).translation;
           const b: IAutoMovieVector3 = horse.site(site, ...to).translation;
-          const reach: number = AutoMovieCoreVector3.distance(a, b);
+          const reach: number = AutoMovieGeometryVector3.distance(a, b);
           assert.ok(reach > 0, `${label} ${name}`);
-          const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(AutoMovieCoreVector3.subtract(b, a), 1 / reach);
+          const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(b, a), 1 / reach);
           const [low, high] = spanArchetypeParts(horse, [part], along);
-          const [start, end] = [AutoMovieCoreVector3.dot(a, along), AutoMovieCoreVector3.dot(b, along)];
+          const [start, end] = [AutoMovieGeometryVector3.dot(a, along), AutoMovieGeometryVector3.dot(b, along)];
           assert.ok(Math.abs(start - low) <= 1e-9, `${label} ${name} starts at the tread's edge: ${start}, ${low}`);
           assert.ok(Math.abs(end - high) <= 1e-9, `${label} ${name} ends at the tread's edge: ${end}, ${high}`);
         }

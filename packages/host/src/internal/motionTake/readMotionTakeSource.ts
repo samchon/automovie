@@ -1,5 +1,6 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import { importProductionCheckEntry } from "#production-check-entry";
-import { AutoMovieCoreText } from "@automovie/core";
+
 import type {
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeProvenance,
@@ -135,7 +136,7 @@ export async function readMotionTakeSource(
   const files: IAutoMovieMotionTakeProvenance["files"][number][] = [];
   for (const path of [
     ...new Set([...graph.files.map((file) => file.path), ...recipe.assets]),
-  ].sort(AutoMovieCoreText.compareCodeUnits)) {
+  ].sort(AutoMovieGeometryText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
       (await hashFile(await resolveMotionTakePath(root, path, "read")));

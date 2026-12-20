@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * A dome's unit profile: `(1 - rho^2)^3 (1 + a rho^2)`, which meets the
  * wall at `rho = 1` with the same C2 contact as {@link bump} and whose apex
@@ -23,5 +22,5 @@ export function humanTrunkFeatureProfileDome(
   const x: number = rho * rho;
   const a: number = 3 - 1 / (1 + aspect * aspect);
 
-  return AutoMovieCoreMath.pow(1 - x, 3) * (1 + a * x);
+  return AutoMovieGeometryMath.pow(1 - x, 3) * (1 + a * x);
 }

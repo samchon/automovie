@@ -1,10 +1,15 @@
-import { powBinary64 } from "../binary64/binary64Operations";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import type { ICarrySolidBlendRailTangentSpan } from "./ICarrySolidBlendRailTangentSpan";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /**
  * The tangent of a periodic cubic rail is a piecewise quadratic. Round its

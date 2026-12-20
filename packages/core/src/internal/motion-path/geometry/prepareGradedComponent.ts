@@ -1,5 +1,7 @@
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import { motionTrajectoryRatio } from "./motionTrajectoryRatio";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
  * Project one component without prematurely rounding the product to zero or

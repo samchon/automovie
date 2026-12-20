@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
@@ -34,7 +34,7 @@ export async function prepareHumanSkinArchive(
     archive: AutoMovieHumanPreparedSkin.encode(
       prepared,
       identity,
-      AutoMovieCoreMath.pow(1024, 3),
+      AutoMovieGeometryMath.pow(1024, 3),
     ),
   };
 }

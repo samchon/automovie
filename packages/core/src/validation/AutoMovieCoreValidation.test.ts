@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieBone, IAutoMovieColor, IAutoMovieConstraintViolation, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieSkeleton, IAutoMovieTransform, IAutoMovieConstraintValidation, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -7,12 +8,12 @@ import { createValidPose } from "../internal/test/engine/createValidPose";
 import { joint } from "../internal/test/engine/joint";
 import { makeExpression } from "../internal/test/engine/makeExpression";
 import { makePose } from "../internal/test/engine/makePose";
-import { AutoMovieCoreViolationCollector } from "../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { AutoMovieCoreValidation } from "./AutoMovieCoreValidation";
 
 describe("AutoMovieCoreValidation.validateDeclaredReferences", (): void => {
   test("reports unresolved and repeated references at their indices", (): void => {
-    function read(collector: AutoMovieCoreViolationCollector): string[][] {
+    function read(collector: AutoMovieGeometryViolationCollector): string[][] {
       return collector.items.map(
         (item: IAutoMovieConstraintViolation): string[] => [
           item.path,
@@ -21,8 +22,8 @@ describe("AutoMovieCoreValidation.validateDeclaredReferences", (): void => {
       );
     }
     const ids = new Set(["a", "b"]);
-    const referred: AutoMovieCoreViolationCollector =
-      new AutoMovieCoreViolationCollector();
+    const referred: AutoMovieGeometryViolationCollector =
+      new AutoMovieGeometryViolationCollector();
     AutoMovieCoreValidation.validateDeclaredReferences(
       ["a", "x", "a"],
       ids,
@@ -345,8 +346,8 @@ describe("AutoMovieCoreValidation.validateTransformScalars", (): void => {
         typeof AutoMovieCoreValidation.validateTransformScalars
       >[0]["transform"],
     ): string[] {
-      const collector: AutoMovieCoreViolationCollector =
-        new AutoMovieCoreViolationCollector();
+      const collector: AutoMovieGeometryViolationCollector =
+        new AutoMovieGeometryViolationCollector();
       AutoMovieCoreValidation.validateTransformScalars({
         transform,
         path: "$.t",
@@ -381,8 +382,8 @@ describe("AutoMovieCoreValidation.validateColor", (): void => {
    */
   test("validateColor holds each linear channel and a stated alpha to [0, 1], a stated hex label to #RRGGBB, and, when the channels are valid, that label to the sRGB encoding of the channels in either case", (): void => {
     function findings(color: IAutoMovieColor): string[][] {
-      const collector: AutoMovieCoreViolationCollector =
-        new AutoMovieCoreViolationCollector();
+      const collector: AutoMovieGeometryViolationCollector =
+        new AutoMovieGeometryViolationCollector();
       AutoMovieCoreValidation.validateColor(color, "$c", collector);
       return collector.items.map(
         (item: IAutoMovieConstraintViolation): string[] => [item.kind, item.path],

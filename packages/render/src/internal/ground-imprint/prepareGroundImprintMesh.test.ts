@@ -1,5 +1,6 @@
+import { AutoMovieGeometryGroundImprint } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreGroundImprint } from "@automovie/core";
+
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -18,8 +19,8 @@ describe("AutoMovieRenderGroundImprint", (): void => {
    * The core test's presses: an L outline loaded at 320 N from 1 s, sinking
    * 0.2 m, then a 2 m square at 40 N from 2 s, sinking 0.1 m.
    */
-  function prepared(compliance: number): AutoMovieCoreGroundImprint.IPrepared {
-    const result = AutoMovieCoreGroundImprint.prepare({
+  function prepared(compliance: number): AutoMovieGeometryGroundImprint.IPrepared {
+    const result = AutoMovieGeometryGroundImprint.prepare({
       ground: GROUND,
       material: { compliance, compression: 1, depth: 0.5, repose: 45, spacing: 1 },
       contacts: [
@@ -42,7 +43,7 @@ describe("AutoMovieRenderGroundImprint", (): void => {
     return result.value;
   }
 
-  function draw(imprint: AutoMovieCoreGroundImprint.IPrepared): IAutoMovieRenderGroundImprintObject {
+  function draw(imprint: AutoMovieGeometryGroundImprint.IPrepared): IAutoMovieRenderGroundImprintObject {
     return AutoMovieRenderGroundImprint.prepare({
       imprint, spacing: 1, bounds: BOUNDS, material: new THREE.MeshStandardMaterial(),
     });
@@ -105,7 +106,7 @@ describe("AutoMovieRenderGroundImprint", (): void => {
   });
 
   test("refuses a rectangle off the grid or without a cell, and detaches on dispose", (): void => {
-    const imprint: AutoMovieCoreGroundImprint.IPrepared = prepared(0.01);
+    const imprint: AutoMovieGeometryGroundImprint.IPrepared = prepared(0.01);
     const material: THREE.Material = new THREE.MeshStandardMaterial();
     assert.throws(
       () => AutoMovieRenderGroundImprint.prepare({ imprint, spacing: 1, bounds: { ...BOUNDS, minX: 0.5 }, material }),

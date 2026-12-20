@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -12,12 +16,13 @@ import type {
 
 import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
 import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+
 import { createConstructionSharedLoop } from "../solid-construction/createConstructionSharedLoop";
 import { ConstructionRead } from "../test/engine/construction/ConstructionRead";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
-import { constructionPortAddress } from "./constructionPortAddress";
-import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
+
+const constructionPortAddress = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
+const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 
 describe("constructionPortRealize", () => {
   // A wall of radius 80 mm down -z from z = 0 (station 0) to -0.2 m, phase 0 at +x. A slit 0.04 mm tall and

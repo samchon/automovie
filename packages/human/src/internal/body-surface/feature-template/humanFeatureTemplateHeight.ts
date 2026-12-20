@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreNaturalSpline } from "@automovie/core";
-
+import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
@@ -31,8 +30,8 @@ export function humanFeatureTemplateHeight(
     profile(template, Math.abs(y) / b) *
     reach(template, x);
   const n: number = template.squareness ?? 2;
-  const r: number = AutoMovieCoreMath.pow(
-    AutoMovieCoreMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieCoreMath.pow(Math.abs(y / b), n),
+  const r: number = AutoMovieGeometryMath.pow(
+    AutoMovieGeometryMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieGeometryMath.pow(Math.abs(y / b), n),
     1 / n,
   );
   return template.height * profile(template, r);
@@ -63,8 +62,8 @@ function sized(
   const arcs: number[] = centre.knots.map((u: number): number => centre.arc(u));
   const varying: AutoMovieHumanFeatureTemplate.IVarying = template.varying!;
   function at(values: readonly number[]): number {
-    return AutoMovieCoreNaturalSpline.evaluate(
-      AutoMovieCoreNaturalSpline.create(arcs, [...values]),
+    return AutoMovieGeometryNaturalSpline.evaluate(
+      AutoMovieGeometryNaturalSpline.create(arcs, [...values]),
       Math.min(centre.length, Math.max(0, x + centre.length / 2)),
     );
   }
@@ -99,7 +98,7 @@ function profile(
   r: number,
 ): number {
   if (r >= 1) return 0;
-  if (template.flat === undefined) return AutoMovieCoreMath.pow(1 - r * r, 3);
+  if (template.flat === undefined) return AutoMovieGeometryMath.pow(1 - r * r, 3);
   if (r <= template.flat) return 1;
   return 1 - readHumanQuinticShare((r - template.flat) / (1 - template.flat));
 }

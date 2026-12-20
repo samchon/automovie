@@ -1,5 +1,7 @@
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -343,7 +345,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     const head: IAutoMovieResolvedBone = posed.find((bone: IAutoMovieResolvedBone): boolean => bone.bone === "head")!;
     head.worldRotation = { x: 0, y: 0, z: 1, w: 0 };
     head.localRotation = head.worldRotation;
-    const cpu: number[] = AutoMovieCoreSkinning.prepareSkinMesh({
+    const cpu: number[] = AutoMovieGeometrySkinning.prepareSkinMesh({
       ...mesh, positions: mesh.positions.map((v: number, i: number): number => i % 3 === 0 ? v + 3 : v),
     }, rest)(posed);
     const joints: Node[] = skin.listJoints();

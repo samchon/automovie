@@ -1,3 +1,4 @@
+import { AutoMovieCorePlanting } from "./AutoMovieCorePlanting";
 import { nclose, qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -5,8 +6,6 @@ import type {
   IAutoMoviePruningEnvelope,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieCorePlanting } from "../index";
 
 describe("AutoMovieCorePlanting", (): void => {
   test("plantingContainsPoint tests a point against a pruning envelope", (): void => {

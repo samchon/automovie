@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJacobianCofactor,
   IAutoMovieMesh,
@@ -7,18 +13,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { cofactorJacobian } from "../matrix/matrixDifferentials/cofactorJacobian";
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { add } from "../vectors/vector3/add";
-import { create } from "../vectors/vector3/create";
-import { normalize } from "../vectors/vector3/normalize";
-import { scale } from "../vectors/vector3/scale";
-import { toTuple } from "../vectors/vector3/toTuple";
 import type { IPackedField } from "./IPackedField";
 import { assertDeformedTriangles } from "./assertDeformedTriangles";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const cofactorJacobian = AutoMovieGeometryMath.cofactorJacobian;
+const resolveMeshPhysicalVertices = AutoMovieGeometryMath.resolveMeshPhysicalVertices;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+const add = AutoMovieGeometryVector3.add;
+const create = AutoMovieGeometryVector3.create;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const toTuple = AutoMovieGeometryVector3.toTuple;
 
 export function createMeshDeformer(
   fields: readonly IAutoMovieMeshDeformationField[],

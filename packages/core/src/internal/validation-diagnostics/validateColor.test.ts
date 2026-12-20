@@ -1,12 +1,12 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieColor } from "@automovie/interface";
 
 import { validateColor } from "./validateColor";
-import { AutoMovieCoreViolationCollector } from "./AutoMovieCoreViolationCollector";
 
 function findings(color: IAutoMovieColor): [string, string][] {
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   validateColor(color, "$c", out);
   return out.items.map(({ kind, path }): [string, string] => [kind, path]);
 }
@@ -32,7 +32,7 @@ describe("validateColor", (): void => {
   });
 
   test("a well-formed label must encode the channels", (): void => {
-    const out = new AutoMovieCoreViolationCollector();
+    const out = new AutoMovieGeometryViolationCollector();
     validateColor({ r: 1, g: 1, b: 1, a: null, hex: "#000000" }, "$c", out);
     assert.deepEqual(
       out.items.map(({ expected }) => expected),

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryConstructionPortOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPort,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
@@ -16,6 +16,8 @@ import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2"
 import { constructionContactPortChartPole } from "./constructionContactPortChartPole";
 import { constructionContactPortChildRail } from "./constructionContactPortChildRail";
 import { radialDistance } from "./radialDistance";
+
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
 /** Derive ordinary port controls from a refused merge's retained contact. */
 export function constructionContactPort(

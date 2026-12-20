@@ -1,15 +1,15 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import {
-  inverse as inverseQuaternion,
-  multiply,
-  normalize,
-  rotateVector,
-} from "../rotation/quaternion";
-import { add, subtract } from "../vectors/vector3";
+const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const normalize = AutoMovieGeometryQuaternion.normalize;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareSetPhysicalTargetJointRotation(
   joint: IAutoMoviePhysicalJoint,

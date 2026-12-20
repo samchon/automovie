@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -101,17 +101,17 @@ describe("household pickups on the published takes", () => {
           assert.ok(tilt(frame(t).rotation) <= LEVEL, `${subject}'s ${mug} tilts ${tilt(frame(t).rotation)} rad at ${t} s`);
         const mouth = sip.context.body.surfaces.regions.mouth;
         const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth);
-        const lips: IAutoMovieVector3 = place(performance.bones(subject)(atMouth)[AutoMovieCoreBoneIndex[mouth.bone]]!);
+        const lips: IAutoMovieVector3 = place(performance.bones(subject)(atMouth)[AutoMovieGeometryBoneIndex[mouth.bone]]!);
         const rim: IAutoMovieVector3 = requireSceneResult(performance.site(mug, "lip")(atMouth)).position;
-        assert.ok(AutoMovieCoreVector3.distance(rim, lips) <= LIP, `${subject}'s ${mug} rim at the mouth`);
+        assert.ok(AutoMovieGeometryVector3.distance(rim, lips) <= LIP, `${subject}'s ${mug} rim at the mouth`);
         // The readings are not blind: a tipped mug and a rim off the lips fail.
-        const tipped: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+        const tipped: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
           frame(atMouth).rotation,
         );
         assert.ok(tilt(tipped) > LEVEL, "a mug tipped 30 degrees is read as tilted");
         assert.ok(
-          AutoMovieCoreVector3.distance({ ...rim, y: rim.y + 2 * LIP }, lips) > LIP,
+          AutoMovieGeometryVector3.distance({ ...rim, y: rim.y + 2 * LIP }, lips) > LIP,
           "a rim 30 mm above the lips is read as off the mouth",
         );
       }
@@ -120,8 +120,8 @@ describe("household pickups on the published takes", () => {
 
 /** The angle of a frame's up axis from the vertical, radians. */
 function tilt(rotation: IAutoMovieQuaternion): number {
-  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-  return Math.acos(Math.min(1, Math.max(-1, up.y / AutoMovieCoreVector3.length(up))));
+  const up: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+  return Math.acos(Math.min(1, Math.max(-1, up.y / AutoMovieGeometryVector3.length(up))));
 }
 
 /** The first segment of an action. */

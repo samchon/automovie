@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieExternalMotionInspection,
   IAutoMovieMotionImport,
@@ -40,7 +40,7 @@ export function readGltfMotion(
                 if (found !== null && resources.has(uri) === false)
                   resources.set(uri, {
                     uri,
-                    digest: AutoMovieCorePicture.digestAutoMovieBytes(found),
+                    digest: AutoMovieGeometryPicture.digestAutoMovieBytes(found),
                   });
                 return found;
               },

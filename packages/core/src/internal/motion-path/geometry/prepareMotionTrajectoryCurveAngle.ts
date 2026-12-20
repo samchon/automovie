@@ -1,7 +1,9 @@
-import { smoothstep } from "../../unit-step/smoothstep";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import { blossShareIntegral } from "./blossShareIntegral";
+
+const smoothstep = AutoMovieGeometryUnitStepOperations.smoothstep;
 
 /**
  * The travel angle at a ground distance into a clothoid or Bloss row,

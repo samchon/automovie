@@ -1,11 +1,13 @@
+import { AutoMovieGeometryConvexHullOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { buildPolyhedron } from "./buildPolyhedron";
+
+const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
 
 export function buildConvexHull(
   points: readonly IAutoMovieVector3[],

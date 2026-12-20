@@ -1,15 +1,17 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBoxExcludedSwivels,
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
-import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
-import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
-import { prepareSwivelReadingCone } from "../kinematics/swivel-readings/prepareSwivelReadingCone";
 import type { IChart } from "./IChart";
 import type { IReading } from "./IReading";
 import type { IRefused } from "./IRefused";
 import { prepareChart } from "./prepareChart";
+
+type ISwivelReadingCone = AutoMovieGeometryKinematicsOperations.ISwivelReadingCone;
+const prepareSwivelJointReading = AutoMovieGeometryKinematicsOperations.prepareSwivelJointReading;
+const prepareSwivelReadingCone = AutoMovieGeometryKinematicsOperations.prepareSwivelReadingCone;
 
 /**
  * Prepare the arcs of swivels a joint's three-angle box provably refuses in each of the
@@ -17,16 +19,16 @@ import { prepareChart } from "./prepareChart";
  * bone-local rotation is a fixed rotation turned about a fixed axis by the
  * swivel (the chain root of `hingedArmSwivel.pose`), as `boxExcludedSwivels`
  * states them: each clinical bound is a sinusoid of the swivel
- * (`AutoMovieCoreSwivelJointReadings.prepareBounds`; Tolani, Goswami and Badler 2000, section
- * 3.2.3), refused on the arc where it exceeds `MARGIN` (`AutoMovieCoreSwivelArcs.above`), an
+ * (`AutoMovieGeometrySwivelJointReadings.prepareBounds`; Tolani, Goswami and Badler 2000, section
+ * 3.2.3), refused on the arc where it exceeds `MARGIN` (`AutoMovieGeometrySwivelArcs.above`), an
  * abduction ceiling that rises with flexion at its highest
- * (`AutoMovieCoreSwivelJointReadings.interval`). A swing cone (`swingDeg`) couples flexion
+ * (`AutoMovieGeometrySwivelJointReadings.interval`). A swing cone (`swingDeg`) couples flexion
  * and abduction, so its boundary is no sinusoid's root: it is refused on each
  * one-degree piece of the turn where its closed-form bound over the piece
- * certainly exceeds it (`AutoMovieCoreSwivelJointReadings.prepareConeExceeded`), the only limit
+ * certainly exceeds it (`AutoMovieGeometrySwivelJointReadings.prepareConeExceeded`), the only limit
  * read piece by piece. The pieces are found by halving the turn: an interval
  * the cone certainly exceeds is refused whole and one it certainly stays within
- * (`AutoMovieCoreSwivelJointReadings.prepareConeWithin`) holds none, so only the pieces near the
+ * (`AutoMovieGeometrySwivelJointReadings.prepareConeWithin`) holds none, so only the pieces near the
  * cone's boundary are read one by one.
  * Parameter props: The joint; `joint` is not read.
  * Returns: A reader of each chart's merged refused arcs, degrees, the principal

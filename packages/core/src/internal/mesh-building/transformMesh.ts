@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryValidationDiagnosticsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalSource,
@@ -7,13 +14,15 @@ import type {
 } from "@automovie/interface";
 
 import { representableVector } from "../geometry-admission/representableVector";
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
-import { normalize } from "../vectors/vector3/normalize";
+
 import { MINIMUM_NORMAL } from "./MINIMUM_NORMAL";
 import { inverseScaleDirection } from "./inverseScaleDirection";
+
+const resolveMeshPhysicalVertices = AutoMovieGeometryMath.resolveMeshPhysicalVertices;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const UNIT_QUATERNION_EPSILON = AutoMovieGeometryValidationDiagnosticsOperations.UNIT_QUATERNION_EPSILON;
+const normalize = AutoMovieGeometryVector3.normalize;
 
 export function transformMesh(
   mesh: IAutoMovieMesh,

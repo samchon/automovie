@@ -1,4 +1,5 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /*
  * Sum one placed coordinate term by term, refusing the first product or

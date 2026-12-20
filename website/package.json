@@ -38,6 +38,7 @@
   },
   "homepage": "https://automovie.dev/",
   "dependencies": {
+    "@automovie/geometry": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/core": "workspace:^",
     "@automovie/gallery": "workspace:^",

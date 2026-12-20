@@ -1,11 +1,13 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-import { cartesian } from "./cartesian";
 import { locate } from "./locate";
-import { prepare } from "./prepare";
+
+const cartesian = AutoMovieGeometryLoftSectionNativeOperations.cartesian;
+const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;
 
 const E: number = Math.SQRT2 - 1;
 

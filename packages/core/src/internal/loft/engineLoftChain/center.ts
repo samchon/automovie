@@ -1,6 +1,5 @@
+import { AutoMovieGeometryHarmonicCurve } from "@automovie/geometry";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
-
-import { AutoMovieCoreHarmonicCurve } from "../../../geometry/curve/AutoMovieCoreHarmonicCurve";
 
 /**
  * Read the in-plane centre of a section from its coefficients.
@@ -15,7 +14,7 @@ export function center(
   if (chain.basis !== "spline")
     return [
       coefficients[0]!,
-      coefficients[AutoMovieCoreHarmonicCurve.width(chain.order)]!,
+      coefficients[AutoMovieGeometryHarmonicCurve.width(chain.order)]!,
     ];
   const n: number = chain.order;
   let x: number = 0;

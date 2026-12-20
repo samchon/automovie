@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadBackProfile,
@@ -49,7 +49,7 @@ export function humanHeadMassSourcePrepare(
   const g: number = m.glabella[1];
   const neck: typeof plan.neck.curves = plan.neck.curves;
   const preparedRadius: IAutoMovieViewOutline.IResult | null =
-    neck === undefined ? null : AutoMovieCoreViewOutline.create(neck.radius);
+    neck === undefined ? null : AutoMovieGeometryViewOutline.create(neck.radius);
   if (preparedRadius !== null && !preparedRadius.success)
     throw new Error(`Head neck radius: ${humanResultReason(preparedRadius)}`);
   const radius: IAutoMovieViewOutline.IOutline | null =
@@ -183,7 +183,7 @@ export function humanHeadMassSourcePrepare(
     radius,
   );
   const preparedFrontResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(front, {
+    AutoMovieGeometryViewOutline.create(front, {
       top: last,
     });
   if (!preparedFrontResult.success)
@@ -191,7 +191,7 @@ export function humanHeadMassSourcePrepare(
   const preparedFront: IAutoMovieViewOutline.IOutline =
     preparedFrontResult.value;
   function readFront(y: number): number {
-    const valueResult = AutoMovieCoreViewOutlineRead.value(preparedFront, y);
+    const valueResult = AutoMovieGeometryViewOutlineRead.value(preparedFront, y);
     if (!valueResult.success)
       throw new Error(`Head front declaration: ${humanResultReason(valueResult)}`);
     return valueResult.value;
@@ -279,7 +279,7 @@ export function humanHeadMassSourcePrepare(
     // Null above the neck's band or without a neck: the back profile reads.
     const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> | null =
       radius !== null && station <= neck!.band[1]
-        ? AutoMovieCoreViewOutlineRead.at(radius, station)
+        ? AutoMovieGeometryViewOutlineRead.at(radius, station)
         : null;
     if (radialResult !== null && !radialResult.success)
       throw new Error(`Head neck radial source: ${humanResultReason(radialResult)}`);
@@ -426,8 +426,8 @@ export function humanHeadMassSourcePrepare(
               ? flatAt(vault)
               : {
                   knots: [
-                    [first, AutoMovieCoreViewSection.ELLIPSE],
-                    [neck.band[1], AutoMovieCoreViewSection.ELLIPSE],
+                    [first, AutoMovieGeometryViewSection.ELLIPSE],
+                    [neck.band[1], AutoMovieGeometryViewSection.ELLIPSE],
                     [m.gonion[1], vault],
                     [last, vault],
                   ].map(
@@ -448,12 +448,12 @@ export function humanHeadMassSourcePrepare(
                     first,
                     neck === undefined
                       ? vault
-                      : AutoMovieCoreViewSection.ELLIPSE,
+                      : AutoMovieGeometryViewSection.ELLIPSE,
                   ],
                   ...(neck === undefined
                     ? []
                     : [
-                        [neck.band[1], AutoMovieCoreViewSection.ELLIPSE],
+                        [neck.band[1], AutoMovieGeometryViewSection.ELLIPSE],
                         [m.gonion[1], vault],
                       ]),
                   [plan.nasion, vault],

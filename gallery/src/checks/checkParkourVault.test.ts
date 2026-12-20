@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -39,7 +40,7 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const gaps = new Map(body.colliders.segments.flatMap(({ shapes }) =>
     shapes.map((shape) => [
       shape,
-      surfaces.map((part) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part)),
+      surfaces.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part)),
     ] as const),
   ));
   // Read the contact between the 60 Hz stations first, then traverse the

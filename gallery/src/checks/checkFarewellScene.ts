@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -148,7 +145,7 @@ function checkTake(
     assert(Math.abs(meet - at(b, "meet")) < 1e-9);
     assert(Math.abs(rebound - at(b, "rebound")) < 1e-9);
     function gap(seconds: number): number {
-      return AutoMovieCoreVector3.distance(
+      return AutoMovieGeometryVector3.distance(
         fist(film, "tia", seconds),
         fist(film, "val", seconds),
       );
@@ -204,7 +201,7 @@ function checkTake(
   for (const { subject } of composition.performers) {
     for (const segment of film.segments(subject))
       continuous(film, subject, segment.entryTime, segment.end);
-    assert(film.bones(subject)(film.end)[AutoMovieCoreBoneIndex.head]);
+    assert(film.bones(subject)(film.end)[AutoMovieGeometryBoneIndex.head]);
   }
 }
 
@@ -227,9 +224,9 @@ function describeSupport(
   const entry: IAutoMovieResolvedBones = read(current?.entryTime ?? 0);
   const shown: IAutoMovieResolvedBones = read(seconds);
   const points: string[] = (["hips", "leftToes", "rightToes"] as const).map((bone) => {
-    const index = AutoMovieCoreBoneIndex[bone];
+    const index = AutoMovieGeometryBoneIndex[bone];
     const point: IAutoMovieVector3 = shown[index]!.worldPosition;
-    const travel: number = AutoMovieCoreVector3.distance(entry[index]!.worldPosition, point);
+    const travel: number = AutoMovieGeometryVector3.distance(entry[index]!.worldPosition, point);
     return `${bone} (${point.x}, ${point.y}, ${point.z}) moved ${travel} m from entry`;
   });
   return `${subject} ${action}, ${points.join(", ")}`;
@@ -254,17 +251,17 @@ function checkShoulder(
   const radius: number | undefined = shoulder.radius;
   assert(radius !== undefined, `Val's ${side} shoulder supplies a contact radius`);
   const site = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(shoulder)(
-    film.bones("val")(seconds)[AutoMovieCoreBoneIndex[shoulder.bone]]!,
+    film.bones("val")(seconds)[AutoMovieGeometryBoneIndex[shoulder.bone]]!,
   );
-  const gap: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+  const gap: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     palm,
     site.point,
   );
-  const normal: number = AutoMovieCoreVector3.dot(gap, site.normal);
-  const tangent: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.subtract(
+  const normal: number = AutoMovieGeometryVector3.dot(gap, site.normal);
+  const tangent: number = AutoMovieGeometryVector3.length(
+    AutoMovieGeometryVector3.subtract(
       gap,
-      AutoMovieCoreVector3.scale(site.normal, normal),
+      AutoMovieGeometryVector3.scale(site.normal, normal),
     ),
   );
   assert(Math.abs(normal) <= TOUCH, `the palm is ${normal} m off the shoulder`);
@@ -283,8 +280,8 @@ function checkShoulder(
   ]) {
     const frame = time === seconds ? bonesAtContact : read(time);
     for (const toe of ["leftToes", "rightToes"] as const) {
-      const index = AutoMovieCoreBoneIndex[toe];
-      const drift: number = AutoMovieCoreVector3.distance(
+      const index = AutoMovieGeometryBoneIndex[toe];
+      const drift: number = AutoMovieGeometryVector3.distance(
         stance[index]!.worldPosition,
         frame[index]!.worldPosition,
       );
@@ -314,7 +311,7 @@ function kiss(
   const part: number = at(segment, "part");
   assert(contact < part, name + " holds");
   function gap(seconds: number): number {
-    return AutoMovieCoreVector3.distance(
+    return AutoMovieGeometryVector3.distance(
       skin(film, actor, "mouth", seconds),
       skin(film, target, region, seconds),
     );
@@ -372,7 +369,7 @@ function skin(
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body(film, subject).surfaces
     .regions[region];
   return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    film.bones(subject)(seconds)[AutoMovieCoreBoneIndex[frame.bone]]!,
+    film.bones(subject)(seconds)[AutoMovieGeometryBoneIndex[frame.bone]]!,
   );
 }
 
@@ -402,9 +399,9 @@ function continuous(
       subject,
     )(seconds + STEP);
     for (const site of LANDMARKS) {
-      const distance: number = AutoMovieCoreVector3.distance(
-        prior[AutoMovieCoreBoneIndex[site]]!.worldPosition,
-        next[AutoMovieCoreBoneIndex[site]]!.worldPosition,
+      const distance: number = AutoMovieGeometryVector3.distance(
+        prior[AutoMovieGeometryBoneIndex[site]]!.worldPosition,
+        next[AutoMovieGeometryBoneIndex[site]]!.worldPosition,
       );
       assert(
         distance <= FACE,

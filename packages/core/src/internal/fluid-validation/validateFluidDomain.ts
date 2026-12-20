@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieFluidDomain,
@@ -14,9 +18,9 @@ import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
 import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
 import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
 import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { validateRange } from "../validation-diagnostics/validateRange";
-import { length as lengthVector3 } from "../vectors/vector3/length";
+
 import { count } from "./count";
 import { identity } from "./identity";
 import { integer } from "./integer";
@@ -24,6 +28,8 @@ import { length } from "./length";
 import { positive } from "./positive";
 import { site } from "./site";
 import { window } from "./window";
+
+const lengthVector3 = AutoMovieGeometryVector3.length;
 
 /**
  * Validate a fluid domain's lattice, scalars, step budget, design-depth
@@ -33,7 +39,7 @@ export function validateFluidDomain(
   props: IAutoMovieValidateFluidDomain.IProps,
 ): IAutoMovieConstraintValidation {
   const domain: IAutoMovieFluidDomain = props.domain;
-  const out: IAutoMovieViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieGeometryViolationCollector();
   const root: string = "$input";
 
   const columns: number = domain.grid.columns;

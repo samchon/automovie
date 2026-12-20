@@ -1,5 +1,7 @@
+import { AutoMovieCoreAir } from "@automovie/core";
+import { AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
-import { AutoMovieCoreAir, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionFrameTarget,
@@ -83,9 +85,9 @@ export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
     target: {
       type: "world",
       transform: {
-        position: AutoMovieCoreVector3.addScaled(
+        position: AutoMovieGeometryVector3.addScaled(
           PLATE,
-          AutoMovieCoreVector3.normalize(BAT_NORMAL),
+          AutoMovieGeometryVector3.normalize(BAT_NORMAL),
           -BASEBALL_RADIUS - BAT_TRAVEL,
         ),
         rotation: UPRIGHT,
@@ -155,10 +157,10 @@ function contact(
   normal: IAutoMovieVector3,
   tangent: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
-  const { rotation } = AutoMovieCoreTransform.facing(centre, normal, tangent);
+  const { rotation } = AutoMovieGeometryTransform.facing(centre, normal, tangent);
   const guide: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: AutoMovieCoreVector3.add(centre, normal), rotation },
+    transform: { position: AutoMovieGeometryVector3.add(centre, normal), rotation },
   };
   return {
     type: "offset",

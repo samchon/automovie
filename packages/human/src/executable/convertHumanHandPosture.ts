@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 /**
  * Generate the bind's hand posture from NVIDIA's SOMA-X template rig, the body
  * whose weights the bind carries, and the sizes of its skin the posture's
@@ -8,7 +9,7 @@
  * from packages/human. Without `--write` it only reports the angles. The input
  * stays in memory and its pin must match before writing.
  */
-import { AutoMovieCoreVector3 as V } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { writeFileSync } from "node:fs";
 

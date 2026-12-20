@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingCluster,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { SALT_PLACE_SCALE } from "../planting-salts/SALT_PLACE_SCALE";
 import { SALT_PLACE_X } from "../planting-salts/SALT_PLACE_X";
 import { SALT_PLACE_YAW } from "../planting-salts/SALT_PLACE_YAW";
@@ -14,6 +14,8 @@ import { boundWorldPoints } from "../world-point-bounds/boundWorldPoints";
 import { between } from "./between";
 import { crowded } from "./crowded";
 import { plantingYaw } from "./plantingYaw";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /**
  * Generate seeded full-TRS members in authored slot order, counting slots

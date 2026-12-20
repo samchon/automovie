@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshQueryHierarchy,
@@ -5,11 +10,8 @@ import type {
   IAutoMovieSignedMeshQueryOptions,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
-import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
-import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+
 import type { IBest } from "./IBest";
 import type { IEdge } from "./IEdge";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
@@ -21,6 +23,11 @@ import { cross } from "./cross";
 import { dot } from "./dot";
 import { subtract } from "./subtract";
 import { unit } from "./unit";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const buildMeshQueryHierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy;
+const createMeshEdgeKey = AutoMovieGeometryMath.createMeshEdgeKey;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 export function createSignedMeshQuery(
   mesh: IAutoMovieMesh,

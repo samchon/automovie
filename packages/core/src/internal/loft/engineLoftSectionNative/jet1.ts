@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryConicFieldJet,
+  AutoMovieGeometryConicPreparation,
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewSectionField,
+  AutoMovieGeometryViewSectionReading,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionNative,
@@ -7,25 +15,24 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../../geometry/curve/AutoMovieCoreConicFieldJet";
-import { AutoMovieCoreConicPreparation } from "../../../geometry/curve/AutoMovieCoreConicPreparation";
-import { AutoMovieCoreViewSectionField } from "../../../geometry/surface/AutoMovieCoreViewSectionField";
-import { AutoMovieCoreViewSectionReading } from "../../../geometry/surface/AutoMovieCoreViewSectionReading";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
 import { jet1Into as chainJet1Into } from "../../conic/engineViewChain/jet1Into";
 import type { IPreparedConicJet1 } from "../../conic/engineViewSectionReading/IPreparedConicJet1";
 import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
 import { evaluate1ConicPrepared } from "../../conic/engineViewSectionReading/evaluate1ConicPrepared";
 import { prepare1Conic } from "../../conic/engineViewSectionReading/prepare1Conic";
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+
 import type { Direction } from "./Direction";
 import type { ISectionJet1 } from "./ISectionJet1";
 import { controls1 } from "./controls1";
-import { declares } from "./declares";
-import { lists } from "./lists";
+
 import { locate } from "./locate";
 import { direction } from "./types/direction";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
+const lists = AutoMovieGeometryLoftSectionNativeOperations.lists;
 
 /**
  * Prepare a native section's first-order (`D1`) jet reader `(p, s, t)`.
@@ -135,7 +142,7 @@ export function jet1(
     shoulders[3]![0] < 1;
   if (!validShape) {
     const failed: IAutoMovieViewSectionField.IPreparation =
-      AutoMovieCoreViewSectionField.prepare(extents, shoulders);
+      AutoMovieGeometryViewSectionField.prepare(extents, shoulders);
     if (!failed.success)
       return mapGeometryFailureReason(
         failed,
@@ -155,14 +162,14 @@ export function jet1(
     shoulders[3]![0],
   ];
   const curvatures: [number, number, number, number] =
-    AutoMovieCoreConicPreparation.curvatures(
-      AutoMovieCoreConicFieldJet.NUMBER,
+    AutoMovieGeometryConicPreparation.curvatures(
+      AutoMovieGeometryConicFieldJet.NUMBER,
       e0,
       r0,
     );
   const geometry: IAutoMovieViewConic.ICurve =
-    AutoMovieCoreConicPreparation.geometry(
-      AutoMovieCoreConicFieldJet.NUMBER,
+    AutoMovieGeometryConicPreparation.geometry(
+      AutoMovieGeometryConicFieldJet.NUMBER,
       e0,
       r0,
       curvatures,
@@ -195,7 +202,7 @@ export function jet1(
       } else {
         if (lazyFull === null) {
           const prepared: IAutoMovieViewSectionField.IPreparation =
-            AutoMovieCoreViewSectionField.prepare(extents, shoulders);
+            AutoMovieGeometryViewSectionField.prepare(extents, shoulders);
           if (!prepared.success)
             return mapGeometryFailureReason(
               prepared,
@@ -205,7 +212,7 @@ export function jet1(
         }
         const fault: string | null = verified
           ? null
-          : AutoMovieCoreViewSectionReading.validate(lazyFull);
+          : AutoMovieGeometryViewSectionReading.validate(lazyFull);
         if (fault !== null)
           return refuseGeometry("surface", `Native physical source2: ${fault}`);
         verified = true;

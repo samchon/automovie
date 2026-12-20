@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanFootFrame,
   IAutoMovieHumanFootHost,
@@ -44,7 +44,7 @@ export function humanFootHostAcrossSupport(
       { site: "top pole", station: plan.end * d.length, value: 0 },
     ];
     const sourceResult: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(
+      AutoMovieGeometryViewOutline.create(
         { knots },
         { bottom: 0, top: plan.end * d.length },
       );
@@ -58,13 +58,13 @@ export function humanFootHostAcrossSupport(
     const stations: number[] = [
       from,
       to,
-      ...AutoMovieCoreViewOutline.criticalStations(source).filter(
+      ...AutoMovieGeometryViewOutline.criticalStations(source).filter(
         (station: number): boolean => station > from && station < to,
       ),
     ];
     return Math.max(
       ...stations.map((station: number): number => {
-        const valueResult = AutoMovieCoreViewOutlineRead.value(source, station);
+        const valueResult = AutoMovieGeometryViewOutlineRead.value(source, station);
         if (!valueResult.success)
           throw new Error(
             `The foot's ${column} source support failed: ${humanResultReason(valueResult)}`,

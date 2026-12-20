@@ -1,4 +1,4 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
@@ -24,13 +24,13 @@ export function everydayTypeCaseBoard(
       {
         id: "homeRow",
         kind: "surface",
-        frame: AutoMovieCoreTransform.identity(),
+        frame: AutoMovieGeometryTransform.identity(),
         extent: null,
       },
       {
         id: "keys",
         kind: "surface",
-        frame: AutoMovieCoreTransform.identity(),
+        frame: AutoMovieGeometryTransform.identity(),
         extent: null,
         width: HUMAN_TYPING_PASSAGE_WIDTH,
       },

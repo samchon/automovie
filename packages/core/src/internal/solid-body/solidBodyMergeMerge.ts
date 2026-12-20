@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidCycleOperations,
+  AutoMovieGeometrySolidMeshOperations,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -11,27 +17,31 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
-import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
+
 import type { ISolidJoinComposeScope } from "../solid-join/ISolidJoinComposeScope";
 import { solidBlendChainOf } from "../solid-join/solidBlendChainOf";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidDiffCreate } from "../solid-join/solidDiffCreate";
 import { solidJoinCreate } from "../solid-join/solidJoinCreate";
 import { solidMergeCreate } from "../solid-join/solidMergeCreate";
-import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
-import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
+
 import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
 import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
 import { solidBodyMergeAtlas } from "./solidBodyMergeAtlas";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidCycleCopy = AutoMovieGeometrySolidCycleOperations.solidCycleCopy;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
+const solidMeshWriteVertex = AutoMovieGeometrySolidMeshOperations.solidMeshWriteVertex;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 
 export function solidBodyMergeMerge(
   body: IAutoMovieSolidBody.IBody,

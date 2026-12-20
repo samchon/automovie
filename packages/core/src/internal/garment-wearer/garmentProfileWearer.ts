@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
@@ -9,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
-import { tessellate } from "../primitive-meshing/tessellate";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { add } from "../vectors/vector3/add";
+const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const weldMeshVertices = AutoMovieGeometryMath.weldMeshVertices;
+const tessellate = AutoMovieGeometryPrimitiveMeshingOperations.tessellate;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
 
 /**
  * Read a body's colliders as the surface a garment lies on.

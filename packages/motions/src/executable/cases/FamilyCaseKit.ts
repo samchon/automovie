@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
@@ -400,14 +400,14 @@ export namespace FamilyCaseKit {
     let worst: number = 0;
     const bones: ReturnType<typeof performance.bones> =
       performance.bones(subject);
-    const index: number = AutoMovieCoreBoneIndex[bone];
+    const index: number = AutoMovieGeometryBoneIndex[bone];
     for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
       const joint: IAutoMovieVector3 = bones(t)[index]!.worldPosition;
       const goal: IAutoMovieVector3 = point(t);
       worst = Math.max(
         worst,
-        AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(joint, goal),
+        AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(joint, goal),
         ),
       );
     }

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreEditorial,
-  AutoMovieCorePhysicalGeometry,
-} from "@automovie/core";
+import { AutoMovieCoreEditorial } from "@automovie/core";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
@@ -52,8 +50,8 @@ export function selectFilmSubject<VerdictSource>(
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const geometry: Awaited<
-        ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>
-      > = await AutoMovieCorePhysicalGeometry.prepare();
+        ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>
+      > = await AutoMoviePhysicsPhysicalGeometry.prepare();
       const production: IAutoMovieRenderFilmProduction<VerdictSource> =
         await film.create();
       const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =

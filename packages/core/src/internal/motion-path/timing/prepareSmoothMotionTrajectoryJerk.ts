@@ -1,11 +1,12 @@
+import { AutoMovieGeometryKeyframeSearch, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
-import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import type { IMotionTrajectoryJerkArea } from "./IMotionTrajectoryJerkArea";
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareMotionTrajectoryJerkArea } from "./prepareMotionTrajectoryJerkArea";
+
+const bracketedBisection = AutoMovieGeometryMath.bracketedBisection;
 
 /**
  * Average a profile that starts and ends at rest over a trailing window.
@@ -39,7 +40,7 @@ export function prepareSmoothMotionTrajectoryJerk(
   }
   // The phase holding a second: the last whose start is at or before it.
   const locate: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       phases.length + 1,
       (index: number): number => phases[index]!.start,
       "next",

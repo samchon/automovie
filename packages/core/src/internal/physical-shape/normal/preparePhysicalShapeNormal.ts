@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -6,15 +11,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
-import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
-import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
-import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
-import { dot as dotVector3 } from "../../vectors/vector3/dot";
-import { length as lengthVector3 } from "../../vectors/vector3/length";
-import { normalize as normalizeVector3 } from "../../vectors/vector3/normalize";
-import { scale as scaleVector3 } from "../../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../../vectors/vector3/subtract";
+const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
+const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
+const multiplyQuaternion = AutoMovieGeometryQuaternion.multiply;
+const rotateVectorQuaternion = AutoMovieGeometryQuaternion.rotateVector;
+const dotVector3 = AutoMovieGeometryVector3.dot;
+const lengthVector3 = AutoMovieGeometryVector3.length;
+const normalizeVector3 = AutoMovieGeometryVector3.normalize;
+const scaleVector3 = AutoMovieGeometryVector3.scale;
+const subtractVector3 = AutoMovieGeometryVector3.subtract;
 
 /**
  * Prepare a collider's outward unit normal at a point of its surface.

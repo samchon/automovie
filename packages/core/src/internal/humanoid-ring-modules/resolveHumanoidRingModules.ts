@@ -1,22 +1,15 @@
+import {
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
-import { circleDirections } from "../primitive-meshing/circleDirections";
-import {
-  addScaled,
-  add as addVector3,
-  cross as crossVector3,
-  dot,
-  length as lengthVector3,
-  normalize,
-  prepareLerp,
-  scale,
-  subtract,
-} from "../vectors/vector3";
-import { UP } from "../vectors/vector3/UP";
+
 import { CHEST_SHARE } from "./CHEST_SHARE";
 import { HAND_DIGIT } from "./HAND_DIGIT";
 import type { IFootAxes } from "./IFootAxes";
@@ -30,6 +23,18 @@ import { hingeBevel } from "./hingeBevel";
 import { lumbarSocket } from "./lumbarSocket";
 import { section } from "./section";
 import { vector } from "./vector";
+
+const circleDirections = AutoMovieGeometryPrimitiveMeshingOperations.circleDirections;
+const addScaled = AutoMovieGeometryVector3.addScaled;
+const addVector3 = AutoMovieGeometryVector3.add;
+const crossVector3 = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const lengthVector3 = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
+const UP = AutoMovieGeometryVectorsOperations.UP;
 
 export function resolveHumanoidRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],

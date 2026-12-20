@@ -1,17 +1,19 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IPreparedConicJet1 } from "./IPreparedConicJet1";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
  * Evaluate the first-order radial jet `[r, r_s, r_phi]` for a single conic
  * quarter ray using station-invariant constants precomputed by `prepare1Conic`.
  *
- * Matches `evaluate1Conic` and `AutoMovieCoreViewSectionReading.evaluate`
+ * Matches `evaluate1Conic` and `AutoMovieGeometryViewSectionReading.evaluate`
  * bitwise (`Object.is`) on `[r, r_s, r_phi]` without recomputing quarter
  * weights, scales, or normalized extents inside the per-phase closure.
  */

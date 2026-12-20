@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -279,16 +276,16 @@ export namespace StrikingVerdicts {
       );
       const root: IAutoMovieVector3 = strike.performance.bones(strike.id)(
         g.entryTime,
-      )[AutoMovieCoreBoneIndex[StrikingLimb.root(strike.limb)]]!
+      )[AutoMovieGeometryBoneIndex[StrikingLimb.root(strike.limb)]]!
         .worldPosition;
       const beyond: number =
-        AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(record.planned, root),
+        AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(record.planned, root),
         ) - length;
       return {
         name,
         passed: beyond > 0,
-        detail: `declared beyond reach by ${(1000 * AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(record.planned, record.reached))).toFixed(0)} mm; the target lies ${(1000 * Math.abs(beyond)).toFixed(0)} mm ${beyond > 0 ? "beyond" : "within"} the bare limb's ${(1000 * length).toFixed(0)} mm from its root; bound beyond`,
+        detail: `declared beyond reach by ${(1000 * AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(record.planned, record.reached))).toFixed(0)} mm; the target lies ${(1000 * Math.abs(beyond)).toFixed(0)} mm ${beyond > 0 ? "beyond" : "within"} the bare limb's ${(1000 * length).toFixed(0)} mm from its root; bound beyond`,
       };
     }
     if (strike.stop === undefined)
@@ -343,10 +340,10 @@ export namespace StrikingVerdicts {
     );
     const root: IAutoMovieVector3 = strike.performance.bones(strike.id)(
       g.entryTime,
-    )[AutoMovieCoreBoneIndex[StrikingLimb.root(strike.limb)]]!.worldPosition;
+    )[AutoMovieGeometryBoneIndex[StrikingLimb.root(strike.limb)]]!.worldPosition;
     const beyond: number =
-      AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(record.planned, root),
+      AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(record.planned, root),
       ) - length;
     const bound: number = beyond <= 0 ? TOUCH : beyond + 0.1 * length;
     return {
@@ -413,7 +410,7 @@ export namespace StrikingVerdicts {
         AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           frame,
         );
-      const bone: number = AutoMovieCoreBoneIndex[frame.bone];
+      const bone: number = AutoMovieGeometryBoneIndex[frame.bone];
       return (t: number): IAutoMovieVector3 => place(bonesOf(t)[bone]!).point;
     }
     const balls: Record<"leftFoot" | "rightFoot", (
@@ -439,8 +436,8 @@ export namespace StrikingVerdicts {
       const origin: IAutoMovieVector3 = ball(start);
       let onset: number | undefined;
       for (let t: number = start; t <= end + 1e-9; t += 1 / 48) {
-        const d: number = AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(ball(t), origin),
+        const d: number = AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(ball(t), origin),
         );
         if (onset === undefined && d > 0.001) onset = t;
         if (d > worst) {
@@ -475,10 +472,10 @@ export namespace StrikingVerdicts {
       const clamped: IAutoMoviePose = clamp(pose);
       const first: (IAutoMoviePose["joints"][number] | undefined)[] = [];
       for (const joint of clamped.joints)
-        first[AutoMovieCoreBoneIndex[joint.bone]] ??= joint;
+        first[AutoMovieGeometryBoneIndex[joint.bone]] ??= joint;
       for (const j of pose.joints) {
         const c: IAutoMoviePose["joints"][number] =
-          first[AutoMovieCoreBoneIndex[j.bone]]!;
+          first[AutoMovieGeometryBoneIndex[j.bone]]!;
         const d: number = Math.max(
           Math.abs((c.flexion ?? 0) - (j.flexion ?? 0)),
           Math.abs((c.abduction ?? 0) - (j.abduction ?? 0)),
@@ -511,7 +508,7 @@ export namespace StrikingVerdicts {
     const end: number = Math.min(g.end, strike.stop ?? peak(g));
     const bonesOf: ReturnType<typeof strike.performance.bones> =
       strike.performance.bones(strike.id);
-    const ankle: number = AutoMovieCoreBoneIndex[`${side}Foot`];
+    const ankle: number = AutoMovieGeometryBoneIndex[`${side}Foot`];
     const goal = prepareAuthoredLimbPoint(g, `${side}Leg`);
     let worst: number = 0;
     let when: number = start;
@@ -521,8 +518,8 @@ export namespace StrikingVerdicts {
       const asked: IAutoMovieVector3 | undefined = goal(t);
       if (asked === undefined) continue;
       samples++;
-      const d: number = AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(bonesOf(t)[ankle]!.worldPosition, asked),
+      const d: number = AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(bonesOf(t)[ankle]!.worldPosition, asked),
       );
       if (d > worst) {
         worst = d;

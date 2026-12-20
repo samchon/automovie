@@ -1,11 +1,18 @@
+import {
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
-import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
-import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
+
 import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
-import { hingedSwivelReach } from "./hingedSwivelReach";
+
+const shortestDegrees = AutoMovieGeometryMath.shortestDegrees;
+const HINGED_SWIVEL_GOLDEN = AutoMovieGeometryHingedArmSwivel.GOLDEN;
+const hingedSwivelReach = AutoMovieGeometryKinematicsOperations.hingedSwivelReach;
 
 /**
  * The swivel of a hinged chain continued from the seed of a nearby fit

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreValidation,
-  AutoMovieCoreViolationCollector,
-} from "@automovie/core";
+import { AutoMovieCoreValidation } from "@automovie/core";
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
@@ -28,7 +26,7 @@ export function inspectShapeRig(
     ),
   );
   let bytes: number = 0;
-  const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const collector: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   if (frame.restTransforms)
     for (
       const bone of

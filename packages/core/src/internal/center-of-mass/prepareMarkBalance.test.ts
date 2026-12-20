@@ -37,7 +37,6 @@ describe("prepareMarkBalance", (): void => {
   });
 });
 
-
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 describe("centre of mass and balance", () => {

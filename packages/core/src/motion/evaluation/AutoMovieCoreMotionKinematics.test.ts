@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,7 +20,7 @@ import { prepareChainFitWorkspace } from "../../internal/motion-chain/prepareCha
 import { prepareSolveChainFit } from "../../internal/motion-chain/prepareSolveChainFit";
 import { kinematicsPrepareHingedChainAt } from "../../internal/motion-kinematics/kinematicsPrepareHingedChainAt";
 import { AutoMovieCoreKinematics } from "../../kinematics/forward/AutoMovieCoreKinematics";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+
 import type { AutoMovieCoreMotionKinematics } from "./AutoMovieCoreMotionKinematics";
 
 /** Joint axes on the parent's X, Y and Z. */
@@ -33,7 +34,7 @@ const axes: IAutoMovieJointAxes = {
 function rest(z: number): IAutoMovieTransform {
   return {
     translation: { x: 0, y: 0, z },
-    rotation: AutoMovieCoreQuaternion.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
     scale: { x: 1, y: 1, z: 1 },
   };
 }
@@ -119,7 +120,7 @@ describe("kinematicsPrepareHingedChainAt", (): void => {
       ],
     };
     const topology = AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
-    const effectorRotation = AutoMovieCoreQuaternion.prepareAxisAngle(
+    const effectorRotation = AutoMovieGeometryQuaternion.prepareAxisAngle(
       axes.abduction,
     )(25);
     function request(
@@ -242,9 +243,9 @@ describe("prepareSolveChainFit", (): void => {
     };
     const degrees: number = 180 / Math.PI;
     const turn: number = 0.02;
-    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.prepareAxisAngle(axes.twist)(turn),
-      AutoMovieCoreQuaternion.prepareAxisAngle(axes.abduction)(
+    const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.prepareAxisAngle(axes.twist)(turn),
+      AutoMovieGeometryQuaternion.prepareAxisAngle(axes.abduction)(
         0.277 * degrees,
       ),
     );

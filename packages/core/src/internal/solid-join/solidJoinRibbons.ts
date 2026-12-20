@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
 import { solidRibbonFromJet } from "./solidRibbonFromJet";
 
@@ -23,8 +23,8 @@ export function solidJoinRibbons(
   rail: IAutoMovieSolidRail.IRail,
   jets?: Readonly<ISolidRailExplainJets>,
 ): IAutoMovieResult<IAutoMovieSolidJoin.IColumn, IAutoMovieGeometryError, null> {
-  const chord: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.sub(rail.partPoint, rail.hostPoint),
+  const chord: number = AutoMovieGeometrySolidVector.norm(
+    AutoMovieGeometrySolidVector.sub(rail.partPoint, rail.hostPoint),
   );
   let b: IAutoMovieSolidSurface.IJet;
   if (jets !== undefined && jets.host !== null) {
@@ -56,7 +56,7 @@ export function solidJoinRibbons(
       rail,
       start: solidRibbonFromJet(b, -rail.across[0], -rail.across[1], chord / hostSpeed),
       end: solidRibbonFromJet(a, rail.partAcross[0], rail.partAcross[1], chord / partSpeed),
-      outward: AutoMovieCoreSolidVector.cross(b.u, b.v).map(
+      outward: AutoMovieGeometrySolidVector.cross(b.u, b.v).map(
         (x: number): number => x * host.orientation,
       ) as AutoMovieVector3Tuple,
     },

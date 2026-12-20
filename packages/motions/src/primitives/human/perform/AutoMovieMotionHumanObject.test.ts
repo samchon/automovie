@@ -1,10 +1,11 @@
-import { AutoMovieArchetypeHammer, AutoMovieArchetypeHandcuffs, AutoMovieArchetypeScissors } from "@automovie/archetypes";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieArchetypeHammer, AutoMovieArchetypeHandcuffs, AutoMovieArchetypeScissors } from "@automovie/archetypes";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanObject,
@@ -45,10 +46,10 @@ test("object cord hangs a soft cord on the handcuffs' chain, its ends on the cha
   const at = { x: 0, y: 1.2, z: 0.5 };
   const owner: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("cuffs", model, {
     position: at,
-    rotation: AutoMovieCoreQuaternion.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
     fixed: true,
   });
-  const ends = [span.value.from, span.value.to].map((end) => AutoMovieCoreVector3.add(at, end));
+  const ends = [span.value.from, span.value.to].map((end) => AutoMovieGeometryVector3.add(at, end));
   const read = (links: number) => {
     const film = AutoMovieMotionHumanPerformance.prepare({
       seed: "cord",
@@ -63,8 +64,8 @@ test("object cord hangs a soft cord on the handcuffs' chain, its ends on the cha
       const packed: number[] = soft.value(t);
       const points = Array.from({ length: packed.length / 3 }, (_, i) => ({ x: packed[3 * i]!, y: packed[3 * i + 1]!, z: packed[3 * i + 2]! }));
       return {
-        ends: [points[0]!, points[points.length - 1]!].map((point, i) => AutoMovieCoreVector3.distance(point, ends[i]!) <= AutoMovieCoreFilmTolerance.RIGID),
-        within: points.every((point) => ends.every((end) => AutoMovieCoreVector3.distance(point, end) <= length + AutoMovieCoreFilmTolerance.RIGID)),
+        ends: [points[0]!, points[points.length - 1]!].map((point, i) => AutoMovieGeometryVector3.distance(point, ends[i]!) <= AutoMovieCoreFilmTolerance.RIGID),
+        within: points.every((point) => ends.every((end) => AutoMovieGeometryVector3.distance(point, end) <= length + AutoMovieCoreFilmTolerance.RIGID)),
       };
     });
   };
@@ -90,10 +91,10 @@ test("object articulateSite turns the scissors' thumb ring about the pivot as it
   const { RIGID, SITE } = AutoMovieCoreFilmTolerance;
   assert.deepEqual(
     {
-      moved: AutoMovieCoreVector3.distance(closed, opened) > SITE,
-      radius: Math.abs(AutoMovieCoreVector3.distance(opened, pivot) - AutoMovieCoreVector3.distance(closed, pivot)) <= RIGID,
+      moved: AutoMovieGeometryVector3.distance(closed, opened) > SITE,
+      radius: Math.abs(AutoMovieGeometryVector3.distance(opened, pivot) - AutoMovieGeometryVector3.distance(closed, pivot)) <= RIGID,
       level: Math.abs(opened.y - closed.y) <= RIGID,
-      finger: AutoMovieCoreVector3.distance(site("fingerRing", 0)!, site("fingerRing", 20)!) <= RIGID,
+      finger: AutoMovieGeometryVector3.distance(site("fingerRing", 0)!, site("fingerRing", 20)!) <= RIGID,
       unknown: reader("none", { pivot: 20 }),
       rigid: AutoMovieMotionHumanObject.articulateSite(AutoMovieMotionHumanObject.prop("hammer", requireArchetypeFixture(AutoMovieArchetypeHammer.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 })),
     },
@@ -168,16 +169,16 @@ test("object prepareHeld centres the prop between the two hands and carries it a
   // -0.2 holds it 0.2 m along +X from the hand and the other the reverse.
   const offset = (x: number): IAutoMovieRigidTransform => ({
     position: { x, y: 0, z: 0 },
-    rotation: AutoMovieCoreQuaternion.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
   });
   const hand = (x: number, z: number): IAutoMovieRigidTransform => ({
     position: { x, y: 1, z },
-    rotation: AutoMovieCoreQuaternion.identity(),
+    rotation: AutoMovieGeometryQuaternion.identity(),
   });
   const fit = AutoMovieMotionHumanObject.prepareHeld(offset(0.2), offset(-0.2));
   const at = (frame: IAutoMovieRigidTransform) => ({
     position: [frame.position.x, frame.position.y, frame.position.z].map(grid),
-    level: Math.abs(AutoMovieCoreQuaternion.dot(frame.rotation, AutoMovieCoreQuaternion.identity())) >= Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 360),
+    level: Math.abs(AutoMovieGeometryQuaternion.dot(frame.rotation, AutoMovieGeometryQuaternion.identity())) >= Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 360),
   });
   assert.deepEqual(
     {
@@ -186,9 +187,9 @@ test("object prepareHeld centres the prop between the two hands and carries it a
       spread: at(fit(hand(-0.5, 1), hand(0.5, 1))),
     },
     {
-      held: at({ position: { x: 0, y: 1, z: 1 }, rotation: AutoMovieCoreQuaternion.identity() }),
-      carried: at({ position: { x: 0, y: 1, z: 2 }, rotation: AutoMovieCoreQuaternion.identity() }),
-      spread: at({ position: { x: 0, y: 1, z: 1 }, rotation: AutoMovieCoreQuaternion.identity() }),
+      held: at({ position: { x: 0, y: 1, z: 1 }, rotation: AutoMovieGeometryQuaternion.identity() }),
+      carried: at({ position: { x: 0, y: 1, z: 2 }, rotation: AutoMovieGeometryQuaternion.identity() }),
+      spread: at({ position: { x: 0, y: 1, z: 1 }, rotation: AutoMovieGeometryQuaternion.identity() }),
     },
   );
 });
@@ -212,14 +213,14 @@ test("object prepareGrip names the grip socket or the worn bone, and reads the s
   assert.ok(film.success);
   const bones = film.value.bones("a")(0.5);
   const bone = (name: AutoMovieHumanoidBone): IAutoMovieRigidTransform => ({
-    position: bones[AutoMovieCoreBoneIndex[name]]!.worldPosition,
-    rotation: bones[AutoMovieCoreBoneIndex[name]]!.worldRotation,
+    position: bones[AutoMovieGeometryBoneIndex[name]]!.worldPosition,
+    rotation: bones[AutoMovieGeometryBoneIndex[name]]!.worldRotation,
   });
   const read = (grip: IAutoMovieMotionHumanObject.IGrip): IAutoMovieRigidTransform =>
     AutoMovieMotionHumanObject.prepareGrip(body, grip)(bones);
   const right = read({ side: "right" });
   const left = read({ side: "left" });
-  const away = (a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): number => AutoMovieCoreVector3.distance(a.position, b.position);
+  const away = (a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): number => AutoMovieGeometryVector3.distance(a.position, b.position);
   assert.deepEqual(
     {
       site: AutoMovieMotionHumanObject.prepareGrip({ side: "left" }, "b"),

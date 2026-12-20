@@ -1,9 +1,12 @@
+import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
-import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+
 import { prepareRayRefitTopology } from "./prepareRayRefitTopology";
 import { refitRayHierarchy } from "./refitRayHierarchy";
+
+const buildRayHierarchy = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy;
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 
 // Eight triangles in a row along x: triangle t spans (t,0,0), (t+0.5,0,0),
 // (t,1,0). The median split along x puts 0..3 and 4..7 in two leaves.

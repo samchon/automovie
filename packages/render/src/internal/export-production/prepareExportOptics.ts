@@ -1,8 +1,6 @@
-import {
-  AutoMovieCoreLightChannelProperties,
-  AutoMovieCoreResolve,
-  AutoMovieCoreSequence,
-} from "@automovie/core";
+import { AutoMovieCoreResolve } from "@automovie/core";
+import { AutoMovieGeometryLightChannelProperties } from "@automovie/geometry";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type {
   IAutoMovieClip,
   IAutoMovieExportError,
@@ -41,7 +39,7 @@ export function prepareExportOptics(
     errors.push(exportFrameError("clock", end, "a representable forward shot interval"));
   if (errors.length) return { success: false, value: null, errors };
   const channels: IAutoMovieExportSource.IChannel[] = [];
-  const samplers: AutoMovieCoreSequence.ISampleClip[] = [];
+  const samplers: AutoMovieKinematicsSequence.ISampleClip[] = [];
   const knots: Map<number, number> = new Map([
     [0, offset],
     [duration, end],
@@ -74,7 +72,7 @@ export function prepareExportOptics(
       return;
     }
     try {
-      samplers.push(AutoMovieCoreSequence.prepareSampleClip(clip));
+      samplers.push(AutoMovieKinematicsSequence.prepareSampleClip(clip));
     } catch (error) {
       if (!(error instanceof Error &&
         "path" in error &&
@@ -167,7 +165,7 @@ export function prepareExportOptics(
     );
     if (!target) return undefined;
     const light: IAutoMovieLight | undefined = lights.get(target.light);
-    const law: IAutoMovieLightChannelProperty = AutoMovieCoreLightChannelProperties[target.property];
+    const law: IAutoMovieLightChannelProperty = AutoMovieGeometryLightChannelProperties[target.property];
     if (
       !light ||
       light.type === "area" ||

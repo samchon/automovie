@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
@@ -23,7 +23,7 @@ export function humanFeatureTemplateCurve(
   const along: AutoMovieVector3Tuple = humanLimbFrameUnit(
     centre.tangent(middle),
   );
-  const side: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const side: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     span.outward,
     along,
   );
@@ -39,7 +39,7 @@ export function humanFeatureTemplateCurve(
     segment: span.segment,
     centre: centre.point(middle),
     along,
-    across: AutoMovieCoreSolidVector.scale(side, 1 / breadth),
+    across: AutoMovieGeometrySolidVector.scale(side, 1 / breadth),
     extent: { along: centre.length / 2, across: span.half },
     height: span.height,
     ...(span.squareness === undefined ? {} : { squareness: span.squareness }),

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { spanArchetypeParts } from "../../../executable/cases/internal/spanArchetypeParts";
@@ -48,19 +49,19 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     const platform: IAutoMovieVector3 = block.affordance("platform").frame.translation;
     near(platform.y, -FREEBOARD + 0.6, "top above the water at its middle");
     const front: IAutoMovieVector3 = block.affordance("front").frame.translation;
-    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(front, platform);
-    near(AutoMovieCoreVector3.dot(offset, NORMAL), 0, "front on the top's plane");
-    near(AutoMovieCoreVector3.length(offset), SIZE / 2, "half the top ahead");
+    const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(front, platform);
+    near(AutoMovieGeometryVector3.dot(offset, NORMAL), 0, "front on the top's plane");
+    near(AutoMovieGeometryVector3.length(offset), SIZE / 2, "half the top ahead");
     assert.ok(front.y < platform.y, "the top falls toward the water");
     assert.ok(front.z <= 1e-12, "the front stays inside the wall's line");
-    near(spanArchetypeParts(block, ["top"], NORMAL)[1], AutoMovieCoreVector3.dot(platform, NORMAL), "platform site on the top's face");
+    near(spanArchetypeParts(block, ["top"], NORMAL)[1], AutoMovieGeometryVector3.dot(platform, NORMAL), "platform site on the top's face");
   });
 
   test("seats the top on the pedestal: the pedestal's top middle meets the top's underside", (): void => {
     const block = requireArchetypeFixture(AutoMovieArchetypePoolEdge.create(PLATFORM, 1));
     const z = archetypeExtent(block, "z", ["pedestal"]);
     const seat: IAutoMovieVector3 = { x: 0, y: archetypeExtent(block, "y", ["pedestal"]).high, z: (z.low + z.high) / 2 };
-    near(AutoMovieCoreVector3.dot(seat, NORMAL), spanArchetypeParts(block, ["top"], NORMAL)[0], "pedestal under the top");
+    near(AutoMovieGeometryVector3.dot(seat, NORMAL), spanArchetypeParts(block, ["top"], NORMAL)[0], "pedestal under the top");
   });
 
   test("hangs the backstroke grip at its height above the water, not beyond the wall", (): void => {

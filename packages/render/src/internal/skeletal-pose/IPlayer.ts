@@ -1,7 +1,5 @@
-import type {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionSampling,
-} from "@automovie/core";
+import type { AutoMovieCoreKinematics } from "@automovie/core";
+import type { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieMotionSample } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -25,7 +23,7 @@ export interface IPlayer {
   sampleMotion: ReturnType<typeof prepareDeferredMotionSampler>;
 
   /** The clip's read position, carried between frame-ordered samples. */
-  readonly cursor: AutoMovieCoreMotionSampling.ISegmentCursor;
+  readonly cursor: AutoMovieGeometryMotionSampling.ISegmentCursor;
 
   /** Adds the joint motions the target binds to expression channels. */
   readonly express: ReturnType<

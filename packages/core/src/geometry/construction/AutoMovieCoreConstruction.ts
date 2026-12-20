@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryConstructionProfileOperations,
+  AutoMovieGeometryExactPolynomialsOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+  AutoMovieGeometryViewLoftInputsOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -47,17 +55,15 @@ import type {
 } from "@automovie/interface";
 
 import { constructionKnownPort as constructionKnownPortImplementation } from "../../internal/construction-port/constructionKnownPort";
-import { constructionPortAddress as constructionPortAddressImplementation } from "../../internal/construction-port/constructionPortAddress";
+
 import { constructionPortRadialRange as constructionPortRadialRangeImplementation } from "../../internal/construction-port/constructionPortRadialRange";
 import { constructionPortRealize as constructionPortRealizeImplementation } from "../../internal/construction-port/constructionPortRealize";
 import { constructionNativeProfile as constructionNativeProfileImplementation } from "../../internal/construction-profile/constructionNativeProfile";
 import { constructionProfileRealize as constructionProfileRealizeImplementation } from "../../internal/construction-profile/constructionProfileRealize";
 import { constructionProfileSkin as constructionProfileSkinImplementation } from "../../internal/construction-profile/constructionProfileSkin";
-import { constructionProfileSurface as constructionProfileSurfaceImplementation } from "../../internal/construction-profile/constructionProfileSurface";
+
 import { constructionSplitRealize as constructionSplitRealizeImplementation } from "../../internal/construction-split/constructionSplitRealize";
-import { rootsViewPolynomial as rootsViewPolynomialImplementation } from "../../internal/exact-polynomials/rootsViewPolynomial";
-import { rootsViewSinPolynomial as rootsViewSinPolynomialImplementation } from "../../internal/exact-polynomials/rootsViewSinPolynomial";
-import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
+
 import { domainSolidMesh as domainSolidMeshImplementation } from "../../internal/solid-chart-mesh/domainSolidMesh";
 import { fairSolidMesh as fairSolidMeshImplementation } from "../../internal/solid-chart-mesh/fairSolidMesh";
 import { gridSolidMesh as gridSolidMeshImplementation } from "../../internal/solid-chart-mesh/gridSolidMesh";
@@ -65,7 +71,7 @@ import { incircleSolidChart as incircleSolidChartImplementation } from "../../in
 import { insertSolidMeshPoints as insertSolidMeshPointsImplementation } from "../../internal/solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh as legalizeSolidMeshImplementation } from "../../internal/solid-chart-mesh/legalizeSolidMesh";
 import { openSolidMesh as openSolidMeshImplementation } from "../../internal/solid-chart-mesh/openSolidMesh";
-import { orientSolidChart as orientSolidChartImplementation } from "../../internal/solid-chart-mesh/orientSolidChart";
+
 import { probeSolidMesh as probeSolidMeshImplementation } from "../../internal/solid-chart-mesh/probeSolidMesh";
 import { triangulateSolidBoundary as triangulateSolidBoundaryImplementation } from "../../internal/solid-chart-mesh/triangulateSolidBoundary";
 import { witnessSolidChartTriangle as witnessSolidChartTriangleImplementation } from "../../internal/solid-chart-mesh/witnessSolidChartTriangle";
@@ -85,11 +91,19 @@ import { readOriginalViewJet } from "../../internal/solid-construction/readOrigi
 import { realizeConstruction } from "../../internal/solid-construction/realizeConstruction";
 import { sampleConstructionCurves as sampleConstructionCurvesImplementation } from "../../internal/solid-construction/sampleConstructionCurves";
 import { solidTraceTrial as solidTraceTrialImplementation } from "../../internal/solid-construction/solidTraceTrial";
-import { loftWorldJet as loftWorldJetImplementation } from "../../internal/view-loft-inputs/loftWorldJet";
-import { rollViewAxis as rollViewAxisImplementation } from "../../internal/view-loft-inputs/rollViewAxis";
+
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "../../internal/view-loft-inputs/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "../../internal/view-loft-inputs/viewLoftInputs";
 import type { AutoMovieCoreSolidTraceSolve } from "../solid/AutoMovieCoreSolidTraceSolve";
+
+const constructionPortAddressImplementation = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
+const constructionProfileSurfaceImplementation = AutoMovieGeometryConstructionProfileOperations.constructionProfileSurface;
+const rootsViewPolynomialImplementation = AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial;
+const rootsViewSinPolynomialImplementation = AutoMovieGeometryExactPolynomialsOperations.rootsViewSinPolynomial;
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const orientSolidChartImplementation = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+const loftWorldJetImplementation = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet;
+const rollViewAxisImplementation = AutoMovieGeometryViewLoftInputsOperations.rollViewAxis;
 
 /** Public operations for Auto Movie Engine Construction. */
 export namespace AutoMovieCoreConstruction {
@@ -394,7 +408,7 @@ export namespace AutoMovieCoreConstruction {
    * the port's name; a foreign error restores it and propagates unchanged.
    *
    * One owner per seam, read between the columns as well as at them: the port
-   * curve (`AutoMovieCoreConstructionPortCurve.curve`, the loop's ellipse
+   * curve (`AutoMovieGeometryConstructionPortCurve.curve`, the loop's ellipse
    * with its shares joined by the periodic cubic) is the host's seam, and the
    * rail field (one station, or the periodic cubic through `rails`) the part's.
    * The host's hole keeps the outside of that curve and maps a point inside it
@@ -512,7 +526,7 @@ export namespace AutoMovieCoreConstruction {
    *
    * Steps: walk the host and admit its end (realized, no pole there, not
    * already cut); take the checkpoint; build the curved seam once when a
-   * profile is declared (`AutoMovieCoreConstructionSplitSeam`, refused with
+   * profile is declared (`AutoMovieGeometryConstructionSplitSeam`, refused with
    * the split's diagnostic before either child is lofted); walk both children
    * and admit each face and rail (realized after the checkpoint, the rail
    * inside its domain, the rail's side not already cut); build both bands; then
@@ -1189,7 +1203,7 @@ export namespace AutoMovieCoreConstruction {
    * `point` when the surface has one and `jet(...).p` otherwise. The chain's
    * owned station range is the surface's `domain`, or its first to last layer
    * when the surface names none. Points are divided by
-   * `AutoMovieCoreConstructionViews.SCALE`, so they come out in metres in the
+   * `AutoMovieGeometryConstructionViews.SCALE`, so they come out in metres in the
    * construction tree's frame.
    *
    * A `section` is the closed ring at one principal layer station inside the

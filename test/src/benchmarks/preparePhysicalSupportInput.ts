@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreValidation,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreArticulation, AutoMovieCoreValidation } from "@automovie/core";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
@@ -213,7 +213,7 @@ export namespace preparePhysicalSupportInput {
         ): [string, IAutoMovieRigidTransform] => {
           const bone: IAutoMovieResolvedBone | undefined =
             bones[
-              AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone]
+              AutoMovieGeometryBoneIndex[segment.bone as AutoMovieHumanoidBone]
             ];
           if (!bone) throw new Error(`Public Stand is missing ${segment.bone}`);
           return [
@@ -284,12 +284,12 @@ function observePhysicalPose(
   for (const joint of profile.joints) {
     const parent: IAutoMovieRigidTransform = poses[joint.parent]!;
     const child: IAutoMovieRigidTransform = poses[joint.child]!;
-    const error: number = AutoMovieCoreVector3.length(
-      AutoMovieCoreVector3.subtract(
-        AutoMovieCorePhysics.preparePhysicalSupportPoint(
+    const error: number = AutoMovieGeometryVector3.length(
+      AutoMovieGeometryVector3.subtract(
+        AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
           joint.parentFrame.position,
         )(parent),
-        AutoMovieCorePhysics.preparePhysicalSupportPoint(
+        AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
           joint.childFrame.position,
         )(child),
       ),
@@ -298,7 +298,7 @@ function observePhysicalPose(
     for (const {
       axis,
       violation,
-    } of AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(joint)(
+    } of AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint)(
       parent,
       child,
     ))
@@ -311,7 +311,7 @@ function observePhysicalPose(
         segment.shapes.map(
           (shape: (typeof segment.shapes)[number]): [string, number] => [
             shape.id,
-            AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
+            AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(
               poses[segment.bone]!,
             ).min.y,
           ],
@@ -351,12 +351,12 @@ function centerOfMass(
   let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const segment of profile.segments) {
     const pose: IAutoMovieRigidTransform = poses[segment.bone]!;
-    center = AutoMovieCoreVector3.add(
+    center = AutoMovieGeometryVector3.add(
       center,
-      AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.add(
           pose.position,
-          AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.rotateVector(
             pose.rotation,
             segment.centerOfMass,
           ),

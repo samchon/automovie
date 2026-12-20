@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryFormationChunkSize,
+  AutoMovieGeometryInstanceChunkSize,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryWorld,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
@@ -14,12 +22,7 @@ import { instanceSlotTestOnRoad as onRoad } from "../internal/test/population/in
 import { instanceSlotTestPlacement as placement } from "../internal/test/population/instanceSlotTestPlacement";
 import { instanceSlotTestScatter as scatter } from "../internal/test/population/instanceSlotTestScatter";
 import { sampleInstanceVariationSlots as slots } from "../internal/test/population/sampleInstanceVariationSlots";
-import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
-import { AutoMovieCoreWorld } from "../space/AutoMovieCoreWorld";
-import { AutoMovieCoreCanonicalJson } from "../text/AutoMovieCoreCanonicalJson";
-import { AutoMovieCoreFormationChunkSize } from "./AutoMovieCoreFormationChunkSize";
-import { AutoMovieCoreInstanceChunkSize } from "./AutoMovieCoreInstanceChunkSize";
-import { AutoMovieCorePopulationFormation } from "./AutoMovieCorePopulationFormation";
+
 import { AutoMovieCorePopulationRuntime } from "./AutoMovieCorePopulationRuntime";
 
 describe("prepareCompiledFormationSlot", (): void => {
@@ -96,15 +99,15 @@ describe("prepareCompiledFormationSlot", (): void => {
     const phaseDomain: number = 0x70686173;
     assert.equal(
       hero.motionPhase,
-      AutoMovieCoreMath.seededValue(seed, 1, phaseDomain),
+      AutoMovieGeometryMath.seededValue(seed, 1, phaseDomain),
     );
     assert.equal(
       otherSeed.motionPhase,
-      AutoMovieCoreMath.seededValue(highWordSeed, 1, phaseDomain),
+      AutoMovieGeometryMath.seededValue(highWordSeed, 1, phaseDomain),
     );
     assert.equal(
       otherSlot.motionPhase,
-      AutoMovieCoreMath.seededValue(seed, 0, phaseDomain),
+      AutoMovieGeometryMath.seededValue(seed, 0, phaseDomain),
     );
     assert.notEqual(hero.motionPhase, otherSeed.motionPhase);
     assert.notEqual(hero.motionPhase, otherSlot.motionPhase);
@@ -170,7 +173,7 @@ function compiledFormation(seed: number): IAutoMovieCompiledFormation {
       },
     ],
     lod: [],
-    phase: { seed: AutoMovieCoreMath.mixSeed(seed, 0x70686173) },
+    phase: { seed: AutoMovieGeometryMath.mixSeed(seed, 0x70686173) },
     digest: "",
   };
 }
@@ -188,10 +191,10 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledFormation", (): void
     return {
       id: "column",
       model: "member",
-      count: AutoMovieCoreFormationChunkSize + 1,
+      count: AutoMovieGeometryFormationChunkSize + 1,
       layout: {
         kind: "line",
-        files: AutoMovieCoreFormationChunkSize + 1,
+        files: AutoMovieGeometryFormationChunkSize + 1,
         ranks: 1,
         spacing: { lateral: 1, depth: 1 },
       },
@@ -201,7 +204,7 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledFormation", (): void
       capabilities: [],
       // Out of slot order on purpose: the compiled heroes are ordered by slot.
       heroOverrides: [
-        { slot: AutoMovieCoreFormationChunkSize, actor: "rear" },
+        { slot: AutoMovieGeometryFormationChunkSize, actor: "rear" },
         { slot: 0, actor: "front" },
       ],
       ...overrides,
@@ -236,7 +239,7 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledFormation", (): void
 
   /** The Node builder's digest of one value's canonical JSON. */
   function nodeDigest(value: unknown): string {
-    return `sha256:${createHash("sha256").update(AutoMovieCoreCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+    return `sha256:${createHash("sha256").update(AutoMovieGeometryCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
   }
 
   /** A flat rectangle from one ground-plan point to another, `width` across. */
@@ -246,7 +249,7 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledFormation", (): void
     to: { x: number; z: number },
     width: number,
   ): IAutoMovieWorldSurface {
-    return AutoMovieCoreWorld.ramp({
+    return AutoMovieGeometryWorld.ramp({
       id,
       from,
       to,
@@ -641,7 +644,7 @@ describe("AutoMovieCorePopulationRuntime.compiledFormationSlot", (): void => {
   }
 
   /** A bank rising half a metre per metre toward +z under the whole unit. */
-  const bank: IAutoMovieWorldSurface = AutoMovieCoreWorld.ramp({
+  const bank: IAutoMovieWorldSurface = AutoMovieGeometryWorld.ramp({
     id: "bank",
     from: { x: 0, z: -20 },
     to: { x: 0, z: 40 },
@@ -691,7 +694,7 @@ describe("AutoMovieCorePopulationRuntime.compiledFormationSlot", (): void => {
         Array.from(
           { length: design.count },
           (_: unknown, slot: number): IAutoMovieFormationSlot =>
-            AutoMovieCorePopulationFormation.formationSlot(
+            AutoMovieGeometryPopulationFormation.formationSlot(
               { ...design, ground: compiled.ground },
               slot,
             ),
@@ -732,7 +735,7 @@ describe("AutoMovieCorePopulationRuntime.compiledFormationSlot", (): void => {
           "flatWithoutTerrain",
           (): boolean =>
             nclose(
-              AutoMovieCorePopulationFormation.formationSlot(
+              AutoMovieGeometryPopulationFormation.formationSlot(
                 design,
                 upTheBank.slot,
               ).position.y,
@@ -743,17 +746,17 @@ describe("AutoMovieCorePopulationRuntime.compiledFormationSlot", (): void => {
         [
           "designHero",
           (): boolean =>
-            AutoMovieCorePopulationFormation.formationSlot(design, 7).node ===
+            AutoMovieGeometryPopulationFormation.formationSlot(design, 7).node ===
               "captain" &&
-            AutoMovieCorePopulationFormation.formationSlot(design, 7).actor ===
+            AutoMovieGeometryPopulationFormation.formationSlot(design, 7).actor ===
               "captain",
         ],
         [
           "designAnonymous",
           (): boolean =>
-            AutoMovieCorePopulationFormation.formationSlot(design, 3).node ===
+            AutoMovieGeometryPopulationFormation.formationSlot(design, 3).node ===
               "formation:levy:slot:000003" &&
-            AutoMovieCorePopulationFormation.formationSlot(design, 3).actor ===
+            AutoMovieGeometryPopulationFormation.formationSlot(design, 3).actor ===
               null,
         ],
         [
@@ -788,11 +791,11 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet", (): vo
     return {
       id: "hedge",
       model: "tree",
-      count: AutoMovieCoreInstanceChunkSize + 1,
+      count: AutoMovieGeometryInstanceChunkSize + 1,
       layout: {
         kind: "grid",
         rows: 1,
-        columns: AutoMovieCoreInstanceChunkSize + 1,
+        columns: AutoMovieGeometryInstanceChunkSize + 1,
         spacing: { x: 1, z: 1 },
       },
       anchor: { x: 0, y: 0, z: 0 },
@@ -830,7 +833,7 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet", (): vo
   ]);
 
   function nodeDigest(value: unknown): string {
-    return `sha256:${createHash("sha256").update(AutoMovieCoreCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+    return `sha256:${createHash("sha256").update(AutoMovieGeometryCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
   }
 
   /**
@@ -1219,7 +1222,7 @@ describe("AutoMovieCorePopulationRuntime compiled inventories", (): void => {
     };
   }
 
-  const field: IAutoMovieWorldSurface = AutoMovieCoreWorld.ramp({
+  const field: IAutoMovieWorldSurface = AutoMovieGeometryWorld.ramp({
     id: "field",
     from: { x: -5, z: -5 },
     to: { x: -5, z: 5 },
@@ -2591,7 +2594,7 @@ describe("AutoMovieCorePopulationRuntime source oracle", (): void => {
   const COUNT: number = 2_000;
 
   /** Ground rising from 1 m at z = 0 to 5 m at z = 10, ten metres across. */
-  const slope: IAutoMovieWorldSurface = AutoMovieCoreWorld.ramp({
+  const slope: IAutoMovieWorldSurface = AutoMovieGeometryWorld.ramp({
     id: "slope",
     from: { x: 0, z: 0 },
     to: { x: 0, z: 10 },

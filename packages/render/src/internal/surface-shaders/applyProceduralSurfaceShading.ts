@@ -1,4 +1,4 @@
-import { AutoMovieCoreMaterial } from "@automovie/core";
+import { AutoMovieGeometryMaterial } from "@automovie/geometry";
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -9,7 +9,7 @@ import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
 /**
  * Shade a material from an admitted procedural surface, evaluating the
- * engine's `AutoMovieCoreMaterial.sampleProceduralSurface` per fragment
+ * engine's `AutoMovieGeometryMaterial.sampleProceduralSurface` per fragment
  * through one material shader patch.
  *
  * The vertex stage passes the sample point: the bind-pose object-space
@@ -36,11 +36,11 @@ export function applyProceduralSurfaceShading(
   surface: IAutoMovieProceduralSurface,
 ): void {
   const frame: ReturnType<
-    typeof AutoMovieCoreMaterial.proceduralFrame
+    typeof AutoMovieGeometryMaterial.proceduralFrame
   > | null =
     surface.axis === undefined
       ? null
-      : AutoMovieCoreMaterial.proceduralFrame(surface.axis);
+      : AutoMovieGeometryMaterial.proceduralFrame(surface.axis);
   const [low, high]: IAutoMovieProceduralSurface["colors"] = surface.colors;
   const uniforms: Record<string, THREE.IUniform> = {
     uProceduralSeed: { value: surface.seed },
@@ -88,7 +88,7 @@ export function applyProceduralSurfaceShading(
     uniforms.uProceduralPieceOffset = {
       value: new THREE.Vector3(
         ...(piece.sheet === "module"
-          ? AutoMovieCoreMaterial.proceduralPieceOffset(
+          ? AutoMovieGeometryMaterial.proceduralPieceOffset(
               surface.seed,
               piece.transform.id,
               surface.scale,

@@ -35,7 +35,7 @@ export namespace AutoMovieCoreSolidChain {
    * as a solid surface.
    *
    * Each unframed layer takes its own plane, the level plane at its height
-   * (`AutoMovieCoreLoftFrame.horizontal`), which is where the chain already
+   * (`AutoMovieGeometryLoftFrame.horizontal`), which is where the chain already
    * draws it. A chain whose layers all carry their coefficients' curvatures and
    * are all unframed keeps every coefficient jet, and its planes take their
    * exact station derivatives (the origin rising 1 mm per mm, the axes fixed),

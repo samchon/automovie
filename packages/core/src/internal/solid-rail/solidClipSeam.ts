@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -6,11 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidClip } from "../../geometry/solid/AutoMovieCoreSolidClip";
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
+
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidClipSeamBest } from "./ISolidClipSeamBest";
 import type { ISolidClipStandoff } from "./ISolidClipStandoff";
 import { solidClipNearest } from "./solidClipNearest";
+
+const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
 
 /**
  * Measure standoff from the shared chord where two faces meet.

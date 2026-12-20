@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometrySolidCycle,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -6,14 +12,15 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidCycle } from "../../geometry/solid/AutoMovieCoreSolidCycle";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
-import { bendConstructionPortLoop } from "./bendConstructionPortLoop";
+
 import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
+
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const bendConstructionPortLoop = AutoMovieGeometryConstructionPortOperations.bendConstructionPortLoop;
 
 /**
  * Read a port's host in its bent loop's sheared chart
@@ -40,7 +47,7 @@ export function shearConstructionPortHost(
   /** Read the bend at a phase on any branch. */
   function offset(v: number): [number, number, number] {
     return read(
-      AutoMovieCoreSolidCycle.shift(v, loop.centre.phase, host.period),
+      AutoMovieGeometrySolidCycle.shift(v, loop.centre.phase, host.period),
     );
   }
   const [low, high]: [number, number] = rangeConstructionPortBend(loop, reach);
@@ -63,7 +70,7 @@ export function shearConstructionPortHost(
       const sampled: ReturnType<typeof host.jet> = host.jet(u + c, v);
       if (!sampled.success) return sampled;
       const j: IAutoMovieSolidSurface.IJet = sampled.value;
-      const vv: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      const vv: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
         [c1 * c1, j.uu],
         [2 * c1, j.uv],
         [1, j.vv],
@@ -74,12 +81,12 @@ export function shearConstructionPortHost(
         value: {
           p: j.p,
           u: j.u,
-          v: AutoMovieCoreSolidVector.combine([
+          v: AutoMovieGeometrySolidVector.combine([
             [c1, j.u],
             [1, j.v],
           ]),
           uu: j.uu,
-          uv: AutoMovieCoreSolidVector.combine([
+          uv: AutoMovieGeometrySolidVector.combine([
             [c1, j.uu],
             [1, j.uv],
           ]),
@@ -124,7 +131,7 @@ export function shearConstructionPortHost(
         value: {
           p: j.p,
           u: j.u,
-          v: AutoMovieCoreSolidVector.combine([
+          v: AutoMovieGeometrySolidVector.combine([
             [c1, j.u],
             [1, j.v],
           ]),

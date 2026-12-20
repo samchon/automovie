@@ -1,10 +1,12 @@
+import { AutoMovieGeometryDisjointSetOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { labelDisjointSet } from "../disjoint-set/labelDisjointSet";
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
+
+const labelDisjointSet = AutoMovieGeometryDisjointSetOperations.labelDisjointSet;
 
 /**
  * Label each triangle with its region: the triangles joined across sides that

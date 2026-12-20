@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -72,7 +73,7 @@ describe("checkPropGrips", () => {
           if (subject !== "cart") return frame;
           return (time: number) => {
             const read = frame(time);
-            return { ...read, position: AutoMovieCoreVector3.add(read.position, ahead(time)) };
+            return { ...read, position: AutoMovieGeometryVector3.add(read.position, ahead(time)) };
           };
         },
       },
@@ -83,7 +84,7 @@ describe("checkPropGrips", () => {
           return (time: number) => {
             const read = site(time);
             return read.success
-              ? { ...read, value: { ...read.value, position: AutoMovieCoreVector3.add(read.value.position, ahead(time)) } }
+              ? { ...read, value: { ...read.value, position: AutoMovieGeometryVector3.add(read.value.position, ahead(time)) } }
               : read;
           };
         },

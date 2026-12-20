@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
@@ -21,7 +22,7 @@ const drawn: (kind: "sledgehammer", seed: number) => Hammer = archetypeDrawOnce(
 const hammer = (seed: number): Hammer => drawn("sledgehammer", seed);
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeSledgehammer", (): void => {
@@ -58,8 +59,8 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     const face = tool.affordance("face");
     near(face.frame.translation, { x: 0, y: (head.y.low + head.y.high) / 2, z: head.z.high }, "the striking face's middle");
     assert.ok(Math.abs(head.z.size - 0.2) <= 1e-12, "the given head");
-    near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, "out along +Z");
-    near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, "+X up");
+    near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, "out along +Z");
+    near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, "+X up");
     assert.ok(face.width !== undefined && Math.abs(face.width - head.x.size) <= 1e-12, "across the whole face");
     const shaft = tool.affordance("shaft");
     assert.equal(shaft.grip, "two-hand");

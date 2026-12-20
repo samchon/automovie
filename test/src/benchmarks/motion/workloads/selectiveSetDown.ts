@@ -1,16 +1,17 @@
 import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import {
   AutoMovieArchetypeDie,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanScheduledInstant,
@@ -52,7 +53,7 @@ export async function selectiveSetDown(): Promise<void> {
   const bench = constructed.value;
   assert(bench !== null);
   const benchAt: IAutoMovieVector3 = { x: 0, y: 0, z: 0.72 };
-  const top: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const top: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     benchAt,
     bench.affordances.find((site) => site.id === "top")!.frame.translation,
   );
@@ -200,12 +201,12 @@ export async function selectiveSetDown(): Promise<void> {
   for (const t of [retainedGrip, selectedGrip, settled, released]) {
     const shown: IAutoMovieResolvedBones = feet(t);
     for (const index of [
-      AutoMovieCoreBoneIndex.leftFoot,
-      AutoMovieCoreBoneIndex.rightFoot,
+      AutoMovieGeometryBoneIndex.leftFoot,
+      AutoMovieGeometryBoneIndex.rightFoot,
     ])
       sameFrame(
-        AutoMovieCoreRigidTransform.bone(shown[index]!),
-        AutoMovieCoreRigidTransform.bone(entryFeet[index]!),
+        AutoMovieGeometryRigidTransform.bone(shown[index]!),
+        AutoMovieGeometryRigidTransform.bone(entryFeet[index]!),
         millimetre,
       );
   }
@@ -214,8 +215,8 @@ export async function selectiveSetDown(): Promise<void> {
     prop: IAutoMovieRigidTransform,
     t: number,
   ): IAutoMovieRigidTransform {
-    return AutoMovieCoreRigidTransform.prepareRelative(
-      AutoMovieCoreRigidTransform.bone(wrist(t)[AutoMovieCoreBoneIndex[side]]!),
+    return AutoMovieGeometryRigidTransform.prepareRelative(
+      AutoMovieGeometryRigidTransform.bone(wrist(t)[AutoMovieGeometryBoneIndex[side]]!),
     )(prop);
   }
   sameFrame(shownRetained(retainedGrip - step), retained.frame, millimetre);
@@ -243,7 +244,7 @@ export async function selectiveSetDown(): Promise<void> {
   assert.ok(thumb);
   const thumbRead = performer.prepareBones([thumbBone]);
   const thumbGaps = thumb.shapes.map((shape) =>
-    AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, benchTop),
+    AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, benchTop),
   );
   for (const t of [
     retainedGrip,
@@ -252,8 +253,8 @@ export async function selectiveSetDown(): Promise<void> {
     released,
     action.end - step,
   ]) {
-    const thumbFrame = AutoMovieCoreRigidTransform.prepareCompose(
-      AutoMovieCoreRigidTransform.bone(thumbRead(t)[AutoMovieCoreBoneIndex[thumbBone]]!),
+    const thumbFrame = AutoMovieGeometryRigidTransform.prepareCompose(
+      AutoMovieGeometryRigidTransform.bone(thumbRead(t)[AutoMovieGeometryBoneIndex[thumbBone]]!),
     )({ position: thumb.offset, rotation: thumb.rotation });
     assert.ok(
       thumbGaps.every((gap) => gap(thumbFrame, tabletop.frame) >= 0),
@@ -265,11 +266,11 @@ export async function selectiveSetDown(): Promise<void> {
     });
     sameFrame(inHand("leftHand", shownOther(t), t), leftLock, millimetre);
   }
-  assert.ok(AutoMovieCoreVector3.distance(
+  assert.ok(AutoMovieGeometryVector3.distance(
     retainedLock.position,
     inHand("rightHand", shownRetained(retainedGrip + step), retainedGrip + step).position,
   ) > millimetre, "the keeper moves from the pinch into the palm");
-  const separation = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
+  const separation = AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(
     selected.shapes![0]!,
     retained.shapes![0]!,
   );
@@ -302,7 +303,7 @@ export async function selectiveSetDown(): Promise<void> {
     sameFrame(inHand("leftHand", shownOther(t), t), leftLock, millimetre);
   }
   const selectedShape: IAutoMoviePhysicalShape = selected.shapes![0]!;
-  const centre: IAutoMovieVector3 = AutoMovieCoreRigidTransform
+  const centre: IAutoMovieVector3 = AutoMovieGeometryRigidTransform
     .prepareCompose(landed)(selectedShape.transform).position;
   const tableSite: ReturnType<ReturnType<typeof performance.site>> =
     performance.site(tabletop.subject, "top")(settled);
@@ -310,10 +311,10 @@ export async function selectiveSetDown(): Promise<void> {
     tableSite.success,
     tableSite.success ? undefined : JSON.stringify(tableSite.errors),
   );
-  const mark: IAutoMovieVector3 = AutoMovieCoreRigidTransform
+  const mark: IAutoMovieVector3 = AutoMovieGeometryRigidTransform
     .prepareCompose(tableSite.value)({
       position: params.table.mark,
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     }).position;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   assert.ok(
@@ -321,8 +322,8 @@ export async function selectiveSetDown(): Promise<void> {
       AutoMovieCoreFilmTolerance.SELF,
   );
   const selectedBottom: number =
-    AutoMovieCorePhysics.preparePhysicalShapeSpan(selectedShape)(landed, up)[0];
-  const retainedBottom: number = AutoMovieCorePhysics.preparePhysicalShapeSpan(
+    AutoMovieGeometryPhysics.preparePhysicalShapeSpan(selectedShape)(landed, up)[0];
+  const retainedBottom: number = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(
     retained.shapes![0]!,
   )(shownRetained(settled), up)[0];
   assert.ok(nclose(selectedBottom, top.y, millimetre));
@@ -406,7 +407,7 @@ export async function selectiveSetDown(): Promise<void> {
       point: "top",
       offset: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieCoreQuaternion.identity(),
+        rotation: AutoMovieGeometryQuaternion.identity(),
       },
     },
   };
@@ -428,7 +429,7 @@ export async function selectiveSetDown(): Promise<void> {
   );
   assert.ok(
     nclose(
-      AutoMovieCoreVector3.distance(
+      AutoMovieGeometryVector3.distance(
         bottom(firstLift.end).position,
         topDie(firstLift.end).position,
       ),

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -12,9 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { deferPreparation } from "./deferPreparation";
 import { prepareResolveFrame } from "./prepareResolveFrame";
 import { prepareSceneComposition } from "./prepareSceneComposition";
+
+const deferPreparation = AutoMovieGeometrySceneGraphOperations.deferPreparation;
 
 test("defers delivery of a prepared value or its original error without retrying either preparation", (): void => {
   let admitted: number = 0;

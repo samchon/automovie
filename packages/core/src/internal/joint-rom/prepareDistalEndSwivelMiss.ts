@@ -1,15 +1,20 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieSwivelArcs,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IDistalEndSwivelReader } from "../kinematics/distal-swivel/IDistalEndSwivelReader";
-import type { IDistalEndSwivelReadings } from "../kinematics/distal-swivel/IDistalEndSwivelReadings";
-import type { IDistalEndSwivelReadingsProps } from "../kinematics/distal-swivel/IDistalEndSwivelReadingsProps";
-import { prepareDistalEndSwivelReadings } from "../kinematics/distal-swivel/prepareDistalEndSwivelReadings";
-import { DEG2RAD } from "../rotation/quaternion";
-import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
-import { prepareSphericalBoxMiss } from "./prepareSphericalBoxMiss";
+type IDistalEndSwivelReader = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReader;
+type IDistalEndSwivelReadings = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReadings;
+type IDistalEndSwivelReadingsProps = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReadingsProps;
+const prepareDistalEndSwivelReadings = AutoMovieGeometryKinematicsOperations.prepareDistalEndSwivelReadings;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
+const prepareSphericalBoxMiss = AutoMovieGeometryJointRomOperations.prepareSphericalBoxMiss;
 
 export function prepareDistalEndSwivelMiss(
   props: IDistalEndSwivelReadingsProps,

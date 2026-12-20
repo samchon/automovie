@@ -1,9 +1,11 @@
+import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { jacobianPolynomialTransform } from "./jacobianPolynomialTransform";
 import { rotationAxesCommuting } from "./rotationAxesCommuting";
 import { rotationAxesParallel } from "./rotationAxesParallel";
-import { rotationJacobianInverseCoefficient } from "./rotationJacobianInverseCoefficient";
+
+const rotationJacobianInverseCoefficient = AutoMovieGeometryRotationOperations.rotationJacobianInverseCoefficient;
 
 /**
  * Apply Jr(r)^-1 to a body rate within the first nonsingular chart.

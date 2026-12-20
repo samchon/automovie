@@ -1,6 +1,7 @@
+import { AutoMoviePhysicsCounterRandomOperations } from "@automovie/physics";
 import type { IAutoMoviePlantingState } from "@automovie/interface";
 
-import { hashFnv1a32Float64 } from "../counter-random/hashFnv1a32Float64";
+const hashFnv1a32Float64 = AutoMoviePhysicsCounterRandomOperations.hashFnv1a32Float64;
 
 /**
  * Produce a 32-bit FNV-1a diagnostic of selected branch and leaf geometry

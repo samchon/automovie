@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieGeometryError, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 import { test } from "vitest";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshCreate } from "./solidMeshCreate";
-import { solidMeshTessellateSeam } from "./solidMeshTessellateSeam";
-import { solidMeshWriteOwner } from "./solidMeshWriteOwner";
-import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidMeshTessellateSeam = AutoMovieGeometrySolidMeshOperations.solidMeshTessellateSeam;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
+const solidMeshWriteVertex = AutoMovieGeometrySolidMeshOperations.solidMeshWriteVertex;
 
 test("a surface refusal after one completed seam column restores the mesh", (): void => {
   const host: IAutoMovieSolidSurface = {

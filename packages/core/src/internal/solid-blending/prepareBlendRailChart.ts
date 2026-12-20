@@ -1,10 +1,15 @@
-import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometrySolidCycleOperations,
+} from "@automovie/geometry";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInterval } from "./carrySolidBlendRailInterval";
+
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
+const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
 
 /** The chart curve and its linear phase advance in the band's clock. */
 export function prepareBlendRailChart(

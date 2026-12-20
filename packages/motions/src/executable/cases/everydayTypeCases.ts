@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
@@ -45,7 +45,7 @@ export function everydayTypeCases(
     at: {
       x: 0,
       y: seatedPopliteal(body),
-      z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+      z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
     },
     yaw: 0,
     depth: 0.45,
@@ -68,7 +68,7 @@ export function everydayTypeCases(
         y: held.root.y + body.measure.shoulderHeight - body.measure.upperArm,
         z:
           held.root.z +
-          body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z +
+          body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!.z +
           reach,
       },
     ],
@@ -78,7 +78,7 @@ export function everydayTypeCases(
       {
         x: 0,
         y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
-        z: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z + reach,
+        z: body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!.z + reach,
       },
     ],
   ];
@@ -129,8 +129,8 @@ export function everydayTypeCases(
         y: keyboard.at.y - HUMAN_TYPING_PASSAGE_TRAVEL,
         z: keyboard.at.z + k.at.z,
       };
-      const miss: number = AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(tip, target),
+      const miss: number = AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(tip, target),
       );
       if (miss > worst.miss) worst = { miss, letter };
       dips.push(keyboard.at.y - tip.y);

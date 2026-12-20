@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
@@ -12,31 +20,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { measureHumanoidNeutralBounds } from "../kinematics/rest-geometry/measureHumanoidNeutralBounds";
-import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
-import {
-  multiply,
-  prepareAxisAngle,
-  rotateVector,
-} from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import {
-  add,
-  create,
-  cross,
-  dot,
-  length,
-  normalize,
-  scale,
-  subtract,
-} from "../vectors/vector3";
-import { UP } from "../vectors/vector3/UP";
+
 import type { IHumanoidNeutralBounds } from "./IHumanoidNeutralBounds";
 import type { IMeasureHumanoidBodyRunChest } from "./IMeasureHumanoidBodyRunChest";
 import type { IMeasureHumanoidBodyRunHead } from "./IMeasureHumanoidBodyRunHead";
 import type { IMeasureHumanoidBodyRunRear } from "./IMeasureHumanoidBodyRunRear";
 import type { IMeasureHumanoidBodyRunToes } from "./IMeasureHumanoidBodyRunToes";
+
+const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
+const preparePhysicalShapeBounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const add = AutoMovieGeometryVector3.add;
+const create = AutoMovieGeometryVector3.create;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
+const UP = AutoMovieGeometryVectorsOperations.UP;
 
 export function measureHumanoidBody(
   skeleton: IAutoMovieSkeleton,

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
@@ -40,8 +38,8 @@ export function createHumanContactBakeEvaluator(
     context.jointAxes,
     context.restFrames,
   );
-  const contactIndex: AutoMovieCoreImplicitSkinning.IRegionIndex =
-    AutoMovieCoreImplicitSkinning.prepareRegionIndex({
+  const contactIndex: AutoMovieGeometryImplicitSkinning.IRegionIndex =
+    AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
       regions: context.regions,
       restPositions: context.positions,
       vertexRegions: context.vertexRegions,
@@ -62,22 +60,22 @@ export function createHumanContactBakeEvaluator(
     clearance: context.clearance,
   };
   const projectors: (
-    | AutoMovieCoreImplicitSkinning.IProjectMeshContact
+    | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined
   )[] = new Array<
-    AutoMovieCoreImplicitSkinning.IProjectMeshContact | undefined
+    AutoMovieGeometryImplicitSkinning.IProjectMeshContact | undefined
   >(context.jobs.length).fill(undefined);
 
   function projectorOf(
     jobIndex: number,
-  ): AutoMovieCoreImplicitSkinning.IProjectMeshContact {
+  ): AutoMovieGeometryImplicitSkinning.IProjectMeshContact {
     let projector:
-      | AutoMovieCoreImplicitSkinning.IProjectMeshContact
+      | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
       | undefined = projectors[jobIndex];
     if (projector === undefined) {
       const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
       onBindJob?.(job.bone);
-      projector = AutoMovieCoreImplicitSkinning.prepareMeshContact(
+      projector = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         {
           ...baseMesh,
           contact: {
@@ -98,7 +96,7 @@ export function createHumanContactBakeEvaluator(
 
   return (jobIndex: number, angle: number): IHumanContactSampleResult => {
     const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
-    const project: AutoMovieCoreImplicitSkinning.IProjectMeshContact =
+    const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
       projectorOf(jobIndex);
     const placed: IAutoMoviePose = follow({
       skeleton: context.skeleton.id,

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryValidationDiagnosticsOperations } from "@automovie/geometry";
 import { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { violation } from "../validation-diagnostics/violation";
+const violation = AutoMovieGeometryValidationDiagnosticsOperations.violation;
 
 /**
  * Append a typed artifact fault with the supplied path, expected meaning and

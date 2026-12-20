@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryNumericSearchOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -9,17 +15,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import { solidRailSolveProject } from "./solidRailSolveProject";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
+const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 export function solidRailSolveAtlas(
   host: IAutoMovieSolidAtlas,
@@ -87,7 +95,7 @@ export function solidRailSolveAtlas(
     }
     return null;
   }
-  if (width <= 0 || AutoMovieCoreSolidVector.norm(m) <= 0)
+  if (width <= 0 || AutoMovieGeometrySolidVector.norm(m) <= 0)
     return fail("no positive chord or no section plane");
   let left: number = switches;
   let current: ISolidTraceTrial1 | null = trialAt(
@@ -105,20 +113,20 @@ export function solidRailSolveAtlas(
   if (current.crossed) left--;
   // The face the last crossing left: a step is not taken straight back across that seam.
   let came: number | null = current.crossed ? face : null;
-  const scale: number = width + AutoMovieCoreSolidVector.norm(from);
+  const scale: number = width + AutoMovieGeometrySolidVector.norm(from);
   // A trial accepted from a kept point has already passed this face's trim.
   // An untrimmed chart step or a mapped foot still needs classification.
   let classifiedKept: boolean = false;
 
   /** Measure an admitted trial's plane-and-chord residual, in mm. */
   function residual(trial: { readonly jet: ISolidSurfaceJet1 }): number {
-    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       trial.jet.p,
       from,
     );
     return Math.hypot(
-      AutoMovieCoreSolidVector.dot(q, m),
-      (AutoMovieCoreSolidVector.dot(q, q) - width * width) / (2 * width),
+      AutoMovieGeometrySolidVector.dot(q, m),
+      (AutoMovieGeometrySolidVector.dot(q, q) - width * width) / (2 * width),
     );
   }
 
@@ -134,15 +142,15 @@ export function solidRailSolveAtlas(
   ): IAutoMovieResult<ISolidTraceTrial1 | null, IAutoMovieGeometryError, null> {
     if (residual(foot) < bound) return { success: true, value: foot };
     const j: ISolidSurfaceJet1 = foot.jet;
-    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
-    const dx: [number, number] | null = AutoMovieCoreSolidVector.solve2(
-      AutoMovieCoreSolidVector.dot(j.u, m),
-      AutoMovieCoreSolidVector.dot(j.v, m),
-      2 * AutoMovieCoreSolidVector.dot(r, j.u),
-      2 * AutoMovieCoreSolidVector.dot(r, j.v),
+    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, from);
+    const dx: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+      AutoMovieGeometrySolidVector.dot(j.u, m),
+      AutoMovieGeometrySolidVector.dot(j.v, m),
+      2 * AutoMovieGeometrySolidVector.dot(r, j.u),
+      2 * AutoMovieGeometrySolidVector.dot(r, j.v),
       [
-        -AutoMovieCoreSolidVector.dot(r, m),
-        -(AutoMovieCoreSolidVector.dot(r, r) - width * width),
+        -AutoMovieGeometrySolidVector.dot(r, m),
+        -(AutoMovieGeometrySolidVector.dot(r, r) - width * width),
       ],
     );
     if (dx === null) return { success: true, value: null };
@@ -171,9 +179,9 @@ export function solidRailSolveAtlas(
   }
   for (let step: number = 0; step < steps; step++) {
     const j: ISolidSurfaceJet1 = current.jet;
-    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
-    const f1: number = AutoMovieCoreSolidVector.dot(r, m);
-    const f2: number = AutoMovieCoreSolidVector.dot(r, r) - width * width;
+    const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(j.p, from);
+    const f1: number = AutoMovieGeometrySolidVector.dot(r, m);
+    const f2: number = AutoMovieGeometrySolidVector.dot(r, r) - width * width;
     const done: boolean =
       Math.abs(f1) <= rounding * scale &&
       Math.abs(f2) <= 2 * width * rounding * scale;
@@ -261,11 +269,11 @@ export function solidRailSolveAtlas(
       left--;
       continue;
     }
-    const dx: [number, number] | null = AutoMovieCoreSolidVector.solve2(
-      AutoMovieCoreSolidVector.dot(j.u, m),
-      AutoMovieCoreSolidVector.dot(j.v, m),
-      2 * AutoMovieCoreSolidVector.dot(r, j.u),
-      2 * AutoMovieCoreSolidVector.dot(r, j.v),
+    const dx: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+      AutoMovieGeometrySolidVector.dot(j.u, m),
+      AutoMovieGeometrySolidVector.dot(j.v, m),
+      2 * AutoMovieGeometrySolidVector.dot(r, j.u),
+      2 * AutoMovieGeometrySolidVector.dot(r, j.v),
       [-f1, -f2],
     );
     if (dx === null)

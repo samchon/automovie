@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftSection,
-  AutoMovieCoreLoftSectionConnect,
-  AutoMovieCoreLoftSectionSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftSectionConnect,
+  AutoMovieGeometryLoftSectionSource,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSection } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -37,8 +37,8 @@ export function humanTrunkNeckSeatLayer(
   const a: IAutoMovieLoftChain.ILayer = neck.layers[0]!;
   const b: IAutoMovieLoftChain.ILayer = neck.layers[1]!;
   const H: number = b.y - a.y;
-  const admitted: ReturnType<typeof AutoMovieCoreLoftFrameSource.validate> =
-    AutoMovieCoreLoftFrameSource.validate(a);
+  const admitted: ReturnType<typeof AutoMovieGeometryLoftFrameSource.validate> =
+    AutoMovieGeometryLoftFrameSource.validate(a);
   if (!admitted.success) return admitted;
   const warnings: IAutoMovieGeometryError[] = [...(admitted.warnings ?? [])];
   if (
@@ -117,12 +117,12 @@ export function humanTrunkNeckSeatLayer(
       : { liftCurvatures: [...a.liftCurvatures] }),
   };
   if (AutoMovieCoreLoftSection.present(neck)) {
-    const field: ReturnType<typeof AutoMovieCoreLoftSectionConnect.capture> =
-      AutoMovieCoreLoftSectionConnect.capture(neck, a.y);
+    const field: ReturnType<typeof AutoMovieGeometryLoftSectionConnect.capture> =
+      AutoMovieGeometryLoftSectionConnect.capture(neck, a.y);
     if (field.warnings !== undefined) warnings.push(...field.warnings);
     if (!field.success) return { ...field, warnings };
     boundary.sectionSource =
-      AutoMovieCoreLoftSectionSource.bind(boundary, field.value);
+      AutoMovieGeometryLoftSectionSource.bind(boundary, field.value);
   }
   return { success: true, value: boundary, warnings };
 }

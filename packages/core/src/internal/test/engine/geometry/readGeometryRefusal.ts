@@ -1,6 +1,7 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 /** Read the exact refusal asserted by a geometric fixture. */
 export function readGeometryRefusal(result: IAutoMovieResult<unknown>): string {

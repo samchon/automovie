@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionBridgeRealize,
   IAutoMovieConstructionNode,
@@ -15,10 +20,11 @@ import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftCha
 import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import { fanConstructionSplitBand } from "../construction-split/fanConstructionSplitBand";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
-import { restoreConstructionState } from "./restoreConstructionState";
-import { snapConstructionState } from "./snapConstructionState";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
 
 export function constructionBridgeRealize(
   node: IAutoMovieConstructionBridgeRealize.INode,

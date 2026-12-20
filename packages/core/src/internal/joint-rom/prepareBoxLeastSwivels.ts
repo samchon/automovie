@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometrySwivelArcsOperations,
+  AutoMovieGeometrySwivelJointReadings,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
@@ -5,20 +10,21 @@ import type {
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import type { ISwivelReadingCone } from "../kinematics/swivel-readings/ISwivelReadingCone";
-import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
-import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
-import { prepareSwivelReadingBounds } from "../kinematics/swivel-readings/prepareSwivelReadingBounds";
-import { prepareSwivelReadingCone } from "../kinematics/swivel-readings/prepareSwivelReadingCone";
-import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
-import { leastSinusoidSwivel } from "../swivel-arcs/leastSinusoidSwivel";
-import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import type { ISwivelRange } from "./ISwivelRange";
 import type { ISwivelReading } from "./ISwivelReading";
 import { swivelViolated } from "./swivelViolated";
+
+type ISwivelReadingCone = AutoMovieGeometryKinematicsOperations.ISwivelReadingCone;
+const SWIVEL_READING_AXES = AutoMovieGeometrySwivelJointReadings.AXES;
+type SwivelReadingAxis = AutoMovieGeometryKinematicsOperations.SwivelReadingAxis;
+const prepareSwivelJointReading = AutoMovieGeometryKinematicsOperations.prepareSwivelJointReading;
+const prepareSwivelReadingBounds = AutoMovieGeometryKinematicsOperations.prepareSwivelReadingBounds;
+const prepareSwivelReadingCone = AutoMovieGeometryKinematicsOperations.prepareSwivelReadingCone;
+const swivelReadingInterval = AutoMovieGeometryKinematicsOperations.swivelReadingInterval;
+const swivelReadingRig = AutoMovieGeometryKinematicsOperations.swivelReadingRig;
+const leastSinusoidSwivel = AutoMovieGeometrySwivelArcsOperations.leastSinusoidSwivel;
+const scaledSinusoid = AutoMovieGeometrySwivelArcsOperations.scaledSinusoid;
 
 export function prepareBoxLeastSwivels(
   props: ISwivelJoint,

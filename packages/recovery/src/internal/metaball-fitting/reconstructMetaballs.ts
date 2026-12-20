@@ -1,4 +1,4 @@
-import { AutoMovieCoreMetaball } from "@automovie/core";
+import { AutoMovieGeometryMetaball } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieMesh,
@@ -18,7 +18,7 @@ import { parseMetaballArtifact } from "./parseMetaballArtifact";
 /** Replay each part independently and retain every partial extraction finding. */
 export function reconstructMetaballs(
   json: string,
-  options: AutoMovieCoreMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
+  options: AutoMovieGeometryMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
 ): IAutoMovieRecoveryResult<Artifact.IReplay> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-replay-v1";
   const stop: IRecoveryCancellation = {
@@ -47,7 +47,7 @@ export function reconstructMetaballs(
         continue;
       }
       if (part.field === null) continue;
-      const prepared: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(
+      const prepared: AutoMovieGeometryMetaball.IPrepared = AutoMovieGeometryMetaball.prepare(
         part.field,
       );
       const extracted: ReturnType<typeof prepared.extract> = prepared.extract(

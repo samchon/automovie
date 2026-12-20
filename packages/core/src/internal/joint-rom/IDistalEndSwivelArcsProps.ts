@@ -1,4 +1,5 @@
-import type { IDistalEndSwivelReadingsProps } from "../kinematics/distal-swivel/IDistalEndSwivelReadingsProps";
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+type IDistalEndSwivelReadingsProps = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReadingsProps;
 
 export interface IDistalEndSwivelArcsProps
   extends IDistalEndSwivelReadingsProps {

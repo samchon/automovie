@@ -1,7 +1,8 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IRenderDeliveryHost as Host } from "../test/cli/IRenderDeliveryHost";
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
-import { AutoMovieCoreSound } from "@automovie/core";
+
 import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieResult,
@@ -954,7 +955,7 @@ describe("control channels", () => {
     const host: AutoMovieHostRender.IRenderVideoInputHost = {
       render: {
         AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
+        createAutoMovieLoudnessMeter: AutoMovieFilmSound.createLoudnessMeter,
         AutoMovieRenderMp4SrgbColour,
         AutoMovieRenderDelivery,
       },
@@ -1266,7 +1267,7 @@ describe("transparent layer", () => {
       host: {
         render: {
           AutoMovieRenderVideo,
-          createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
+          createAutoMovieLoudnessMeter: AutoMovieFilmSound.createLoudnessMeter,
           AutoMovieRenderMp4SrgbColour,
           AutoMovieRenderDelivery,
         },

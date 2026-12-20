@@ -1,4 +1,4 @@
-import { AutoMovieCoreIllinois } from "@automovie/core";
+import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
 
 import { humanHeadSectionConstraintsAccepted } from "./humanHeadSectionConstraintsAccepted";
@@ -51,7 +51,7 @@ export function humanHeadSectionConstraintsFrontal(
     lo <= 0 || Math.abs(hi) === Infinity || residual(lo) > 0 || residual(hi) < 0
   )
     throw new Error("Frontal point has no original-quarter bracket");
-  const solved: number | null = AutoMovieCoreIllinois.root(
+  const solved: number | null = AutoMovieGeometryIllinois.root(
     residual,
     lo,
     hi,

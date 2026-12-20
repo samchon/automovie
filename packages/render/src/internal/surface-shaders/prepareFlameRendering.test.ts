@@ -1,7 +1,9 @@
+import { AutoMovieCoreFlame } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreFlame, AutoMovieCoreTransform } from "@automovie/core";
+
 import type { IAutoMovieFlameCue, IAutoMovieModel, IAutoMovieSceneNode, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -193,7 +195,7 @@ describe("shape preparation", (): void => {
       {
         id: "wick",
         kind: "socket",
-        frame: AutoMovieCoreTransform.identity(),
+        frame: AutoMovieGeometryTransform.identity(),
         extent: null,
       },
     ];
@@ -211,7 +213,7 @@ describe("shape preparation", (): void => {
             {
               id: "prop",
               model: model.id,
-              transform: AutoMovieCoreTransform.identity(),
+              transform: AutoMovieGeometryTransform.identity(),
               motion: null,
               pose: null,
             },

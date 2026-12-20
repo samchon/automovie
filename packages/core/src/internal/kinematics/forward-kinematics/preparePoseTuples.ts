@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePose,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
@@ -22,6 +22,8 @@ import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /**
  * Capture tuple articulations before the query supplies the root.

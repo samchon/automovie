@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -39,30 +39,30 @@ export function humanF1PathLawSkeleton(
       [...frame.u] as AutoMovieVector3Tuple,
       [...frame.v] as AutoMovieVector3Tuple,
     ];
-    const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(v!, u!);
+    const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(v!, u!);
     let best: [number, number] | null = null;
     for (let k: number = 1; k < bones.length; ++k) {
       const [a, b]: AutoMovieVector3Tuple[] = [bones[k - 1]!, bones[k]!];
-      const along: number = AutoMovieCoreSolidVector.dot(
+      const along: number = AutoMovieGeometrySolidVector.dot(
         n,
-        AutoMovieCoreSolidVector.sub(b!, a!),
+        AutoMovieGeometrySolidVector.sub(b!, a!),
       );
       if (along === 0) continue;
-      const share: number = AutoMovieCoreSolidVector.dot(n, AutoMovieCoreSolidVector.sub(o!, a!)) / along;
+      const share: number = AutoMovieGeometrySolidVector.dot(n, AutoMovieGeometrySolidVector.sub(o!, a!)) / along;
       if (share < 0 || share > 1) continue;
-      const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        AutoMovieCoreSolidVector.add(
+      const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+        AutoMovieGeometrySolidVector.add(
           a!,
-          AutoMovieCoreSolidVector.scale(
-            AutoMovieCoreSolidVector.sub(b!, a!),
+          AutoMovieGeometrySolidVector.scale(
+            AutoMovieGeometrySolidVector.sub(b!, a!),
             share,
           ),
         ),
         o!,
       );
       const at: [number, number] = [
-        AutoMovieCoreSolidVector.dot(q, u!),
-        AutoMovieCoreSolidVector.dot(q, v!),
+        AutoMovieGeometrySolidVector.dot(q, u!),
+        AutoMovieGeometrySolidVector.dot(q, v!),
       ];
       if (
         best === null || Math.hypot(at[0], at[1]) < Math.hypot(best[0], best[1])

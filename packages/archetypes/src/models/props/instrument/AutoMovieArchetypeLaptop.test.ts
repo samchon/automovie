@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -17,7 +18,7 @@ const MODELS = [
 ] satisfies [AutoMovieArchetypeLaptop.Model, number, number, number][];
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeLaptop", (): void => {
@@ -37,13 +38,13 @@ describe("AutoMovieArchetypeLaptop", (): void => {
       const deck = { y: archetypeExtent(laptop, "y", ["base"]), z: archetypeExtent(laptop, "z", ["base"]) };
       const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
       const screen = laptop.affordance("screen");
-      const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
+      const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
       const travel: number = laptop.affordance("hinge").travel!;
       assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, `${model} the lid stands open by the hinge's whole travel`);
       assert.ok(normal.z > 0, `${model} the screen faces the typist at +Z`);
-      const up: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(screen.frame.translation, pivot);
-      assert.ok(Math.abs(AutoMovieCoreVector3.dot(up, normal)) <= 1e-12, `${model} the screen's centre on the lid's face plane through the hinge`);
-      assert.ok(Math.abs(AutoMovieCoreVector3.length(up) - deck.z.size / 2) <= 1e-12, `${model} half a deck depth up the lid`);
+      const up: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(screen.frame.translation, pivot);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(up, normal)) <= 1e-12, `${model} the screen's centre on the lid's face plane through the hinge`);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.length(up) - deck.z.size / 2) <= 1e-12, `${model} half a deck depth up the lid`);
       assert.ok(Math.abs((screen.depth ?? 0) - deck.z.size) <= 1e-12, `${model} the lid as tall as the deck is deep`);
       assert.ok(Math.abs((screen.width ?? 0) - archetypeExtent(laptop, "x", ["base"]).size) <= 1e-12, `${model} as wide as the deck`);
     }
@@ -54,7 +55,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
     const hinge = open.affordance("hinge");
     const deck = { y: archetypeExtent(open, "y", ["base"]), z: archetypeExtent(open, "z", ["base"]) };
     near(hinge.frame.translation, { x: 0, y: deck.y.high, z: deck.z.low }, "the hinge line");
-    near(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "along X");
+    near(AutoMovieGeometryQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "along X");
     const closed = requireArchetypeFixture(open.articulate({ hinge: hinge.travel! }));
     for (const id of ["keys", "homeRow", "a", " "] satisfies AutoMovieArchetypeLaptop.Affordance[])
       assert.deepEqual(closed.affordance(id).frame, open.affordance(id).frame, id);

@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -5,9 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreModel } from "../../model/AutoMovieCoreModel";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 
 /*
  * Every part realized, placed in the model frame and concatenated into one

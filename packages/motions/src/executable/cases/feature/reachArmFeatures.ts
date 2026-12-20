@@ -1,5 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -776,7 +778,7 @@ function turnedOn(point: IAutoMovieVector3, degrees: number): IAutoMovieMotionHu
       type: "world",
       transform: {
         position: point,
-        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
           x: 0,
           y: 1,
           z: 0,

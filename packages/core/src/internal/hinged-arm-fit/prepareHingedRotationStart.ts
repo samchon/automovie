@@ -1,12 +1,13 @@
+import type { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { prepareThroughRoot } from "./prepareThroughRoot";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /**
  * The swivel at which a hinged chain's end joint needs the least articulation
@@ -39,31 +40,31 @@ export function prepareHingedRotationStart(
 ): (
   wanted: IAutoMovieQuaternion,
 ) => (
-  posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+  posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
 ) => number | null {
-  const intoUpper: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+  const intoUpper: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
     prepared.upper.worldRotation,
   );
-  const intoEffector: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+  const intoEffector: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
     prepared.effectorBaseRotation,
   );
   return (
     wanted: IAutoMovieQuaternion,
   ): ((
-    posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+    posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
   ) => number | null) => {
-    const into: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    const into: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       intoUpper,
-      AutoMovieCoreQuaternion.normalize(wanted),
+      AutoMovieGeometryQuaternion.normalize(wanted),
     );
     return (
-      posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+      posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
     ): number | null => {
-      const zero: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(0);
-      const out: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      const zero: AutoMovieGeometryHingedArmSwivel.IPoseResult = posed(0);
+      const out: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         intoEffector,
-        AutoMovieCoreQuaternion.inverse(
-          AutoMovieCoreQuaternion.multiply(prepared.lowerRotation, zero.lower),
+        AutoMovieGeometryQuaternion.inverse(
+          AutoMovieGeometryQuaternion.multiply(prepared.lowerRotation, zero.lower),
         ),
       );
       const local: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =

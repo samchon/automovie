@@ -16,7 +16,6 @@ on:
       - "packages/*/package.json"
       - "packages/cli/build/**"
       - "packages/recovery/build/**"
-      - "packages/core/src/random/**"
       - "packages/geometry/src/random/**"
       - "packages/geometry/src/internal/counter-random/**"
       - "packages/recovery/src/internal/photo-training/**"
@@ -51,7 +50,7 @@ jobs:
       - name: Check whether the sampler, coefficients or decoder changed
         id: inputs
         run: |
-          git diff --quiet HEAD^1 HEAD -- .github/workflows/build.yml packages/core/src/random packages/geometry/src/random packages/geometry/src/internal/counter-random packages/recovery/build packages/recovery/src/internal/photo-training packages/recovery/src/internal/photo-runtime/face-fit packages/recovery/src/internal/photo-runtime/photo-fit/tensor
+          git diff --quiet HEAD^1 HEAD -- .github/workflows/build.yml packages/geometry/src/random packages/geometry/src/internal/counter-random packages/recovery/build packages/recovery/src/internal/photo-training packages/recovery/src/internal/photo-runtime/face-fit packages/recovery/src/internal/photo-runtime/photo-fit/tensor
           if ($LASTEXITCODE -gt 1) { throw "Cannot compare the pull request with its base." }
           "changed=$LASTEXITCODE" >> $env:GITHUB_OUTPUT
           exit 0

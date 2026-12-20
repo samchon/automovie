@@ -1,15 +1,17 @@
+import {
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRomTolerance,
+  AutoMovieGeometrySwivelJointReadings,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
-import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreRomTolerance } from "../../../rom/AutoMovieCoreRomTolerance";
-import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type { ICandidate } from "./ICandidate";
 import type { IProps as IFitHingedClosedRootsProps } from "./IProps";
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
@@ -19,6 +21,8 @@ import type { ISolved as IFitHingedClosedRootsSolved } from "./ISolved";
 import { SAMPLES } from "./SAMPLES";
 import { prepareHolds } from "./prepareHolds";
 import { prepareRoots } from "./prepareRoots";
+
+const shortestDegrees = AutoMovieGeometryMath.shortestDegrees;
 
 interface IClosedRootsEndCache {
   readonly basis: IFitHingedClosedRootsPropsEnd["basis"];
@@ -83,7 +87,7 @@ export function prepareFitHingedClosedRoots(
     cached.basis !== basis ||
     cached.frame !== frame
   ) {
-    const immobile: AutoMovieCoreSwivelJointReadings.Axis[] = [];
+    const immobile: AutoMovieGeometrySwivelJointReadings.Axis[] = [];
     if (constraint.flexion === null) immobile.push("flexion");
     if (constraint.abduction === null) immobile.push("abduction");
     if (constraint.twist === null) immobile.push("twist");
@@ -93,7 +97,7 @@ export function prepareFitHingedClosedRoots(
       frame,
       rootsOf: prepareRoots(end, immobile[0]!),
       decompose:
-        AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+        AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
           basis,
           frame,
         ),
@@ -116,26 +120,26 @@ export function prepareFitHingedClosedRoots(
       above: IAutoMovieQuaternion,
       lower: IAutoMovieQuaternion,
     ): IAutoMovieQuaternion =>
-      AutoMovieCoreQuaternion.normalize(
-        AutoMovieCoreQuaternion.multiply(
+      AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(
           end.restInverse,
-          AutoMovieCoreQuaternion.multiply(
-            AutoMovieCoreQuaternion.inverse(
-              AutoMovieCoreQuaternion.multiply(above, lower),
+          AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(
+              AutoMovieGeometryQuaternion.multiply(above, lower),
             ),
             rotation,
           ),
         ),
       );
     const roots = (
-      posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+      posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
     ): number[] =>
       rootsOf(
         SAMPLES.map((swivel: number): IAutoMovieQuaternion => {
-          const at: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(swivel);
+          const at: AutoMovieGeometryHingedArmSwivel.IPoseResult = posed(swivel);
           return local(
-            AutoMovieCoreQuaternion.multiply(
-              AutoMovieCoreQuaternion.multiply(
+            AutoMovieGeometryQuaternion.multiply(
+              AutoMovieGeometryQuaternion.multiply(
                 prepared.upper.worldRotation,
                 at.upper,
               ),
@@ -146,12 +150,12 @@ export function prepareFitHingedClosedRoots(
         }),
       );
     const probe = (
-      posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult,
+      posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
       stop: IAutoMovieHingedArmSwivel.IStop,
       branch: number,
       swivel: number,
     ): readonly ICandidate[] => {
-      const at: AutoMovieCoreHingedArmSwivel.IPoseResult = posed(swivel);
+      const at: AutoMovieGeometryHingedArmSwivel.IPoseResult = posed(swivel);
       const scored: IFitHingedClosedRootsScore | null = score(
         at.upper,
         at.lower,
@@ -185,10 +189,10 @@ export function prepareFitHingedClosedRoots(
       const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
       const posed: (
         swivel: number,
-      ) => AutoMovieCoreHingedArmSwivel.IPoseResult = geometry.pose(stop.theta);
+      ) => AutoMovieGeometryHingedArmSwivel.IPoseResult = geometry.pose(stop.theta);
       for (const angle of roots(posed)) {
         const delta: number = shortestDegrees(angle - near.swivel);
-        if (Math.abs(delta) >= AutoMovieCoreHingedArmSwivel.reach(near))
+        if (Math.abs(delta) >= AutoMovieGeometryHingedArmSwivel.reach(near))
           continue;
         candidates.push(
           ...probe(
@@ -216,7 +220,7 @@ export function prepareFitHingedClosedRoots(
           continue;
         const posed: (
           swivel: number,
-        ) => AutoMovieCoreHingedArmSwivel.IPoseResult = geometry.pose(
+        ) => AutoMovieGeometryHingedArmSwivel.IPoseResult = geometry.pose(
           stop.theta,
         );
         for (const angle of roots(posed))
@@ -240,7 +244,7 @@ export function prepareFitHingedClosedRoots(
       if (
         other !== best &&
         other.overshoot === 0 &&
-        other.least <= best.deviation + AutoMovieCoreRomTolerance
+        other.least <= best.deviation + AutoMovieGeometryRomTolerance
       )
         return null;
     return {

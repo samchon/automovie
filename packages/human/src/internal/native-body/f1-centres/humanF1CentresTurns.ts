@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewJointedPath } from "@automovie/core";
+import { AutoMovieGeometryViewJointedPath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewAxis,
@@ -19,7 +19,7 @@ import { humanF1CentresSection } from "./humanF1CentresSection";
 export function humanF1CentresTurns(
   family: IAutoMovieHumanConicLoft.IFamily,
 ): ITurn[] {
-  const preparedResult = AutoMovieCoreViewJointedPath.prepare(
+  const preparedResult = AutoMovieGeometryViewJointedPath.prepare(
     family.centres,
     family.halves,
   );

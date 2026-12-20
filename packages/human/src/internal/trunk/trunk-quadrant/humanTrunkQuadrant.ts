@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieScalarJet2 } from "@automovie/interface";
 
 /**
@@ -14,14 +14,14 @@ export function humanTrunkQuadrant(
   n: number,
 ): AutoMovieScalarJet2 {
   const z: number = Math.min(1 - 1e-9, Math.max(0, zeta));
-  const u: number = 1 - AutoMovieCoreMath.pow(z, n);
-  const xi: number = AutoMovieCoreMath.pow(u, 1 / n);
-  const d1: number = -(AutoMovieCoreMath.pow(z, n - 1)) *
-    AutoMovieCoreMath.pow(u, 1 / n - 1);
+  const u: number = 1 - AutoMovieGeometryMath.pow(z, n);
+  const xi: number = AutoMovieGeometryMath.pow(u, 1 / n);
+  const d1: number = -(AutoMovieGeometryMath.pow(z, n - 1)) *
+    AutoMovieGeometryMath.pow(u, 1 / n - 1);
   const d2: number = -(n -
     1) *
-    AutoMovieCoreMath.pow(z, n - 2) *
-    AutoMovieCoreMath.pow(u, 1 / n - 2);
+    AutoMovieGeometryMath.pow(z, n - 2) *
+    AutoMovieGeometryMath.pow(u, 1 / n - 2);
 
   return [xi, d1, d2];
 }

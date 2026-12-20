@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftContract,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewParameter,
-} from "@automovie/core";
+  AutoMovieGeometryLoftContract,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewParameter,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieLoftRelief,
@@ -146,13 +146,13 @@ export function humanNativeSourceLawVarying(
         "a requested scalar range has no proven bound under a station-varying native scale",
       );
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieCoreViewOutline.create(source, ends);
+      AutoMovieGeometryViewOutline.create(source, ends);
     if (!preparedResult.success)
       throw new Error(humanResultReason(preparedResult));
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;
-    const gap: number = AutoMovieCoreLoftContract.splineGap([from, to]);
+    const gap: number = AutoMovieGeometryLoftContract.splineGap([from, to]);
 
     // Each break of the scale or of the centre line strictly inside the domain and clear of every knot (and of the breaks already
     // taken) by the engine's spline gap becomes a knot of its own.
@@ -173,9 +173,9 @@ export function humanNativeSourceLawVarying(
         y: IHumanNativeSourceLawKnotPlace,
       ): number => x.station - y.station)
       .map((knot: IHumanNativeSourceLawKnotPlace): IAutoMovieViewPart.IKnot => {
-        const result = AutoMovieCoreViewOutlineRead.at(prepared, knot.station);
+        const result = AutoMovieGeometryViewOutlineRead.at(prepared, knot.station);
         const inverse: [number, number] | null =
-          AutoMovieCoreViewParameter.inverseJet(prepared.parameter, knot.station);
+          AutoMovieGeometryViewParameter.inverseJet(prepared.parameter, knot.station);
         if (!result.success || inverse === null)
           throw new Error(
             "native scaled source parameter2 unavailable at " + knot.station,

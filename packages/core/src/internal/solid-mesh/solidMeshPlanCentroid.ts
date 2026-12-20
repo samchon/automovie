@@ -1,11 +1,15 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /**
  * Read a triangle's centroid, refusing one not strictly inside as rounded.

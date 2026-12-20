@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { HumanPhysicalSolePoses } from "./HumanPhysicalSolePoses";
@@ -19,7 +19,7 @@ export function findLowestHumanPhysicalSoleVertex(
     const pose: IAutoMovieRigidTransform = poses[point.bone]!;
     const y: number =
       pose.position.y +
-      AutoMovieCoreQuaternion.rotateVectorY(pose.rotation, point.local);
+      AutoMovieGeometryQuaternion.rotateVectorY(pose.rotation, point.local);
     if (y < height) {
       result = point;
       height = y;

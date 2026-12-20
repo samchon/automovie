@@ -1,4 +1,7 @@
-import { AutoMovieCoreMath, AutoMovieCoreSolidVector as Vector } from "@automovie/core";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
@@ -143,14 +146,14 @@ export function prepareHumanBobComb(
         const fall: number = away > 95
           ? 0.85 + 0.95 * share
           : (0.06 + 0.22 * (1 - face)) * (1 - cleared) +
-            (0.6 + 1.15 * AutoMovieCoreMath.pow(share, 0.75)) * cleared;
+            (0.6 + 1.15 * AutoMovieGeometryMath.pow(share, 0.75)) * cleared;
         const pull: number = Math.min(0.55, Math.max(-0.75,
           (0.125 * (0.76 + 0.22 * layer) - radius) / 0.04)) * cleared *
           Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, share)));
         const hug: number = 1.45 * face *
           clamp((radius - (0.082 + 0.55 * layer * loft)) / 0.018);
         const bevel: number = 0.24 * cleared *
-          AutoMovieCoreMath.pow(clamp((share - 0.7) / 0.3), 1.4);
+          AutoMovieGeometryMath.pow(clamp((share - 0.7) / 0.3), 1.4);
         const flow: AutoMovieVector3Tuple = Vector.unit(Vector.combine([
           [(0.2 + 0.2 * layer) * bell(share / 0.1) * (1 - 0.55 * face), out],
           [sweep * Math.sign(left), [-last[1] / radius, last[0] / radius, 0]],

@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
@@ -16,8 +16,8 @@ export function turnRotationValues(
   const turned: number[] = [];
   for (let at: number = 0; at < values.length; at += 4) {
     const { x, y, z, w }: IAutoMovieQuaternion =
-      AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.multiply(left, {
+      AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(left, {
           x: values[at]!,
           y: values[at + 1]!,
           z: values[at + 2]!,

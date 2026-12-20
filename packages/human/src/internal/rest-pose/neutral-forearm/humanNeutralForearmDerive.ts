@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -45,11 +45,11 @@ export function humanNeutralForearmDerive(
     ),
   );
   const rotation: number = Math.atan2(
-    AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.cross(radial, HUMAN_NEUTRAL_TURN_FORWARD),
+    AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.cross(radial, HUMAN_NEUTRAL_TURN_FORWARD),
       down,
     ),
-    AutoMovieCoreSolidVector.dot(radial, HUMAN_NEUTRAL_TURN_FORWARD),
+    AutoMovieGeometrySolidVector.dot(radial, HUMAN_NEUTRAL_TURN_FORWARD),
   );
   function twist(share: number): AutoMovieQuaternionTuple {
     return humanSkeletonMathFromAxisAngle(

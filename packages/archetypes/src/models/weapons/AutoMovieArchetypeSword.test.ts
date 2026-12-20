@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -15,7 +15,7 @@ test("ends the point a blade length from the guard, curved or straight", (): voi
     const sword = requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind }, 2));
     const length: number | undefined = sword.dimensions.bladeLength;
     assert.ok(length !== undefined);
-    assert.ok(Math.abs(AutoMovieCoreVector3.length(sword.affordance("point").frame.translation) - length) <= 1e-12, kind);
+    assert.ok(Math.abs(AutoMovieGeometryVector3.length(sword.affordance("point").frame.translation) - length) <= 1e-12, kind);
   }
 });
 

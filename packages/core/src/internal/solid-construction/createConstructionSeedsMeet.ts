@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSeedTrace,
@@ -6,14 +10,15 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidDomainContains } from "../solid-trace/solidDomainContains";
+
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_STEPS } from "./CONSTRUCTION_SEEDS_STEPS";
 import { CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS } from "./CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS";
 import { CREATE_CONSTRUCTION_SEEDS_DECREASE } from "./CREATE_CONSTRUCTION_SEEDS_DECREASE";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
+
+const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 
 /**
  * Solve the meeting by Armijo-Newton on the residual P(s,phase)-H(y,theta).
@@ -62,8 +67,8 @@ export function createConstructionSeedsMeet(
   }
   let p: ISolidSurfaceJet1 = initialPart.value;
   let h: ISolidSurfaceJet1 = initialHost.value;
-  let f: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p.p, h.p);
-  let gap: number = AutoMovieCoreSolidVector.norm(f);
+  let f: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(p.p, h.p);
+  let gap: number = AutoMovieGeometrySolidVector.norm(f);
   for (let k: number = 0; k < CONSTRUCTION_SEEDS_STEPS; k++) {
     if (gap <= tolerance) {
       if (trace !== undefined)
@@ -78,11 +83,11 @@ export function createConstructionSeedsMeet(
         });
       return { success: true, value: x };
     }
-    const dx: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.solve3(
+    const dx: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
       p.u,
-      AutoMovieCoreSolidVector.scale(h.u, -1),
-      AutoMovieCoreSolidVector.scale(h.v, -1),
-      AutoMovieCoreSolidVector.scale(f, -1),
+      AutoMovieGeometrySolidVector.scale(h.u, -1),
+      AutoMovieGeometrySolidVector.scale(h.v, -1),
+      AutoMovieGeometrySolidVector.scale(f, -1),
     );
     if (dx === null) {
       if (trace !== undefined)
@@ -164,11 +169,11 @@ export function createConstructionSeedsMeet(
         acceptedHostJet = hostRead.value;
         hostPos = acceptedHostJet.p;
       }
-      const residual: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const residual: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         partPos,
         hostPos,
       );
-      const distance: number = AutoMovieCoreSolidVector.norm(residual);
+      const distance: number = AutoMovieGeometrySolidVector.norm(residual);
       if (
         distance >
         gap * Math.sqrt(1 - 2 * CREATE_CONSTRUCTION_SEEDS_DECREASE * weight)

@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -40,7 +40,7 @@ for (const [name, movement] of [
     for (let k: number = 0; k < pulse.count; ++k)
       for (const phase of ["contract", "refill", "coast"])
         assert.ok(names.includes(`${phase}${k}`), `${phase}${k} in ${names}`);
-    const travelled: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    const travelled: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       plan.pose(3).root.position,
       plan.pose(0).root.position,
     );

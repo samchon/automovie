@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreGeometry,
-  AutoMovieCorePhysics,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieMeshPiece,
   IAutoMovieModelPart,
@@ -34,13 +34,13 @@ export function readArchetypeMeasure(
 ): number {
   switch (read.type) {
     case "distance": {
-      const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         readArchetypePoint(model, read.to),
         readArchetypePoint(model, read.from),
       );
       return read.along === undefined
-        ? AutoMovieCoreVector3.length(way)
-        : AutoMovieCoreVector3.dot(
+        ? AutoMovieGeometryVector3.length(way)
+        : AutoMovieGeometryVector3.dot(
             way,
             readArchetypeDirection(model, read.along),
           );
@@ -57,7 +57,7 @@ export function readArchetypeMeasure(
     }
     case "angle":
       return (
-        (AutoMovieCoreVector3.angleBetween(
+        (AutoMovieGeometryVector3.angleBetween(
           readArchetypeDirection(model, read.from),
           readArchetypeDirection(model, read.to),
         ) *
@@ -106,7 +106,7 @@ export function readArchetypeMeasure(
         requireArchetypeFixture(
           model.broken({
             energy: read.energy,
-            momentum: AutoMovieCoreVector3.create(),
+            momentum: AutoMovieGeometryVector3.create(),
           }),
         );
       return pieces === null ? 0 : pieces.fragments.length;
@@ -121,7 +121,7 @@ function measureGap(
   model: AutoMovieArchetype,
   { from, to }: ArchetypeReading.IGap,
 ): number {
-  const identity: IAutoMovieTransform = AutoMovieCoreTransform.identity();
+  const identity: IAutoMovieTransform = AutoMovieGeometryTransform.identity();
   const origin: IAutoMovieRigidTransform = {
     position: identity.translation,
     rotation: identity.rotation,
@@ -143,7 +143,7 @@ function measureGap(
   let least: number = Infinity;
   for (const one of solids(from))
     for (const other of others)
-      least = AutoMovieCorePhysics.preparePhysicalShapePairDistance(one, other)(
+      least = AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(one, other)(
         origin,
         origin,
         least,
@@ -156,19 +156,19 @@ function countCrossings(
   read: ArchetypeReading.ICrossings,
 ): number {
   const from: IAutoMovieVector3 = readArchetypePoint(model, read.from);
-  const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+  const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     readArchetypePoint(model, read.to),
     from,
   );
-  const length: number = AutoMovieCoreVector3.length(way);
+  const length: number = AutoMovieGeometryVector3.length(way);
   if (!(length > 0)) throw new Error("the segment's two ends coincide");
   let count: number = 0;
   for (const part of selectArchetypeParts(model, read.parts ?? null))
     count += AutoMovieCoreGeometry.createMeshRayCaster(
       meshArchetypePart(part),
     ).allHits(
-      AutoMovieCoreVector3.toTuple(from),
-      AutoMovieCoreVector3.toTuple(way),
+      AutoMovieGeometryVector3.toTuple(from),
+      AutoMovieGeometryVector3.toTuple(way),
       length,
     ).length;
   return count;

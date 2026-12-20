@@ -5,7 +5,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-
 /** World vector in the caller's declared length unit. */
 type V3 = [number, number, number];
 

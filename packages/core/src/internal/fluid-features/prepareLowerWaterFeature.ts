@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsStepHistoryOperations } from "@automovie/physics";
 import type {
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
@@ -10,7 +11,8 @@ import { fluidDomainStep } from "../fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainReplay";
 import { prepareFluidSpray } from "../fluid-spray/prepareFluidSpray";
 import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfaceGeometry";
-import type { IStepHistory } from "../step-history/IStepHistory";
+
+type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
 
 /**
  * Bind one water feature to its domain once for repeated reads of its state,

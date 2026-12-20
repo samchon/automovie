@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -8,16 +9,19 @@ import type {
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { prepareSolidMeshProbeIndex } from "../solid-chart-mesh/prepareSolidMeshProbeIndex";
-import type { ISolidMeshIncidenceState } from "./ISolidMeshIncidenceState";
+
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
 import { solidMeshIncidenceInsert } from "./solidMeshIncidenceInsert";
-import { solidMeshIncidencePrepare } from "./solidMeshIncidencePrepare";
+
 import { solidMeshPlanBridge } from "./solidMeshPlanBridge";
 import { solidMeshPlanClassify } from "./solidMeshPlanClassify";
 import { solidMeshPlanProbeInsert } from "./solidMeshPlanProbeInsert";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
 import { solidMeshPlanSortVertices } from "./solidMeshPlanSortVertices";
+
+type ISolidMeshIncidenceState = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceState;
+const solidMeshIncidencePrepare = AutoMovieGeometrySolidMeshOperations.solidMeshIncidencePrepare;
 
 /**
  * Bridge kept holes until every kept boundary component is an outer walk.

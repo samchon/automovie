@@ -1,3 +1,9 @@
+import type { AutoMovieGeometrySwingTwistRange } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryPhysicalJointChartOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
@@ -5,17 +11,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type {
-  AutoMovieCoreSwingTwistRange,
-} from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
-import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
-import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
-import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
-import {
-  inverse as inverseQuaternion,
-  multiply,
-  normalize,
-} from "../rotation/quaternion";
+const prepareProjectSwingTwist = AutoMovieGeometryKinematicsOperations.prepareProjectSwingTwist;
+const prepareJointChartCompose = AutoMovieGeometryPhysicalJointChartOperations.prepareJointChartCompose;
+const prepareJointChartNearest = AutoMovieGeometryPhysicalJointChartOperations.prepareJointChartNearest;
+const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const normalize = AutoMovieGeometryQuaternion.normalize;
 
 export function prepareProjectPhysicalJointRotation(
   joint: IAutoMoviePhysicalJoint,
@@ -27,13 +28,13 @@ export function prepareProjectPhysicalJointRotation(
    * gated by swing and twist (`range`) is admitted on that gate, the set the
    * range-of-motion gate and the take's range verdict read: the bone's
    * rest-relative rotation in its own frame (`basis q basis^-1`) brought into the
-   * range (`AutoMovieCoreSwingTwistRange.project`: its direction back along its great circle
+   * range (`AutoMovieGeometrySwingTwistRange.project`: its direction back along its great circle
    * from rest to the region's radius there, its twist clamped to its interval),
    * closed form. In the range's own chart the set is convex, the unit disc of
-   * directions times the twist interval (`AutoMovieCoreSwingTwistRange.chart`), and the
+   * directions times the twist interval (`AutoMovieGeometrySwingTwistRange.chart`), and the
    * projection clamps each factor; no box applies, the clinical angles being
    * readings of such a joint, not limits. A joint declaring a sequential chart
-   * (`order`) is admitted in it (`AutoMovieCorePhysicalJointChart`): each Tait-Bryan
+   * (`order`) is admitted in it (`AutoMovieGeometryPhysicalJointChart`): each Tait-Bryan
    * angle clamped into its free axis's range, a locked one held at zero.
    * Otherwise the solver's independent twist coordinates, 2 atan(q.axis / w) per
    * free axis: with positive quaternion w, each free coordinate is 2 atan(q.axis
@@ -57,7 +58,7 @@ export function prepareProjectPhysicalJointRotation(
     const inverse: IAutoMovieRigidTransform["rotation"] =
       inverseQuaternion(gate.basis);
     const project: ReturnType<
-      typeof AutoMovieCoreSwingTwistRange.prepareProject
+      typeof AutoMovieGeometrySwingTwistRange.prepareProject
     > = prepareProjectSwingTwist(gate.constraint, gate.frame);
     return (
       rotation: IAutoMovieRigidTransform["rotation"],

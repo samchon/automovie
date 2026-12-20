@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -236,11 +236,11 @@ describe("partner contacts", () => {
       reject(retimed(low, "w3", "firmPress", "ready", -0.4), /^performance .*w1\.shoulderLeft is [\d.]+ mm off the region/m);
 
       const middle: number = (press.ready + press.relax) / 2;
-      const into: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        low.performance.bones("w1")(middle)[AutoMovieCoreBoneIndex[region]]!.worldPosition,
-        low.performance.bones("w3")(middle)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+      const into: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        low.performance.bones("w1")(middle)[AutoMovieGeometryBoneIndex[region]]!.worldPosition,
+        low.performance.bones("w3")(middle)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
       );
-      const length: number = AutoMovieCoreVector3.length(into);
+      const length: number = AutoMovieGeometryVector3.length(into);
       const sunk = reject(
         displaced(
           low, "w3", (bone: string): boolean => RIGHT_HAND.test(bone),

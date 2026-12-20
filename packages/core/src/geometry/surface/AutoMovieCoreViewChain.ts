@@ -45,7 +45,7 @@ import * as implementation from "../../internal/conic/engineViewChain";
  *   belong to that side alone, which the reading marks as sided.
  *
  * Phases are reduced as the native view section reduces them
- * (`AutoMovieCoreViewConic`): any finite phase, by the IEEE remainder `phi %
+ * (`AutoMovieGeometryViewConic`): any finite phase, by the IEEE remainder `phi %
  * 2pi`, which is exact in binary64 and takes constant time; the reduction is
  * periodic in the binary64 value of 2pi, so a phase of magnitude x carries the
  * rounding of that constant times x / 2pi. One {@link read} owns that reduction,
@@ -54,7 +54,7 @@ import * as implementation from "../../internal/conic/engineViewChain";
  *
  * {@link jets} gives the native source's radius Hessian over the station and the
  * phase: the arc point `B(s, t)` is carried through the shared conic algebra
- * (`AutoMovieCoreConicFieldJet.AD`) with the inputs' station jets and the arc
+ * (`AutoMovieGeometryConicFieldJet.AD`) with the inputs' station jets and the arc
  * parameter t as the second coordinate, its radius `R = |B|` and phase `Phi =
  * atan2(B)` take their (s, t) partials, and the inverse function theorem turns
  * them into partials over (s, phi) at the arc parameter the ray meets.

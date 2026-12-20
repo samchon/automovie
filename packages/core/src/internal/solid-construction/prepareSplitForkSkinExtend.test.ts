@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import { prepareSplitForkSkinExtend } from "./prepareSplitForkSkinExtend";
 
 describe("prepareSplitForkSkinExtend", () => {

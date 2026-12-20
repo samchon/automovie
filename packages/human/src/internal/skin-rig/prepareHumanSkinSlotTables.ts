@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
@@ -25,7 +25,7 @@ export function prepareHumanSkinSlotTables(
     order[i] = i;
   }
   order.sort((a: number, b: number): number =>
-    AutoMovieCoreText.compareCodeUnits(palette[a]!, palette[b]!),
+    AutoMovieGeometryText.compareCodeUnits(palette[a]!, palette[b]!),
   );
   const nameRank: Int32Array = new Int32Array(count);
   for (let rank: number = 0; rank < count; ++rank)

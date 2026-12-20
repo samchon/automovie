@@ -1,3 +1,4 @@
+import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
@@ -6,11 +7,12 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { swingConeAngle } from "../joint-rom/swingConeAngle";
 import { ARTICULATED_ANGLE_ROUNDOFF } from "./ARTICULATED_ANGLE_ROUNDOFF";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { ISwingTwistAngles } from "./ISwingTwistAngles";
 import { prepareAdmitSwingTwist } from "./prepareAdmitSwingTwist";
+
+const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
 
 /**
  * A spherical joint's limit. Clinical: each box holds its axis (a null box

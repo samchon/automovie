@@ -1,11 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
@@ -75,20 +74,20 @@ export function checkSnapshotCamera(): void {
     for (const time of [supported, shutter, midGrip])
       checkGripAt(photo.offset + time);
     const target = facePoint(
-      gilBones(photo.entryTime)[AutoMovieCoreBoneIndex[face.bone]]!,
+      gilBones(photo.entryTime)[AutoMovieGeometryBoneIndex[face.bone]]!,
     );
     const reading: ReturnType<typeof lensAt> = lensAt(photo.offset + supported);
     if (!reading.success)
       assert.fail(reading.errors.map(({ path, reason }): string => `${path}: ${reason}`).join("\n"));
     const lens: IAutoMovieRigidTransform = reading.value;
-    const ray = AutoMovieCoreQuaternion.rotateVector(lens.rotation, {
+    const ray = AutoMovieGeometryQuaternion.rotateVector(lens.rotation, {
       x: 0, y: 1, z: 0,
     });
-    const toward = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(target, lens.position),
+    const toward = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(target, lens.position),
     );
     assert.ok(
-      AutoMovieCoreVector3.dot(ray, toward) >=
+      AutoMovieGeometryVector3.dot(ray, toward) >=
         Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180),
       "the displayed lens points at Gil's entry face when the support hand closes",
     );
@@ -108,7 +107,7 @@ function prepareGripCheck(
   const body = photo.context.body;
   const bonesAt: ReturnType<typeof performance.bones> = performance.bones("fay");
   const nose = body.surfaces.regions.noseBridge;
-  const headIndex: number = AutoMovieCoreBoneIndex[nose.bone];
+  const headIndex: number = AutoMovieGeometryBoneIndex[nose.bone];
   const screen = camera.affordances!.find(
     (affordance) => affordance.id === "screen",
   )!.frame.translation;
@@ -133,15 +132,15 @@ function prepareGripCheck(
     },
     halfExtents: { x: half.x / 4, y: half.y / 4, z: half.z / 2 },
   };
-  type Distance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
+  type Distance = ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
   const pairs: Map<IAutoMoviePhysicalShape, readonly [Distance, Distance]> = new Map();
   for (const segment of body.colliders.segments) {
     if (!fingers.test(segment.bone)) continue;
     for (const shape of segment.shapes)
       if (!pairs.has(shape))
         pairs.set(shape, [
-          AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, rod),
-          AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, support),
+          AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, rod),
+          AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, support),
         ]);
   }
   return (seconds: number): void => {
@@ -149,14 +148,14 @@ function prepareGripCheck(
     const bones: IAutoMovieResolvedBones = bonesAt(seconds);
     const head: IAutoMovieResolvedBone = bones[headIndex]!;
     assert(
-      AutoMovieCoreVector3.distance(
-        AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.distance(
+        AutoMovieGeometryVector3.add(
           prop.position,
-          AutoMovieCoreQuaternion.rotateVector(prop.rotation, screen),
+          AutoMovieGeometryQuaternion.rotateVector(prop.rotation, screen),
         ),
-        AutoMovieCoreVector3.add(
+        AutoMovieGeometryVector3.add(
           head.worldPosition,
-          AutoMovieCoreQuaternion.rotateVector(head.worldRotation, nose.point),
+          AutoMovieGeometryQuaternion.rotateVector(head.worldRotation, nose.point),
         ),
       ) <= skin,
       "the viewfinder reaches the nose bridge",

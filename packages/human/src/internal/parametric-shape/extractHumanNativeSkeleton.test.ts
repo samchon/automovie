@@ -1,7 +1,8 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -203,10 +204,10 @@ function oracleEyeShiftedFrames(
   const trunkAxis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(originalTrunk);
   const trunkFrame: IAutoMovieLoftSectionFrame = trunkAxis.at(0);
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.cross(trunkFrame.v, trunkFrame.u),
+    AutoMovieGeometrySolidVector.cross(trunkFrame.v, trunkFrame.u),
   );
-  const shoulderStation: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(
+  const shoulderStation: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(
       resolveHumanPlacementFrame("humerus", originalFrames).origin,
       trunkFrame.origin,
     ),
@@ -238,31 +239,31 @@ function oracleEyeShiftedFrames(
   ): AutoMovieVector3Tuple => {
     const origin: AutoMovieVector3Tuple = trunkPath.at(0).origin;
     const along: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieCoreSolidVector.sub(trunkPath.at(1).origin, origin),
+      AutoMovieGeometrySolidVector.sub(trunkPath.at(1).origin, origin),
     );
     // The physical origin of material section zero need not be the floor.
     // Recover absolute distance from the plane through the placed floor.
-    const projected: number = AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, origin),
+    const projected: number = AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, origin),
       along,
     );
     const s: number = tube.trunkPreimage(trunkMap, trunkMap(0) + projected);
     const f: IAutoMovieLoftSectionFrame = trunkPath.at(s);
     const [a, b]: AutoMovieVector2Tuple = wall(s);
-    const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const local: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       point,
       f.origin,
     );
-    return AutoMovieCoreSolidVector.add(
+    return AutoMovieGeometrySolidVector.add(
       point,
-      AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(
+      AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(
           f.u,
-          (a - 1) * AutoMovieCoreSolidVector.dot(local, f.u),
+          (a - 1) * AutoMovieGeometrySolidVector.dot(local, f.u),
         ),
-        AutoMovieCoreSolidVector.scale(
+        AutoMovieGeometrySolidVector.scale(
           f.v,
-          (b - 1) * AutoMovieCoreSolidVector.dot(local, f.v),
+          (b - 1) * AutoMovieGeometrySolidVector.dot(local, f.v),
         ),
       ),
     );
@@ -291,7 +292,7 @@ function oracleEyeShiftedFrames(
     origin: personSkinPoint(ear.origin),
   }).set("eye", {
     ...eye,
-    origin: AutoMovieCoreSolidVector.add(eye.origin, eyeShift),
+    origin: AutoMovieGeometrySolidVector.add(eye.origin, eyeShift),
   });
 }
 

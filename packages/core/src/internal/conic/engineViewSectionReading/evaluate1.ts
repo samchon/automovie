@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConicOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieGeometryError,
@@ -6,8 +10,8 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { evaluate } from "./evaluate";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const evaluate = AutoMovieGeometryConicOperations.evaluate;
 
 /**
  * Evaluate the first-order radial jet `[r, r_s, r_phi]` for one conic ray

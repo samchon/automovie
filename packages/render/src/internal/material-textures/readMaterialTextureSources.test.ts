@@ -1,6 +1,7 @@
+import { AutoMovieGeometryRenderTexture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreRenderTexture } from "@automovie/core";
+
 import type {
   AutoMovieBuiltinTexturePurpose,
   IAutoMovieRenderTextureSource,
@@ -87,10 +88,10 @@ test("lists a material's texture sources by slot", async (): Promise<void> => {
   function cost(
     rows: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources>,
   ): ReturnType<
-    typeof AutoMovieCoreRenderTexture.measureAutoMovieRenderTextureClosure
+    typeof AutoMovieGeometryRenderTexture.measureAutoMovieRenderTextureClosure
   >["value"] {
-    const measured: ReturnType<typeof AutoMovieCoreRenderTexture.measureAutoMovieRenderTextureClosure> =
-      AutoMovieCoreRenderTexture.measureAutoMovieRenderTextureClosure({
+    const measured: ReturnType<typeof AutoMovieGeometryRenderTexture.measureAutoMovieRenderTextureClosure> =
+      AutoMovieGeometryRenderTexture.measureAutoMovieRenderTextureClosure({
       materials: [],
       sources: [],
       environment: null,
@@ -111,7 +112,7 @@ test("lists a material's texture sources by slot", async (): Promise<void> => {
     return cost(rows).map(
       (
         row: ReturnType<
-          typeof AutoMovieCoreRenderTexture.measureAutoMovieRenderTextureClosure
+          typeof AutoMovieGeometryRenderTexture.measureAutoMovieRenderTextureClosure
         >["value"][number],
       ): number | null => row.bytes,
     );

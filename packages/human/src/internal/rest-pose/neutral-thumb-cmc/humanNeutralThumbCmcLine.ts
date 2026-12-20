@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -47,7 +47,7 @@ export function humanNeutralThumbCmcLine(
   )!.position;
   const rows: AutoMovieVector3Tuple[][] = ringsOf(thumb);
   const depth: number[] = rows.map((r: AutoMovieVector3Tuple[]): number =>
-    AutoMovieCoreSolidVector.distance(centroid(r), joint),
+    AutoMovieGeometrySolidVector.distance(centroid(r), joint),
   );
   const root: number = depth.indexOf(Math.min(...depth));
   const skin: AutoMovieVector3Tuple[] = rows
@@ -65,7 +65,7 @@ export function humanNeutralThumbCmcLine(
         (p: AutoMovieVector3Tuple): boolean =>
           !inside(
             hull,
-            AutoMovieCoreSolidVector.add(joint, humanSkeletonMathRotate(turn, AutoMovieCoreSolidVector.sub(p, joint))),
+            AutoMovieGeometrySolidVector.add(joint, humanSkeletonMathRotate(turn, AutoMovieGeometrySolidVector.sub(p, joint))),
           ),
       );
     },
@@ -97,12 +97,12 @@ function ringsOf(
 function centroid(
   points: readonly AutoMovieVector3Tuple[],
 ): AutoMovieVector3Tuple {
-  return AutoMovieCoreSolidVector.scale(
+  return AutoMovieGeometrySolidVector.scale(
     points.reduce(
       (
         s: AutoMovieVector3Tuple,
         p: AutoMovieVector3Tuple,
-      ): AutoMovieVector3Tuple => AutoMovieCoreSolidVector.add(s, p),
+      ): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.add(s, p),
       [0, 0, 0],
     ),
     1 / points.length,
@@ -158,21 +158,21 @@ function slabs(rings: readonly AutoMovieVector3Tuple[][]): ISlab[] {
     const a: AutoMovieVector3Tuple = centres[Math.max(0, k - 1)]!;
     const b: AutoMovieVector3Tuple =
       centres[Math.min(rings.length - 1, k + 1)]!;
-    const normal: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieCoreSolidVector.sub(b, a));
+    const normal: AutoMovieVector3Tuple = humanSegmentFrameUnit(AutoMovieGeometrySolidVector.sub(b, a));
     const centre: AutoMovieVector3Tuple = centres[k]!;
     const e1: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      humanNeutralTurnPerpendicular(AutoMovieCoreSolidVector.sub(ring[0]!, centre), normal),
+      humanNeutralTurnPerpendicular(AutoMovieGeometrySolidVector.sub(ring[0]!, centre), normal),
     );
-    const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(normal, e1);
+    const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(normal, e1);
     return {
       centre,
       normal,
-      half: AutoMovieCoreSolidVector.distance(a, b) / (k === 0 || k === rings.length - 1 ? 2 : 4),
+      half: AutoMovieGeometrySolidVector.distance(a, b) / (k === 0 || k === rings.length - 1 ? 2 : 4),
       e1,
       e2,
       outline: ring.map((q: AutoMovieVector3Tuple): [number, number] => [
-        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(q, centre), e1),
-        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(q, centre), e2),
+        AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(q, centre), e1),
+        AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(q, centre), e2),
       ]),
     };
   });
@@ -188,8 +188,8 @@ function inside(hull: readonly ISlab[], p: AutoMovieVector3Tuple): boolean {
   let least: number = Infinity;
   for (const slab of hull) {
     const offset: number = Math.abs(
-      AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(p, slab.centre),
+      AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(p, slab.centre),
         slab.normal,
       ),
     );
@@ -201,9 +201,9 @@ function inside(hull: readonly ISlab[], p: AutoMovieVector3Tuple): boolean {
   if (best === null) return false;
 
   // The point in the ring's plane against its outline.
-  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p, best.centre);
-  const x: number = AutoMovieCoreSolidVector.dot(d, best.e1);
-  const y: number = AutoMovieCoreSolidVector.dot(d, best.e2);
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(p, best.centre);
+  const x: number = AutoMovieGeometrySolidVector.dot(d, best.e1);
+  const y: number = AutoMovieGeometrySolidVector.dot(d, best.e2);
   const outline: [number, number][] = best.outline;
   let crossings: number = 0;
   outline.forEach((a: [number, number], i: number): void => {

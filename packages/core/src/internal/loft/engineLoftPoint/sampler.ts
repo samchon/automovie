@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,12 +11,14 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidSurfacePoint } from "../../solid-trace/solidSurfacePoint";
 import { present } from "../engineLoftSection/present";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
+
 import { refuseLoftPhase } from "../refuseLoftPhase";
 import { lazy } from "./lazy";
 import { whole } from "./whole";
+
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
 
 /**
  * Prepare a reader of a loft chain's world points at one station.

@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreIllinois,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandAttachment,
@@ -26,9 +26,9 @@ export function humanHandParentReadLocate(
   const roots: number[] = [];
   function residual(station: number): number {
     const frame: Frame = parent.part.axis.at(station);
-    return AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, frame.origin),
-      AutoMovieCoreViewAxis.normal(frame),
+    return AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, frame.origin),
+      AutoMovieGeometryViewAxis.normal(frame),
     );
   }
   for (let index: number = 1; index < parent.stations.length; index++) {
@@ -36,18 +36,18 @@ export function humanHandParentReadLocate(
       parent.stations[index - 1]!;
     const after: IAutoMovieHumanHandParent.IOutput["stations"][number] =
       parent.stations[index]!;
-    const a: number = AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, before.frame.origin),
+    const a: number = AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, before.frame.origin),
       before.normal,
     );
-    const b: number = AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, after.frame.origin),
+    const b: number = AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, after.frame.origin),
       after.normal,
     );
     if (a === 0) roots.push(before.station);
     if (b === 0) roots.push(after.station);
     if (a * b < 0) {
-      const root: number | null = AutoMovieCoreIllinois.root(
+      const root: number | null = AutoMovieGeometryIllinois.root(
         residual,
         before.station,
         after.station,
@@ -65,13 +65,13 @@ export function humanHandParentReadLocate(
   let distance: number = Infinity;
   for (const station of roots) {
     const frame: Frame = parent.part.axis.at(station);
-    const delta: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const delta: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       point,
       frame.origin,
     );
-    const squared: number = AutoMovieCoreSolidVector.dot(delta, delta);
+    const squared: number = AutoMovieGeometrySolidVector.dot(delta, delta);
     if (squared >= distance) continue;
-    const valuesResult = AutoMovieCoreLoftViewRead.values(
+    const valuesResult = AutoMovieGeometryLoftViewRead.values(
       parent.source,
       station,
     );
@@ -95,12 +95,12 @@ export function humanHandParentReadLocate(
         );
     }
     const local: [number, number] = [
-      AutoMovieCoreSolidVector.dot(delta, frame.u),
-      AutoMovieCoreSolidVector.dot(delta, frame.v),
+      AutoMovieGeometrySolidVector.dot(delta, frame.u),
+      AutoMovieGeometrySolidVector.dot(delta, frame.v),
     ];
     const angle: number = Math.atan2(local[1], local[0]);
     const phase: number = angle < 0 ? angle + 2 * Math.PI : angle;
-    const jets = AutoMovieCoreLoftViewRead.jets(parent.source, station);
+    const jets = AutoMovieGeometryLoftViewRead.jets(parent.source, station);
     best = {
       kind: zero ? "pole" : "regular",
       station,
@@ -112,7 +112,7 @@ export function humanHandParentReadLocate(
       margin:
         (zero
           ? 0
-          : AutoMovieCoreViewSection.radius(humanHandParentReadSection(values), phase)[0]) -
+          : AutoMovieGeometryViewSection.radius(humanHandParentReadSection(values), phase)[0]) -
         Math.hypot(...local),
     };
     distance = squared;

@@ -1,8 +1,8 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieImage } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { validateModelImages } from "./validateModelImages";
 
 // A PNG signature, a 13-byte IHDR (width, height, depth, colour type,
@@ -21,7 +21,7 @@ function png(width: number, height: number, depth: number = 8, colour: number = 
 }
 
 const paths = (images: object[] | undefined): string[] => {
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   validateModelImages(images as IAutoMovieImage[] | undefined, "$i", out);
   return out.items.map((item) => item.path);
 };

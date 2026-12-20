@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,12 +7,14 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { solidMeshWriteEmit } from "../../internal/solid-mesh/solidMeshWriteEmit";
 import { solidMeshWriteFacing } from "../../internal/solid-mesh/solidMeshWriteFacing";
-import { solidMeshWriteNormal } from "../../internal/solid-mesh/solidMeshWriteNormal";
+
 import { solidMeshWriteOutward } from "../../internal/solid-mesh/solidMeshWriteOutward";
-import { solidMeshWriteOwner } from "../../internal/solid-mesh/solidMeshWriteOwner";
-import { solidMeshWriteVertex } from "../../internal/solid-mesh/solidMeshWriteVertex";
+
+const solidMeshWriteEmit = AutoMovieGeometrySolidMeshOperations.solidMeshWriteEmit;
+const solidMeshWriteNormal = AutoMovieGeometrySolidMeshOperations.solidMeshWriteNormal;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
+const solidMeshWriteVertex = AutoMovieGeometrySolidMeshOperations.solidMeshWriteVertex;
 
 /** Final mesh buffer writes and analytic orientation readings. */
 export namespace AutoMovieCoreSolidMeshWrite {

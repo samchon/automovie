@@ -1,3 +1,9 @@
+import type { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPoseResolutionOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -8,11 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import { firstJointRecord } from "./firstJointRecord";
+
+const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
 
 /**
  * A reader of the source hinge's swing as a model-space metre displacement. The end is
@@ -38,33 +42,33 @@ export function preparePosedHingeSwing(
   axes: IAutoMovieJointAxes,
 ): (pose: IAutoMoviePose) => IAutoMovieVector3 {
   const { chain } = props;
-  const composeUpper: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeUpper: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareJointToQuaternion(
       props.jointAxes?.[chain.upper],
       props.restFrames?.[chain.upper],
     );
-  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer =
     prepareJointToQuaternion(axes, props.restFrames?.[chain.lower]);
   return (pose: IAutoMoviePose): IAutoMovieVector3 => {
     const upperJoint: IAutoMovieJointPose = firstJointRecord(pose, chain.upper);
     const lowerJoint: IAutoMovieJointPose = firstJointRecord(pose, chain.lower);
-    const above: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    const above: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       prepared.upper.worldRotation,
       composeUpper(upperJoint),
     );
-    const mid: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    const mid: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       prepared.upper.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(above, prepared.lowerOffset),
+      AutoMovieGeometryQuaternion.rotateVector(above, prepared.lowerOffset),
     );
-    const prefix: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    const prefix: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
       above,
       prepared.lowerRotation,
     );
     const end = (flexion: number): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.add(
         mid,
-        AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.multiply(
+        AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.multiply(
             prefix,
             composeLower({ ...lowerJoint, flexion }),
           ),
@@ -72,6 +76,6 @@ export function preparePosedHingeSwing(
         ),
       );
     const flexion: number = lowerJoint.flexion ?? 0;
-    return AutoMovieCoreVector3.subtract(end(flexion + 1), end(flexion));
+    return AutoMovieGeometryVector3.subtract(end(flexion + 1), end(flexion));
   };
 }

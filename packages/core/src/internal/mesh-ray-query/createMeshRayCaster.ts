@@ -1,11 +1,16 @@
+import {
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometrySpatialSearchOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import { castRayHierarchy } from "./castRayHierarchy";
+
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+const buildRayHierarchy = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy;
 
 export function createMeshRayCaster(
   mesh: IAutoMovieMesh,

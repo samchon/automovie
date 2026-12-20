@@ -1,4 +1,4 @@
-import { AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -53,7 +53,7 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
     }
     assert.ok(positions.length <= 3 * 100_000);
     const geometry = { positions, indices, normals: null, uvs: null, skin: null };
-    assert.deepEqual(AutoMovieCoreMeshCrossingQuery.prepareSelf(geometry)(positions).crossings, []);
+    assert.deepEqual(AutoMovieGeometryMeshCrossingQuery.prepareSelf(geometry)(positions).crossings, []);
     const skin = current.read();
     const id = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     const bytes = AutoMovieHumanPreparedSkin.encode(skin, id, 15 * 1024 * 1024);

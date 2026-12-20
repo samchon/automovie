@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshOperations,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -8,13 +13,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidClip } from "../../geometry/solid/AutoMovieCoreSolidClip";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
-import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
+const solidMeshWriteVertex = AutoMovieGeometrySolidMeshOperations.solidMeshWriteVertex;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 
 export function solidClipRail(
   body: IAutoMovieSolidBody.IBody,

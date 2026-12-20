@@ -1,10 +1,8 @@
+import { AutoMovieCoreEnvironmentCompiler, AutoMovieCoreFraming } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreEnvironmentCompiler,
-  AutoMovieCoreFraming,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentRide,
@@ -198,7 +196,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     assert.ok(boarding.frame.translation.x > 0, "the threshold lies on +X");
     assert.ok(
       vclose(
-        AutoMovieCoreQuaternion.rotateVector(boarding.frame.rotation, { x: 0, y: 1, z: 0 }),
+        AutoMovieGeometryQuaternion.rotateVector(boarding.frame.rotation, { x: 0, y: 1, z: 0 }),
         { x: 0, y: 1, z: 0 },
       ),
       "the threshold is level",
@@ -210,7 +208,7 @@ describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
     const seat = site("seat");
     assert.ok(
       vclose(
-        AutoMovieCoreQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 }),
+        AutoMovieGeometryQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 }),
         { x: 0, y: 0, z: 1 },
       ),
       "the seat faces +Z",

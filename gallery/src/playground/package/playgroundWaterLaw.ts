@@ -1,4 +1,5 @@
-import { AutoMovieCoreFluid, AutoMovieCoreGravity } from "@automovie/core";
+import { AutoMovieCoreFluid } from "@automovie/core";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
@@ -66,7 +67,7 @@ export function playgroundWaterLaw(
       origin: { x: object.x - width / 2, y: level - depth, z: object.z - length / 2 },
     },
     solver: {
-      fixedStepDuration: dt, gravity: AutoMovieCoreGravity.STANDARD, drag: 0, dryDepth: 0,
+      fixedStepDuration: dt, gravity: AutoMovieGeometryGravity.STANDARD, drag: 0, dryDepth: 0,
       referenceDepth: depth, maxSteps: Math.ceil(end / dt),
     },
     boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },

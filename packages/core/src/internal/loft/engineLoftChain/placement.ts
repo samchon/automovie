@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -5,14 +9,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { normal } from "../../surface-frame/engineLoftFrame/normal";
-import { place } from "../../surface-frame/engineLoftFrame/place";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
-import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
-import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
-import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
-import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
 import { center } from "./center";
+
+const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
+const place = AutoMovieGeometrySurfaceFrameOperations.place;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
+const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
+const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;
+const readLoftChainFrame = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainFrame;
+const readLoftChainLift = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainLift;
 
 /**
  * Read the chain's axis point at a station.

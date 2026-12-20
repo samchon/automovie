@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -22,7 +22,7 @@ export const checkColumnToSquare: checkSceneTakes.IReader = {
       assert.ok(Math.abs(corner.from - 12) <= 1e-6, "all guides leave the line on count 24");
       return {
         read,
-        start: read(0)[AutoMovieCoreBoneIndex.hips]!.worldPosition,
+        start: read(0)[AutoMovieGeometryBoneIndex.hips]!.worldPosition,
         time: move.seconds,
         arrival: spans[3]!.to,
       };
@@ -34,11 +34,11 @@ export const checkColumnToSquare: checkSceneTakes.IReader = {
         const previous = guides[index - 1]!;
         assert.ok(guide.time < previous.time, "the farther guide moves first");
       }
-      const line = guide.read(12)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
-      const square = guide.read(guide.arrival)[AutoMovieCoreBoneIndex.hips]!;
+      const line = guide.read(12)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+      const square = guide.read(guide.arrival)[AutoMovieGeometryBoneIndex.hips]!;
       const front: boolean = index < 2;
       const position: IAutoMovieVector3 = square.worldPosition;
-      const face: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      const face: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         square.worldRotation, { x: 0, y: 0, z: 1 },
       );
       // Keep each pelvis in the middle half of its two-step lane.
@@ -51,8 +51,8 @@ export const checkColumnToSquare: checkSceneTakes.IReader = {
       assert.ok(Math.abs(position.z - (front ? 9.144 : 3.048)) < halfStep);
       assert.ok(face.x * position.x > 0 && (front ? face.z > 0 : face.z < 0));
       const end = guide.read(baked.duration);
-      const knee = end[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition;
-      const ankle = end[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
+      const knee = end[AutoMovieGeometryBoneIndex.rightLowerLeg]!.worldPosition;
+      const ankle = end[AutoMovieGeometryBoneIndex.rightFoot]!.worldPosition;
       // A kneeling shank lies nearer horizontal than vertical.
       assert.equal(Math.abs(knee.y - ankle.y) < Math.hypot(knee.x - ankle.x, knee.z - ankle.z), front);
     }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
@@ -12,7 +13,7 @@ import type {
 
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { appendNested } from "../validation-shared/appendNested";
 import { strayCell } from "./strayCell";
 
@@ -25,7 +26,7 @@ export function validateWaterFeatures(
   props: IAutoMovieValidateWaterFeatures.IProps,
 ): IAutoMovieConstraintValidation {
   const environment: IAutoMovieBuiltEnvironment = props.environment;
-  const out: IAutoMovieViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieGeometryViolationCollector();
   const root: string = "$input";
 
   const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(

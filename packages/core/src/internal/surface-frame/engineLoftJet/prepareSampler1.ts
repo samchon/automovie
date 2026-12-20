@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryLoftCapSource,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySplineCurve,
+  AutoMovieGeometryViewLoftInputsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -6,11 +12,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareReliefJet1Station } from "../../loft/engineLoftReliefCompose/prepareReliefJet1Station";
-import { loftWorldJet1 } from "../../view-loft-inputs/loftWorldJet1";
+
 import type { ILift } from "./ILift";
 import type { IPreparedSampler1 } from "./IPreparedSampler1";
 import type { IStation } from "./IStation";
@@ -18,6 +21,9 @@ import type { ISurfaceJet1 } from "./ISurfaceJet1";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
 import { fill } from "./fill";
 import { stationOf } from "./stationOf";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const loftWorldJet1 = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet1;
 
 /**
  * Prepare a first-order station-scoped jet reader `(p, s, t)` and its station
@@ -30,8 +36,8 @@ export function prepareSampler1(
   s: number,
   withFrame: boolean = true,
 ): IAutoMovieResult<IPreparedSampler1, IAutoMovieGeometryError, null> {
-  const [first, last]: ReturnType<typeof AutoMovieCoreLoftCapSource.bounds> =
-    AutoMovieCoreLoftCapSource.bounds(chain);
+  const [first, last]: ReturnType<typeof AutoMovieGeometryLoftCapSource.bounds> =
+    AutoMovieGeometryLoftCapSource.bounds(chain);
   if (s < first || s > last)
     return refuseGeometry(
       "surface",
@@ -114,9 +120,9 @@ export function prepareSampler1(
         } else {
           const c: number[][] = station.controls!.c;
           const q0: [number, number, number, number] =
-            AutoMovieCoreSplineCurve.evaluate(c[0]!, n, t);
+            AutoMovieGeometrySplineCurve.evaluate(c[0]!, n, t);
           const q1: [number, number, number, number] =
-            AutoMovieCoreSplineCurve.evaluate(c[1]!, n, t);
+            AutoMovieGeometrySplineCurve.evaluate(c[1]!, n, t);
           localP = [q0[0], q0[1]];
           localS = [q1[0], q1[1]];
           localT = [q0[2], q0[3]];
@@ -131,9 +137,9 @@ export function prepareSampler1(
         if (station.lift !== undefined) {
           const liftPrepared: ILift = station.lift;
           const h0: [number, number, number, number] =
-            AutoMovieCoreSplineCurve.evaluate(liftPrepared.c[0]!, n, t);
+            AutoMovieGeometrySplineCurve.evaluate(liftPrepared.c[0]!, n, t);
           const h1: [number, number, number, number] =
-            AutoMovieCoreSplineCurve.evaluate(liftPrepared.c[1]!, n, t);
+            AutoMovieGeometrySplineCurve.evaluate(liftPrepared.c[1]!, n, t);
           applyLiftFirstOrder(
             jet,
             liftPrepared.directions[0]!,

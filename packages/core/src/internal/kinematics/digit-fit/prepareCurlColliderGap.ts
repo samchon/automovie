@@ -1,15 +1,22 @@
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
-import { preparePhysicalShapeDistanceRead } from "../../physical-shape/query/preparePhysicalShapeDistanceRead";
-import { rotateVector } from "../../rotation/quaternion";
-import { addScaled, dot, prepareLerp } from "../../vectors/vector3";
 import type { DigitColliderGap } from "./DigitColliderGap";
 import { ROUND_OFF } from "./ROUND_OFF";
+
+const preparePhysicalShapeDistanceRead = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const addScaled = AutoMovieGeometryVector3.addScaled;
+const dot = AutoMovieGeometryVector3.dot;
+const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 
 /** Prepare a collider's signed gap to a phalanx, its shape and rest overlap
  * first, then its frame, then the phalanx's bone and radius. A measured root
@@ -28,7 +35,7 @@ export function prepareCurlColliderGap(
     return (
       frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
     ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) => {
-    const distance: AutoMovieCorePhysics.SegmentDistance =
+    const distance: AutoMovieGeometryPhysics.SegmentDistance =
         preparePhysicalShapeDistanceRead(shape)(frame);
     return (_bone: AutoMovieHumanoidBone, radius: number): DigitColliderGap =>
         (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>
@@ -61,9 +68,9 @@ export function prepareCurlColliderGap(
   return (
     frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
   ): ((bone: AutoMovieHumanoidBone, radius: number) => DigitColliderGap) => {
-    const distance: AutoMovieCorePhysics.SegmentDistance =
+    const distance: AutoMovieGeometryPhysics.SegmentDistance =
       preparePhysicalShapeDistanceRead(shape)(frame);
-    const after: AutoMovieCorePhysics.SegmentDistance | undefined =
+    const after: AutoMovieGeometryPhysics.SegmentDistance | undefined =
       shortened === undefined
         ? undefined
         : preparePhysicalShapeDistanceRead(shortened)(frame);

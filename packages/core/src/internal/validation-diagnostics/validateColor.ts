@@ -1,10 +1,12 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieColor,
   IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
 
-import { linearColorToSrgbHex } from "../color-transfer/srgbColor/linearColorToSrgbHex";
 import { HEX_COLOR_PATTERN } from "./HEX_COLOR_PATTERN";
+
+const linearColorToSrgbHex = AutoMovieGeometryMath.linearColorToSrgbHex;
 
 /**
  * Append every out-of-range linear RGBA field and contradictory display

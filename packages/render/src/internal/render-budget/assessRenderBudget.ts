@@ -1,10 +1,9 @@
 import {
-  AutoMovieCoreRenderMeasure,
-  AutoMovieCoreRenderSemanticMask,
-  AutoMovieCoreRenderSubject,
-  AutoMovieCoreRenderTarget,
-  AutoMovieCoreRenderTexture,
-} from "@automovie/core";
+  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryRenderTexture,
+} from "@automovie/geometry";
+import { AutoMovieCoreRenderMeasure } from "@automovie/core";
+import { AutoMovieFilmRenderSemanticMask, AutoMovieFilmRenderSubject } from "@automovie/film";
 import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieConstraintError,
@@ -53,16 +52,16 @@ export function assessRenderBudget(
     // The film's settings are a draw-scene fact no compiled shot carries, so
     // they join the subject here, where the inventory reads them.
     const subject: ReturnType<
-      typeof AutoMovieCoreRenderSubject.autoMovieRenderSubjectOfCompiledShot
+      typeof AutoMovieFilmRenderSubject.autoMovieRenderSubjectOfCompiledShot
     > = {
-      ...AutoMovieCoreRenderSubject.autoMovieRenderSubjectOfCompiledShot({
+      ...AutoMovieFilmRenderSubject.autoMovieRenderSubjectOfCompiledShot({
         compiled: props.compiled,
         textures: props.textures,
         textureResidency: props.textureResidency,
       }),
       ...(props.film === undefined ? {} : { film: props.film }),
     };
-    const derived = AutoMovieCoreRenderSemanticMask.deriveAutoMovieSemanticMask(
+    const derived = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask(
       subject,
     );
     if (!derived.success)
@@ -116,12 +115,12 @@ export function assessRenderBudget(
       ),
     );
     const target: ReturnType<
-      typeof AutoMovieCoreRenderTarget.sealAutoMovieRenderTarget
-    > = AutoMovieCoreRenderTarget.sealAutoMovieRenderTarget({
+      typeof AutoMovieGeometryRenderTarget.sealAutoMovieRenderTarget
+    > = AutoMovieGeometryRenderTarget.sealAutoMovieRenderTarget({
       renderer: props.renderer,
       settings: props.settings,
       assets: props.assets,
-      textureDigest: AutoMovieCoreRenderTexture.autoMovieRenderTextureDigest(
+      textureDigest: AutoMovieGeometryRenderTexture.autoMovieRenderTextureDigest(
         (props.textures ?? []).filter(
           (source: IAutoMovieRenderTextureSource): boolean =>
             required.has(source.asset),
@@ -130,8 +129,8 @@ export function assessRenderBudget(
       ),
     });
     const evaluated: ReturnType<
-      typeof AutoMovieCoreRenderTarget.evaluateAutoMovieRenderBudget
-    > = AutoMovieCoreRenderTarget.evaluateAutoMovieRenderBudget({
+      typeof AutoMovieGeometryRenderTarget.evaluateAutoMovieRenderBudget
+    > = AutoMovieGeometryRenderTarget.evaluateAutoMovieRenderBudget({
       inventory,
       budget: props.budget,
       mask,

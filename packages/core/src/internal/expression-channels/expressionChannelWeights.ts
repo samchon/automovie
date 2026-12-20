@@ -1,8 +1,10 @@
+import { AutoMovieGeometryExpressionChannelsOperations } from "@automovie/geometry";
 import type { IAutoMovieExpression } from "@automovie/interface";
 
-import { EXPRESSION_PRESET_CHANNELS } from "./EXPRESSION_PRESET_CHANNELS";
 import { clampExpressionWeight } from "./clampExpressionWeight";
 import { raiseExpressionWeight } from "./raiseExpressionWeight";
+
+const EXPRESSION_PRESET_CHANNELS = AutoMovieGeometryExpressionChannelsOperations.EXPRESSION_PRESET_CHANNELS;
 
 /**
  * Convert a semantic expression into direct channel weights.

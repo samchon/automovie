@@ -1,6 +1,7 @@
+import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
-import { AutoMovieCoreConstruction, AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
 import type { IAutoMovieConstructionNode, IAutoMovieConstructionRealization } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -100,7 +101,7 @@ test.each([
       );
     assert.deepEqual(hand.diagnostics, []);
     const { positions, indices } = hand.mesh;
-    const crossings = AutoMovieCoreMeshCrossingQuery.prepareSelf({
+    const crossings = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
       positions, indices, normals: null, uvs: null, skin: null,
     })(positions).crossings;
     assert.equal(crossings.length, 0, arm);

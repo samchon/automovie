@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreSplineCurve } from "@automovie/core";
+
 import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbFrame, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import { humanLimbFrameControls } from "./humanLimbFrameControls";
@@ -17,7 +18,7 @@ describe("humanLimbFrameControls", () => {
     assert.equal(coefficients.length, 2 * count);
     for (let m: number = 0; m < count; m++) {
       const phase: number = (2 * Math.PI * m) / count;
-      const [u, v] = AutoMovieCoreSplineCurve.evaluate(coefficients, count, phase);
+      const [u, v] = AutoMovieGeometrySplineCurve.evaluate(coefficients, count, phase);
       assert.ok(Math.abs(u - 30 * Math.cos(phase)) <= TOLERANCE, `u at ${m}`);
       assert.ok(Math.abs(v - 20 * Math.sin(phase)) <= TOLERANCE, `v at ${m}`);
     }

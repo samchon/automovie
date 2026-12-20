@@ -1,5 +1,7 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { writeAreaVector } from "./writeAreaVector";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 export function assertDeformedTriangles(
   source: readonly number[],

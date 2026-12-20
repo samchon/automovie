@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,17 +10,19 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
 import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
-import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
+
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
 import { solidMeshPlanJoin } from "./solidMeshPlanJoin";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const solidMeshConstraintsSplit = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsSplit;
 
 export function solidMeshPlanTriangulate(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

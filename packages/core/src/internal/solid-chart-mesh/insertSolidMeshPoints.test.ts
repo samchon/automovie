@@ -1,5 +1,9 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidChartMeshOperations,
+} from "@automovie/geometry";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,9 +14,10 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-
 import { insertSolidMeshPoints } from "./insertSolidMeshPoints";
-import { orientSolidChart } from "./orientSolidChart";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 type Triangle = IAutoMovieSolidMeshPlan.ITriangle;
 

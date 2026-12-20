@@ -6,7 +6,7 @@ Motion primitive. Appends a template playing intent by calling src/internal/huma
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanChainCore.play uses createHumanActionIntent to build the intent record and AutoMovieCoreChain.next to wrap it; it does not evaluate the template or plan the action, which the Motion compiler does when constructing the performance.
+AutoMovieMotionHumanChainCore.play uses createHumanActionIntent to build the intent record and AutoMovieMotionChain.next to wrap it; it does not evaluate the template or plan the action, which the Motion compiler does when constructing the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

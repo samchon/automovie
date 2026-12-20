@@ -1,3 +1,5 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeChopsticks,
   AutoMovieArchetypeFork,
@@ -6,7 +8,7 @@ import {
   AutoMovieArchetypeSpoon,
   AutoMovieArchetypeTableKnife,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanProp,
@@ -521,12 +523,12 @@ function pose(
 
 /** A turn about +Y, degrees. */
 function yawed(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+  return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
 }
 
 /** A turn about +X, degrees: negative tips an upright tool's top back. */
 function tilted(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
+  return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
 }
 
 /**
@@ -595,7 +597,7 @@ function drill(subject: string, where: IAutoMovieVector3): IAutoMovieMotionHuman
       {
         id: "body",
         material: "wood",
-        transform: pose(0, 0.13, 0.06, AutoMovieCoreQuaternion.prepareAxisAngle(x)(90)),
+        transform: pose(0, 0.13, 0.06, AutoMovieGeometryQuaternion.prepareAxisAngle(x)(90)),
         kind: "capsule",
         radius: 0.03,
         halfLength: 0.08,
@@ -616,7 +618,7 @@ function drill(subject: string, where: IAutoMovieVector3): IAutoMovieMotionHuman
   };
 }
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
 
 /** The one person. */
 const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-average" };

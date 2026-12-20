@@ -1,14 +1,16 @@
+import { AutoMovieGeometrySwivelArcsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
-import { complementArcs } from "../swivel-arcs/complementArcs";
-import { unionArcs } from "../swivel-arcs/unionArcs";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import { prepareBoxRefusedArcs } from "./prepareBoxRefusedArcs";
 import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
+
+const complementArcs = AutoMovieGeometrySwivelArcsOperations.complementArcs;
+const unionArcs = AutoMovieGeometrySwivelArcsOperations.unionArcs;
 
 export function prepareHingedSwivelFeasible(
   props: ISwivelJoint,

@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMeshSeparationQuery,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { triangleIndicesFailure } from "../mesh-topology/triangleIndicesFailure";
 import { buildMeshSeparationQuery } from "./buildMeshSeparationQuery";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const triangleIndicesFailure = AutoMovieGeometryMeshTopologyOperations.triangleIndicesFailure;
 
 /**
  * Bind connectivity for successive resident snapshots.

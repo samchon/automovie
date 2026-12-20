@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
@@ -18,7 +18,7 @@ export function solidBodyMergeReverses(
   columns: number,
   readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
 ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
-  const { cross, dot, unit } = AutoMovieCoreSolidVector;
+  const { cross, dot, unit } = AutoMovieGeometrySolidVector;
   const layers: number = 2 * rows;
   const phases: number = 2 * columns;
   // solidDomainJet1 returns owned vectors. Only draw samples survive this

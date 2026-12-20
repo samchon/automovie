@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -8,9 +9,10 @@ import type {
   IAutoMovieJointPose,
 } from "@automovie/interface";
 
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
+
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 
 const DRIVER: IAutoMovieHelperDriver = HELPER_DRIVER_TEST_SKELETON.drivers![0]!;
 

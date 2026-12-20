@@ -1,6 +1,8 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import type { Point } from "./Point";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /*
  * Clip a cell to the half-plane `normal . p <= constant` nearest its site.

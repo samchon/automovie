@@ -1,9 +1,10 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -41,7 +42,7 @@ const SEGMENTS: IAutoMovieMotionHumanColliders.ISegment[] = [
 ];
 
 function place(bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanColliders.IPlaced[] {
-  const foot = bones[AutoMovieCoreBoneIndex.leftFoot]!;
+  const foot = bones[AutoMovieGeometryBoneIndex.leftFoot]!;
   return [{ bone: "leftFoot", pose: { position: foot.worldPosition, rotation: foot.worldRotation }, shapes: [FOOT] }];
 }
 
@@ -135,7 +136,7 @@ describe("certifyTrackClearance", () => {
       group: 0,
       segments: [{ ...SEGMENTS[0]!, bone: "leftToes", shapes: [toe] }],
       place: (bones) => {
-        const joint = bones[AutoMovieCoreBoneIndex.leftToes]!;
+        const joint = bones[AutoMovieGeometryBoneIndex.leftToes]!;
         return [{
           bone: "leftToes",
           pose: { position: joint.worldPosition, rotation: joint.worldRotation },

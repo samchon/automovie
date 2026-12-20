@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,8 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
 import { createMeshSeparationQuery } from "./createMeshSeparationQuery";
+
+const interpolateTrianglePoint = AutoMovieGeometryMath.interpolateTrianglePoint;
 
 /** The resident right triangle with legs of 2 m in z = 0, and its copy 1 m above. */
 const ABOVE: readonly IAutoMovieVector3[] = [p(0, 0, 1), p(2, 0, 1), p(0, 2, 1)];

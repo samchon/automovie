@@ -1,6 +1,7 @@
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+
 import {
   AutoMovieRenderInspection,
   AutoMovieRenderSkinnedMesh,
@@ -28,7 +29,7 @@ import * as THREE from "three";
  *
  */
 test("finds the first contact between two placed instants within its replay and pair budgets", async (): Promise<void> => {
-  const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+  const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
   function run(endX: number) {
     const root: THREE.Scene = new THREE.Scene();
     const still: THREE.Mesh = new THREE.Mesh(

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledInstancePrototype,
@@ -20,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFormationSlotPosition } from "../internal/population-formation/prepareFormationSlotPosition";
 import { compiledFormationSlot as compiledFormationSlotImplementation } from "../internal/population-runtime/compiledFormationSlot";
 import { compiledLodModelDigest as compiledLodModelDigestImplementation } from "../internal/population-runtime/compiledLodModelDigest";
 import { compiledPopulationRepresentation as compiledPopulationRepresentationImplementation } from "../internal/population-runtime/compiledPopulationRepresentation";
@@ -37,6 +37,8 @@ import { prepareInstanceSlot as prepareInstanceSlotImplementation } from "../int
 import { prepareSelectInstancePrototype as prepareSelectInstancePrototypeImplementation } from "../internal/population-runtime/prepareSelectInstancePrototype";
 import { summarizeCompiledSlotChunks as summarizeCompiledSlotChunksImplementation } from "../internal/population-runtime/summarizeCompiledSlotChunks";
 import { summarizeCompiledSlotRange as summarizeCompiledSlotRangeImplementation } from "../internal/population-runtime/summarizeCompiledSlotRange";
+
+const prepareFormationSlotPosition = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition;
 
 /** Public operations for Auto Movie Engine Population Runtime. */
 export namespace AutoMovieCorePopulationRuntime {
@@ -159,7 +161,7 @@ export namespace AutoMovieCorePopulationRuntime {
    *
    * The record keeps the placement and variation laws, the route snapshot a
    * route layout follows, one bounds and centroid per chunk of
-   * {@link AutoMovieCoreInstanceChunkSize} slots, the representation tiers and
+   * {@link AutoMovieGeometryInstanceChunkSize} slots, the representation tiers and
    * measured or fallback radius of the base model group and every declared
    * prototype, and a digest of every other field. A declared prototype table is
    * compiled with the base group's default first, which is the choice list
@@ -380,7 +382,7 @@ export namespace AutoMovieCorePopulationRuntime {
    *
    * The record stores what regenerates the members rather than the members: the
    * layout, anchor, heading and seed, one bounds and centroid per chunk of
-   * {@link AutoMovieCoreFormationChunkSize} slots with that chunk's anonymous
+   * {@link AutoMovieGeometryFormationChunkSize} slots with that chunk's anonymous
    * count once heroes are excluded, each hero's promoted base transform, the
    * anonymous representation tiers the design declares, a measured or fallback
    * member radius, a domain-separated motion phase seed, and a digest of every

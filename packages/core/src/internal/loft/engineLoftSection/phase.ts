@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftViewReadOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -9,7 +10,7 @@ import type {
 
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase as sectionPhase } from "../engineLoftSectionNative/phase";
-import { values as viewValues } from "../engineLoftViewRead/values";
+
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
@@ -20,6 +21,8 @@ import { phaseProduct } from "./phaseProduct";
 import { present } from "./present";
 import { owner } from "./types/owner";
 import { weight } from "./types/weight";
+
+const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
 
 /**
  * Prepare the section phase reader at a station.

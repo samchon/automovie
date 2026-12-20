@@ -1,9 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -43,9 +39,9 @@ test("settles the opening contact on the moving partner without burying a finger
     poke.offset + poke.motion.events.find((event) => event.name === name)!.time;
   assert.equal(response.entryTime, at("ready"));
   for (const t of [at("relax"), at("ready"), at("strokeEnd"), at("ready")]) {
-    const p = fingertip(hand(t)[AutoMovieCoreBoneIndex[tip.bone]]!);
-    const q = target(torso(t)[AutoMovieCoreBoneIndex[chest.bone]]!);
-    assert.ok(AutoMovieCoreVector3.distance(p, q) <= AutoMovieCoreFilmTolerance.SITE);
+    const p = fingertip(hand(t)[AutoMovieGeometryBoneIndex[tip.bone]]!);
+    const q = target(torso(t)[AutoMovieGeometryBoneIndex[chest.bone]]!);
+    assert.ok(AutoMovieGeometryVector3.distance(p, q) <= AutoMovieCoreFilmTolerance.SITE);
   }
   // An earlier quarter-interval check missed a 10.046 mm penetration
   // at 215/120 s. Measure the displayed bodies in both directions.
@@ -76,9 +72,9 @@ for (const take of [0, 2])
     const read = performance.bones("yan");
     function axis(t: number) {
       const bones = read(t);
-      return AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(
-        bones[AutoMovieCoreBoneIndex.chest]!.worldPosition,
-        bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
+      return AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(
+        bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition,
+        bones[AutoMovieGeometryBoneIndex.hips]!.worldPosition,
       ));
     }
     const peak = axis(stroke);
@@ -90,8 +86,8 @@ for (const take of [0, 2])
     const tilt = Math.hypot(high.pitch - low.pitch, high.roll - low.roll);
     assert.ok(Math.abs(tilt - expected("give.lean")) <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE);
     assert.ok(peak.z < start.z);
-    const hips = (t: number) => read(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
-    const delta = AutoMovieCoreVector3.subtract(hips(stroke), hips(response.offset));
+    const hips = (t: number) => read(t)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+    const delta = AutoMovieGeometryVector3.subtract(hips(stroke), hips(response.offset));
     const distance = Math.hypot(delta.x, delta.z);
     const requested = expected("give.shift") * response.context.body.measure.stature;
     assert.ok(delta.z < 0 && distance > AutoMovieCoreFilmTolerance.REFINEMENT);

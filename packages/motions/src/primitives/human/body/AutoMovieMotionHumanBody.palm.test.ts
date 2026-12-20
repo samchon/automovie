@@ -1,6 +1,7 @@
-﻿import assert from "node:assert/strict";
+import { AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -47,9 +48,9 @@ describe("flat palm sockets", (): void => {
         let depth: number = -Infinity;
         for (const shape of hand.shapes) {
           const support: IAutoMovieVector3 =
-            AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(local, socket.normal);
-          depth = Math.max(depth, AutoMovieCoreVector3.dot(
-            AutoMovieCoreVector3.subtract(support, flat),
+            AutoMovieGeometryPhysics.preparePhysicalShapeSupport(shape)(local, socket.normal);
+          depth = Math.max(depth, AutoMovieGeometryVector3.dot(
+            AutoMovieGeometryVector3.subtract(support, flat),
             socket.normal,
           ));
         }

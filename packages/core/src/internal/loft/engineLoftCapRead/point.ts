@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryLoftCapSourceOperations,
+  AutoMovieGeometryLoftReliefComposeOperations,
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -10,14 +18,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { place } from "../../surface-frame/engineLoftFrame/place";
-import { at as capAt } from "../engineLoftCapSource/at";
-import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
-import { point as nativePoint } from "../engineLoftSectionNative/point";
-import { values } from "../engineLoftViewRead/values";
 import { refuseLoftPhase } from "../refuseLoftPhase";
 import { phase as capPhase } from "./phase";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const place = AutoMovieGeometrySurfaceFrameOperations.place;
+const capAt = AutoMovieGeometryLoftCapSourceOperations.at;
+const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;
+const nativePoint = AutoMovieGeometryLoftSectionNativeOperations.point;
+const values = AutoMovieGeometryLoftViewReadOperations.values;
 
 /**
  * Prepare the point-only (`D0`) reader of a cap section at a station past the

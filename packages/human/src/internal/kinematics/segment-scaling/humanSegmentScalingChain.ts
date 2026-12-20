@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentJoint,
@@ -32,7 +32,7 @@ export function humanSegmentScalingChain(
       if (!(ratio > 0 && Number.isFinite(ratio)))
         throw new Error(`segment length ratio must be positive: ${joint.name}`);
       if (ratio === 1) return joint;
-      offset = AutoMovieCoreSolidVector.scale(joint.offset, ratio);
+      offset = AutoMovieGeometrySolidVector.scale(joint.offset, ratio);
     } else offset = scale.transform(joint.offset);
     if (
       !Number.isFinite(offset[0]) || !Number.isFinite(offset[1]) || !Number.isFinite(offset[2])

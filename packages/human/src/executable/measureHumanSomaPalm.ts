@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 as V } from "@automovie/core";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanSkinContours } from "../internal/garment-wearer/prepareHumanSkinContours";

@@ -1,12 +1,16 @@
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { constructionPortAddress } from "./constructionPortAddress";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const constructionPortAddress = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 
 export function constructionPortRadialRange(
   loop: IAutoMovieConstructionPortLoop,
@@ -85,19 +89,19 @@ export function constructionPortRadialRange(
     if (direction === 0) return { success: true, value: null };
     let step: string = "boundary subtraction";
     try {
-      const distance: number = AutoMovieCoreMath.adjacentFloat64(
+      const distance: number = AutoMovieGeometryMath.adjacentFloat64(
         (direction > 0 ? interval[1] : interval[0]) - centre,
         direction < 0,
       );
       step = "direction division";
-      const inner: number = AutoMovieCoreMath.adjacentFloat64(
+      const inner: number = AutoMovieGeometryMath.adjacentFloat64(
         distance / direction,
         false,
       );
       step = "amplitude division";
       return {
         success: true,
-        value: AutoMovieCoreMath.adjacentFloat64(inner / amplitude, false),
+        value: AutoMovieGeometryMath.adjacentFloat64(inner / amplitude, false),
       };
     } catch (error: unknown) {
       return refuseGeometry(

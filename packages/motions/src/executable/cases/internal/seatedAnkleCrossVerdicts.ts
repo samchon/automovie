@@ -1,9 +1,5 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
@@ -46,7 +42,7 @@ export function seatedAnkleCrossVerdicts(
   const legs = prepareSeatedAnkleCrossDistances(bearing.shapes, movable.shapes);
   const furniture = (chair.shapes ?? []).map((fixed) =>
     movable.shapes.map((moving) =>
-      AutoMovieCorePhysics.preparePhysicalShapePairDistance(fixed, moving),
+      AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(fixed, moving),
     ),
   );
   const pose = performance.pose(subject);
@@ -103,8 +99,8 @@ export function seatedAnkleCrossVerdicts(
     }
     if (contact <= time && time <= release) {
       holdGap = Math.max(holdGap, Math.abs(contactGap));
-      const point = frames[AutoMovieCoreBoneIndex[ankle]]!.worldPosition;
-      const station = frames[AutoMovieCoreBoneIndex[knee]]!.worldPosition;
+      const point = frames[AutoMovieGeometryBoneIndex[ankle]]!.worldPosition;
+      const station = frames[AutoMovieGeometryBoneIndex[knee]]!.worldPosition;
       bearingMiss =
         Math.max(bearingMiss, Math.hypot(point.x - station.x, point.z - station.z));
     }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import type {
   IAutoMovieFootprint,
   IAutoMovieHeightRule,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSpace } from "../../space";
 import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../graded-ground/tessellateGround";
@@ -19,9 +19,9 @@ export function tessellateSurface(
   drawing?: IGroundDrawing,
 ): IAutoMovieTessellation | null {
   const footprint: IAutoMovieFootprint =
-    AutoMovieCoreSpace.surfaceFootprint(surface);
+    AutoMovieGeometrySpace.surfaceFootprint(surface);
   const pieces: IAutoMovieVector3[][] =
-    AutoMovieCoreSpace.footprintConvexPieces(footprint);
+    AutoMovieGeometrySpace.footprintConvexPieces(footprint);
   if (pieces.length === 0) return null;
   if (surface.height?.kind === "graded") {
     const { ground, triangles }: IGroundDrawing =

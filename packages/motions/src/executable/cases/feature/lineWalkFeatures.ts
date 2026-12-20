@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -19,7 +17,7 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
     time,
     target: {
       position: { x: 0, y: 0, z },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
   });
   return [
@@ -31,7 +29,7 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
           subject: "line",
           frame: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieCoreQuaternion.identity(),
+            rotation: AutoMovieGeometryQuaternion.identity(),
           },
           points: {},
           shapes: [],

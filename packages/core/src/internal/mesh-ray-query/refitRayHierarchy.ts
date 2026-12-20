@@ -1,6 +1,9 @@
-import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
-import { refitRayHierarchyBoxes } from "./refitRayHierarchyBoxes";
+
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
+const refitRayHierarchyBoxes = AutoMovieGeometryMeshRayQueryOperations.refitRayHierarchyBoxes;
 
 // Each live caster owns its coordinates and boxes. Both leaf bounds and ray
 // intersections read the same binary64 snapshot, including shared endpoints.

@@ -93,6 +93,8 @@
     }
   },
   "devDependencies": {
+    "@automovie/film": "workspace:^",
+    "@automovie/physics": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",

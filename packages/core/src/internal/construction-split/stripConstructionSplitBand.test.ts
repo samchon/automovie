@@ -1,11 +1,14 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieConstructionSplitBand, IAutoMovieConstructionSplitBandTrace, IAutoMovieSolidSurface, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 // A radius-2 cylinder about the z axis whose stations run down from z0.
 const tube = (z0: number, speed: number = 1): IAutoMovieSolidSurface => ({

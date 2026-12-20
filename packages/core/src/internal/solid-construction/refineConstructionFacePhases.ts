@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySegmentGeometryOperations,
+  AutoMovieGeometrySolidTraceOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -6,11 +12,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { segmentShare } from "../segment-geometry/segmentShare";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionProbeIndex } from "./constructionProbeIndex";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 /**
  * Split each draw chord at its worst omitted source meridian over all

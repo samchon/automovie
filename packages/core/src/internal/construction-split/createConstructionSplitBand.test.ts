@@ -1,10 +1,12 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { createConstructionSplitBand } from "./createConstructionSplitBand";
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
   name,

@@ -1,10 +1,12 @@
+import { AutoMovieGeometrySubdivisionLimitOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieSubdivisionCage } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { subdivideSurface } from "../subdivision-refinement/subdivideSurface";
 import { evaluateSubdivisionStencilTable } from "./evaluateSubdivisionStencilTable";
-import { refineSubdivisionCage } from "./refineSubdivisionCage";
+
+const refineSubdivisionCage = AutoMovieGeometrySubdivisionLimitOperations.refineSubdivisionCage;
 
 // Cube cage [-1, 1]^3: vertex i sits at (x, y, z) from bits 0, 1 and 2 of i; quads wind outward.
 const CUBE_POSITIONS: number[] = Array.from(

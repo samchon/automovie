@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryInterpolationOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieError,
   IAutoMovieIntegrateMotionTrajectory,
@@ -6,15 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { powBinary64 } from "../../binary64/binary64Operations";
-import { cubicHermiteValue } from "../../interpolation/interpolation/cubicHermiteValue";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IMotionTrajectoryFixed } from "../sampling/IMotionTrajectoryFixed";
 import { prepareFixedMotionTrajectoryRead } from "../sampling/prepareFixedMotionTrajectoryRead";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const cubicHermiteValue = AutoMovieGeometryInterpolationOperations.cubicHermiteValue;
 
 /**
  * Integrate an admitted interval on the fixed grid of step `h`.
@@ -93,7 +98,7 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
   const times: number[] = [start];
   const xs: number[][] = [[...props.x0]];
   const qs: (IAutoMovieQuaternion | null)[] = [
-    oriented ? AutoMovieCoreQuaternion.normalize(props.q0!) : null,
+    oriented ? AutoMovieGeometryQuaternion.normalize(props.q0!) : null,
   ];
   const initial = retained(start, xs[0]!, qs[0]!);
   if (initial === null) return { ...failure!, warnings: [...warnings] };
@@ -177,7 +182,7 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
     const qn: IAutoMovieQuaternion | null =
       q === null
         ? null
-        : AutoMovieCoreQuaternion.normalize(
+        : AutoMovieGeometryQuaternion.normalize(
             turnMotionTrajectoryQuaternion(q, step)!,
           );
     const kn = retained(next, xn, qn);
@@ -215,7 +220,7 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
         const root: number =
           now === 0
             ? next
-            : AutoMovieCoreMath.bracketedRoot(
+            : AutoMovieGeometryMath.bracketedRoot(
                 (at: number): number => e.g(at, hermite(at)),
                 t,
                 next,

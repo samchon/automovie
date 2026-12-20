@@ -1,13 +1,14 @@
-import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMath,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -274,10 +275,10 @@ function checkCustody(film: PlaygroundPerformance.IBuilt, custody: ICustody): vo
   assert.ok(shapes.length > 0, `${prop} has material`);
   const bones = performance.bones(subject);
   const frame = performance.prop(prop);
-  const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+  const wrist: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
   const held = (t: number): IAutoMovieRigidTransform => {
     const hand = bones(t)[wrist]!;
-    return AutoMovieCoreRigidTransform.prepareRelative(frame(t))({
+    return AutoMovieGeometryRigidTransform.prepareRelative(frame(t))({
       position: hand.worldPosition, rotation: hand.worldRotation,
     });
   };
@@ -288,26 +289,26 @@ function checkCustody(film: PlaygroundPerformance.IBuilt, custody: ICustody): vo
   assert.ok(owner);
   // A second hand can steady the first without taking over ownership.
   const steady = entry.context.entry.holds[side === "left" ? "right" : "left"] === prop;
-  const before = owner(AutoMovieCoreMath.adjacentFloat64(closed, false));
+  const before = owner(AutoMovieGeometryMath.adjacentFloat64(closed, false));
   if (steady) {
     assert.strictEqual(before?.subject, subject);
     assert.notStrictEqual(before?.side, side);
   } else assert.strictEqual(before, undefined);
-  const acquired = owner(AutoMovieCoreMath.adjacentFloat64(closed, true));
+  const acquired = owner(AutoMovieGeometryMath.adjacentFloat64(closed, true));
   assert.strictEqual(acquired?.subject, subject);
   assert.strictEqual(acquired?.side, steady ? before?.side : side);
-  assert.strictEqual(owner(AutoMovieCoreMath.adjacentFloat64(released, false))?.subject, subject);
+  assert.strictEqual(owner(AutoMovieGeometryMath.adjacentFloat64(released, false))?.subject, subject);
   if (released < performance.end)
-    assert.strictEqual(owner(AutoMovieCoreMath.adjacentFloat64(released, true)), undefined);
+    assert.strictEqual(owner(AutoMovieGeometryMath.adjacentFloat64(released, true)), undefined);
   // The prop waits where it stood while the hand comes to it, and the hand
   // travels in the prop's frame: the reader is not blind to a moving grasp.
   let approach: number = 0;
   const reach: number = Math.ceil((closed - entry.offset) * 240);
   for (let i: number = reach; i >= 0; --i) {
     const t: number = i === reach ? closed : entry.offset + (closed - entry.offset) * i / reach;
-    assert.ok(AutoMovieCoreVector3.distance(frame(t).position, rest.position) <= AutoMovieCoreFilmTolerance.REFINEMENT,
+    assert.ok(AutoMovieGeometryVector3.distance(frame(t).position, rest.position) <= AutoMovieCoreFilmTolerance.REFINEMENT,
       `${prop} moved before the ${side} grip closed at ${t} s`);
-    approach = Math.max(approach, AutoMovieCoreVector3.distance(held(t).position, grasp.position));
+    approach = Math.max(approach, AutoMovieGeometryVector3.distance(held(t).position, grasp.position));
   }
   assert.ok(approach > AutoMovieCoreFilmTolerance.SITE, `${side} hand approaches ${prop}`);
   const attitude: number = AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180;
@@ -316,8 +317,8 @@ function checkCustody(film: PlaygroundPerformance.IBuilt, custody: ICustody): vo
     const t: number = i === steps ? released : closed + (released - closed) * i / steps;
     if (t > closed && t < released) assert.strictEqual(owner(t)?.subject, subject);
     const local: IAutoMovieRigidTransform = held(t);
-    const slip: number = AutoMovieCoreVector3.distance(local.position, grasp.position);
-    const roll: number = AutoMovieCoreQuaternion.angle(local.rotation, grasp.rotation);
+    const slip: number = AutoMovieGeometryVector3.distance(local.position, grasp.position);
+    const roll: number = AutoMovieGeometryQuaternion.angle(local.rotation, grasp.rotation);
     assert.ok(slip <= AutoMovieCoreFilmTolerance.SITE, `${side} hand slips ${slip} m on ${prop} at ${t} s`);
     assert.ok(roll <= attitude, `${side} hand turns ${roll} rad on ${prop} at ${t} s`);
     const { depth, thumb, finger } = digits(bones(t), frame(t));
@@ -345,9 +346,9 @@ function prepareDigits(
   const pairs = body.profile.segments
     .filter(({ bone }) => digit.test(bone))
     .flatMap(({ bone, shapes: parts }) => parts.flatMap((part) => shapes.map((solid) => ({
-      index: AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone],
+      index: AutoMovieGeometryBoneIndex[bone as AutoMovieHumanoidBone],
       isThumb: bone.startsWith(`${side}Thumb`),
-      distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(part, solid),
+      distance: AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(part, solid),
     }))));
   assert.ok(pairs.length > 0, `${side} digits`);
   return (bones, frame) => {

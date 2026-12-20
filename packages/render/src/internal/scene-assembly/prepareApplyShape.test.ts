@@ -1,7 +1,8 @@
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -2639,7 +2640,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     mesh.contact = {
       regions: [0, 1].map((r: number): IAutoMovieImplicitRegion => {
         const field: IAutoMovieImplicitRegion | null =
-          AutoMovieCoreImplicitSkinning.fitRegion(
+          AutoMovieGeometryImplicitSkinning.fitRegion(
             mesh.positions,
             mesh.normals!,
             vertexRegions.flatMap((v: number, i: number): number[] => (v === r ? [i] : [])),

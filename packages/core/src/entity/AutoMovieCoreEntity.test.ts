@@ -1,9 +1,10 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { qclose, vclose } from "@automovie/config";
 import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionFrameSample, IAutoMovieMotionPose, IAutoMovieMotionSlot, IAutoMoviePhysicalShapeBox, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { createModel } from "../internal/test/engine/createModel";
-import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+
 import { AutoMovieCoreEntity } from "./AutoMovieCoreEntity";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -307,7 +308,7 @@ describe("AutoMovieCoreEntity.draw", (): void => {
 
     // 2. A quarter turn about the hinge.
     const open: IAutoMovieModel = draw(pose(90));
-    const quarter: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    const quarter: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       90,
     );
     assert.ok(vclose(part(open, "panel").translation, { x: 1, y: 1, z: -0.8 }, 1e-12), "the panel turns about the hinge");
@@ -344,7 +345,7 @@ describe("AutoMovieCoreEntity.fromModel", (): void => {
   ): IAutoMovieTransform {
     return {
       translation: { x, y, z },
-      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
         turn,
       ),
       scale: { x: 1, y: 1, z: 1 },
@@ -690,7 +691,7 @@ describe("AutoMovieCoreEntity scoped link reads", (): void => {
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
         links: {
-          shoulder: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+          shoulder: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
             shoulderDeg,
           ),
         },
@@ -928,7 +929,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
     );
     const knuckle: IAutoMovieRigidTransform = steered.links.knuckle;
     const expected: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20);
+      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20);
     assert.ok(Math.abs(
         Math.abs(
           knuckle.rotation.x * expected.x +
@@ -947,7 +948,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
     const leaned: IAutoMovieEntity.IPosed<Link, Site> = car.pose({
       ...pose({}),
       links: {
-        seatback: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        seatback: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           30,
         ),
       },
@@ -1112,7 +1113,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
       halfExtents: { x: 0.25, y: 0.4, z: 0.2 },
       transform: {
         position: { x: 0.5, y: 0, z: 0.1 },
-        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           30,
         ),
       },
@@ -1126,7 +1127,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
           ...pose({ door: seconds <= 1 ? 0 : 90 }),
           root: {
             position: { x: 10, y: 0, z: 20 },
-            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
               90,
             ),
           },
@@ -1156,7 +1157,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
       const frame: IAutoMovieRigidTransform = readFace(seconds);
       assert.ok(vclose(frame.position, point, 2e-5) &&
           vclose(
-            AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
+            AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
               x: 0,
               y: 1,
               z: 0,
@@ -1165,7 +1166,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
             1e-6,
           ) &&
           vclose(
-            AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
+            AutoMovieGeometryQuaternion.rotateVector(frame.rotation, {
               x: 0,
               y: 0,
               z: 1,

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMeshCrossingQuery,
-} from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type {
   IAutoMovieMeshSelfContact,
   IAutoMovieMeshSelfCrossingOptions,
@@ -44,7 +42,7 @@ export function prepareHumanSelfContactSurface(
   const contact: (
     positions: ArrayLike<number>,
     options?: IAutoMovieMeshSelfCrossingOptions,
-  ) => IAutoMovieMeshSelfContact = AutoMovieCoreMeshCrossingQuery.prepareSelf(
+  ) => IAutoMovieMeshSelfContact = AutoMovieGeometryMeshCrossingQuery.prepareSelf(
     {
       positions: Array.from(surface.positions),
       normals: null,

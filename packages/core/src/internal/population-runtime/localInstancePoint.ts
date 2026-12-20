@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceSetLayout,
@@ -5,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /** One member's point of a local layout in the set frame. */
 export function localInstancePoint(

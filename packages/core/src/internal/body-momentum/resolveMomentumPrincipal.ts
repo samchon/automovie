@@ -1,6 +1,7 @@
+import { AutoMovieGeometryPhysicalMassPropertiesOperations } from "@automovie/geometry";
 import type { IAutoMoviePrincipalTensorFrame } from "@automovie/interface";
 
-import { physicalPrincipalAxes } from "../physical-mass-properties/physicalPrincipalAxes";
+const physicalPrincipalAxes = AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes;
 
 export function resolveMomentumPrincipal(
   tensor: readonly (readonly number[])[],

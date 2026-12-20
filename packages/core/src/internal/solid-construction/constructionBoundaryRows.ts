@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -5,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreLoftSection } from "../../geometry/loft/AutoMovieCoreLoftSection";
-import { AutoMovieCoreLoftSectionSource } from "../../geometry/loft/AutoMovieCoreLoftSectionSource";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * Validate each chain's own density and binding without copying or changing it.
@@ -29,7 +33,7 @@ export function constructionBoundaryRows(
           value: row?.length,
         });
     }
-    const source = AutoMovieCoreLoftSectionSource.validate(chain, index, index);
+    const source = AutoMovieGeometryLoftSectionSource.validate(chain, index, index);
     if (!source.success) return source;
   }
   if (!AutoMovieCoreLoftSection.regular(chain))

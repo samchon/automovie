@@ -1,6 +1,6 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 /**
@@ -18,10 +18,10 @@ export function solidRailSquare(
   note?: Record<string, number>,
   key: string = "",
 ): [number, number] | null {
-  const E: number = AutoMovieCoreSolidVector.dot(j.u, j.u);
-  const F: number = AutoMovieCoreSolidVector.dot(j.u, j.v);
-  const G: number = AutoMovieCoreSolidVector.dot(j.v, j.v);
-  const e: [number, number] | null = AutoMovieCoreSolidVector.solve2(
+  const E: number = AutoMovieGeometrySolidVector.dot(j.u, j.u);
+  const F: number = AutoMovieGeometrySolidVector.dot(j.u, j.v);
+  const G: number = AutoMovieGeometrySolidVector.dot(j.v, j.v);
+  const e: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
     E,
     F,
     F,
@@ -34,8 +34,8 @@ export function solidRailSquare(
     E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
   if (squared <= 0) return null;
   const speed: number = Math.sqrt(squared);
-  const out: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.combine([
+  const out: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.combine([
       [e[0], j.u],
       [e[1], j.v],
     ]),

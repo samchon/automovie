@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -31,10 +31,10 @@ test.each([
   for (const attachment of lane.handAttachments) {
     const part = lane.sourceParts.get(attachment.name);
     assert.ok(part, attachment.name);
-    const source = AutoMovieCoreLoftViewSource.create(part);
+    const source = AutoMovieGeometryLoftViewSource.create(part);
     assert.ok(source?.success, attachment.name);
     const first: number = source.value.domain[0];
-    const values = AutoMovieCoreLoftViewRead.values(source.value, first);
+    const values = AutoMovieGeometryLoftViewRead.values(source.value, first);
     assert.ok(values.success, attachment.name);
     const point = AutoMovieCoreLoftSectionNative.point(values.value);
     assert.ok(point.success, attachment.name);
@@ -43,11 +43,11 @@ test.each([
       const phase: number = (2 * Math.PI * k) / PHASES;
       const local = point.value(phase);
       assert.ok(local.success, attachment.name);
-      const world: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+      const world: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
         frame.origin,
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(frame.u, local.value[0]),
-          AutoMovieCoreSolidVector.scale(frame.v, local.value[1]),
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(frame.u, local.value[0]),
+          AutoMovieGeometrySolidVector.scale(frame.v, local.value[1]),
         ),
       );
       const reading = humanHandParentReadLocate(attachment.parent, world);

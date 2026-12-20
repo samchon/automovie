@@ -1,10 +1,11 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
-import type { IPreparedJointConvention } from "./IPreparedJointConvention";
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+type IPreparedJointConvention = AutoMovieGeometryKinematicsOperations.IPreparedJointConvention;
 
 /** Normalize the clinical axis basis once per convention. */
 export function prepareJointConvention(

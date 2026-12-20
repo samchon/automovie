@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewAxisJet,
-} from "@automovie/core";
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewAxisJet,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -31,12 +31,12 @@ export function prepareHumanF1RootControls(
     point: AutoMovieVector3Tuple,
     translation: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       point,
       anchor,
     );
-    const a: number = (scale[0] - 1) * AutoMovieCoreSolidVector.dot(q, basis.u);
-    const b: number = (scale[1] - 1) * AutoMovieCoreSolidVector.dot(q, basis.v);
+    const a: number = (scale[0] - 1) * AutoMovieGeometrySolidVector.dot(q, basis.u);
+    const b: number = (scale[1] - 1) * AutoMovieGeometrySolidVector.dot(q, basis.v);
     return point.map(
       (value: number, k: number): number =>
         value + translation[k]! + a * basis.u[k]! + b * basis.v[k]!,
@@ -49,10 +49,10 @@ export function prepareHumanF1RootControls(
   function linear(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     const a: number = (scale[0] -
       1) *
-      AutoMovieCoreSolidVector.dot(point, basis.u);
+      AutoMovieGeometrySolidVector.dot(point, basis.u);
     const b: number = (scale[1] -
       1) *
-      AutoMovieCoreSolidVector.dot(point, basis.v);
+      AutoMovieGeometrySolidVector.dot(point, basis.v);
     return point.map(
       (value: number, k: number): number =>
         value + a * basis.u[k]! + b * basis.v[k]!,
@@ -95,7 +95,7 @@ export function prepareHumanF1RootControls(
           prior.jet?.(s) ?? null;
         return value === null
           ? null
-          : AutoMovieCoreViewAxisJet.parameter(
+          : AutoMovieGeometryViewAxisJet.parameter(
               {
                 value: frame(value.value),
                 first: { ...value.first, origin: linear(value.first.origin) },

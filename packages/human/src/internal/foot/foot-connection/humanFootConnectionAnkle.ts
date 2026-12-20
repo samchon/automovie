@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootConnection,
@@ -21,8 +21,8 @@ export function humanFootConnectionAnkle(
     owner.axis ?? owner.part.axis
   ).at(station);
   const across: AutoMovieVector3Tuple = [along[2], 0, -along[0]];
-  const a: number = AutoMovieCoreSolidVector.dot(frame.u, across);
-  const b: number = AutoMovieCoreSolidVector.dot(frame.v, across);
+  const a: number = AutoMovieGeometrySolidVector.dot(frame.u, across);
+  const b: number = AutoMovieGeometrySolidVector.dot(frame.v, across);
   if (Math.hypot(a, b) <= 0)
     throw new Error("Ankle and sagittal planes have no unique cut");
   const first: number = Math.atan2(-a, b);
@@ -35,12 +35,12 @@ export function humanFootConnectionAnkle(
     .map((phase: number): { phase: number; point: AutoMovieVector3Tuple } => {
       const local: ReturnType<IAutoMovieHumanFootSource.IStation["phase"]> =
         source.phase(phase);
-      const point: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
         frame.origin,
-        AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(frame.u, local.p[0]), AutoMovieCoreSolidVector.scale(frame.v, local.p[1])),
+        AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(frame.u, local.p[0]), AutoMovieGeometrySolidVector.scale(frame.v, local.p[1])),
       );
       if (
-        Math.abs(AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(point, frame.origin), across)) > 1e-9
+        Math.abs(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(point, frame.origin), across)) > 1e-9
       )
         throw new Error("Ankle sagittal cut misses its actual plane");
       return { phase, point };
@@ -49,7 +49,7 @@ export function humanFootConnectionAnkle(
       (
         left: { point: AutoMovieVector3Tuple },
         right: { point: AutoMovieVector3Tuple },
-      ): number => AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(left.point, right.point), along),
+      ): number => AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(left.point, right.point), along),
     );
   return {
     owner,

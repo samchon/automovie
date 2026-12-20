@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieSceneCollision,
   IAutoMovieVector3,
@@ -32,7 +32,7 @@ export function prepareCollisionSolid(
   const geometry: IAutoMovieSceneCollision.IPart["geometry"] | undefined = part?.geometry;
   if (geometry?.kind === "shape" && geometry.basis === "displayed") {
     const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number =
-      AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(
+      AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(
         geometry.collider.pose,
       );
     return {

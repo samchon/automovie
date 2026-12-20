@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   AutoMovieViewLoftInputsQuarters,
   AutoMovieViewLoftInputsScalar,
@@ -9,9 +14,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewOutline } from "../../geometry/surface/AutoMovieCoreViewOutline";
-import { AutoMovieCoreViewOutlineRead } from "../../geometry/surface/AutoMovieCoreViewOutlineRead";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 export function viewLoftInputs(
   part: IAutoMovieViewPart,
@@ -62,7 +65,7 @@ export function viewLoftInputs(
     let prepared: IAutoMovieViewOutline.IOutline | undefined = reused[name];
     if (prepared === undefined) {
       const result: IAutoMovieViewOutline.IResult =
-        AutoMovieCoreViewOutline.create(outline, closing ? ends : {});
+        AutoMovieGeometryViewOutline.create(outline, closing ? ends : {});
       if (!result.success) {
         for (const error of result.errors)
           report(error.contract, `${name}: ${error.reason}`, [error]);
@@ -72,7 +75,7 @@ export function viewLoftInputs(
     }
     const source: IAutoMovieViewOutline.IOutline = prepared;
     return (station: number): number | null => {
-      const value: IAutoMovieResult<number, IAutoMovieGeometryError, null> = AutoMovieCoreViewOutlineRead.value(
+      const value: IAutoMovieResult<number, IAutoMovieGeometryError, null> = AutoMovieGeometryViewOutlineRead.value(
         source,
         station,
       );

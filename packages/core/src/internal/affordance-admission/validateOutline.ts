@@ -1,13 +1,18 @@
 import {
+  AutoMovieGeometryPlanarAreaOperations,
+  AutoMovieGeometryPlanarIntersectionOperations,
+} from "@automovie/geometry";
+import {
   type AutoMovieVector2Tuple,
   IAutoMovieAffordance,
   IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
-import { tupleSegmentsMeet } from "../planar-intersection/tupleSegmentsMeet";
 import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
+
+const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
+const tupleSegmentsMeet = AutoMovieGeometryPlanarIntersectionOperations.tupleSegmentsMeet;
 
 /**
  * Admit a surface's drawable outline: on a sized `surface`, at least three

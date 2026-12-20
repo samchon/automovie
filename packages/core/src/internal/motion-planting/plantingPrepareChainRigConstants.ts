@@ -1,4 +1,14 @@
 import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHingedArmFitOperations,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwingTwistRange,
+} from "@automovie/geometry";
+import {
   AutoMovieHumanoidBone,
   type AutoMovieClinicalAxis,
   type IAutoMovieBone,
@@ -14,24 +24,23 @@ import {
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreSwingTwistRange } from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
-import { prepareHingedArmSpan } from "../hinged-arm-fit/prepareHingedArmSpan";
+
 import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
-import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
+
 import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+
 import type { IChainRigJoint } from "./IChainRigJoint";
 import type { IPrepareChainRigConstantsHingeRangeReadResult } from "./IPrepareChainRigConstantsHingeRangeReadResult";
 import type { IPrepareChainRigConstantsHingeRangeResult } from "./IPrepareChainRigConstantsHingeRangeResult";
+
+const prepareHingedArmSpan = AutoMovieGeometryHingedArmFitOperations.prepareHingedArmSpan;
+const prepareJointRomOvershoot = AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot;
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
 
 /**
  * The part of a chain fit's rig that the rig alone fixes: what
@@ -72,13 +81,13 @@ export function plantingPrepareChainRigConstants(
     path: string,
   ): IAutoMovieJointAxes {
     return normalizeClinicalJointAxes(
-      props.jointAxes?.[bone] ?? AutoMovieCoreDefaultJointAxes,
+      props.jointAxes?.[bone] ?? AutoMovieGeometryDefaultJointAxes,
       path,
     );
   }
   const clampAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  > = skeletonJointAxes(props.skeleton, AutoMovieCoreHumanoidJointAxes);
+  > = skeletonJointAxes(props.skeleton, AutoMovieGeometryHumanoidJointAxes);
 
   /**
    * The swing-twist frame of a gated bone, prepared with its region.
@@ -97,10 +106,10 @@ export function plantingPrepareChainRigConstants(
     )
       return undefined;
     const frame: IAutoMovieJointRotationFrame | undefined =
-      AutoMovieCoreSwingTwistRange.fromAxes(bone, axes);
+      AutoMovieGeometrySwingTwistRange.fromAxes(bone, axes);
     return frame === undefined
       ? undefined
-      : AutoMovieCoreSwingTwistRange.prepare(bone, frame, constraint);
+      : AutoMovieGeometrySwingTwistRange.prepare(bone, frame, constraint);
   }
   function prepareJoint(bone: AutoMovieHumanoidBone): IChainRigJoint {
     const record: IAutoMovieBone | undefined = recordOf(bone);
@@ -118,7 +127,7 @@ export function plantingPrepareChainRigConstants(
       basis,
       frame,
       compose:
-        AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+        AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
           basis,
           frame,
         ),
@@ -159,7 +168,7 @@ export function plantingPrepareChainRigConstants(
   const effectorRest: IAutoMovieQuaternion =
     fixed?.effectorBaseRotation ??
     effector.record?.rest.rotation ??
-    AutoMovieCoreQuaternion.identity();
+    AutoMovieGeometryQuaternion.identity();
   const project: IAutoMoviePrepareJointRotationProjection.IProjector =
     AutoMovieCoreMotionJointProjection.prepare({
       domain: effector.domain,
@@ -174,11 +183,11 @@ export function plantingPrepareChainRigConstants(
       effectorFrame: props.restFrames?.[props.chain.effector],
     });
   const restInverse: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.inverse(effectorRest);
+    AutoMovieGeometryQuaternion.inverse(effectorRest);
   const upperRange: IAutoMovieJointRotationFrame | undefined = rangeOf(
     props.chain.upper,
     upper.domain,
-    AutoMovieCoreHumanoidJointAxes[props.chain.upper],
+    AutoMovieGeometryHumanoidJointAxes[props.chain.upper],
   );
   const rig: IAutoMoviePrepareChainRigConstants.IRig = {
     span:
@@ -190,7 +199,7 @@ export function plantingPrepareChainRigConstants(
             endOffset: fixed.effectorOffset,
             hinge: (
               props.jointAxes?.[props.chain.lower] ??
-              AutoMovieCoreDefaultJointAxes
+              AutoMovieGeometryDefaultJointAxes
             ).flexion,
           }),
     bone: (bone: AutoMovieHumanoidBone): IAutoMovieBone | undefined =>
@@ -207,7 +216,7 @@ export function plantingPrepareChainRigConstants(
       const joint: IChainRigJoint = jointOf(bone);
       return joint.frame === frame
         ? joint.compose
-        : AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+        : AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
             joint.basis,
             frame,
           );

@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryRelativePoseStep,
@@ -28,7 +28,7 @@ export function stepRecoveryRelativePose(
   // largest component instead of dividing by an infinite norm.
   const translation: AutoMovieVector3Tuple =
     norm === Infinity
-      ? AutoMovieCoreVector3.normalizeTuple(direction)
+      ? AutoMovieGeometryVector3.normalizeTuple(direction)
       : [direction[0] / norm, direction[1] / norm, direction[2] / norm];
   return { rotation, translation };
 }

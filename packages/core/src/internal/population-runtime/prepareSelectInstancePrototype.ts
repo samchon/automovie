@@ -1,9 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieSelectInstancePrototype,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 export function prepareSelectInstancePrototype<
   Choice extends Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">,

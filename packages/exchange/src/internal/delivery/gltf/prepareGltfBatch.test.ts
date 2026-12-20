@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import type {
@@ -11,7 +12,6 @@ import type {
 import { type Document, WebIO } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieCorePicture } from "@automovie/core";
 import { AutoMovieExport } from "../../../index";
 import { createExportModel } from "../../test/export/createExportModel";
 
@@ -44,7 +44,7 @@ interface IDelivery {
 
 /** A 2x2 RGBA PNG whose first pixel carries the given red value. */
 function png(red: number): Uint8Array<ArrayBuffer> {
-  return new Uint8Array(Buffer.from(AutoMovieCorePicture.encodeAutoMoviePng({
+  return new Uint8Array(Buffer.from(AutoMovieGeometryPicture.encodeAutoMoviePng({
     width: 2, height: 2, channels: 4,
     pixels: Uint8Array.of(red, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255),
   }), "base64"));

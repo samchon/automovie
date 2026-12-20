@@ -1,10 +1,11 @@
+import { AutoMovieGeometrySupportSectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieEvaluateSupportSection,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { createSupportSectionQuery } from "./createSupportSectionQuery";
+const createSupportSectionQuery = AutoMovieGeometrySupportSectionOperations.createSupportSectionQuery;
 
 export function evaluateSupportSection(
   input: IAutoMovieEvaluateSupportSection.IInput,

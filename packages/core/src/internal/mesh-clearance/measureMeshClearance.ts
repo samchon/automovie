@@ -1,10 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMeasureMeshClearance,
   IAutoMovieMesh,
   IAutoMovieMeshClearanceWitness,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IMeasureMeshClearanceResultItem } from "./IMeasureMeshClearanceResultItem";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
 import type { ITriangleTree } from "./ITriangleTree";
@@ -15,6 +15,8 @@ import { overlappingTriangles } from "./overlappingTriangles";
 import { prepareMeshClearanceClip } from "./prepareMeshClearanceClip";
 import { triangleTree } from "./triangleTree";
 import { triangles } from "./triangles";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 export function measureMeshClearance(
   front: IAutoMovieMesh,

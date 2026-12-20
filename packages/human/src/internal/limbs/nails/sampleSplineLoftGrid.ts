@@ -1,11 +1,10 @@
 import {
-  AutoMovieCoreLoftCapSource,
-  AutoMovieCoreLoftCoefficientSource,
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftSection,
-  AutoMovieCoreStationHermite,
-} from "@automovie/core";
+  AutoMovieGeometryLoftCapSource,
+  AutoMovieGeometryLoftCoefficientSource,
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryStationHermite,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftPoint, AutoMovieCoreLoftSection } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -103,7 +102,7 @@ export function sampleSplineLoftGrid(
       if (
         station < minY ||
         station > maxY ||
-        AutoMovieCoreLoftCapSource.at(chain, station) !== null
+        AutoMovieGeometryLoftCapSource.at(chain, station) !== null
       ) {
         sampleRowFallback(i, station);
         continue;
@@ -115,7 +114,7 @@ export function sampleSplineLoftGrid(
         IAutoMovieLoftSectionFrame,
         IAutoMovieGeometryError,
         null
-      > = AutoMovieCoreLoftFrameSource.frame(chain, station, lo, hi);
+      > = AutoMovieGeometryLoftFrameSource.frame(chain, station, lo, hi);
       if (!frameRes.success) {
         sampleRowFallback(i, station);
         continue;
@@ -174,7 +173,7 @@ export function sampleSplineLoftGrid(
     if (
       station < minY ||
       station > maxY ||
-      AutoMovieCoreLoftCapSource.at(chain, station) !== null
+      AutoMovieGeometryLoftCapSource.at(chain, station) !== null
     ) {
       sampleRowFallback(i, station);
       continue;
@@ -189,7 +188,7 @@ export function sampleSplineLoftGrid(
       IAutoMovieLoftSectionFrame,
       IAutoMovieGeometryError,
       null
-    > = AutoMovieCoreLoftFrameSource.frame(chain, station, lo, hi);
+    > = AutoMovieGeometryLoftFrameSource.frame(chain, station, lo, hi);
     if (!frameRes.success) {
       sampleRowFallback(i, station);
       continue;
@@ -206,13 +205,13 @@ export function sampleSplineLoftGrid(
     const vz: number = frame.v[2];
 
     const source: IAutoMovieLoftCoefficientSource.IControls | null =
-      AutoMovieCoreLoftCoefficientSource.controls(chain, station);
+      AutoMovieGeometryLoftCoefficientSource.controls(chain, station);
     const totalControls: number = 2 * order;
     if (source !== null) {
       const weights: readonly number[] =
-        AutoMovieCoreLoftCoefficientSource.weights(source, 0);
+        AutoMovieGeometryLoftCoefficientSource.weights(source, 0);
       for (let k: number = 0; k < totalControls; ++k) {
-        rowC[k] = AutoMovieCoreStationHermite.component(
+        rowC[k] = AutoMovieGeometryStationHermite.component(
           source.a,
           source.b,
           weights,
@@ -229,7 +228,7 @@ export function sampleSplineLoftGrid(
       const aCurv: readonly number[] | undefined = a.curvatures;
       const bCurv: readonly number[] | undefined = b.curvatures;
       if (aCurv !== undefined && bCurv !== undefined) {
-        const w: number[] = AutoMovieCoreStationHermite.weights(
+        const w: number[] = AutoMovieGeometryStationHermite.weights(
           u,
           spanH,
           0,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -141,11 +141,11 @@ export function humanNeutralDerive(
       j.bone,
       parent === null
         ? j.position
-        : AutoMovieCoreSolidVector.add(
+        : AutoMovieGeometrySolidVector.add(
             places.get(parent)!,
             humanSkeletonMathRotate(
               above,
-              AutoMovieCoreSolidVector.sub(
+              AutoMovieGeometrySolidVector.sub(
                 j.position,
                 body.byBone.get(parent)!.position,
               ),
@@ -167,7 +167,7 @@ export function humanNeutralDerive(
       (
         j: IAutoMovieHumanJointCentres.IJoint,
       ): IAutoMovieHumanJointCentres.IJoint => {
-        const at: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(places.get(j.bone)!, [
+        const at: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(places.get(j.bone)!, [
           0,
           fall,
           0,
@@ -176,7 +176,7 @@ export function humanNeutralDerive(
         const moved: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (
           p: AutoMovieVector3Tuple,
         ): AutoMovieVector3Tuple =>
-          AutoMovieCoreSolidVector.add(at, humanSkeletonMathRotate(turn, AutoMovieCoreSolidVector.sub(p, j.position)));
+          AutoMovieGeometrySolidVector.add(at, humanSkeletonMathRotate(turn, AutoMovieGeometrySolidVector.sub(p, j.position)));
         return {
           ...j,
           position: at,

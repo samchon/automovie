@@ -1,9 +1,14 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometrySwivelArcsOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
-import { prepareLowestSinusoid } from "../../swivel-arcs/prepareLowestSinusoid";
-import { scaledSinusoid } from "../../swivel-arcs/scaledSinusoid";
-import type { ISwivelJointRead } from "./ISwivelJointRead";
+const RAD2DEG = AutoMovieGeometryRotationOperations.RAD2DEG;
+const prepareLowestSinusoid = AutoMovieGeometrySwivelArcsOperations.prepareLowestSinusoid;
+const scaledSinusoid = AutoMovieGeometrySwivelArcsOperations.scaledSinusoid;
+type ISwivelJointRead = AutoMovieGeometryKinematicsOperations.ISwivelJointRead;
 
 /**
  * Prepare an axis reading's angle range over swivels `low` to `high` degrees,

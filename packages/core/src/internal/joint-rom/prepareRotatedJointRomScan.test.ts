@@ -1,9 +1,11 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 import { prepareRotatedJointRomScan } from "./prepareRotatedJointRomScan";
+
+const prepareSwingTwistRange = AutoMovieGeometryKinematicsOperations.prepareSwingTwistRange;
 
 const AXES: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },

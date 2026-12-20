@@ -1,10 +1,12 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
 
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 const period: number = 2 * Math.PI;
 const n: number = 8;

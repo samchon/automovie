@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshWeldGrid } from "@automovie/geometry";
 import type {
   IAutoMovieBuildWall,
   IAutoMovieGeometryError,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
 import type { IWallOpeningBounds } from "./IWallOpeningBounds";
 import { WALL_CELL_SIDES } from "./WALL_CELL_SIDES";
 import { buildWallOverlaps } from "./buildWallOverlaps";
@@ -26,7 +26,7 @@ interface IWallOpeningCells {
  * Build a rectangular wall whose boundaries and opening edges are canonical
  * cells of the shared mesh weld lattice.
  *
- * A cut coordinate is `Math.round(local * AutoMovieCoreMeshWeldGrid)`, the
+ * A cut coordinate is `Math.round(local * AutoMovieGeometryMeshWeldGrid)`, the
  * same identity operation `weldMeshCorners` applies to output positions. Two
  * authored edges that round to one cell are one edge, so floating noise from
  * touching openings or an opening at a wall end neither creates a zero-width
@@ -226,20 +226,20 @@ export function buildWall(
         return refuse(
           "openings",
           props.openings,
-          `wall openings meet at (${xs[x]! / AutoMovieCoreMeshWeldGrid}, ${ys[y]! / AutoMovieCoreMeshWeldGrid}) and pinch the wall to a line`,
+          `wall openings meet at (${xs[x]! / AutoMovieGeometryMeshWeldGrid}, ${ys[y]! / AutoMovieGeometryMeshWeldGrid}) and pinch the wall to a line`,
           "Separate the corners or let the openings share a full edge.",
         );
     }
 
   const xPositions: number[] = xs.map(
     (cell: number): number =>
-      (cell - widthCells! / 2) / AutoMovieCoreMeshWeldGrid,
+      (cell - widthCells! / 2) / AutoMovieGeometryMeshWeldGrid,
   );
   const yPositions: number[] = ys.map(
     (cell: number): number =>
-      (cell - heightCells! / 2) / AutoMovieCoreMeshWeldGrid,
+      (cell - heightCells! / 2) / AutoMovieGeometryMeshWeldGrid,
   );
-  const halfDepth: number = depthCells! / (2 * AutoMovieCoreMeshWeldGrid);
+  const halfDepth: number = depthCells! / (2 * AutoMovieGeometryMeshWeldGrid);
   const target: IAutoMovieTessellation = {
     positions: [],
     normals: [],
@@ -305,6 +305,6 @@ export function buildWall(
  * index leaves the exact integer range.
  */
 function latticeCells(value: number): number | null {
-  const cells: number = Math.round(value * AutoMovieCoreMeshWeldGrid);
+  const cells: number = Math.round(value * AutoMovieGeometryMeshWeldGrid);
   return Number.isSafeInteger(cells) ? cells : null;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,8 +10,9 @@ import type {
 
 import { solidBodyMergeAtlas } from "../solid-body/solidBodyMergeAtlas";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import { solidCyclePrepare } from "./solidCyclePrepare";
-import { solidCycleRead } from "./solidCycleRead";
+
+const solidCyclePrepare = AutoMovieGeometrySolidCycleOperations.solidCyclePrepare;
+const solidCycleRead = AutoMovieGeometrySolidCycleOperations.solidCycleRead;
 
 describe("solidCyclePrepare", () => {
   test("answers every point as the unprepared reading does", () => {

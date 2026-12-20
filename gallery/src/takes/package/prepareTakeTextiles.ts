@@ -1,4 +1,4 @@
-import { AutoMovieCoreSoftBody } from "@automovie/core";
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
@@ -45,7 +45,7 @@ export function prepareTakeTextiles(
     if (!prepared.success) errors.push(...prepared.errors);
     const read = prepared.value;
     if (read === null) return [];
-    const project = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(soft);
+    const project = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(soft);
     return [(): ITextileReader => {
       const track: ITake.ITextile = {
         subject,

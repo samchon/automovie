@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderShadow } from "@automovie/core";
+import { AutoMovieFilmRenderShadow } from "@automovie/film";
 import type {
   IAutoMovieRenderTextureTarget,
   IAutoMovieSceneShadows,
@@ -44,8 +44,8 @@ export function readSceneShadowTextureTargets(
     },
   );
   const profile: ReturnType<
-    typeof AutoMovieCoreRenderShadow.resolveAutoMovieShadowProfile
-  > = AutoMovieCoreRenderShadow.resolveAutoMovieShadowProfile({
+    typeof AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile
+  > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
     lights: records.map(
       (
         record: IShadowTextureTargetRecord,

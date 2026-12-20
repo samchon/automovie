@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
@@ -46,7 +46,7 @@ export function auditStanceMotion(
           ? undefined
           : {
               ...bone,
-              worldPosition: AutoMovieCoreVector3.add(bone.worldPosition, by),
+              worldPosition: AutoMovieGeometryVector3.add(bone.worldPosition, by),
             },
       );
     },

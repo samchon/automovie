@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import { execFileSync } from "node:child_process";
 import { existsSync, type Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
@@ -79,7 +79,7 @@ async function readRuntimeArtifacts(
   );
   const directories: string[] = [
     ...new Set(entries.map(path.posix.dirname)),
-  ].sort(AutoMovieCoreText.compareCodeUnits);
+  ].sort(AutoMovieGeometryText.compareCodeUnits);
   const roots: string[] = [];
   for (const directory of directories) {
     if (
@@ -118,7 +118,7 @@ async function readCheckout(
   folders: string[],
 ): Promise<readonly [string, readonly (readonly [string, string | null])[]]> {
   const selected: string[] = [...folders].sort(
-    AutoMovieCoreText.compareCodeUnits,
+    AutoMovieGeometryText.compareCodeUnits,
   );
   let revision: string;
   try {
@@ -169,7 +169,7 @@ async function readCheckout(
     ]),
   ]
     .filter((file: string): boolean => file !== "" && isRuntimeFile(file))
-    .sort(AutoMovieCoreText.compareCodeUnits);
+    .sort(AutoMovieGeometryText.compareCodeUnits);
   return [
     trees,
     await Promise.all(
@@ -195,7 +195,7 @@ async function readFiles(
     throw error;
   }
   files.sort((a: Dirent, b: Dirent): number =>
-    AutoMovieCoreText.compareCodeUnits(a.name, b.name),
+    AutoMovieGeometryText.compareCodeUnits(a.name, b.name),
   );
   const rows: (readonly [string, string | null])[] = [];
   for (const file of files) {

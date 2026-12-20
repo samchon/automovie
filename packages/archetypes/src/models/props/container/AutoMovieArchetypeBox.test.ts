@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -33,7 +33,7 @@ test("takes a plain carton two-handed at the middle of each side wall, palms fac
     near(side.frame.translation.x, sign > 0 ? x.high : x.low, `${id} on its wall`);
     near(side.frame.translation.y, (y.low + y.high) / 2, `${id} halfway up`);
     near(side.frame.translation.z, (z.low + z.high) / 2, `${id} halfway along`);
-    const out = AutoMovieCoreQuaternion.rotateVector(side.frame.rotation, { x: 0, y: 1, z: 0 });
+    const out = AutoMovieGeometryQuaternion.rotateVector(side.frame.rotation, { x: 0, y: 1, z: 0 });
     near(out.x, sign, `${id} faces out of its wall`);
     assert.equal(side.grip, "two-hand");
     near(side.length!, z.size, `${id} spans the wall`);

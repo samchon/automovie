@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieGeometryError,
@@ -5,14 +9,15 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
-import { smootherstep } from "../unit-step/smootherstep";
-import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
-import { smootherstepRate } from "../unit-step/smootherstepRate";
+
 import type { ConstructionSplitEdgeVec3 } from "./ConstructionSplitEdgeVec3";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
+
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
+const smootherstepAcceleration = AutoMovieGeometryUnitStepOperations.smootherstepAcceleration;
+const smootherstepRate = AutoMovieGeometryUnitStepOperations.smootherstepRate;
 
 export function carrySurfaceConstructionSplitEdge(
   strip: IAutoMovieSolidSurface,
@@ -63,9 +68,9 @@ export function carrySurfaceConstructionSplitEdge(
     );
     if (!original.success) return original;
     const value: IAutoMovieConstructionBandEdge.ILoopJet = {
-      p: AutoMovieCoreSolidVector.sub(edgeJet.value.p, original.value.p),
-      d1: AutoMovieCoreSolidVector.sub(edgeJet.value.d1, original.value.v),
-      d2: AutoMovieCoreSolidVector.sub(edgeJet.value.d2, original.value.vv),
+      p: AutoMovieGeometrySolidVector.sub(edgeJet.value.p, original.value.p),
+      d1: AutoMovieGeometrySolidVector.sub(edgeJet.value.d1, original.value.v),
+      d2: AutoMovieGeometrySolidVector.sub(edgeJet.value.d2, original.value.vv),
     };
     if (
       (edgeJet.warnings === undefined || edgeJet.warnings.length === 0) &&
@@ -103,8 +108,8 @@ export function carrySurfaceConstructionSplitEdge(
       : strip.jet(station, c);
     if (!original.success) return original;
     const value: ISplitEdgeLoopJet1 = {
-      p: AutoMovieCoreSolidVector.sub(edgeJet.value.p, original.value.p),
-      d1: AutoMovieCoreSolidVector.sub(edgeJet.value.d1, original.value.v),
+      p: AutoMovieGeometrySolidVector.sub(edgeJet.value.p, original.value.p),
+      d1: AutoMovieGeometrySolidVector.sub(edgeJet.value.d1, original.value.v),
     };
     if (
       (edgeJet.warnings === undefined || edgeJet.warnings.length === 0) &&
@@ -149,32 +154,32 @@ export function carrySurfaceConstructionSplitEdge(
       return {
         ...read,
         value: {
-          p: AutoMovieCoreSolidVector.combine([
+          p: AutoMovieGeometrySolidVector.combine([
             [1, base.p],
             [V, D],
             [1 - V, A],
           ]),
-          u: AutoMovieCoreSolidVector.combine([
+          u: AutoMovieGeometrySolidVector.combine([
             [1, base.u],
             [V1, D],
             [-V1, A],
           ]),
-          v: AutoMovieCoreSolidVector.combine([
+          v: AutoMovieGeometrySolidVector.combine([
             [1, base.v],
             [V, D1],
             [1 - V, A1],
           ]),
-          uu: AutoMovieCoreSolidVector.combine([
+          uu: AutoMovieGeometrySolidVector.combine([
             [1, base.uu],
             [V2, D],
             [-V2, A],
           ]),
-          uv: AutoMovieCoreSolidVector.combine([
+          uv: AutoMovieGeometrySolidVector.combine([
             [1, base.uv],
             [V1, D1],
             [-V1, A1],
           ]),
-          vv: AutoMovieCoreSolidVector.combine([
+          vv: AutoMovieGeometrySolidVector.combine([
             [1, base.vv],
             [V, D2],
             [1 - V, A2],
@@ -235,17 +240,17 @@ export function carrySurfaceConstructionSplitEdge(
       return {
         ...read,
         value: {
-          p: AutoMovieCoreSolidVector.combine([
+          p: AutoMovieGeometrySolidVector.combine([
             [1, base.p],
             [V, D],
             [1 - V, A],
           ]),
-          u: AutoMovieCoreSolidVector.combine([
+          u: AutoMovieGeometrySolidVector.combine([
             [1, base.u],
             [V1, D],
             [-V1, A],
           ]),
-          v: AutoMovieCoreSolidVector.combine([
+          v: AutoMovieGeometrySolidVector.combine([
             [1, base.v],
             [V, D1],
             [1 - V, A1],

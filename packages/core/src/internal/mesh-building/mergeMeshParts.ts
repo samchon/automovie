@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshAssembly,
@@ -5,9 +6,10 @@ import type {
   IAutoMovieMeshPart,
 } from "@automovie/interface";
 
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { mergeMeshes } from "./mergeMeshes";
 import { transformMesh } from "./transformMesh";
+
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 export function mergeMeshParts(
   parts: readonly IAutoMovieMeshPart[],

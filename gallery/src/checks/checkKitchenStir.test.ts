@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -37,7 +37,7 @@ describe("checkKitchenStir", () => {
           return (time: number) => {
             const read = site(time);
             return read.success
-              ? { ...read, value: { ...read.value, position: AutoMovieCoreVector3.add(read.value.position, { x: 0.3, y: 0, z: 0 }) } }
+              ? { ...read, value: { ...read.value, position: AutoMovieGeometryVector3.add(read.value.position, { x: 0.3, y: 0, z: 0 }) } }
               : read;
           };
         },
@@ -70,11 +70,11 @@ describe("checkKitchenStir", () => {
     let worst: number = 0;
     let at: number = stir.offset;
     for (let time: number = stir.offset; time <= stir.end; time += 1 / 120)
-      for (const bone of Object.values(AutoMovieCoreBoneIndex)) {
+      for (const bone of Object.values(AutoMovieGeometryBoneIndex)) {
         const a = whole(time)[bone];
         const b = cut(time)[bone];
         if (a === undefined || b === undefined) continue;
-        const error: number = AutoMovieCoreVector3.distance(a.worldPosition, b.worldPosition);
+        const error: number = AutoMovieGeometryVector3.distance(a.worldPosition, b.worldPosition);
         if (error > worst) {
           worst = error;
           at = time;

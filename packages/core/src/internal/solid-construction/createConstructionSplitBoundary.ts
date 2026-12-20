@@ -1,3 +1,12 @@
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryConstructionSkinOperations,
+  AutoMovieGeometryConstructionSplitOperations,
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidCycleOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
@@ -11,15 +20,15 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { powBinary64 } from "../binary64/binary64Operations";
-import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
-import { planeConstructionSplitCompose } from "../construction-split/planeConstructionSplitCompose";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
-import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const createConstructionSkinCut = AutoMovieGeometryConstructionSkinOperations.createConstructionSkinCut;
+const planeConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.planeConstructionSplitCompose;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidCycleCopy = AutoMovieGeometrySolidCycleOperations.solidCycleCopy;
+const solidCycleHeld = AutoMovieGeometrySolidCycleOperations.solidCycleHeld;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 /**
  * Prepare a split's cut on the host's original chart.
@@ -71,7 +80,7 @@ export function createConstructionSplitBoundary(
       },
     );
     if (!cut.success) return cut;
-    normal = AutoMovieCoreSolidVector.scale(plane.normal, -1);
+    normal = AutoMovieGeometrySolidVector.scale(plane.normal, -1);
     read = cut.value.at;
   } else {
     if (basis === null)
@@ -169,15 +178,15 @@ export function createConstructionSplitBoundary(
           const j: IAutoMovieSolidSurface.IJet = sampled.value;
           return { ...sampled, value: {
             ...j,
-            v: AutoMovieCoreSolidVector.combine([
+            v: AutoMovieGeometrySolidVector.combine([
               [1, j.v],
               [d, j.u],
             ]),
-            uv: AutoMovieCoreSolidVector.combine([
+            uv: AutoMovieGeometrySolidVector.combine([
               [1, j.uv],
               [d, j.uu],
             ]),
-            vv: AutoMovieCoreSolidVector.combine([
+            vv: AutoMovieGeometrySolidVector.combine([
               [1, j.vv],
               [2 * d, j.uv],
               [d * d, j.uu],

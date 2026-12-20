@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeasureModelCrossings,
   IAutoMovieMesh,
@@ -7,12 +11,13 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshCrossingQuery } from "../../geometry/intersection/AutoMovieCoreMeshCrossingQuery";
 import { AutoMovieCoreModel } from "../../model/AutoMovieCoreModel";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+
 import type { IPlacedPart } from "./IPlacedPart";
 import { bounds } from "./bounds";
+
+const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
 
 export function measureModelCrossings(
   model: IAutoMovieModel,
@@ -36,7 +41,7 @@ export function measureModelCrossings(
     const here: IPlacedPart = parts[first]!;
     if (options.withinParts === true) {
       const own: IAutoMovieMeshCrossing[] =
-        AutoMovieCoreMeshCrossingQuery.measure(here.mesh, here.mesh);
+        AutoMovieGeometryMeshCrossingQuery.measure(here.mesh, here.mesh);
       if (own.length > 0)
         contacts.push({
           part: here.id,
@@ -59,9 +64,9 @@ export function measureModelCrossings(
       )
         continue;
       const ours: IAutoMovieMeshCrossing[] =
-        AutoMovieCoreMeshCrossingQuery.measure(here.mesh, there.mesh);
+        AutoMovieGeometryMeshCrossingQuery.measure(here.mesh, there.mesh);
       const theirs: IAutoMovieMeshCrossing[] =
-        AutoMovieCoreMeshCrossingQuery.measure(there.mesh, here.mesh);
+        AutoMovieGeometryMeshCrossingQuery.measure(there.mesh, here.mesh);
       if (ours.length === 0 && theirs.length === 0) continue;
       contacts.push({
         part: here.id,

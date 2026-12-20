@@ -1,8 +1,8 @@
+import type { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import {
   AutoMovieCoreBeat,
   AutoMovieCoreProjection,
   AutoMovieCoreScene,
-  type AutoMovieCoreMotionSampling,
 } from "@automovie/core";
 import type {
   IAutoMoviePlanPoseKeypointSidecarProps,
@@ -45,7 +45,7 @@ export function preparePoseKeypointActors(
     const read = prepareDeferredMotionSampler(motion);
     // Output frames are read in order, so each actor's clip keeps its own
     // read position between them.
-    const cursor: AutoMovieCoreMotionSampling.ISegmentCursor = { segment: 0 };
+    const cursor: AutoMovieGeometryMotionSampling.ISegmentCursor = { segment: 0 };
     const project = prepareSidecarProjection(skeleton, node.transform);
     return [
       {

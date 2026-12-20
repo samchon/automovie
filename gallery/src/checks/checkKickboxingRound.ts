@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanSignature } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -16,9 +17,9 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
     const decoded = prepareContactTrack(baked);
     const red = performance.bones("red");
     const blue = performance.bones("blu");
-    const hips = AutoMovieCoreBoneIndex.hips;
+    const hips = AutoMovieGeometryBoneIndex.hips;
     function separation(time: number): number {
-      return AutoMovieCoreVector3.distance(red(time)[hips]!.worldPosition, blue(time)[hips]!.worldPosition);
+      return AutoMovieGeometryVector3.distance(red(time)[hips]!.worldPosition, blue(time)[hips]!.worldPosition);
     }
     const jab = requireSceneResult(performance.time({ of: "kr-jab", event: "impact" }));
     const last = requireSceneResult(performance.time({ of: "kr-ko", event: "impact" }));
@@ -90,7 +91,7 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
 
 /** The round kick specifies the lower shin, 70% from knee to ankle. */
 function shinPoint(knee: IAutoMovieVector3, ankle: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieCoreVector3.prepareLerp(knee, ankle)(0.7);
+  return AutoMovieGeometryVector3.prepareLerp(knee, ankle)(0.7);
 }
 
 export function checkShin(
@@ -100,10 +101,10 @@ export function checkShin(
   target: IAutoMovieVector3,
 ): void {
   const point = shinPoint(
-    pose[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
-    pose[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
+    pose[AutoMovieGeometryBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+    pose[AutoMovieGeometryBoneIndex[`${side}Foot`]]!.worldPosition,
   );
-  const gap = AutoMovieCoreVector3.distance(point, target);
+  const gap = AutoMovieGeometryVector3.distance(point, target);
   assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${id} ${side} shin misses by ${gap} m`);
 }
 
@@ -145,11 +146,11 @@ export function checkReplant(kick: IKick, feet: (time: number) => Feet): void {
         if (time === launch || time >= recovered)
           assert(heel.y <= AutoMovieCoreFilmTolerance.SITE, `${label} heel stays raised`);
         if (heel.y <= AutoMovieCoreFilmTolerance.SITE) {
-          const drift = AutoMovieCoreVector3.horizontalDistance(heel, initial);
+          const drift = AutoMovieGeometryVector3.horizontalDistance(heel, initial);
           assert(drift <= AutoMovieCoreFilmTolerance.SLIP, `${label} heel slips ${drift} m`);
         }
       }
-      const slip = AutoMovieCoreVector3.distance(ball, entry[side][1]!);
+      const slip = AutoMovieGeometryVector3.distance(ball, entry[side][1]!);
       assert(slip <= AutoMovieCoreFilmTolerance.SLIP, `${label} slips ${slip} m`);
     }
   }

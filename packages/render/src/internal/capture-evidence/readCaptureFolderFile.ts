@@ -1,5 +1,4 @@
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
-
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type { ICaptureFolder } from "./ICaptureFolder";
 
 /**
@@ -14,7 +13,7 @@ export async function readCaptureFolderFile(
   name: string,
   earlier: boolean,
 ): Promise<Uint8Array> {
-  if (!AutoMovieCoreCaptureRecord.isFileName(name))
+  if (!AutoMovieGeometryCaptureRecord.isFileName(name))
     throw new Error(`A capture cannot read "${name}"`);
   if (earlier && folder.reference === null)
     throw new Error("This capture compares against no round");

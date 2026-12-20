@@ -1,3 +1,19 @@
+import {
+  AutoMovieGeometryConicOperations,
+  AutoMovieGeometryLoftCapSource,
+  AutoMovieGeometryLoftCoefficientSource,
+  AutoMovieGeometryLoftContract,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySeamStationOperations,
+  AutoMovieGeometrySplineCurve,
+  AutoMovieGeometrySurfaceFrameOperations,
+  AutoMovieGeometryUnitStepOperations,
+  AutoMovieGeometryViewSection,
+  AutoMovieGeometryViewSectionConic,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
@@ -17,28 +33,24 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
-import { AutoMovieCoreViewSectionConic } from "../../../geometry/curve/AutoMovieCoreViewSectionConic";
-import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
-import { AutoMovieCoreLoftCoefficientSource } from "../../../geometry/loft/AutoMovieCoreLoftCoefficientSource";
-import { AutoMovieCoreLoftContract } from "../../../geometry/loft/AutoMovieCoreLoftContract";
 import { AutoMovieCoreLoftSectionNative } from "../../../geometry/loft/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftSectionSource } from "../../../geometry/loft/AutoMovieCoreLoftSectionSource";
-import { AutoMovieCoreLoftViewRead } from "../../../geometry/loft/AutoMovieCoreLoftViewRead";
-import { AutoMovieCoreLoftViewSource } from "../../../geometry/loft/AutoMovieCoreLoftViewSource";
+
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
-import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+
 import { ringPoints } from "../../conic/engineViewChain/ringPoints";
-import { radiusValue } from "../../conic/engineViewConic/radiusValue";
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
-import { continueSeamStations } from "../../seam-station/continueSeamStations";
+
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
-import { retain } from "../../surface-frame/engineLoftFrameSource/retain";
-import { smootherstep } from "../../unit-step/smootherstep";
+
 import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
 import type { Row } from "./Row";
+
+const radiusValue = AutoMovieGeometryConicOperations.radiusValue;
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const continueSeamStations = AutoMovieGeometrySeamStationOperations.continueSeamStations;
+const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 
 /**
  * Build a view part's loft, collecting diagnostics instead of partial geometry.
@@ -89,7 +101,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
           i === 0 ||
           (v > values[i - 1]! &&
             v - values[i - 1]! >=
-              AutoMovieCoreLoftContract.splineGap(values)),
+              AutoMovieGeometryLoftContract.splineGap(values)),
       )
     );
   }
@@ -114,7 +126,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   );
 
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (admitted !== null && !admitted.success) {
     for (const fault of admitted.errors)
       report(fault.contract, fault.reason, [fault]);
@@ -278,7 +290,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       ? r
       : (r.map(
           (x: number): number =>
-            x + w * (AutoMovieCoreViewSection.ELLIPSE - x),
+            x + w * (AutoMovieGeometryViewSection.ELLIPSE - x),
         ) as IAutoMovieViewPart.IQuarters<number>);
   }
 
@@ -297,7 +309,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   for (const s of stations) {
     const at: string = `station ${s} mm`;
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> | null =
-      direct === null ? null : AutoMovieCoreLoftViewRead.values(direct, s);
+      direct === null ? null : AutoMovieGeometryLoftViewRead.values(direct, s);
     // Without a direct source there is no reading, and the generic readers
     // below take its place.
     if (reading !== null && !reading.success) {
@@ -383,7 +395,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       // A rejected outline read is already reported; the station is skipped.
       if (girth === null || departures === null) continue;
       const solved: IAutoMovieViewSection.ISolved =
-        AutoMovieCoreViewSection.solve(
+        AutoMovieGeometryViewSection.solve(
           `${producer} ${at}`,
           box,
           girth,
@@ -392,7 +404,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       diagnostics.push(...solved.diagnostics);
       section =
         solved.section !== null && cap(s) > 0
-          ? AutoMovieCoreViewSection.of(
+          ? AutoMovieGeometryViewSection.of(
               box,
               domed(solved.section.shoulders, s),
             )
@@ -418,8 +430,8 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         report("shoulder", `${at}: shoulders [${r.join(", ")}] outside (0, 1)`);
         continue;
       }
-      section = AutoMovieCoreViewSection.of(box, r);
-      const fault: string | null = AutoMovieCoreViewSectionConic.fault(section);
+      section = AutoMovieGeometryViewSection.of(box, r);
+      const fault: string | null = AutoMovieGeometryViewSectionConic.fault(section);
       if (fault !== null) {
         report(
           "view section",
@@ -454,7 +466,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         radius: (phi: number): number => {
           const r: number | null = radiusValue(st.section.conics, phi);
           return r === null
-            ? AutoMovieCoreViewSection.radius(st.section, phi)[0]
+            ? AutoMovieGeometryViewSection.radius(st.section, phi)[0]
             : r;
         },
         view: {
@@ -535,7 +547,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       }
     }
     const coefficients: number[] =
-      AutoMovieCoreSplineCurve.interpolate(points);
+      AutoMovieGeometrySplineCurve.interpolate(points);
     layers.push({
       y: row.station,
       frame: row.frame,
@@ -569,7 +581,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         ? { type: "angle", bottom: first, top: last }
         : { type: "root", end: closes[0]!, pole: tips[0]! };
     const coefficients: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
-      AutoMovieCoreLoftCoefficientSource.prepare(chain, parameter);
+      AutoMovieGeometryLoftCoefficientSource.prepare(chain, parameter);
     if (!coefficients.success) {
       report(
         "coefficient parameter",
@@ -592,8 +604,8 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   }
   chain = continued.value;
   if (direct !== null)
-    chain = AutoMovieCoreLoftSectionSource.retain(chain, direct);
-  const capped = AutoMovieCoreLoftCapSource.retain(chain, part.axis);
+    chain = AutoMovieGeometryLoftSectionSource.retain(chain, direct);
+  const capped = AutoMovieGeometryLoftCapSource.retain(chain, part.axis);
   if (!capped.success) {
     report("retained cap", readGeometryFailureReason(capped), capped.errors);
     return { ...empty(), chain, sections, chains };

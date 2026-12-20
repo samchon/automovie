@@ -1,4 +1,5 @@
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /** One symmetric multiplicative jitter in `[1 − amount, 1 + amount)`. */
 export function jitter(

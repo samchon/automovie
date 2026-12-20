@@ -1,14 +1,16 @@
+import { AutoMoviePhysicsStepHistoryOperations } from "@automovie/physics";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import type { IStepHistory } from "../step-history/IStepHistory";
-import type { IStepStore } from "../step-history/IStepStore";
-import { prepareStepStore } from "../step-history/prepareStepStore";
 import type { IFluidCheckpoint } from "./IFluidCheckpoint";
 import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";
+
+type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
+type IStepStore = AutoMoviePhysicsStepHistoryOperations.IStepStore;
+const prepareStepStore = AutoMoviePhysicsStepHistoryOperations.prepareStepStore;
 
 /**
  * Prepare a replay of a caller-admitted fluid domain from its authored depths

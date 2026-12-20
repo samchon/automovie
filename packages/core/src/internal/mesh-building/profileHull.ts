@@ -1,9 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieProfilePoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
+const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
 
 /*
  * The profile's corners counter-clockwise, refused unless it is its own hull.

@@ -1,22 +1,24 @@
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
-import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
+import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
+import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import { refuseResolvedRate } from "./refuseResolvedRate";
 import { resolvedRateOverflow } from "./resolvedRateOverflow";
 import { rowDot } from "./rowDot";
+
+const prepareDenseSolver = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseSolver;
 
 export function prepareSolveResolvedRate(
   rowScale: readonly number[],
 ): (
   jacobian: readonly (readonly number[])[],
   goalRate: readonly number[],
-) => AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsSolveResolvedRateResult {
+) => AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsSolveResolvedRateResult {
   const supported: boolean = rowScale.every(
     (scale: number): boolean => !(scale <= 0),
   );
   return (
     jacobian: readonly (readonly number[])[],
     goalRate: readonly number[],
-  ): AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsSolveResolvedRateResult => {
+  ): AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsSolveResolvedRateResult => {
     const size: number = jacobian.length;
     if (
     size === 0 ||

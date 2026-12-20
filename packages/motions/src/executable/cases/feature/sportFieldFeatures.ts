@@ -1,11 +1,9 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import {
   AutoMovieArchetypeHighJump,
   AutoMovieArchetypeLandingMat,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreScheduleCut,
-} from "@automovie/core";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -73,7 +71,7 @@ function highJump(): IMotionFeatureCase {
         },
       })
       .until(
-        AutoMovieCoreScheduleCut.normalize({
+        AutoMovieKinematicsScheduleCut.normalize({
           type: "event",
           event: "rightHeelStrike2",
         }),

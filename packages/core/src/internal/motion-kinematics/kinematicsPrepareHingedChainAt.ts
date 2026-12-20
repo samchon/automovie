@@ -1,10 +1,12 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { IRig } from "../hinged-arm-fit/prepare-hinged-chain-source/IRig";
@@ -99,13 +101,13 @@ export function kinematicsPrepareHingedChainAt(
       }
       const pole: IAutoMovieVector3 =
         props.bend ??
-        AutoMovieCoreVector3.subtract(
+        AutoMovieGeometryVector3.subtract(
           prepared.prepared.upper.worldPosition,
           preparePosedHingeSwing(
             source,
             prepared.prepared,
             source.jointAxes?.[source.chain.lower] ??
-              AutoMovieCoreDefaultJointAxes,
+              AutoMovieGeometryDefaultJointAxes,
           )(source.pose),
         );
       return admitted(at, pole);

@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryIndexBytes,
+  AutoMovieGeometryNormalBytes,
+  AutoMovieGeometryPositionBytes,
+  AutoMovieGeometrySkinBytes,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -6,10 +12,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieCoreIndexBytes } from "../../render/AutoMovieCoreIndexBytes";
-import { AutoMovieCoreNormalBytes } from "../../render/AutoMovieCoreNormalBytes";
-import { AutoMovieCorePositionBytes } from "../../render/AutoMovieCorePositionBytes";
-import { AutoMovieCoreSkinBytes } from "../../render/AutoMovieCoreSkinBytes";
 import { measureRenderModel } from "./measureRenderModel";
 
 const IDENTITY: IAutoMovieTransform = {
@@ -76,7 +78,7 @@ describe("measureRenderModel", (): void => {
     // 3 verts * (12 pos + 12 norm + 48 eight-slot skin) + 3 * 2 B Uint16 indices = 216 + 6 = 222 B.
     assert.equal(
       cost8.geometryBytes,
-      3 * (AutoMovieCorePositionBytes + AutoMovieCoreNormalBytes + 2 * AutoMovieCoreSkinBytes) +
+      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometryNormalBytes + 2 * AutoMovieGeometrySkinBytes) +
         3 * Uint16Array.BYTES_PER_ELEMENT,
     );
 
@@ -102,8 +104,8 @@ describe("measureRenderModel", (): void => {
     // 3 verts * (12 pos + 24 partSkin) + 3 * 4 B Uint32 indices = 108 + 12 = 120 B.
     assert.equal(
       costPartSkin.geometryBytes,
-      3 * (AutoMovieCorePositionBytes + AutoMovieCoreSkinBytes) +
-        3 * AutoMovieCoreIndexBytes,
+      3 * (AutoMovieGeometryPositionBytes + AutoMovieGeometrySkinBytes) +
+        3 * AutoMovieGeometryIndexBytes,
     );
 
     // Large (> 65535 vertices) plain number[] indices upload as Uint32 (4 B/index).
@@ -123,7 +125,7 @@ describe("measureRenderModel", (): void => {
     const costLarge = measureRenderModel(makeModel("large-idx", largeMesh), "hero");
     assert.equal(
       costLarge.geometryBytes,
-      largeVerts * AutoMovieCorePositionBytes + 3 * AutoMovieCoreIndexBytes,
+      largeVerts * AutoMovieGeometryPositionBytes + 3 * AutoMovieGeometryIndexBytes,
     );
   });
 
@@ -163,7 +165,7 @@ describe("measureRenderModel", (): void => {
     // 6 corners * (12 pos + 12 norm + 8 wearList) + 0 index bytes = 192 B.
     assert.equal(
       costWorn.geometryBytes,
-      6 * (AutoMovieCorePositionBytes + AutoMovieCoreNormalBytes + 8),
+      6 * (AutoMovieGeometryPositionBytes + AutoMovieGeometryNormalBytes + 8),
     );
   });
 });

@@ -13,9 +13,9 @@ import { solidBlendChainStrip } from "../../internal/solid-join/solidBlendChainS
  * a later merge can take the blend as a host face.
  *
  * The blend is the quintic Hermite in its share `w` between the host's and the
- * part's ribbons (`AutoMovieCoreSolidBlend`). A chain interval whose two
+ * part's ribbons (`AutoMovieGeometrySolidBlend`). A chain interval whose two
  * layers carry values, slopes and second derivatives is the same quintic
- * Hermite in station (`AutoMovieCoreStationHermite`), so the blend is a chain
+ * Hermite in station (`AutoMovieGeometryStationHermite`), so the blend is a chain
  * of two layers: the host's rail at station 0 and the part's at station `L`,
  * the columns' mean chord, with `s = w L`, each layer's slopes the ribbon's
  * cross derivative over `L` and its second derivatives the ribbon's second

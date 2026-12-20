@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieJointAxes,
@@ -5,9 +9,10 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { equals } from "../vectors/vector3";
 import { prepareSameAxis } from "./prepareSameAxis";
+
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const equals = AutoMovieGeometryVector3.equals;
 
 /**
  * Prepare whether a caller's basis and rest frame are a swing-twist range's own,

@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryMeshSweepOperations,
+  AutoMovieGeometryPlantingGrowthOperations,
+  AutoMovieGeometrySweep,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -6,11 +12,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { chordShares } from "../mesh-sweep/chordShares";
-import { meshSweep } from "../mesh-sweep/meshSweep";
-import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
-import { normalize, subtract } from "../vectors/vector3";
 import type { IPlantingLimb } from "./IPlantingLimb";
+
+const chordShares = AutoMovieGeometryMeshSweepOperations.chordShares;
+const meshSweep = AutoMovieGeometrySweep.meshSweep;
+const perpendicularFrame = AutoMovieGeometryPlantingGrowthOperations.perpendicularFrame;
+const normalize = AutoMovieGeometryVector3.normalize;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
  * Sweep every limb into one mesh of the planned size.

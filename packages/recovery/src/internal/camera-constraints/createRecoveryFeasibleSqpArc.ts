@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
@@ -197,7 +197,7 @@ export function createRecoveryFeasibleSqpArc(
       right.push(value);
     }
     try {
-      factor = AutoMovieCoreMath.decomposeSingularMatrix(transpose, {
+      factor = AutoMovieGeometryMath.decomposeSingularMatrix(transpose, {
         maxEntries: options.maxEntries,
         maxSweeps: options.maxSweeps,
         orthogonalityTolerance: 1e-12,

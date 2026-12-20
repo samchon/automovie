@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieFitChainToTargetProps,
@@ -8,9 +13,6 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IFreeEffector } from "./IFreeEffector";
@@ -45,7 +47,7 @@ export function prepareFreeEffector(
   );
   const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[effector];
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       basis,
       frame,
       {
@@ -58,13 +60,13 @@ export function prepareFreeEffector(
     );
   const charts: IHingeCharts = prepareHingeCharts(effector, basis, frame);
   return (rotation, prepared): IFreeEffectorReader => {
-    const restInverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    const restInverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
       prepared.effectorBaseRotation,
     );
-    return (posed: AutoMovieCoreHingedArmSwivel.IPoseResult): IFreeEffector => {
-      const lower: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.multiply(
-          AutoMovieCoreQuaternion.multiply(
+    return (posed: AutoMovieGeometryHingedArmSwivel.IPoseResult): IFreeEffector => {
+      const lower: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(
+          AutoMovieGeometryQuaternion.multiply(
             prepared.upper.worldRotation,
             posed.upper,
           ),
@@ -72,11 +74,11 @@ export function prepareFreeEffector(
         ),
         posed.lower,
       );
-      const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-        AutoMovieCoreQuaternion.multiply(
+      const local: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
+        AutoMovieGeometryQuaternion.multiply(
           restInverse,
-          AutoMovieCoreQuaternion.multiply(
-            AutoMovieCoreQuaternion.inverse(lower),
+          AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(lower),
             rotation,
           ),
         ),

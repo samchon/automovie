@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -5,9 +6,10 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidMeshDomainSide } from "./ISolidMeshDomainSide";
 import { solidMeshDomainRow } from "./solidMeshDomainRow";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function domainSolidMesh(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

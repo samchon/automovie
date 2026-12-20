@@ -1,5 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
-
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 /**
  * Key listed triangles by their corners' material coordinates and order their
  * corners canonically.
@@ -43,7 +42,7 @@ export function addressHumanSkinTriangles(
   const ownerWords: Uint32Array = new Uint32Array(2 * owners.length);
   const encoder: TextEncoder = new TextEncoder();
   for (let o: number = 0; o < owners.length; ++o) {
-    const hex: string = AutoMovieCoreRandom.hashFnv1a64(
+    const hex: string = AutoMovieGeometryRandom.hashFnv1a64(
       encoder.encode(owners[o]!),
     );
     ownerWords[2 * o] = Number.parseInt(hex.slice(8), 16);
@@ -68,7 +67,7 @@ export function addressHumanSkinTriangles(
     bits.setFloat64(0, station === 0 ? 0 : station, true);
     bits.setFloat64(8, phase === 0 ? 0 : phase, true);
     const first: [number, number, number, number] =
-      AutoMovieCoreRandom.philox4x32(
+      AutoMovieGeometryRandom.philox4x32(
         [
           ownerWords[2 * owner]!,
           ownerWords[2 * owner + 1]!,
@@ -78,7 +77,7 @@ export function addressHumanSkinTriangles(
         ADDRESS_KEY,
       );
     const second: [number, number, number, number] =
-      AutoMovieCoreRandom.philox4x32(
+      AutoMovieGeometryRandom.philox4x32(
         [
           first[0] ^ bits.getUint32(8, true),
           first[1] ^ bits.getUint32(12, true),
@@ -132,7 +131,7 @@ export function addressHumanSkinTriangles(
     const b: number = corners[base + order[1]]!;
     const c: number = corners[base + order[2]]!;
     const first: [number, number, number, number] =
-      AutoMovieCoreRandom.philox4x32(
+      AutoMovieGeometryRandom.philox4x32(
         [
           vertexKey[2 * a]!,
           vertexKey[2 * a + 1]!,
@@ -142,7 +141,7 @@ export function addressHumanSkinTriangles(
         ADDRESS_KEY,
       );
     const second: [number, number, number, number] =
-      AutoMovieCoreRandom.philox4x32(
+      AutoMovieGeometryRandom.philox4x32(
         [
           first[0] ^ vertexKey[2 * c]!,
           first[1] ^ vertexKey[2 * c + 1]!,

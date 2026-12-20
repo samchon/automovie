@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieHumanHairColor } from "@automovie/interface";
 
 import type { IHairMatch } from "./IHairMatch";
@@ -15,7 +15,7 @@ export function preparePhotoHairMatcher(
 ): (pixel: Uint8ClampedArray) => IHairMatch | null {
   /** Björn Ottosson's D65 linear sRGB to Oklab matrices, https://bottosson.github.io/posts/oklab/ */
   function oklab(hex: string): [number, number, number] {
-    const { r, g, b } = AutoMovieCoreMath.srgbHexToLinearColor(hex);
+    const { r, g, b } = AutoMovieGeometryMath.srgbHexToLinearColor(hex);
     const l: number = Math.cbrt(
       0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
     );

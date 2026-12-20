@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
@@ -76,22 +76,22 @@ function read(played: checkSceneTakes.IPlayed): void {
   const hand: "leftHand" | "rightHand" = (["leftHand", "rightHand"] as const).reduce((a, b) =>
     distanceToGrip(a, pickUp.end) <= distanceToGrip(b, pickUp.end) ? a : b);
   function local(time: number): IAutoMovieVector3 {
-    const bone = bones(time)[AutoMovieCoreBoneIndex[hand]]!;
-    return AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(bone.worldRotation),
-      AutoMovieCoreVector3.subtract(requireSceneResult(grip(time)).position, bone.worldPosition),
+    const bone = bones(time)[AutoMovieGeometryBoneIndex[hand]]!;
+    return AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(bone.worldRotation),
+      AutoMovieGeometryVector3.subtract(requireSceneResult(grip(time)).position, bone.worldPosition),
     );
   }
   function distanceToGrip(bone: "leftHand" | "rightHand", time: number): number {
-    return AutoMovieCoreVector3.distance(
-      bones(time)[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
+    return AutoMovieGeometryVector3.distance(
+      bones(time)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition,
       requireSceneResult(grip(time)).position,
     );
   }
 
   const socket: IAutoMovieVector3 = local(pickUp.end);
   for (const time of samples(pickUp.end, putDown.offset, segments)) {
-    const drift: number = AutoMovieCoreVector3.distance(local(time), socket);
+    const drift: number = AutoMovieGeometryVector3.distance(local(time), socket);
     assert(
       drift <= HOLD,
       `${label}: the spoon's grip slips ${(drift * 1000).toFixed(3)} mm in the ${hand} at ${time} s`,
@@ -110,7 +110,7 @@ function read(played: checkSceneTakes.IPlayed): void {
 
   const laid: IAutoMovieRigidTransform = spoon(putDown.end);
   for (const time of samples(putDown.end, performance.end, segments)) {
-    const moved: number = AutoMovieCoreVector3.distance(spoon(time).position, laid.position);
+    const moved: number = AutoMovieGeometryVector3.distance(spoon(time).position, laid.position);
     assert(
       moved <= AutoMovieCoreFilmTolerance.SITE,
       `${label}: the laid spoon moves ${(moved * 1000).toFixed(3)} mm by ${time} s`,

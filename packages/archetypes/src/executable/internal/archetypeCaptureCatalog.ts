@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
@@ -208,9 +208,9 @@ export function archetypeCaptureCatalog(): Readonly<
       }, {
         // Inspection room ceiling height. The pendant originates at its
         // ceiling hook, above the hanging cord and shade.
-        "light-pendant": AutoMovieCoreTransform.of(
+        "light-pendant": AutoMovieGeometryTransform.of(
           { x: 0, y: 2.4, z: 0 },
-          AutoMovieCoreQuaternion.identity(),
+          AutoMovieGeometryQuaternion.identity(),
         ),
       }),
     seats: (): IArchetypeCaptureSubject =>

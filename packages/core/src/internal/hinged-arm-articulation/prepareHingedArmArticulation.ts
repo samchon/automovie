@@ -1,4 +1,12 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import type {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryKinematicsTypes,
+} from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryHingedArmSwivel,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedArticulation,
@@ -7,14 +15,11 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 import type { IHingedArmBranch } from "../hinged-arm-fit/IHingedArmBranch";
 import type { IHingedArmScored } from "../hinged-arm-fit/IHingedArmScored";
 import type { IHingedArmSweep } from "../hinged-arm-fit/IHingedArmSweep";
 import { prepareRefineHingedSwivel } from "../hinged-arm-fit/prepareRefineHingedSwivel";
-import { HINGED_SWIVEL_REFINEMENTS } from "../kinematics/hinged-swivel/HINGED_SWIVEL_REFINEMENTS";
-import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
-import type { IHingedArmSwivelPoseResult } from "../kinematics/hinged-swivel/IHingedArmSwivelPoseResult";
+
 import type { IHingedSwivelBoundedBranch } from "../kinematics/hinged-swivel/IHingedSwivelBoundedBranch";
 import type { IHingedSwivelBoundedSweepProps } from "../kinematics/hinged-swivel/IHingedSwivelBoundedSweepProps";
 import type { IHingedSwivelBoundedSweepResult } from "../kinematics/hinged-swivel/IHingedSwivelBoundedSweepResult";
@@ -33,8 +38,7 @@ import { prepareHingedSwivelSweep } from "../kinematics/hinged-swivel/prepareHin
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import { readHingedSwivelSecondKey } from "../kinematics/hinged-swivel/readHingedSwivelSecondKey";
 import { settleHingedSwivelScore } from "../kinematics/hinged-swivel/settleHingedSwivelScore";
-import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
-import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
+
 import type { IHingedArmSolve } from "../two-bone-reach/IHingedArmSolve";
 import type { IHingedArmArticulationOpening } from "./IHingedArmArticulationOpening";
 import type { IHingedArmArticulationPruned } from "./IHingedArmArticulationPruned";
@@ -42,8 +46,15 @@ import type { IHingedArmArticulationSweepResult } from "./IHingedArmArticulation
 import type { IPlacedEdge } from "./IPlacedEdge";
 import { SWIVEL_EDGE_BISECTIONS } from "./SWIVEL_EDGE_BISECTIONS";
 
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const HINGED_SWIVEL_REFINEMENTS = AutoMovieGeometryHingedArmSwivel.REFINEMENTS;
+const HINGED_SWIVEL_SWEEP_STEP = AutoMovieGeometryHingedArmSwivel.STEP;
+type IHingedArmSwivelPoseResult = AutoMovieGeometryKinematicsOperations.IHingedArmSwivelPoseResult;
+const bracketedBisection = AutoMovieGeometryMath.bracketedBisection;
+const shortestDegrees = AutoMovieGeometryMath.shortestDegrees;
+
 export function prepareHingedArmArticulation(
-  fixed: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationFixed,
+  fixed: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationFixed,
 ): IHingedArmSolve {
   const better: (a: IHingedArmScored, b: IHingedArmScored) => boolean =
     prepareHingedSwivelAhead(fixed.tie);
@@ -54,7 +65,7 @@ export function prepareHingedArmArticulation(
   // first-candidate certificate is the full sweep's own, so it is tested on
   // that same candidate first, and the bounded sweep decides every other
   // case, where the full sweep makes no use of the certificate either.
-  const minimum: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationPropsMinimum | undefined =
+  const minimum: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationPropsMinimum | undefined =
     fixed.minimum;
   const certified: ((candidate: IHingedArmScored) => boolean) | undefined =
     fixed.tie === undefined && minimum !== undefined
@@ -107,10 +118,10 @@ export function prepareHingedArmArticulation(
     props: IHingedSwivelNearProps<IHingedArmScored>,
   ) => IHingedArmScored = prepareHingedSwivelNear<IHingedArmScored>(better);
   return <Branch = undefined>(
-    props: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationProps<Branch>,
+    props: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationProps<Branch>,
   ): IAutoMovieHingedArticulation | null => {
   // The bend branches toward the target, each stopped inside the mid joint's
-  // own range (`AutoMovieCoreHingedArmSwivel.prepare`): a hinge angle outside the range
+  // own range (`AutoMovieGeometryHingedArmSwivel.prepare`): a hinge angle outside the range
   // stops at the nearer limit, so the effector rests on the legal shell along
   // the line to the target, as it does on the geometric shell. Of two
   // branches the one stopping nearer the target is kept; branches inside the
@@ -155,7 +166,7 @@ export function prepareHingedArmArticulation(
       const given: Branch = props.branch?.(posed) as Branch;
       return (angle: number): IHingedArmScored => {
         const { upper, lower } = posed(angle);
-        const scored: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationPropsScoreResult =
+        const scored: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationPropsScoreResult =
         props.score(upper, lower, angle, certified, given);
         const deferred: IHingedSwivelDeferredScore =
         settleHingedSwivelScore(scored);

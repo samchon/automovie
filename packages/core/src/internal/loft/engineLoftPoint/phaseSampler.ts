@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometrySplineCurve,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -6,20 +11,21 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
-import { normal } from "../../surface-frame/engineLoftFrame/normal";
-import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as capPhase } from "../engineLoftCapRead/phase";
 import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
-import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
-import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
-import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
-import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
+
 import { refuseLoftPhase } from "../refuseLoftPhase";
 import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
 import { legacyPhase } from "./legacyPhase";
+
+const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
+const place = AutoMovieGeometrySurfaceFrameOperations.place;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
+const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
+const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;
+const readLoftChainFrame = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainFrame;
+const readLoftChainLift = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainLift;
 
 /**
  * Prepare a reader of a section's point and phase tangent at a station.
@@ -86,7 +92,7 @@ export function phaseSampler(
     for (let k: number = 0; k < 3; k++)
       dt[k] = f.u[k]! * local.t[0]! + f.v[k]! * local.t[1]!;
     if (lifted !== null) {
-      const h: [number, number, number, number] = AutoMovieCoreSplineCurve.evaluate(
+      const h: [number, number, number, number] = AutoMovieGeometrySplineCurve.evaluate(
         lifted,
         chain.order,
         t,

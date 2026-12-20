@@ -1,4 +1,4 @@
-import { AutoMovieCoreNaturalSpline } from "@automovie/core";
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanLegMassPrior,
@@ -66,12 +66,12 @@ export function humanLegLawsOf(
       a.height - b.height,
   );
   const skin: IAutoMovieNaturalCubicSpline =
-    AutoMovieCoreNaturalSpline.create(
+    AutoMovieGeometryNaturalSpline.create(
       rows.map((row: { height: number }): number => row.height),
       rows.map((row: { value: number }): number => row.value),
     );
   function frontShare(height: number): number {
-    return AutoMovieCoreNaturalSpline.evaluate(
+    return AutoMovieGeometryNaturalSpline.evaluate(
       skin,
       Math.max(rows[0]!.height, Math.min(rows.at(-1)!.height, height)),
     );
@@ -133,12 +133,12 @@ export function humanLegLawsOf(
   // shares, each over the ratio at the thigh tape's own share, so the tape
   // keeps its place on the profile. The public thigh and lower-thigh sites
   // take precedence.
-  const profile: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+  const profile: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
     HUMAN_LEG_GIRTH_THIGH.map(([share]: readonly [number, number]): number => share),
     HUMAN_LEG_GIRTH_THIGH.map(([, ratio]: readonly [number, number]): number => ratio),
   );
   const tapeShare: number = (laws.thigh!.height - hip) / (knee - hip);
-  const tapeRatio: number = AutoMovieCoreNaturalSpline.evaluate(
+  const tapeRatio: number = AutoMovieGeometryNaturalSpline.evaluate(
     profile,
     Math.max(HUMAN_LEG_GIRTH_THIGH[0]![0], Math.min(HUMAN_LEG_GIRTH_THIGH.at(-1)![0], tapeShare)),
   );

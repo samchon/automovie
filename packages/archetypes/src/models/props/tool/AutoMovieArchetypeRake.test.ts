@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
@@ -11,7 +12,7 @@ import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
 type Rake = Extract<ReturnType<typeof AutoMovieArchetypeRake.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeRake", (): void => {
@@ -35,8 +36,8 @@ describe("AutoMovieArchetypeRake", (): void => {
       const rake: Rake = requireArchetypeFixture(AutoMovieArchetypeRake.create({}, seed));
       const face = rake.affordance("face");
       assert.ok(Math.abs(face.frame.translation.z - archetypeExtent(rake, "z", ["tines"]).high) <= 1e-12, `${seed} at the tines' far line`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${seed} out along +Z`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, `${seed} +X up`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${seed} out along +Z`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }, `${seed} +X up`);
       assert.ok(face.width !== undefined && Math.abs(face.width - archetypeExtent(rake, "x", ["head"]).size) <= 1e-12, `${seed} across the head`);
     }
   });

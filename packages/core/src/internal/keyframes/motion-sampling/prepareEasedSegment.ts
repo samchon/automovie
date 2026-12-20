@@ -1,7 +1,9 @@
+import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type { IAutoMovieKeyframe } from "@automovie/interface";
 
 import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
-import { prepareEase } from "./prepareEase";
+
+const prepareEase = AutoMovieGeometryKeyframesOperations.prepareEase;
 
 /**
  * One eased segment between two keys, by the clip's second.

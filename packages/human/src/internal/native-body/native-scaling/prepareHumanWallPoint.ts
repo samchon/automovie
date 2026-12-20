@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -36,14 +36,14 @@ export function prepareHumanWallPoint(
     projection.type === "reference"
       ? projection.tangent
       : humanSegmentFrameUnit(
-          AutoMovieCoreSolidVector.sub(axis.at(1).origin, origin),
+          AutoMovieGeometrySolidVector.sub(axis.at(1).origin, origin),
         );
   const wall: AutoMovieHumanSkinDatum.IWall = {
     at: (station: number): AutoMovieHumanSkinDatum.IFrame => axis.at(station),
     ratio: scaleAt,
     station(point: AutoMovieVector3Tuple): number {
-      const distance: number = AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(point, origin),
+      const distance: number = AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(point, origin),
         tangent,
       );
       // On a placed axis the origin is at M(0). The projection measures

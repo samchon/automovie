@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBroom,
   AutoMovieArchetypeChopsticks,
@@ -7,7 +8,7 @@ import {
   AutoMovieArchetypeSpoon,
   AutoMovieArchetypeTableKnife,
 } from "@automovie/archetypes";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanPerformance,
@@ -371,18 +372,18 @@ interface IUtensilRow {
   act: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
 }
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
 
 /* A turn about +Y, degrees. */
 function yawed(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+  return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
     degrees,
   );
 }
 
 /* A turn about +X, degrees: negative tips an upright tool's top back. */
 function tilted(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
     degrees,
   );
 }
@@ -489,7 +490,7 @@ function drill(
           0,
           0.13,
           0.06,
-          AutoMovieCoreQuaternion.prepareAxisAngle(x)(90),
+          AutoMovieGeometryQuaternion.prepareAxisAngle(x)(90),
         ),
         kind: "capsule",
         radius: 0.03,

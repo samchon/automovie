@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionJoin, IAutoMovieSolidBlendChain, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import { raiseSolidBlendGuide } from "./raiseSolidBlendGuide";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";

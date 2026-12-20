@@ -1,8 +1,5 @@
-import {
-  AutoMovieCoreBuiltEnvironment,
-  AutoMovieCoreFraming,
-  AutoMovieCoreText,
-} from "@automovie/core";
+import { AutoMovieCoreBuiltEnvironment, AutoMovieCoreFraming } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
@@ -88,7 +85,7 @@ export function planInspectionStationViews(
     }
   return Object.fromEntries(
     [...views.keys()]
-      .sort(AutoMovieCoreText.compareCodeUnits)
+      .sort(AutoMovieGeometryText.compareCodeUnits)
       .map(
         (
           key: string,

@@ -1,9 +1,11 @@
+import { AutoMovieGeometryLoftSectionBoundaryOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieViewSectionField, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
-import { transform } from "./transform";
 import { values } from "./values";
+
+const transform = AutoMovieGeometryLoftSectionBoundaryOperations.transform;
 
 // Log-linear extents (1 + q) e^{k s} and constant shoulders, as in read's suite.
 const K: number[] = [0.1, 0.2, 0.3, 0.4];

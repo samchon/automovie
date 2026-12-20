@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreSolidVector as Vector,
-} from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,

@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryInstanceChunkSize,
+  AutoMovieGeometryRenderTarget,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledInstanceSet,
@@ -13,9 +18,6 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
-import { AutoMovieCoreInstanceChunkSize } from "../../populationRuntime/AutoMovieCoreInstanceChunkSize";
-import { AutoMovieCoreRenderTarget } from "../../render/AutoMovieCoreRenderTarget";
-import { AutoMovieCoreCanonicalJson } from "../../text/AutoMovieCoreCanonicalJson";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { prepareInstanceSlot } from "./prepareInstanceSlot";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
@@ -90,7 +92,7 @@ export function materializeCompiledInstanceSet(
   const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
     summarizeCompiledSlotChunks(
       instanceSet.count,
-      AutoMovieCoreInstanceChunkSize,
+      AutoMovieGeometryInstanceChunkSize,
       position,
     );
   const chunks: typeof measured.chunks = measured.chunks;
@@ -119,8 +121,8 @@ export function materializeCompiledInstanceSet(
   };
   return {
     ...core,
-    digest: AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-      AutoMovieCoreCanonicalJson.canonicalize(core),
+    digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+      AutoMovieGeometryCanonicalJson.canonicalize(core),
     ),
   };
 }

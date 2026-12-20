@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
@@ -6,11 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSwivelReadingRange } from "../kinematics/swivel-readings/prepareSwivelReadingRange";
-import { swivelReadingInterval } from "../kinematics/swivel-readings/swivelReadingInterval";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
+
 import type { IReading } from "./IReading";
-import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
-import { prepareFlexedCeiling } from "./prepareFlexedCeiling";
+
+const swivelReadingInterval = AutoMovieGeometryKinematicsOperations.swivelReadingInterval;
+const swivelReadingRig = AutoMovieGeometryKinematicsOperations.swivelReadingRig;
+const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
+const prepareFlexedCeiling = AutoMovieGeometryJointRomOperations.prepareFlexedCeiling;
 
 /*
  * Prepare one chart's reading of the ceilings that rise with flexion

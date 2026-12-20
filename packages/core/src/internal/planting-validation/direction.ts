@@ -1,9 +1,10 @@
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type {
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
+const validateSoftVector = AutoMoviePhysicsSoftBody.validateSoftVector;
 
 /** Admit a non-zero finite direction vector. */
 export function direction(

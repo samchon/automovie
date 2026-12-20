@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieMaterial,
@@ -47,7 +47,7 @@ export function humanBrowMaterial(
         "brow", side, color, density,
         ...(HUMAN_HAIR_MIXTURES[color] === undefined
           ? []
-          : [AutoMovieCoreRandom.deriveSeed(String(seed), color)]),
+          : [AutoMovieGeometryRandom.deriveSeed(String(seed), color)]),
       ].join("."),
       colorSpace: "srgb",
       texCoord: 0,

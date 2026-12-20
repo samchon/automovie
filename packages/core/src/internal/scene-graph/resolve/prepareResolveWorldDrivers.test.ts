@@ -1,3 +1,4 @@
+import { AutoMovieCoreResolve } from "../../../resolve/AutoMovieCoreResolve";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -11,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { translationMatrix } from "../../test/engine/translationMatrix";
-import { AutoMovieCoreResolve } from "../../../index";
+
 import { prepareResolveWorldDrivers } from "./prepareResolveWorldDrivers";
 
 const copy: IAutoMovieCopyDriver = {

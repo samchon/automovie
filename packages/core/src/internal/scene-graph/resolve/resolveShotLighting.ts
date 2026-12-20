@@ -1,4 +1,9 @@
 import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
+import {
   IAutoMovieLight,
   type IAutoMovieConstraintError,
   type IAutoMovieLightChannelProperty,
@@ -7,12 +12,14 @@ import {
   type IAutoMovieShotLightingInput,
 } from "@automovie/interface";
 
-import { animatedLightProperties } from "../../animation-channels/animatedLightProperties";
 import { parseAnimationLightPointer } from "../../animation-channels/light-pointers/parseAnimationLightPointer";
-import { ClipPlaybackInputError } from "../../keyframes/clip-playback/ClipPlaybackInputError";
-import { prepareSampleClip } from "../../keyframes/clip-playback/prepareSampleClip";
-import { withArticle } from "../../text-phrasing/withArticle";
+
 import { applyLightOverride } from "./applyLightOverride";
+
+const animatedLightProperties = AutoMovieGeometryAnimationChannelsOperations.animatedLightProperties;
+const ClipPlaybackInputError = AutoMovieGeometryKeyframesOperations.ClipPlaybackInputError;
+const prepareSampleClip = AutoMovieGeometryKeyframesOperations.prepareSampleClip;
+const withArticle = AutoMovieGeometryText.withArticle;
 
 /**
  * Apply sampled shot-light channels to staged lights in staging order.

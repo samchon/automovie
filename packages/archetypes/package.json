@@ -95,10 +95,12 @@
     }
   },
   "dependencies": {
+    "@automovie/geometry": "workspace:^",
     "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/physics": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/render": "workspace:^",

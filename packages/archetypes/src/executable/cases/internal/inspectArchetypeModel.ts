@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreAffordanceArticulation,
   AutoMovieCoreAffordanceValidation,
   AutoMovieCoreGeometry,
   AutoMovieCoreModelValidation,
 } from "@automovie/core";
+import { AutoMovieGeometryAffordanceArticulation } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompiledModel,
@@ -91,7 +91,7 @@ function inspectMass(model: AutoMovieArchetype): string[] {
 /** Every driven joint reaches both of its limits. */
 function inspectJoints(model: AutoMovieArchetype): string[] {
   const joints: IAutoMovieAffordance["kind"][] =
-    AutoMovieCoreAffordanceArticulation.kinds();
+    AutoMovieGeometryAffordanceArticulation.kinds();
   return model.affordances
     .filter(
       ({ kind, follows }: IAutoMovieAffordance): boolean =>

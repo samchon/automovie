@@ -1,11 +1,11 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { appendNested } from "./appendNested";
 
 test("retains both severities and locates the correction under the owning record", (): void => {
-  const child = new AutoMovieCoreViolationCollector();
+  const child = new AutoMovieGeometryViolationCollector();
   child.warn("physics", "$input.balance", "feet should support the mass", 2);
   child.items.push({
     kind: "range",
@@ -19,7 +19,7 @@ test("retains both severities and locates the correction under the owning record
     location: { subject: "door", point: { x: 1, y: 2, z: 3 } },
   });
 
-  const parent = new AutoMovieCoreViolationCollector();
+  const parent = new AutoMovieGeometryViolationCollector();
   appendNested(
     parent,
     child.toValidation(),

@@ -1,4 +1,4 @@
-import { AutoMovieCoreNaturalSpline } from "@automovie/core";
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,7 +6,7 @@ import { describe, test } from "vitest";
 import { humanConicLoftReader } from "./humanConicLoftReader";
 
 describe("humanConicLoftReader", (): void => {
-  test("matches per-field AutoMovieCoreNaturalSpline bit-for-bit on non-uniform knots, boundaries, and extrapolations", (): void => {
+  test("matches per-field AutoMovieGeometryNaturalSpline bit-for-bit on non-uniform knots, boundaries, and extrapolations", (): void => {
     const knots: number[] = [-15, -2.5, 0, 1.25, 10, 42.5, 110, 112];
     const values: number[][] = [
       knots.map((s: number): number => 18 + 0.04 * s - 0.0002 * s * s),
@@ -22,7 +22,7 @@ describe("humanConicLoftReader", (): void => {
     });
     const reference: IAutoMovieNaturalCubicSpline[] = values.map(
       (field: number[]): IAutoMovieNaturalCubicSpline =>
-        AutoMovieCoreNaturalSpline.create(knots, field),
+        AutoMovieGeometryNaturalSpline.create(knots, field),
     );
     const probes: number[] = [
       -25,
@@ -48,7 +48,7 @@ describe("humanConicLoftReader", (): void => {
       const actual: number[] = reader(s);
       assert.strictEqual(actual.length, values.length, `station ${s} length`);
       for (let f: number = 0; f < values.length; ++f) {
-        const expected: number = AutoMovieCoreNaturalSpline.evaluate(
+        const expected: number = AutoMovieGeometryNaturalSpline.evaluate(
           reference[f]!,
           s,
         );
@@ -78,7 +78,7 @@ describe("humanConicLoftReader", (): void => {
     });
     const reference: IAutoMovieNaturalCubicSpline[] = values.map(
       (field: number[]): IAutoMovieNaturalCubicSpline =>
-        AutoMovieCoreNaturalSpline.create(knots, field),
+        AutoMovieGeometryNaturalSpline.create(knots, field),
     );
     for (const s of [0, 10, 20, 30, 45]) {
       const actual: number[] = reader(s);
@@ -86,7 +86,7 @@ describe("humanConicLoftReader", (): void => {
         assert.ok(
           Object.is(
             actual[f],
-            AutoMovieCoreNaturalSpline.evaluate(reference[f]!, s),
+            AutoMovieGeometryNaturalSpline.evaluate(reference[f]!, s),
           ),
           `two-knot station ${s} field ${f}`,
         );

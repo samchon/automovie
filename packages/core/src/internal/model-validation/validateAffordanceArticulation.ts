@@ -1,10 +1,12 @@
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import {
   IAutoMovieAffordance,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { admitFollows } from "./admitFollows";
+
+const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;
 
 /**
  * Admit a model's articulation references: every `parts` id names a part of

@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySubdivisionRefinementOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSubdivisionLevel } from "@automovie/interface";
 
-import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
 import { subdivisionBendingRows } from "./subdivisionBendingRows";
+
+const admitSubdivisionCage = AutoMovieGeometrySubdivisionRefinementOperations.admitSubdivisionCage;
 
 const near = (actual: number, expected: number): void =>
   assert.ok(Math.abs(actual - expected) <= 1e-15, `${actual} != ${expected}`);

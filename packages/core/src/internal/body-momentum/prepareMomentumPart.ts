@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieResolveCenterOfMass,
@@ -8,9 +12,11 @@ import type {
 
 import { preparePosedSegmentBone } from "../center-of-mass/preparePosedSegmentBone";
 import { prepareResolveCenterOfMassPoint } from "../center-of-mass/prepareResolveCenterOfMassPoint";
-import { multiply } from "../rotation/quaternion";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+
 import type { MomentumPart } from "./MomentumPart";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /*
  * Prepare to pose one admitted model segment for both the parts-only and combined

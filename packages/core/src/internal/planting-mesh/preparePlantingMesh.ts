@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -8,13 +9,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IPlantingLimb } from "./IPlantingLimb";
 import { PLANTING_BLADE } from "./PLANTING_BLADE";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
 import { keepPlantingLeaves } from "./keepPlantingLeaves";
 import { limbPlanting } from "./limbPlanting";
 import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
  * Choose and count what a level draws before any buffer exists, as the planning

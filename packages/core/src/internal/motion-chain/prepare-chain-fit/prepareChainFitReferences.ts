@@ -1,10 +1,10 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IReference } from "./IReference";
 
@@ -27,7 +27,7 @@ export function prepareChainFitReferences(
   ): IAutoMovieQuaternion | null {
     return joint === undefined
       ? null
-      : AutoMovieCoreQuaternion.normalize(
+      : AutoMovieGeometryQuaternion.normalize(
           rig.composer(bone, props.restFrames?.[bone])(joint),
         );
   }

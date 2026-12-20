@@ -1,3 +1,4 @@
+import { AutoMovieCoreAffordanceValidation } from "./AutoMovieCoreAffordanceValidation";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,8 +8,6 @@ import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceTravelRange,
 } from "@automovie/interface";
-
-import { AutoMovieCoreAffordanceValidation } from "../index";
 
 describe("AutoMovieCoreAffordanceValidation", (): void => {
   test("affordanceFollowedTravel is how far a coupled articulation travels for its leader's travel", (): void => {

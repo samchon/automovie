@@ -6,7 +6,7 @@ The source function `AutoMovieArchetypeFrame.axis` reads a frame's rotated unit 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates reading the frame's coordinate axis to `AutoMovieCoreTransform.axis`.
+Delegates reading the frame's coordinate axis to `AutoMovieGeometryTransform.axis`.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
@@ -7,9 +11,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH";
@@ -17,6 +18,9 @@ import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 import { targetsConstructionSplitBandTrace } from "./targetsConstructionSplitBandTrace";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
  * Read each column's ribbon scale, or the refusal for a column with none.
@@ -196,13 +200,13 @@ export function constructionSplitBandLocal(
         ): string | null => {
           const column: IAutoMovieBlendColumn = columns[index]!;
           for (const ribbon of [column.start, column.end]) {
-            const first: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(ribbon.first, factor);
-            const second: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+            const first: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(ribbon.first, factor);
+            const second: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
               ribbon.second,
               factor * factor,
             );
             if (
-              (isForward || AutoMovieCoreSolidVector.norm(ribbon.first) > 0) && AutoMovieCoreSolidVector.norm(first) <= 0
+              (isForward || AutoMovieGeometrySolidVector.norm(ribbon.first) > 0) && AutoMovieGeometrySolidVector.norm(first) <= 0
             )
               return "a scaled first ribbon vector vanishes";
             if (

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMotionSampling,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -32,11 +32,11 @@ export function humanLegAxisOf(
   crotch: number,
 ): IAutoMovieHumanLegAxis.IFrames {
   const Y: AutoMovieVector3Tuple = [0, 1, 0];
-  const shank: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
-    AutoMovieCoreSolidVector.sub(bones.knee, bones.ankle),
+  const shank: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
+    AutoMovieGeometrySolidVector.sub(bones.knee, bones.ankle),
   );
-  const thigh: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
-    AutoMovieCoreSolidVector.sub(bones.hip, bones.knee),
+  const thigh: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
+    AutoMovieGeometrySolidVector.sub(bones.hip, bones.knee),
   );
   function turn(
     a: AutoMovieVector3Tuple,
@@ -44,16 +44,16 @@ export function humanLegAxisOf(
     from: number,
     span: number,
   ): IAutoMovieHumanLegAxis.ITurn {
-    const axis: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(a, b);
-    const sine: number = AutoMovieCoreSolidVector.norm(axis);
+    const axis: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(a, b);
+    const sine: number = AutoMovieGeometrySolidVector.norm(axis);
     return {
       from,
       span,
       axis:
         sine > 1e-12
-          ? AutoMovieCoreSolidVector.scale(axis, 1 / sine)
+          ? AutoMovieGeometrySolidVector.scale(axis, 1 / sine)
           : [1, 0, 0],
-      angle: Math.atan2(sine, AutoMovieCoreSolidVector.dot(a, b)),
+      angle: Math.atan2(sine, AutoMovieGeometrySolidVector.dot(a, b)),
     };
   }
   const turns: IAutoMovieHumanLegAxis.ITurn[] = [
@@ -62,7 +62,7 @@ export function humanLegAxisOf(
     turn(thigh, Y, s1 - crotch, crotch),
   ];
   const smoother: (ratio: number) => number =
-    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+    AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
   function carry(
     s: number,
     vector: AutoMovieVector3Tuple,
@@ -98,20 +98,20 @@ export function humanLegAxisOf(
   // the normal's slope (Simpson over a millimetre) from below the ankle ring.
   function n(s: number): AutoMovieVector3Tuple {
     const d: AutoMovieVector3Tuple = carry(s, Y);
-    return AutoMovieCoreSolidVector.scale(d, 1 / d[1]);
+    return AutoMovieGeometrySolidVector.scale(d, 1 / d[1]);
   }
   const count: number = Math.ceil(s1 - s0 + 2 * HUMAN_LEG_AXIS_PAD);
   const origins: AutoMovieVector3Tuple[] = [[0, s0 - HUMAN_LEG_AXIS_PAD, 0]];
   for (let i: number = 0; i < count; i++) {
     const a: number = s0 - HUMAN_LEG_AXIS_PAD + i;
     const p: AutoMovieVector3Tuple = origins[i]!;
-    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       p,
-      AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.add(
+      AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.add(
             n(a),
-            AutoMovieCoreSolidVector.scale(n(a + 0.5), 4),
+            AutoMovieGeometrySolidVector.scale(n(a + 0.5), 4),
           ),
           n(a + 1),
         ),

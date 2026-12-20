@@ -1,8 +1,9 @@
-import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
-import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { AutoMovieGeometryMath, AutoMovieGeometryStationHermite } from "@automovie/geometry";
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
 import type { IStation } from "./IStation";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /** Fill the periodic support SplineCurve.jet reads at phase `t`. */
 export function fill(station: IStation, n: number, t: number): void {
@@ -16,13 +17,13 @@ export function fill(station: IStation, n: number, t: number): void {
     if (station.filled[j] === 1) continue;
     for (let order: number = 0; order < orderCount; order++) {
       const w: number[] = controls.weights[order]!;
-      controls.c[order]![j] = AutoMovieCoreStationHermite.component(
+      controls.c[order]![j] = AutoMovieGeometryStationHermite.component(
         controls.a,
         controls.b,
         w,
         j,
       );
-      controls.c[order]![n + j] = AutoMovieCoreStationHermite.component(
+      controls.c[order]![n + j] = AutoMovieGeometryStationHermite.component(
         controls.a,
         controls.b,
         w,
@@ -30,7 +31,7 @@ export function fill(station: IStation, n: number, t: number): void {
       );
       if (station.lift !== undefined) {
         const l: ILift = station.lift;
-        const value: number = AutoMovieCoreStationHermite.component(
+        const value: number = AutoMovieGeometryStationHermite.component(
           l.a,
           l.b,
           l.weights[order]!,

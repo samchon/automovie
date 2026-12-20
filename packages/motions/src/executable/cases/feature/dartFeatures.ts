@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -90,7 +91,7 @@ function dart(): IAutoMovieMotionHumanProp {
     subject: "dart",
     frame: {
       position: { x: -0.22, y: 0.95, z: 0.15 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     shapes: [
@@ -99,7 +100,7 @@ function dart(): IAutoMovieMotionHumanProp {
         material: "brass",
         transform: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
             x: 1,
             y: 0,
             z: 0,
@@ -139,7 +140,7 @@ function board(): IAutoMovieMotionHumanProp {
     subject: "board",
     frame: {
       position: { x: 0, y: 1.73, z: 2.37 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     shapes: [],

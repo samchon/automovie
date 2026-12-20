@@ -1,8 +1,7 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { vclose } from "@automovie/config";
-import {
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContent,
@@ -83,7 +82,7 @@ describe("AutoMovieArchetypeEnvironment.create references", (): void => {
     assert.ok(
       vclose(
         top,
-        AutoMovieCoreVector3.add(environment.stage.set[1]!.position, {
+        AutoMovieGeometryVector3.add(environment.stage.set[1]!.position, {
           x: 0.02,
           y: 0.3,
           z: -0.01,

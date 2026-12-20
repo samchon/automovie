@@ -1,5 +1,7 @@
-import { powBinary64 } from "../binary64/binary64Operations";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /** The Hermite rounding minus the positive power, differentiated in station and clock. */
 export function roundSplitBandForksCorrection(

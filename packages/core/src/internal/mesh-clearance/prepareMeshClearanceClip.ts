@@ -1,7 +1,9 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { orient2d } from "../convex-hull/hullQueries/orient2d";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const orient2d = AutoMovieGeometryMath.orient2d;
 
 /*
  * Sutherland-Hodgman clipping of a projected polygon against one triangle,

@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMath,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreArticulation, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
@@ -167,14 +167,14 @@ export function humanPhysicalStandingPoseFit(
                 : undefined;
         for (const point of shape.points) {
           const local: IAutoMovieVector3 =
-            AutoMovieCorePhysics.preparePhysicalSupportPoint(point)(
+            AutoMovieGeometryPhysics.preparePhysicalSupportPoint(point)(
               shape.transform,
             );
           points.push({
             bone,
             region,
             local,
-            world: AutoMovieCorePhysics.preparePhysicalSupportPoint(local),
+            world: AutoMovieGeometryPhysics.preparePhysicalSupportPoint(local),
           });
         }
       }
@@ -216,7 +216,7 @@ export function humanPhysicalStandingPoseFit(
         targets[foot]!,
         own,
         floor,
-        AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.rotateVector(
           targets[`${side}LowerLeg`]!.rotation,
           {
             x: flexion.axis === "x" ? 1 : 0,
@@ -242,15 +242,15 @@ export function humanPhysicalStandingPoseFit(
     );
     if (!heel || !forefoot || forefoot.local.z - heel.local.z <= tolerance)
       return refuse("support-geometry", "$input.profile.segments", { foot, heel: heel?.local, forefoot: forefoot?.local }, "distinct heel and forefoot contact points");
-    const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(forefoot.local, heel.local),
+    const line: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.subtract(forefoot.local, heel.local),
     );
     let lateral: IVertex = heel;
     let span: number = 0;
     for (const vertex of own) {
-      const width: number = AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.cross(
-          AutoMovieCoreVector3.subtract(vertex.local, heel.local),
+      const width: number = AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.cross(
+          AutoMovieGeometryVector3.subtract(vertex.local, heel.local),
           line,
         ),
       );
@@ -304,7 +304,7 @@ export function humanPhysicalStandingPoseFit(
     if (!swingHumanPhysicalShank(profile, seeded, plan.side, plan.foot))
       return refuse("fit", "$input.targets", plan.side, "a shank target that reaches its planted ankle");
 
-  const solve = AutoMovieCorePhysics.prepareSolvePhysicalArticulationTargets({
+  const solve = AutoMovieCoreArticulation.prepareSolvePhysicalArticulationTargets({
     profile,
     bones,
   });
@@ -314,7 +314,7 @@ export function humanPhysicalStandingPoseFit(
     iterations,
     measure: (poses: Poses): number[] =>
       goals.flatMap((goal: (typeof goals)[number]): number[] => {
-        const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        const error: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
           goal.world(poses[goal.bone]!),
           goal.target,
         );
@@ -341,7 +341,7 @@ export function humanPhysicalStandingPoseFit(
     return refuse("anchor", "$input.targets", posed, "coincident fitted joint anchors", residual);
   if (
     profile.joints.some((joint: IAutoMoviePhysicalJoint): boolean =>
-      AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(joint)(
+      AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint)(
         posed[joint.parent]!,
         posed[joint.child]!,
       ).some(
@@ -362,7 +362,7 @@ export function humanPhysicalStandingPoseFit(
     profile.segments.some((segment: IAutoMoviePhysicalSegment): boolean =>
       segment.shapes.some(
         (shape: IAutoMoviePhysicalShape): boolean =>
-          AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest(shape)(
+          AutoMovieGeometryPhysics.preparePhysicalShapeBoundsLowest(shape)(
             posed[segment.bone]!,
           ) <
           floor - tolerance,
@@ -376,10 +376,10 @@ export function humanPhysicalStandingPoseFit(
       sum: IAutoMovieVector3,
       segment: IAutoMoviePhysicalSegment,
     ): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.add(
         sum,
-        AutoMovieCoreVector3.scale(
-          AutoMovieCorePhysics.preparePhysicalSupportPoint(
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
             segment.centerOfMass,
           )(
             posed[segment.bone]!,
@@ -390,7 +390,7 @@ export function humanPhysicalStandingPoseFit(
     { x: 0, y: 0, z: 0 },
   );
   if (
-    AutoMovieCoreMath.prepareConvexHull2D()(base).length < 3 ||
+    AutoMovieGeometryMath.prepareConvexHull2D()(base).length < 3 ||
     AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
       base,
     )(center) < 0
@@ -429,7 +429,7 @@ const BEARING: number = 0.006;
  * each leg's two-link Jacobian conditioned (condition number about 9 for equal
  * thigh and shank) and is the most the ankle allows: the shank leans half the
  * knee's flexion, on top of the sole plant's 16 degrees of dorsiflexion, within
- * the loaded ankle's 39 degrees (`AutoMovieCoreAnkleDorsiflexion`) with 8 degrees to
+ * the loaded ankle's 39 degrees (`AutoMovieHumanAnkleDorsiflexion`) with 8 degrees to
  * spare.
  */
 const KNEE: number = Math.PI / 6;
@@ -470,10 +470,10 @@ function prepareAnchors(
 ): (poses: Poses) => boolean {
   const joints = profile.joints.map((joint: IAutoMoviePhysicalJoint) => ({
     joint,
-    parentPoint: AutoMovieCorePhysics.preparePhysicalSupportPoint(
+    parentPoint: AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
       joint.parentFrame.position,
     ),
-    childPoint: AutoMovieCorePhysics.preparePhysicalSupportPoint(
+    childPoint: AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
       joint.childFrame.position,
     ),
   }));
@@ -484,8 +484,8 @@ function prepareAnchors(
       return (
         parent !== undefined &&
         child !== undefined &&
-        AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(
+        AutoMovieGeometryVector3.length(
+          AutoMovieGeometryVector3.subtract(
             parentPoint(parent),
             childPoint(child),
           ),
@@ -533,7 +533,7 @@ function flexion(profile: IAutoMoviePhysicalProfile, targets: Poses): number {
         candidate.child === child,
     );
     return joint && targets[joint.parent]
-      ? AutoMovieCorePhysics.preparePhysicalSupportPoint(
+      ? AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
           joint.parentFrame.position,
         )(targets[joint.parent]!)
       : undefined;
@@ -542,11 +542,11 @@ function flexion(profile: IAutoMoviePhysicalProfile, targets: Poses): number {
   const knee: IAutoMovieVector3 | undefined = anchor("leftLowerLeg");
   const ankle: IAutoMovieVector3 | undefined = anchor("leftFoot");
   if (!hip || !knee || !ankle) return 0;
-  const thigh: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.subtract(knee, hip),
+  const thigh: number = AutoMovieGeometryVector3.length(
+    AutoMovieGeometryVector3.subtract(knee, hip),
   );
-  const shank: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.subtract(ankle, knee),
+  const shank: number = AutoMovieGeometryVector3.length(
+    AutoMovieGeometryVector3.subtract(ankle, knee),
   );
   return (
     thigh +

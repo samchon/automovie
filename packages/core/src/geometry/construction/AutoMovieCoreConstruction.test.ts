@@ -1,3 +1,15 @@
+import {
+  AutoMovieGeometryConstructionAdmission,
+  AutoMovieGeometrySolidVector as Vector,
+  AutoMovieGeometryText,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
+import { AutoMovieCoreConstruction } from "./AutoMovieCoreConstruction";
+import { AutoMovieCoreConstructionSeeds } from "./AutoMovieCoreConstructionSeeds";
+import { AutoMovieCoreConstructionWidths } from "./AutoMovieCoreConstructionWidths";
+import { AutoMovieCoreLoftPoint } from "../loft/AutoMovieCoreLoftPoint";
+import { AutoMovieCoreViewLoft } from "../loft/AutoMovieCoreViewLoft";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -23,18 +35,6 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreConstructionAdmission,
-  AutoMovieCoreConstructionSeeds,
-  AutoMovieCoreConstructionWidths,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreSolidVector as Vector,
-  AutoMovieCoreText,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "../../index";
 import {
   ConstructionChecks,
 } from "../../internal/test/engine/construction/ConstructionChecks";
@@ -1794,7 +1794,7 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
     ): IAutoMovieConstructionRealization.IRealization {
       const part: IAutoMovieViewPart = {
         name: "phase-tube-" + name,
-        axis: AutoMovieCoreViewAxis.horizontal(),
+        axis: AutoMovieGeometryViewAxis.horizontal(),
         stations: [0, 25, 50, 75, 100],
         front: { positive: outline(1), negative: outline(-1) },
         side: { positive: outline(1), negative: outline(-1) },
@@ -1805,12 +1805,12 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
               {
                 site: "bottom",
                 station: 0,
-                value: AutoMovieCoreViewSection.ELLIPSE,
+                value: AutoMovieGeometryViewSection.ELLIPSE,
               },
               {
                 site: "top",
                 station: 100,
-                value: AutoMovieCoreViewSection.ELLIPSE,
+                value: AutoMovieGeometryViewSection.ELLIPSE,
               },
             ],
           },
@@ -1844,8 +1844,8 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
       const seen: Set<string> = new Set();
       for (let v: number = 2; v < real.mesh.coordinates.length; v += 3)
         seen.add(turn(real.mesh.coordinates[v]!));
-      assert.deepEqual([...seen].sort(AutoMovieCoreText.compareCodeUnits), [...new Set(expected.map(turn))].sort(
-          AutoMovieCoreText.compareCodeUnits,
+      assert.deepEqual([...seen].sort(AutoMovieGeometryText.compareCodeUnits), [...new Set(expected.map(turn))].sort(
+          AutoMovieGeometryText.compareCodeUnits,
         ), `${label} phases`);
     }
     const clustered: number[] = [
@@ -1997,7 +1997,7 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
     }
     const tube: IAutoMovieViewPart = {
       name: "relief-tube",
-      axis: AutoMovieCoreViewAxis.horizontal(),
+      axis: AutoMovieGeometryViewAxis.horizontal(),
       stations: [0, 25, 50, 75, 100],
       front: { positive: outline(1), negative: outline(-1) },
       side: { positive: outline(1), negative: outline(-1) },
@@ -2008,12 +2008,12 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
             {
               site: "bottom",
               station: 0,
-              value: AutoMovieCoreViewSection.ELLIPSE,
+              value: AutoMovieGeometryViewSection.ELLIPSE,
             },
             {
               site: "top",
               station: 100,
-              value: AutoMovieCoreViewSection.ELLIPSE,
+              value: AutoMovieGeometryViewSection.ELLIPSE,
             },
           ],
         },
@@ -2413,7 +2413,7 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    */
   test("a split with further seams refuses what it cannot realize at admission", (): void => {
     function refused(root: IAutoMovieConstructionSplit, reason: RegExp): void {
-      const admitted = AutoMovieCoreConstructionAdmission.admit(root);
+      const admitted = AutoMovieGeometryConstructionAdmission.admit(root);
       assert.ok(!admitted.success);
       assert.equal(admitted.value, null);
       assert.match(admitted.errors[0]?.reason ?? "", reason);

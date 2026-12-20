@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryModelValidationOperations,
+  AutoMovieGeometryText,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
@@ -12,13 +17,13 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { ENVIRONMENT_MEDIA } from "./ENVIRONMENT_MEDIA";
 import { MATERIAL_MEDIA } from "./MATERIAL_MEDIA";
 import { checkAsset } from "./checkAsset";
 import { environmentIntent } from "./environmentIntent";
-import { materialTextureSlots } from "./materialTextureSlots";
+
+const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
+const materialTextureSlots = AutoMovieGeometryModelValidationOperations.materialTextureSlots;
 
 /**
  * Cross-check every sampled material, environment and surface-graphic image
@@ -32,7 +37,7 @@ export function validateTextureAssets(
   props: IAutoMovieTextureClosureInput,
 ): IAutoMovieConstraintValidation {
   const out: IAutoMovieViolationCollector =
-    new AutoMovieCoreViolationCollector();
+    new AutoMovieGeometryViolationCollector();
   const records: Map<string, IAutoMovieAssetProvenance> = new Map(
     props.assets.map(
       (

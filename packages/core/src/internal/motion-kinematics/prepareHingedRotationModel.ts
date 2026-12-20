@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
@@ -10,17 +15,17 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { ISolution } from "../motion-distal-twist/ISolution";
 import { prepareSolveProjection } from "../motion-distal-twist/prepareSolveProjection";
 import { basisOf } from "../motion-frame/basisOf";
 import type { IHingedRotationModel } from "./IHingedRotationModel";
+
+const prepareToClinicalAngle = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;
 
 /** Bind the lower joint and distal projection to the rig before posing it. */
 export function prepareHingedRotationModel(
@@ -78,7 +83,7 @@ export function prepareHingedRotationModel(
       clamp: clampEffector,
     });
   const restInverse: IAutoMovieQuaternion =
-    rig?.effectorRestInverse() ?? AutoMovieCoreQuaternion.inverse(rest);
+    rig?.effectorRestInverse() ?? AutoMovieGeometryQuaternion.inverse(rest);
   const preparedEffector: AutoMovieCoreMotionDistalTwist.IPrepared =
     rig?.distalTwist() ??
     AutoMovieCoreMotionDistalTwist.prepare({
@@ -90,14 +95,14 @@ export function prepareHingedRotationModel(
   const decomposeLower: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       lowerBasis,
       lowerFrame,
       prepared.lowerDomain,
     );
-  const composeLower: AutoMovieCoreKinematicsJointRotation.IComposer =
+  const composeLower: AutoMovieGeometryKinematicsJointRotation.IComposer =
     rig?.composer(lowerBone, lowerFrame) ??
-    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       lowerBasis,
       lowerFrame,
     );

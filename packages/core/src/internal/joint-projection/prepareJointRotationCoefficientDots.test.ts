@@ -1,10 +1,12 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import type { IProps } from "./IProps";
 import { prepareJointRotationCoefficientDots } from "./prepareJointRotationCoefficientDots";
+
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 
 const H: number = Math.SQRT1_2;
 const REST: IAutoMovieJointPose = { bone: "leftUpperArm", flexion: 0, abduction: 0, twist: 0 };

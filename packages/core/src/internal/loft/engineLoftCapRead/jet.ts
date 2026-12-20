@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftCapSourceOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftCapRead,
@@ -8,11 +13,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import { at } from "../engineLoftCapSource/at";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
-import { jets } from "../engineLoftViewRead/jets";
+
 import { finite } from "./finite";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const at = AutoMovieGeometryLoftCapSourceOperations.at;
+const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
 /**
  * Read the second-order jet of a cap at a station past the layers.

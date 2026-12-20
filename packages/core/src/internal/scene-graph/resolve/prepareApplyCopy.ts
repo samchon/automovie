@@ -1,4 +1,8 @@
 import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometrySceneGraphOperations,
+} from "@automovie/geometry";
+import {
   IAutoMovieChannel,
   IAutoMovieCopyDriver,
   IAutoMovieNode,
@@ -6,10 +10,13 @@ import {
 } from "@automovie/interface";
 
 import { lerpChannelValues } from "../../animation-channels/lerpChannelValues";
-import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerpChannelValues";
+
 import { copyInfluenceFinding } from "./copyInfluenceFinding";
-import { deferPreparation } from "./deferPreparation";
+
 import { setChannel } from "./setChannel";
+
+const prepareSlerpChannelValues = AutoMovieGeometryAnimationChannelsOperations.prepareSlerpChannelValues;
+const deferPreparation = AutoMovieGeometrySceneGraphOperations.deferPreparation;
 
 export function prepareApplyCopy(
   d: IAutoMovieCopyDriver,

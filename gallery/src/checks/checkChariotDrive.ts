@@ -1,4 +1,5 @@
-﻿import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMovieResolvedBones,
@@ -56,13 +57,13 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
       }
       const bones: IAutoMovieResolvedBones = pose(time);
       for (const [index, socket] of sockets.flatMap((read) => read(bones)).entries()) {
-        const local: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(socket.point, floor);
+        const local: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(socket.point, floor);
         assert(Math.abs(local.x) <= 1.07 / 2 && Math.abs(local.z) <= 0.5 / 2,
           `${socket.socket} leaves the deck at ${time} s`);
         assert(local.y >= -AutoMovieCoreFilmTolerance.RIGID && local.y <= AutoMovieCoreFilmTolerance.SITE,
           `${socket.socket} is ${local.y} m above the deck at ${time} s`);
         if (frame === 0) plants.push(local);
-        else assert(AutoMovieCoreVector3.distance(local, plants[index]!) <= AutoMovieCoreFilmTolerance.SLIP,
+        else assert(AutoMovieGeometryVector3.distance(local, plants[index]!) <= AutoMovieCoreFilmTolerance.SLIP,
           `${socket.socket} slides at ${time} s`);
       }
     }

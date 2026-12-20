@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionNative,
@@ -10,11 +11,14 @@ import type {
 
 import type { Reader } from "./Reader";
 import { chainPhase } from "./chainPhase";
-import { declares } from "./declares";
+
 import { phaseFrom } from "./phaseFrom";
-import { prepare } from "./prepare";
+
 import { reader } from "./types/reader";
 import { valued } from "./valued";
+
+const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
+const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;
 
 /** Prepare a native section's point and phase derivative reader. */
 export function phase(

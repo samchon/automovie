@@ -1,7 +1,9 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRomTolerance,
+} from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreRomTolerance } from "../../rom/AutoMovieCoreRomTolerance";
 import type { HingedIntervalBound } from "./HingedIntervalBound";
 import type { HingedUpperRotation } from "./HingedUpperRotation";
 
@@ -42,7 +44,7 @@ export function prepareHingedReferenceInterval(
     (low: number, high: number): number => {
       const middle: number = (low + high) / 2;
       const distance: number =
-        (AutoMovieCoreQuaternion.angleAfterNormalize(
+        (AutoMovieGeometryQuaternion.angleAfterNormalize(
           upper(middle),
           reference,
         ) *
@@ -50,7 +52,7 @@ export function prepareHingedReferenceInterval(
         Math.PI;
       const minimum: number = Math.max(
         0,
-        distance - (high - low) / 2 - AutoMovieCoreRomTolerance,
+        distance - (high - low) / 2 - AutoMovieGeometryRomTolerance,
       );
       return geometric(low, high) + weight * (minimum + lower);
     };

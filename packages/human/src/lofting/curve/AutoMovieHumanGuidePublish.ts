@@ -8,7 +8,7 @@ import { humanGuidePublish } from "../../internal/loft-sampling/guide-publish/hu
 /**
  * A polar guide's jet published by arclength in its section's chart (rule
  * J1), the form a seam's owner hands its neighbour: the guide's point and its
- * angle derivatives (`AutoMovieCorePolarSector.point`) turned into the arclength
+ * angle derivatives (`AutoMovieGeometryPolarSector.point`) turned into the arclength
  * jet of `AutoMovieHumanSeam.publish`.
  */
 export namespace AutoMovieHumanGuidePublish {

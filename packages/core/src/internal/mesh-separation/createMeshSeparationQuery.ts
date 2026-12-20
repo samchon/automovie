@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -5,8 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitTriangleIndicesOf } from "../mesh-topology/admitTriangleIndicesOf";
 import { buildMeshSeparationQuery } from "./buildMeshSeparationQuery";
+
+const admitTriangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.admitTriangleIndicesOf;
 
 /**
  * Build a query against a copied resident mesh.

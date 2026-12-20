@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
 import { solidMeshCreate } from "./solidMeshCreate";
-import { solidMeshTessellateBridge } from "./solidMeshTessellateBridge";
+
+const solidMeshTessellateBridge = AutoMovieGeometrySolidMeshOperations.solidMeshTessellateBridge;
 
 // Ring 0..3: a unit square at z = 0; cycle 4..7: the same square at z = 1.
 function tube(): IAutoMovieSolidMesh.IMesh {

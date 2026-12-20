@@ -1,3 +1,5 @@
+import { AutoMovieCoreKinematics } from "../../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
 import { nclose, qclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,10 +14,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreKinematicsJointRotation,
-} from "../../index";
 import { AutoMovieCoreMotionJointProjection } from "./AutoMovieCoreMotionJointProjection";
 
 describe("AutoMovieCoreMotionJointProjection.prepare", (): void => {
@@ -116,8 +114,8 @@ function returnedScratch(
     twist: 0,
   };
   const frame: IAutoMovieRestFrame = { flexion: { sign: 1, neutral: 10 } };
-  const compose: AutoMovieCoreKinematicsJointRotation.IComposer =
-    AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const compose: AutoMovieGeometryKinematicsJointRotation.IComposer =
+    AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(
       basis,
       frame,
     );

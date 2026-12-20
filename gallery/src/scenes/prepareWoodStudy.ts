@@ -1,9 +1,10 @@
-import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
 import {
-  AutoMovieCoreRandom,
-  AutoMovieCoreSpace,
-  AutoMovieCoreTransform,
-} from "@automovie/core";
+  AutoMovieGeometryRandom,
+  AutoMovieGeometrySpace,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
+import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
+
 import type {
   IAutoMovieEnvironment,
   IAutoMovieInstanceSetDesign,
@@ -21,7 +22,7 @@ import type { IWoodStudy } from "./structures/IWoodStudy";
 export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
   const terrain = AutoMovieArchetypeEnvironment.terrain(
     study.terrain,
-    AutoMovieCoreRandom.deriveNumericSeed(study.seed, `${study.id}/terrain`),
+    AutoMovieGeometryRandom.deriveNumericSeed(study.seed, `${study.id}/terrain`),
   );
   if (!terrain.success) throw new Error(JSON.stringify(terrain.errors));
   const built = AutoMovieArchetypeEnvironment.create({
@@ -40,11 +41,11 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
   );
   if (ground === undefined) throw new Error(`Wood study "${study.id}" has no ground.`);
   const heightAt: (x: number, z: number) => number =
-    AutoMovieCoreSpace.prepareSurfaceHeightAt(ground);
+    AutoMovieGeometrySpace.prepareSurfaceHeightAt(ground);
 
   function place(site: IWoodStudy.IPlace, out: IAutoMovieVector3, lower: number): IAutoMovieTransform {
     const turn: number = (site.yaw * Math.PI) / 180;
-    return AutoMovieCoreTransform.facing(
+    return AutoMovieGeometryTransform.facing(
       { x: site.x, y: heightAt(site.x, site.z) - lower, z: site.z },
       out,
       { x: Math.cos(turn), y: 0, z: -Math.sin(turn) },

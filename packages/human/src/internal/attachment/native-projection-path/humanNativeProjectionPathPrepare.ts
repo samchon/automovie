@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNativeProjectionPath,
@@ -51,7 +51,7 @@ export function humanNativeProjectionPathPrepare(
   point0ReadAttempts++;
   const end: AutoMovieVector3Tuple = original.axis.at(tip).origin;
   const projection: number = Math.hypot(
-    ...AutoMovieCoreSolidVector.sub(end, start),
+    ...AutoMovieGeometrySolidVector.sub(end, start),
   );
   if (projection === Infinity || projection <= 0)
     throw new Error(

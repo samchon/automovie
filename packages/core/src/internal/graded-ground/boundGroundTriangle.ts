@@ -1,10 +1,12 @@
+import type { AutoMovieGeometryGradedGroundOperations } from "@automovie/geometry";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import type { IBedVerge } from "./IBedVerge";
-import type { IGradedGround } from "./IGradedGround";
-import type { IGroundBed } from "./IGroundBed";
-import type { IGroundSlope } from "./IGroundSlope";
 import { subtractBed } from "./subtractBed";
+
+type IBedVerge = AutoMovieGeometryGradedGroundOperations.IBedVerge;
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
+type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
+type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
 
 /**
  * The most by which a flat right triangle can miss the ground, metres.

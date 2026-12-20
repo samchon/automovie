@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -10,9 +14,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import type { ISolidRailContactCache } from "./ISolidRailContactCache";
@@ -27,6 +30,8 @@ import { solidRailSection } from "./solidRailSection";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";
 import { solidRailSolveProject } from "./solidRailSolveProject";
 import { solidRailSquare } from "./solidRailSquare";
+
+const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 export function solidRailExplain(
   part: IAutoMovieSolidSurface,
@@ -134,17 +139,17 @@ export function solidRailExplain(
       warnings.length > bWarningsStart
         ? warnings.slice(bWarningsStart)
         : undefined;
-    const outA: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(readA.u, readA.v),
+    const outA: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(readA.u, readA.v),
     );
-    const outB: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(readB.u, readB.v),
+    const outB: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(readB.u, readB.v),
     );
     if (outA === null)
       return refuse("the part's normal vanishes at the curve point");
     if (outB === null)
       return refuse("the host's normal vanishes at the curve point");
-    const normalsDot: number = AutoMovieCoreSolidVector.dot(outA, outB);
+    const normalsDot: number = AutoMovieGeometrySolidVector.dot(outA, outB);
     quantities.normals = normalsDot;
     nA = [
       outA[0] * part.orientation,
@@ -211,13 +216,13 @@ export function solidRailExplain(
     const partQuantities: Record<string, number> = {};
     if (mode === "station") {
       // A declared loop names the kept direction itself; the normals name it through the kept side.
-      const facing: number = AutoMovieCoreSolidVector.dot(
+      const facing: number = AutoMovieGeometrySolidVector.dot(
         a.u,
         toward === undefined ? nB : toward.part,
       );
       quantities.facing = facing;
       partQuantities.facing = facing;
-      const stationSpeed: number = AutoMovieCoreSolidVector.norm(a.u);
+      const stationSpeed: number = AutoMovieGeometrySolidVector.norm(a.u);
       quantities.stationSpeed = stationSpeed;
       partQuantities.stationSpeed = stationSpeed;
       if (Math.abs(facing) <= 0)
@@ -328,13 +333,13 @@ export function solidRailExplain(
     hostPlane = activeContact.hostPlane!;
     hostWorldAcross = activeContact.hostWorldAcross!;
   } else {
-    const bCross: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+    const bCross: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
       b.u,
       b.v,
     );
     const hostTowardValue: number =
-      AutoMovieCoreSolidVector.dot(bCross, nA) /
-      (AutoMovieCoreSolidVector.norm(bCross) || 1);
+      AutoMovieGeometrySolidVector.dot(bCross, nA) /
+      (AutoMovieGeometrySolidVector.norm(bCross) || 1);
     quantities.hostToward = hostTowardValue;
     const hostSquareQuantities: Record<string, number> = {};
     across = solidRailSquare(
@@ -360,7 +365,7 @@ export function solidRailExplain(
       );
     }
     hostPlane = solidRailPlane(b, across);
-    hostWorldAcross = AutoMovieCoreSolidVector.combine([
+    hostWorldAcross = AutoMovieGeometrySolidVector.combine([
       [across[0], b.u],
       [across[1], b.v],
     ]);
@@ -479,7 +484,7 @@ export function solidRailExplain(
   if (mode === "lean" && projectLeanAtRail) {
     // The lean is chosen on the contact chart. Carry the same direction in
     // world space to the rail, as the host's normal-section solve does.
-    const world: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+    const world: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [partAcross[0], a.u],
       [partAcross[1], a.v],
     ]);

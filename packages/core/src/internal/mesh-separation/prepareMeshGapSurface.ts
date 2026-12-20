@@ -1,9 +1,14 @@
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IMeshGapSurface } from "./IMeshGapSurface";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
+
+const buildMeshQueryHierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 /**
  * Prepare a mesh's triangles once for gap measurement.

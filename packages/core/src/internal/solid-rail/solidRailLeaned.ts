@@ -1,6 +1,6 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { SOLID_RAIL_LEAN } from "./SOLID_RAIL_LEAN";
 
@@ -17,18 +17,18 @@ export function solidRailLeaned(
   e: [number, number],
   share: number,
 ): void {
-  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [e[0], j.u],
     [e[1], j.v],
   ]);
-  const n: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.cross(j.u, j.v),
+  const n: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.cross(j.u, j.v),
   );
-  const u: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(j.u);
+  const u: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(j.u);
   if (n === null || u === null) return;
-  const t: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, d);
-  const x: number = AutoMovieCoreSolidVector.dot(u, d);
-  const y: number = AutoMovieCoreSolidVector.dot(u, t);
+  const t: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(n, d);
+  const x: number = AutoMovieGeometrySolidVector.dot(u, d);
+  const y: number = AutoMovieGeometrySolidVector.dot(u, t);
   const lean: number = (share *
     x *
     y) /
@@ -39,18 +39,18 @@ export function solidRailLeaned(
     d[1] + lean * t[1],
     d[2] + lean * t[2],
   ];
-  const chart: [number, number] | null = AutoMovieCoreSolidVector.solve2(
-    AutoMovieCoreSolidVector.dot(j.u, j.u),
-    AutoMovieCoreSolidVector.dot(j.u, j.v),
-    AutoMovieCoreSolidVector.dot(j.u, j.v),
-    AutoMovieCoreSolidVector.dot(j.v, j.v),
+  const chart: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+    AutoMovieGeometrySolidVector.dot(j.u, j.u),
+    AutoMovieGeometrySolidVector.dot(j.u, j.v),
+    AutoMovieGeometrySolidVector.dot(j.u, j.v),
+    AutoMovieGeometrySolidVector.dot(j.v, j.v),
     [
-      AutoMovieCoreSolidVector.dot(way, j.u),
-      AutoMovieCoreSolidVector.dot(way, j.v),
+      AutoMovieGeometrySolidVector.dot(way, j.u),
+      AutoMovieGeometrySolidVector.dot(way, j.v),
     ],
   );
   if (chart === null) return;
-  const speed: number = AutoMovieCoreSolidVector.norm(way);
+  const speed: number = AutoMovieGeometrySolidVector.norm(way);
   e[0] = chart[0] / speed;
   e[1] = chart[1] / speed;
 }

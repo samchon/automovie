@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -63,7 +64,7 @@ function assertMotionLaws(
     const inputs = sampleInputs(context, motion, time);
     const a = first(time, inputs, undefined, context.entry.posture);
     const b = second(time, inputs, undefined, context.entry.posture);
-    assert.ok(AutoMovieCoreVector3.distance(a.root, b.root) <= 1e-9);
+    assert.ok(AutoMovieGeometryVector3.distance(a.root, b.root) <= 1e-9);
     for (const value of [
       a.root.x,
       a.root.y,
@@ -86,7 +87,7 @@ function assertMotionLaws(
     }
     if (previous !== undefined)
       assert.ok(
-        AutoMovieCoreVector3.distance(a.root, previous) <=
+        AutoMovieGeometryVector3.distance(a.root, previous) <=
           body.measure.stature * 4 * step,
       );
     previous = a.root;

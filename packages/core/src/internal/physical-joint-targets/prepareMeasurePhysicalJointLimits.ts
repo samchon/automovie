@@ -1,4 +1,15 @@
 import type {
+  AutoMovieGeometryPhysicalJointChart,
+  AutoMovieGeometrySwingTwistRange,
+} from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysicalJointChartOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
+import type {
   IAutoMovieAngleRange,
   IAutoMovieMeasurePhysicalJointLimits,
   IAutoMovieMotionGeometry,
@@ -10,31 +21,23 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCoreSwingTwistRange,
-} from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
-import type { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
-import type {
-  AutoMovieCorePhysicalJointChart,
-} from "../../physics/constraint/AutoMovieCorePhysicalJointChart";
-import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
-import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
-import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
-import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
-import {
-  inverse as inverseQuaternion,
-  multiply,
-  normalize,
-} from "../rotation/quaternion";
-import { prepareNearestAngleAlias } from "../rotation/rotationOperations";
-import { rotationVectorLog } from "../rotation/rotationVectorLog";
-import type {
   IMeasurePhysicalJointLimitsAxis,
 } from "./IMeasurePhysicalJointLimitsAxis";
 import { prepareComponent } from "./prepareComponent";
 
+const prepareReadSwingTwist = AutoMovieGeometryKinematicsOperations.prepareReadSwingTwist;
+const prepareSwingTwistRadius = AutoMovieGeometryKinematicsOperations.prepareSwingTwistRadius;
+const prepareJointChartCompose = AutoMovieGeometryPhysicalJointChartOperations.prepareJointChartCompose;
+const prepareJointChartNearest = AutoMovieGeometryPhysicalJointChartOperations.prepareJointChartNearest;
+const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const normalize = AutoMovieGeometryQuaternion.normalize;
+const prepareNearestAngleAlias = AutoMovieGeometryMath.prepareNearestAngleAlias;
+const rotationVectorLog = AutoMovieGeometryRotationOperations.rotationVectorLog;
+
 export function prepareMeasurePhysicalJointLimits(
   joint: IAutoMovieMotionGeometry["joints"][number] &
-    Pick<AutoMovieCorePhysicalJointChart.IJoint, "order"> &
+    Pick<AutoMovieGeometryPhysicalJointChart.IJoint, "order"> &
     Pick<IAutoMoviePhysicalJoint, "range">,
 ): (
   parent: IAutoMovieRigidTransform,
@@ -48,7 +51,7 @@ export function prepareMeasurePhysicalJointLimits(
    * interval, radians, the third entry zero. A joint that declares a sequential
    * chart (`order`) is read in it, as the solver admits it
    * (`projectPhysicalJointRotation`): each Tait-Bryan angle of the chart's
-   * reading (`AutoMovieCorePhysicalJointChart.nearest`) against its free axis's
+   * reading (`AutoMovieGeometryPhysicalJointChart.nearest`) against its free axis's
    * range, a locked axis's, with the turn that reading leaves about it, against
    * zero; a pose the solver admitted then reads within its limits. Otherwise
    * free-axis limits use the wrapped twist projection 2 atan2(q.axis,q.w). Locked
@@ -72,12 +75,12 @@ export function prepareMeasurePhysicalJointLimits(
     const interval: IAutoMovieAngleRange = gate.constraint.swingTwist!.twist;
     const radian: number = Math.PI / 180;
     const readAt: ReturnType<
-      typeof AutoMovieCoreSwingTwistRange.prepareRead
+      typeof AutoMovieGeometrySwingTwistRange.prepareRead
     > = prepareReadSwingTwist(gate.frame);
     const radiusAt: ReturnType<
-      typeof AutoMovieCoreSwingTwistRange.prepareRadius
+      typeof AutoMovieGeometrySwingTwistRange.prepareRadius
     > = prepareSwingTwistRadius(gate.frame);
-    const aliasAt: ReturnType<typeof AutoMovieCoreMath.prepareNearestAngleAlias> =
+    const aliasAt: ReturnType<typeof AutoMovieGeometryMath.prepareNearestAngleAlias> =
       prepareNearestAngleAlias(interval);
     return (
       parent: IAutoMovieRigidTransform,

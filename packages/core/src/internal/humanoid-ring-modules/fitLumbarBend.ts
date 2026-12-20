@@ -1,7 +1,12 @@
-import { addScaled } from "../vectors/vector3";
-import { UP } from "../vectors/vector3/UP";
+import {
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 import type { ISection } from "./ISection";
 import { halfFacetSupport } from "./halfFacetSupport";
+
+const addScaled = AutoMovieGeometryVector3.addScaled;
+const UP = AutoMovieGeometryVectorsOperations.UP;
 
 /**
  * Fit the socket and its bevel to the inclined walls between ribs and shoulders.

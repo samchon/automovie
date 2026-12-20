@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreNaturalSpline,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicRecentre,
   IAutoMovieViewChain,
@@ -20,8 +18,8 @@ export function humanConicRecentrePhase(
   phase: number,
 ): number {
   const values: number[] = family.values.map((row: readonly number[]): number =>
-    AutoMovieCoreNaturalSpline.evaluate(
-      AutoMovieCoreNaturalSpline.create(family.knots, row),
+    AutoMovieGeometryNaturalSpline.evaluate(
+      AutoMovieGeometryNaturalSpline.create(family.knots, row),
       station,
     ),
   );
@@ -36,12 +34,12 @@ export function humanConicRecentrePhase(
     );
   const r: number = AutoMovieCoreViewChain.radius(section, phase);
   const [cu, cv] = [
-    AutoMovieCoreNaturalSpline.evaluate(
-      AutoMovieCoreNaturalSpline.create(family.knots, line.u),
+    AutoMovieGeometryNaturalSpline.evaluate(
+      AutoMovieGeometryNaturalSpline.create(family.knots, line.u),
       station,
     ),
-    AutoMovieCoreNaturalSpline.evaluate(
-      AutoMovieCoreNaturalSpline.create(family.knots, line.v),
+    AutoMovieGeometryNaturalSpline.evaluate(
+      AutoMovieGeometryNaturalSpline.create(family.knots, line.v),
       station,
     ),
   ];

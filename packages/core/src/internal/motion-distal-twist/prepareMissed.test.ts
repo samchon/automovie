@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieJointPose } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { prepareClampJointRom } from "../joint-rom/prepareClampJointRom";
-import { prepareAxisAngle } from "../rotation/quaternion";
+
 import { prepareMissed } from "./prepareMissed";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 const BASIS: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },
@@ -25,7 +30,7 @@ describe("prepareMissed", (): void => {
     basis: BASIS,
     clamp: prepareClampJointRom("leftHand", CONSTRAINT),
   });
-  const compose = AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(BASIS);
+  const compose = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(BASIS);
 
   test("measures residual radians beyond clamped wrist limits and omits or detaches projection by mode", (): void => {
     const unpaired = prepareMissed(projector, undefined, compose, false);

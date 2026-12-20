@@ -1,6 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreMath } from "@automovie/core";
 
 import { createRecoverySceneInput } from "../test/recovery/createRecoverySceneInput";
 import { solveRecoveryMapJointStep } from "./solveRecoveryMapJointStep";
@@ -49,7 +49,7 @@ describe("solveRecoveryMapJointStep", (): void => {
           normalized.push(Array.from({ length: width }, (_: unknown, column: number): number => (row === column ? Math.sqrt(damping) : 0)));
           right.push(0);
         }
-      const factors = AutoMovieCoreMath.decomposeSingularMatrix(normalized, {
+      const factors = AutoMovieGeometryMath.decomposeSingularMatrix(normalized, {
         maxEntries: budget.maxLinearEntries,
         maxSweeps: 128,
         orthogonalityTolerance: 1e-12,

@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryConstructionProfileOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionProfileRealize,
   IAutoMovieConstructionProfileSource,
@@ -5,11 +9,12 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
-import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
-import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import { appendConstructionProfileBody } from "./appendConstructionProfileBody";
 import { constructionProfileRealizeEqual } from "./constructionProfileRealizeEqual";
-import { createConstructionProfile } from "./createConstructionProfile";
+
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
+const createConstructionProfile = AutoMovieGeometryConstructionProfileOperations.createConstructionProfile;
 
 export function constructionProfileRealize(
   node: IAutoMovieConstructionProfileRealize.INode,

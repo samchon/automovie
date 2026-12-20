@@ -1,14 +1,16 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryLoftSectionSourceOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+  AutoMovieGeometryViewOutlineOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { create as outline } from "../../curve/engineViewOutline/create";
-import { create } from "../engineLoftSectionBoundary/create";
-import { read } from "../engineLoftSectionBoundary/read";
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
-import { bind } from "../engineLoftSectionSource/bind";
-import { jets } from "../engineLoftViewRead/jets";
+
 import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
 import { familyJet } from "./familyJet";
 import { nativeJet } from "./nativeJet";
@@ -16,6 +18,12 @@ import { otherJet } from "./otherJet";
 import { jet } from "./jet";
 import { jetProduct } from "./jetProduct";
 import { weight } from "./types/weight";
+
+const outline = AutoMovieGeometryViewOutlineOperations.create;
+const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;
+const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
+const bind = AutoMovieGeometryLoftSectionSourceOperations.bind;
+const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
   extents: [[2, 0, 0], [2, 0, 0], [2, 0, 0], [2, 0, 0]],

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -29,7 +30,7 @@ function vertices(
   const { positions } = part.geometry.mesh;
   const points: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < positions.length; i += 3) {
-    const local = AutoMovieCoreVector3.create(
+    const local = AutoMovieGeometryVector3.create(
       positions[i]!,
       positions[i + 1]!,
       positions[i + 2]!,
@@ -38,9 +39,9 @@ function vertices(
     points.push(
       transform === null
         ? local
-        : AutoMovieCoreVector3.add(
+        : AutoMovieGeometryVector3.add(
             transform.translation,
-            AutoMovieCoreQuaternion.rotateVector(transform.rotation, local),
+            AutoMovieGeometryQuaternion.rotateVector(transform.rotation, local),
           ),
     );
   }

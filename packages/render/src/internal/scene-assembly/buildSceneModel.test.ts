@@ -1,12 +1,9 @@
+import { AutoMovieCoreGeometry, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryMaterial, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMaterial,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+
 import {
   AutoMovieHumanoidBone,
   type IAutoMovieMaterial,
@@ -467,12 +464,12 @@ describe("procedural skinned surfaces", (): void => {
         z: before[3 * index + 2]!,
       };
       same =
-        AutoMovieCoreMaterial.sampleProceduralSurface({
+        AutoMovieGeometryMaterial.sampleProceduralSurface({
           type: "object",
           surface,
           point,
         }).value ===
-        AutoMovieCoreMaterial.sampleProceduralSurface({
+        AutoMovieGeometryMaterial.sampleProceduralSurface({
           type: "object",
           surface,
           point: rest,
@@ -649,9 +646,9 @@ describe("skinned morph regions", (): void => {
     prepareApplyPose(built, model.skeleton!)(pose);
     built.object.updateMatrixWorld(true);
     const resolve = AutoMovieCoreKinematics.prepareResolvePose(model.skeleton!);
-    const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, resolve({ skeleton: "tube-rig", root: null, joints: [] }));
+    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, resolve({ skeleton: "tube-rig", root: null, joints: [] }));
     const expected: Float64Array = new Float64Array(mesh.positions.length);
-    skinInto(resolve(pose), expected, AutoMovieCoreSkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
+    skinInto(resolve(pose), expected, AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
     const sourceOf: Map<string, number> = new Map();
     for (let v: number = 0; v < mesh.positions.length / 3; ++v)
       sourceOf.set(mesh.positions.slice(3 * v, 3 * v + 3).map((x: number): string => Math.fround(x).toFixed(5)).join(), v);

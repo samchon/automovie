@@ -1,8 +1,8 @@
 /*
- * The sweep's swivel step, degrees (`AutoMovieCoreHingedArmSwivel.STEP`).
+ * The sweep's swivel step, degrees (`AutoMovieGeometryHingedArmSwivel.STEP`).
  */
 /*
- * Golden-section passes per refinement (`AutoMovieCoreHingedArmSwivel.REFINEMENTS`).
+ * Golden-section passes per refinement (`AutoMovieGeometryHingedArmSwivel.REFINEMENTS`).
  */
 /*
  * Bisections of a legality edge on a placed pole's walk (`IProps.placed`): a 3

@@ -1,4 +1,5 @@
-import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
+import { AutoMovieGeometryGravity } from "@automovie/geometry";
+const STANDARD_GRAVITY = AutoMovieGeometryGravity.STANDARD;
 
 export function resolveCenterOfMassFrequency(
   length: number,

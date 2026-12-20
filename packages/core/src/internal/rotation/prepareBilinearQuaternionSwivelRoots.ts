@@ -1,7 +1,12 @@
-import { wrapDegrees } from "../scalar-arithmetic/scalarArithmetic/wrapDegrees";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import { prepareBilinearSwivelAdjugate } from "./prepareBilinearSwivelAdjugate";
 import { prepareBilinearSwivelRankSign } from "./prepareBilinearSwivelRankSign";
-import { RAD2DEG } from "./quaternion/RAD2DEG";
+
+const wrapDegrees = AutoMovieGeometryMath.wrapDegrees;
+const RAD2DEG = AutoMovieGeometryRotationOperations.RAD2DEG;
 
 /**
  * Prepare the isolated swivels proposed where a quaternion circle has two-axis

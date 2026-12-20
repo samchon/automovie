@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieBuiltSpace, IAutoMovieSubjectBox } from "@automovie/interface";
 
-
 import { readBuiltSpaceVolumeBounds } from "./readBuiltSpaceVolumeBounds";
 
 const NAMED: IAutoMovieBuiltSpace = { id: "bay", kind: "room", parent: null, cells: [] };

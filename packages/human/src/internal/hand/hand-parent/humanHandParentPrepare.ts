@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreViewAxis,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryViewAxis,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHandParent,
   IAutoMovieHumanSourceDefinition,
@@ -21,7 +21,7 @@ export function humanHandParentPrepare(
       "A hand attachment needs its successful actual arm original",
     );
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (admitted === null)
     throw new Error(
       `The actual ${part.name} has no direct original hand field: null`,
@@ -45,7 +45,7 @@ export function humanHandParentPrepare(
         station: number,
       ): IAutoMovieHumanHandParent.IOutput["stations"][number] => {
         const frame: IAutoMovieHumanHandParent.Frame = part.axis.at(station);
-        return { station, frame, normal: AutoMovieCoreViewAxis.normal(frame) };
+        return { station, frame, normal: AutoMovieGeometryViewAxis.normal(frame) };
       },
     ),
   };

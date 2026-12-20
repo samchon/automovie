@@ -1,8 +1,8 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSkeleton } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { validatePose } from "./validatePose";
 
 const SKELETON: IAutoMovieSkeleton = {
@@ -37,7 +37,7 @@ describe("validatePose", (): void => {
     });
     assert.equal(clean.items.length, 0);
 
-    const injected = new AutoMovieCoreViolationCollector();
+    const injected = new AutoMovieGeometryViolationCollector();
     const returned = validatePose({
       skeleton: SKELETON,
       pose: {

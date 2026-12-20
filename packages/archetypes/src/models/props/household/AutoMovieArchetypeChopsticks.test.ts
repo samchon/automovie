@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -40,12 +41,12 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
     const at: IAutoMovieVector3 = index.frame.translation;
     const upper = pair.shapes().find((shape): boolean => shape.id === "upper");
     assert.ok(upper !== undefined);
-    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
+    const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
     // A third along the stick is a sixth of its length from its middle.
-    const station: number = AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(at, upper.transform.position), along);
+    const station: number = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(at, upper.transform.position), along);
     assert.ok(Math.abs(Math.abs(station) - LENGTH / 6) <= 1e-9, `a third along the upper stick: ${station}`);
     const axis: IAutoMovieVector3 = axisAt(pair, at.z);
-    assert.ok(Math.abs(AutoMovieCoreVector3.distance(at, axis) - DIAMETER / 2) <= 1e-9, "on the upper stick's surface");
+    assert.ok(Math.abs(AutoMovieGeometryVector3.distance(at, axis) - DIAMETER / 2) <= 1e-9, "on the upper stick's surface");
     assert.ok(at.x > axis.x, "on the side away from the lower stick");
   });
 });
@@ -54,6 +55,6 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
 function axisAt(pair: AutoMovieArchetype<AutoMovieArchetypeChopsticks.Affordance, string>, z: number): IAutoMovieVector3 {
   const upper = pair.shapes().find((shape): boolean => shape.id === "upper");
   assert.ok(upper !== undefined);
-  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
-  return AutoMovieCoreVector3.addScaled(upper.transform.position, along, (z - upper.transform.position.z) / along.z);
+  const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieGeometryVector3.addScaled(upper.transform.position, along, (z - upper.transform.position.z) / along.z);
 }

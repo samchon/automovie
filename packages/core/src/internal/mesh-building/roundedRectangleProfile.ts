@@ -1,9 +1,11 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshWeldGrid } from "@automovie/geometry";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
 import type { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+
 import { positive } from "../geometry-admission/positive";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /**
  * Sample one quarter circle and reflect it across both axes.
@@ -64,8 +66,8 @@ export function roundedRectangleProfile(
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (!(turn > 0))
       throw new Error("rounded profile loses strict convexity at this scale");
-    const u: number = Math.round(c.x * AutoMovieCoreMeshWeldGrid);
-    const v: number = Math.round(c.y * AutoMovieCoreMeshWeldGrid);
+    const u: number = Math.round(c.x * AutoMovieGeometryMeshWeldGrid);
+    const v: number = Math.round(c.y * AutoMovieGeometryMeshWeldGrid);
     if (overflowsBinary64(u) || overflowsBinary64(v))
       throw new Error("rounded profile exceeds the mesh weld grid");
     const cell: string = `${u},${v}`;

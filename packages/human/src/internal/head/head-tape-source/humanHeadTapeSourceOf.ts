@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftViewSource } from "@automovie/core";
+import { AutoMovieGeometryLoftViewSource } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadTapeSource,
   IAutoMovieLoftViewSource,
@@ -12,7 +12,7 @@ export function humanHeadTapeSourceOf(
   part: IAutoMovieViewPart,
 ): IAutoMovieHumanHeadTapeSource.IReader {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (admitted === null || !admitted.success)
     throw new Error(
       `Head tape has no admitted direct original source: ${part.name}`,

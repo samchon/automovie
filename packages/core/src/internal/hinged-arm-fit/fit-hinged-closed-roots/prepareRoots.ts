@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwivelArcs,
+  AutoMovieGeometrySwivelJointReadings,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieQuaternion,
@@ -5,10 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSwivelArcs } from "../../../kinematics/inverse/AutoMovieCoreSwivelArcs";
-import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
 
 /**
@@ -17,19 +19,19 @@ import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
  */
 export function prepareRoots(
   { basis, frame }: IFitHingedClosedRootsPropsEnd,
-  axis: AutoMovieCoreSwivelJointReadings.Axis,
+  axis: AutoMovieGeometrySwivelJointReadings.Axis,
 ): (sampled: readonly IAutoMovieQuaternion[]) => number[] {
   const handed: 1 | -1 =
-    AutoMovieCoreVector3.dot(
+    AutoMovieGeometryVector3.dot(
       basis.twist,
-      AutoMovieCoreVector3.cross(basis.flexion, basis.abduction),
+      AutoMovieGeometryVector3.cross(basis.flexion, basis.abduction),
     ) >= 0
       ? 1
       : -1;
   const axes: readonly IAutoMovieVector3[] = [
     basis.flexion,
     basis.abduction,
-    AutoMovieCoreVector3.scale(basis.twist, handed),
+    AutoMovieGeometryVector3.scale(basis.twist, handed),
   ];
   const prepareEntry =
     (
@@ -41,18 +43,18 @@ export function prepareRoots(
     (
       sampled: readonly IAutoMovieQuaternion[],
     ): IAutoMovieSwivelArcs.ISinusoid =>
-      AutoMovieCoreSwivelArcs.fitted(
-        AutoMovieCoreVector3.dot(
+      AutoMovieGeometrySwivelArcs.fitted(
+        AutoMovieGeometryVector3.dot(
           axes[i]!,
-          AutoMovieCoreQuaternion.rotateVector(sampled[0]!, axes[j]!),
+          AutoMovieGeometryQuaternion.rotateVector(sampled[0]!, axes[j]!),
         ),
-        AutoMovieCoreVector3.dot(
+        AutoMovieGeometryVector3.dot(
           axes[i]!,
-          AutoMovieCoreQuaternion.rotateVector(sampled[1]!, axes[j]!),
+          AutoMovieGeometryQuaternion.rotateVector(sampled[1]!, axes[j]!),
         ),
-        AutoMovieCoreVector3.dot(
+        AutoMovieGeometryVector3.dot(
           axes[i]!,
-          AutoMovieCoreQuaternion.rotateVector(sampled[2]!, axes[j]!),
+          AutoMovieGeometryQuaternion.rotateVector(sampled[2]!, axes[j]!),
         ),
       );
   const distal: boolean = basis.twistPlacement === "distal";
@@ -63,9 +65,9 @@ export function prepareRoots(
         ? frame?.abduction
         : frame?.twist;
   const neutral: number =
-    AutoMovieCoreSwivelJointReadings.rig({ min: 0, max: 0 }, axisFrame)[0] *
-    AutoMovieCoreQuaternion.DEG2RAD;
-  // The reading of each clinical axis, as `AutoMovieCoreSwivelJointReadings.prepareOf` gives it.
+    AutoMovieGeometrySwivelJointReadings.rig({ min: 0, max: 0 }, axisFrame)[0] *
+    AutoMovieGeometryQuaternion.DEG2RAD;
+  // The reading of each clinical axis, as `AutoMovieGeometrySwivelJointReadings.prepareOf` gives it.
   if (axis === (distal ? "flexion" : "abduction")) {
     const entry: (
       sampled: readonly IAutoMovieQuaternion[],
@@ -75,8 +77,8 @@ export function prepareRoots(
     const shift: number = Math.sin(neutral);
     return (sampled: readonly IAutoMovieQuaternion[]): number[] => {
       const sine: IAutoMovieSwivelArcs.ISinusoid =
-        AutoMovieCoreSwivelArcs.scaled(entry(sampled), -1);
-      return AutoMovieCoreSwivelArcs.roots({ ...sine, a: sine.a - shift });
+        AutoMovieGeometrySwivelArcs.scaled(entry(sampled), -1);
+      return AutoMovieGeometrySwivelArcs.roots({ ...sine, a: sine.a - shift });
     };
   }
   const y: (
@@ -99,7 +101,7 @@ export function prepareRoots(
   const cosine: number = Math.cos(neutral * turn);
   const sine: number = -Math.sin(neutral * turn);
   return (sampled: readonly IAutoMovieQuaternion[]): number[] =>
-    AutoMovieCoreSwivelArcs.roots(
-      AutoMovieCoreSwivelArcs.combined(y(sampled), cosine, x(sampled), sine),
+    AutoMovieGeometrySwivelArcs.roots(
+      AutoMovieGeometrySwivelArcs.combined(y(sampled), cosine, x(sampled), sine),
     );
 }

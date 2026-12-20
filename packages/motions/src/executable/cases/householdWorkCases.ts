@@ -1,13 +1,14 @@
 import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import {
   AutoMovieArchetypeCraftTool,
   AutoMovieArchetypeInfant,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -105,13 +106,13 @@ export function* householdWorkCases(
     y: m.shoulderHeight - m.upperArm,
     z: 0.5,
   };
-  const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn: ReturnType<typeof AutoMovieGeometryQuaternion.prepareAxisAngle> =
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const leftTurn: IAutoMovieQuaternion = turn(-45);
   const ready: IAutoMovieVector3 = { x: 0.02, y: 0.03, z: -0.04 };
-  const opened: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const opened: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     crossing,
-    AutoMovieCoreQuaternion.rotateVector(leftTurn, ready),
+    AutoMovieGeometryQuaternion.rotateVector(leftTurn, ready),
   );
   function present(
     tool: IAutoMovieMotionHumanProp,
@@ -125,7 +126,7 @@ export function* householdWorkCases(
         type: "world",
         transform: {
           position,
-          rotation: AutoMovieCoreQuaternion.multiply(
+          rotation: AutoMovieGeometryQuaternion.multiply(
             rotation,
             siteRotation(tool, "tip"),
           ),
@@ -133,8 +134,8 @@ export function* householdWorkCases(
       },
     };
   }
-  const tilt: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const tilt: ReturnType<typeof AutoMovieGeometryQuaternion.prepareAxisAngle> =
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const hoe: IAutoMovieMotionHumanProp = slim(
     "tool",
     right,
@@ -218,7 +219,7 @@ export function* householdWorkCases(
           template: AutoMovieMotionHumanHandling.bring,
           // Provisional working stance: shaft 60 degrees below horizontal,
           // handle turned a quarter turn so the gripping face points inward.
-          params: { hands: { right: present(hoe, raised, AutoMovieCoreQuaternion.multiply(tilt(150), turn(90))) } },
+          params: { hands: { right: present(hoe, raised, AutoMovieGeometryQuaternion.multiply(tilt(150), turn(90))) } },
         }).play({
           name: "hoeBed",
           template: AutoMovieMotionHumanTasks.hoeBed,
@@ -253,7 +254,7 @@ export function* householdWorkCases(
               type: "world",
               transform: {
                 position: { x: -0.15, y: m.waistHeight - 0.1, z: 0.45 },
-                rotation: AutoMovieCoreQuaternion.multiply(brick.frame.rotation, siteRotation(brick, "base")),
+                rotation: AutoMovieGeometryQuaternion.multiply(brick.frame.rotation, siteRotation(brick, "base")),
               },
             },
             approachSeconds: 0.8,
@@ -483,7 +484,7 @@ export function* householdWorkCases(
           halfLength: half - radius,
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
               90,
             ),
           },
@@ -594,27 +595,27 @@ function hoeVerdicts(
     [FamilyCaseKit.event(clock, "lifted"), { x: -0.15, y: 0.1, z: 0.78 }],
   ];
   function shown(time: number): IAutoMovieVector3 {
-    return AutoMovieCoreRigidTransform.preparePoint(stroke(time))(blade);
+    return AutoMovieGeometryRigidTransform.preparePoint(stroke(time))(blade);
   }
   let miss: number = 0;
   let drift: number = 0;
   for (const [i, [time, point]] of marks.entries()) {
-    miss = Math.max(miss, AutoMovieCoreVector3.distance(shown(time), point));
+    miss = Math.max(miss, AutoMovieGeometryVector3.distance(shown(time), point));
     if (i === 0) continue;
     const [start, from] = marks[i - 1]!;
-    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, from);
-    const square: number = AutoMovieCoreVector3.dot(delta, delta);
+    const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point, from);
+    const square: number = AutoMovieGeometryVector3.dot(delta, delta);
     for (let frame: number = 1; start + frame / 24 < time; ++frame) {
-      const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         shown(start + frame / 24),
         from,
       );
       const u: number = Math.max(
         0,
-        Math.min(1, AutoMovieCoreVector3.dot(offset, delta) / square),
+        Math.min(1, AutoMovieGeometryVector3.dot(offset, delta) / square),
       );
       drift =
-        Math.max(drift, AutoMovieCoreVector3.distance(offset, AutoMovieCoreVector3.scale(delta, u)));
+        Math.max(drift, AutoMovieGeometryVector3.distance(offset, AutoMovieGeometryVector3.scale(delta, u)));
     }
   }
   return [
@@ -654,10 +655,10 @@ function needleVerdicts(
   const frames: number = Math.ceil((performance.end - start) * 24);
   for (let frame: number = 0; frame <= frames; ++frame) {
     const time: number = Math.min(start + frame / 24, performance.end);
-    const shown: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(support(time))(
+    const shown: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(support(time))(
       left,
     );
-    slip = Math.max(slip, AutoMovieCoreVector3.distance(shown, crossing));
+    slip = Math.max(slip, AutoMovieGeometryVector3.distance(shown, crossing));
   }
   const marks: readonly (readonly [string, IAutoMovieVector3])[] = [
     ["ready", { x: 0.02, y: 0.03, z: -0.04 }],
@@ -671,13 +672,13 @@ function needleVerdicts(
     const time: number = event === "ready"
       ? start
       : FamilyCaseKit.event(performance, event);
-    const goal: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(support(time))(
-      AutoMovieCoreVector3.add(left, offset),
+    const goal: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(support(time))(
+      AutoMovieGeometryVector3.add(left, offset),
     );
-    const shown: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(stroke(time))(
+    const shown: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(stroke(time))(
       right,
     );
-    miss = Math.max(miss, AutoMovieCoreVector3.distance(shown, goal));
+    miss = Math.max(miss, AutoMovieGeometryVector3.distance(shown, goal));
   }
   return [
     everydayVerdicts.within(
@@ -704,10 +705,10 @@ interface IWorkRow {
   chain: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
 }
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
 
 /* A long prop laid level, its +Y ahead: a quarter turn about x. */
-const ALONG: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+const ALONG: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
   90,
 );
 
@@ -764,7 +765,7 @@ function wall(
     type: "world",
     transform: {
       position: { x, y, z },
-      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
         -90,
       ),
     },

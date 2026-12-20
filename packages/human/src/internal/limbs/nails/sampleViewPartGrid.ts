@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftViewSource } from "@automovie/core";
+import { AutoMovieGeometryLoftViewSource } from "@automovie/geometry";
 import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewSource,
@@ -10,7 +10,7 @@ import { prepareHumanNailRing } from "./prepareHumanNailRing";
 
 /**
  * Sample a uniform `rows x phaseSamples` distal digit skin grid directly from
- * an unrelieved `IAutoMovieViewPart` via `AutoMovieCoreLoftViewSource.create`
+ * an unrelieved `IAutoMovieViewPart` via `AutoMovieGeometryLoftViewSource.create`
  * and `part.axis`, bypassing `AutoMovieCoreViewLoft.create` B-spline fitting
  * completely while matching `AutoMovieCoreLoftPoint.sampler` to machine
  * precision (`<= 1e-12`).
@@ -35,7 +35,7 @@ export function sampleViewPartGrid(
     return null;
 
   const viewSourceRes: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (viewSourceRes === null || !viewSourceRes.success) return null;
   const viewSource: IAutoMovieLoftViewSource.ISource = viewSourceRes.value;
   const axis: IAutoMovieViewAxis.IAxis = part.axis;

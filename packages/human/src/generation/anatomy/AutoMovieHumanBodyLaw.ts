@@ -1,4 +1,4 @@
-import { AutoMovieCoreMeshExtract } from "@automovie/core";
+import { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
@@ -130,13 +130,13 @@ export namespace AutoMovieHumanBodyLaw {
    */
   export function prepareSections(): (
     params: IAutoMovieHumanParameters,
-  ) => IAutoMovieResult<AutoMovieCoreMeshExtract.IUpright, IAutoMovieGeometryError, null> {
-    return prepareHumanMeasurementReader<AutoMovieCoreMeshExtract.IUpright>((
+  ) => IAutoMovieResult<AutoMovieGeometryMeshExtract.IUpright, IAutoMovieGeometryError, null> {
+    return prepareHumanMeasurementReader<AutoMovieGeometryMeshExtract.IUpright>((
       params,
     ) => {
       const result: ReturnType<typeof humanBodyLawRealize> = humanBodyLawRealize(params);
       if (!result.success) return result;
-      const sections = AutoMovieCoreMeshExtract.prepareUpright(result.value, (
+      const sections = AutoMovieGeometryMeshExtract.prepareUpright(result.value, (
         owner,
       ) =>
         owner === "trunk" || /^(?:blend\.)?(?:breast|gluteal)\.(?:left|right)(?:\.trunk)?$/u.test(owner));

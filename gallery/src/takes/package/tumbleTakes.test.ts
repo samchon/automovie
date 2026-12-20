@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -44,7 +44,7 @@ describe("tumbles on every take", () => {
       for (const [group, { subject }] of baked.timeline.tracks.entries()) {
         const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
         const performed = (time: number) => (bone: "leftFoot" | "rightFoot" | "hips"): number =>
-          bones(time)[AutoMovieCoreBoneIndex[bone]]!.worldPosition.y;
+          bones(time)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition.y;
         const decoded = (time: number) => {
           const placements: SceneTrack.IPlacement[] = track.sample(time)[group]!;
           return (bone: "leftFoot" | "rightFoot" | "hips"): number =>

@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -89,8 +89,8 @@ export function everydayGestureVerdicts(
     t: number,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return AutoMovieCoreQuaternion.rotateVector(
-      bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldRotation,
+    return AutoMovieGeometryQuaternion.rotateVector(
+      bonesOf(t)[AutoMovieGeometryBoneIndex[bone]]!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
   }
@@ -124,9 +124,9 @@ export function everydayGestureVerdicts(
           -1,
           Math.min(
             1,
-            AutoMovieCoreVector3.dot(
-              AutoMovieCoreVector3.normalize(v),
-              AutoMovieCoreVector3.normalize(d),
+            AutoMovieGeometryVector3.dot(
+              AutoMovieGeometryVector3.normalize(v),
+              AutoMovieGeometryVector3.normalize(d),
             ),
           ),
         ),
@@ -241,8 +241,8 @@ export function everydayGestureVerdicts(
     case "rubHands": {
       const gaps: number[] = times.map((t: number): number =>
         Math.abs(
-          AutoMovieCoreVector3.dot(
-            AutoMovieCoreVector3.subtract(
+          AutoMovieGeometryVector3.dot(
+            AutoMovieGeometryVector3.subtract(
               palm(t, "left").point,
               palm(t, "right").point,
             ),
@@ -269,8 +269,8 @@ export function everydayGestureVerdicts(
     }
     case "shrug": {
       const rise: number =
-        bonesOf(mid)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y -
-        bonesOf(0)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y;
+        bonesOf(mid)[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.y -
+        bonesOf(0)[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.y;
       return [
         verdict(
           "shoulders rise at least 1 cm",
@@ -281,8 +281,8 @@ export function everydayGestureVerdicts(
     }
     case "squareShoulders": {
       const back: number =
-        bonesOf(0)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.z -
-        bonesOf(mid)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.z;
+        bonesOf(0)[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.z -
+        bonesOf(mid)[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.z;
       return [
         verdict(
           "shoulders move back at least 5 mm",
@@ -318,9 +318,9 @@ export function everydayGestureVerdicts(
       const top: number =
         AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           crown,
-        )(bones[AutoMovieCoreBoneIndex[crown.bone]]!).point.y;
+        )(bones[AutoMovieGeometryBoneIndex[crown.bone]]!).point.y;
       const hand: number =
-        bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
+        bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y;
       return [
         verdict(
           "hand above the head",
@@ -333,7 +333,7 @@ export function everydayGestureVerdicts(
       const p = palm(mid, "right");
       const height: number = Math.abs(
         p.point.y -
-          bonesOf(mid)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition
+          bonesOf(mid)[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition
             .y,
       );
       const facingDeg: number = facing(p.normal, { x: 0, y: 0, z: 1 });
@@ -370,7 +370,7 @@ export function everydayGestureVerdicts(
       const at: IAutoMovieVector3 =
         AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           temple,
-        )(bones[AutoMovieCoreBoneIndex[temple.bone]]!).point;
+        )(bones[AutoMovieGeometryBoneIndex[temple.bone]]!).point;
       const tip: IAutoMovieVector3 = humanHandPrepareFrame(
         body,
         "right",
@@ -380,11 +380,11 @@ export function everydayGestureVerdicts(
       return [
         verdict(
           "fingertip at the temple",
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(tip, at),
+          AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(tip, at),
           ) <=
             0.015 + 0.012,
-          `${(AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(tip, at)) * 1000).toFixed(1)} mm`,
+          `${(AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(tip, at)) * 1000).toFixed(1)} mm`,
         ),
       ];
     }

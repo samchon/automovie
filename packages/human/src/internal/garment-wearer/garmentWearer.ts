@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion as Q } from "@automovie/core";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieHumanPreparedSkin,

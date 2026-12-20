@@ -1,7 +1,10 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { prepareAxisAngle } from "../rotation/quaternion";
+
 import { relativeRigidTransform } from "./relativeRigidTransform";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 describe("relativeRigidTransform", (): void => {
   test("expresses a child frame in the inverse of its base rotation with unit scale", (): void => {

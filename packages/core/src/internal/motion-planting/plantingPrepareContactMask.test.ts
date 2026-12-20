@@ -1,7 +1,10 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+
 import { plantingPrepareContactMask } from "./plantingPrepareContactMask";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 describe("plantingPrepareContactMask", () => {
   const foot: number = BONE_INDEX.leftFoot;

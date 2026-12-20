@@ -1,9 +1,7 @@
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
@@ -142,7 +140,7 @@ function socketAt(
 ): IAutoMovieVector3 {
   const frame = body.surfaces.sockets[name];
   return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-    bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+    bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
   );
 }
 
@@ -260,7 +258,7 @@ describe("AutoMovieMotionHumanFoot declarations", () => {
         side: "left",
         target: world(
           ball,
-          entryBones[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation,
+          entryBones[AutoMovieGeometryBoneIndex.leftFoot]!.worldRotation,
         ),
         point: "ball",
         start: "start",
@@ -426,20 +424,20 @@ describe("AutoMovieMotionHumanFoot declarations", () => {
     const contact = footContact(motion, "leftFoot", "plant");
     assert.ok(contact);
     const entryBones = bonesAt(context, motion, 0);
-    const entryFoot = entryBones[AutoMovieCoreBoneIndex.leftFoot]!;
+    const entryFoot = entryBones[AutoMovieGeometryBoneIndex.leftFoot]!;
     const ball = socketAt(entryBones, "ballLeft");
     const heel = socketAt(entryBones, "heelLeft");
     const turned = bonesAt(context, motion, 0.6);
     vclose(socketAt(turned, "ballLeft"), ball, AutoMovieCoreFilmTolerance.SITE);
     const heading = AutoMovieMotionHumanFrame.heading(
-      turned[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation,
+      turned[AutoMovieGeometryBoneIndex.leftFoot]!.worldRotation,
     );
     const startHeading = AutoMovieMotionHumanFrame.heading(entryFoot.worldRotation);
     assert.ok(nclose(heading - startHeading, 20, 2), `${heading - startHeading} deg`);
     assert.ok(socketAt(turned, "heelLeft").y > heel.y + 0.005);
     const back = bonesAt(context, motion, 1);
     const backHeading = AutoMovieMotionHumanFrame.heading(
-      back[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation,
+      back[AutoMovieGeometryBoneIndex.leftFoot]!.worldRotation,
     );
     assert.ok(nclose(backHeading, startHeading, 2), `${backHeading} deg`);
     assert.ok(Math.abs(socketAt(back, "heelLeft").y - heel.y) < 0.01);
@@ -651,7 +649,7 @@ describe("AutoMovieMotionHumanFoot declarations", () => {
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,

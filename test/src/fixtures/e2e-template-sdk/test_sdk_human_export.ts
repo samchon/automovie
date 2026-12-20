@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreModelValidation,
-  AutoMovieCoreSequence,
-} from "@automovie/core";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import {
   AutoMovieExport,
   AutoMovieIngestExternalModel,
@@ -164,7 +162,7 @@ export async function test_sdk_human_export(): Promise<void> {
   assert.ok(
     Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) < 0.2,
   );
-  const path: AutoMovieCoreSequence.ISampleClip = AutoMovieCoreSequence.prepareSampleClip(
+  const path: AutoMovieKinematicsSequence.ISampleClip = AutoMovieKinematicsSequence.prepareSampleClip(
     {
       id: "walk",
       name: "walk",

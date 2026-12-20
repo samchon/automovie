@@ -1,10 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanSegment,
@@ -65,14 +64,14 @@ describe("the snapshot's photographs on the published takes", () => {
         const screen: IAutoMovieVector3 = requireSceneResult(performance.site("camera", "screen")(stroke)).position;
         const target: IAutoMovieVector3 = face(shot.offset);
         assert.ok(
-          AutoMovieCoreVector3.distance(screen, bridge(stroke)) <= TOUCH,
-          `the screen is ${AutoMovieCoreVector3.distance(screen, bridge(stroke))} m from the nose bridge at ${stroke} s`,
+          AutoMovieGeometryVector3.distance(screen, bridge(stroke)) <= TOUCH,
+          `the screen is ${AutoMovieGeometryVector3.distance(screen, bridge(stroke))} m from the nose bridge at ${stroke} s`,
         );
         assert.ok(aim(lens, target) <= AIM, `the lens is ${aim(lens, target)} rad off the face at ${stroke} s`);
         // The readings are not blind: a target a metre aside and a screen off the bridge fail.
         assert.ok(aim(lens, { ...target, x: target.x + 1 }) > AIM, "a target a metre aside is read as off the aim");
         assert.ok(
-          AutoMovieCoreVector3.distance({ ...screen, y: screen.y + 2 * TOUCH }, bridge(stroke)) > TOUCH,
+          AutoMovieGeometryVector3.distance({ ...screen, y: screen.y + 2 * TOUCH }, bridge(stroke)) > TOUCH,
           "a screen 20 mm above the bridge is read as off it",
         );
       }
@@ -81,10 +80,10 @@ describe("the snapshot's photographs on the published takes", () => {
 
 /** The angle between the lens's axis and the line from the lens to a target, radians. */
 function aim(lens: IAutoMovieRigidTransform, target: IAutoMovieVector3): number {
-  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(lens.rotation, { x: 0, y: 1, z: 0 });
-  const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(target, lens.position);
+  const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(lens.rotation, { x: 0, y: 1, z: 0 });
+  const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, lens.position);
   const cosine: number =
-    AutoMovieCoreVector3.dot(axis, line) / (AutoMovieCoreVector3.length(axis) * AutoMovieCoreVector3.length(line));
+    AutoMovieGeometryVector3.dot(axis, line) / (AutoMovieGeometryVector3.length(axis) * AutoMovieGeometryVector3.length(line));
   return Math.acos(Math.min(1, Math.max(-1, cosine)));
 }
 
@@ -99,6 +98,6 @@ function locate(
   const surface = segment.context.body.surfaces.regions[region];
   const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
   const bones = performance.bones(subject);
-  const bone: number = AutoMovieCoreBoneIndex[surface.bone];
+  const bone: number = AutoMovieGeometryBoneIndex[surface.bone];
   return (t: number): IAutoMovieVector3 => place(bones(t)[bone]!);
 }

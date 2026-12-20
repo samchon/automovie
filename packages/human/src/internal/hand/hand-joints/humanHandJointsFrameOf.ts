@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandFrame,
@@ -19,14 +16,14 @@ export function humanHandJointsFrameOf(
   crease: AutoMovieVector3Tuple,
   mcps: readonly AutoMovieVector3Tuple[],
 ): IAutoMovieHumanHandFrame {
-  const along: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
-    AutoMovieCoreSolidVector.sub(mcps[2]!, crease),
+  const along: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
+    AutoMovieGeometrySolidVector.sub(mcps[2]!, crease),
   );
   const across_: AutoMovieVector3Tuple = humanHandVectorAcross(
-    AutoMovieCoreSolidVector.sub(mcps[1]!, mcps[4]!),
+    AutoMovieGeometrySolidVector.sub(mcps[1]!, mcps[4]!),
     along,
   );
-  const palmar: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const palmar: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     across_,
     along,
   );
@@ -34,10 +31,10 @@ export function humanHandJointsFrameOf(
     along,
     across: across_,
     palmar:
-      AutoMovieCoreSolidVector.dot(palmar, [
+      AutoMovieGeometrySolidVector.dot(palmar, [
         ...HUMAN_ARM_PRIOR_PRIOR.hand.through,
       ]) >= 0
         ? palmar
-        : AutoMovieCoreSolidVector.scale(palmar, -1),
+        : AutoMovieGeometrySolidVector.scale(palmar, -1),
   };
 }

@@ -1,0 +1,8 @@
+import { UNIT_QUATERNION_EPSILON as internalUNIT_QUATERNION_EPSILON } from "../internal/validation-diagnostics/UNIT_QUATERNION_EPSILON";
+import { violation as internalViolation } from "../internal/validation-diagnostics/violation";
+
+/** Shared validation diagnostics operations. */
+export namespace AutoMovieGeometryValidationDiagnosticsOperations {
+  export const UNIT_QUATERNION_EPSILON = internalUNIT_QUATERNION_EPSILON;
+  export const violation = internalViolation;
+}

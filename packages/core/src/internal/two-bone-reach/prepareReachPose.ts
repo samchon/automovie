@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -17,12 +22,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
-import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
-import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
+
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { prepareHingedArmSwivel } from "../kinematics/hinged-swivel/prepareHingedArmSwivel";
-import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+
 import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import { prepareJointReader } from "../pose-resolution/prepareJointReader";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
@@ -30,6 +32,12 @@ import type { IClinicalJoint } from "./IClinicalJoint";
 import type { IHingedArmSolve } from "./IHingedArmSolve";
 import type { IReachPoseScoreResult } from "./IReachPoseScoreResult";
 import { armChainFault } from "./armChainFault";
+
+const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
+const prepareJointRomOvershoot = AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot;
+const prepareHingedArmSwivel = AutoMovieGeometryKinematicsOperations.prepareHingedArmSwivel;
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
 
 export function prepareReachPose(
   skeleton: IAutoMovieSkeleton,

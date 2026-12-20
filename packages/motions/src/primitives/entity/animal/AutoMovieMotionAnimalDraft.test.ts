@@ -1,14 +1,15 @@
 import {
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
   AutoMovieArchetypeCart,
   AutoMovieArchetypeOx,
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMotionAnimalDraft,
   IAutoMovieMotionMoved,
@@ -99,7 +100,7 @@ test("a draft cart stays on the walking ox's hitch", (): void => {
     "hitch",
   );
   for (const time of [walker.start, (walker.start + walker.end) / 2, walker.end]) {
-    const coupling = AutoMovieCoreRigidTransform.preparePoint(
+    const coupling = AutoMovieGeometryRigidTransform.preparePoint(
       drawn.pose(time).root,
     )(vehicle.coupling);
     assert.ok(

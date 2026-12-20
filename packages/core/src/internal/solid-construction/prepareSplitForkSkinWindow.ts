@@ -1,6 +1,7 @@
-import { smootherstep } from "../unit-step/smootherstep";
-import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
-import { smootherstepRate } from "../unit-step/smootherstepRate";
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
+const smootherstepAcceleration = AutoMovieGeometryUnitStepOperations.smootherstepAcceleration;
+const smootherstepRate = AutoMovieGeometryUnitStepOperations.smootherstepRate;
 
 export function prepareSplitForkSkinWindow(
   x: number,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewAxisJet,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewAxisJet,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -53,18 +53,18 @@ export function humanNativeProjectionPathPlace(
     map(original.stations[0]!),
     map(original.stations.at(-1)!),
   ];
-  const first: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const first: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     direction,
     lambda,
   );
   // An outward-rounded bound that lands on an integer N would let the sampler cut each interval into
   // exactly N rows, whose rounded spans exceed span/N by an ulp; the next float keeps it a strict bound.
-  const rounded: number = AutoMovieCoreMath.adjacentFloat64(
+  const rounded: number = AutoMovieGeometryMath.adjacentFloat64(
     lambda * speed,
     true,
   );
   const maximumSpeed: number = Number.isInteger(rounded)
-    ? AutoMovieCoreMath.adjacentFloat64(rounded, true)
+    ? AutoMovieGeometryMath.adjacentFloat64(rounded, true)
     : rounded;
   if (
     ![...ends, ...first, maximumSpeed].every((value: number): boolean => Math.abs(value) !== Infinity) ||
@@ -81,7 +81,7 @@ export function humanNativeProjectionPathPlace(
       ? frame
       : {
           ...frame,
-          origin: AutoMovieCoreSolidVector.add(frame.origin, shift),
+          origin: AutoMovieGeometrySolidVector.add(frame.origin, shift),
         };
   }
   const axis: IAutoMovieViewAxis.IAxis = {
@@ -90,8 +90,8 @@ export function humanNativeProjectionPathPlace(
       station: number,
       parameter?: IAutoMovieConstructionOutlineParameter,
     ): IAutoMovieViewAxisJet.IJet | null =>
-      AutoMovieCoreViewAxisJet.parameter(
-        AutoMovieCoreViewAxisJet.fixed(placed(station), first, zero),
+      AutoMovieGeometryViewAxisJet.parameter(
+        AutoMovieGeometryViewAxisJet.fixed(placed(station), first, zero),
         parameter,
         station,
       ),

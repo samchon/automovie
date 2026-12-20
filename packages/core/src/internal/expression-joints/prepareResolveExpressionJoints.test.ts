@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -12,10 +13,11 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
-import { prepareMorphTargetWeights } from "../skinning/prepareMorphTargetWeights";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 import { prepareResolveExpressionJoints } from "./prepareResolveExpressionJoints";
 import { visemeExpressionWeights } from "./visemeExpressionWeights";
+
+const prepareMorphTargetWeights = AutoMovieGeometrySkinning.prepareMorphTargetWeights;
 
 const BINDINGS: IAutoMovieExpressionJoint[] = [
   { channel: "jawOpen", joint: "jaw", flexion: 24, abduction: 0, twist: 0 },

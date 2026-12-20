@@ -1,9 +1,8 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
-
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IHumanBreastAttachmentParams } from "./IHumanBreastAttachmentParams";
 
 const smoothstep: (t: number) => number =
-  AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+  AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
 
 /**
  * Partition axial mammary port chord changes between mound axial advance and

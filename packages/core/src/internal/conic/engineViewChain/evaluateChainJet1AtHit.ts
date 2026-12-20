@@ -1,5 +1,7 @@
-import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import type { IPreparedChainJet1 } from "./IPreparedChainJet1";
+
+const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
 
 /**
  * Evaluate `[R, dR/ds, dR/dphi]` in scalar registers at the current

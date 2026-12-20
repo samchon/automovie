@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieGeometryViewSection } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
@@ -44,7 +44,7 @@ export function humanHeadNeckBaseTrialPrepareNative(
         return previous;
       }
       const value: IAutoMovieHumanHeadNeckBaseTrial.IPolarReading = {
-        jet: AutoMovieCoreViewSection.radius(template, theta),
+        jet: AutoMovieGeometryViewSection.radius(template, theta),
         cos: Math.cos(theta),
         sin: Math.sin(theta),
       };

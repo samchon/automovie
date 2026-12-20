@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -119,7 +119,7 @@ describe("eigenSymmetric3x3", (): void => {
       }
       eigenSymmetric3x3(c00, c01, c02, c11, c12, c22, values, vectors, true);
       const svd: IAutoMovieSingularDecomposition =
-        AutoMovieCoreMath.decomposeSingularMatrix(
+        AutoMovieGeometryMath.decomposeSingularMatrix(
           [
             [c00, c01, c02],
             [c01, c11, c12],

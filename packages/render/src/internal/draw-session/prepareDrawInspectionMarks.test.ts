@@ -1,11 +1,12 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
 import {
-  AutoMovieCoreCompositionContact,
-  AutoMovieCorePhysics,
   AutoMovieCorePhysicalPlayback as Playback,
   AutoMovieCorePhysicalSimulation as Simulation,
 } from "@automovie/core";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieDistributePhysicalSupportWrench,
@@ -68,7 +69,7 @@ test("carries the solver's contact witnesses and the allocator's support records
   const rigid: IAutoMoviePhysicalSimulationInput.IInput = drop(0, null);
   const playback: IAutoMoviePhysicalPlayback = await replay(rigid);
   const step: Step = firstActingStep(playback.contacts);
-  const contacts = AutoMovieCoreCompositionContact.prepareMarkContacts({
+  const contacts = AutoMoviePhysicsCompositionContact.prepareMarkContacts({
     receipts: playback.contacts,
     metresPerNewton,
   });
@@ -99,7 +100,7 @@ test("carries the solver's contact witnesses and the allocator's support records
   );
 
   // The impact arrests about 4.2 m/s of a 1 kg ball within one 1/120 s step: hundreds of newtons against a 9.81 N weight.
-  const clamped = AutoMovieCoreCompositionContact.prepareMarkContacts({
+  const clamped = AutoMoviePhysicsCompositionContact.prepareMarkContacts({
     receipts: playback.contacts,
     metresPerNewton,
     maximumLength: 0.1,
@@ -180,7 +181,7 @@ test("carries the solver's contact witnesses and the allocator's support records
     for (const receipt of performance.contacts)
       for (const sample of receipt.samples ?? [])
         if (sample.impulse > 0 && sample.separation <= 0)
-          for (const mark of AutoMovieCoreCompositionContact.prepareMarkContacts(
+          for (const mark of AutoMoviePhysicsCompositionContact.prepareMarkContacts(
             {
               receipts: [receipt],
               metresPerNewton,
@@ -211,7 +212,7 @@ test("carries the solver's contact witnesses and the allocator's support records
     0,
   );
   function supports(wrench: IAutoMoviePhysicalSupportWrench): IAutoMovieMark[] {
-    return AutoMovieCoreCompositionContact.prepareMarkSupportWrenches(
+    return AutoMoviePhysicsCompositionContact.prepareMarkSupportWrenches(
       {
         wrenches: [wrench],
         interval: 1 / 120,
@@ -409,8 +410,8 @@ function allocate(
         }));
   const torque: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const result: ReturnType<
-    typeof AutoMovieCorePhysics.distributePhysicalSupportWrench
-  > = AutoMovieCorePhysics.distributePhysicalSupportWrench({
+    typeof AutoMovieGeometryPhysics.distributePhysicalSupportWrench
+  > = AutoMovieGeometryPhysics.distributePhysicalSupportWrench({
     origin,
     force,
     torque,

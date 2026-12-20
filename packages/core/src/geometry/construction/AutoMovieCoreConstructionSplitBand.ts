@@ -1,3 +1,4 @@
+import { AutoMovieGeometryConstructionSplitOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
@@ -15,9 +16,11 @@ import { createConstructionSplitBand } from "../../internal/construction-split/c
 import { fanConstructionSplitBand } from "../../internal/construction-split/fanConstructionSplitBand";
 import { largestConstructionSplitBand } from "../../internal/construction-split/largestConstructionSplitBand";
 import { profiledConstructionSplitBand } from "../../internal/construction-split/profiledConstructionSplitBand";
-import { railAtConstructionSplitBand } from "../../internal/construction-split/railAtConstructionSplitBand";
+
 import { stripConstructionSplitBand } from "../../internal/construction-split/stripConstructionSplitBand";
 import { weightConstructionSplitBand } from "../../internal/construction-split/weightConstructionSplitBand";
+
+const railAtConstructionSplitBand = AutoMovieGeometryConstructionSplitOperations.railAtConstructionSplitBand;
 
 /**
  * One band of a split (`IAutoMovieConstructionSplit`): the join strip between a
@@ -33,7 +36,7 @@ import { weightConstructionSplitBand } from "../../internal/construction-split/w
  * that unit, second zero), so both bands meet G1 across the chord; the end
  * ribbon is the child's 2-jet at its rail leaving into its kept side, each
  * first derivative of length `L`, the column's rail-to-rail chord
- * (`AutoMovieCoreSolidBlend`'s chord law). In a crease window the end
+ * (`AutoMovieGeometrySolidBlend`'s chord law). In a crease window the end
  * ribbon's first derivative becomes that chord and its second zero, by the
  * window's C2 weight. The band's ribbons are then scaled by one common factor,
  * at most 1, at which every column's Bezier control points advance
@@ -42,7 +45,7 @@ import { weightConstructionSplitBand } from "../../internal/construction-split/w
  * the cross parameter's speed, so the G2 meetings hold.
  *
  * With a curved seam (`IAutoMovieConstructionSplit.IProfile`,
- * `AutoMovieCoreConstructionSplitSeam`) the chord columns stand on the seam
+ * `AutoMovieGeometryConstructionSplitSeam`) the chord columns stand on the seam
  * at equal arclength shares, ruled by the seam plane's normal toward the band's
  * arc, and within the corner window of each fork both sides' ribbons turn by
  * the quintic smoothstep to the inward diagonal at the fork: the arc's inside

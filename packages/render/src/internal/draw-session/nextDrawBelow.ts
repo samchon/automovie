@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * The largest double below a positive finite `value`, the last second before
  * it; `value` itself for zero. The last entry's infinite next start, which no
@@ -8,5 +7,5 @@ import { AutoMovieCoreMath } from "@automovie/core";
 export function nextDrawBelow(value: number): number {
   if (value <= 0) return value;
   if (value === Infinity) return Number.MAX_VALUE;
-  return AutoMovieCoreMath.adjacentFloat64(value, false);
+  return AutoMovieGeometryMath.adjacentFloat64(value, false);
 }

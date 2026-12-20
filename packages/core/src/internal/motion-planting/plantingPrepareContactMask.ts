@@ -1,6 +1,6 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { IAutoMovieContactMask } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { IContactPoint } from "./IContactPoint";
 import type { ReadContactHeight } from "./ReadContactHeight";
 import { prepareContactHeight } from "./prepareContactHeight";
@@ -14,7 +14,7 @@ export function plantingPrepareContactMask(
   props: Omit<IAutoMovieContactMask.IProps, "resolved">,
 ): (resolved: IAutoMovieContactMask.IProps["resolved"]) => boolean[] {
   const { groundAt, tolerance } = props;
-  const index: number = AutoMovieCoreBoneIndex[props.effector];
+  const index: number = AutoMovieGeometryBoneIndex[props.effector];
   if (tolerance < 0) throw new Error("contact tolerance must be non-negative");
   const height: ReadContactHeight = prepareContactHeight(
     index,

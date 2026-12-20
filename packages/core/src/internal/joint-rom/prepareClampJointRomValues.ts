@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryPoseResolutionOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -9,20 +14,24 @@ import type {
   IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
-import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
-import { prepareSwingTwistOvershoot } from "../kinematics/swing-twist/prepareSwingTwistOvershoot";
 import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
+
 import type { IJointRecord } from "./IJointRecord";
-import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
-import { gatedRange } from "./gatedRange";
+
 import { nearestNeutral } from "./nearestNeutral";
-import { prepareFlexedCeiling } from "./prepareFlexedCeiling";
+
 import { prepareRecord } from "./prepareRecord";
 import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
-import { swingConeAngle } from "./swingConeAngle";
+
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
+const prepareProjectSwingTwist = AutoMovieGeometryKinematicsOperations.prepareProjectSwingTwist;
+const prepareReadSwingTwist = AutoMovieGeometryKinematicsOperations.prepareReadSwingTwist;
+const prepareSwingTwistOvershoot = AutoMovieGeometryKinematicsOperations.prepareSwingTwistOvershoot;
+const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
+const SWING_TWIST_EDGE = AutoMovieGeometryJointRomOperations.SWING_TWIST_EDGE;
+const gatedRange = AutoMovieGeometryJointRomOperations.gatedRange;
+const prepareFlexedCeiling = AutoMovieGeometryJointRomOperations.prepareFlexedCeiling;
+const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
 
 /**
  * Prepare one joint, given as its bone and its range, for the projection of its
@@ -54,7 +63,7 @@ export function prepareClampJointRomValues(
 ) => IAutoMovieJointPose {
   const record: IJointRecord = prepareRecord(bone);
   // A ball joint gated by swing and twist is brought into its range as a
-  // rotation (`AutoMovieCoreSwingTwistRange.prepareProject`) and read back in the reading the
+  // rotation (`AutoMovieGeometrySwingTwistRange.prepareProject`) and read back in the reading the
   // three-angle box prefers.
   const range: IAutoMoviePreparedJointRotationFrame | undefined = gatedRange(
     bone,

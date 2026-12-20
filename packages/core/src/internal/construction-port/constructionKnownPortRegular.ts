@@ -1,7 +1,9 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ConstructionKnownPortVector } from "./ConstructionKnownPortVector";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /*
  * No query with a collapsed tangent plane is a regular band point.

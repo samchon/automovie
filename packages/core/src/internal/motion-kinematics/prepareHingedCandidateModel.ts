@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryDistalEndSwivelReadings,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwingTwistRange,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -8,11 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieCoreDistalEndSwivelReadings";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreSwingTwistRange } from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
 import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
 import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
@@ -59,35 +61,35 @@ export function prepareHingedCandidateModel(
     upperConstraint.swingTwist === null
       ? undefined
       : (rig.upperRange ??
-          AutoMovieCoreSwingTwistRange.of(source.chain.upper));
+          AutoMovieGeometrySwingTwistRange.of(source.chain.upper));
   const end: IHingedEnd = prepareHingedEnd(source, rig);
 
-  const length: number = AutoMovieCoreVector3.length(prepared.effectorOffset);
+  const length: number = AutoMovieGeometryVector3.length(prepared.effectorOffset);
   const along: IAutoMovieVector3 | null =
     length > 1e-12
-      ? AutoMovieCoreVector3.scale(prepared.effectorOffset, 1 / length)
+      ? AutoMovieGeometryVector3.scale(prepared.effectorOffset, 1 / length)
       : null;
-  const pointed: AutoMovieCoreDistalEndSwivelReadings.IProps | null =
+  const pointed: AutoMovieGeometryDistalEndSwivelReadings.IProps | null =
     along === null
       ? null
       : {
           basis: end.basis,
           frame: end.frame,
           constraint: end.constraint,
-          axis: AutoMovieCoreQuaternion.rotateVector(end.restInverse, along),
+          axis: AutoMovieGeometryQuaternion.rotateVector(end.restInverse, along),
         };
   const distalAlongTwist: boolean =
     along !== null &&
     distal &&
     Math.abs(
-      AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.normalize(lowerBasis.twist),
+      AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryVector3.normalize(lowerBasis.twist),
         along,
       ),
     ) >
       1 - 1e-9;
   const forward: 1 | -1 =
-    along !== null && AutoMovieCoreVector3.dot(lowerBasis.twist, along) > 0
+    along !== null && AutoMovieGeometryVector3.dot(lowerBasis.twist, along) > 0
       ? 1
       : -1;
   const rootJoint: ISwivelJoint = {
@@ -95,7 +97,7 @@ export function prepareHingedCandidateModel(
     frame: upperFrame,
     constraint: upperConstraint,
     joint:
-      rig.upperRange ?? AutoMovieCoreSwingTwistRange.of(source.chain.upper),
+      rig.upperRange ?? AutoMovieGeometrySwingTwistRange.of(source.chain.upper),
   };
   const rotation: IHingedRotationModel = prepareHingedRotationModel(
     source,
@@ -105,7 +107,7 @@ export function prepareHingedCandidateModel(
   );
   return {
     rotation, lowerBasis, lowerFrame, distal, end, along, forward, distalAlongTwist,
-    scoreUpper: AutoMovieCoreKinematicsJointRotation.prepareScoreDecomposedJointRotation(
+    scoreUpper: AutoMovieGeometryKinematicsJointRotation.prepareScoreDecomposedJointRotation(
       upperBasis, upperFrame, prepared.upperDomain,
     ),
     upperRotated: upperRange !== undefined &&
@@ -118,7 +120,7 @@ export function prepareHingedCandidateModel(
       ? prepareDistalEndSwivelArcs({ ...pointed, margin: -INSIDE_SWIVEL })
       : null,
     endReadings: pointed !== null && distalAlongTwist
-      ? AutoMovieCoreDistalEndSwivelReadings.prepare(pointed)
+      ? AutoMovieGeometryDistalEndSwivelReadings.prepare(pointed)
       : null,
     boxMiss: pointed !== null && distalAlongTwist
       ? prepareDistalEndSwivelMiss(pointed)

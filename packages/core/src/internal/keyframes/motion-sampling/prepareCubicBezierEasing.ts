@@ -1,10 +1,15 @@
-import { powBinary64 } from "../../binary64/binary64Operations";
-import { bracketedCrossing } from "../../numeric-search/bracketedSearch/bracketedCrossing";
-import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import { BEZIER_HALVINGS } from "./BEZIER_HALVINGS";
 import type { ICubicBezierAxis } from "./ICubicBezierAxis";
 import type { ICubicBezierEasingClosed } from "./ICubicBezierEasingClosed";
 import { prepareCubicBezierAxis } from "./prepareCubicBezierAxis";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const bracketedCrossing = AutoMovieGeometryMath.bracketedCrossing;
+const clampUnitInterval = AutoMovieGeometryMath.clampUnitInterval;
 
 /**
  * Prepare a CSS-style cubic Bézier easing `[x1, y1, x2, y2]`.

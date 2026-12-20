@@ -1,7 +1,8 @@
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
@@ -35,7 +36,7 @@ describe("everyday seated transition outputs plan", () => {
         at: {
           x: 0,
           y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-          z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+          z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
         },
         yaw: 0,
         depth: 0.45,
@@ -134,7 +135,7 @@ describe("everyday seated transition outputs plan", () => {
             body.measure.ankleHeight +
             body.measure.shank -
             body.measure.thighRadius,
-          z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+          z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
         },
         yaw: 0,
         depth: 0.45,
@@ -186,7 +187,7 @@ describe("everyday seated transition outputs plan", () => {
     const ankleAt = (time: number) =>
       body.poseResolution.resolveMap(
         displayCross(readCross(time, [], undefined, cross.entry.posture)),
-      )[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
+      )[AutoMovieGeometryBoneIndex.rightFoot]!.worldPosition;
     const ankleEntry = ankleAt(0);
     const ankleHeld = ankleAt((contact + release) / 2);
     const ankleEnd = ankleAt(crossed.end);
@@ -196,7 +197,7 @@ describe("everyday seated transition outputs plan", () => {
     );
     assert.ok(
       nclose(
-        AutoMovieCoreVector3.distance(ankleEnd, ankleEntry),
+        AutoMovieGeometryVector3.distance(ankleEnd, ankleEntry),
         0,
         0.02,
       ),
@@ -267,7 +268,7 @@ describe("everyday sit carried plan", () => {
           body.measure.ankleHeight +
           body.measure.shank -
           body.measure.thighRadius,
-        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,

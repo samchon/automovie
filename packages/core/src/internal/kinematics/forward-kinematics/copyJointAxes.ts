@@ -1,6 +1,7 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieJointAxes } from "@automovie/interface";
 
-import { copy } from "../../vectors/vector3/copy";
+const copy = AutoMovieGeometryVector3.copy;
 
 /** Copy each axis and preserve the presence of optional properties. */
 export function copyJointAxes(input: IAutoMovieJointAxes): IAutoMovieJointAxes {

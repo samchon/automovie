@@ -1,10 +1,12 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../vectors/vector3/cross";
-import { length } from "../vectors/vector3/length";
-import { normalize } from "../vectors/vector3/normalize";
-import { subtract } from "../vectors/vector3/subtract";
 import { FACE_EPSILON } from "./FACE_EPSILON";
+
+const cross = AutoMovieGeometryVector3.cross;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
  * The unit normal of a face, taken at its first corner whose two edges span a

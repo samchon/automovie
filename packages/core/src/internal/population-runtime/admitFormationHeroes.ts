@@ -1,6 +1,7 @@
+import { AutoMovieGeometryPopulationFormationOperations } from "@automovie/geometry";
 import type { IAutoMovieFormationDesign } from "@automovie/interface";
 
-import { assertFormationSlot } from "../population-formation/assertFormationSlot";
+const assertFormationSlot = AutoMovieGeometryPopulationFormationOperations.assertFormationSlot;
 
 /**
  * Admit a formation's hero overrides and return their slots.

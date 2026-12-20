@@ -1,5 +1,7 @@
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
-import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
+import {
+  AutoMovieGeometryKeyframeSearch,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
@@ -8,6 +10,8 @@ import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionT
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
 import { prepareMotionTrajectoryCurvatureRate } from "./prepareMotionTrajectoryCurvatureRate";
 import { prepareMotionTrajectoryCurvatureSecond } from "./prepareMotionTrajectoryCurvatureSecond";
+
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 
 /**
  * A reader of where a row has taken the root after a distance along it, from 0
@@ -79,7 +83,7 @@ export function prepareAdvanceMotionTrajectoryPath(
   // The piece holding the ground, then the quadrature from its start.
   const pieces: readonly IMotionTrajectoryPathPiece[] = shape.pieces;
   const locate: (ground: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
+    AutoMovieGeometryKeyframeSearch.prepareSegment(
       pieces.length + 1,
       (index: number): number => pieces[index]!.ground,
       "next",

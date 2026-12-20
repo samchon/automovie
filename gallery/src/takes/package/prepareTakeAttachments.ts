@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieHumanCanonicalBody } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
@@ -30,9 +30,9 @@ export function prepareTakeAttachments(
         const { position: p, rotation: q } = display.posed(pose(time))[slot]!;
         const inverse = { x: q.z, y: q.y, z: q.x, w: q.w };
         return {
-          position: AutoMovieCoreQuaternion.rotateVector(inverse,
-            AutoMovieCoreVector3.subtract(world.position, { x: p.z, y: p.y, z: p.x })),
-          rotation: AutoMovieCoreQuaternion.multiply(inverse, world.rotation),
+          position: AutoMovieGeometryQuaternion.rotateVector(inverse,
+            AutoMovieGeometryVector3.subtract(world.position, { x: p.z, y: p.y, z: p.x })),
+          rotation: AutoMovieGeometryQuaternion.multiply(inverse, world.rotation),
         };
       }
       const closed = prior?.end === start ? prior.released : read(start);

@@ -1,3 +1,5 @@
+import { AutoMovieCoreGeometry } from "../../../geometry/primitive/AutoMovieCoreGeometry";
+import { AutoMovieGeometrySweep } from "@automovie/geometry";
 import type {
   AutoMovieSurfaceTier,
   IAutoMovieSubdivisionSurface,
@@ -5,9 +7,6 @@ import type {
   IAutoMovieSurfaceLocation,
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
-
-import { AutoMovieCoreGeometry, AutoMovieCoreSweep } from "../../../index";
-
 
 /**
  * The limit perimeter of a network's whole-turn row at patch coordinate `t`,
@@ -27,7 +26,7 @@ export function sweepRowPerimeter(
   tier: AutoMovieSurfaceTier,
   rows: readonly number[],
 ): number[] {
-  const cage: IAutoMovieSurfaceCage = AutoMovieCoreSweep.sampleSurfaceNetwork(
+  const cage: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork(
     {
       network,
       tier,
@@ -41,7 +40,7 @@ export function sweepRowPerimeter(
       },
     );
     const locations: IAutoMovieSurfaceLocation[] =
-      AutoMovieCoreSweep.locateSurfaceVertices({
+      AutoMovieGeometrySweep.locateSurfaceVertices({
         network,
         cage,
         parameters: surface.parameters,

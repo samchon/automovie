@@ -1,12 +1,15 @@
+import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
+
 import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
 import { consider } from "./consider";
 import { createSignedMeshQueryVisit } from "./createSignedMeshQueryVisit";
 import type { IBest } from "./IBest";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
+
+const buildMeshQueryHierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy;
 
 // Unit right triangles on a 4 x 4 lattice in z = 0, each with interior edges so every corner is shared.
 const NORMAL: ISignedMeshNormal = { raw: [0, 0, 1], unit: [0, 0, 1] };

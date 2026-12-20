@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+
 import { prepareHingedChainSource } from "../hinged-arm-fit/prepareHingedChainSource";
 import { prepareHingedChainPlace } from "./prepareHingedChainPlace";
 
@@ -20,7 +21,7 @@ const axes: IAutoMovieJointAxes = {
   twist: { x: 0, y: 0, z: 1 },
 };
 function rest(z: number): IAutoMovieTransform {
-  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieCoreQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
+  return { translation: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.identity(), scale: { x: 1, y: 1, z: 1 } };
 }
 const skeleton: IAutoMovieSkeleton = {
   id: "hinged-chain-place",

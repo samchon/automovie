@@ -1,4 +1,5 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 /*
  * Detects overflow of this code's own intersection arithmetic, not an invalid

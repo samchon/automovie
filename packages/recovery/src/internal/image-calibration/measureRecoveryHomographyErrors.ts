@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type { IAutoMovieRecoveryHomographyErrorsMeasurement } from "@automovie/interface";
 
 import {
@@ -23,8 +23,8 @@ export function measureRecoveryHomographyErrors(
       let backward: [number, number, number];
       // Finite coordinates can overflow the matrix action.
       try {
-        forward = AutoMovieCoreMatrix3.apply(model.matrix, [...point, 1]);
-        backward = AutoMovieCoreMatrix3.apply(model.inverse, [...other, 1]);
+        forward = AutoMovieGeometryMatrix3.apply(model.matrix, [...point, 1]);
+        backward = AutoMovieGeometryMatrix3.apply(model.inverse, [...other, 1]);
       } catch (error: unknown) {
         if (!isRecoveryCameraNumericalRefusal(error)) throw error;
         return null;

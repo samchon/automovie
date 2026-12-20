@@ -1,10 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMark,
   IAutoMovieMarkMeshClearance,
   IAutoMovieMeshClearanceWitness,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 
 export function markMeshClearance(
   props: IAutoMovieMarkMeshClearance.IProps,

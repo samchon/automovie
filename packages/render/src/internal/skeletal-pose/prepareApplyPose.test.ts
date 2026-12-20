@@ -1,11 +1,9 @@
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMesh,
@@ -125,8 +123,8 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
   const apply = prepareApplyPose(built, skeleton);
   const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
   const restBones = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-  const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones);
-  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(
+  const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+  const readMorphs = AutoMovieGeometrySkinning.prepareMorphTargetWeights(
     mesh.targets!,
   );
 
@@ -248,8 +246,8 @@ test("poses skeleton helpers, their follow and their correctives as engine CPU s
   const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
   const follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton);
   const restBones = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-  const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers);
-  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(mesh.targets!);
+  const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers);
+  const readMorphs = AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!);
 
   // The eye's 40 degrees give the lid 20 by follow, half its fold's weight.
   const pose: IAutoMoviePose = {

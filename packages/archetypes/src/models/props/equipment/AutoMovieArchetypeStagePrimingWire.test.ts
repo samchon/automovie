@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -17,7 +18,7 @@ const WIRE: number = 0.175 * INCH;
 const RING: number = 2 * INCH;
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 describe("AutoMovieArchetypeStagePrimingWire", (): void => {
@@ -45,7 +46,7 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
     const grip = wire.affordance("grip");
     assert.equal(grip.grip, "precision");
     near(grip.frame.translation, { x: 0, y: RING / 2, z: 0 }, "the ring's middle");
-    near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "taken from the side");
+    near(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "taken from the side");
     assert.ok(grip.length !== undefined && Math.abs(grip.length - RING) <= 1e-12, "across the ring");
     const face = wire.affordance("face");
     near(face.frame.translation, { x: 0, y: 10 * INCH, z: 0 }, "the point");

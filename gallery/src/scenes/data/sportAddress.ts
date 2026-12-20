@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetBetween,
@@ -69,7 +69,7 @@ export function racketReady(
               frame: FLOOR,
               pose: {
                 position: { x: -0.14, y: 0.96, z: 0.28 },
-                rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-24),
+                rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-24),
               },
               support: "throat",
               freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
@@ -85,8 +85,8 @@ export function golfAddress(
   hold: number,
 ): IAutoMovieMotionHumanRacket.IParams {
   const putter: boolean = implement === "putter";
-  const face = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
-  const shaft = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+  const face = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const shaft = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
     putter ? -6 : -22,
   );
   return {
@@ -102,7 +102,7 @@ export function golfAddress(
           position: putter
             ? { x: 0.02, y: 0.06, z: 0.22 }
             : { x: 0.08, y: 0.02, z: 0.53 },
-          rotation: AutoMovieCoreQuaternion.multiply(shaft, face),
+          rotation: AutoMovieGeometryQuaternion.multiply(shaft, face),
         },
         support: "supportGrip",
         freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
@@ -123,7 +123,7 @@ export function battingAddress(bat: string): IAutoMovieMotionHumanBaseball.IPara
         frame: FLOOR,
         pose: {
           position: { x: -0.1, y: 1.26, z: 0.23 },
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20),
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20),
         },
         support: "supportGrip",
         freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },

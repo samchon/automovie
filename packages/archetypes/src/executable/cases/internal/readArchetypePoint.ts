@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -16,18 +13,18 @@ export function readArchetypePoint(
   model: AutoMovieArchetype,
   point: ArchetypePoint,
 ): IAutoMovieVector3 {
-  if ("at" in point) return AutoMovieCoreVector3.create(point.at.x, point.at.y, point.at.z);
+  if ("at" in point) return AutoMovieGeometryVector3.create(point.at.x, point.at.y, point.at.z);
   if ("centreOfMass" in point) return model.properties.centerOfMass;
   if ("site" in point) {
     const frame: IAutoMovieTransform =
       point.u === undefined && point.v === undefined
         ? model.affordance(point.site).frame
         : model.site(point.site, point.u, point.v);
-    return AutoMovieCoreVector3.add(
+    return AutoMovieGeometryVector3.add(
       frame.translation,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         frame.rotation,
-        AutoMovieCoreVector3.create(
+        AutoMovieGeometryVector3.create(
           point.offset?.x,
           point.offset?.y,
           point.offset?.z,
@@ -40,10 +37,10 @@ export function readArchetypePoint(
     const [low, high]: readonly [number, number] = spanArchetypeParts(
       model,
       parts,
-      { ...AutoMovieCoreVector3.create(), [axis]: 1 },
+      { ...AutoMovieGeometryVector3.create(), [axis]: 1 },
     );
     const side: "min" | "center" | "max" = align?.[axis] ?? "center";
     return side === "min" ? low : side === "max" ? high : (low + high) / 2;
   }
-  return AutoMovieCoreVector3.create(place("x"), place("y"), place("z"));
+  return AutoMovieGeometryVector3.create(place("x"), place("y"), place("z"));
 }

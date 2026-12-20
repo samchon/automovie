@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieCurlChainUntilContact } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -22,7 +22,7 @@ import { m2 } from "./population/human-parameters/internal/m2";
 /** Inspect the reference hands on a regulation baseball, before and after widening. */
 const radius = 0.0368;
 const centre = { x: 0.22, y: radius, z: 5.8 };
-const rotation = AutoMovieCoreQuaternion.identity();
+const rotation = AutoMovieGeometryQuaternion.identity();
 const ball: IAutoMovieCurlChainUntilContact.ICollider = {
   shape: {
     id: "ball",
@@ -68,25 +68,25 @@ for (const [name, params, mass] of [
         return { bone, flexion, abduction, twist };
       }),
     });
-    const rest = posed[AutoMovieCoreBoneIndex.rightHand]!;
-    const point = AutoMovieCoreVector3.add(
+    const rest = posed[AutoMovieGeometryBoneIndex.rightHand]!;
+    const point = AutoMovieGeometryVector3.add(
       rest.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.multiply(
+      AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.multiply(
           rest.worldRotation,
-          AutoMovieCoreQuaternion.inverse(wrist.rotation),
+          AutoMovieGeometryQuaternion.inverse(wrist.rotation),
         ),
-        AutoMovieCoreVector3.subtract(centre, wrist.point),
+        AutoMovieGeometryVector3.subtract(centre, wrist.point),
       ),
     );
     const measured = {} as Record<(typeof digits)[number], number>;
     for (const digit of digits) {
       const distance = Math.min(...bones(digit).map((bone) => {
-        const part = posed[AutoMovieCoreBoneIndex[bone]]!;
+        const part = posed[AutoMovieGeometryBoneIndex[bone]]!;
         const capsule = body.profile.segments.find((s) => s.bone === bone)!.shapes.find((
           s,
         ) => s.kind === "capsule")!;
-        return AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(capsule)({
+        return AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(capsule)({
           position: part.worldPosition, rotation: part.worldRotation,
         })(point, point) - radius;
       }));
@@ -99,7 +99,7 @@ for (const [name, params, mass] of [
         for (const bone of bones(digit)) {
           const range = AutoMovieCoreKinematics.getConstraint(
             bone,
-            body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
+            body.bones[AutoMovieGeometryBoneIndex[bone]]?.constraint ?? null,
           )!.flexion!;
           assert.ok(
             joints[bone]![0] >= range.max - rangeEnd,
@@ -108,21 +108,21 @@ for (const [name, params, mass] of [
         }
       else assert.ok(distance >= 0, `${label} ${digit} entered the ball`);
     }
-    const standOff = AutoMovieCoreVector3.distance(
-      AutoMovieCoreVector3.add(wrist.point, AutoMovieCoreQuaternion.rotateVector(wrist.rotation, palm)),
+    const standOff = AutoMovieGeometryVector3.distance(
+      AutoMovieGeometryVector3.add(wrist.point, AutoMovieGeometryQuaternion.rotateVector(wrist.rotation, palm)),
       centre,
     ) - radius;
     return { wrist, joints, gaps: measured, standOff };
   }
   const near = inspect(2 * radius);
   const far = inspect(2 * radius + WIDENED);
-  const back = AutoMovieCoreVector3.subtract(far.wrist.point, near.wrist.point);
+  const back = AutoMovieGeometryVector3.subtract(far.wrist.point, near.wrist.point);
   assert.ok(
-    back.y > 0 && Math.abs(AutoMovieCoreVector3.length(back) - back.y) < 1e-9,
+    back.y > 0 && Math.abs(AutoMovieGeometryVector3.length(back) - back.y) < 1e-9,
   );
   const grown = far.standOff - near.standOff;
   assert.ok(
-    grown > 0 && Math.abs(AutoMovieCoreVector3.length(back) - grown) < 1e-9,
+    grown > 0 && Math.abs(AutoMovieGeometryVector3.length(back) - grown) < 1e-9,
   );
   for (const digit of digits) {
     if (near.gaps[digit]! <= contact)

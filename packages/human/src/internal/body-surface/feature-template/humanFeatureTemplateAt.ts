@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
@@ -23,14 +23,14 @@ export function humanFeatureTemplateAt(
   humanFeatureTemplateAdmit(template);
   const { along, across }: AutoMovieHumanFeatureTemplate.ITemplate = template;
   const [a, b]: [number, number] = [
-    AutoMovieCoreSolidVector.dot(template.centre, along),
-    AutoMovieCoreSolidVector.dot(template.centre, across),
+    AutoMovieGeometrySolidVector.dot(template.centre, along),
+    AutoMovieGeometrySolidVector.dot(template.centre, across),
   ];
-  const centre: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     template.centre,
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(along, (change.along - 1) * a),
-      AutoMovieCoreSolidVector.scale(across, (change.across - 1) * b),
+    AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.scale(along, (change.along - 1) * a),
+      AutoMovieGeometrySolidVector.scale(across, (change.across - 1) * b),
     ),
   );
   return {

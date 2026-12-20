@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySolidChartMeshOperations } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { orientSolidChart } from "./orientSolidChart";
+const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
 
 /*
  * A proper crossing is determined by four exact represented-point signs.

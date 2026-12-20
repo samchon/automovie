@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -83,7 +83,7 @@ function readPosture(
 
 describe("AutoMovieMotionHumanWarp", () => {
   test("root declares a warp that lands the root on its target at the landing instant, by displacement or skew, and holds it", () => {
-    const target = AutoMovieCoreVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
+    const target = AutoMovieGeometryVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
     const declared = AutoMovieMotionHumanWarp.root<Instant>({
       target: world(target),
       start: "start",
@@ -91,9 +91,9 @@ describe("AutoMovieMotionHumanWarp", () => {
     });
     assert.equal(declared.type, "warpRoot");
     const motion = requireMotionValue(compileDeclared("warpRoot", declared));
-    assert.ok(AutoMovieCoreVector3.distance(readPosture(motion, 0).root, context.entry.posture.root) < 1e-6);
-    assert.ok(AutoMovieCoreVector3.distance(readPosture(motion, 0.5).root, target) < 1e-3);
-    assert.ok(AutoMovieCoreVector3.distance(readPosture(motion, 1).root, target) < 1e-3);
+    assert.ok(AutoMovieGeometryVector3.distance(readPosture(motion, 0).root, context.entry.posture.root) < 1e-6);
+    assert.ok(AutoMovieGeometryVector3.distance(readPosture(motion, 0.5).root, target) < 1e-3);
+    assert.ok(AutoMovieGeometryVector3.distance(readPosture(motion, 1).root, target) < 1e-3);
     // Halfway through the window the root is strictly between entry and target.
     const halfway: number = readPosture(motion, 0.25).root.x - context.entry.posture.root.x;
     assert.ok(halfway > 0 && halfway < 0.25);
@@ -103,24 +103,24 @@ describe("AutoMovieMotionHumanWarp", () => {
       time: "land",
       mode: "skew",
     })));
-    assert.ok(AutoMovieCoreVector3.distance(readPosture(skew, 0.5).root, target) < 1e-3);
+    assert.ok(AutoMovieGeometryVector3.distance(readPosture(skew, 0.5).root, target) < 1e-3);
     const again = requireMotionValue(compileDeclared("warpRoot", declared));
     assert.deepEqual(readPosture(again, 0.25), readPosture(motion, 0.25));
   });
 
   test("root's mask weighs the axes: a zero translation mask leaves the root where it entered", () => {
-    const target = AutoMovieCoreVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
+    const target = AutoMovieGeometryVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
     const masked = requireMotionValue(compileDeclared("warpRoot", AutoMovieMotionHumanWarp.root<Instant>({
       target: world(target),
       start: "start",
       time: "land",
       mask: { translation: { x: 0, y: 0, z: 0 } },
     })));
-    assert.ok(AutoMovieCoreVector3.distance(readPosture(masked, 0.5).root, context.entry.posture.root) < 1e-6);
+    assert.ok(AutoMovieGeometryVector3.distance(readPosture(masked, 0.5).root, context.entry.posture.root) < 1e-6);
   });
 
   test("root is refused through the compiler for a landing before the window opens and a mask weight outside 0 to 1", () => {
-    const target = AutoMovieCoreVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
+    const target = AutoMovieGeometryVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
     const window = refusal(compileDeclared("warpRoot", AutoMovieMotionHumanWarp.root<Instant>({
       target: world(target),
       start: "travel",
@@ -140,8 +140,8 @@ describe("AutoMovieMotionHumanWarp", () => {
   test("effector declares a warp that brings the wrist onto its target at the landing instant in the world or root frame", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
     const wristOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      context.body.poseResolution.resolveMap(display(posture))[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
-    const target = AutoMovieCoreVector3.add(wristOf(context.entry.posture), { x: 0.08, y: 0.04, z: 0.06 });
+      context.body.poseResolution.resolveMap(display(posture))[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition;
+    const target = AutoMovieGeometryVector3.add(wristOf(context.entry.posture), { x: 0.08, y: 0.04, z: 0.06 });
     const declared = AutoMovieMotionHumanWarp.effector<Instant>({
       effector: { type: "hand", side: "right", surface: "wrist" },
       target: world(target),
@@ -150,11 +150,11 @@ describe("AutoMovieMotionHumanWarp", () => {
     });
     assert.equal(declared.type, "warpEffector");
     const motion = requireMotionValue(compileDeclared("warpEffector", declared));
-    assert.ok(AutoMovieCoreVector3.distance(wristOf(readPosture(motion, 0.5)), target) < 1e-3);
+    assert.ok(AutoMovieGeometryVector3.distance(wristOf(readPosture(motion, 0.5)), target) < 1e-3);
     // The other wrist keeps its entry place.
     const leftOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      context.body.poseResolution.resolveMap(display(posture))[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
-    assert.ok(AutoMovieCoreVector3.distance(leftOf(readPosture(motion, 0.5)), leftOf(context.entry.posture)) < 1e-3);
+      context.body.poseResolution.resolveMap(display(posture))[AutoMovieGeometryBoneIndex.leftHand]!.worldPosition;
+    assert.ok(AutoMovieGeometryVector3.distance(leftOf(readPosture(motion, 0.5)), leftOf(context.entry.posture)) < 1e-3);
     const skewed = requireMotionValue(compileDeclared("warpEffector", AutoMovieMotionHumanWarp.effector<Instant>({
       effector: { type: "hand", side: "right", surface: "wrist" },
       target: world(target),
@@ -163,7 +163,7 @@ describe("AutoMovieMotionHumanWarp", () => {
       mode: "skew",
       frame: "root",
     })));
-    assert.ok(AutoMovieCoreVector3.distance(wristOf(readPosture(skewed, 0.5)), target) < 1e-3);
+    assert.ok(AutoMovieGeometryVector3.distance(wristOf(readPosture(skewed, 0.5)), target) < 1e-3);
   });
 
   test("effector is refused through the compiler for an effector that is no hand or foot", () => {

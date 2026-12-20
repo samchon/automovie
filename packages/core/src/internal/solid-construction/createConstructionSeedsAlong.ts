@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidJoinOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSeedTrace,
@@ -8,14 +9,16 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { ISolidFootJet } from "../solid-join/ISolidFootJet";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import { solidFootOf } from "../solid-join/solidFootOf";
+
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
+
+type ISolidFootJet = AutoMovieGeometrySolidJoinOperations.ISolidFootJet;
+const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;
 
 /**
  * Search one station line at `phase` from station `a` to `b`, in mm.

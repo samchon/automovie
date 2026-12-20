@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreSolidVector as V,
-} from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   AutoMovieVector3Tuple as Point,

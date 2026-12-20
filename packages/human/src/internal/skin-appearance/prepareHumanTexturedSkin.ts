@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCorePicture,
-  AutoMovieCoreRandom,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
@@ -83,13 +83,13 @@ export function prepareHumanTexturedSkin(
   function carry(
     kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", inputs: unknown,
   ): IAutoMovieTextureReference {
-    const id: string = `human.${kind}.${AutoMovieCoreRandom.deriveSeed(
+    const id: string = `human.${kind}.${AutoMovieGeometryRandom.deriveSeed(
       prepared.revision, kind, String(edge), JSON.stringify(inputs),
     )}`;
     images.push({
       id,
       mimeType: "image/png",
-      data: AutoMovieCorePicture.encodeAutoMoviePng({
+      data: AutoMovieGeometryPicture.encodeAutoMoviePng({
         width: edge,
         height: edge,
         channels: 3,
@@ -311,7 +311,7 @@ function drawSkin(
   const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
     positions,
     corners,
-    AutoMovieCoreMath.resolveMeshPhysicalVertices({
+    AutoMovieGeometryMath.resolveMeshPhysicalVertices({
       positions, physicalVertices: mesh.physicalVertices,
     }).vertices,
     active,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreBernsteinAlgebra64,
-  AutoMovieCoreConstruction,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -54,11 +54,11 @@ export function prepareRecoveryPlanarSection(
   const epsilon: number = 64 * Number.EPSILON;
   if (
     !originMm.every(Number.isFinite) ||
-    !(Math.abs(AutoMovieCoreSolidVector.dot(u, u) - 1) <= epsilon) ||
-    !(Math.abs(AutoMovieCoreSolidVector.dot(v, v) - 1) <= epsilon) ||
-    !(Math.abs(AutoMovieCoreSolidVector.dot(n, n) - 1) <= epsilon) ||
-    !(Math.abs(AutoMovieCoreSolidVector.dot(u, v)) <= epsilon) ||
-    !(AutoMovieCoreSolidVector.distance(AutoMovieCoreSolidVector.cross(u, v), n) <=
+    !(Math.abs(AutoMovieGeometrySolidVector.dot(u, u) - 1) <= epsilon) ||
+    !(Math.abs(AutoMovieGeometrySolidVector.dot(v, v) - 1) <= epsilon) ||
+    !(Math.abs(AutoMovieGeometrySolidVector.dot(n, n) - 1) <= epsilon) ||
+    !(Math.abs(AutoMovieGeometrySolidVector.dot(u, v)) <= epsilon) ||
+    !(AutoMovieGeometrySolidVector.distance(AutoMovieGeometrySolidVector.cross(u, v), n) <=
       epsilon)
   ) reject("$input.frame", frame, "A finite right-handed orthonormal frame.", "Invalid cutting frame.");
   if (!curve.name.trim())
@@ -79,9 +79,9 @@ export function prepareRecoveryPlanarSection(
     curve.type === "cubicBezier"
       ? curve
       : convertRecoveryCurve(curve, "bezier");
-  const origin: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+  const origin: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     originMm,
-    AutoMovieCoreSolidVector.scale(n, coordinateMm),
+    AutoMovieGeometrySolidVector.scale(n, coordinateMm),
   );
   const spans: IRecoveryPlanarSpan[] = [];
   const breaks: Set<number> = new Set(seams.slice(1));
@@ -94,13 +94,13 @@ export function prepareRecoveryPlanarSection(
       reject(path, i, "Matching incident endpoints.", "A contour seam is disconnected.");
     const points: AutoMovieVector2Tuple[] = [];
     for (const [j, control] of controls.entries()) {
-      const delta: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const delta: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         control,
         origin,
       );
-      const distance: number = Math.abs(AutoMovieCoreSolidVector.dot(delta, n));
-      const x: number = AutoMovieCoreSolidVector.dot(delta, u);
-      const y: number = AutoMovieCoreSolidVector.dot(delta, v);
+      const distance: number = Math.abs(AutoMovieGeometrySolidVector.dot(delta, n));
+      const x: number = AutoMovieGeometrySolidVector.dot(delta, u);
+      const y: number = AutoMovieGeometrySolidVector.dot(delta, v);
       if (
         !(distance <=
         planeToleranceMm) ||
@@ -123,7 +123,7 @@ export function prepareRecoveryPlanarSection(
     let valid: boolean = true;
     for (const jets of [span.u, span.v]) {
       for (let order: number = 1; order <= 3; order++) {
-        const net: number[] = AutoMovieCoreBernsteinAlgebra64.dScalar(
+        const net: number[] = AutoMovieGeometryBernsteinAlgebra64.dScalar(
           jets[order - 1]!,
           1 / width,
         );

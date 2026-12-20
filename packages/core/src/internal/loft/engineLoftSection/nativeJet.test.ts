@@ -1,16 +1,23 @@
+import {
+  AutoMovieGeometryLoftSectionBoundaryOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+  AutoMovieGeometryViewOutlineOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { create as outline } from "../../curve/engineViewOutline/create";
-import { create } from "../engineLoftSectionBoundary/create";
-import { read } from "../engineLoftSectionBoundary/read";
 import { jet } from "../engineLoftSectionNative/jet";
-import { jets } from "../engineLoftViewRead/jets";
+
 import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
 import { nativeJet } from "./nativeJet";
+
+const outline = AutoMovieGeometryViewOutlineOperations.create;
+const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;
+const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
+const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
 const line = (a: number, b: number = a): IAutoMovieViewOutline.IOutline => {
   const out: IAutoMovieViewOutline.IResult = outline({

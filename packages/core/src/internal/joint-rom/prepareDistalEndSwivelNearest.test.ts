@@ -1,10 +1,12 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
 import { NEAREST_SWIVEL_APART } from "./NEAREST_SWIVEL_APART";
 import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
+
+type IDistalTwistSwivelRange = AutoMovieGeometryKinematicsOperations.IDistalTwistSwivelRange;
 
 const ARCS: IAutoMovieSwivelArcs.IArc[] = [{ from: 100, to: 140 }];
 

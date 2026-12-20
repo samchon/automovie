@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**

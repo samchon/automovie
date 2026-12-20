@@ -1,11 +1,16 @@
+import {
+  AutoMovieGeometryLoftSectionConnectOperations,
+  AutoMovieGeometryLoftSectionSourceOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionConnect,
 } from "@automovie/interface";
 
-import { bounds } from "../engineLoftSectionConnect/bounds";
-import { regular as available } from "../engineLoftSectionSource/regular";
 import { present } from "./present";
+
+const bounds = AutoMovieGeometryLoftSectionConnectOperations.bounds;
+const available = AutoMovieGeometryLoftSectionSourceOperations.regular;
 
 /** Tell whether every layer span of a chain has a second-order section law. */
 export function regular(chain: IAutoMovieLoftChain): boolean {

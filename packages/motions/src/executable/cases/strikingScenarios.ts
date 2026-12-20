@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefend,
@@ -457,8 +457,8 @@ function touching(
     ))
       for (const shape of shapes) {
         const bounds: ReturnType<
-          ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>
-        > = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose);
+          ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapeBounds>
+        > = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose);
         most = Math.max(most, sign === 1 ? bounds.max.z : -bounds.min.z);
       }
     return most;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionNative,
@@ -6,11 +7,12 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
 import { locate } from "./locate";
 import { polarPhase } from "./polarPhase";
 import { direction } from "./types/direction";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Prepare the phase reader of prepared conic geometry. */
 export function phaseFrom(

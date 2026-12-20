@@ -1,7 +1,5 @@
-import {
-  AutoMovieCorePlanarHull,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryPlanarHull } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicSection,
@@ -38,7 +36,7 @@ export function humanNativeGirthClosureTape(
     },
   );
 
-  return AutoMovieCorePlanarHull.preparePerimeter(0, 1)(points);
+  return AutoMovieGeometryPlanarHull.preparePerimeter(0, 1)(points);
 }
 
 /**

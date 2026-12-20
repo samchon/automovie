@@ -1,11 +1,10 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   IAutoMovieVector3,
   type IAutoMoviePreparedChainPlant,
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 
 /**
@@ -29,22 +28,22 @@ export function plantingPreparePlaceChainPlant(
     parent: AutoMovieCoreMotionPlanting.IPlaceChainPlantParent,
   ): IAutoMoviePreparedChainPlant => {
     const upperRotation: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.multiply(
+    AutoMovieGeometryQuaternion.multiply(
       parent.worldRotation,
       constants.upperRotation,
     );
-    const upperPosition: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    const upperPosition: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       parent.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         parent.worldRotation,
         constants.upperTranslation,
       ),
     );
     const lowerRotation: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.multiply(upperRotation, constants.lowerRotation);
-    const lowerPosition: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieGeometryQuaternion.multiply(upperRotation, constants.lowerRotation);
+    const lowerPosition: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       upperPosition,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         upperRotation,
         constants.lowerOffset,
       ),
@@ -65,14 +64,14 @@ export function plantingPreparePlaceChainPlant(
       },
       upperDomain: constants.upperDomain,
       lowerDomain: constants.lowerDomain,
-      end: AutoMovieCoreVector3.add(
+      end: AutoMovieGeometryVector3.add(
         lowerPosition,
-        AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.rotateVector(
           lowerRotation,
           constants.effectorOffset,
         ),
       ),
-      hinge: AutoMovieCoreQuaternion.rotateVector(
+      hinge: AutoMovieGeometryQuaternion.rotateVector(
         lowerRotation,
         constants.hinge,
       ),

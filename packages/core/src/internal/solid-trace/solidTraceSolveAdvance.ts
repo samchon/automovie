@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
@@ -8,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
@@ -52,7 +53,7 @@ export function solidTraceSolveAdvance(
       (v: number, i: number): number =>
         v + current.rate[i]! * step + (current.rate2[i]! * step * step) / 2,
     ) as AutoMovieSolidChartVector4;
-    const predicted: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+    const predicted: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [1, current.point],
       [step, current.tangent],
       [(step * step) / 2, current.second],
@@ -70,8 +71,8 @@ export function solidTraceSolveAdvance(
       tolerance,
       observation,
     );
-    const length: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(predicted, current.point),
+    const length: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(predicted, current.point),
     );
 
     /*
@@ -86,8 +87,8 @@ export function solidTraceSolveAdvance(
     const defect: number =
       next === null
         ? Infinity
-        : AutoMovieCoreSolidVector.norm(
-            AutoMovieCoreSolidVector.sub(next.point, predicted),
+        : AutoMovieGeometrySolidVector.norm(
+            AutoMovieGeometrySolidVector.sub(next.point, predicted),
           );
     if (next !== null && defect <= allowance) {
       current = next;

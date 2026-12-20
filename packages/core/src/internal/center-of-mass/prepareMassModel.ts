@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCombinePhysicalMassProperties,
@@ -8,13 +9,16 @@ import type {
 } from "@automovie/interface";
 
 import type { IPosedBody } from "../body-momentum/IPosedBody";
-import { copy as copyQuaternion, multiply } from "../rotation/quaternion";
-import { copy as copyVector } from "../vectors/vector3/copy";
+
 import type { IPreparedMassModel } from "./IPreparedMassModel";
 import { preparePosedSegmentBone } from "./preparePosedSegmentBone";
 import { prepareResolveCenterOfMassMean } from "./prepareResolveCenterOfMassMean";
 import { prepareResolveCenterOfMassPoint } from "./prepareResolveCenterOfMassPoint";
 import { segmentIndices } from "./segmentIndices";
+
+const copyQuaternion = AutoMovieGeometryQuaternion.copy;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const copyVector = AutoMovieGeometryVector3.copy;
 
 export function prepareMassModel(
   source: IAutoMovieResolveCenterOfMass.IModel,

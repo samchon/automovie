@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieBuiltSpace } from "@automovie/interface";
 
-
 import { shellSection } from "./shellSection";
 
 /** The unit corner tetrahedron, with one triple naming a missing vertex. */

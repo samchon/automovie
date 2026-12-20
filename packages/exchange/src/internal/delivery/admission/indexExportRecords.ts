@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IAutoMovieExportError } from "@automovie/interface";
 
 import { exportError } from "./exportError";
@@ -18,7 +18,7 @@ export function indexExportRecords<T>(
     index.set(id, record);
   }
   for (const id of Array.from(invalid).sort(
-    AutoMovieCoreText.compareCodeUnits,
+    AutoMovieGeometryText.compareCodeUnits,
   )) {
     index.delete(id);
     errors.push(

@@ -1,4 +1,5 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreScheduleCut, AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryText } from "@automovie/geometry";
+import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
@@ -34,7 +35,7 @@ export function formatSceneChain(
     "prepared", "performance", "archetypes", "Object", "undefined", "seconds",
     "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
-    "AutoMovieCoreQuaternion", "AutoMovieCoreRigidTransform", "AutoMovieCoreTransform", "AutoMovieCoreVector3",
+    "AutoMovieGeometryQuaternion", "AutoMovieGeometryRigidTransform", "AutoMovieGeometryTransform", "AutoMovieGeometryVector3",
   ]);
   for (const row of Object.values(names.rows)) {
     bindings.add(row.expression.split(".")[0]!);
@@ -164,13 +165,13 @@ export function formatSceneChain(
       body.push(
         `const ${name}Site = ${name}.affordance(${JSON.stringify(contact.site)}).frame;`,
         `const ${name}Region = ${wearer(o.worn.subject)}.surfaces.regions[${JSON.stringify(contact.region)}];`,
-        `const ${name}Contact = AutoMovieCoreTransform.facing(`,
-        `  AutoMovieCoreVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
-        `  AutoMovieCoreVector3.scale(${name}Region.normal, -1),`,
-        `  AutoMovieCoreQuaternion.rotateVector(${value(o.worn.offset.rotation)}, AutoMovieCoreTransform.axis(${name}Site, "x")),`,
+        `const ${name}Contact = AutoMovieGeometryTransform.facing(`,
+        `  AutoMovieGeometryVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
+        `  AutoMovieGeometryVector3.scale(${name}Region.normal, -1),`,
+        `  AutoMovieGeometryQuaternion.rotateVector(${value(o.worn.offset.rotation)}, AutoMovieGeometryTransform.axis(${name}Site, "x")),`,
         ");",
-        `const ${name}Wear = AutoMovieCoreRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
-        `  AutoMovieCoreRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
+        `const ${name}Wear = AutoMovieGeometryRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
+        `  AutoMovieGeometryRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
         ");",
       );
     }
@@ -457,7 +458,7 @@ ${parts.map(({ subject, act }) =>
       }
       const cloth: string = nameOf(subject);
       const { x, y, z, yaw } = performer;
-      const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+      const rotation = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
       body.push(`declare const ${cloth}: IAutoMovieIndexedSoftCloth; // ${kind} cut to ${performer.body}'s measures and worn at rest`);
       return [
         `  { subject: ${JSON.stringify(subject)}, frame: { position: { x: ${x}, y: ${y ?? 0}, z: ${z} }, rotation: ${literal(rotation, imports)} }, points: {}, soft: ${cloth}, movement: AutoMovieMotionGarmentPose.follow({ cloth: ${cloth}, wearer: ${JSON.stringify(performer.subject)} }) },`,
@@ -499,9 +500,9 @@ ${parts.map(({ subject, act }) =>
 
   const header: string[] = [
     `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length + garments.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${mates ? ", IAutoMovieMotionMoved" : ""}${mates || trajectories.size !== 0 ? ", IAutoMovieMotionMovement" : ""}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory"} } from "@automovie/interface";`,
-    `import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
+    `import { ${[...imports].sort(AutoMovieGeometryText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
     ...(fitsWornRegion
-      ? ['import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";']
+      ? ['import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/core";']
       : []),
     ...(objects.length === 0
       ? []
@@ -575,7 +576,7 @@ export namespace formatSceneChain {
     if (templates.size !== 0)
       throw new Error(`The scene excerpt names unpublished templates: ${[...templates.keys()].join(", ")}`);
     return [
-      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
+      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieGeometryText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
       ...(previous === undefined ? [] : [`import { ${previous} } from "./${previous}";`]),
       "",
       ...notes,
@@ -634,7 +635,7 @@ function actionSource(
         `${by}.play(${indent(playing(action.name, action.params, action.anchor, action.catching), by)})`,
       ];
       if (action.until !== undefined)
-        out.push(`${by}.until(${indent(value(AutoMovieCoreScheduleCut.normalize(action.until)), by)})`);
+        out.push(`${by}.until(${indent(value(AutoMovieKinematicsScheduleCut.normalize(action.until)), by)})`);
       if (action.over !== undefined && action.over.length !== 0)
         out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(action.over, `${by}    `), `${by})`);
       if (action.sync !== undefined)

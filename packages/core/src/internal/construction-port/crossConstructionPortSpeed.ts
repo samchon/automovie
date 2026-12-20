@@ -1,6 +1,7 @@
+import { AutoMovieGeometryConstructionPortOperations } from "@automovie/geometry";
 import type { IAutoMovieConstructionPortField } from "@automovie/interface";
 
-import { periodicConstructionPortField } from "./periodicConstructionPortField";
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
 /**
  * Periodic field of one side's column cross speeds.

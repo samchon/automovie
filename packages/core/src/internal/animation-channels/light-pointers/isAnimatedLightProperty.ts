@@ -1,6 +1,7 @@
+import { AutoMovieGeometryAnimationChannelsOperations } from "@automovie/geometry";
 import type { AutoMovieLightProperty } from "@automovie/interface";
 
-import { animatedLightProperties } from "../animatedLightProperties";
+const animatedLightProperties = AutoMovieGeometryAnimationChannelsOperations.animatedLightProperties;
 
 /** Admit only the property table's own keys. */
 export function isAnimatedLightProperty(

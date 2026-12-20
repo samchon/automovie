@@ -1,10 +1,8 @@
+import { AutoMovieCoreEnvironmentCompiler, AutoMovieCoreFraming } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreEnvironmentCompiler,
-  AutoMovieCoreFraming,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   IAutoMovieAffordance,
   IAutoMovieEnvironment,
@@ -84,7 +82,7 @@ function box(environment: IAutoMovieEnvironment, role: string): IBox {
   for (const x of [rest.min.x, rest.max.x])
     for (const y of [rest.min.y, rest.max.y])
       for (const z of [rest.min.z, rest.max.z]) {
-        const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
           frame.rotation,
           { x, y, z },
         );
@@ -249,7 +247,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     for (const index of [1, 2, 3]) {
       const chair: IAutoMovieTransform = office.anchors[`room/desk-${index}/chair`]!;
       const desk: IBox = box(office, `desk-${index}`);
-      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         chair.rotation,
         { x: 0, y: 0, z: 1 },
       );
@@ -836,7 +834,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       ["south", { x: 0, y: 0, z: 1 }],
       ["west", { x: 1, y: 0, z: 0 }],
     ] as const) {
-      const front: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      const front: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         placed.value.anchors[`room/${role}`]!.rotation,
         { x: 0, y: 0, z: 1 },
       );

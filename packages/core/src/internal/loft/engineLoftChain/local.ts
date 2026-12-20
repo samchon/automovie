@@ -1,10 +1,15 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
-import { local as frameLocal } from "../../surface-frame/engineLoftFrame/local";
-import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const frameLocal = AutoMovieGeometrySurfaceFrameOperations.local;
+const readLoftChainFrame = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainFrame;
 
 /** Express world points in the section frame at a station. */
 export function local(

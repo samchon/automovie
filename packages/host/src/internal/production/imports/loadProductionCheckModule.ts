@@ -1,5 +1,6 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import { importProductionCheckEntry } from "#production-check-entry";
-import { AutoMovieCoreText } from "@automovie/core";
+
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import {
@@ -213,7 +214,7 @@ export async function loadProductionCheckModule(
     }
     return new Map(
       [...measured].sort(([left], [right]) =>
-        AutoMovieCoreText.compareCodeUnits(left, right),
+        AutoMovieGeometryText.compareCodeUnits(left, right),
       ),
     );
   }

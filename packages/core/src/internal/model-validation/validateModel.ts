@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryModelValidationOperations,
+  AutoMovieGeometryRenderMaterialOperations,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
@@ -14,13 +20,12 @@ import type {
 
 import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
-import { renderAlphaMode } from "../render-material/renderAlphaMode";
+
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { validateColor } from "../validation-diagnostics/validateColor";
-import { materialTextureSlots } from "./materialTextureSlots";
+
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
 import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";
@@ -40,6 +45,10 @@ import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
 import { validateVisemeJoints } from "./validateVisemeJoints";
 
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
+const renderAlphaMode = AutoMovieGeometryRenderMaterialOperations.renderAlphaMode;
+const materialTextureSlots = AutoMovieGeometryModelValidationOperations.materialTextureSlots;
+
 /**
  * Assemble id/reference, primitive/mesh, skeleton (with declared joint axes),
  * gaze, transform, body/profile/affordance and material checks in stable
@@ -50,7 +59,7 @@ export function validateModel(
 ): IAutoMovieConstraintValidation {
   const path: string = "$input";
   const collector: IAutoMovieViolationCollector =
-    new AutoMovieCoreViolationCollector();
+    new AutoMovieGeometryViolationCollector();
   const { model }: { model: IAutoMovieModel } = props;
 
   const materialIds: Set<string> = new Set(

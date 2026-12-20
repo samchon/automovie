@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftSectionSource,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -100,7 +100,7 @@ describe("prepareHumanSplineRingSampler", (): void => {
     assert.ok(loft.chain !== null);
     const fullChain: IAutoMovieLoftChain = loft.chain;
     const directRes: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieCoreLoftViewSource.create(part);
+      AutoMovieGeometryLoftViewSource.create(part);
     assert.ok(directRes !== null && directRes.success);
     const directSource: IAutoMovieLoftViewSource.ISource = directRes.value;
 
@@ -179,8 +179,8 @@ describe("prepareHumanSplineRingSampler", (): void => {
       ],
       ...(part.reliefs === undefined ? {} : { reliefs: part.reliefs }),
     };
-    lightChain = AutoMovieCoreLoftFrameSource.retain(lightChain, part.axis);
-    lightChain = AutoMovieCoreLoftSectionSource.retain(lightChain, directSource);
+    lightChain = AutoMovieGeometryLoftFrameSource.retain(lightChain, part.axis);
+    lightChain = AutoMovieGeometryLoftSectionSource.retain(lightChain, directSource);
     const lightSampler: IHumanSplineRingSampler = prepareHumanSplineRingSampler(
       lightChain,
       coarseCount,
@@ -222,7 +222,7 @@ describe("prepareHumanSplineRingSampler", (): void => {
     assert.ok(loft.chain !== null);
     const rawChain: IAutoMovieLoftChain = loft.chain;
     const directRes: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieCoreLoftViewSource.create(part);
+      AutoMovieGeometryLoftViewSource.create(part);
     assert.ok(directRes !== null && directRes.success);
 
     let reliefPropReads: number = 0;

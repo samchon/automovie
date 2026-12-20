@@ -1,3 +1,5 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMoviePlantingBudget,
@@ -13,12 +15,13 @@ import { PLANTING_MAX_BRANCHES } from "../planting-limits/PLANTING_MAX_BRANCHES"
 import { PLANTING_MAX_CHILDREN } from "../planting-limits/PLANTING_MAX_CHILDREN";
 import { PLANTING_MAX_LEAVES } from "../planting-limits/PLANTING_MAX_LEAVES";
 import { PLANTING_MAX_LEVELS } from "../planting-limits/PLANTING_MAX_LEVELS";
-import { validateSoftIdentity } from "../soft-body-validation/validateSoftIdentity";
-import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
-import { validateSoftNumeric } from "../soft-body-validation/validateSoftNumeric";
-import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { direction } from "./direction";
+
+const validateSoftIdentity = AutoMoviePhysicsSoftBody.validateSoftIdentity;
+const validateSoftInteger = AutoMoviePhysicsSoftBody.validateSoftInteger;
+const validateSoftNumeric = AutoMoviePhysicsSoftBody.validateSoftNumeric;
+const validateSoftVector = AutoMoviePhysicsSoftBody.validateSoftVector;
 
 /**
  * Validate a typed planting recipe's scalar law, child identities, pruning
@@ -28,7 +31,7 @@ export function validatePlantingDomain(
   props: IAutoMovieValidatePlantingDomain.IProps,
 ): IAutoMovieConstraintValidation {
   const { domain }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieGeometryViolationCollector();
   const root: string = "$input";
 
   if (domain.version !== 1)

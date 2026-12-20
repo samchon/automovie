@@ -1,14 +1,19 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
-import { rotationVectorLog } from "../../rotation/rotationVectorLog";
+
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IFixedTurn } from "./IFixedTurn";
+
+const rotationVectorLog = AutoMovieGeometryRotationOperations.rotationVectorLog;
 
 /** Stage a fixed turn's Hermite coefficients from its endpoint body rates. */
 export function prepareFixedMotionTrajectoryQuaternion(
@@ -17,7 +22,7 @@ export function prepareFixedMotionTrajectoryQuaternion(
   const { start, end, from, to, first, last }: IFixedTurn = step;
   const duration: number = end - start;
   const vector: IAutoMovieVector3 = rotationVectorLog(
-    AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(from), to),
+    AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(from), to),
   );
   const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
     vector,

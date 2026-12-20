@@ -1,15 +1,19 @@
-import { applyConstructionContinuation } from "../../../solid-construction/applyConstructionContinuation";
-import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
-import { requireGeometryValue } from "../geometry/requireGeometryValue";
-import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreConstruction,
-  AutoMovieCoreLoftJet,
-  AutoMovieCoreLoftSectionConnect,
-  AutoMovieCoreLoftSectionSource,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-} from "../../../../index";
+} from "../../../../geometry/construction/AutoMovieCoreConstruction";
+import {
+  AutoMovieGeometryLoftSectionConnect,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryViewAxis,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftJet } from "../../../../geometry/loft/AutoMovieCoreLoftJet";
+import { AutoMovieCoreViewLoft } from "../../../../geometry/loft/AutoMovieCoreViewLoft";
+import { applyConstructionContinuation } from "../../../solid-construction/applyConstructionContinuation";
+
+import { requireGeometryValue } from "../geometry/requireGeometryValue";
+import { nclose } from "@automovie/config";
+
 import type {
   IAutoMovieResult,
   IAutoMovieConstructionContinuation,
@@ -23,6 +27,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 /** Independently authored polynomial circles in a signed physical station chart. */
 export namespace ConstructionNativeContinuation {
@@ -67,7 +72,7 @@ export namespace ConstructionNativeContinuation {
     };
     return {
       name,
-      axis: AutoMovieCoreViewAxis.straight(
+      axis: AutoMovieGeometryViewAxis.straight(
         [0, offset, 0],
         [1, 0, 0],
         [0, 0, direction],
@@ -202,17 +207,17 @@ export namespace ConstructionNativeContinuation {
     delta: number,
   ): void {
     const field: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> =
-      AutoMovieCoreLoftSectionConnect.capture(chain, chain.layers[0]!.y);
+      AutoMovieGeometryLoftSectionConnect.capture(chain, chain.layers[0]!.y);
     if (!field.success) throw new Error(readGeometryFailureReason(field));
     if (field.value.kind !== "native") throw new Error(String(field.value));
     (field.value.inputs[key][quarter] as [number, number, number])[
       derivative
     ]! += delta;
-    chain.layers[0]!.sectionSource = AutoMovieCoreLoftSectionSource.bind(
+    chain.layers[0]!.sectionSource = AutoMovieGeometryLoftSectionSource.bind(
       chain.layers[0]!,
       field.value,
     );
-    Object.assign(chain, requireGeometryValue(AutoMovieCoreLoftSectionConnect.finish(chain)));
+    Object.assign(chain, requireGeometryValue(AutoMovieGeometryLoftSectionConnect.finish(chain)));
   }
 
   /**

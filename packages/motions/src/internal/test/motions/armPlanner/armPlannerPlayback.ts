@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreRomTolerance,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometryRomTolerance, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanArmTrajectory,
@@ -43,11 +40,11 @@ export function armPlannerPlayback(
     if (
       lower(arm.lower).some(
         (value, i) =>
-          Math.abs(value - arm.lower[i]!) > AutoMovieCoreRomTolerance,
+          Math.abs(value - arm.lower[i]!) > AutoMovieGeometryRomTolerance,
       ) ||
       hand(arm.hand).some(
         (value, i) =>
-          Math.abs(value - arm.hand[i]!) > AutoMovieCoreRomTolerance,
+          Math.abs(value - arm.hand[i]!) > AutoMovieGeometryRomTolerance,
       )
     )
       failures.push(`distal joint past its range at ${t.toFixed(3)} s`);
@@ -98,7 +95,7 @@ export namespace armPlannerPlayback {
         if (site === undefined) return;
         const target = locate(k, site)((arm) => placements[arm]![k]!);
         const pad = humanArmTrajectoryPairsPreparePad(site.contact);
-        const gap = AutoMovieCoreVector3.distance(
+        const gap = AutoMovieGeometryVector3.distance(
           pad(placements[a]![k]!),
           target.point,
         );

@@ -1,11 +1,14 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
-import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
+
 import { extendConstructionPoleGrid } from "./extendConstructionPoleGrid";
+
+const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
 
 test("a wavy trim in each polar fan keeps both exact cycles on the drawn sphere", () => {
   const sphere: IAutoMovieSolidSurface = {

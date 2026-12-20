@@ -1,4 +1,5 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** A phase may wrap any number of turns but must denote a real angle. */
 export function refuseLoftPhase(

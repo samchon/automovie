@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { AutoMovieHumanoidBone, IAutoMovieRigidTransform } from "@automovie/interface";
 
 /**
@@ -19,7 +19,7 @@ export function storedJointName(bone: string): string {
  */
 export function canonicalBoneOf(joint: string): AutoMovieHumanoidBone | undefined {
   const bone: string = joint.replace(/HalluxProximal$/u, "Toes");
-  return Object.hasOwn(AutoMovieCoreBoneIndex, bone) ? bone as AutoMovieHumanoidBone : undefined;
+  return Object.hasOwn(AutoMovieGeometryBoneIndex, bone) ? bone as AutoMovieHumanoidBone : undefined;
 }
 
 /**

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieConstructionSplitBandTrace } from "@automovie/interface";
 
-
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 
 describe("emitConstructionSplitBandTrace", () => {

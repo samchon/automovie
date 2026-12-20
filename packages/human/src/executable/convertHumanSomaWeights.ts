@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Generate the body weight template from NVIDIA's SOMA-X template rig.
  *
@@ -7,7 +8,7 @@
  * stays in memory and its pin must match before writing. Duplicate influences
  * of one joint add, as in `soma/io.py` `_load_rig_from_usd_stage`.
  */
-import { AutoMovieCoreMath } from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -45,7 +46,7 @@ async function main(): Promise<void> {
       const position: AutoMovieVector3Tuple = metres(...joint.position);
       if (ANCHORS.has(joint.name))
         landmarks[carrier as AutoMovieHumanoidBone] = position;
-      const turn: IAutoMovieQuaternion = AutoMovieCoreMath.quaternionFromBasis(
+      const turn: IAutoMovieQuaternion = AutoMovieGeometryMath.quaternionFromBasis(
         axisOf(joint, 0),
         axisOf(joint, 1),
         axisOf(joint, 2),

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-} from "@automovie/core";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -43,7 +41,7 @@ export function humanHeadTapeSourcePath(
   );
   if (plane.b === 0)
     return { station, point: original.point, derivative: turn };
-  const inputs = AutoMovieCoreLoftViewRead.jets(reader.source, station);
+  const inputs = AutoMovieGeometryLoftViewRead.jets(reader.source, station);
   const frame:
     | ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
     | undefined = reader.part.axis.jet?.(station);

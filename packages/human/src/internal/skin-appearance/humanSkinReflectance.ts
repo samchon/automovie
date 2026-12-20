@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 
 /**
@@ -152,8 +151,8 @@ function prepareSpectrum(): ISpectrum {
   const totals: [number, number, number] = [0, 0, 0];
   for (let i: number = 0; i < count; ++i) {
     const lambda: number = 400 + 10 * i;
-    eumelanin[i] = 6.6e10 * AutoMovieCoreMath.pow(lambda, -3.33);
-    pheomelanin[i] = 2.9e14 * AutoMovieCoreMath.pow(lambda, -4.75);
+    eumelanin[i] = 6.6e10 * AutoMovieGeometryMath.pow(lambda, -3.33);
+    pheomelanin[i] = 2.9e14 * AutoMovieGeometryMath.pow(lambda, -4.75);
     baseline[i] = 0.0244 + 8.53 * Math.exp(-(lambda - 154) / 66.2);
     // Whole blood in 1/mm: ln(10) e 150 g/L / 64,500 g/mol per cm, a
     // tenth of it per mm.
@@ -163,8 +162,8 @@ function prepareSpectrum(): ISpectrum {
           (1 - OXYGENATION) * extinction(DEOXY, lambda))) /
       64500;
     scattering[i] =
-      0.5 * (14.74 * AutoMovieCoreMath.pow(lambda, -0.22) +
-        2.2e11 * AutoMovieCoreMath.pow(lambda, -4));
+      0.5 * (14.74 * AutoMovieGeometryMath.pow(lambda, -0.22) +
+        2.2e11 * AutoMovieGeometryMath.pow(lambda, -4));
     carotenoid[i] = CAROTENOID * Math.exp(-(((lambda - 465) / 30) ** 2));
     const x: number =
       1.056 * lobe(lambda, 599.8, 37.9, 31.0) +

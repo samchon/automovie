@@ -1,4 +1,4 @@
-import type { AutoMovieCorePopulationFormation } from "@automovie/core";
+import type { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationCadenceSegment,
@@ -146,7 +146,7 @@ export namespace AutoMovieRenderFormationCycle {
   /** Prepare this tier's completed cadence history and its live uniform write. */
   export function prepareApplyFormationCycleCadence(
     cycle: IAutoMovieRenderFormationCycle,
-    segments: AutoMovieCorePopulationFormation.IFormationCadenceReader,
+    segments: AutoMovieGeometryPopulationFormation.IFormationCadenceReader,
   ): (t: number) => void {
     return prepareApplyFormationCycleCadenceImplementation(cycle, segments);
   }

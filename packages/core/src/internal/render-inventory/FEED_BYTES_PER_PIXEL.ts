@@ -1,5 +1,7 @@
-import { readTextureFormatBytes } from "./readTextureFormatBytes";
+import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
+
+const readTextureFormatBytes = AutoMovieGeometryRenderInventoryOperations.readTextureFormatBytes;
 
 /**
  * Bytes one feed render-target pixel holds: four for its RGBA8 colour texture

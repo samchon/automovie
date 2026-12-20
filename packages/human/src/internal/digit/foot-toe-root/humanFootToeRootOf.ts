@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootToeBreadth,
@@ -23,7 +23,7 @@ export function humanFootToeRootOf(
 ): number {
   const parting: number = Math.max(
     ...clefts.map((c: AutoMovieVector3Tuple): number =>
-      AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(c, breadth.head), breadth.tangent),
+      AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(c, breadth.head), breadth.tangent),
     ),
   );
   // Reserve a blend on each side of the first section. If the web reaches

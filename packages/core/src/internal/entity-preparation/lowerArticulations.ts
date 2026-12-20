@@ -1,8 +1,10 @@
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { articulationJoint } from "./articulationJoint";
 import type { ILoweredJoint } from "./ILoweredJoint";
+
+const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;
 
 /** The joints among a model's affordances, in their order. */
 export function lowerArticulations(

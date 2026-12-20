@@ -1,10 +1,12 @@
+import { AutoMovieGeometryLoftReliefOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { width } from "../engineLoftRelief/width";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
+
+const width = AutoMovieGeometryLoftReliefOperations.width;
 
 const EMPTY: readonly number[] = Object.freeze([]);
 

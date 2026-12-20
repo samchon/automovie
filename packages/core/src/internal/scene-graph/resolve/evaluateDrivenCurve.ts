@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import { IAutoMovieDrivenCurve } from "@automovie/interface";
 
-import { prepareEvaluateDrivenCurve } from "./prepareEvaluateDrivenCurve";
+const prepareEvaluateDrivenCurve = AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve;
 
 /**
  * Evaluate a piecewise-linear driven-key curve.

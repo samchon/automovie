@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -16,7 +16,7 @@ describe("AutoMovieArchetypeLipstick", (): void => {
       assert.ok(archetypeExtent(lipstick, "x", ["bullet"]).size < archetypeExtent(lipstick, "x", ["case"]).size, `${seed} slimmer than its case`);
       const face = lipstick.affordance("face");
       assert.ok(Math.abs(face.frame.translation.z - bullet.high) <= 1e-12, `${seed} at the tip`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} along +Z`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} along +Z`);
     }
   });
 

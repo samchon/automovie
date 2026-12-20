@@ -1,10 +1,10 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstanceSet,
   IAutoMovieInstanceSetDesign,
   IAutoMovieMaterializeCompiledInstanceSetInventory,
 } from "@automovie/interface";
 
-import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 import { materializeCompiledInstanceSet } from "./materializeCompiledInstanceSet";
 
 export function materializeCompiledInstanceSetInventory(
@@ -16,7 +16,7 @@ export function materializeCompiledInstanceSetInventory(
         (
           left: IAutoMovieInstanceSetDesign,
           right: IAutoMovieInstanceSetDesign,
-        ): number => AutoMovieCoreText.compareCodeUnits(left.id, right.id),
+        ): number => AutoMovieGeometryText.compareCodeUnits(left.id, right.id),
       )
       .map(
         (

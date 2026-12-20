@@ -1,9 +1,8 @@
+import { AutoMovieGeometryLoftFrame } from "@automovie/geometry";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
-
-import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
 
 /** Transform the host's layer into the part's station direction. */
 export function applyConstructionContinuationTransform(
@@ -16,7 +15,7 @@ export function applyConstructionContinuationTransform(
     const copy: IAutoMovieLoftChain.ILayer = {
       ...l,
       y,
-      frame: l.frame ?? AutoMovieCoreLoftFrame.horizontal(l.y),
+      frame: l.frame ?? AutoMovieGeometryLoftFrame.horizontal(l.y),
     };
     delete copy.view;
     delete copy.coefficientSource;
@@ -58,7 +57,7 @@ export function applyConstructionContinuationTransform(
   return {
     y,
     frame: frame(
-      l.frame ?? AutoMovieCoreLoftFrame.horizontal(l.y),
+      l.frame ?? AutoMovieGeometryLoftFrame.horizontal(l.y),
       1,
       1,
       -1,

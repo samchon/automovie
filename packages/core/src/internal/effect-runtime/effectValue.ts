@@ -1,4 +1,5 @@
-import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+const mixSeed = AutoMovieGeometryMath.mixSeed;
 
 /**
  * Preserve the compiled-effect v1 stream while the public multi-part sampler

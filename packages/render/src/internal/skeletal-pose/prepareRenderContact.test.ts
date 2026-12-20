@@ -1,9 +1,10 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import assert from "node:assert/strict";
+
 import type {
   IAutoMovieExpression,
   IAutoMovieGeometry,
@@ -87,7 +88,7 @@ test("a folded polygon skin projects its driven rings independently and clears o
         (v: number, i: number): number[] => (v === r ? [i] : []),
       );
       const field: IAutoMovieImplicitRegion | null =
-        AutoMovieCoreImplicitSkinning.fitRegion(
+        AutoMovieGeometryImplicitSkinning.fitRegion(
           mesh.positions,
           mesh.normals!,
           members,
@@ -121,15 +122,15 @@ test("a folded polygon skin projects its driven rings independently and clears o
   const rest: IAutoMovieResolvedBone[] = resolve(neutral);
   const posed: IAutoMovieResolvedBone[] = resolve(bent);
   const weights: (number | undefined)[] =
-    AutoMovieCoreSkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
+    AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
   weights[2] = 0.5;
   weights[3] = 1;
-  const expected: Float64Array = AutoMovieCoreSkinning.prepareSkinMeshInto(
+  const expected: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
     mesh,
     rest,
   )(posed, new Float64Array(mesh.positions.length), weights);
-  const projection: AutoMovieCoreImplicitSkinning.IProjection =
-    AutoMovieCoreImplicitSkinning.prepareContact({
+  const projection: AutoMovieGeometryImplicitSkinning.IProjection =
+    AutoMovieGeometryImplicitSkinning.prepareContact({
       ...mesh.contact,
       carriers: [0, 1],
       restBones: rest,
@@ -288,7 +289,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
         );
         const y0: number = r === 0 ? liftY : spineY + liftY;
         const field: IAutoMovieImplicitRegion | null =
-          AutoMovieCoreImplicitSkinning.fitRegion(
+          AutoMovieGeometryImplicitSkinning.fitRegion(
             mesh.positions,
             mesh.normals!,
             members,
@@ -641,7 +642,7 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
           (v: number, i: number): number[] => (v === r ? [i] : []),
         );
         const field: IAutoMovieImplicitRegion | null =
-          AutoMovieCoreImplicitSkinning.fitRegion(
+          AutoMovieGeometryImplicitSkinning.fitRegion(
             mesh.positions,
             mesh.normals!,
             members,

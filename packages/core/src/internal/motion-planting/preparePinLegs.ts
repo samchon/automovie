@@ -1,9 +1,9 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieFootLeg,
   IAutoMoviePinStanceTargets,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import type { IPinLeg } from "./IPinLeg";
 import type { IStaticPinLeg } from "./IStaticPinLeg";
@@ -21,7 +21,7 @@ export function preparePinLegs(
   const legs: readonly IPinLeg[] = props.legs.map(
     ({ foot }: IAutoMovieFootLeg): IPinLeg => ({
       foot,
-      index: AutoMovieCoreBoneIndex[foot],
+      index: AutoMovieGeometryBoneIndex[foot],
     }),
   );
   const { groundAt, tolerance, support } = props;

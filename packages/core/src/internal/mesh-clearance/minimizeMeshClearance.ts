@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshClearanceWitness,
@@ -5,11 +6,12 @@ import type {
   IAutoMovieQuadraticRow,
 } from "@automovie/interface";
 
-import { solveBoundedDisplacement } from "../quadratic-program/solveBoundedDisplacement";
 import type { IMinimizeMeshClearanceConstraint } from "./IMinimizeMeshClearanceConstraint";
 import type { IMinimizeMeshClearanceMeasuredItem } from "./IMinimizeMeshClearanceMeasuredItem";
 import type { IMinimizeMeshClearanceSolved } from "./IMinimizeMeshClearanceSolved";
 import { measureMeshClearance } from "./measureMeshClearance";
+
+const solveBoundedDisplacement = AutoMovieGeometryMath.solveBoundedDisplacement;
 
 export function minimizeMeshClearance(
   front: IAutoMovieMesh,

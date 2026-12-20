@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreSkinning } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
@@ -65,8 +65,8 @@ export function solveHumanVisemeTongues(input: {
   counts?: { signBoxes: number; lmIterations: number; reachCalls: number };
 }): IHumanVisemeTongue[] {
   const { rig, tongue, mouth, counts }: typeof input = input;
-  const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
-    AutoMovieCoreSkinning.prepareHelperLocals(rig.helpers);
+  const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
+    AutoMovieGeometrySkinning.prepareHelperLocals(rig.helpers);
 
   // Pre-compile helper hierarchy, bounds and tongue motion terms into flat
   // typed arrays so `reach()` performs zero Map, Set, Object.fromEntries or
@@ -549,7 +549,7 @@ function solveSignedControls(
       );
     }
   const signedScratch: number[] = new Array<number>(n);
-  for (let mask: number = 0; mask < AutoMovieCoreMath.pow(2, n); ++mask) {
+  for (let mask: number = 0; mask < AutoMovieGeometryMath.pow(2, n); ++mask) {
     if (counts !== undefined) counts.signBoxes += 1;
     const sign: number[] = Array.from(
       { length: n },

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftReliefComposeOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,13 +9,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { jet } from "./jet";
-import { phase } from "./phase";
-import { point } from "./point";
 import { prepareReliefJet1Station } from "./prepareReliefJet1Station";
 import { prepareReliefJetStation } from "./prepareReliefJetStation";
 import { prepareReliefPhaseStation } from "./prepareReliefPhaseStation";
-import { prepareReliefPointStation } from "./prepareReliefPointStation";
+
+const jet = AutoMovieGeometryLoftReliefComposeOperations.jet;
+const phase = AutoMovieGeometryLoftReliefComposeOperations.phase;
+const point = AutoMovieGeometryLoftReliefComposeOperations.point;
+const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;
 
 const bump: IAutoMovieLoftRelief = {
   name: "bump",

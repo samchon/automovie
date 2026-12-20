@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
@@ -74,5 +74,5 @@ function listTestFiles(location: string): string[] {
         !name.endsWith(".d.ts")
       );
     })
-    .sort(AutoMovieCoreText.compareCodeUnits);
+    .sort(AutoMovieGeometryText.compareCodeUnits);
 }

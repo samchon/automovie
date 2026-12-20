@@ -1,5 +1,4 @@
-import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
-
+import { AutoMovieGeometryText } from "@automovie/geometry";
 /*
  * Pure AST equality ignores omitted optional undefined properties, preserving
  * array order and every actual scalar value.
@@ -29,10 +28,10 @@ export function constructionProfileRealizeEqual(
   const right: Record<string, unknown> = b as Record<string, unknown>;
   const keys: string[] = Object.keys(left)
     .filter((key: string): boolean => left[key] !== undefined)
-    .sort(AutoMovieCoreText.compareCodeUnits);
+    .sort(AutoMovieGeometryText.compareCodeUnits);
   const other: string[] = Object.keys(right)
     .filter((key: string): boolean => right[key] !== undefined)
-    .sort(AutoMovieCoreText.compareCodeUnits);
+    .sort(AutoMovieGeometryText.compareCodeUnits);
   return (
     keys.length === other.length &&
     keys.every(

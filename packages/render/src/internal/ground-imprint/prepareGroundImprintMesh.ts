@@ -1,4 +1,4 @@
-import type { AutoMovieCoreGroundImprint } from "@automovie/core";
+import type { AutoMovieGeometryGroundImprint } from "@automovie/geometry";
 import type { IAutoMovieMotionGround } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -67,7 +67,7 @@ export function prepareGroundImprintMesh(
 
   // Print start seconds, ascending, for counting the prints shown at a second.
   const starts: number[] = imprint.prints
-    .map((print: AutoMovieCoreGroundImprint.IPrint): number => print.time)
+    .map((print: AutoMovieGeometryGroundImprint.IPrint): number => print.time)
     .sort((x: number, y: number): number => x - y);
   let shown: number = -1;
   let disposed: boolean = false;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
@@ -5,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { vertexNormals } from "../primitive-meshing/vertexNormals";
-import { UP } from "../vectors/vector3/UP";
+
 import type { IFluidSurfaceGrid } from "./IFluidSurfaceGrid";
+
+const UP = AutoMovieGeometryVectorsOperations.UP;
 
 /**
  * Draw every wet cell and average its samples onto its incident vertices.

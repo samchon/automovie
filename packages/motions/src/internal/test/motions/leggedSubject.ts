@@ -1,9 +1,7 @@
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEntity,
@@ -33,7 +31,7 @@ export function horseSubject(id: string = "horse"): {
     id,
   };
   const rest = AutoMovieCoreEntity.prepare(entity).pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     links: {},
     travels: {},
   });

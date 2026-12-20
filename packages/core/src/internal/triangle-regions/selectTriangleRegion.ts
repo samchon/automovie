@@ -1,12 +1,16 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshConstraints,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSelectTriangleRegion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IEdgeUse } from "./IEdgeUse";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function selectTriangleRegion(
   props: IAutoMovieSelectTriangleRegion.IProps,
@@ -31,7 +35,7 @@ export function selectTriangleRegion(
     );
   const barriers: Set<string> = new Set(
     boundary.map((a: number, i: number): string =>
-      AutoMovieCoreSolidMeshConstraints.pairKey(
+      AutoMovieGeometrySolidMeshConstraints.pairKey(
         a,
         boundary[(i + 1) % boundary.length]!,
       ),
@@ -54,7 +58,7 @@ export function selectTriangleRegion(
     for (let j: number = 0; j < 3; j++) {
       const a: number = face[j]!;
       const b: number = face[(j + 1) % 3]!;
-      const identity: string = AutoMovieCoreSolidMeshConstraints.pairKey(a, b);
+      const identity: string = AutoMovieGeometrySolidMeshConstraints.pairKey(a, b);
       identities.push(identity);
       const incident: IEdgeUse[] = edges.get(identity) ?? [];
       if (
@@ -75,7 +79,7 @@ export function selectTriangleRegion(
     const a: number = boundary[i]!;
     const b: number = boundary[(i + 1) % boundary.length]!;
     const inward: IEdgeUse | undefined = edges
-      .get(AutoMovieCoreSolidMeshConstraints.pairKey(a, b))
+      .get(AutoMovieGeometrySolidMeshConstraints.pairKey(a, b))
       ?.find((edge: IEdgeUse): boolean => edge.a === a && edge.b === b);
     if (inward === undefined)
       return refuseGeometry("mesh",

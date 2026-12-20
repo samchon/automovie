@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieConstructionKnownPortSide, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import { constructionKnownPortPullback } from "./constructionKnownPortPullback";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 

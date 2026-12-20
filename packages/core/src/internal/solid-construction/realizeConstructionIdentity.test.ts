@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
@@ -12,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
-import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
+
 import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft";
-import { AutoMovieCoreViewSection } from "../../geometry/surface/AutoMovieCoreViewSection";
+
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
 
@@ -298,12 +299,12 @@ describe("realizeConstruction identity", (): void => {
       knots: stations.map((station: number, i: number) => ({
         site: `s.${i}`,
         station,
-        value: AutoMovieCoreViewSection.ELLIPSE,
+        value: AutoMovieGeometryViewSection.ELLIPSE,
       })),
     };
     return {
       name,
-      axis: AutoMovieCoreViewAxis.straight([0, 0, zOffsetMm], [1, 0, 0], [0, 1, 0]),
+      axis: AutoMovieGeometryViewAxis.straight([0, 0, zOffsetMm], [1, 0, 0], [0, 1, 0]),
       stations,
       front: { positive: outline("fp", 1), negative: outline("fn", -1) },
       side: { positive: outline("sp", 1), negative: outline("sn", -1) },

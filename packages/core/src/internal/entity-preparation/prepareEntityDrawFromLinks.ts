@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieEntity,
   IAutoMovieLinkBody,
@@ -9,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { inverse } from "../rotation/quaternion/inverse";
-import { multiply } from "../rotation/quaternion/multiply";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { add } from "../vectors/vector3/add";
-import { subtract } from "../vectors/vector3/subtract";
+const inverse = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 /** Prepare the rigid model-part placements from resolved link frames. */
 export function prepareEntityDrawFromLinks<Link extends string, Site extends string>(

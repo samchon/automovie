@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -1154,7 +1152,7 @@ export function prepareHumanSkin(
     (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
       part.name === "mouth.tongue",
   )?.mesh;
-  let tongueStrain: AutoMovieCoreImplicitSkinning.IMeshContact | undefined;
+  let tongueStrain: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined;
   if (
     tongueRest !== undefined &&
     tongueMesh !== undefined &&
@@ -1163,7 +1161,7 @@ export function prepareHumanSkin(
   ) {
     const tTongueContacts: number =
       emitSubStage === undefined ? 0 : performance.now();
-    tongueStrain = AutoMovieCoreImplicitSkinning.prepareMeshContact(
+    tongueStrain = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
       viewPreparedMesh(tongueMesh),
       restBones,
       skeleton.helpers,

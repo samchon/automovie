@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryScalarArithmeticOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -6,11 +10,12 @@ import type {
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { solidClipClip } from "./solidClipClip";
 import { solidClipClipPair } from "./solidClipClipPair";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;
 
 export function solidClipTrim(
   body: IAutoMovieSolidBody.IBody,

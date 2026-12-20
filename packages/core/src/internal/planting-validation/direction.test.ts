@@ -1,17 +1,18 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { direction } from "./direction";
 
 test("admits any vector with a non-zero squared length", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   direction(out, "$input.axis", "trunk axis", { x: 0, y: 1, z: 0 });
   direction(out, "$input.axis", "trunk axis", { x: -3, y: 0, z: 4 });
   assert.deepEqual(out.items, []);
 });
 
 test("refuses the zero vector as a type violation naming its label", () => {
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   direction(out, "$input.axis", "trunk axis", { x: 0, y: 0, z: 0 });
   assert.deepEqual(out.items, [
     {
@@ -26,7 +27,7 @@ test("refuses the zero vector as a type violation naming its label", () => {
 
 test("refuses a vector whose squared length underflows to zero", () => {
   // 1e-200 squared is below the smallest subnormal, so the sum is exactly 0.
-  const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   direction(out, "$p", "child direction", { x: 1e-200, y: 0, z: 0 });
   assert.equal(out.items.length, 1);
 });

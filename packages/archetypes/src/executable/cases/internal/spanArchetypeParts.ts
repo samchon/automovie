@@ -1,8 +1,8 @@
 import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMoviePhysicalShape,
@@ -30,7 +30,7 @@ export function spanArchetypeParts(
   parts: readonly string[] | null,
   along: IAutoMovieVector3,
 ): readonly [number, number] {
-  const identity: IAutoMovieTransform = AutoMovieCoreTransform.identity();
+  const identity: IAutoMovieTransform = AutoMovieGeometryTransform.identity();
   const origin: IAutoMovieRigidTransform = {
     position: identity.translation,
     rotation: identity.rotation,
@@ -48,12 +48,12 @@ export function spanArchetypeParts(
     );
     for (const shape of own)
       cover(
-        ...AutoMovieCorePhysics.preparePhysicalShapeSpan(shape)(origin, along),
+        ...AutoMovieGeometryPhysics.preparePhysicalShapeSpan(shape)(origin, along),
       );
     if (own.length !== 0) continue;
     const { positions }: IAutoMovieMesh = meshArchetypePart(part);
     for (let i: number = 0; i < positions.length; i += 3) {
-      const reach: number = AutoMovieCoreVector3.dot(along, {
+      const reach: number = AutoMovieGeometryVector3.dot(along, {
         x: positions[i]!,
         y: positions[i + 1]!,
         z: positions[i + 2]!,

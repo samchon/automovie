@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -7,9 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+
 import type { Direction } from "./Direction";
 import { towards } from "./towards";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Read a chain's arc point at a phase, without derivatives. */
 export function chainPoint(

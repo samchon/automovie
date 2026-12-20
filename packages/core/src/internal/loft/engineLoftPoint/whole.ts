@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryLoftChainSamplingOperations,
+  AutoMovieGeometryLoftReliefComposeOperations,
+  AutoMovieGeometrySplineCurve,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,19 +12,21 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
-import { normal } from "../../surface-frame/engineLoftFrame/normal";
-import { place } from "../../surface-frame/engineLoftFrame/place";
 import { point as capPoint } from "../engineLoftCapRead/point";
-import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
+
 import { point as sectionPoint } from "../engineLoftSection/point";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
-import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
-import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
-import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
-import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
-import { readLoftChainSection } from "../loftChainSampling/readLoftChainSection";
+
 import { refuseLoftPhase } from "../refuseLoftPhase";
+
+const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
+const place = AutoMovieGeometrySurfaceFrameOperations.place;
+const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;
+const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
+const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
+const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;
+const readLoftChainFrame = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainFrame;
+const readLoftChainLift = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainLift;
+const readLoftChainSection = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainSection;
 
 /** Sampler that combines the section and lift rows whole, once. */
 export function whole(
@@ -68,7 +76,7 @@ export function whole(
       at === undefined ? readLoftChainSection(chain, c!, t) : at.value;
     const q: [number, number, number] = place(f, p[0]!, p[1]!);
     if (lifted !== null) {
-      const h: number = AutoMovieCoreSplineCurve.evaluate(
+      const h: number = AutoMovieGeometrySplineCurve.evaluate(
         lifted,
         chain.order,
         t,

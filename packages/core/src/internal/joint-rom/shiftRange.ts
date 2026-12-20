@@ -1,9 +1,10 @@
+import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
 } from "@automovie/interface";
 
-import { clinicalToRig } from "./clinicalToRig";
+const clinicalToRig = AutoMovieGeometryJointRomOperations.clinicalToRig;
 
 /* Keep unframed ranges by reference and order any mirrored endpoints. */
 export function shiftRange(

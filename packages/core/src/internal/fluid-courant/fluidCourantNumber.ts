@@ -1,7 +1,9 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
 import { binaryExponent } from "./binaryExponent";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
  * The gravity-wave Courant expression `dt * sqrt(g * H) * sqrt(1/dx² + 1/dz²)`

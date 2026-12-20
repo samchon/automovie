@@ -1,9 +1,7 @@
+import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSolidSurface,
@@ -68,7 +66,7 @@ function syntheticFace(): IAutoMovieViewPart {
   ];
   return {
     name: "face",
-    axis: AutoMovieCoreViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
+    axis: AutoMovieGeometryViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
     stations,
     front: {
       positive: outline(
@@ -90,8 +88,8 @@ function syntheticFace(): IAutoMovieViewPart {
     fullness: {
       kind: "shoulder",
       shoulder: outline("shoulder", [
-        [0, AutoMovieCoreViewSection.ELLIPSE],
-        [top, AutoMovieCoreViewSection.ELLIPSE],
+        [0, AutoMovieGeometryViewSection.ELLIPSE],
+        [top, AutoMovieGeometryViewSection.ELLIPSE],
       ]),
     },
     order: 16,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreCurveMath64 } from "@automovie/core";
+import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -74,7 +74,7 @@ function build(
 
   // Trunk column: hip centres, de Leva trunk boundaries, neck base.
   const hipY: number = HIP * S;
-  const pelvis: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.mix(
+  const pelvis: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.mix(
     legs.left.hip,
     legs.right.hip,
     0.5,
@@ -155,7 +155,7 @@ function build(
       (t: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => t.map(moved),
     );
     const ball: AutoMovieVector3Tuple = moved(centres.ball);
-    const midfoot: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.mix(
+    const midfoot: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.mix(
       own.ankle,
       ball,
       0.4,

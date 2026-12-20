@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
@@ -172,9 +172,9 @@ function judgeMeet(
       if (one.normal === undefined || two.normal === undefined)
         return "a point without a surface lies flat on nothing";
       return (
-        (AutoMovieCoreVector3.angleBetween(
+        (AutoMovieGeometryVector3.angleBetween(
           one.normal,
-          AutoMovieCoreVector3.scale(two.normal, -1),
+          AutoMovieGeometryVector3.scale(two.normal, -1),
         ) *
           180) /
         Math.PI
@@ -205,8 +205,8 @@ function judgeTravel(
     measure === "height"
       ? end.point.y - start.point.y
       : measure === "floor"
-        ? AutoMovieCoreVector3.horizontalDistance(start.point, end.point)
-        : AutoMovieCoreVector3.distance(start.point, end.point),
+        ? AutoMovieGeometryVector3.horizontalDistance(start.point, end.point)
+        : AutoMovieGeometryVector3.distance(start.point, end.point),
   );
 }
 
@@ -222,7 +222,7 @@ function judgeAim(
   if (person === undefined)
     return { name, passed: false, detail: `nobody is named "${promise.subject}"` };
   const bones: ReturnType<typeof film.bones> = film.bones(person.subject);
-  const joint: number = AutoMovieCoreBoneIndex[promise.bone];
+  const joint: number = AutoMovieGeometryBoneIndex[promise.bone];
   const target: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
     film,
     promise.at,
@@ -237,14 +237,14 @@ function judgeAim(
       if (bone === undefined) return `the body has no bone "${promise.bone}"`;
       const place: MotionFeaturePlace = target(t);
       if (typeof place === "string") return place;
-      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         bone.worldRotation,
         { x: 0, y: 0, z: 1 },
       );
       return (
-        (AutoMovieCoreVector3.angleBetween(
+        (AutoMovieGeometryVector3.angleBetween(
           forward,
-          AutoMovieCoreVector3.subtract(place.point, bone.worldPosition),
+          AutoMovieGeometryVector3.subtract(place.point, bone.worldPosition),
         ) *
           180) /
         Math.PI
@@ -356,8 +356,8 @@ function prepareGap(
     if (typeof one === "string") return one;
     if (typeof two === "string") return two;
     return promise.on === "floor"
-      ? AutoMovieCoreVector3.horizontalDistance(one.point, two.point)
-      : AutoMovieCoreVector3.distance(one.point, two.point);
+      ? AutoMovieGeometryVector3.horizontalDistance(one.point, two.point)
+      : AutoMovieGeometryVector3.distance(one.point, two.point);
   };
 }
 

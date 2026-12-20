@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderTarget } from "@automovie/core";
+import { AutoMovieGeometryRenderTarget } from "@automovie/geometry";
 import type {
   IAutoMovieRenderBudget,
   IAutoMovieRenderBudgetAssessment,
@@ -35,7 +35,7 @@ export function renderBudgetEvidence(
       left: IAutoMovieRenderBudgetAssessment,
       right: IAutoMovieRenderBudgetAssessment,
     ): number =>
-      AutoMovieCoreRenderTarget.compareAutoMovieRenderIds(
+      AutoMovieGeometryRenderTarget.compareAutoMovieRenderIds(
         left.shot,
         right.shot,
       ),
@@ -60,7 +60,7 @@ export function renderBudgetEvidence(
         (budget: IAutoMovieRenderBudget): string => budget.tier,
       ),
     ),
-  ].sort(AutoMovieCoreRenderTarget.compareAutoMovieRenderIds);
+  ].sort(AutoMovieGeometryRenderTarget.compareAutoMovieRenderIds);
   return {
     version: 1,
     protocol: "automovie.render-budget-evidence.v1",
@@ -69,7 +69,7 @@ export function renderBudgetEvidence(
     budgeted: selectRenderBudget(props.budgets, props.tier) !== null,
     status,
     shots,
-    digest: AutoMovieCoreRenderTarget.autoMovieRenderDigest(
+    digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
       JSON.stringify({
         protocol: "automovie.render-budget-evidence.v1",
         tier: props.tier,

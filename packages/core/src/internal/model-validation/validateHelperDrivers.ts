@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -10,10 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHelperDriverWeights } from "../helper-joints/prepareHelperDriverWeights";
-import { CLINICAL_AXES } from "../kinematics/joint-axes/CLINICAL_AXES";
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+
 import { validateHelperDriverExample } from "./validateHelperDriverExample";
+
+const CLINICAL_AXES = AutoMovieGeometryKinematicsOperations.CLINICAL_AXES;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
 /**
  * Admit a skeleton's pose-space helper drivers.

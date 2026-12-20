@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySkeletonBonesOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -12,17 +18,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_REST_FRAMES } from "../../humanoid-rom/HUMANOID_REST_FRAMES";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
-import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
-import { HUMANOID_JOINT_AXES } from "../joint-axes/HUMANOID_JOINT_AXES";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareAdmitPreparedSkeletonPoseSource } from "./prepareAdmitPreparedSkeletonPoseSource";
 import { preparePoseResolution } from "./preparePoseResolution";
 import { prepareRigNeutralChildDirection } from "./prepareRigNeutralChildDirection";
 import { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 import { preparedSkeletonRest } from "./preparedSkeletonRest";
+
+const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
 
 // The canonical-index reader the public `prepareResolvePoseMap` returns.
 function prepareResolvePoseMap(
@@ -111,7 +118,6 @@ function backbone(): IAutoMovieSkeleton {
     ],
   };
 }
-
 
 describe("prepareSkeletonPoseResolution", () => {
   test("binds an exact neutral child direction only on the original reader", () => {

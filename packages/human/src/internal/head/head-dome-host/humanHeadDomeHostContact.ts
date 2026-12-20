@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadDome,
   IAutoMovieHumanHeadDomeHost,
@@ -27,7 +27,7 @@ export function humanHeadDomeHostContact(
   dome: Omit<IAutoMovieHumanHeadDome.IDome, "host">,
 ): IAutoMovieHumanHeadDomeHost.IHost {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(parent);
+    AutoMovieGeometryLoftViewSource.create(parent);
   if (admitted === null || !admitted.success)
     throw new Error(
       `Dome parent ${parent.name} has no admitted original direct field`,
@@ -116,7 +116,7 @@ export function humanHeadDomeHostContact(
     ]),
   ].sort((a: number, b: number): number => a - b);
   function readValues(station: number): IAutoMovieLoftViewRead.IValues {
-    const reading = AutoMovieCoreLoftViewRead.values(source, station);
+    const reading = AutoMovieGeometryLoftViewRead.values(source, station);
     if (!reading.success)
       throw new Error(`Dome parent ${parent.name}: ${humanResultReason(reading)}`);
     return reading.value;

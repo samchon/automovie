@@ -2,9 +2,7 @@
 
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/core.svg)](https://www.npmjs.com/package/@automovie/core) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/core.svg)](https://www.npmjs.com/package/@automovie/core) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
-Validates AutoMovie records and computes what each frame contains, without drawing it. The same inputs and seeds give the same results, in a browser or in Node.js.
-
-A production made by `npx automovie create` already depends on this package. Install it yourself to validate AutoMovie records or compute frames in your own program.
+This package contains legacy validation and scene operations still used by existing consumers. New integrations use the public `@automovie/compiler` SDK.
 
 ## Example
 

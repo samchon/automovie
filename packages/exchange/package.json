@@ -41,12 +41,15 @@
     }
   },
   "dependencies": {
+    "@automovie/geometry": "workspace:^",
+    "@automovie/human": "workspace:^",
     "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@gltf-transform/core": "catalog:gltf",
     "saxes": "catalog:media"
   },
   "devDependencies": {
+    "@automovie/film": "workspace:^",
     "@automovie/config": "workspace:^",
     "gltf-validator": "catalog:gltf",
     "rimraf": "catalog:utils",

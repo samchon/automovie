@@ -59,7 +59,7 @@ import { verdictsAirborne } from "../internal/verdicts/verdictsAirborne";
  * - `range`: every joint stays within its range of motion, within `AutoMovieCoreFilmTolerance.RANGE` (1
  *   degree, the least turn a camera shows on a limb).
  * - `unloaded`: a foot no plant holds dorsiflexes no further than an ankle
- *   bearing no weight does (`AutoMovieCoreAnkleDorsiflexion.unloaded`),
+ *   bearing no weight does (`AutoMovieHumanAnkleDorsiflexion.unloaded`),
  *   within `AutoMovieCoreFilmTolerance.RANGE`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
  *   is halved until a smooth turn is gone.

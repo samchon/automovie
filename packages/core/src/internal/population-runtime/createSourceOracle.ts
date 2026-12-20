@@ -1,3 +1,4 @@
+import { AutoMovieGeometryWorldSurfaceHeightOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCreateSourceOracle,
   IAutoMovieFormationSlot,
@@ -7,9 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadGroundHeight } from "../world-surface-height/prepareReadGroundHeight";
 import { compiledFormationSlot } from "./compiledFormationSlot";
 import { prepareInstanceSlot } from "./prepareInstanceSlot";
+
+const prepareReadGroundHeight = AutoMovieGeometryWorldSurfaceHeightOperations.prepareReadGroundHeight;
 
 export function createSourceOracle(
   props: IAutoMovieCreateSourceOracle.IProps,

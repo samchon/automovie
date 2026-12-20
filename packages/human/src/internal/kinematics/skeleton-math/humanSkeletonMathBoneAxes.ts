@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanJointCentres,
@@ -26,34 +26,34 @@ export function humanSkeletonMathBoneAxes(
     twistSign: number,
   ): IAutoMovieHumanSkeletonMath.IAxes {
     const f: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieCoreSolidVector.cross(d, perp(flex, d)),
+      AutoMovieGeometrySolidVector.cross(d, perp(flex, d)),
     );
     const a0: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieCoreSolidVector.cross(d, perp(abd, d)),
+      AutoMovieGeometrySolidVector.cross(d, perp(abd, d)),
     );
     return {
       flexion: f,
       abduction: humanSegmentFrameUnit(
-        AutoMovieCoreSolidVector.sub(
+        AutoMovieGeometrySolidVector.sub(
           a0,
-          AutoMovieCoreSolidVector.scale(
+          AutoMovieGeometrySolidVector.scale(
             f,
-            AutoMovieCoreSolidVector.dot(a0, f),
+            AutoMovieGeometrySolidVector.dot(a0, f),
           ),
         ),
       ),
-      twist: AutoMovieCoreSolidVector.scale(d, twistSign),
+      twist: AutoMovieGeometrySolidVector.scale(d, twistSign),
     };
   }
   function foot(): IAutoMovieHumanSkeletonMath.IAxes {
     const f: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieCoreSolidVector.cross(d, perp(UP, d)),
+      AutoMovieGeometrySolidVector.cross(d, perp(UP, d)),
     );
     return {
       flexion: f,
-      abduction: AutoMovieCoreSolidVector.scale(d, -s),
-      twist: AutoMovieCoreSolidVector.scale(
-        humanSegmentFrameUnit(AutoMovieCoreSolidVector.cross(f, d)),
+      abduction: AutoMovieGeometrySolidVector.scale(d, -s),
+      twist: AutoMovieGeometrySolidVector.scale(
+        humanSegmentFrameUnit(AutoMovieGeometrySolidVector.cross(f, d)),
         -s,
       ),
     };
@@ -61,31 +61,31 @@ export function humanSkeletonMathBoneAxes(
 
   // Midline column and pelvis: flex forward, bend right, turn the face left.
   if (["hips", "spine", "chest", "neck", "atlas", "head"].includes(bone))
-    return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, -1), -1);
+    return toward(FORWARD, AutoMovieGeometrySolidVector.scale(LEFT, -1), -1);
   if (bone === "jaw")
-    return toward(AutoMovieCoreSolidVector.scale(UP, -1), LEFT, 1);
+    return toward(AutoMovieGeometrySolidVector.scale(UP, -1), LEFT, 1);
   // A side's axes are the left's reflected as axial vectors (-M a for the
   // mirror M across the median plane), so a twist's sign flips with the side
   // and a pose and its side-swapped mirror move the skin as mirror images.
   if (bone.endsWith("Eye"))
     return {
       flexion: LEFT,
-      abduction: AutoMovieCoreSolidVector.scale(FORWARD, s),
-      twist: AutoMovieCoreSolidVector.scale(UP, -s),
+      abduction: AutoMovieGeometrySolidVector.scale(FORWARD, s),
+      twist: AutoMovieGeometrySolidVector.scale(UP, -s),
     };
   if (bone.endsWith("Scapula"))
     return {
-      flexion: AutoMovieCoreSolidVector.scale(FORWARD, -s),
-      abduction: AutoMovieCoreSolidVector.scale(UP, s),
+      flexion: AutoMovieGeometrySolidVector.scale(FORWARD, -s),
+      abduction: AutoMovieGeometrySolidVector.scale(UP, s),
       twist: LEFT,
     };
   if (bone.endsWith("Shoulder")) return toward(FORWARD, UP, s);
   if (bone.endsWith("UpperArm") || bone.endsWith("UpperLeg"))
-    return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, s), s);
+    return toward(FORWARD, AutoMovieGeometrySolidVector.scale(LEFT, s), s);
   if (bone.endsWith("LowerArm"))
-    return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, s), -s);
+    return toward(FORWARD, AutoMovieGeometrySolidVector.scale(LEFT, s), -s);
   if (bone.endsWith("LowerLeg"))
-    return toward(AutoMovieCoreSolidVector.scale(FORWARD, -1), AutoMovieCoreSolidVector.scale(LEFT, s), s);
+    return toward(AutoMovieGeometrySolidVector.scale(FORWARD, -1), AutoMovieGeometrySolidVector.scale(LEFT, s), s);
   if (
     bone.endsWith("Foot") ||
     bone.endsWith("Subtalar") ||
@@ -94,8 +94,8 @@ export function humanSkeletonMathBoneAxes(
     return foot();
   if (bone.includes("Hallux") || bone.includes("Toe"))
     return toward(
-      AutoMovieCoreSolidVector.scale(UP, -1),
-      AutoMovieCoreSolidVector.scale(LEFT, bone.includes("Hallux") ? -s : s),
+      AutoMovieGeometrySolidVector.scale(UP, -1),
+      AutoMovieGeometrySolidVector.scale(LEFT, bone.includes("Hallux") ? -s : s),
       s,
     );
 
@@ -104,14 +104,14 @@ export function humanSkeletonMathBoneAxes(
     return byBone.get(`${side}${name}`)!.position;
   }
   const radial: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(at("IndexProximal"), at("LittleProximal")),
+    AutoMovieGeometrySolidVector.sub(at("IndexProximal"), at("LittleProximal")),
   );
-  const palmar: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const palmar: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     humanSegmentFrameUnit(
-      AutoMovieCoreSolidVector.cross(
+      AutoMovieGeometrySolidVector.cross(
         radial,
         humanSegmentFrameUnit(
-          AutoMovieCoreSolidVector.sub(at("MiddleProximal"), at("Hand")),
+          AutoMovieGeometrySolidVector.sub(at("MiddleProximal"), at("Hand")),
         ),
       ),
     ),
@@ -119,14 +119,14 @@ export function humanSkeletonMathBoneAxes(
   );
   if (bone.includes("Thumb"))
     return toward(
-      AutoMovieCoreSolidVector.scale(radial, -1),
+      AutoMovieGeometrySolidVector.scale(radial, -1),
       palmar,
       bone.endsWith("Metacarpal") ? -s : s,
     );
   const ulnar: boolean = bone.includes("Ring") || bone.includes("Little");
   return toward(
     palmar,
-    AutoMovieCoreSolidVector.scale(radial, ulnar ? -1 : 1),
+    AutoMovieGeometrySolidVector.scale(radial, ulnar ? -1 : 1),
     s,
   );
 }
@@ -147,8 +147,8 @@ function perp(
   v: AutoMovieVector3Tuple,
   n: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  return AutoMovieCoreSolidVector.sub(
+  return AutoMovieGeometrySolidVector.sub(
     v,
-    AutoMovieCoreSolidVector.scale(n, AutoMovieCoreSolidVector.dot(v, n)),
+    AutoMovieGeometrySolidVector.scale(n, AutoMovieGeometrySolidVector.dot(v, n)),
   );
 }

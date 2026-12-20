@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
 import { solidMeshCreate } from "./solidMeshCreate";
-import { solidMeshLoopAligned } from "./solidMeshLoopAligned";
+
+const solidMeshLoopAligned = AutoMovieGeometrySolidMeshOperations.solidMeshLoopAligned;
 
 // Vertices 0..3: a unit square loop counter-clockwise in z = 0.
 // Vertices 4..7: the same square raised to z = 0.1, listed from (1,1).

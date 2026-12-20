@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Aligns the last action to an instant through src/internal/human-action-chain/syncHumanActionChain.ts#syncHumanActionChain, which builds an AutoMovieCoreComposition.at node with the authored offset, event and alignment.
+Motion primitive. Aligns the last action to an instant through src/internal/human-action-chain/syncHumanActionChain.ts#syncHumanActionChain, which builds an AutoMovieMotionComposition.at node with the authored offset, event and alignment.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

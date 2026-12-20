@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieSolidChartVector4,
   IAutoMovieSolidAtlas,
@@ -8,8 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
@@ -19,10 +23,12 @@ import { SOLID_TRACE_SOLVE_STEPS } from "./SOLID_TRACE_SOLVE_STEPS";
 import { holdSolidTraceMeeting } from "./holdSolidTraceMeeting";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { rejectSolidTraceTrial } from "./rejectSolidTraceTrial";
-import { solidDomainJet } from "./solidDomainJet";
+
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import { solidTraceSolvePoint } from "./solidTraceSolvePoint";
+
+const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
 /*
  * One meeting point at a parameter, by Newton from a guess, with its jets.
@@ -93,7 +99,7 @@ export function solidTraceSolveSolveOn(
       step++
     ) {
       const J: number[][] = solidTraceSolveJacobian(a1, b1, law, t);
-      const dx: number[] | null = AutoMovieCoreMath.solveLinearSystem(J, [
+      const dx: number[] | null = AutoMovieGeometryMath.solveLinearSystem(J, [
         -r1[0],
         -r1[1],
         -r1[2],
@@ -147,7 +153,7 @@ export function solidTraceSolveSolveOn(
     }
     if (gap1 > tolerance) return null;
 
-    const polish1: number[] | null = AutoMovieCoreMath.solveLinearSystem(
+    const polish1: number[] | null = AutoMovieGeometryMath.solveLinearSystem(
       solidTraceSolveJacobian(a1, b1, law, t),
       [-r1[0], -r1[1], -r1[2], -r1[3]],
     );
@@ -252,7 +258,7 @@ export function solidTraceSolveSolveOn(
     bj: IAutoMovieSolidSurface.IJet,
     xs: AutoMovieSolidChartVector4,
   ): number[] {
-    return [...AutoMovieCoreSolidVector.sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
+    return [...AutoMovieGeometrySolidVector.sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
   }
   function size(r: number[]): number {
     return Math.hypot(...r);
@@ -270,7 +276,7 @@ export function solidTraceSolveSolveOn(
     const currentMeeting: AutoMovieCoreSolidTraceSolve.IObservation["meeting"] =
       observation.meeting;
     if (currentMeeting !== null) currentMeeting.jacobian = J;
-    const dx: number[] | null = AutoMovieCoreMath.solveLinearSystem(
+    const dx: number[] | null = AutoMovieGeometryMath.solveLinearSystem(
       J,
       r.map((v: number): number => -v),
     );
@@ -350,7 +356,7 @@ export function solidTraceSolveSolveOn(
   // widen the residual: near the root it takes the residual to rounding, so
   // the curve read at neighbouring parameters carries no solver noise for
   // the blend's derivatives to amplify.
-  const polish: number[] | null = AutoMovieCoreMath.solveLinearSystem(
+  const polish: number[] | null = AutoMovieGeometryMath.solveLinearSystem(
     solidTraceSolveJacobian(a, b, law, t),
     r.map((v: number): number => -v),
   );

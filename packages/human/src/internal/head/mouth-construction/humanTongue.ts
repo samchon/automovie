@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewParallelAxis,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewParallelAxis,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanTongueRest,
   IAutoMovieViewPart,
@@ -71,7 +71,7 @@ export function humanTongue(
     };
   }
   const axis =
-    AutoMovieCoreViewParallelAxis.create(
+    AutoMovieGeometryViewParallelAxis.create(
       {
         x: outline((_: IHumanTongueSection, station: number): number =>
           tongue.back + station,
@@ -104,7 +104,7 @@ export function humanTongue(
     "mouth.tongue.lift",
     (row: IHumanTongueSection): number => (row.shoulderUp - row.shoulderDown) / 2,
   );
-  const drop: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
+  const drop: IAutoMovieViewPart.IOutline = AutoMovieGeometryViewOutline.scale(
     lift,
     1,
     -1,

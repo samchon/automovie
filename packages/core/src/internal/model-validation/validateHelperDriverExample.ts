@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHelperDriverPose,
   IAutoMovieHelperPose,
@@ -5,7 +6,7 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { CLINICAL_AXES } from "../kinematics/joint-axes/CLINICAL_AXES";
+const CLINICAL_AXES = AutoMovieGeometryKinematicsOperations.CLINICAL_AXES;
 
 /**
  * Admit one driver example's helper articulations: each of a declared helper,

@@ -1,8 +1,11 @@
+import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
+
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
+
+const prepareClosestSegment = AutoMovieGeometrySegmentGeometryOperations.prepareClosestSegment;
 
 const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 const TRIANGLE: IAutoMovieVector3[] = [v(0, 0, 0), v(1, 0, 0), v(0, 1, 0)];

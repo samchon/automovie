@@ -1,9 +1,11 @@
+import type { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMeshRayCaster } from "@automovie/interface";
 
-import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { castRayHierarchy } from "./castRayHierarchy";
+
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 
 // One leaf holding the unit right triangle at z = 0 twice; traversal visits
 // ordinal 1 before ordinal 0.

@@ -1,6 +1,8 @@
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreKinematics, AutoMovieCorePhysicalGeometry } from "@automovie/core";
+
 import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -19,7 +21,7 @@ function x(value: number): IAutoMovieVector3 {
 }
 
 void test("permits overlap only at its named allowance and defers a sweep across its boundary", async () => {
-  const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+  const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
   const root = new THREE.Scene();
   const box = new THREE.BoxGeometry();
   const material = new THREE.MeshBasicMaterial();
@@ -94,8 +96,8 @@ void test("permits overlap only at its named allowance and defers a sweep across
 });
 
 void test("keeps exact drawn contact within its authored depth visible without releasing deeper overlap", async (): Promise<void> => {
-  const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
-    await AutoMovieCorePhysicalGeometry.prepare();
+  const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+    await AutoMoviePhysicsPhysicalGeometry.prepare();
   const root: THREE.Scene = new THREE.Scene();
   const cuboid: THREE.BoxGeometry = new THREE.BoxGeometry();
   const drawn: THREE.BufferGeometry = new THREE.BufferGeometry().copy(cuboid);
@@ -191,7 +193,7 @@ void test("checks a valid transform without claiming missing solver contact", ()
 void test("confirms a witness inside equally directed nested shells and clears a reversed cavity", async () => {
   // Nested shells wound alike have degree two at the witness, which an
   // even-odd ray would clear; reversing the inner shell cancels the cavity.
-  const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+  const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
   const nested = createCollisionShellGeometry(false);
   const cavity = createCollisionShellGeometry(true);
   const probeBox = new THREE.BoxGeometry(0.125, 0.125, 0.125);
@@ -241,7 +243,7 @@ void test("lets two parts of one jointed body pass into each other only within i
   // the human skin's 10 mm give. Unit boxes are exact displayed solids; the
   // 0.1 m icosahedra are drawn surfaces whose facets lie within 1.3 mm of the
   // sphere, so their depths stay on their side of the give.
-  const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+  const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
   const give = AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE;
   const disposables: { dispose(): void }[] = [];
   const observe = (make: () => THREE.BufferGeometry, span: number, overlap: number, declared: boolean) => {
@@ -298,7 +300,7 @@ void test("lets two parts of one jointed body pass into each other only within i
  */
 test("confirms an edge crossing within its triangle budget and defers it when the budget runs out", async (): Promise<void> => {
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
-    await AutoMovieCorePhysicalGeometry.prepare();
+    await AutoMoviePhysicsPhysicalGeometry.prepare();
   const root: THREE.Scene = new THREE.Scene();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
   const thin: THREE.Mesh = new THREE.Mesh(

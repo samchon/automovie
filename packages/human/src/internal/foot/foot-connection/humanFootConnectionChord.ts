@@ -1,4 +1,4 @@
-import { AutoMovieCoreIllinois } from "@automovie/core";
+import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import type {
   AutoMovieScalarJet2,
   IAutoMovieHumanFootConnection,
@@ -38,7 +38,7 @@ export function humanFootConnectionChord(
     function residual(phi: number): number {
       return source.phase(phi).p[1] - across;
     }
-    const phi: number | null = AutoMovieCoreIllinois.root(
+    const phi: number | null = AutoMovieGeometryIllinois.root(
       residual,
       start,
       start + Math.PI,

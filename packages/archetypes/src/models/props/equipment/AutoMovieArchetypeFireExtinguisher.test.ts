@@ -1,6 +1,6 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFireExtinguisher } from "./AutoMovieArchetypeFireExtinguisher";
@@ -32,7 +32,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     assert.ok(Math.abs(archetypeExtent(extinguisher, "x", ["cylinder"]).size - CYLINDER) <= 1e-12, "the cylinder");
     const nozzle = extinguisher.affordance("nozzle");
     assert.ok(nozzle.frame.translation.z > archetypeExtent(extinguisher, "z", ["cylinder"]).high, "ahead of the cylinder");
-    assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(nozzle.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, "along +Z");
+    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(nozzle.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, "along +Z");
   });
 
   test("pulls the pin out sideways by its ring, and presses the lever by its tip behind the valve", (): void => {
@@ -45,6 +45,6 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     assert.ok(ring.frame.translation.x > archetypeExtent(extinguisher, "x", ["pin"]).high, "the ring hangs off the pin's end");
     const pin = extinguisher.affordance("pin");
     // A slider travels along its frame's +X.
-    assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(pin.frame.rotation, { x: 1, y: 0, z: 0 }).x - 1) <= 1e-12, "pulled along +X");
+    assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(pin.frame.rotation, { x: 1, y: 0, z: 0 }).x - 1) <= 1e-12, "pulled along +X");
   });
 });

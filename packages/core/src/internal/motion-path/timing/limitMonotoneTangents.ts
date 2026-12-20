@@ -1,6 +1,5 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * Limit a timed trajectory's knot tangents so no moving cubic runs back along its
@@ -34,25 +33,25 @@ export function limitMonotoneTangents(
   const limit: number[] = points.map((): number => 1);
   for (let i: number = 0; i + 1 < points.length; i++) {
     if (held[i]) continue;
-    const c: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-      AutoMovieCoreVector3.subtract(points[i + 1]!, points[i]!),
+    const c: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      AutoMovieGeometryVector3.subtract(points[i + 1]!, points[i]!),
       1 / (times[i + 1]! - times[i]!),
     );
-    const squared: number = AutoMovieCoreVector3.dot(c, c);
+    const squared: number = AutoMovieGeometryVector3.dot(c, c);
     if (squared <= 0) continue;
     // A tangent pointing back along the chord loses that component.
     for (const k of [i, i + 1]) {
       const along: number =
-        AutoMovieCoreVector3.dot(limited[k]!, c) / squared;
+        AutoMovieGeometryVector3.dot(limited[k]!, c) / squared;
       if (along < 0)
-        limited[k] = AutoMovieCoreVector3.subtract(
+        limited[k] = AutoMovieGeometryVector3.subtract(
           limited[k]!,
-          AutoMovieCoreVector3.scale(c, along),
+          AutoMovieGeometryVector3.scale(c, along),
         );
     }
-    const alpha: number = AutoMovieCoreVector3.dot(limited[i]!, c) / squared;
+    const alpha: number = AutoMovieGeometryVector3.dot(limited[i]!, c) / squared;
     const beta: number =
-      AutoMovieCoreVector3.dot(limited[i + 1]!, c) / squared;
+      AutoMovieGeometryVector3.dot(limited[i + 1]!, c) / squared;
     const scale: number = Math.min(
       1,
       3 / (2 * alpha + beta),
@@ -63,6 +62,6 @@ export function limitMonotoneTangents(
   }
   return limited.map(
     (tangent: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-      limit[i]! < 1 ? AutoMovieCoreVector3.scale(tangent, limit[i]!) : tangent,
+      limit[i]! < 1 ? AutoMovieGeometryVector3.scale(tangent, limit[i]!) : tangent,
   );
 }

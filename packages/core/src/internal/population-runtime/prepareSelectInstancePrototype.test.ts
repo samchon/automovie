@@ -1,7 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 const OAK = { id: "oak", model: "tree/oak", weight: 3 };
 const ELM = { id: "elm", model: "tree/elm", weight: 1 };

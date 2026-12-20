@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeSeat,
@@ -25,19 +25,19 @@ export function humanEyelidSeat(
 ): IAutoMovieHumanEyelid.IGlobe {
   const forward: AutoMovieVector3Tuple = humanEyelidNormalize(aperture.forward);
   const up: AutoMovieVector3Tuple = humanEyelidNormalize(
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       [0, 1, 0],
-      AutoMovieCoreSolidVector.scale(forward, forward[1]),
+      AutoMovieGeometrySolidVector.scale(forward, forward[1]),
     ),
   );
   const shift: number = humanEyeGlobeSeat(eye.radius);
   return {
-    centre: AutoMovieCoreSolidVector.add(
+    centre: AutoMovieGeometrySolidVector.add(
       eye.centre,
-      AutoMovieCoreSolidVector.scale(forward, shift),
+      AutoMovieGeometrySolidVector.scale(forward, shift),
     ),
     forward,
     up,
-    lateral: AutoMovieCoreSolidVector.cross(forward, up),
+    lateral: AutoMovieGeometrySolidVector.cross(forward, up),
   };
 }

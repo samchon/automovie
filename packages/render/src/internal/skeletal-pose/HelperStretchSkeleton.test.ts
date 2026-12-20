@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -117,7 +115,7 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
   const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
   const drawn: PosedSkinnedMesh = instance.model.parts.get("skin") as PosedSkinnedMesh;
   const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(RIG);
-  const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> = AutoMovieCoreSkinning.prepareSkinMeshInto(
+  const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> = AutoMovieGeometrySkinning.prepareSkinMeshInto(
     mesh, resolve(NEUTRAL), RIG.helpers,
   );
   const positions: Float64Array = new Float64Array(mesh.positions.length);

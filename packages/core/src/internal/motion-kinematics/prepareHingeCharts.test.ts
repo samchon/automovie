@@ -1,9 +1,9 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { prepareHingeCharts } from "./prepareHingeCharts";
 
 const basis: IAutoMovieJointAxes = {
@@ -19,17 +19,17 @@ describe("prepareHingeCharts", () => {
   const charts = prepareHingeCharts("rightHand", basis, undefined);
 
   test("reads a one-axis turn on its own axis in the principal chart", () => {
-    const [flexed] = charts(AutoMovieCoreQuaternion.prepareAxisAngle(basis.flexion)(30));
+    const [flexed] = charts(AutoMovieGeometryQuaternion.prepareAxisAngle(basis.flexion)(30));
     assert.ok(nclose(flexed.flexion!, 30, 1e-9) && nclose(flexed.abduction!, 0, 1e-9) && nclose(flexed.twist!, 0, 1e-9));
-    const [abducted] = charts(AutoMovieCoreQuaternion.prepareAxisAngle(basis.abduction)(-20));
+    const [abducted] = charts(AutoMovieGeometryQuaternion.prepareAxisAngle(basis.abduction)(-20));
     assert.ok(nclose(abducted.abduction!, -20, 1e-9) && nclose(abducted.flexion!, 0, 1e-9));
-    const [twisted] = charts(AutoMovieCoreQuaternion.prepareAxisAngle(basis.twist)(45));
+    const [twisted] = charts(AutoMovieGeometryQuaternion.prepareAxisAngle(basis.twist)(45));
     assert.ok(nclose(twisted.twist!, 45, 1e-9) && nclose(twisted.flexion!, 0, 1e-9));
     assert.equal(flexed.bone, "rightHand");
   });
 
   test("reads the rest as the other Euler family: every angle half a turn away", () => {
-    const [principal, alternate] = charts(AutoMovieCoreQuaternion.identity());
+    const [principal, alternate] = charts(AutoMovieGeometryQuaternion.identity());
     for (const key of ["flexion", "abduction", "twist"] as const) {
       assert.ok(nclose(principal[key]!, 0, 1e-9));
       assert.ok(nclose(turn(alternate[key]!, principal[key]!), 180, 1e-9));

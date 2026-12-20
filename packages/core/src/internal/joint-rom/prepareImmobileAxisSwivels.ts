@@ -1,17 +1,24 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwivelArcsOperations,
+  AutoMovieGeometrySwivelJointReadings,
+} from "@automovie/geometry";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { ISwivelJointRead } from "../kinematics/swivel-readings/ISwivelJointRead";
-import { SWIVEL_READING_AXES } from "../kinematics/swivel-readings/SWIVEL_READING_AXES";
-import type { SwivelReadingAxis } from "../kinematics/swivel-readings/SwivelReadingAxis";
-import { prepareSwivelJointReading } from "../kinematics/swivel-readings/prepareSwivelJointReading";
-import { swivelReadingRig } from "../kinematics/swivel-readings/swivelReadingRig";
-import { DEG2RAD } from "../rotation/quaternion";
-import { combinedSinusoids } from "../swivel-arcs/combinedSinusoids";
-import { sinusoidRoots } from "../swivel-arcs/sinusoidRoots";
 import type { IImmobileAxisSwivelsProps } from "./IImmobileAxisSwivelsProps";
+
+type ISwivelJointRead = AutoMovieGeometryKinematicsOperations.ISwivelJointRead;
+const SWIVEL_READING_AXES = AutoMovieGeometrySwivelJointReadings.AXES;
+type SwivelReadingAxis = AutoMovieGeometryKinematicsOperations.SwivelReadingAxis;
+const prepareSwivelJointReading = AutoMovieGeometryKinematicsOperations.prepareSwivelJointReading;
+const swivelReadingRig = AutoMovieGeometryKinematicsOperations.swivelReadingRig;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const combinedSinusoids = AutoMovieGeometrySwivelArcsOperations.combinedSinusoids;
+const sinusoidRoots = AutoMovieGeometrySwivelArcsOperations.sinusoidRoots;
 
 export function prepareImmobileAxisSwivels(
   props: IImmobileAxisSwivelsProps,

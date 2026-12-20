@@ -1,5 +1,7 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+
 import type {
   AutoMovieMotionHumanRacketStroke,
   IAutoMovieMotionHumanProp,
@@ -27,7 +29,7 @@ export function sportStrikeFeatures(): readonly IMotionFeatureCase[] {
 /** A ball hung a quarter metre before the head is headed away. */
 function header(): IMotionFeatureCase {
   const head: IAutoMovieVector3 =
-    FamilyCaseKit.body("m-average").body.rest[AutoMovieCoreBoneIndex.head]!;
+    FamilyCaseKit.body("m-average").body.rest[AutoMovieGeometryBoneIndex.head]!;
   const ball = requireArchetypeFixture(
     ballStrikeCaseBall(() => ({ x: head.x, y: head.y, z: head.z + 0.25 })),
   ).prop;

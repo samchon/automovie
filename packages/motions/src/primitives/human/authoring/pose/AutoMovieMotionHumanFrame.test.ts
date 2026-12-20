@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
@@ -34,7 +34,7 @@ const unit = { x: 1, y: 1, z: 1 };
 
 function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance = 1e-9): void {
   assert.ok(
-    AutoMovieCoreVector3.distance(actual, expected) < tolerance,
+    AutoMovieGeometryVector3.distance(actual, expected) < tolerance,
     `${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`,
   );
 }
@@ -97,19 +97,19 @@ describe("AutoMovieMotionHumanFrame", () => {
     close(turned.forward, { x: 1, y: 0, z: 0 }, 1e-9);
     close(turned.point({ x: 0, y: 0, z: 1 }), { x: 1, y: 0, z: 0 }, 1e-9);
     close(
-      AutoMovieCoreQuaternion.rotateVector(turned.turn, { x: 0, y: 0, z: 1 }),
+      AutoMovieGeometryQuaternion.rotateVector(turned.turn, { x: 0, y: 0, z: 1 }),
       turned.forward,
       1e-9,
     );
 
     assert.equal(AutoMovieMotionHumanFrame.heading(identity), 0);
     const yaw = (degrees: number): IAutoMovieQuaternion =>
-      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
     assert.ok(Math.abs(AutoMovieMotionHumanFrame.heading(yaw(90)) - 90) < 1e-9);
     assert.ok(Math.abs(AutoMovieMotionHumanFrame.heading(yaw(-45)) + 45) < 1e-9);
     assert.equal(
       AutoMovieMotionHumanFrame.heading(
-        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
       ),
       0,
     );
@@ -251,13 +251,13 @@ describe("AutoMovieMotionHumanFrame", () => {
     assert.equal(readMotionFinding(missing(0)).kind, "affordance");
 
     const level = AutoMovieMotionHumanFrame.prepareLevel(context, {
-      target: world(origin, AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(0.4)),
+      target: world(origin, AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(0.4)),
     });
     assert.equal(requireMotionValue(level(0)), true);
     const tilted = AutoMovieMotionHumanFrame.prepareLevel(context, {
       target: world(
         origin,
-        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * 2,
         ),
       ),
@@ -297,14 +297,14 @@ describe("AutoMovieMotionHumanFrame", () => {
     close(relativeFrame.position, { x: 0, y: 0, z: 2 });
     const turned = AutoMovieMotionHumanFrame.prepareRelative(context, {
       target: world({ x: 1, y: 0, z: 2 }),
-      in: world(origin, AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90)),
+      in: world(origin, AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90)),
     });
     const turnedFrame = requireMotionValue(turned(0));
     close(
       turnedFrame.position,
-      AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(
-          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+      AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(
+          AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
         ),
         { x: 1, y: 0, z: 2 },
       ),
@@ -317,7 +317,7 @@ describe("AutoMovieMotionHumanFrame", () => {
     const bones = body.poseResolution.resolveMap(
       AutoMovieMotionHumanPosture.prepareDisplay(body)(context.entry.posture),
     );
-    const chest = bones[AutoMovieCoreBoneIndex.chest]!.worldPosition;
+    const chest = bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition;
     const from = { x: chest.x, y: chest.y, z: chest.z + 0.5 };
     const hit = requireMotionValue(
       AutoMovieMotionHumanFrame.prepareHit(context, { links: ["chest"], distance: 1 })({
@@ -328,8 +328,8 @@ describe("AutoMovieMotionHumanFrame", () => {
     );
     assert.ok(hit.position.z < from.z);
     assert.ok(hit.position.z > chest.z - 0.4);
-    assert.ok(AutoMovieCoreVector3.dot(
-      AutoMovieCoreQuaternion.rotateVector(hit.rotation, { x: 0, y: 1, z: 0 }),
+    assert.ok(AutoMovieGeometryVector3.dot(
+      AutoMovieGeometryQuaternion.rotateVector(hit.rotation, { x: 0, y: 1, z: 0 }),
       { x: 0, y: 0, z: 1 },
     ) > 0.2);
     const again = requireMotionValue(
@@ -376,7 +376,7 @@ describe("AutoMovieMotionHumanFrame", () => {
     await setup();
     const front = { x: 0, y: 0.027, z: -0.265 };
     const rear = { x: 0, y: 0.027, z: 0.265 };
-    const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(30);
+    const rotation = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(30);
     const frame = { position: { x: 0, y: 0.0625, z: 0 }, rotation };
     const board = fixedProp("board", frame, [
       surface("frontBinding", front),
@@ -404,7 +404,7 @@ describe("AutoMovieMotionHumanFrame", () => {
     const prepared = AutoMovieMotionHumanFrame.prepareBinding(withBoard, { board: "board" });
     const repeated = requireMotionValue(prepared(0.5));
     const expected = (local: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieCoreRigidTransform.preparePoint({
+      AutoMovieGeometryRigidTransform.preparePoint({
         position: frame.position,
         rotation,
       })(local);
@@ -422,7 +422,7 @@ describe("AutoMovieMotionHumanFrame", () => {
 
   test("prepareBoardEdge bites only through the lower edge near the snow", async (): Promise<void> => {
     await setup();
-    const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(30);
+    const rotation = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(30);
     const board = fixedProp("board", { position: { x: 0, y: 0.0625, z: 0 }, rotation }, [
       {
         id: "leftEdge",
@@ -467,7 +467,7 @@ describe("AutoMovieMotionHumanFrame", () => {
         length: 4,
         frame: {
           translation: { x: 0, y: 4, z: 0 },
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
           scale: unit,
         },
         extent: null,
@@ -495,7 +495,7 @@ describe("AutoMovieMotionHumanFrame", () => {
     assert.equal(readMotionFinding(missing).kind, "affordance");
 
     const wall = fixedProp("wall", { position: { x: 0, y: 0.4, z: 1.85 }, rotation: identity }, [
-      surface("face", { x: 0, y: 0.4, z: 0 }, AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90), {
+      surface("face", { x: 0, y: 0.4, z: 0 }, AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90), {
         width: 2,
         depth: 0.8,
       }),
@@ -516,12 +516,12 @@ describe("AutoMovieMotionHumanFrame", () => {
       AutoMovieMotionHumanPosture.prepareDisplay(body)(withWall.entry.posture),
     );
     close(placed.position, {
-      x: bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition.x - 0.2,
+      x: bones[AutoMovieGeometryBoneIndex.leftToes]!.worldPosition.x - 0.2,
       y: 0.9,
       z: 1.85,
     }, 1e-9);
     close(
-      AutoMovieCoreQuaternion.rotateVector(placed.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieGeometryQuaternion.rotateVector(placed.rotation, { x: 0, y: 1, z: 0 }),
       { x: 0, y: 0, z: -1 },
       1e-9,
     );
@@ -539,7 +539,7 @@ describe("AutoMovieMotionHumanFrame", () => {
     await setup();
     const wall = fixedProp(
       "wall",
-      { position: { x: 2, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+      { position: { x: 2, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
       [],
       [{
         kind: "box",

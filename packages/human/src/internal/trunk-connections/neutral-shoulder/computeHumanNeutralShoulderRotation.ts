@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -62,11 +60,11 @@ export function computeHumanNeutralShoulderRotation(
     ),
   );
   function turned(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.add(
+    return AutoMovieGeometrySolidVector.add(
       femur.origin,
       humanSegmentFrameMultiplyVector(
         turn,
-        AutoMovieCoreSolidVector.sub(p, femur.origin),
+        AutoMovieGeometrySolidVector.sub(p, femur.origin),
       ),
     );
   }
@@ -99,7 +97,7 @@ export function computeHumanNeutralShoulderRotation(
   function pushBody(p: AutoMovieVector3Tuple): void {
     const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocalDirection(
       thorax,
-      AutoMovieCoreSolidVector.sub(p, humerus.origin),
+      AutoMovieGeometrySolidVector.sub(p, humerus.origin),
     );
     if (-y > 0) bodySamples.push({ depthMm: -y, forwardMm: x, reachMm: z });
   }

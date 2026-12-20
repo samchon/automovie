@@ -1,11 +1,13 @@
+import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
-import type { IHarmonic } from "../kinematics/distal-swivel/IHarmonic";
 import type { IEffectorHarmonic } from "./IEffectorHarmonic";
+
+type IHarmonic = AutoMovieGeometryKinematicsOperations.IHarmonic;
 
 /** Read a fixed harmonic or place its direction in the current pose. */
 export function prepareEffectorHarmonic(
@@ -17,5 +19,5 @@ export function prepareEffectorHarmonic(
   return (placed?: IAutoMovieQuaternion): IHarmonic =>
     placed === undefined
       ? fixed
-      : forAxis(AutoMovieCoreQuaternion.rotateVector(placed, local));
+      : forAxis(AutoMovieGeometryQuaternion.rotateVector(placed, local));
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
@@ -8,11 +9,13 @@ import type {
 
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+
 import { lastChainJoints } from "./lastChainJoints";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import { prepareChainFitAt } from "./prepareChainFitAt";
 import { prepareChainFitStage } from "./prepareChainFitStage";
+
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
 
 /**
  * Prepare the unchanged dependencies of several target fits for one chain. The

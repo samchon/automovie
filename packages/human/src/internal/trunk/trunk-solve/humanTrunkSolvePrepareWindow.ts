@@ -1,5 +1,4 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
-
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 /**
  * Smootherstep window: 1 up to `from`, falling to 0 at `to`, flat to the
  * second derivative at both ends, so a displacement cut by it leaves no
@@ -17,6 +16,6 @@ export function humanTrunkSolvePrepareWindow(
 ) => number {
   const span: number = to - from;
   const smoother: (ratio: number) => number =
-    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+    AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
   return (z: number): number => 1 - smoother((z - from) / span);
 }

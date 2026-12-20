@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
@@ -11,7 +12,6 @@ import type {
   IAutoMovieSolidRailStation,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
@@ -26,6 +26,8 @@ import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
 import { solidJoinRibbons } from "./solidJoinRibbons";
+
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 /** Compose one join at the widths given. */
 export function solidJoinCompose(

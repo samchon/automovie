@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryIndexBytes,
+  AutoMovieGeometryNormalBytes,
+  AutoMovieGeometryPositionBytes,
+} from "@automovie/geometry";
 import type {
   AutoMovieRenderMetric,
   IAutoMovieCompiledInstancePrototype,
@@ -10,9 +15,6 @@ import type {
   IAutoMovieSpace,
 } from "@automovie/interface";
 
-import { AutoMovieCoreIndexBytes } from "../../render/AutoMovieCoreIndexBytes";
-import { AutoMovieCoreNormalBytes } from "../../render/AutoMovieCoreNormalBytes";
-import { AutoMovieCorePositionBytes } from "../../render/AutoMovieCorePositionBytes";
 import { tessellateSpace } from "../primitive-meshing/tessellateSpace";
 import { measureRenderModel } from "./measureRenderModel";
 import { prepareRenderModelCitations } from "./prepareRenderModelCitations";
@@ -100,8 +102,8 @@ export function measureInventoryPopulation(
       groundVertices += mesh.positions.length / 3;
       groundBytes +=
         (mesh.positions.length / 3) *
-          (AutoMovieCorePositionBytes + AutoMovieCoreNormalBytes) +
-        mesh.indices.length * AutoMovieCoreIndexBytes;
+          (AutoMovieGeometryPositionBytes + AutoMovieGeometryNormalBytes) +
+        mesh.indices.length * AutoMovieGeometryIndexBytes;
     }
     triangles += groundTriangles;
     vertices += groundVertices;

@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanBrowHair } from "./IHumanBrowHair";
 
 /**
@@ -44,7 +43,7 @@ export function coverHumanBrowHairs(
           const t: number = clamp(((x - ax) * dx + (y - ay) * dy) / size);
           const s: number = (segment + t) / segments;
           const radius: number =
-            0.5 * thick * (1 - 0.91 * AutoMovieCoreMath.pow(s, 1.65));
+            0.5 * thick * (1 - 0.91 * AutoMovieGeometryMath.pow(s, 1.65));
           const away: number = Math.hypot(x - ax - t * dx, y - ay - t * dy);
           const alpha: number = clamp(radius + 0.5 - away) * clamp(2 * radius) *
             clamp(0.45 + 9 * s) * Math.min(1, 14 * (1 - s)) * opacity;

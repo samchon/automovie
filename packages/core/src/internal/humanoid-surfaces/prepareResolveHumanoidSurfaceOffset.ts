@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaceRays,
@@ -8,22 +12,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_SURFACE_REGION_TABLE } from "../kinematics/surface-regions/HUMANOID_SURFACE_REGION_TABLE";
-import {
-  add,
-  cross,
-  dot,
-  length,
-  normalize,
-  scale,
-  subtract,
-} from "../vectors/vector3";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
+
+const HUMANOID_SURFACE_REGION_TABLE = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE;
+const add = AutoMovieGeometryVector3.add;
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const length = AutoMovieGeometryVector3.length;
+const normalize = AutoMovieGeometryVector3.normalize;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareResolveHumanoidSurfaceOffset(
   skeleton: IAutoMovieSkeleton,

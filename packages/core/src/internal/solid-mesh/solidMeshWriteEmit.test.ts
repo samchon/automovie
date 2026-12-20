@@ -1,9 +1,11 @@
+import { AutoMovieGeometrySolidMeshOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh } from "@automovie/interface";
 
 import { solidMeshCreate } from "./solidMeshCreate";
-import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
+
+const solidMeshWriteEmit = AutoMovieGeometrySolidMeshOperations.solidMeshWriteEmit;
 
 function square(): IAutoMovieSolidMesh.IMesh {
   const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();

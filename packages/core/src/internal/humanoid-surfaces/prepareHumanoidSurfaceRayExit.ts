@@ -1,3 +1,9 @@
+import {
+  AutoMovieGeometryConvexHullOperations,
+  AutoMovieGeometryPolynomialRootsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -6,17 +12,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
-import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
-import {
-  inverse as inverseQuaternion,
-  multiply,
-  rotateVector,
-} from "../rotation/quaternion";
-import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IHumanoidSurfaceRayExit } from "./IHumanoidSurfaceRayExit";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { prepareHumanoidSurfaceSphereExit } from "./prepareHumanoidSurfaceSphereExit";
+
+const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
+const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
+const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const add = AutoMovieGeometryVector3.add;
+const dot = AutoMovieGeometryVector3.dot;
+const scale = AutoMovieGeometryVector3.scale;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareHumanoidSurfaceRayExit(
   frame: IAutoMovieRigidTransform,

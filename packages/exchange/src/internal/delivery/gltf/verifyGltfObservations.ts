@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -182,7 +182,7 @@ export function verifyGltfObservations(
     values: ArrayLike<number>,
     offset: number,
   ): IAutoMovieQuaternion {
-    return AutoMovieCoreQuaternion.normalize({
+    return AutoMovieGeometryQuaternion.normalize({
       x: values[offset]!,
       y: values[offset + 1]!,
       z: values[offset + 2]!,

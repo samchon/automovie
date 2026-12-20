@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
@@ -189,13 +189,13 @@ export function bindHumanAttachment(
       const anchor: AutoMovieVector3Tuple = at(positions, vertex);
       const [x, y, z]: AutoMovieVector3Tuple[] = [1, 2, 3].map(
         (axis: number): AutoMovieVector3Tuple =>
-          AutoMovieCoreSolidVector.sub(at(probe, 4 * index + axis), origin),
+          AutoMovieGeometrySolidVector.sub(at(probe, 4 * index + axis), origin),
       );
       for (const end: number = vertex + root.count; vertex < end; ++vertex) {
-        const place: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.solve3(
-          x!, y!, z!, AutoMovieCoreSolidVector.sub(at(draw.positions, vertex), origin),
+        const place: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
+          x!, y!, z!, AutoMovieGeometrySolidVector.sub(at(draw.positions, vertex), origin),
         );
-        const normal: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.solve3(
+        const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
           x!, y!, z!, at(draw.normals, vertex),
         );
         if (place === null || normal === null)

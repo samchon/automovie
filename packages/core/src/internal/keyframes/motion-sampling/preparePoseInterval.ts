@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -5,10 +6,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPoseJointIndex } from "./IPoseJointIndex";
 import { prepareLerpTransform } from "./prepareLerpTransform";
+
+const BONE_COUNT = AutoMovieGeometrySkeletonBonesOperations.BONE_COUNT;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /**
  * Prepare the pose between two indexed poses by the segment's eased share:

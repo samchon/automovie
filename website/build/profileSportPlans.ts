@@ -1,12 +1,12 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreGravity,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRandom,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
@@ -109,19 +109,19 @@ function climbing(cases: HumanCases): void {
       const raisedBones = body.poseResolution.resolveMap(raisedPose);
       const palm = body.surfaces.sockets.gripLeft;
       const mark = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm)(
-        raisedBones[AutoMovieCoreBoneIndex[palm.bone]]!,
+        raisedBones[AutoMovieGeometryBoneIndex[palm.bone]]!,
       );
       const center = AutoMovieCoreKinematics.prepareAutoMovieMassModel(body.massModel).pose(
         raisedBones,
       ).centre;
-      const opening = Math.atan2(mark.z - center.z, mark.y - center.y) / AutoMovieCoreQuaternion.DEG2RAD;
+      const opening = Math.atan2(mark.z - center.z, mark.y - center.y) / AutoMovieGeometryQuaternion.DEG2RAD;
       const amplitude = 20;
       const pitch = amplitude - opening;
-      const root = AutoMovieCoreVector3.add(
+      const root = AutoMovieGeometryVector3.add(
         mark,
-        AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitch),
-          AutoMovieCoreVector3.subtract(raised.root, mark),
+        AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitch),
+          AutoMovieGeometryVector3.subtract(raised.root, mark),
         ),
       );
       const posture: IAutoMovieMotionHumanPosture = { ...raised, root, pitch };
@@ -329,9 +329,9 @@ function climbing(cases: HumanCases): void {
             type: "world",
             transform: {
               position: grip.point,
-              rotation: AutoMovieCoreMath.rotationBetween(
+              rotation: AutoMovieGeometryMath.rotationBetween(
                 { x: 0, y: 1, z: 0 },
-                AutoMovieCoreVector3.scale(grip.normal, -1),
+                AutoMovieGeometryVector3.scale(grip.normal, -1),
               ),
             },
           };
@@ -379,7 +379,7 @@ function footAt(
   side: AutoMovieHumanSide,
   planted: boolean,
 ): IAutoMovieMotionHumanEntryState.IFoot {
-  const b = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+  const b = bones[AutoMovieGeometryBoneIndex[`${side}Foot`]]!;
   return {
     ankle: b.worldPosition,
     rotation: b.worldRotation,
@@ -443,9 +443,9 @@ function directContext<P extends object>(options: {
     cue: () => ({ success: true, value: [] }),
     obstacles: () => [],
     random: (channel?: string): IAutoMovieRandom =>
-      AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(seed, "a", "unit", "1", channel ?? "")),
+      AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(seed, "a", "unit", "1", channel ?? "")),
     series: (channel?: string) => ({
-      random: AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(seed, "a", "unit", "series", channel ?? "")),
+      random: AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(seed, "a", "unit", "series", channel ?? "")),
       index: 1,
     }),
   };
@@ -489,7 +489,7 @@ function footwork(cases: HumanCases): void {
       const entryBones = film.bones("a")(0);
       const socketAt = (socket: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
         AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-          entryBones[AutoMovieCoreBoneIndex[socket.bone]]!,
+          entryBones[AutoMovieGeometryBoneIndex[socket.bone]]!,
         );
       const sourceEdge: number = Math.max(
         socketAt(body.surfaces.sockets.toeLeft).z,
@@ -671,7 +671,7 @@ function footwork(cases: HumanCases): void {
         { at: { x: 0, y: 0, z: -0.4 }, yaw: 0, fixed: true },
       );
       const frontPoint = table.points.front!.point;
-      const front: IAutoMovieVector3 = AutoMovieCoreVector3.add(table.frame.position, frontPoint);
+      const front: IAutoMovieVector3 = AutoMovieGeometryVector3.add(table.frame.position, frontPoint);
       const seatPoint: IAutoMovieVector3 = {
         ...front,
         z: front.z - (body.measure.forearm + body.measure.hand) / 2,
@@ -687,7 +687,7 @@ function footwork(cases: HumanCases): void {
           side, point: pt, normal: { x: 0, y: 1, z: 0 }, from: { ...pt, z: pt.z - 1 },
         });
         return {
-          point: AutoMovieCoreVector3.subtract(pt, AutoMovieCoreQuaternion.rotateVector(rotation, contact)),
+          point: AutoMovieGeometryVector3.subtract(pt, AutoMovieGeometryQuaternion.rotateVector(rotation, contact)),
           bend: { ...pt, y: pt.y + body.measure.forearm, z: pt.z - body.measure.hand },
           rotation,
           contact,
@@ -695,9 +695,9 @@ function footwork(cases: HumanCases): void {
         };
       }
       const seated: IAutoMovieMotionHumanPosture = {
-        root: AutoMovieCoreVector3.subtract(
+        root: AutoMovieGeometryVector3.subtract(
           seatPoint,
-          AutoMovieCoreVector3.add(body.rest[AutoMovieCoreBoneIndex.hips]!, seatFrame.point),
+          AutoMovieGeometryVector3.add(body.rest[AutoMovieGeometryBoneIndex.hips]!, seatFrame.point),
         ),
         yaw: 0, pitch: 0, roll: 0,
         joints: {
@@ -787,15 +787,15 @@ function footwork(cases: HumanCases): void {
       const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entryPose);
       function station(frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieMotionFrameTargetWorld {
         const placed = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame)(
-          bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+          bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
         );
         return {
           type: "world",
           transform: {
             position: placed.point,
-            rotation: AutoMovieCoreMath.rotationBetween(
+            rotation: AutoMovieGeometryMath.rotationBetween(
               { x: 0, y: 1, z: 0 },
-              AutoMovieCoreVector3.scale(placed.normal, -1),
+              AutoMovieGeometryVector3.scale(placed.normal, -1),
             ),
           },
         };
@@ -842,27 +842,27 @@ function ropeSwing() {
     composition: { type: "sequence", parts: [] },
   }));
   const bones = standing.bones("a")(0);
-  const hips = bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+  const hips = bones[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
   const pivot = world(hips.x + 0.8, hips.y + 2, hips.z);
   const origin = pivot.transform.position;
   const radius: number = Math.hypot(0.8, 2);
-  const g: number = AutoMovieCoreGravity.STANDARD;
+  const g: number = AutoMovieGeometryGravity.STANDARD;
   const omega: number = Math.sqrt(g / radius);
   const release: number = Math.PI / (2 * omega);
   const air: number = Math.sqrt(0.5 / g);
   const speed: number = radius * Math.atan(0.8 / 2) * omega;
-  const rest = body.rest[AutoMovieCoreBoneIndex.hips]!;
+  const rest = body.rest[AutoMovieGeometryBoneIndex.hips]!;
   function palm(name: "palmLeft" | "palmRight"): IAutoMovieVector3 {
     const frame = body.surfaces.regions[name];
     return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-      bones[AutoMovieCoreBoneIndex[frame.bone]]!,
+      bones[AutoMovieGeometryBoneIndex[frame.bone]]!,
     );
   }
   const left = palm("palmLeft");
   const right = palm("palmRight");
-  const span = AutoMovieCoreVector3.subtract(right, left);
-  const grip = site("grip", "bar", AutoMovieCoreVector3.subtract(
-    AutoMovieCoreVector3.prepareLerp(left, right)(0.5), origin,
+  const span = AutoMovieGeometryVector3.subtract(right, left);
+  const grip = site("grip", "bar", AutoMovieGeometryVector3.subtract(
+    AutoMovieGeometryVector3.prepareLerp(left, right)(0.5), origin,
   ));
   return humanPlan([person("a", "m1", 0, 0, 0, [
     act("ropeSwing", {
@@ -877,8 +877,8 @@ function ropeSwing() {
   ])], [{
     subject: "rope", frame: pivot.transform, points: {},
     affordances: [{
-      ...grip, length: AutoMovieCoreVector3.length(span),
-      frame: { ...grip.frame, rotation: AutoMovieCoreMath.rotationBetween({ x: 1, y: 0, z: 0 }, span) },
+      ...grip, length: AutoMovieGeometryVector3.length(span),
+      frame: { ...grip.frame, rotation: AutoMovieGeometryMath.rotationBetween({ x: 1, y: 0, z: 0 }, span) },
     }],
   }]).prepare();
 }

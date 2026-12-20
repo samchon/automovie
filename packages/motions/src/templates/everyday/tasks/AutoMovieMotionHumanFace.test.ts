@@ -1,11 +1,12 @@
-﻿import assert from "node:assert/strict";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -141,7 +142,7 @@ describe("everyday hand to face", () => {
       motionActionContext.prepareDisplay(body);
     function handAt(time: number): IAutoMovieResolvedBone {
       return display(read(time, [], undefined, context.entry.posture)).bones[
-        AutoMovieCoreBoneIndex.rightHand
+        AutoMovieGeometryBoneIndex.rightHand
       ]!;
     }
     const ready: number = instant(plan, "ready");
@@ -174,9 +175,9 @@ describe("everyday hand to face", () => {
         y: grip.y - 0.2 * body.measure.hand + radius,
         z: grip.z + 0.4 * body.measure.hand - Math.cos(radians) * rimHeight,
       },
-      rotation: AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-yaw),
-        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-yaw),
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
       ),
     };
     const cup: IAutoMovieMotionHumanPrepared =
@@ -215,7 +216,7 @@ describe("everyday hand to face", () => {
                 "phone",
                 "screen",
                 { x: palm.x, y: palm.y - 0.025, z: palm.z + 0.006 },
-                AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+                AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
                   180,
                 ),
               ),
@@ -606,9 +607,9 @@ describe("everyday hand to face", () => {
       const { bones } = display(
         read(instant(plan, "ready"), [], undefined, context.entry.posture),
       );
-      return AutoMovieCoreVector3.distance(
-        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
-        bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+      return AutoMovieGeometryVector3.distance(
+        bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition,
+        bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
       );
     }
     assert.ok(

@@ -1,12 +1,14 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../vectors/vector3/cross";
-import { dot } from "../vectors/vector3/dot";
-import { subtract } from "../vectors/vector3/subtract";
 import { FACE_EPSILON } from "./FACE_EPSILON";
 import type { IBuildPolyhedronFrame } from "./IBuildPolyhedronFrame";
 import { faceNormal } from "./faceNormal";
 import { surfaceUvFrame } from "./surfaceUvFrame";
+
+const cross = AutoMovieGeometryVector3.cross;
+const dot = AutoMovieGeometryVector3.dot;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function buildPolyhedron(
   faces: ReadonlyArray<readonly IAutoMovieVector3[]>,

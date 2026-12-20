@@ -1,4 +1,4 @@
-import { AutoMovieCoreSound } from "@automovie/core";
+import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieIngestAudio } from "@automovie/exchange";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
@@ -84,7 +84,7 @@ export async function admitFilmDialogue(
         ),
       ]);
     }
-    const endFrame: number = AutoMovieCoreSound.speechEndFrame(
+    const endFrame: number = AutoMovieFilmSound.speechEndFrame(
       clock,
       line.startFrame,
       admitted.audio.samples.length,

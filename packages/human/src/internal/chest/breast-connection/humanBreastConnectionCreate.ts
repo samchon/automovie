@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -128,7 +126,7 @@ export function humanBreastConnectionCreate(
         const b: number = sign * grid[(k + 1) % count]!.chord[edge].x;
         if (x > a || x > b || (x === a && x === b)) continue;
         let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
-        AutoMovieCoreMath.bracketedMinimum(
+        AutoMovieGeometryMath.bracketedMinimum(
           (phi: number): number => {
             if (failure !== undefined) return Infinity;
             const contact: IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError, null> =

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieColor,
@@ -173,6 +173,6 @@ function finish(
     color:
       color === undefined
         ? standard
-        : AutoMovieCoreMath.linearColorToSrgbHex(color),
+        : AutoMovieGeometryMath.linearColorToSrgbHex(color),
   };
 }

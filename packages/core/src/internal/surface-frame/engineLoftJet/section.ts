@@ -1,6 +1,6 @@
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import type { IControls } from "./IControls";
 import type { SectionJetRow } from "./SectionJetRow";
 
@@ -10,9 +10,9 @@ export function section(
   n: number,
   t: number,
 ): IAutoMovieLoftSectionJet {
-  const q0: SectionJetRow = AutoMovieCoreSplineCurve.jet(controls.c[0]!, n, t);
-  const q1: SectionJetRow = AutoMovieCoreSplineCurve.jet(controls.c[1]!, n, t);
-  const q2: SectionJetRow = AutoMovieCoreSplineCurve.jet(controls.c[2]!, n, t);
+  const q0: SectionJetRow = AutoMovieGeometrySplineCurve.jet(controls.c[0]!, n, t);
+  const q1: SectionJetRow = AutoMovieGeometrySplineCurve.jet(controls.c[1]!, n, t);
+  const q2: SectionJetRow = AutoMovieGeometrySplineCurve.jet(controls.c[2]!, n, t);
   return {
     p: [q0[0], q0[1]],
     s: [q1[0], q1[1]],

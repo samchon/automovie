@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IRecoveryChartFaceMeasurement } from "./IRecoveryChartFaceMeasurement";
@@ -20,11 +20,11 @@ export function measureRecoveryChartFace(
   const a: Readonly<AutoMovieVector3Tuple> = vertices[triangle[0]]!,
     b: Readonly<AutoMovieVector3Tuple> = vertices[triangle[1]]!,
     c: Readonly<AutoMovieVector3Tuple> = vertices[triangle[2]]!;
-  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    AutoMovieCoreSolidVector.sub(b, a),
-    AutoMovieCoreSolidVector.sub(c, a),
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    AutoMovieGeometrySolidVector.sub(b, a),
+    AutoMovieGeometrySolidVector.sub(c, a),
   );
-  const length: number = AutoMovieCoreSolidVector.norm(normal);
+  const length: number = AutoMovieGeometrySolidVector.norm(normal);
   const areaMm2: number = length / 2;
   if (areaMm2 <= 0) fail(invalidArea);
   return { normal, length, areaMm2 };

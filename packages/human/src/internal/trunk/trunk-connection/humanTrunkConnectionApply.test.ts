@@ -1,6 +1,6 @@
+import { AutoMovieGeometryConstructionViews } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
-import { AutoMovieCoreConstructionViews } from "@automovie/core";
 import type {
   IAutoMovieConstructionParallelAxis,
   IAutoMovieHumanSourceDefinition,
@@ -30,7 +30,7 @@ test("neck attachment preserves the metre partition and physical derivatives", (
   const built: ReturnType<typeof humanTrunkAxisCreate> = humanTrunkAxisCreate(curve(-50), curve(50), {});
   assert.ok(built.success);
   const axis: IAutoMovieConstructionParallelAxis = built.value.axis;
-  const frame: ReturnType<typeof AutoMovieCoreConstructionViews.frame> = AutoMovieCoreConstructionViews.frame(axis);
+  const frame: ReturnType<typeof AutoMovieGeometryConstructionViews.frame> = AutoMovieGeometryConstructionViews.frame(axis);
   assert.ok(frame.success);
   const part: IAutoMovieViewPart = {
     name: "trunk",

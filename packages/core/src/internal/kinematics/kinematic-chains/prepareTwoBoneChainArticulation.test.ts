@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -5,9 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { multiply } from "../../rotation/quaternion/multiply";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { prepareTwoBoneChainArticulation } from "./prepareTwoBoneChainArticulation";
+
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 const REST: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };

@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -26,7 +26,7 @@ export function readCollisionMotion(
   if (geometry.kind === "envelope") {
     const { min, max } = geometry.bounds;
     return {
-      points: AutoMovieCoreVector3.boxCorners(min, max),
+      points: AutoMovieGeometryVector3.boxCorners(min, max),
       box: geometry.bounds,
       thickness: Math.min(max.x - min.x, max.y - min.y, max.z - min.z),
     };
@@ -67,7 +67,7 @@ export function readCollisionMotion(
         return { x: world.x, y: world.y, z: world.z };
       },
     ),
-    box: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
+    box: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(pose),
     thickness: local.thickness,
   };
 }

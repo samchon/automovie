@@ -1,9 +1,10 @@
+import { AutoMovieGeometrySubdivisionRingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSubdivisionRing,
   IAutoMovieSubdivisionRingEigenbasis,
 } from "@automovie/interface";
 
-import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
+const prepareSubdivisionRingEigenbasis = AutoMovieGeometrySubdivisionRingOperations.prepareSubdivisionRingEigenbasis;
 
 export function subdivisionRingEigenbasis(
   ring: IAutoMovieSubdivisionRing,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreIllinois,
-  AutoMovieCoreMath,
-  AutoMovieCoreNaturalSpline,
-} from "@automovie/core";
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryNaturalSpline,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadCompiled,
   IAutoMovieHumanHeadCorrections,
@@ -231,12 +231,12 @@ export function humanHeadLandmarksLayout(
       i === 0 || point[0] !== all[i - 1]![0],
   );
   const profile: IAutoMovieNaturalCubicSpline =
-    AutoMovieCoreNaturalSpline.create(
+    AutoMovieGeometryNaturalSpline.create(
       knots.map((p2: P2): number => p2[0]),
       knots.map((p2: P2): number => p2[1] - ellipse(p2[0])),
     );
   function along(y: number): number {
-    return ellipse(y) + AutoMovieCoreNaturalSpline.evaluate(profile, y);
+    return ellipse(y) + AutoMovieGeometryNaturalSpline.evaluate(profile, y);
   }
 
   // Beside the midline: the tragion the upper facial depth behind the
@@ -286,13 +286,13 @@ export function humanHeadLandmarksLayout(
   const lead: number = prn[0] - along(prn[1]);
   // The ball and the ridge meet at the tip by a soft maximum, which stands
   // out of the lead by the ridge's share there.
-  const ridge: number = AutoMovieCoreNaturalSpline.evaluate(
+  const ridge: number = AutoMovieGeometryNaturalSpline.evaluate(
     compiled.profile,
     0,
   );
   const tipUnion: number =
-    AutoMovieCoreMath.pow(
-      AutoMovieCoreMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + 1,
+    AutoMovieGeometryMath.pow(
+      AutoMovieGeometryMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + 1,
       1 / HUMAN_HEAD_NOSE_NOSE,
     );
   const plan: IHumanHeadLayout = {
@@ -336,7 +336,7 @@ export function humanHeadLandmarksLayout(
     joint: f.joint * head.mandibularLaterotrusion * k,
     left: opening(head.face.eyePair.left),
     right: opening(head.face.eyePair.right),
-    station: AutoMovieCoreNaturalSpline.create(
+    station: AutoMovieGeometryNaturalSpline.create(
       [y0, menton, sn, eye, vertex],
       [0, 1, 2, 3, 4],
     ),
@@ -427,7 +427,7 @@ function canthi(
   ];
   const tolerance: number = 32 * Number.EPSILON * (hi - lo);
   function stationary(t: number): number {
-    const result: number | null = AutoMovieCoreIllinois.root(
+    const result: number | null = AutoMovieGeometryIllinois.root(
       (phase: number): number => series(dz, phase),
       t - step,
       t + step,
@@ -449,7 +449,7 @@ function canthi(
   const start: number = Math.min(inner, outer);
   const end: number = Math.max(inner, outer);
   function crossing(a: number, b: number): number {
-    const phase: number | null = AutoMovieCoreIllinois.root(
+    const phase: number | null = AutoMovieGeometryIllinois.root(
       (t: number): number => series(z, t),
       a,
       b,

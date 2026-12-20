@@ -1,10 +1,12 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieConstructionRealization as Realization,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** A directed triangle lookup needs three reads and no reverse incidence table. */
 export function prepareConstructionTriangleReader(

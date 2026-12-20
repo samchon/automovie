@@ -8,7 +8,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-
 import { createConstructionWidthsTurn } from "./createConstructionWidthsTurn";
 
 describe("createConstructionWidthsTurn", () => {

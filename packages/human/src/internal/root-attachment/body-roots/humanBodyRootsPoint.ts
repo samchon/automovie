@@ -1,4 +1,4 @@
-import { AutoMovieCoreSplineCurve } from "@automovie/core";
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type { IAutoMovieHumanBodyRoots } from "@automovie/interface";
 
 /**
@@ -10,7 +10,7 @@ export function humanBodyRootsPoint(
   u: number,
   winding: number = 0,
 ): IAutoMovieHumanBodyRoots.PointResult {
-  const [s, t, ds, dt] = AutoMovieCoreSplineCurve.evaluate(
+  const [s, t, ds, dt] = AutoMovieGeometrySplineCurve.evaluate(
     root,
     root.length / 2,
     u,

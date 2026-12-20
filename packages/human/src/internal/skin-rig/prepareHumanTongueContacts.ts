@@ -1,8 +1,6 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-  type AutoMovieCoreImplicitSkinning,
-} from "@automovie/core";
+import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
   IAutoMovieHumanOralAnatomy,
@@ -50,7 +48,7 @@ export function prepareHumanTongueContacts(
   >,
   mouth: IAutoMovieHumanOralAnatomy,
   tongue: IAutoMovieMesh,
-  project: AutoMovieCoreImplicitSkinning.IMeshPlacement,
+  project: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
   radius: number,
 ): void {
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
@@ -84,13 +82,13 @@ export function prepareHumanTongueContacts(
   };
   function reader(mesh: IAutoMovieMesh): (
     pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
-    reconstruct?: AutoMovieCoreImplicitSkinning.IMeshPlacement,
+    reconstruct?: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
   ) => Float64Array {
     const meshPositions: ArrayLike<number> =
       readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions;
-    const skin: AutoMovieCoreImplicitSkinning.IMeshPlacement["skin"] = mesh === tongue
+    const skin: AutoMovieGeometryImplicitSkinning.IMeshPlacement["skin"] = mesh === tongue
       ? project.skin
-      : AutoMovieCoreSkinning.prepareSkinMeshInto(
+      : AutoMovieGeometrySkinning.prepareSkinMeshInto(
           viewPreparedMesh(mesh),
           restBones,
           skeleton.helpers,
@@ -105,11 +103,11 @@ export function prepareHumanTongueContacts(
         ],
       ),
     );
-    const morph: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+    const morph: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     return (
       pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
-      reconstruct?: AutoMovieCoreImplicitSkinning.IMeshPlacement,
+      reconstruct?: AutoMovieGeometryImplicitSkinning.IMeshPlacement,
     ): Float64Array => {
       const driven: (number | undefined)[] = morph(pose);
       const index: number = typeof target === "number"

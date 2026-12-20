@@ -1,8 +1,8 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { appendMeshTopology } from "./appendMeshTopology";
 
 // A unit tetrahedron wound outward: every edge appears once in each direction.
@@ -10,7 +10,7 @@ const TETRA_POSITIONS: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
 const TETRA: number[] = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
 const mesh = (positions: number[], indices: number[] | null): IAutoMovieMesh => ({ positions, normals: null, uvs: null, indices, skin: null });
 const run = (target: IAutoMovieMesh, closed: boolean): string[] => {
-  const collector = new AutoMovieCoreViolationCollector();
+  const collector = new AutoMovieGeometryViolationCollector();
   appendMeshTopology(target, "$m", collector, closed);
   return collector.items.map(({ expected }) => expected.split(",")[0]!);
 };

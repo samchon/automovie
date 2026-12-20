@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftViewReadOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionConnectSpanMixed,
@@ -9,9 +10,11 @@ import type {
 
 import { jet as legacyJet } from "../engineLoftSectionLegacy/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
-import { jets } from "../engineLoftViewRead/jets";
+
 import { withSectionReading } from "../withSectionReading";
 import { extension } from "./extension";
+
+const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
 /** Read a mixed span's opposite law jets at a station. */
 export function otherJet(

@@ -1,11 +1,13 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../rotation/quaternion";
 import { prepareResolveHumanoidSurfacePointNormal } from "./prepareResolveHumanoidSurfacePointNormal";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 export function prepareResolveHumanoidSurfacePlace(
   frame: IAutoMovieHumanoidSurfaces.IFrame,

@@ -1,14 +1,20 @@
+import {
+  AutoMovieGeometryAffordanceAdmissionOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { DIMENSIONS } from "./DIMENSIONS";
-import { REVERSIBLE } from "./REVERSIBLE";
+
 import { validateOutline } from "./validateOutline";
+
+const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
+const REVERSIBLE = AutoMovieGeometryAffordanceAdmissionOperations.REVERSIBLE;
 
 /**
  * Admit a frame, require every optional dimension present to be positive,

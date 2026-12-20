@@ -1,7 +1,12 @@
-import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
-import { length as vectorLength } from "../vectors/vector3/length";
-import { scale } from "../vectors/vector3/scale";
+import {
+  AutoMovieGeometryBuiltSpaceObservationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IPlane } from "./IPlane";
+
+const OBSERVATION_EPSILON = AutoMovieGeometryBuiltSpaceObservationOperations.OBSERVATION_EPSILON;
+const vectorLength = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * Read a plane as a unit normal and its matching offset, or null if degenerate.

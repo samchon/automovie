@@ -1,10 +1,10 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationDesign,
   IAutoMovieMaterializeCompiledFormationInventory,
 } from "@automovie/interface";
 
-import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 import { materializeCompiledFormation } from "./materializeCompiledFormation";
 
 export function materializeCompiledFormationInventory(
@@ -16,7 +16,7 @@ export function materializeCompiledFormationInventory(
         (
           [left]: [string, IAutoMovieFormationDesign],
           [right]: [string, IAutoMovieFormationDesign],
-        ): number => AutoMovieCoreText.compareCodeUnits(left, right),
+        ): number => AutoMovieGeometryText.compareCodeUnits(left, right),
       )
       .map(
         ([id, formation]: [string, IAutoMovieFormationDesign]): [

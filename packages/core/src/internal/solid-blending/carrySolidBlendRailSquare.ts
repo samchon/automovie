@@ -1,12 +1,14 @@
+import {
+  AutoMovieGeometryConicFieldJet,
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreConicFieldJet } from "../../geometry/curve/AutoMovieCoreConicFieldJet";
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_REACH } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_REACH";
@@ -19,6 +21,8 @@ import { carrySolidBlendRailInterval } from "./carrySolidBlendRailInterval";
 import { carrySolidBlendRailPhaseJet } from "./carrySolidBlendRailPhaseJet";
 import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { roundedTangent } from "./roundedTangent";
+
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
 /** Co-normal to the registered rail, pointing onto the kept side. */
 export function carrySolidBlendRailSquare(
@@ -78,7 +82,7 @@ export function carrySolidBlendRailSquare(
       Math.exp(chord.bounds[1]) *
       Math.sqrt(maximum);
   const { add, constant, divide, exp, multiply, sqrt } =
-    AutoMovieCoreConicFieldJet.AD;
+    AutoMovieGeometryConicFieldJet.AD;
   return { success: true, value: {
     bounds: [-bound, bound],
     at: (c: number): ICarrySolidBlendRailCurve => {

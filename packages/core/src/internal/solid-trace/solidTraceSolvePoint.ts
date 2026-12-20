@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
@@ -7,8 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 
@@ -28,7 +28,7 @@ export function solidTraceSolvePoint(
   const J: number[][] = solidTraceSolveJacobian(a, b, law, t);
   if (observation?.meeting !== undefined && observation.meeting !== null)
     observation.meeting.jacobian = J;
-  const rate: number[] | null = AutoMovieCoreMath.solveLinearSystem(J, [
+  const rate: number[] | null = AutoMovieGeometryMath.solveLinearSystem(J, [
     0,
     0,
     0,
@@ -37,24 +37,24 @@ export function solidTraceSolvePoint(
   if (rate === null)
     return recordSolidTraceFailure(observation, "singular-first-rate", x, face);
   const [ds, dp, dy, dt] = rate as AutoMovieSolidChartVector4;
-  const qa: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const qa: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [ds * ds, a.uu],
     [2 * ds * dp, a.uv],
     [dp * dp, a.vv],
   ]);
-  const qb: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const qb: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [dy * dy, b.uu],
     [2 * dy * dt, b.uv],
     [dt * dt, b.vv],
   ]);
-  const tangent: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+  const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [ds, a.u],
     [dp, a.v],
   ]);
-  const qg: number = AutoMovieCoreSolidVector.dot(law.grad(t)[0], qa) +
+  const qg: number = AutoMovieGeometrySolidVector.dot(law.grad(t)[0], qa) +
     law.extra(a.p, tangent, t);
-  const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(qa, qb);
-  const rate2: number[] | null = AutoMovieCoreMath.solveLinearSystem(J, [
+  const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(qa, qb);
+  const rate2: number[] | null = AutoMovieGeometryMath.solveLinearSystem(J, [
     -q[0],
     -q[1],
     -q[2],
@@ -64,11 +64,11 @@ export function solidTraceSolvePoint(
     return recordSolidTraceFailure(observation, "singular-second-rate", x, face);
 
   // The angle between the tangent planes from the normals' cross product.
-  const na: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(a.u, a.v);
-  const nb: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(b.u, b.v);
-  const sine: number = AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.cross(na, nb)) /
-    (AutoMovieCoreSolidVector.norm(na) *
-    AutoMovieCoreSolidVector.norm(nb));
+  const na: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(a.u, a.v);
+  const nb: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(b.u, b.v);
+  const sine: number = AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.cross(na, nb)) /
+    (AutoMovieGeometrySolidVector.norm(na) *
+    AutoMovieGeometrySolidVector.norm(nb));
 
   return {
     t,
@@ -79,7 +79,7 @@ export function solidTraceSolvePoint(
     theta: x[3],
     point: a.p,
     tangent,
-    second: AutoMovieCoreSolidVector.combine([
+    second: AutoMovieGeometrySolidVector.combine([
       [1, qa],
       [rate2[0]!, a.u],
       [rate2[1]!, a.v],

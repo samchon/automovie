@@ -1,4 +1,4 @@
-import { AutoMovieCoreSplineCurve } from "@automovie/core";
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegReflection,
@@ -29,13 +29,13 @@ export function humanLegReflectionSided(
     (_: AutoMovieVector3Tuple, m: number): AutoMovieVector3Tuple => read(m),
   );
   return {
-    coefficients: AutoMovieCoreSplineCurve.interpolate(
+    coefficients: AutoMovieGeometrySplineCurve.interpolate(
       samples.map((p: AutoMovieVector3Tuple): [number, number] => [
         p[0],
         sign * p[1],
       ]),
     ),
-    lift: AutoMovieCoreSplineCurve.interpolate(
+    lift: AutoMovieGeometrySplineCurve.interpolate(
       samples.map((p: AutoMovieVector3Tuple): [number, number] => [p[2], 0]),
     ).slice(0, HUMAN_LEG_SAMPLING_ORDER),
   };

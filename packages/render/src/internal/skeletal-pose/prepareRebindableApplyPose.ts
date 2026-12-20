@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -122,7 +120,7 @@ export function prepareRebindableApplyPose(
   ) => readonly Pick<
     IAutoMovieTransform,
     "translation" | "rotation" | "scale"
-  >[] = AutoMovieCoreSkinning.prepareHelperLocals(
+  >[] = AutoMovieGeometrySkinning.prepareHelperLocals(
     helpers,
     helpers.length === 0
       ? undefined
@@ -174,7 +172,7 @@ export function prepareRebindableApplyPose(
     morphs.push({
       mesh,
       indices: drivers.map((driver) => dictionary[driver.name]),
-      read: AutoMovieCoreSkinning.prepareMorphTargetWeights(drivers),
+      read: AutoMovieGeometrySkinning.prepareMorphTargetWeights(drivers),
     });
   });
 
@@ -200,7 +198,7 @@ export function prepareRebindableApplyPose(
       const source = resolved[sourceIndex];
       if (source === undefined) continue;
       const local: IAutoMovieQuaternion =
-        AutoMovieCoreSkinning.resolveRollHelperRotation(
+        AutoMovieGeometrySkinning.resolveRollHelperRotation(
           sourceRestLocal,
           source.localRotation,
           helper,
@@ -293,7 +291,7 @@ export function prepareRebindableApplyPose(
         activeRestFrames,
       );
     if (helpers.length !== 0)
-      helperLocals = AutoMovieCoreSkinning.prepareHelperLocals(
+      helperLocals = AutoMovieGeometrySkinning.prepareHelperLocals(
         helpers,
         resolve({ skeleton: patched.id, root: null, joints: [] }),
       );

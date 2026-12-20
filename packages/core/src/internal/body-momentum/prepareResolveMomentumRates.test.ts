@@ -1,10 +1,13 @@
+import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBodyMomentum, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
+
 import { prepareResolveMomentumPose } from "./prepareResolveMomentumPose";
 import { prepareResolveMomentumRates } from "./prepareResolveMomentumRates";
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 const { hips, spine } = BONE_INDEX;
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -22,7 +25,7 @@ const PART: IAutoMovieResolveCenterOfMass.ISegment = {
   inertia: { x: 2, y: 3, z: 4 },
   axes: REST,
 };
-type Rate = AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate;
+type Rate = AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate;
 
 function frames(
   origin: IAutoMovieVector3,

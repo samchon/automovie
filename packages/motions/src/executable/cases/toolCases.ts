@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
@@ -109,12 +109,12 @@ export function* toolCases(
       if (face === undefined) throw new Error("The tool has no face");
       const held: ReturnType<typeof performance.prop> = performance.prop("tool");
       function tip(t: number): IAutoMovieVector3 {
-        return AutoMovieCoreRigidTransform.preparePoint(held(t))(face!);
+        return AutoMovieGeometryRigidTransform.preparePoint(held(t))(face!);
       }
       let worst: IToolCasesWorst = { value: 0, where: "none" };
       for (let k: number = 1; k <= 4; k++) {
         const t: number = FamilyCaseKit.event(performance, `contact${k}`);
-        const gap: number = AutoMovieCoreVector3.distance(tip(t), point);
+        const gap: number = AutoMovieGeometryVector3.distance(tip(t), point);
         if (gap > worst.value)
           worst = { value: gap, where: `contact${k} at ${t.toFixed(2)} s` };
       }

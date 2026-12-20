@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -91,9 +92,9 @@ describe("AutoMovieMotionHumanGuard", () => {
       const at: readonly number[] | string = listMotionFeatureTimes(film.value, { type: "at", instants: ["set"] });
       if (typeof at === "string") return at;
       const pose = film.value.bones("a")(at[0]!);
-      return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(
-        pose[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
-        pose[AutoMovieCoreBoneIndex.head]!.worldPosition,
+      return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(
+        pose[AutoMovieGeometryBoneIndex.leftHand]!.worldPosition,
+        pose[AutoMovieGeometryBoneIndex.head]!.worldPosition,
       ));
     };
     keeps(
@@ -149,7 +150,7 @@ describe("AutoMovieMotionHumanGuard", () => {
       });
       if (!film.success) return refusal(film.errors);
       const at: readonly number[] | string = listMotionFeatureTimes(film.value, { type: "at", instants: ["impact"] });
-      return typeof at === "string" ? at : film.value.bones("a")(at[0]!)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
+      return typeof at === "string" ? at : film.value.bones("a")(at[0]!)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y;
     };
     keeps(
       Object.fromEntries(BODIES.map((name): [string, readonly [unknown, unknown]] => {
@@ -387,10 +388,10 @@ function stanceAt(
   if (typeof at === "string") return at;
   const pose = film.value.bones("a")(at[0]!);
   const ahead = (bone: "Foot" | "UpperArm"): true | string => {
-    const by: number = AutoMovieCoreVector3.dot(
-      AutoMovieCoreVector3.subtract(
-        pose[AutoMovieCoreBoneIndex[`${props.lead}${bone}`]]!.worldPosition,
-        pose[AutoMovieCoreBoneIndex[`${other(props.lead)}${bone}`]]!.worldPosition,
+    const by: number = AutoMovieGeometryVector3.dot(
+      AutoMovieGeometryVector3.subtract(
+        pose[AutoMovieGeometryBoneIndex[`${props.lead}${bone}`]]!.worldPosition,
+        pose[AutoMovieGeometryBoneIndex[`${other(props.lead)}${bone}`]]!.worldPosition,
       ),
       line,
     );

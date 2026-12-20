@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -18,5 +18,5 @@ export function humanLimbFrame(
 ): IAutoMovieLoftSectionFrame {
   const n: AutoMovieVector3Tuple = humanLimbFrameUnit(normal);
   const a: AutoMovieVector3Tuple = humanLimbFrameOrthogonal(u, n);
-  return { origin, u: a, v: AutoMovieCoreSolidVector.cross(a, n) };
+  return { origin, u: a, v: AutoMovieGeometrySolidVector.cross(a, n) };
 }

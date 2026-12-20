@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
@@ -128,8 +126,8 @@ function measureMedialSupport(
     const z: number = at(i * step);
     if (z < low) [clock, low] = [i * step, z];
   }
-  const refined: ReturnType<typeof AutoMovieCoreMath.bracketedMinimum> =
-    AutoMovieCoreMath.bracketedMinimum(
+  const refined: ReturnType<typeof AutoMovieGeometryMath.bracketedMinimum> =
+    AutoMovieGeometryMath.bracketedMinimum(
       at,
       clock - step,
       clock + step,

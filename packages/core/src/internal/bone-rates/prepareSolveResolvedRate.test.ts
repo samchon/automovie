@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { prepareSolveResolvedRate } from "./prepareSolveResolvedRate";
 
-
 describe("prepareSolveResolvedRate", () => {
   test("solves an ordered task with an independent infinity-norm condition estimate", () => {
     const rows: number[][] = [

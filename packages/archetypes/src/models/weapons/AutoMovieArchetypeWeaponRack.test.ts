@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -14,7 +15,7 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 function out(rack: Rack, site: AutoMovieArchetypeWeaponRack.Affordance): IAutoMovieVector3 {
-  return AutoMovieCoreQuaternion.rotateVector(rack.affordance(site).frame.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieGeometryQuaternion.rotateVector(rack.affordance(site).frame.rotation, { x: 0, y: 1, z: 0 });
 }
 
 describe("AutoMovieArchetypeWeaponRack", (): void => {

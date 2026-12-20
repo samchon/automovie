@@ -1,4 +1,4 @@
-import { AutoMovieCoreNaturalSpline } from "@automovie/core";
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieNaturalCubicSpline,
@@ -11,7 +11,7 @@ import type {
  * `family.knots`, so the tridiagonal Thomas factorization (`diagonal`, `upper`,
  * `multipliers`) is computed once for all fields and `locateSpan` runs once
  * per station read instead of once per field. Arithmetic order matches
- * `AutoMovieCoreNaturalSpline.create` and `evaluate` bit-for-bit.
+ * `AutoMovieGeometryNaturalSpline.create` and `evaluate` bit-for-bit.
  */
 export function humanConicLoftReader(
   family: Pick<IAutoMovieHumanConicLoft.IFamily, "knots" | "values">,
@@ -25,11 +25,11 @@ export function humanConicLoftReader(
   if (n < 2) {
     const splines: IAutoMovieNaturalCubicSpline[] = values.map(
       (field: readonly number[]): IAutoMovieNaturalCubicSpline =>
-        AutoMovieCoreNaturalSpline.create(knots, field),
+        AutoMovieGeometryNaturalSpline.create(knots, field),
     );
     return (s: number): number[] =>
       splines.map((spline: IAutoMovieNaturalCubicSpline): number =>
-        AutoMovieCoreNaturalSpline.evaluate(spline, s),
+        AutoMovieGeometryNaturalSpline.evaluate(spline, s),
       );
   }
 

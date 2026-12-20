@@ -1,3 +1,12 @@
+import type { AutoMovieGeometryConstructionPortCurve } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidConstructionOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
@@ -21,26 +30,32 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreConstructionPortBand } from "../../geometry/construction/AutoMovieCoreConstructionPortBand";
-import type { AutoMovieCoreConstructionPortCurve } from "../../geometry/construction/AutoMovieCoreConstructionPortCurve";
+
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+
 import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
+
 import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
-import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
-import { snapConstructionState } from "../solid-construction/snapConstructionState";
+
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
-import { constantConstructionPortField } from "./constantConstructionPortField";
+
 import { createConstructionPortBand } from "./createConstructionPortBand";
-import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
-import { periodicConstructionPortField } from "./periodicConstructionPortField";
+
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
+const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
+const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
+const constantConstructionPortField = AutoMovieGeometryConstructionPortOperations.constantConstructionPortField;
+const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
+const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
 export function constructionPortRealize(
   node: IAutoMovieConstructionPort,
@@ -161,7 +176,7 @@ export function constructionPortRealize(
     const creaseUnit: AutoMovieVector3Tuple | null | undefined =
       node.crease === undefined
         ? undefined
-        : AutoMovieCoreSolidVector.unit(node.crease);
+        : AutoMovieGeometrySolidVector.unit(node.crease);
     if (creaseUnit === null) return fail("the crease direction has no length");
     const crease: AutoMovieVector3Tuple | undefined = creaseUnit;
     const n: number = node.count;
@@ -170,9 +185,9 @@ export function constructionPortRealize(
       return (turn * k) / n;
     }
     // The port curve, the one owner of the host's seam: its columns are its samples, the host's hole reads it between them, and the
-    // exact band's start edge is the host on it (`AutoMovieCoreConstructionPortCurve.curve`).
+    // exact band's start edge is the host on it (`AutoMovieGeometryConstructionPortCurve.curve`).
     const curveResult: ReturnType<
-      typeof AutoMovieCoreConstructionPortCurve.curve
+      typeof AutoMovieGeometryConstructionPortCurve.curve
     > = curveConstructionPortCurve(plain, n, host.period);
     observe(curveResult);
     if (!curveResult.success) return fail(curveResult);
@@ -220,13 +235,13 @@ export function constructionPortRealize(
           success: true,
           value: {
             point: [loop[k]![0], loop[k]![1], loop[k]![2]],
-            first: AutoMovieCoreSolidVector.scale(crease, L),
+            first: AutoMovieGeometrySolidVector.scale(crease, L),
             second: [0, 0, 0],
           },
         };
       const [du, dv]: [number, number] = inward[k]!;
-      const speed: number = AutoMovieCoreSolidVector.norm(
-        AutoMovieCoreSolidVector.combine([
+      const speed: number = AutoMovieGeometrySolidVector.norm(
+        AutoMovieGeometrySolidVector.combine([
           [du, j.u],
           [dv, j.v],
         ]),
@@ -240,13 +255,13 @@ export function constructionPortRealize(
     }
     // The band's outward side at clock 0: the host's own outside where the band runs on from it, and where it leaves as a crease, the
     // host's direction into the loop, the open side of the rim the band turns down from.
-    const outward: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+    const outward: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
       crease === undefined
-        ? AutoMovieCoreSolidVector.scale(
-            AutoMovieCoreSolidVector.cross(jets[0]!.u, jets[0]!.v),
+        ? AutoMovieGeometrySolidVector.scale(
+            AutoMovieGeometrySolidVector.cross(jets[0]!.u, jets[0]!.v),
             host.orientation,
           )
-        : AutoMovieCoreSolidVector.combine([
+        : AutoMovieGeometrySolidVector.combine([
             [inward[0]![0], jets[0]!.u],
             [inward[0]![1], jets[0]!.v],
           ]),
@@ -297,7 +312,7 @@ export function constructionPortRealize(
                   rim: AutoMovieVector3Tuple,
                   k: number,
                 ): AutoMovieVector3Tuple =>
-                  AutoMovieCoreSolidVector.sub(rim, jets[k]!.p),
+                  AutoMovieGeometrySolidVector.sub(rim, jets[k]!.p),
               ),
             }),
       });
@@ -408,8 +423,8 @@ export function constructionPortRealize(
           const b: number = laid[r]![(k + 1) % n]!;
           const c: number = laid[r + 1]![(k + 1) % n]!;
           const d: number = laid[r + 1]![k]!;
-          const first: number = AutoMovieCoreSolidVector.distance(at(a), at(c));
-          const other: number = AutoMovieCoreSolidVector.distance(at(b), at(d));
+          const first: number = AutoMovieGeometrySolidVector.distance(at(a), at(c));
+          const other: number = AutoMovieGeometrySolidVector.distance(at(b), at(d));
           const useFirst: boolean = creased
             ? first < other * (1 - 1e-9)
               ? true
@@ -426,7 +441,7 @@ export function constructionPortRealize(
         const faced = AutoMovieCoreSolidMeshWrite.facing(mesh, original, tri);
         observe(faced);
         if (!faced.success) return fail(faced);
-        facings.push(AutoMovieCoreSolidVector.scale(faced.value, turned));
+        facings.push(AutoMovieGeometrySolidVector.scale(faced.value, turned));
       }
       AutoMovieCoreSolidMeshWrite.emit(
         mesh,

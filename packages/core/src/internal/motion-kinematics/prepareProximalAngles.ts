@@ -1,3 +1,5 @@
+import type { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsJointRotation } from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -6,8 +8,6 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { IProximal } from "./IProximal";
 import type { IProximalAngles } from "./IProximalAngles";
 
@@ -26,7 +26,7 @@ export function prepareProximalAngles(
   const decomposeUpper: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       upperBasis,
       props.restFrames?.[upper],
       domains.upperDomain,
@@ -34,12 +34,12 @@ export function prepareProximalAngles(
   const decomposeLower: (
     q: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       lowerBasis,
       props.restFrames?.[lower],
       domains.lowerDomain,
     );
-  return (posed: AutoMovieCoreHingedArmSwivel.IPoseResult): IProximal => ({
+  return (posed: AutoMovieGeometryHingedArmSwivel.IPoseResult): IProximal => ({
     upper: { bone: upper, ...decomposeUpper(posed.upper) },
     lower: { bone: lower, ...decomposeLower(posed.lower) },
   });

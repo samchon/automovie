@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryLoftCoefficientSourceOperations,
+  AutoMovieGeometryLoftSectionConnect,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySurfaceFrameOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFamily,
   IAutoMovieGeometryError,
@@ -7,14 +14,14 @@ import type {
 
 import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
 import { AutoMovieCoreLoftSection } from "../../geometry/loft/AutoMovieCoreLoftSection";
-import { AutoMovieCoreLoftSectionConnect } from "../../geometry/loft/AutoMovieCoreLoftSectionConnect";
-import { AutoMovieCoreLoftSectionSource } from "../../geometry/loft/AutoMovieCoreLoftSectionSource";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { controls } from "../loft/engineLoftCoefficientSource/controls";
-import { validate } from "../surface-frame/engineLoftFrameSource/validate";
+
 import { applyConstructionContinuationTransform } from "./applyConstructionContinuationTransform";
 import { constructionBoundary } from "./constructionBoundary";
 import { signConstructionContinuation } from "./signConstructionContinuation";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const controls = AutoMovieGeometryLoftCoefficientSourceOperations.controls;
+const validate = AutoMovieGeometrySurfaceFrameOperations.validate;
 
 export function applyConstructionContinuation(
   host: IAutoMovieLoftChain,
@@ -62,15 +69,15 @@ export function applyConstructionContinuation(
   )
     return { success: true, value: { ...part, layers } };
   const field: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> =
-    AutoMovieCoreLoftSectionConnect.capture(
+    AutoMovieGeometryLoftSectionConnect.capture(
       host,
       source.y,
       signConstructionContinuation(hostEnd, partEnd),
     );
   if (!field.success) return field;
-  layer.sectionSource = AutoMovieCoreLoftSectionSource.bind(
+  layer.sectionSource = AutoMovieGeometryLoftSectionSource.bind(
     layer,
     field.value,
   );
-  return AutoMovieCoreLoftSectionConnect.finish({ ...part, layers });
+  return AutoMovieGeometryLoftSectionConnect.finish({ ...part, layers });
 }

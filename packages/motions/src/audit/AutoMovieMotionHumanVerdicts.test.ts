@@ -1,14 +1,15 @@
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -120,8 +121,8 @@ test("acting rhythm reports full observed spans and honours the declared beats a
   const context: ReturnType<typeof motionActionContext> = motionActionContext(body, {});
   const stand: IAutoMovieResolvedBones = auditStanceMotion(body).bones(subject)(0);
   const end: number = 3;
-  const yaw: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const yaw: ReturnType<typeof AutoMovieGeometryQuaternion.prepareAxisAngle> =
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const grip: IAutoMovieMotionHumanContactWindow = {
     part: "rightHand", kind: "grip", support: { kind: "prop", subject: "cup" }, start: 0, end: 1,
   };
@@ -148,8 +149,8 @@ test("acting rhythm reports full observed spans and honours the declared beats a
         const z: number = bone.worldPosition.z + position(t);
         const side: AutoMovieHumanSide | undefined = typeof raised === "function"
           ? raised(t) : raised ? "right" : undefined;
-        const base: number = side !== undefined && i === AutoMovieCoreBoneIndex[`${side}Hand`]
-          ? stand[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition.y + 0.2
+        const base: number = side !== undefined && i === AutoMovieGeometryBoneIndex[`${side}Hand`]
+          ? stand[AutoMovieGeometryBoneIndex[`${side}UpperArm`]]!.worldPosition.y + 0.2
           : bone.worldPosition.y;
         const y: number = base + height(t);
         return { ...bone, worldPosition: { x: bone.worldPosition.x, y, z }, worldRotation: yaw(turn(t)) };
@@ -221,10 +222,10 @@ describe("audit inclined ground support", () => {
 
   const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-  const RIGHT_FOOT: number = AutoMovieCoreBoneIndex.rightFoot;
+  const RIGHT_FOOT: number = AutoMovieGeometryBoneIndex.rightFoot;
 
-  const pitch: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitch: ReturnType<typeof AutoMovieGeometryQuaternion.prepareAxisAngle> =
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
   /**
    * A fixed ground plane carries its heel pivot, shape clearance and footprint.
@@ -246,7 +247,7 @@ describe("audit inclined ground support", () => {
       frame,
     };
     const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieCoreRigidTransform.preparePoint(frame);
+      AutoMovieGeometryRigidTransform.preparePoint(frame);
     const plant: IAutoMovieMotionHumanContactWindow = {
       part: "rightFoot",
       kind: "plant",
@@ -357,11 +358,11 @@ describe("audit inclined ground support", () => {
         if (bone === undefined) return undefined;
         const rocks: boolean = bone.bone === "rightFoot" || bone.bone === "rightToes";
         const position: IAutoMovieVector3 = rocks
-          ? AutoMovieCoreVector3.add(
+          ? AutoMovieGeometryVector3.add(
               heel,
-              AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieGeometryQuaternion.rotateVector(
                 turn,
-                AutoMovieCoreVector3.subtract(bone.worldPosition, heel),
+                AutoMovieGeometryVector3.subtract(bone.worldPosition, heel),
               ),
             )
           : bone.worldPosition;
@@ -372,10 +373,10 @@ describe("audit inclined ground support", () => {
             y: position.y - heel.y + above,
             z: position.z + along,
           }),
-          worldRotation: AutoMovieCoreQuaternion.multiply(
+          worldRotation: AutoMovieGeometryQuaternion.multiply(
             frame.rotation,
             rocks
-              ? AutoMovieCoreQuaternion.multiply(turn, bone.worldRotation)
+              ? AutoMovieGeometryQuaternion.multiply(turn, bone.worldRotation)
               : bone.worldRotation,
           ),
         };
@@ -385,7 +386,7 @@ describe("audit inclined ground support", () => {
     function socket(bones: IAutoMovieResolvedBones, name: "heelRight" | "ballRight"): IAutoMovieVector3 {
       const surface = body.surfaces.sockets[name];
       return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
-        bones[AutoMovieCoreBoneIndex[surface.bone]]!,
+        bones[AutoMovieGeometryBoneIndex[surface.bone]]!,
       );
     }
 

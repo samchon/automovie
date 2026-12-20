@@ -1,8 +1,14 @@
-import { powBinary64 } from "../binary64/binary64Operations";
-import { bracketedCrossing } from "../numeric-search/bracketedSearch";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import { CONE_HALVINGS } from "./CONE_HALVINGS";
-import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
-import { swingConeAngle } from "./swingConeAngle";
+
+const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const bracketedCrossing = AutoMovieGeometryMath.bracketedCrossing;
+const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
+const swingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
 
 export function prepareSwingConeBlend(
   anchorFlexion: number,

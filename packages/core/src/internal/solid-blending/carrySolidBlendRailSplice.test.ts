@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 
-
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { carrySolidBlendRailSplice } from "./carrySolidBlendRailSplice";
 

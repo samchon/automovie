@@ -1,10 +1,11 @@
-import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
 import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreGravity,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreSoftBody,
-} from "@automovie/core";
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
+import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieError,
@@ -76,10 +77,10 @@ export function playgroundClothExchange(
       }],
     }],
   };
-  const fabric: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+  const fabric: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(
     playgroundEntityLaw.placement(cloth),
   )({ position: panel.translation, rotation: panel.rotation });
-  const place = AutoMovieCoreRigidTransform.preparePoint(fabric);
+  const place = AutoMovieGeometryRigidTransform.preparePoint(fabric);
   const columns: number = 9;
   const rows: number = 11;
   const rest: number[] = [];
@@ -107,7 +108,7 @@ export function playgroundClothExchange(
     anchors: [], states: [], colliders: [], wind: null, selfCollision: false,
     solver: {
       fixedStepDuration, maxSteps, iterations: 6, referenceSpeed: 1.2,
-      gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
+      gravity: { x: 0, y: -AutoMovieGeometryGravity.STANDARD, z: 0 },
       drag: 0.4, stretchCompliance: 0.00001, dihedralCompliance: 0.001,
     },
   };
@@ -125,7 +126,7 @@ export function playgroundClothExchange(
   );
   if (!attempt.success) return { ...attempt, value: null };
   const { bodies: [struck], cloth: fabricAt } = attempt.value;
-  const surface = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(domain);
+  const surface = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(domain);
   const value: IClothExchange = {
     prop: playgroundEntityLaw.bind(model, { ...struck!, entity: prop }),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {

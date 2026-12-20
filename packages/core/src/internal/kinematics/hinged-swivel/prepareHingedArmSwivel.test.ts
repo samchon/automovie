@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHingedChainGeometry, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHingedArmArticulation } from "../../hinged-arm-articulation/prepareHingedArmArticulation";
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { multiply } from "../../rotation/quaternion/multiply";
-import { prepareHingedArmSwivel } from "./prepareHingedArmSwivel";
-import { prepareReadHingedArmSwivel } from "./prepareReadHingedArmSwivel";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+const multiply = AutoMovieGeometryQuaternion.multiply;
+const prepareHingedArmSwivel = AutoMovieGeometryKinematicsOperations.prepareHingedArmSwivel;
+const prepareReadHingedArmSwivel = AutoMovieGeometryKinematicsOperations.prepareReadHingedArmSwivel;
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const REST: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

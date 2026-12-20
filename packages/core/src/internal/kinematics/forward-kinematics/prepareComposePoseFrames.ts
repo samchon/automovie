@@ -1,12 +1,14 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { createPoseFrames } from "./createPoseFrames";
+
+const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
 const FAR_CACHE: WeakMap<Float64Array, Uint8Array | null> = new WeakMap();
 

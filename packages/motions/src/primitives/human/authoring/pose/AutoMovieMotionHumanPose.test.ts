@@ -1,10 +1,11 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import assert from "node:assert/strict";
+
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -96,8 +97,8 @@ test("prepareLower lowers the root until both planted feet reach their goals", a
   const bones = body.poseResolution.resolveMap(AutoMovieMotionHumanPose.prepareResolve(context)(lowered));
   for (const side of ["left", "right"] as const) {
     const goal = entry.limbs[`${side}Leg`]!.point as IAutoMovieVector3;
-    const shown = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition;
-    assert.ok(AutoMovieCoreVector3.distance(shown, goal) < AutoMovieCoreFilmTolerance.SITE, `${side}`);
+    const shown = bones[AutoMovieGeometryBoneIndex[`${side}Foot`]]!.worldPosition;
+    assert.ok(AutoMovieGeometryVector3.distance(shown, goal) < AutoMovieCoreFilmTolerance.SITE, `${side}`);
   }
 });
 
@@ -108,7 +109,7 @@ test("prepareResolve clamps a joint past its range and prepareHips puts both hip
   const bones = body.poseResolution.resolveMap(AutoMovieMotionHumanPose.prepareResolve(context)(posture));
   for (const side of ["left", "right"] as const)
     assert.ok(
-      AutoMovieCoreVector3.distance(hips[side], bones[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition) <
+      AutoMovieGeometryVector3.distance(hips[side], bones[AutoMovieGeometryBoneIndex[`${side}UpperLeg`]]!.worldPosition) <
         AutoMovieCoreFilmTolerance.SITE,
       side,
     );
@@ -123,7 +124,7 @@ test("prepareResolve clamps a joint past its range and prepareHips puts both hip
 
 test("prepareCarry turns and moves a posture with its frame, its heading included", async () => {
   const { context } = await standing();
-  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const posture: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
     root: { x: 1, y: context.entry.posture.root.y, z: 0 },
@@ -132,10 +133,10 @@ test("prepareCarry turns and moves a posture with its frame, its heading include
   const carry = AutoMovieMotionHumanPose.prepareCarry(posture, { position: { x: 0, y: 0, z: 0 }, rotation: turn(0) });
   const moved = carry({ position: { x: 0, y: 2, z: 0 }, rotation: turn(90) });
   // A quarter turn about +Y takes +X to -Z.
-  assert.ok(AutoMovieCoreVector3.distance(moved.root, { x: 0, y: posture.root.y + 2, z: -1 }) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(moved.root, { x: 0, y: posture.root.y + 2, z: -1 }) < 1e-9);
   assert.ok(Math.abs(moved.yaw - 100) < 1e-9);
   const still = carry({ position: { x: 0, y: 0, z: 0 }, rotation: turn(0) });
-  assert.ok(AutoMovieCoreVector3.distance(still.root, posture.root) < 1e-12);
+  assert.ok(AutoMovieGeometryVector3.distance(still.root, posture.root) < 1e-12);
 });
 
 test("trajectory follows its sampled value within tolerance and holds its ends", (): void => {
@@ -203,7 +204,7 @@ test("add raises the wrist by the requested clinical flexion and abduction over 
   assert.ok(Math.abs((shown.joints.leftHand?.[1] ?? 0) - (hold[1]! - 10)) < 1e-6, "wrist abduction");
   // The other wrist and the root are untouched.
   assert.deepEqual(shown.joints.rightHand, entry.joints.rightHand);
-  assert.ok(AutoMovieCoreVector3.distance(shown.root, entry.root) < 1e-9);
+  assert.ok(AutoMovieGeometryVector3.distance(shown.root, entry.root) < 1e-9);
 });
 
 test("add flexes the ankle by the requested clinical angle while the body holds", async () => {
@@ -224,7 +225,7 @@ test("add flexes the ankle by the requested clinical angle while the body holds"
 
 test("heading, angles, risingAngles, lyingAngles and lying read root attitudes and fresh key angles", (): void => {
   const turned = AutoMovieMotionHumanPose.heading({ yaw: 90, pitch: 0, roll: 0 });
-  const ahead = AutoMovieCoreQuaternion.rotateVector(turned, { x: 0, y: 0, z: 1 });
+  const ahead = AutoMovieGeometryQuaternion.rotateVector(turned, { x: 0, y: 0, z: 1 });
   // A quarter heading turns forward into the horizontal side, keeping it level.
   assert.ok(Math.abs(Math.abs(ahead.x) - 1) < 1e-12 && Math.abs(ahead.y) < 1e-12 && Math.abs(ahead.z) < 1e-12);
   const back = AutoMovieMotionHumanPose.angles(
@@ -239,11 +240,11 @@ test("heading, angles, risingAngles, lyingAngles and lying read root attitudes a
   assert.deepEqual(Object.keys(lying).sort(), ["lateralLeft", "lateralRight", "prone", "supine"]);
   // On the back, the body's long axis (+Y) lies level and the chest (+Z) faces up.
   const supine = AutoMovieMotionHumanPose.heading(AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }));
-  assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(supine, { x: 0, y: 1, z: 0 }).y) < 1e-9);
-  assert.ok(AutoMovieCoreQuaternion.rotateVector(supine, { x: 0, y: 0, z: 1 }).y > 0.999);
+  assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(supine, { x: 0, y: 1, z: 0 }).y) < 1e-9);
+  assert.ok(AutoMovieGeometryQuaternion.rotateVector(supine, { x: 0, y: 0, z: 1 }).y > 0.999);
   // Turned half about its long axis it lies on its front.
   const prone = AutoMovieMotionHumanPose.heading(AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 180 }));
-  assert.ok(AutoMovieCoreQuaternion.rotateVector(prone, { x: 0, y: 0, z: 1 }).y < -0.999);
+  assert.ok(AutoMovieGeometryQuaternion.rotateVector(prone, { x: 0, y: 0, z: 1 }).y < -0.999);
 });
 
 test("keys declares postures the compiled body passes through at their instants, the same on every compile and continuous between", async (): Promise<void> => {
@@ -277,12 +278,12 @@ test("keys declares postures the compiled body passes through at their instants,
   assert.ok(Math.abs(start.joints.head?.[0] ?? 0) < 1e-9 && Math.abs((end.joints.head?.[0] ?? 0) - 20) < 1e-9);
   const again = reader(body, context, requireMotionValue(compileBase(context, ONE_SECOND, "poseKeys", declared)));
   for (const time of [0, 0.25, 0.5, 0.75, 1]) {
-    assert.ok(AutoMovieCoreVector3.distance(read(time).root, again(time).root) < 1e-12, `${time} s root`);
+    assert.ok(AutoMovieGeometryVector3.distance(read(time).root, again(time).root) < 1e-12, `${time} s root`);
     assert.ok(Math.abs(read(time).yaw - again(time).yaw) < 1e-12, `${time} s yaw`);
   }
-  assert.ok(AutoMovieCoreVector3.distance(read(0.5).root, read(0.5001).root) < 1e-3);
+  assert.ok(AutoMovieGeometryVector3.distance(read(0.5).root, read(0.5001).root) < 1e-3);
   // Ends at rest: the first and last keys have zero tangent.
-  assert.ok(AutoMovieCoreVector3.distance(read(0).root, read(0.001).root) < 1e-5);
+  assert.ok(AutoMovieGeometryVector3.distance(read(0).root, read(0.001).root) < 1e-5);
 });
 
 test("keys is refused through the compiler for keys out of order, a limb goal that moves and a joint past its range", async (): Promise<void> => {

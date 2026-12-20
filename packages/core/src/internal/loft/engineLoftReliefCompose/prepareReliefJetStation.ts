@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryLoftReliefOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,12 +11,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
-import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
-import { bearing } from "../engineLoftRelief/bearing";
-import { direction } from "../engineLoftRelief/direction";
-import { jet as reliefJet } from "../engineLoftRelief/jet";
-import { second } from "../engineLoftRelief/second";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacement1";
 import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";
@@ -19,6 +18,12 @@ import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet } from "./evalPreparedReliefNet";
 import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
+
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const bearing = AutoMovieGeometryLoftReliefOperations.bearing;
+const direction = AutoMovieGeometryLoftReliefOperations.direction;
+const reliefJet = AutoMovieGeometryLoftReliefOperations.jet;
+const second = AutoMovieGeometryLoftReliefOperations.second;
 
 /**
  * Prepare a station-scoped relief displacement applicator for surface jets.
@@ -171,17 +176,17 @@ export function prepareReliefJetStation(
           e = firstOrder.e;
           es = firstOrder.es;
           et = firstOrder.et;
-          ess = AutoMovieCoreSolidVector.combine([
+          ess = AutoMovieGeometrySolidVector.combine([
             [-cp * (psi[1] * psi[1] + phi[1] * phi[1]) - sp * psi[3], g],
             [cp * phi[3] - sp * (psi[1] * phi[1] + psi[1] * phi[1]), hVec],
             [cp * psi[3] - sp * psi[1] * psi[1], c],
           ]);
-          est = AutoMovieCoreSolidVector.combine([
+          est = AutoMovieGeometrySolidVector.combine([
             [-cp * (psi[1] * psi[2] + phi[1] * phi[2]) - sp * psi[4], g],
             [cp * phi[4] - sp * (psi[1] * phi[2] + psi[2] * phi[1]), hVec],
             [cp * psi[4] - sp * psi[1] * psi[2], c],
           ]);
-          ett = AutoMovieCoreSolidVector.combine([
+          ett = AutoMovieGeometrySolidVector.combine([
             [-cp * (psi[2] * psi[2] + phi[2] * phi[2]) - sp * psi[5], g],
             [cp * phi[5] - sp * (psi[2] * phi[2] + psi[2] * phi[2]), hVec],
             [cp * psi[5] - sp * psi[2] * psi[2], c],
@@ -197,24 +202,24 @@ export function prepareReliefJetStation(
           ett = fieldResult.value.phaseSecond;
         }
         applyReliefBearingDisplacement1(value, e, es, et, h0, h1, h2);
-        value.ss = AutoMovieCoreSolidVector.sum(
+        value.ss = AutoMovieGeometrySolidVector.sum(
           value.ss,
-          AutoMovieCoreSolidVector.scale(e, h3),
-          AutoMovieCoreSolidVector.scale(es, 2 * h1),
-          AutoMovieCoreSolidVector.scale(ess, h0),
+          AutoMovieGeometrySolidVector.scale(e, h3),
+          AutoMovieGeometrySolidVector.scale(es, 2 * h1),
+          AutoMovieGeometrySolidVector.scale(ess, h0),
         );
-        value.st = AutoMovieCoreSolidVector.sum(
+        value.st = AutoMovieGeometrySolidVector.sum(
           value.st,
-          AutoMovieCoreSolidVector.scale(e, h4),
-          AutoMovieCoreSolidVector.scale(et, h1),
-          AutoMovieCoreSolidVector.scale(es, h2),
-          AutoMovieCoreSolidVector.scale(est, h0),
+          AutoMovieGeometrySolidVector.scale(e, h4),
+          AutoMovieGeometrySolidVector.scale(et, h1),
+          AutoMovieGeometrySolidVector.scale(es, h2),
+          AutoMovieGeometrySolidVector.scale(est, h0),
         );
-        value.tt = AutoMovieCoreSolidVector.sum(
+        value.tt = AutoMovieGeometrySolidVector.sum(
           value.tt,
-          AutoMovieCoreSolidVector.scale(e, h5),
-          AutoMovieCoreSolidVector.scale(et, 2 * h2),
-          AutoMovieCoreSolidVector.scale(ett, h0),
+          AutoMovieGeometrySolidVector.scale(e, h5),
+          AutoMovieGeometrySolidVector.scale(et, 2 * h2),
+          AutoMovieGeometrySolidVector.scale(ett, h0),
         );
         continue;
       }
@@ -255,26 +260,26 @@ export function prepareReliefJetStation(
         e2 = dir2;
       }
       applyReliefDirectionDisplacement1(value, e, e1, h0, h1, h2);
-      value.ss = AutoMovieCoreSolidVector.sum(
+      value.ss = AutoMovieGeometrySolidVector.sum(
         value.ss,
-        AutoMovieCoreSolidVector.scale(e, h3),
+        AutoMovieGeometrySolidVector.scale(e, h3),
       );
-      value.st = AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.sum(
+      value.st = AutoMovieGeometrySolidVector.sum(
+        AutoMovieGeometrySolidVector.sum(
           value.st,
-          AutoMovieCoreSolidVector.scale(e, h4),
+          AutoMovieGeometrySolidVector.scale(e, h4),
         ),
-        AutoMovieCoreSolidVector.scale(e1, h1),
+        AutoMovieGeometrySolidVector.scale(e1, h1),
       );
-      value.tt = AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.sum(
-          AutoMovieCoreSolidVector.sum(
+      value.tt = AutoMovieGeometrySolidVector.sum(
+        AutoMovieGeometrySolidVector.sum(
+          AutoMovieGeometrySolidVector.sum(
             value.tt,
-            AutoMovieCoreSolidVector.scale(e, h5),
+            AutoMovieGeometrySolidVector.scale(e, h5),
           ),
-          AutoMovieCoreSolidVector.scale(e1, 2 * h2),
+          AutoMovieGeometrySolidVector.scale(e1, 2 * h2),
         ),
-        AutoMovieCoreSolidVector.scale(e2, h0),
+        AutoMovieGeometrySolidVector.scale(e2, h0),
       );
     }
     if (value !== null) Object.assign(target, value);

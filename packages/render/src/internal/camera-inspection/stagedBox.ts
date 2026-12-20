@@ -1,4 +1,5 @@
-import { AutoMovieCoreMatrix4, AutoMovieCoreStaging } from "@automovie/core";
+import { AutoMovieCoreStaging } from "@automovie/core";
+import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectBox,
@@ -19,7 +20,7 @@ export function stagedBox(
   for (const x of [rest.min.x, rest.max.x])
     for (const y of [rest.min.y, rest.max.y])
       for (const z of [rest.min.z, rest.max.z]) {
-        const corner: IAutoMovieVector3 = AutoMovieCoreMatrix4.transformPoint(
+        const corner: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformPoint(
           matrix,
           { x, y, z },
         );

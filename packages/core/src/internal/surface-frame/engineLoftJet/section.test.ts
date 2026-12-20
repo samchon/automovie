@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
-
 import type { IControls } from "./IControls";
 import { section } from "./section";
 

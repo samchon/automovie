@@ -1,3 +1,12 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidCycleOperations,
+  AutoMovieGeometrySolidMeshAuthorities,
+  AutoMovieGeometrySolidMeshConstraints,
+  AutoMovieGeometrySolidMeshLoop,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySortedSearchOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -12,15 +21,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshAuthorities } from "../../geometry/solid/AutoMovieCoreSolidMeshAuthorities";
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { AutoMovieCoreSolidMeshLoop } from "../../geometry/solid/AutoMovieCoreSolidMeshLoop";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
-import { locateSpan } from "../sorted-search/locateSpan";
+
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
 import type { IGridSolidMeshCut } from "./IGridSolidMeshCut";
@@ -30,6 +33,10 @@ import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const solidCyclePreparePolyline = AutoMovieGeometrySolidCycleOperations.solidCyclePreparePolyline;
+const locateSpan = AutoMovieGeometrySortedSearchOperations.locateSpan;
 
 export function gridSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -67,10 +74,10 @@ export function gridSolidMesh(
   const base: number = mesh.positions.length / 3;
   const chart: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
   const collected: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> =
-    AutoMovieCoreSolidMeshAuthorities.collect(mesh, loops, chart, period);
+    AutoMovieGeometrySolidMeshAuthorities.collect(mesh, loops, chart, period);
   if (!collected.success) return collected;
   const trim: IAutoMovieSolidMeshConstraints.ISegment[] = collected.value;
-  const authorityResult: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> = AutoMovieCoreSolidMeshAuthorities.domainSegments(
+  const authorityResult: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> = AutoMovieGeometrySolidMeshAuthorities.domainSegments(
     mesh,
     input,
     chart,
@@ -94,7 +101,7 @@ export function gridSolidMesh(
   const classify: IAutoMovieSolidMeshLoop.Classifier | undefined =
     loops.length === 0
       ? undefined
-      : AutoMovieCoreSolidMeshLoop.prepare(loops, period);
+      : AutoMovieGeometrySolidMeshLoop.prepare(loops, period);
   const kept: boolean[][] | undefined = classify === undefined ? undefined : [];
   const zero: AutoMovieVector3Tuple = [0, 0, 0];
   const scratchJet: IAutoMovieSolidSurface.IJet = {
@@ -147,8 +154,8 @@ export function gridSolidMesh(
         gridSolidMeshRegular(jet);
       if (error) return error;
       row.push([jet.p[0], jet.p[1], jet.p[2]]);
-      const speedU: number = AutoMovieCoreSolidVector.norm(jet.u);
-      const speedV: number = AutoMovieCoreSolidVector.norm(jet.v);
+      const speedU: number = AutoMovieGeometrySolidVector.norm(jet.u);
+      const speedV: number = AutoMovieGeometrySolidVector.norm(jet.v);
       first += speedU ** 2;
       second += speedV ** 2;
       if (accepted !== undefined && classify !== undefined) {
@@ -467,15 +474,15 @@ export function gridSolidMesh(
     const q: number = columns / 4;
     const cellNormal = (i: number, col: number): AutoMovieVector3Tuple => {
       const next: number = (col + 1) % phases.length;
-      const e1: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const e1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         points[i + 1]![col]!,
         points[i]![col]!,
       );
-      const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         points[i]![next]!,
         points[i]![col]!,
       );
-      return AutoMovieCoreSolidVector.cross(e1, e2);
+      return AutoMovieGeometrySolidVector.cross(e1, e2);
     };
     let folded: boolean = false;
     for (let i: number = 0; i + 1 < stations.length; ++i) {
@@ -488,11 +495,11 @@ export function gridSolidMesh(
         )
       )
         continue;
-      const rightDot: number = AutoMovieCoreSolidVector.dot(
+      const rightDot: number = AutoMovieGeometrySolidVector.dot(
         cellNormal(i, q - 1),
         cellNormal(i, q),
       );
-      const leftDot: number = AutoMovieCoreSolidVector.dot(
+      const leftDot: number = AutoMovieGeometrySolidVector.dot(
         cellNormal(i, 3 * q - 1),
         cellNormal(i, 3 * q),
       );
@@ -586,7 +593,7 @@ export function gridSolidMesh(
         );
       }
       const contact: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
-        AutoMovieCoreSolidMeshConstraints.contains(
+        AutoMovieGeometrySolidMeshConstraints.contains(
           chart,
           stationBarriers,
           [stations[i]!, phases[j]!],

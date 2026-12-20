@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootToeSpan,
@@ -16,30 +16,30 @@ export function humanFootToeAxes(
   t: IAutoMovieHumanFootToeSpan.IToe,
 ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
   const lateral: AutoMovieVector3Tuple = humanLimbFrameUnit(
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       t.lateral,
-      AutoMovieCoreSolidVector.scale(
+      AutoMovieGeometrySolidVector.scale(
         t.tangent,
-        AutoMovieCoreSolidVector.dot(t.lateral, t.tangent),
+        AutoMovieGeometrySolidVector.dot(t.lateral, t.tangent),
       ),
     ),
   );
-  const dorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const dorsal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     t.tangent,
     lateral,
   );
   const up: AutoMovieVector3Tuple = dorsal[1] >= 0
     ? dorsal
-    : AutoMovieCoreSolidVector.scale(dorsal, -1);
-  if (!(AutoMovieCoreSolidVector.norm(up) > 0))
+    : AutoMovieGeometrySolidVector.scale(dorsal, -1);
+  if (!(AutoMovieGeometrySolidVector.norm(up) > 0))
     throw new Error("Toe needs a lateral axis independent of its tangent");
-  const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     up,
     t.tangent,
   );
   const side: AutoMovieVector3Tuple =
-    AutoMovieCoreSolidVector.dot(across, lateral) >= 0
+    AutoMovieGeometrySolidVector.dot(across, lateral) >= 0
       ? across
-      : AutoMovieCoreSolidVector.scale(across, -1);
+      : AutoMovieGeometrySolidVector.scale(across, -1);
   return [up, side];
 }

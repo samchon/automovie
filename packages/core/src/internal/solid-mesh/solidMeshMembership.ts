@@ -1,11 +1,12 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { solidCycleCentre } from "../solid-cycle/solidCycleCentre";
-import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
-import { solidCycleReadPolyline } from "../solid-cycle/solidCycleReadPolyline";
+const solidCycleCentre = AutoMovieGeometrySolidCycleOperations.solidCycleCentre;
+const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;
+const solidCycleReadPolyline = AutoMovieGeometrySolidCycleOperations.solidCycleReadPolyline;
 
 /**
  * Explain a failed reading against the unchanged polyline source.

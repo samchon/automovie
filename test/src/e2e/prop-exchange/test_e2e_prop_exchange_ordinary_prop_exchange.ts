@@ -1,10 +1,8 @@
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieProductionCheckMeasurement,
@@ -138,7 +136,7 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
       );
       const middle: number = (stand.entryTime + stand.end) / 2;
       const socket: IAutoMovieVector3 = grip(
-        hand.map(wide.pose(actor)(middle))[AutoMovieCoreBoneIndex.leftHand]!,
+        hand.map(wide.pose(actor)(middle))[AutoMovieGeometryBoneIndex.leftHand]!,
       );
       const near: ReturnType<ReturnType<typeof wide.site>> =
         wide.site("carton", own)(middle);
@@ -153,8 +151,8 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
         far.success ? undefined : JSON.stringify(far.errors),
       );
       assert.ok(
-        AutoMovieCoreVector3.distance(socket, near.value.position) <
-          AutoMovieCoreVector3.distance(socket, far.value.position),
+        AutoMovieGeometryVector3.distance(socket, near.value.position) <
+          AutoMovieGeometryVector3.distance(socket, far.value.position),
         `${actor} grips the ${own} handle`,
       );
     }
@@ -242,7 +240,7 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
     [],
     "the refused stand never plays",
   );
-  const hips = independent.value.bones("extra")(0)[AutoMovieCoreBoneIndex.hips];
+  const hips = independent.value.bones("extra")(0)[AutoMovieGeometryBoneIndex.hips];
   assert.ok(hips, "the fallback still resolves the standing performer");
   assert.ok(
     hips.worldPosition.y > 0 && Object.values(hips.worldPosition).every(Number.isFinite),

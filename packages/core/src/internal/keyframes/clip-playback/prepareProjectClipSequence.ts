@@ -1,6 +1,7 @@
-import type { IClipSequenceCandidate } from "./IClipSequenceCandidate";
-import type { IPreparedClipSequence } from "./IPreparedClipSequence";
-import type { IPreparedTracks } from "./IPreparedTracks";
+import type { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
+type IClipSequenceCandidate = AutoMovieGeometryKeyframesOperations.IClipSequenceCandidate;
+type IPreparedClipSequence = AutoMovieGeometryKeyframesOperations.IPreparedClipSequence;
+type IPreparedTracks = AutoMovieGeometryKeyframesOperations.IPreparedTracks;
 
 /**
  * Prepare a read of only the channels at `places` of a prepared clip sequence.

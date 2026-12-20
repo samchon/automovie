@@ -212,10 +212,10 @@ async function drawPicks(
     Array.isArray(entry) && typeof entry[1] === "string"
       ? entry[1].split(",").length
       : 0;
-  const { AutoMovieCoreCaptureRecord } = await import("@automovie/core");
+  const { AutoMovieGeometryCaptureRecord } = await import("@automovie/geometry");
   const results: IAutoMovieInspectionPick[] | null =
     record(row) && row.success === true
-      ? AutoMovieCoreCaptureRecord.picks(row.picks)
+      ? AutoMovieGeometryCaptureRecord.picks(row.picks)
       : null;
   if (results === null || asked === 0 || results.length !== asked)
     throw new Error(

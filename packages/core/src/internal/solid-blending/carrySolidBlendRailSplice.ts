@@ -1,10 +1,10 @@
+import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
 import { smootherstepJet } from "../unit-step/smootherstepJet";

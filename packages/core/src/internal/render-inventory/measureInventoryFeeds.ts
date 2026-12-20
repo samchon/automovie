@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryFilmPassOperations,
+  AutoMovieGeometryRenderTextureOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModel,
@@ -9,12 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreRenderMeasureTypes } from "../../render/AutoMovieCoreRenderMeasureTypes";
-import { planFilmMediumTarget } from "../film-pass/planFilmMediumTarget";
-import { planFilmResponseTargets } from "../film-pass/planFilmResponseTargets";
-import { surfaceFeedWidth } from "../render-texture/surfaceFeedWidth";
+
 import { FEED_BYTES_PER_PIXEL } from "./FEED_BYTES_PER_PIXEL";
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import { measureFilmPassTargets } from "./measureFilmPassTargets";
+
+const planFilmMediumTarget = AutoMovieGeometryFilmPassOperations.planFilmMediumTarget;
+const planFilmResponseTargets = AutoMovieGeometryFilmPassOperations.planFilmResponseTargets;
+const surfaceFeedWidth = AutoMovieGeometryRenderTextureOperations.surfaceFeedWidth;
 
 /**
  * Measure the render targets and passes a subject's surface-graphic feed

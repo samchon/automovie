@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieDetailedMeshRayHit,
   IAutoMovieInspectionRayHit,
@@ -26,7 +26,7 @@ export function bindInspectionRayQuery(
     pathB: string,
   ): number {
     return a.distance - b.distance ||
-      AutoMovieCoreText.compareCodeUnits(pathA, pathB) ||
+      AutoMovieGeometryText.compareCodeUnits(pathA, pathB) ||
       a.triangle - b.triangle;
   }
   function nearest(

@@ -1,4 +1,4 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
@@ -8,6 +8,7 @@ import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidClipRail } from "./solidClipRail";
 import { solidClipTrim } from "./solidClipTrim";
 
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 // A flat chart read directly in millimetres, with either face orientation.
 function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {

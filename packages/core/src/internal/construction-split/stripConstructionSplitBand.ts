@@ -1,3 +1,10 @@
+import type { AutoMovieGeometryConstructionPortCurve } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstructionPortOperations,
+  AutoMovieGeometryConstructionSplitOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
@@ -11,12 +18,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionPortCurve } from "../../geometry/construction/AutoMovieCoreConstructionPortCurve";
 import { AutoMovieCoreSolidBlendChain } from "../../geometry/solid/AutoMovieCoreSolidBlendChain";
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { correspondenceConstructionPortCurve } from "../construction-port/correspondenceConstructionPortCurve";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import type { IConstructionSplitBandStripColumn } from "./IConstructionSplitBandStripColumn";
@@ -27,8 +30,13 @@ import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 import { constructionSplitBandSections } from "./constructionSplitBandSections";
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
-import { railAtConstructionSplitBand } from "./railAtConstructionSplitBand";
+
 import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
+
+const correspondenceConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.correspondenceConstructionPortCurve;
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const railAtConstructionSplitBand = AutoMovieGeometryConstructionSplitOperations.railAtConstructionSplitBand;
 
 export function stripConstructionSplitBand(
   name: string,
@@ -46,7 +54,7 @@ export function stripConstructionSplitBand(
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
 ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError, null> {
   const n: number = loop.length;
-  const correspondenceResult: ReturnType<typeof AutoMovieCoreConstructionPortCurve.correspondence> =
+  const correspondenceResult: ReturnType<typeof AutoMovieGeometryConstructionPortCurve.correspondence> =
     correspondenceConstructionPortCurve(child, loop, correspondence);
   if (!correspondenceResult.success) {
     if (trace !== undefined)
@@ -66,12 +74,12 @@ export function stripConstructionSplitBand(
     const sample = child.surface.jet(station.value, childPhases[k]!);
     if (!sample.success) return sample;
     const far: IAutoMovieSolidSurface.IJet = sample.value;
-    const chord: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const chord: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       far.p,
       loop[k]!,
     );
-    const L: number = AutoMovieCoreSolidVector.norm(chord);
-    const childSpeed: number = AutoMovieCoreSolidVector.norm(far.u);
+    const L: number = AutoMovieGeometrySolidVector.norm(chord);
+    const childSpeed: number = AutoMovieGeometrySolidVector.norm(far.u);
     if (L <= 0 || childSpeed <= 0) {
       const reason: string = `column ${k}: the loop point and the child's rail point coincide or the child's station speed vanishes`;
       if (trace !== undefined)
@@ -112,11 +120,11 @@ export function stripConstructionSplitBand(
         ? own
         : {
             point: own.point,
-            first: AutoMovieCoreSolidVector.combine([
+            first: AutoMovieGeometrySolidVector.combine([
               [1 - w, own.first],
               [w, chord],
             ]),
-            second: AutoMovieCoreSolidVector.scale(own.second, 1 - w),
+            second: AutoMovieGeometrySolidVector.scale(own.second, 1 - w),
           };
     columns.push({ start: start.value, end });
   }
@@ -143,13 +151,13 @@ export function stripConstructionSplitBand(
   // column holds at the final factor.
   const backward: number[] = [];
   for (const [k, column] of columns.entries()) {
-    const chord: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const chord: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       column.end.point,
       column.start.point,
     );
     if (
-      AutoMovieCoreSolidVector.dot(chord, column.start.first) <= 0 ||
-      AutoMovieCoreSolidVector.dot(chord, column.end.first) <= 0
+      AutoMovieGeometrySolidVector.dot(chord, column.start.first) <= 0 ||
+      AutoMovieGeometrySolidVector.dot(chord, column.end.first) <= 0
     )
       backward.push(k);
   }
@@ -237,13 +245,13 @@ export function stripConstructionSplitBand(
     ): (typeof columns)[number] => ({
       start: {
         point: column.start.point,
-        first: AutoMovieCoreSolidVector.scale(column.start.first, field[k]!),
-        second: AutoMovieCoreSolidVector.scale(column.start.second, field[k]! * field[k]!),
+        first: AutoMovieGeometrySolidVector.scale(column.start.first, field[k]!),
+        second: AutoMovieGeometrySolidVector.scale(column.start.second, field[k]! * field[k]!),
       },
       end: {
         point: column.end.point,
-        first: AutoMovieCoreSolidVector.scale(column.end.first, field[k]!),
-        second: AutoMovieCoreSolidVector.scale(column.end.second, field[k]! * field[k]!),
+        first: AutoMovieGeometrySolidVector.scale(column.end.first, field[k]!),
+        second: AutoMovieGeometrySolidVector.scale(column.end.second, field[k]! * field[k]!),
       },
     }),
   );

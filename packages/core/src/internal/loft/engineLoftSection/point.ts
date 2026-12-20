@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -8,13 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
-import { point as sectionPoint } from "../engineLoftSectionNative/point";
-import { values as viewValues } from "../engineLoftViewRead/values";
+
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import { phase } from "./phase";
 import { present } from "./present";
 import { owner } from "./types/owner";
+
+const sectionPoint = AutoMovieGeometryLoftSectionNativeOperations.point;
+const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
 
 /**
  * Prepare the point-only (`D0`) section reader at a station.

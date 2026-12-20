@@ -1,17 +1,23 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySwivelArcsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieSwivelArcs,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IDistalEndSwivelReader } from "../kinematics/distal-swivel/IDistalEndSwivelReader";
-import type { IDistalEndSwivelReadings } from "../kinematics/distal-swivel/IDistalEndSwivelReadings";
-import { prepareDistalEndSwivelReadings } from "../kinematics/distal-swivel/prepareDistalEndSwivelReadings";
-import { DEG2RAD } from "../rotation/quaternion";
-import { arcAboveMargin } from "../swivel-arcs/arcAboveMargin";
-import { combinedSinusoids } from "../swivel-arcs/combinedSinusoids";
-import { scaledSinusoid } from "../swivel-arcs/scaledSinusoid";
-import { unionArcs } from "../swivel-arcs/unionArcs";
 import type { IDistalEndSwivelArcsProps } from "./IDistalEndSwivelArcsProps";
+
+type IDistalEndSwivelReader = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReader;
+type IDistalEndSwivelReadings = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReadings;
+const prepareDistalEndSwivelReadings = AutoMovieGeometryKinematicsOperations.prepareDistalEndSwivelReadings;
+const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+const arcAboveMargin = AutoMovieGeometrySwivelArcsOperations.arcAboveMargin;
+const combinedSinusoids = AutoMovieGeometrySwivelArcsOperations.combinedSinusoids;
+const scaledSinusoid = AutoMovieGeometrySwivelArcsOperations.scaledSinusoid;
+const unionArcs = AutoMovieGeometrySwivelArcsOperations.unionArcs;
 
 export function prepareDistalEndSwivelArcs(
   props: IDistalEndSwivelArcsProps,

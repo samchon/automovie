@@ -2,7 +2,7 @@ import type { IHingedArmScored } from "../hinged-arm-fit/IHingedArmScored";
 
 /*
  * A legal candidate a placed pole's walk reached and its distance from the
- * pole, degrees (`AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationProps.placed`).
+ * pole, degrees (`AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationProps.placed`).
  */
 export interface IPlacedEdge {
   /*

@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewParallelAxis } from "@automovie/core";
+import { AutoMovieGeometryViewParallelAxis } from "@automovie/geometry";
 import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanToePart,
@@ -25,7 +25,7 @@ export function humanToePartDefine(
   const prepared: IAutoMovieHumanSourceDefinition =
     humanSiteDefinitionOf(declaration);
   if (prepared.part === null) return prepared;
-  const axis = AutoMovieCoreViewParallelAxis.create(
+  const axis = AutoMovieGeometryViewParallelAxis.create(
     declaration.origin,
     [0, 1, 0],
     [input.along[2], 0, -input.along[0]],

@@ -1,8 +1,6 @@
-import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryHumanoidJointAxes } from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import { AutoMovieExport } from "@automovie/exchange";
 import {
   AutoMovieHumanParameters,
@@ -106,8 +104,8 @@ export function createExportWalker() {
   const reference: number[] = [];
   const resolve = AutoMovieCoreKinematics.prepareResolvePose(
     skeleton,
-    AutoMovieCoreHumanoidJointAxes,
-    AutoMovieCoreHumanoidRestFrame,
+    AutoMovieGeometryHumanoidJointAxes,
+    AutoMovieHumanoidRestFrame,
   );
   const frames = [];
   const radii = skeleton.bones.map(() => 0);

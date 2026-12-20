@@ -1,4 +1,8 @@
 import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryKinematicsOperations,
+} from "@automovie/geometry";
+import {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
   type IAutoMovieFitChainToTargetProps,
@@ -14,14 +18,15 @@ import {
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
-import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
 import type { IPlantedLeg } from "./IPlantedLeg";
 import { plantingPrepareChainConstants } from "./plantingPrepareChainConstants";
 import { plantingPrepareChainPlant } from "./plantingPrepareChainPlant";
+
+const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
 
 /**
  * Prepare a rig's legs, which read a frame's joints with every pinned leg
@@ -59,7 +64,7 @@ export function preparePlantedJoints(
       const fixed: AutoMovieCoreMotionPlanting.IChainConstants | null =
         plantingPrepareChainConstants(source);
       return {
-        index: AutoMovieCoreBoneIndex[leg.foot],
+        index: AutoMovieGeometryBoneIndex[leg.foot],
         chain,
         place: (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null => {
           const posed: IAutoMoviePreparedChainPlant | null = place(pose);

@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsStepHistoryOperations } from "@automovie/physics";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieFluidBudget,
@@ -27,7 +28,8 @@ import { sampleFluidSpray as sampleFluidSprayInternal } from "../internal/fluid-
 import { fluidSurfaceGeometry as fluidSurfaceGeometryInternal } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { prepareFluidSurfaceGeometry as prepareFluidSurfaceGeometryInternal } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
 import { validateFluidDomain as validateFluidDomainInternal } from "../internal/fluid-validation/validateFluidDomain";
-import type { IStepHistory } from "../internal/step-history/IStepHistory";
+
+type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
 
 /** Canonical diagnostics for deterministic shallow-water domains. */
 export namespace AutoMovieCoreFluid {

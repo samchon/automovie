@@ -1,9 +1,15 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { measureMeshClearance } from "../mesh-clearance/measureMeshClearance";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+
 import type { ISeparateMeshSequenceInterval } from "./ISeparateMeshSequenceInterval";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 export function separateMeshSequence(
   meshes: readonly IAutoMovieMesh[],

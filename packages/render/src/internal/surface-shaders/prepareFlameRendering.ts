@@ -1,4 +1,5 @@
-import { AutoMovieCoreFlame, AutoMovieCoreRenderNode } from "@automovie/core";
+import { AutoMovieCoreFlame } from "@automovie/core";
+import { AutoMovieFilmRenderNode } from "@automovie/film";
 import type {
   IAutoMovieAffordance,
   IAutoMovieFlameCue,
@@ -72,7 +73,7 @@ export function prepareFlameRendering(
 
   try {
     for (const cue of cues) {
-      const name: string = AutoMovieCoreRenderNode.autoMovieFlameNodeName(
+      const name: string = AutoMovieFilmRenderNode.autoMovieFlameNodeName(
         cue.node,
         cue.id,
       );

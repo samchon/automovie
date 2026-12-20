@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
@@ -8,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreKinematicsChains } from "../../kinematics/forward/AutoMovieCoreKinematicsChains";
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { lastChainJoints } from "./lastChainJoints";
 import type { IArticulation } from "./prepare-chain-fit/IArticulation";
@@ -55,8 +56,8 @@ export function prepareChainFitAt(
       (joint: IAutoMovieJointPose): boolean =>
         joint.bone !== props.chain.upper && joint.bone !== props.chain.lower,
     );
-  const effectorIndex: number = AutoMovieCoreBoneIndex[props.chain.effector];
-  const lowerIndex: number = AutoMovieCoreBoneIndex[props.chain.lower];
+  const effectorIndex: number = AutoMovieGeometryBoneIndex[props.chain.effector];
+  const lowerIndex: number = AutoMovieGeometryBoneIndex[props.chain.lower];
 
   /**
    * The effector of the source pose, admitting every joint of it.

@@ -6,7 +6,7 @@ The source function `AutoMovieArchetypeFrame.copy` returns an independently owne
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates frame construction and independent record copying to `AutoMovieCoreTransform.of` in Core.
+Delegates frame construction and independent record copying to `AutoMovieGeometryTransform.of` in Core.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

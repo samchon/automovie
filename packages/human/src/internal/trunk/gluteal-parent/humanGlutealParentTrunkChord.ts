@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-} from "@automovie/core";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
@@ -44,8 +42,8 @@ export function humanGlutealParentTrunkChord(
       "a level world +X/+Z source frame",
       "construction",
     );
-  const valuesResult: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
-    AutoMovieCoreLoftViewRead.values(field.source, y);
+  const valuesResult: ReturnType<typeof AutoMovieGeometryLoftViewRead.values> =
+    AutoMovieGeometryLoftViewRead.values(field.source, y);
   if (!valuesResult.success) return valuesResult;
   const values: typeof valuesResult.value = valuesResult.value;
   const across: number = z - frame.origin[2];

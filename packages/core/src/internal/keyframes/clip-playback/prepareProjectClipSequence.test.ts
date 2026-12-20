@@ -1,12 +1,14 @@
+import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
-import type { IPreparedClipSequence } from "./IPreparedClipSequence";
-import type { IPreparedTrack } from "./IPreparedTrack";
-import { prepareClipSequence } from "./prepareClipSequence";
 import { prepareProjectClipSequence } from "./prepareProjectClipSequence";
-import { prepareSampleClipSequence } from "./prepareSampleClipSequence";
+
+type IPreparedClipSequence = AutoMovieGeometryKeyframesOperations.IPreparedClipSequence;
+type IPreparedTrack = AutoMovieGeometryKeyframesOperations.IPreparedTrack;
+const prepareClipSequence = AutoMovieGeometryKeyframesOperations.prepareClipSequence;
+const prepareSampleClipSequence = AutoMovieGeometryKeyframesOperations.prepareSampleClipSequence;
 
 const PATHS = ["translation", "rotation", "scale"] as const;
 const TIMES: readonly (readonly number[])[] = [

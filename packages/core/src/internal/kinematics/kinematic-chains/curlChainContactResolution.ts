@@ -1,4 +1,5 @@
-import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
+import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
+const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
 
 export function curlChainContactResolution(
   reach: number,

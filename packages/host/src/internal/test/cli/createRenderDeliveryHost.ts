@@ -1,6 +1,7 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type { AutoMovieHostFfmpeg } from "../../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IRenderDeliveryHost } from "./IRenderDeliveryHost";
-import { AutoMovieCoreSound } from "@automovie/core";
+
 import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieVideoEncodingError,
@@ -46,7 +47,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     host: {
       render: {
         AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
+        createAutoMovieLoudnessMeter: AutoMovieFilmSound.createLoudnessMeter,
         AutoMovieRenderMp4SrgbColour,
         AutoMovieRenderDelivery,
       },

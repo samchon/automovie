@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,9 +7,10 @@ import type {
   IAutoMoviePlantingPlacement,
 } from "@automovie/interface";
 
-import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { plantingCluster } from "../test/render/plantingCluster";
 import { arrangePlantingCluster } from "./arrangePlantingCluster";
+
+const seededValue = AutoMovieGeometryMath.seededValue;
 
 /** Three members on a point region with a fixed scale and no yaw jitter. */
 function bed(partial: Partial<IAutoMoviePlantingCluster> = {}): IAutoMoviePlantingCluster {

@@ -1,7 +1,9 @@
+import { AutoMovieGeometrySubdivisionRingOperations } from "@automovie/geometry";
 import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
 
 import { add } from "./add";
-import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
+
+const limitSubdivisionRingPoint = AutoMovieGeometrySubdivisionRingOperations.limitSubdivisionRingPoint;
 
 /*
  * The crease cross tangent over the sector from edge `lead` to edge `trail`,

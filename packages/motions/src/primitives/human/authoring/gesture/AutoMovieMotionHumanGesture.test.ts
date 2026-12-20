@@ -1,4 +1,5 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -32,7 +33,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       Object.fromEntries(BODIES.flatMap((name) => SIDES.map((hand): [string, readonly [unknown, unknown]] => {
         const swept = beats(
           stroked(bodies[name], `gesture-wave-beats-${name}-${hand}`, { kind: "wave", hand, count: 3 }, (film, t) =>
-            film.bones("a")(t)[AutoMovieCoreBoneIndex[`${hand}Hand`]]!.worldPosition.x),
+            film.bones("a")(t)[AutoMovieGeometryBoneIndex[`${hand}Hand`]]!.worldPosition.x),
           (far) => far >= AutoMovieCoreFilmTolerance.SITE,
         );
         return [`${name}-${hand}`, [swept, { far: true, beats: 3 }]];
@@ -73,7 +74,7 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       }
       return [
         film.value.end,
-        beats(read(film.value, (t) => film.value.bones("a")(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.x), (far) =>
+        beats(read(film.value, (t) => film.value.bones("a")(t)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.x), (far) =>
           far >= AutoMovieCoreFilmTolerance.SITE),
       ];
     };
@@ -147,11 +148,11 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       if (!at.success) return at.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
       const pose = film.value.bones("a")(at.value);
       const [knuckle, middle] = (["rightIndexProximal", "rightIndexIntermediate"] as const).map((joint) =>
-        pose[AutoMovieCoreBoneIndex[joint]]!.worldPosition);
+        pose[AutoMovieGeometryBoneIndex[joint]]!.worldPosition);
       // The degrees between the first phalanx and the line from the knuckle to
       // the target.
-      const [a, b] = [AutoMovieCoreVector3.subtract(middle!, knuckle!), AutoMovieCoreVector3.subtract(GOAL, knuckle!)];
-      const cosine = AutoMovieCoreVector3.dot(a, b) / (AutoMovieCoreVector3.length(a) * AutoMovieCoreVector3.length(b));
+      const [a, b] = [AutoMovieGeometryVector3.subtract(middle!, knuckle!), AutoMovieGeometryVector3.subtract(GOAL, knuckle!)];
+      const cosine = AutoMovieGeometryVector3.dot(a, b) / (AutoMovieGeometryVector3.length(a) * AutoMovieGeometryVector3.length(b));
       return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
     })();
     keeps(

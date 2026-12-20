@@ -1,3 +1,11 @@
+import {
+  AutoMovieGeometryLoftFrame,
+  AutoMovieGeometryLoftReliefComposeOperations,
+  AutoMovieGeometryLoftSectionNativeOperations,
+  AutoMovieGeometryLoftViewReadOperations,
+  AutoMovieGeometryLoftViewSourceOperations,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -11,15 +19,16 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../../geometry/loft/AutoMovieCoreLoftFrame";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
 import { prepareReliefJetStation } from "../engineLoftReliefCompose/prepareReliefJetStation";
-import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
-import { point } from "../engineLoftSectionNative/point";
-import { values as readValues } from "../engineLoftViewRead/values";
-import { create as createViewSource } from "../engineLoftViewSource/create";
+
 import { withSectionReading } from "../withSectionReading";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;
+const point = AutoMovieGeometryLoftSectionNativeOperations.point;
+const readValues = AutoMovieGeometryLoftViewReadOperations.values;
+const createViewSource = AutoMovieGeometryLoftViewSourceOperations.create;
 
 export function create(
   input: IAutoMovieLoftViewFullSource.IInput,
@@ -147,7 +156,7 @@ export function create(
         const p: AutoMovieVector3Tuple =
           local === null
             ? [...frame.origin]
-            : AutoMovieCoreLoftFrame.place(frame, local.value[0], local.value[1]);
+            : AutoMovieGeometryLoftFrame.place(frame, local.value[0], local.value[1]);
         if (applyRelief === null) return { success: true, value: p };
         const relieved: ReturnType<NonNullable<typeof applyRelief>> =
           applyRelief(p, t);

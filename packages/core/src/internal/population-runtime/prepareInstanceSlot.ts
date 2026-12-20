@@ -1,15 +1,20 @@
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySurfaceGroundOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieInstanceSetPlacement,
   IAutoMovieInstanceSlot,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
-import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { prepareLocalInstancePoint } from "./prepareLocalInstancePoint";
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
 import { readInstanceSlot } from "./readInstanceSlot";
+
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
+const prepareSurfaceGround = AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround;
 
 export function prepareInstanceSlot(
   instanceSet: IAutoMovieInstanceSetPlacement,

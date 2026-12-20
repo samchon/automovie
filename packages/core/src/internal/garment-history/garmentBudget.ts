@@ -1,10 +1,12 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentBudget as Budget } from "../../garment/AutoMovieCoreGarmentBudget";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function garmentBudget(
   tracks: readonly Budget.ITrack[],

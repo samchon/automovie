@@ -1,15 +1,20 @@
+import {
+  AutoMovieGeometrySurfaceFrameOperations,
+  AutoMovieGeometryViewAxis,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
 
 import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
 import { AutoMovieCoreLoftPoint } from "../../geometry/loft/AutoMovieCoreLoftPoint";
-import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
-import { retain } from "../surface-frame/engineLoftFrameSource/retain";
+
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidChainSurface } from "./solidChainSurface";
 import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+
+const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 
 /*
  * A straight spline tube along +y between two stations. Its section is the
@@ -146,7 +151,7 @@ describe("solidChainSurface", () => {
   });
 
   test("probes orientation once via axis.jet with zero axis.at calls and warms the middle D1 cache", (): void => {
-    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
       [0, 0, 0],
       [0, 1, 0],
       [1, 0, 0],

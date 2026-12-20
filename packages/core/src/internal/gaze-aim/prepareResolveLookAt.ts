@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
@@ -7,7 +8,6 @@ import type {
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
-import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic";
 import { GAZE_CHANNELS } from "./GAZE_CHANNELS";
 import { GAZE_PRESETS } from "./GAZE_PRESETS";
 import type { IEyeChannels } from "./IEyeChannels";
@@ -16,6 +16,8 @@ import type { IGazeTurn } from "./IGazeTurn";
 import { LEFT_EYE } from "./LEFT_EYE";
 import { RIGHT_EYE } from "./RIGHT_EYE";
 import { addGazeTurn } from "./addGazeTurn";
+
+const clampUnitInterval = AutoMovieGeometryMath.clampUnitInterval;
 
 export function prepareResolveLookAt(
   lookAt: IAutoMovieLookAt | undefined,

@@ -1,3 +1,12 @@
+import {
+  AutoMovieGeometryCanonicalJson,
+  AutoMovieGeometryFormationChunkSize,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationHero,
@@ -11,18 +20,16 @@ import type {
   IAutoMovieSummarizeCompiledSlotChunks,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFormationChunkSize } from "../../populationRuntime/AutoMovieCoreFormationChunkSize";
-import { AutoMovieCoreRenderTarget } from "../../render/AutoMovieCoreRenderTarget";
-import { AutoMovieCoreCanonicalJson } from "../../text/AutoMovieCoreCanonicalJson";
-import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
-import { prepareFormationSlotPosition } from "../population-formation/prepareFormationSlotPosition";
-import { of } from "../rigid-transforms/transform/of";
-import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import type { IGroundedFormation } from "./IGroundedFormation";
 import { admitFormationHeroes } from "./admitFormationHeroes";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { groundFormation } from "./groundFormation";
 import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
+
+const mixSeed = AutoMovieGeometryMath.mixSeed;
+const prepareFormationSlotPosition = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition;
+const of = AutoMovieGeometryTransform.of;
+const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 
 export function materializeCompiledFormation(
   props: IAutoMovieMaterializeCompiledFormation.IProps,
@@ -37,7 +44,7 @@ export function materializeCompiledFormation(
   const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
     summarizeCompiledSlotChunks(
       formation.count,
-      AutoMovieCoreFormationChunkSize,
+      AutoMovieGeometryFormationChunkSize,
       position,
     );
   const chunks: IAutoMovieFormationChunk[] = measured.chunks.map(
@@ -122,8 +129,8 @@ export function materializeCompiledFormation(
   };
   return {
     ...core,
-    digest: AutoMovieCoreRenderTarget.autoMovieRenderDigest(
-      AutoMovieCoreCanonicalJson.canonicalize(core),
+    digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+      AutoMovieGeometryCanonicalJson.canonicalize(core),
     ),
   };
 }

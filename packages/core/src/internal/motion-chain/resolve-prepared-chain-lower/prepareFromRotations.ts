@@ -1,12 +1,10 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieChainBone,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * Compose a mid frame from two already converted chain articulations. The
@@ -40,14 +38,14 @@ export function prepareFromRotations(
     lower: IAutoMovieQuaternion,
   ): IAutoMovieChainBone => {
     const upperRotation: IAutoMovieQuaternion =
-      AutoMovieCoreQuaternion.multiply(prepared.upper.worldRotation, upper);
-    const lowerPosition: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieGeometryQuaternion.multiply(prepared.upper.worldRotation, upper);
+    const lowerPosition: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       prepared.upper.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(upperRotation, prepared.lowerOffset),
+      AutoMovieGeometryQuaternion.rotateVector(upperRotation, prepared.lowerOffset),
     );
     const lowerRotation: IAutoMovieQuaternion =
-      AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.multiply(upperRotation, prepared.lowerRotation),
+      AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.multiply(upperRotation, prepared.lowerRotation),
         lower,
       );
     return { worldPosition: lowerPosition, worldRotation: lowerRotation };

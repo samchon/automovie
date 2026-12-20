@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftTopology } from "@automovie/core";
+import { AutoMovieGeometryLoftTopology } from "@automovie/geometry";
 import type { IAutoMovieHumanLoftMesh } from "@automovie/interface";
 
 /**
@@ -18,5 +18,5 @@ export function humanLoftMeshCap(
   apex: number,
   top: boolean,
 ): void {
-  AutoMovieCoreLoftTopology.cap(context.indices, ring, apex, top);
+  AutoMovieGeometryLoftTopology.cap(context.indices, ring, apex, top);
 }

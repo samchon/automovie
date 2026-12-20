@@ -1,10 +1,9 @@
 import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionRetargeting,
-  AutoMovieCoreMotionSampling,
-} from "@automovie/core";
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryMotionSampling,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics, AutoMovieCoreMotionRetargeting } from "@automovie/core";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieExternalMotionSource,
   IAutoMovieHumanoidRetargetResult,
@@ -161,8 +160,8 @@ describe("imported motion receipts", (): void => {
       const result: IAutoMovieHumanoidRetargetResult =
         AutoMovieCoreMotionRetargeting.retargetHumanoidMotion({ source: prepared.source, motion: prepared.motion, target });
       assert.ok(result.success, JSON.stringify(result));
-      const foot = AutoMovieCoreKinematics.prepareResolvePose(target, AutoMovieCoreHumanoidJointAxes, AutoMovieCoreHumanoidRestFrame)(
-        AutoMovieCoreMotionSampling.prepareSamplePose(result.value.motion)(0),
+      const foot = AutoMovieCoreKinematics.prepareResolvePose(target, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame)(
+        AutoMovieGeometryMotionSampling.prepareSamplePose(result.value.motion)(0),
       ).find(({ bone }): boolean => bone === "rightFoot")!;
       // The standing leg reaches the same height above the floor as its source.
       return foot.worldPosition.y;

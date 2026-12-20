@@ -8,7 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
-
 /**
  * The parts of the head besides its own bar: the ear plates and, inside the
  * head, the jaw, the upper lip and the nostrils.

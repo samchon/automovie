@@ -1,14 +1,16 @@
+import { AutoMovieGeometrySolidCycleOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import { solidCycleDivide } from "../solid-cycle/solidCycleDivide";
-import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ISolidClipPlaceBest } from "./ISolidClipPlaceBest";
 import { SOLID_CLIP_SNAP } from "./SOLID_CLIP_SNAP";
+
+const solidCycleDivide = AutoMovieGeometrySolidCycleOperations.solidCycleDivide;
+const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;
+const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
 
 /**
  * Place a rail crossing into the face trim it lies on.

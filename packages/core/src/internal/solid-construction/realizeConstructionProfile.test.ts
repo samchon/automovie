@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidConstructionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -16,7 +17,8 @@ import { AutoMovieCoreViewLoft } from "../../geometry/loft/AutoMovieCoreViewLoft
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
 import { createRealizationProfiler } from "./createRealizationProfiler";
-import { partConstructionViews } from "./partConstructionViews";
+
+const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 
 describe("realizeConstruction opt-in profiling", (): void => {
   /** Sum exclusive milliseconds across every entry of a phase or family map. */

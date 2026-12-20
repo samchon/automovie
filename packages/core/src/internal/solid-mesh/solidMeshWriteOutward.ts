@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
@@ -23,7 +23,7 @@ export function solidMeshWriteOutward(
   const jet: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
     readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
   if (!jet.success) return jet;
-  const value: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const value: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     jet.value.u,
     jet.value.v,
   );

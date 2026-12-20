@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -65,9 +65,9 @@ describe("AutoMovieMotionHumanMeasure", () => {
       ["hips", hips],
       ["head", head],
     ] as const) {
-      const expected = AutoMovieCoreVector3.add(
+      const expected = AutoMovieGeometryVector3.add(
         placement.root,
-        AutoMovieCoreQuaternion.rotateVector(rotation, body.rest[AutoMovieCoreBoneIndex[bone]]!),
+        AutoMovieGeometryQuaternion.rotateVector(rotation, body.rest[AutoMovieGeometryBoneIndex[bone]]!),
       );
       const actual = reader(placement);
       assert.ok(Math.abs(actual.x - expected.x) < 1e-12, `${bone}.x`);
@@ -78,7 +78,7 @@ describe("AutoMovieMotionHumanMeasure", () => {
         joints: { head: [30, 10, -5] },
       };
       const ignored = reader(withJoints as Pick<IAutoMovieMotionHumanPosture, "root" | "yaw" | "pitch" | "roll">);
-      assert.ok(AutoMovieCoreVector3.distance(actual, ignored) < 1e-12);
+      assert.ok(AutoMovieGeometryVector3.distance(actual, ignored) < 1e-12);
     }
   });
 

@@ -1,3 +1,15 @@
+import type {
+  AutoMovieGeometryDistalEndSwivelReadings,
+  AutoMovieGeometryDistalTwistSwivelRange,
+  AutoMovieGeometryKinematicsJointRotation,
+  AutoMovieGeometryKinematicsTypes,
+} from "@automovie/geometry";
+import {
+  AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryPoseResolutionOperations,
+  AutoMovieGeometryTwoBoneReachOperations,
+} from "@automovie/geometry";
 import {
   type AutoMovieBodyRegion,
   type AutoMovieHumanDigit,
@@ -132,8 +144,7 @@ import { prepareAddJointMotions as prepareAddJointMotionsOwner } from "../../int
 import type { IClamp } from "../../internal/joint-rom/IClamp";
 import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../../internal/joint-rom/IDistalEndSwivelArcsProps";
 import type { IImmobileAxisSwivelsProps as IImmobileAxisSwivelsPropsOwner } from "../../internal/joint-rom/IImmobileAxisSwivelsProps";
-import type { IRomReport as IRomReportOwner } from "../../internal/joint-rom/IRomReport";
-import type { IRomScan as IRomScanOwner } from "../../internal/joint-rom/IRomScan";
+
 import type { ISwivelJoint as ISwivelJointOwner } from "../../internal/joint-rom/ISwivelJoint";
 import { borrowClampJoint as borrowClampJointOwner } from "../../internal/joint-rom/borrowClampJoint";
 import { clampJointToSkeletonOwnsConstraint as clampJointToSkeletonOwnsConstraintOwner } from "../../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
@@ -148,39 +159,45 @@ import { prepareClampPose as prepareClampPoseOwner } from "../../internal/joint-
 import { prepareDistalEndSwivelArcs as prepareDistalEndSwivelArcsOwner } from "../../internal/joint-rom/prepareDistalEndSwivelArcs";
 import { prepareDistalEndSwivelMiss as prepareDistalEndSwivelMissOwner } from "../../internal/joint-rom/prepareDistalEndSwivelMiss";
 import { prepareDistalEndSwivelNearest as prepareDistalEndSwivelNearestOwner } from "../../internal/joint-rom/prepareDistalEndSwivelNearest";
-import { prepareFlexedRange as prepareFlexedRangeOwner } from "../../internal/joint-rom/prepareFlexedRange";
+
 import { prepareHingedSwivelFeasible as prepareHingedSwivelFeasibleOwner } from "../../internal/joint-rom/prepareHingedSwivelFeasible";
 import { prepareImmobileAxisSwivels as prepareImmobileAxisSwivelsOwner } from "../../internal/joint-rom/prepareImmobileAxisSwivels";
-import { prepareJointRomOvershoot as prepareJointRomOvershootOwner } from "../../internal/joint-rom/prepareJointRomOvershoot";
-import { prepareJointRomScan as prepareJointRomScanOwner } from "../../internal/joint-rom/prepareJointRomScan";
+
 import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from "../../internal/joint-rom/prepareRotatedJointRomScan";
-import { prepareScanJointRom as prepareScanJointRomOwner } from "../../internal/joint-rom/prepareScanJointRom";
+
 import { prepareSwingConeBlend as prepareSwingConeBlendOwner } from "../../internal/joint-rom/prepareSwingConeBlend";
-import { prepareToClinicalAngle as prepareClinicalAngleReader } from "../../internal/joint-rom/prepareToClinicalAngle";
-import { prepareToRigAngle as prepareRigAngleReader } from "../../internal/joint-rom/prepareToRigAngle";
+
 import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
 import { readJointRomConstraint } from "../../internal/joint-rom/readJointRomConstraint";
 import { restRelativeConstraint as convertRestRelativeConstraint } from "../../internal/joint-rom/restRelativeConstraint";
-import { swingConeAngle as readSwingConeAngle } from "../../internal/joint-rom/swingConeAngle";
+
 import { indexSkeletonTopology as indexTopology } from "../../internal/kinematics/forward-kinematics/indexSkeletonTopology";
-import { normalizeClinicalJointAxes } from "../../internal/kinematics/joint-axes/normalizeClinicalJointAxes";
-import { skeletonJointAxes as mergeSkeletonJointAxes } from "../../internal/kinematics/joint-axes/skeletonJointAxes";
-import { validateClinicalJointAxesBasis } from "../../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
-import { alternateRigJointAngles as alternateRigJointAnglesOwner } from "../../internal/pose-resolution/alternateRigJointAngles";
+
 import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
 import { indexPoseJoints as indexPoseJointsOwner } from "../../internal/pose-resolution/indexPoseJoints";
 import { prepareDecomposeJointRotation as prepareDecomposeJointRotationOwner } from "../../internal/pose-resolution/prepareDecomposeJointRotation";
-import { prepareJointToQuaternion as prepareJointToQuaternionOwner } from "../../internal/pose-resolution/prepareJointToQuaternion";
+
 import { prepareResolvePose as prepareResolvePoseOwner } from "../../internal/pose-resolution/prepareResolvePose";
 import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../../internal/pose-resolution/prepareResolvePoseMap";
 import type { IHingedArmSolve } from "../../internal/two-bone-reach/IHingedArmSolve";
 import { armChainFault as armChainFaultOwner } from "../../internal/two-bone-reach/armChainFault";
 import { prepareReachPose as prepareReachPoseOwner } from "../../internal/two-bone-reach/prepareReachPose";
-import { prepareSolveTwoBoneIK as prepareSolveTwoBoneIKOwner } from "../../internal/two-bone-reach/prepareSolveTwoBoneIK";
-import type { AutoMovieCoreDistalEndSwivelReadings } from "../inverse/AutoMovieCoreDistalEndSwivelReadings";
-import type { AutoMovieCoreDistalTwistSwivelRange } from "../inverse/AutoMovieCoreDistalTwistSwivelRange";
-import type { AutoMovieCoreKinematicsJointRotation } from "../joint/AutoMovieCoreKinematicsJointRotation";
-import type { AutoMovieCoreKinematicsTypes } from "./AutoMovieCoreKinematicsTypes";
+
+type IRomReportOwner = AutoMovieGeometryJointRomOperations.IRomReport;
+type IRomScanOwner = AutoMovieGeometryJointRomOperations.IRomScan;
+const prepareFlexedRangeOwner = AutoMovieGeometryJointRomOperations.prepareFlexedRange;
+const prepareJointRomOvershootOwner = AutoMovieGeometryJointRomOperations.prepareJointRomOvershoot;
+const prepareJointRomScanOwner = AutoMovieGeometryJointRomOperations.prepareJointRomScan;
+const prepareScanJointRomOwner = AutoMovieGeometryJointRomOperations.prepareScanJointRom;
+const prepareClinicalAngleReader = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;
+const prepareRigAngleReader = AutoMovieGeometryJointRomOperations.prepareToRigAngle;
+const readSwingConeAngle = AutoMovieGeometryJointRomOperations.swingConeAngle;
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const mergeSkeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
+const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
+const alternateRigJointAnglesOwner = AutoMovieGeometryPoseResolutionOperations.alternateRigJointAngles;
+const prepareJointToQuaternionOwner = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;
+const prepareSolveTwoBoneIKOwner = AutoMovieGeometryTwoBoneReachOperations.prepareSolveTwoBoneIK;
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieCoreKinematics {
@@ -206,11 +223,11 @@ export namespace AutoMovieCoreKinematics {
    * joint. An optional requested set returns only its reachable bones and
    * computes their ancestors, pruning unrelated subtrees after admission.
    * @param skeleton Rig the pose articulates.
-   * @param jointAxes Per-bone clinical axes, such as `AutoMovieCoreHumanoidJointAxes`, for
+   * @param jointAxes Per-bone clinical axes, such as `AutoMovieGeometryHumanoidJointAxes`, for
    * the bones that declare none of their own (skeletonJointAxes); a bone
    * in neither uses the default basis.
    * @param restFrames Per-bone rest frames that read the joint angles as
-   * clinical, such as `AutoMovieCoreHumanoidRestFrame`; an absent bone reads its angles as
+   * clinical, such as `AutoMovieHumanoidRestFrame`; an absent bone reads its angles as
    * rest-relative.
    * @param topology Index of the same, unchanged skeleton from
    * AutoMovieCoreKinematics.indexSkeletonTopology, reused across poses; omitted, one is built
@@ -344,7 +361,7 @@ export namespace AutoMovieCoreKinematics {
   /**
    * An expression's ARKit and preset channel weights: the preset's own channel
    * at the intensity, each channel it expands to
-   * (AutoMovieCoreExpressionPresetChannels) at the intensity times its
+   * (AutoMovieGeometryExpressionPresetChannels) at the intensity times its
    * factor, the larger kept, and each listed blendshape replacing its
    * channel's weight; every weight clamped to `[0, 1]`.
    *
@@ -599,7 +616,7 @@ export namespace AutoMovieCoreKinematics {
    *
    * Every refusal is certain. A sinusoid above `MARGIN` puts its angle past the
    * bound by more than `MARGIN` radians, the joints' tolerance
-   * (`AutoMovieCoreRomTolerance`, about 1.7e-4), far beyond the rounding of
+   * (`AutoMovieGeometryRomTolerance`, about 1.7e-4), far beyond the rounding of
    * the fit, of the arc's ends and of the decomposition itself (near 1e-15);
    * and an outer angle's vector is then longer than `MARGIN`, past the gimbal
    * band (`sqrt(ε)`, 1.5e-8) inside which the decomposition pins that angle
@@ -895,10 +912,10 @@ export namespace AutoMovieCoreKinematics {
    *
    * The angles are clinical, so `validatePose` can compare them with the ROM
    * table directly. The clinical axes and the rest frame are two halves of one
-   * convention: this function applies {@link AutoMovieCoreHumanoidJointAxes}
+   * convention: this function applies {@link AutoMovieGeometryHumanoidJointAxes}
    * under any axes the arm bones declare ({@link skeletonJointAxes}) and so
    * defaults `restFrames` to the matching
-   * {@link AutoMovieCoreHumanoidRestFrame}. Pass a table for a rig with its
+   * {@link AutoMovieHumanoidRestFrame}. Pass a table for a rig with its
    * own rest convention, or `{}` for raw rest-relative angles.
    *
    * Returns `null` when `side` is not `"left"` or `"right"` (the value arrives
@@ -911,7 +928,7 @@ export namespace AutoMovieCoreKinematics {
    * @param skeleton Rig whose arm is solved; read, never modified.
    * @param side Which arm reaches.
    * @param restFrames Per-bone rest frames for the clinical lift; defaults to
-   *   `AutoMovieCoreHumanoidRestFrame`.
+   *   `AutoMovieHumanoidRestFrame`.
    * @returns The reader of the point the hand lands on, in the skeleton's model
    *   space.
    */
@@ -1020,7 +1037,7 @@ export namespace AutoMovieCoreKinematics {
     posed: IPosedBody,
     bones: IAutoMovieResolvedBones,
     rates: readonly (
-      | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+      | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
       | undefined
     )[],
   ) => IAutoMovieBodyMomentum {
@@ -1100,7 +1117,7 @@ export namespace AutoMovieCoreKinematics {
    * digit. Its pad is the palmar face of the same phalanx: where a ray from the
    * middle of the phalanx, between the last joint and the tip, leaves the
    * colliders toward the palm's side. The palm faces -Y in the canonical rest
-   * (`AutoMovieCoreHumanoidRestFrame`), so the palmar direction is -Y made
+   * (`AutoMovieHumanoidRestFrame`), so the palmar direction is -Y made
    * perpendicular to the phalanx; the rig's thumb lies in the palm's plane with
    * its nail up, so its pad faces the same side. A profile with no segment for
    * a phalanx reads the hand's colliders instead, as the index tip did.
@@ -1152,9 +1169,9 @@ export namespace AutoMovieCoreKinematics {
    *
    * A bone that declares axes describes its own rest frame, so its declaration
    * wins over a table the host chose for a whole family of rigs, such as
-   * `AutoMovieCoreHumanoidJointAxes`; every other bone keeps the table's
+   * `AutoMovieGeometryHumanoidJointAxes`; every other bone keeps the table's
    * entry, and a bone in neither falls through to
-   * `AutoMovieCoreDefaultJointAxes` where the caller reads it. Every engine
+   * `AutoMovieGeometryDefaultJointAxes` where the caller reads it. Every engine
    * entry that receives both a skeleton and a table, forward or inverse, reads
    * its table through this or applies the same precedence per bone, so pose
    * resolution, baking and the solvers agree on one rig.
@@ -1292,7 +1309,7 @@ export namespace AutoMovieCoreKinematics {
    * inside its range, as arcs in closed form.
    *
    * The end joint's two free angles are read off where the mid segment points
-   * in the requested rotation's frame (`AutoMovieCoreDistalEndSwivelReadings`
+   * in the requested rotation's frame (`AutoMovieGeometryDistalEndSwivelReadings`
    * states the derivation): the abduction by its sine `-d_flexion`, the flexion
    * by the vector `(d_abduction, d_twist)`, every component a sinusoid of the
    * swivel. Each bound of the joint's box therefore refuses the arc where its
@@ -1301,13 +1318,13 @@ export namespace AutoMovieCoreKinematics {
    *
    * The arcs say nothing of the mid segment's own twist range: the twist the
    * request leaves it is not a sinusoid of the swivel, though where it meets an
-   * end of its range is (`AutoMovieCoreDistalTwistSwivelRange`), and the
+   * end of its range is (`AutoMovieGeometryDistalTwistSwivelRange`), and the
    * swivel chosen is the caller's to verify.
    *
    * @param props The end joint and the margin.
    * @returns The reader of the mid segment's direction by swivel: the refused
    *   arcs merged over a turn, every swivel, or null when the analysis does not
-   *   apply (`AutoMovieCoreDistalEndSwivelReadings.prepare`).
+   *   apply (`AutoMovieGeometryDistalEndSwivelReadings.prepare`).
    */
   export function prepareDistalEndSwivelArcs(
     props: IDistalEndSwivelArcsProps,
@@ -1329,7 +1346,7 @@ export namespace AutoMovieCoreKinematics {
    * stands, the rotation the chain shows carries the mid segment's world axis
    * `u` to `d(f, a) = (-sin a, cos a sin f, cos a cos f)` in the end joint's
    * basis, with `(f, a)` inside the box
-   * (`AutoMovieCoreDistalEndSwivelReadings`), while the requested rotation
+   * (`AutoMovieGeometryDistalEndSwivelReadings`), while the requested rotation
    * carries it to `x(s)`, the direction the readings give at swivel `s`. A
    * rotation by an angle moves no unit vector by more than that angle, so the
    * angle between the shown and the requested rotation is at least the angle
@@ -1350,16 +1367,16 @@ export namespace AutoMovieCoreKinematics {
    * middle less the radius times the half width.
    *
    * The bound is lowered by the joints' tolerance
-   * (`AutoMovieCoreRomTolerance`), within which a projection onto the box may
+   * (`AutoMovieGeometryRomTolerance`), within which a projection onto the box may
    * stand past its ends, so it stays below every miss it bounds.
    *
    * @param props The end joint.
    * @returns The reader of the mid segment's direction by swivel: the bound over
    *   `low` to `high` degrees, never negative; null when the analysis does not
-   *   apply (`AutoMovieCoreDistalEndSwivelReadings.prepare`).
+   *   apply (`AutoMovieGeometryDistalEndSwivelReadings.prepare`).
    */
   export function prepareDistalEndSwivelMiss(
-    props: AutoMovieCoreDistalEndSwivelReadings.IProps,
+    props: AutoMovieGeometryDistalEndSwivelReadings.IProps,
   ): (
     direction: (swivel: number) => IAutoMovieVector3,
   ) => ((low: number, high: number) => number) | null {
@@ -1371,7 +1388,7 @@ export namespace AutoMovieCoreKinematics {
    * distally (an arm) can take a requested end rotation: outside the arcs its
    * end joint's box refuses (`prepareDistalEndSwivelArcs`) and where the twist the
    * rotation leaves the mid segment lies inside its range
-   * (`AutoMovieCoreDistalTwistSwivelRange`).
+   * (`AutoMovieGeometryDistalTwistSwivelRange`).
    *
    * The admissible swivels are a union of intervals whose ends are the refused
    * arcs' ends and the twist range's breakpoints, so the admissible swivel
@@ -1393,7 +1410,7 @@ export namespace AutoMovieCoreKinematics {
    */
   export function prepareDistalEndSwivelNearest(
     arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",
-    range: AutoMovieCoreDistalTwistSwivelRange.IRange | null,
+    range: AutoMovieGeometryDistalTwistSwivelRange.IRange | null,
   ): (desired: number) => number | null {
     return prepareDistalEndSwivelNearestOwner(arcs, range);
   }
@@ -1436,7 +1453,7 @@ export namespace AutoMovieCoreKinematics {
    * Why the analytic arm IK cannot articulate one arm chain of `skeleton`, or
    * `null` when it can.
    *
-   * `AutoMovieCoreHumanoidJointAxes` puts the arm's flexion on local +Y
+   * `AutoMovieGeometryHumanoidJointAxes` puts the arm's flexion on local +Y
    * because the canonical humanoid rests in the VRM T-pose with its arms along
    * local ±X. On a rig whose forearm rests along that flexion axis, such as
    * arms hanging along −Y, elbow flexion only rolls the forearm about its own
@@ -1458,7 +1475,7 @@ export namespace AutoMovieCoreKinematics {
    * @param skeleton Rig whose arm chain is read; only rest offsets are used.
    * @param side Which arm to test.
    * @param jointAxes Per-bone clinical axes; defaults to
-   *   `AutoMovieCoreHumanoidJointAxes`, the table every arm computation
+   *   `AutoMovieGeometryHumanoidJointAxes`, the table every arm computation
    *   applies, under any axes the lower arm declares itself.
    */
   export function armChainFault(
@@ -1510,7 +1527,7 @@ export namespace AutoMovieCoreKinematics {
    * unit quaternion.
    *
    * @param axes Clinical axis basis; defaults to
-   *   `AutoMovieCoreDefaultJointAxes`.
+   *   `AutoMovieGeometryDefaultJointAxes`.
    * @param frame Rest frame lifting rest-relative angles to clinical ones;
    *   omitted, the angles stay rest-relative.
    * @param domain Bone and resolved ROM that choose among equivalent charts;
@@ -1561,7 +1578,7 @@ export namespace AutoMovieCoreKinematics {
    * Throws on an invalid axis basis (see {@link normalizeJointAxes}).
    *
    * @param axes Clinical axis basis; defaults to
-   *   `AutoMovieCoreDefaultJointAxes`.
+   *   `AutoMovieGeometryDefaultJointAxes`.
    * @param frame Rest frame mapping clinical angles to rest-relative ones;
    *   omitted, the angles are already rest-relative.
    * @returns The reader of clinical angles in degrees; `null` axes are at rest.
@@ -1569,7 +1586,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareJointToQuaternion(
     axes?: IAutoMovieJointAxes,
     frame?: IAutoMovieRestFrame,
-  ): AutoMovieCoreKinematicsJointRotation.IComposer {
+  ): AutoMovieGeometryKinematicsJointRotation.IComposer {
     return prepareJointToQuaternionOwner(axes, frame);
   }
 
@@ -1700,7 +1717,7 @@ export namespace AutoMovieCoreKinematics {
    * change the span (armChainFault reports that rig).
    */
   export function prepareHingedArmArticulation(
-    fixed: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsHingedArmArticulationFixed,
+    fixed: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationFixed,
   ): IHingedArmSolve {
     return prepareHingedArmArticulationOwner(fixed);
   }
@@ -1731,10 +1748,10 @@ export namespace AutoMovieCoreKinematics {
   ): (
     bones: IAutoMovieResolvedBones,
     localBodyAngularRates: readonly (IAutoMovieVector3 | undefined)[],
-    root: AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsRootRate,
+    root: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsRootRate,
   ) =>
     | (
-        | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate
+        | AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsBoneRate
         | undefined
       )[]
     | undefined {
@@ -1768,7 +1785,7 @@ export namespace AutoMovieCoreKinematics {
   ): (
     jacobian: readonly (readonly number[])[],
     goalRate: readonly number[],
-  ) => AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsSolveResolvedRateResult {
+  ) => AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsSolveResolvedRateResult {
     return prepareSolveResolvedRateOwner(rowScale);
   }
 
@@ -1837,8 +1854,8 @@ export namespace AutoMovieCoreKinematics {
    *
    * A ball joint whose constraint declares `swingTwist`, on a bone with axes in
    * its frame (the caller's `rig`, or the humanoid tables' through
-   * `AutoMovieCoreSwingTwistRange.of`), is instead brought into its range as
-   * a rotation (`AutoMovieCoreSwingTwistRange.prepareProject`: its direction along
+   * `AutoMovieGeometrySwingTwistRange.of`), is instead brought into its range as
+   * a rotation (`AutoMovieGeometrySwingTwistRange.prepareProject`: its direction along
    * its great circle from rest, its twist clamped) and read back in the reading
    * the three-angle box prefers; a joint already inside comes back as given.
    *
@@ -1864,7 +1881,7 @@ export namespace AutoMovieCoreKinematics {
    * bone whose frame refuses refuses its own joints alone.
    *
    * An optional axes table must be the complete result of
-   * skeletonJointAxes(skeleton, AutoMovieCoreHumanoidJointAxes) for this same
+   * skeletonJointAxes(skeleton, AutoMovieGeometryHumanoidJointAxes) for this same
    * operation.
    *
    * Metadata setup costs O(B+D), followed by the existing projection per input
@@ -2041,9 +2058,9 @@ export namespace AutoMovieCoreKinematics {
    * overshoots by what it exceeds `swingDeg`.
    *
    * A ball joint whose constraint declares `swingTwist` is measured by its
-   * rotation instead (`AutoMovieCoreSwingTwistRange`), in the frame of its
+   * rotation instead (`AutoMovieGeometrySwingTwistRange`), in the frame of its
    * bone the caller's rig resolves (`rig`), or the humanoid tables'
-   * (`AutoMovieCoreSwingTwistRange.of`): a `swing` fault by the degrees its
+   * (`AutoMovieGeometrySwingTwistRange.of`): a `swing` fault by the degrees its
    * direction lies past the reach of its flexion and abduction ranges, then a
    * `twist` fault by the degrees its turn about its own axis lies past
    * `swingTwist.twist`. A bone with no axes in that frame keeps the three-angle
@@ -2052,7 +2069,7 @@ export namespace AutoMovieCoreKinematics {
    * @param bone The joint's bone.
    * @param constraint Ordered axis intervals and an optional swing cone.
    * @param rig The bone's frame as the caller's rig resolves it
-   *   (`AutoMovieCoreSwingTwistRange.of(bone, skeleton)`); the humanoid
+   *   (`AutoMovieGeometrySwingTwistRange.of(bone, skeleton)`); the humanoid
    *   tables' when absent.
    * @returns The reader of joint angles in the constraint's degree frame, `null`
    *   at rest, and of a report called once per fault with the faulted part, the
@@ -2626,7 +2643,7 @@ export namespace AutoMovieCoreKinematics {
    * reuse it without another vector or any mutation of either input.
    * @param length The pendulum length, metres; positive.
    * @param gravity Gravitational acceleration, m/s²; standard gravity
-   * (`AutoMovieCoreGravity.STANDARD`) when absent.
+   * (`AutoMovieGeometryGravity.STANDARD`) when absent.
    * @returns The reader of the centre of mass, world metres, and its velocity,
    * metres per second: the extrapolated centre of mass, world metres.
    * When the length or gravity is not positive.

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -8,7 +9,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { AutoMovieArchetypeHandSaw } from "./AutoMovieArchetypeHandSaw";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
 function saw(seed: number) {
@@ -34,10 +35,10 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
       const grip = built.affordance("grip");
       const face = built.affordance("face");
       near(grip.frame.translation, { x: 0, y: (length - blade) / 2, z: 0 }, `${seed} grip`);
-      const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 });
-      const hang: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(face.frame.translation, grip.frame.translation);
-      assert.ok(Math.abs(AutoMovieCoreVector3.dot(along, hang)) <= 1e-12, `${seed} square to the hang`);
-      near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, `${seed} taken from the side`);
+      const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 });
+      const hang: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(face.frame.translation, grip.frame.translation);
+      assert.ok(Math.abs(AutoMovieGeometryVector3.dot(along, hang)) <= 1e-12, `${seed} square to the hang`);
+      near(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, `${seed} taken from the side`);
       assert.equal(grip.grip, "power");
     }
   });
@@ -48,7 +49,7 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
       const face = built.affordance("face");
       const edge: number = archetypeExtent(built, "z", ["blade"]).high;
       near(face.frame.translation, { x: 0, y: length - blade / 2, z: edge }, `${seed} tooth line`);
-      near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${seed} facing +Z`);
+      near(AutoMovieGeometryQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, `${seed} facing +Z`);
       assert.ok(face.length !== undefined && Math.abs(face.length - blade) <= 1e-12, `${seed} the blade's length`);
     }
   });

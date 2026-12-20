@@ -1,4 +1,5 @@
-import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -63,7 +64,7 @@ describe("a pigeon", (): void => {
           archetypeExtent(bird, "y", [`${side}-arm-wing`]).low + 1e-12,
         `${side} hand wing under the arm wing`,
       );
-      const normal = AutoMovieCoreQuaternion.rotateVector(
+      const normal = AutoMovieGeometryQuaternion.rotateVector(
         bird.affordance(`${side}Wrist`).frame.rotation,
         { x: 0, y: 1, z: 0 },
       );
@@ -99,7 +100,7 @@ describe("a pigeon", (): void => {
         travels: { [`${side}Wrist`]: 60 },
       }).links;
       // The wrist frame's +X runs out along the hand; tucked, it points back.
-      const along = AutoMovieCoreQuaternion.rotateVector(
+      const along = AutoMovieGeometryQuaternion.rotateVector(
         tucked[`${side}Wrist`]!.rotation,
         { x: 1, y: 0, z: 0 },
       );

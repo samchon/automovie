@@ -1,4 +1,5 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { strict as assert } from "node:assert";
 
 import { requireSceneResult } from "./requireSceneResult";
@@ -29,7 +30,7 @@ function read({ composition, performance }: checkSceneTakes.IPlayed): void {
     const stationary = pose(planted).position;
     const middle = (loaded + unloaded) / 2;
     for (const time of [loaded, middle, unloaded])
-      assert(AutoMovieCoreVector3.distance(pose(time).position, stationary) <= AutoMovieCoreFilmTolerance.SITE);
+      assert(AutoMovieGeometryVector3.distance(pose(time).position, stationary) <= AutoMovieCoreFilmTolerance.SITE);
     const share = (middle - action.offset) / action.motion.end;
     assert(action.motion.contacts.some(({ start, end, support }) =>
       start <= share && share < end && support.kind === "prop" && support.subject === "aid",

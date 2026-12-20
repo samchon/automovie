@@ -1,4 +1,5 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
@@ -120,7 +121,7 @@ export function pickInspection(
   hits.sort(
     (a: IPickInspectionOrdered, b: IPickInspectionOrdered): number =>
       a.hit.depth - b.hit.depth ||
-      AutoMovieCoreText.compareCodeUnits(a.hit.path, b.hit.path) ||
+      AutoMovieGeometryText.compareCodeUnits(a.hit.path, b.hit.path) ||
       a.triangle - b.triangle,
   );
   return {

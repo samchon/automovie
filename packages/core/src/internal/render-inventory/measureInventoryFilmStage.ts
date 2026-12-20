@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmPassOperations } from "@automovie/geometry";
 import type {
   AutoMovieRenderMetric,
   IAutoMovieFilmPassPlan,
@@ -6,9 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreRenderMeasureTypes } from "../../render/AutoMovieCoreRenderMeasureTypes";
-import { planFilmPasses } from "../film-pass/planFilmPasses";
+
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import { measureFilmPassTargets } from "./measureFilmPassTargets";
+
+const planFilmPasses = AutoMovieGeometryFilmPassOperations.planFilmPasses;
 
 /**
  * Price what a directly rendered film's stage adds to one frame: every pass of

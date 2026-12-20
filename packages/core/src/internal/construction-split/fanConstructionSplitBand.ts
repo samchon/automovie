@@ -1,3 +1,8 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
@@ -10,11 +15,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
-import { smootherstep } from "../unit-step/smootherstep";
+
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
 
 export function fanConstructionSplitBand(
   input: IAutoMovieConstructionSplitBand.IFanInput,
@@ -91,12 +97,12 @@ export function fanConstructionSplitBand(
       return s.curve.at(share(s, within[k]!)).point;
     },
   );
-  const centroid: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const centroid: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     loop.reduce(
       (
         sum: AutoMovieVector3Tuple,
         p: AutoMovieVector3Tuple,
-      ): AutoMovieVector3Tuple => AutoMovieCoreSolidVector.add(sum, p),
+      ): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.add(sum, p),
       [0, 0, 0],
     ),
     1 / n,
@@ -108,12 +114,12 @@ export function fanConstructionSplitBand(
       s: IAutoMovieConstructionSplitBand.IStretch,
     ): AutoMovieVector3Tuple | null => {
       if (s.kind !== "seam") return null;
-      const middle: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.add(s.curve.ends[0], s.curve.ends[1]),
+      const middle: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.add(s.curve.ends[0], s.curve.ends[1]),
         0.5,
       );
-      const toward: number = AutoMovieCoreSolidVector.dot(s.curve.normal, AutoMovieCoreSolidVector.sub(centroid, middle));
-      return toward === 0 ? null : AutoMovieCoreSolidVector.scale(s.curve.normal, Math.sign(toward));
+      const toward: number = AutoMovieGeometrySolidVector.dot(s.curve.normal, AutoMovieGeometrySolidVector.sub(centroid, middle));
+      return toward === 0 ? null : AutoMovieGeometrySolidVector.scale(s.curve.normal, Math.sign(toward));
     },
   );
   if (
@@ -153,8 +159,8 @@ export function fanConstructionSplitBand(
       success: true,
       value: {
         point: made.value.point,
-        first: AutoMovieCoreSolidVector.scale(made.value.first, lambda),
-        second: AutoMovieCoreSolidVector.scale(
+        first: AutoMovieGeometrySolidVector.scale(made.value.first, lambda),
+        second: AutoMovieGeometrySolidVector.scale(
           made.value.second,
           lambda * lambda,
         ),
@@ -176,11 +182,11 @@ export function fanConstructionSplitBand(
         share(s, within[k]!),
       );
       const angle: number = (Math.PI / 4) * turn(Math.min(fromStart, toEnd));
-      const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+      const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         reading.tangent,
         s.forward ? 1 : -1,
       );
-      const away: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+      const away: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         along,
         fromStart <= toEnd ? 1 : -1,
       );
@@ -188,10 +194,10 @@ export function fanConstructionSplitBand(
         success: true,
         value: {
           point: loop[k]!,
-          first: AutoMovieCoreSolidVector.scale(
-            AutoMovieCoreSolidVector.add(
-              AutoMovieCoreSolidVector.scale(ruling[i]!, Math.cos(angle)),
-              AutoMovieCoreSolidVector.scale(away, Math.sin(angle)),
+          first: AutoMovieGeometrySolidVector.scale(
+            AutoMovieGeometrySolidVector.add(
+              AutoMovieGeometrySolidVector.scale(ruling[i]!, Math.cos(angle)),
+              AutoMovieGeometrySolidVector.scale(away, Math.sin(angle)),
             ),
             L,
           ),
@@ -204,13 +210,13 @@ export function fanConstructionSplitBand(
     // The chart direction the band leaves along: the station line, or with `square` the line whose image is square to the end ring,
     // `(into, -into (S_u . S_v) / (S_v . S_v))`, so the host's 2-jet along it keeps the band G2 to the host.
     const across: number =
-      input.square === true && AutoMovieCoreSolidVector.dot(jet.v, jet.v) > 0
-        ? (-input.host.into * AutoMovieCoreSolidVector.dot(jet.u, jet.v)) / AutoMovieCoreSolidVector.dot(jet.v, jet.v)
+      input.square === true && AutoMovieGeometrySolidVector.dot(jet.v, jet.v) > 0
+        ? (-input.host.into * AutoMovieGeometrySolidVector.dot(jet.u, jet.v)) / AutoMovieGeometrySolidVector.dot(jet.v, jet.v)
         : 0;
-    const hostSpeed: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(jet.u, input.host.into),
-        AutoMovieCoreSolidVector.scale(jet.v, across),
+    const hostSpeed: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(jet.u, input.host.into),
+        AutoMovieGeometrySolidVector.scale(jet.v, across),
       ),
     );
     if (hostSpeed <= 0)
@@ -232,26 +238,26 @@ export function fanConstructionSplitBand(
     const w: number = turn(d);
     const lateral: AutoMovieVector3Tuple | null = ruling[seamIndex] ?? null;
     if (w === 0 || lateral === null) return { success: true, value: own };
-    const ahead: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+    const ahead: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
       own.first,
     );
-    const normal: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(jet.u, jet.v),
+    const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(jet.u, jet.v),
     );
     if (ahead === null || normal === null)
       return refuseGeometry("construction", `column ${k}: the host's tangent plane is degenerate`);
-    const side: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.sub(
-        AutoMovieCoreSolidVector.sub(
+    const side: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.sub(
+        AutoMovieGeometrySolidVector.sub(
           lateral,
-          AutoMovieCoreSolidVector.scale(
+          AutoMovieGeometrySolidVector.scale(
             normal,
-            AutoMovieCoreSolidVector.dot(lateral, normal),
+            AutoMovieGeometrySolidVector.dot(lateral, normal),
           ),
         ),
-        AutoMovieCoreSolidVector.scale(
+        AutoMovieGeometrySolidVector.scale(
           ahead,
-          AutoMovieCoreSolidVector.dot(lateral, ahead),
+          AutoMovieGeometrySolidVector.dot(lateral, ahead),
         ),
       ),
     );
@@ -262,21 +268,21 @@ export function fanConstructionSplitBand(
       success: true,
       value: {
         point: own.point,
-        first: AutoMovieCoreSolidVector.scale(
-          AutoMovieCoreSolidVector.add(
-            AutoMovieCoreSolidVector.scale(ahead, Math.cos(angle)),
-            AutoMovieCoreSolidVector.scale(side, Math.sin(angle)),
+        first: AutoMovieGeometrySolidVector.scale(
+          AutoMovieGeometrySolidVector.add(
+            AutoMovieGeometrySolidVector.scale(ahead, Math.cos(angle)),
+            AutoMovieGeometrySolidVector.scale(side, Math.sin(angle)),
           ),
           L,
         ),
-        second: AutoMovieCoreSolidVector.scale(own.second, 1 - w),
+        second: AutoMovieGeometrySolidVector.scale(own.second, 1 - w),
       },
     };
   }
   const first: IAutoMovieSolidSurface.IJet = jets[0]!;
-  const outward: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.cross(first.u, first.v),
+  const outward: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.cross(first.u, first.v),
       input.host.surface.orientation,
     ),
   );

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieValidatePlantingCluster,
@@ -6,10 +8,10 @@ import type {
 
 import { PLANTING_MAX_ATTEMPTS } from "../planting-limits/PLANTING_MAX_ATTEMPTS";
 import { PLANTING_MAX_MEMBERS } from "../planting-limits/PLANTING_MAX_MEMBERS";
-import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
-import { validateSoftNumeric } from "../soft-body-validation/validateSoftNumeric";
-import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
+const validateSoftInteger = AutoMoviePhysicsSoftBody.validateSoftInteger;
+const validateSoftNumeric = AutoMoviePhysicsSoftBody.validateSoftNumeric;
+const validateSoftVector = AutoMoviePhysicsSoftBody.validateSoftVector;
 
 /**
  * Admit a typed cluster's region, positive scale intervals, safe seed and
@@ -19,7 +21,7 @@ export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,
 ): IAutoMovieConstraintValidation {
   const { cluster }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new AutoMovieCoreViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieGeometryViolationCollector();
   const root: string = "$input";
 
   validateSoftInteger(

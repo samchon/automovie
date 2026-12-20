@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
@@ -7,8 +8,9 @@ import type {
 import {
   enumerateConvexCellVertices,
 } from "../built-space-volume/enumerateConvexCellVertices";
-import { add } from "../vectors/vector3/add";
-import { scale } from "../vectors/vector3/scale";
+
+const add = AutoMovieGeometryVector3.add;
+const scale = AutoMovieGeometryVector3.scale;
 
 /**
  * An interior point of the space, or null when none is found.

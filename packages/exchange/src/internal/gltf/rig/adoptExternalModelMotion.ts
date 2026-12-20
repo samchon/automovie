@@ -1,4 +1,4 @@
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
+import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieExternalMotionAdoptionDecision,
@@ -45,7 +45,7 @@ export function adoptExternalModelMotion(
     throw new Error(
       `External motion source byteLength ${props.source.byteLength} does not match inspected byteLength ${motion.byteLength} as a positive safe integer.`,
     );
-  if (AutoMovieCoreSha256DigestPattern.test(props.source.digest) === false)
+  if (AutoMovieGeometrySha256DigestPattern.test(props.source.digest) === false)
     throw new Error(
       `External motion source digest "${props.source.digest}" must be a lowercase SHA-256 digest.`,
     );

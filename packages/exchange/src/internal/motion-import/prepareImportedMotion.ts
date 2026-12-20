@@ -1,4 +1,5 @@
-import { AutoMovieCoreMotionClip, AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreMotionClip } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -265,7 +266,7 @@ function normalizeRotations(
   const turned: number[] = turnRotationValues(
     values,
     above,
-    AutoMovieCoreQuaternion.inverse(world),
+    AutoMovieGeometryQuaternion.inverse(world),
   );
 
   // A spline's tangents share the scale of its values, so only plain keys are

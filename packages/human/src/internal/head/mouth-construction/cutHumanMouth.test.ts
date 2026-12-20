@@ -1,12 +1,11 @@
 import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreMeshCrossingQuery as Crossing,
-  AutoMovieCoreSkinning,
-  AutoMovieCoreSolidVector as Vector,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryMeshCrossingQuery as Crossing,
+  AutoMovieGeometrySkinning,
+  AutoMovieGeometrySolidVector as Vector,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
+import { AutoMovieCoreConstruction, AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
@@ -111,7 +110,7 @@ function face(): IAutoMovieViewPart {
   ];
   return {
     name: "face",
-    axis: AutoMovieCoreViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
+    axis: AutoMovieGeometryViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
     stations,
     front: {
       positive: outline("front", PROFILE.map(([y, x]): [number, number] => [y - FLOOR, x])),
@@ -127,8 +126,8 @@ function face(): IAutoMovieViewPart {
     fullness: {
       kind: "shoulder",
       shoulder: outline("shoulder", [
-        [0, AutoMovieCoreViewSection.ELLIPSE],
-        [top, AutoMovieCoreViewSection.ELLIPSE],
+        [0, AutoMovieGeometryViewSection.ELLIPSE],
+        [top, AutoMovieGeometryViewSection.ELLIPSE],
       ]),
     },
     order: 16,
@@ -175,7 +174,6 @@ const PARAMS: IHumanMouthConstructionParams = {
   partStepMm: 0.5,
   partChordMm: 0.2,
 };
-
 
 interface ICut {
   mouth: IAutoMovieHumanMouthConstruction.IOutput;
@@ -1019,7 +1017,7 @@ describe("cutHumanMouth", (): void => {
       });
       assert.ok(update.success);
       const driven: Float64Array = new Float64Array(mesh.positions.length);
-      AutoMovieCoreSkinning.prepareSkinMeshInto(
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
         mesh, skin.restBones, skin.skeleton.helpers,
       )(probe.resolvedBones(), driven, [], helpers);
       const error: number = 1000 * Math.abs(driven[tip]! - probe.partPositions("mouth.tongue")[tip]!);

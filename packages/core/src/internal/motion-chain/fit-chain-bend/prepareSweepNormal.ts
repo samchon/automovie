@@ -1,6 +1,5 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 
 /**
  * A reader of the bend-plane normal around the reach axis, by the angle's cosine
@@ -10,20 +9,20 @@ export function prepareSweepNormal(
   reachAxis: IAutoMovieVector3,
   hinge: IAutoMovieVector3,
 ): (cosine: number, sine: number) => IAutoMovieVector3 {
-  let primary: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+  let primary: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     hinge,
-    AutoMovieCoreVector3.scale(
+    AutoMovieGeometryVector3.scale(
       reachAxis,
-      AutoMovieCoreVector3.dot(hinge, reachAxis),
+      AutoMovieGeometryVector3.dot(hinge, reachAxis),
     ),
   );
-  if (AutoMovieCoreVector3.length(primary) < 1e-6)
-    primary = AutoMovieCoreVector3.cross(reachAxis, { x: 0, y: -1, z: 0 });
-  if (AutoMovieCoreVector3.length(primary) < 1e-6)
-    primary = AutoMovieCoreVector3.cross(reachAxis, { x: 0, y: 0, z: 1 });
-  const first: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(primary);
-  const second: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    AutoMovieCoreVector3.cross(reachAxis, first),
+  if (AutoMovieGeometryVector3.length(primary) < 1e-6)
+    primary = AutoMovieGeometryVector3.cross(reachAxis, { x: 0, y: -1, z: 0 });
+  if (AutoMovieGeometryVector3.length(primary) < 1e-6)
+    primary = AutoMovieGeometryVector3.cross(reachAxis, { x: 0, y: 0, z: 1 });
+  const first: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(primary);
+  const second: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    AutoMovieGeometryVector3.cross(reachAxis, first),
   );
   return (cosine: number, sine: number): IAutoMovieVector3 => ({
     x: first.x * cosine + second.x * sine,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
@@ -5,12 +6,15 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { affordanceFollowedTravel as affordanceFollowedTravelImplementation } from "../internal/affordance-admission/affordanceFollowedTravel";
 import { affordanceLeadingTravel as affordanceLeadingTravelImplementation } from "../internal/affordance-admission/affordanceLeadingTravel";
-import { affordanceTravelRange as affordanceTravelRangeImplementation } from "../internal/affordance-admission/affordanceTravelRange";
+
 import { prepareAffordanceFollowedTravel as prepareAffordanceFollowedTravelImplementation } from "../internal/affordance-admission/prepareAffordanceFollowedTravel";
-import { prepareAffordanceLeadingTravel as prepareAffordanceLeadingTravelImplementation } from "../internal/affordance-admission/prepareAffordanceLeadingTravel";
+
 import { validateAffordance as validateAffordanceImplementation } from "../internal/affordance-admission/validateAffordance";
+
+const affordanceFollowedTravelImplementation = AutoMovieGeometryAffordanceAdmissionOperations.affordanceFollowedTravel;
+const affordanceTravelRangeImplementation = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;
+const prepareAffordanceLeadingTravelImplementation = AutoMovieGeometryAffordanceAdmissionOperations.prepareAffordanceLeadingTravel;
 
 /** Validate affordances and measure their coupled travel. */
 export namespace AutoMovieCoreAffordanceValidation {

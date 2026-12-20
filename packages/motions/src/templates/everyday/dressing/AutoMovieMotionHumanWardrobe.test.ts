@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import {
   AutoMovieArchetypeFingerRing,
@@ -5,7 +6,7 @@ import {
   AutoMovieArchetypeStageJacket,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreRigidTransform } from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -546,7 +547,7 @@ describe("AutoMovieMotionHumanWardrobe", () => {
     const backCollar = jacket.affordances!.find(
       ({ id }) => id === "backCollar",
     )!;
-    const jacketCarried = AutoMovieCoreRigidTransform.prepareParent({
+    const jacketCarried = AutoMovieGeometryRigidTransform.prepareParent({
       position: backCollar.frame.translation,
       rotation: backCollar.frame.rotation,
     })({ position: ZERO, rotation: IDENTITY });

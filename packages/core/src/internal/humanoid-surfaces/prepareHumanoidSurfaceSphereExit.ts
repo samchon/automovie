@@ -1,8 +1,11 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { dot, subtract } from "../vectors/vector3";
 import type { IHumanoidSurfaceRayExit } from "./IHumanoidSurfaceRayExit";
 import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
+
+const dot = AutoMovieGeometryVector3.dot;
+const subtract = AutoMovieGeometryVector3.subtract;
 
 export function prepareHumanoidSurfaceSphereExit(
   centre: IAutoMovieVector3,

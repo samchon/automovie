@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -13,12 +13,12 @@ export function projectRecoveryPlanePoint(
   plane: IAutoMoviePlaneFrame,
   point: AutoMovieVector3Tuple,
 ): AutoMovieVector2Tuple {
-  const relative: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const relative: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     point,
     plane.origin,
   );
   return [
-    AutoMovieCoreSolidVector.dot(relative, plane.u),
-    AutoMovieCoreSolidVector.dot(relative, plane.v),
+    AutoMovieGeometrySolidVector.dot(relative, plane.u),
+    AutoMovieGeometrySolidVector.dot(relative, plane.v),
   ];
 }

@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidMeshConstraints,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -6,9 +10,6 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
-import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { insertSolidMeshPointsCavity } from "./insertSolidMeshPointsCavity";
@@ -16,6 +17,9 @@ import { insertSolidMeshPointsDescribe } from "./insertSolidMeshPointsDescribe";
 import { insertSolidMeshPointsLocate } from "./insertSolidMeshPointsLocate";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";
 import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
+
+const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function insertSolidMeshPoints(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -37,7 +41,7 @@ export function insertSolidMeshPoints(
   );
   const sourceEdges: Set<string> = new Set(
     constraints.map((edge: IAutoMovieSolidMeshConstraints.ISegment): string =>
-      AutoMovieCoreSolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
+      AutoMovieGeometrySolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
     ),
   );
   let result: IAutoMovieSolidMeshPlan.ITriangle[] = triangles.map(

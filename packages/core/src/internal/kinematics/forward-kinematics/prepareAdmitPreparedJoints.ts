@@ -1,10 +1,12 @@
+import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
-import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { createIdentityArticulations } from "./createIdentityArticulations";
+
+const BONE_COUNT = AutoMovieGeometrySkeletonBonesOperations.BONE_COUNT;
+const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
 /**
  * Admit joint records in authored order. The last record for a bone wins.

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryLoftSectionNativeOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionPhase, IAutoMovieViewConic } from "@automovie/interface";
@@ -5,7 +6,8 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 
 import { phaseFrom } from "./phaseFrom";
-import { prepare } from "./prepare";
+
+const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;
 
 const E: number = Math.SQRT2 - 1;
 

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -106,7 +106,7 @@ function evaluate(model: IAutoMovieModel, pose: IAutoMoviePose): Float64Array {
   const mesh: IAutoMovieMesh = meshOf(model);
   const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
     AutoMovieCoreKinematics.prepareResolvePose(model.skeleton!);
-  return AutoMovieCoreSkinning.prepareSkinMeshInto(
+  return AutoMovieGeometrySkinning.prepareSkinMeshInto(
     mesh,
     resolve(poseOf(model, 0)),
   )(resolve(pose), new Float64Array(mesh.positions.length));
@@ -323,7 +323,7 @@ describe("a drawn skin with a corrective network", (): void => {
     mesh.contact = {
       regions: [0, 1].map((r: number): IAutoMovieImplicitRegion => {
         const field: IAutoMovieImplicitRegion | null =
-          AutoMovieCoreImplicitSkinning.fitRegion(
+          AutoMovieGeometryImplicitSkinning.fitRegion(
             mesh.positions,
             mesh.normals!,
             vertexRegions.flatMap((v: number, i: number): number[] =>
@@ -346,8 +346,8 @@ describe("a drawn skin with a corrective network", (): void => {
     const rest: IAutoMovieResolvedBone[] = resolve(poseOf(model, 0));
     const folded: IAutoMoviePose = poseOf(model, 150);
     const expected: Float64Array = evaluate(model, folded);
-    const projection: AutoMovieCoreImplicitSkinning.IProjection =
-      AutoMovieCoreImplicitSkinning.prepareContact({
+    const projection: AutoMovieGeometryImplicitSkinning.IProjection =
+      AutoMovieGeometryImplicitSkinning.prepareContact({
         ...mesh.contact,
         carriers: [0, 1],
         restBones: rest,

@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryLoftSectionConnect,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFamily,
   IAutoMovieGeometryError,
@@ -6,8 +10,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSectionConnect } from "../../geometry/loft/AutoMovieCoreLoftSectionConnect";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
 import { constructionBoundaryEnd } from "./constructionBoundaryEnd";
@@ -15,6 +17,8 @@ import { constructionBoundaryFrames } from "./constructionBoundaryFrames";
 import { constructionBoundaryLift } from "./constructionBoundaryLift";
 import { constructionBoundaryRegular } from "./constructionBoundaryRegular";
 import { constructionBoundaryRows } from "./constructionBoundaryRows";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function constructionBoundary(
   host: IAutoMovieLoftChain,
@@ -46,9 +50,9 @@ export function constructionBoundary(
   const a: IAutoMovieLoftChain.ILayer = constructionBoundaryEnd(host, hostEnd);
   const b: IAutoMovieLoftChain.ILayer = constructionBoundaryEnd(part, partEnd);
   const firstResult: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> =
-    AutoMovieCoreLoftSectionConnect.capture(host, a.y, sign);
+    AutoMovieGeometryLoftSectionConnect.capture(host, a.y, sign);
   const lastResult: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> =
-    AutoMovieCoreLoftSectionConnect.capture(part, b.y);
+    AutoMovieGeometryLoftSectionConnect.capture(part, b.y);
   if (!firstResult.success) return firstResult;
   if (!lastResult.success) return lastResult;
   const first: IAutoMovieFamily = firstResult.value;

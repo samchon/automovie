@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHingedArmSwivel,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -6,8 +10,6 @@ import type {
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareFreeEffector } from "../motion-kinematics/prepareFreeEffector";
 import { prepareHingeCharts } from "../motion-kinematics/prepareHingeCharts";
@@ -55,7 +57,7 @@ export function prepareHingedChainRig(
   )
     return null;
   const axes: IAutoMovieJointAxes =
-    props.jointAxes?.[props.chain.lower] ?? AutoMovieCoreDefaultJointAxes;
+    props.jointAxes?.[props.chain.lower] ?? AutoMovieGeometryDefaultJointAxes;
   const upperBasis: IAutoMovieJointAxes = rig.basis(
     props.chain.upper,
     "decomposeJointRotation axes",
@@ -71,7 +73,7 @@ export function prepareHingedChainRig(
     range: readHingeRange(props, geometry, axes, lowerBasis),
     swivel:
       swivel ??
-      AutoMovieCoreHingedArmSwivel.prepare({
+      AutoMovieGeometryHingedArmSwivel.prepare({
         midOffset: geometry.lowerOffset,
         midRest: geometry.lowerRotation,
         endOffset: geometry.effectorOffset,

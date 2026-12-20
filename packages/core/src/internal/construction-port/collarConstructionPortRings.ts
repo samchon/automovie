@@ -1,3 +1,10 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryNumericSearchOperations,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidTraceOperations,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortCurve,
@@ -6,13 +13,13 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
-import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
+const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 
 /**
  * The chart points and places of a port's collar rings on its host
@@ -81,7 +88,7 @@ export function collarConstructionPortRings(
   IAutoMovieGeometryError,
   null
 > {
-  const V: typeof AutoMovieCoreSolidVector = AutoMovieCoreSolidVector;
+  const V: typeof AutoMovieGeometrySolidVector = AutoMovieGeometrySolidVector;
   const n: number = curve.addresses.length;
   const outer: number = widths.at(-1)!;
   const charts: [number, number][][] = widths.map((): [number, number][] => []);

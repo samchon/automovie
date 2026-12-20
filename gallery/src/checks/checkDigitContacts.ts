@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
@@ -125,7 +125,7 @@ export namespace checkDigitContacts {
       if (found === undefined) {
         found = solids.map((solid) => ({
           solid,
-          distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid),
+          distance: AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, solid),
         }));
         pairs.set(shape, found);
       }
@@ -135,7 +135,7 @@ export namespace checkDigitContacts {
     const touches: Map<Part, ITouch> = new Map();
     for (const [step, time] of times.entries()) {
       const { prop, segments } = read(time);
-      const inProp = AutoMovieCoreRigidTransform.prepareLocalPoint(prop);
+      const inProp = AutoMovieGeometryRigidTransform.prepareLocalPoint(prop);
       const nearest: Map<Part, INearest> = new Map();
       for (const [index, { bone, pose, shapes }] of segments.entries()) {
         const part: Part | undefined = partOf(side, bone);
@@ -162,15 +162,15 @@ export namespace checkDigitContacts {
           const point: IAutoMovieVector3 = touching(shape, pose, solid, prop);
           touches.set(part, {
             index,
-            finger: AutoMovieCoreRigidTransform.prepareLocalPoint(pose)(point),
+            finger: AutoMovieGeometryRigidTransform.prepareLocalPoint(pose)(point),
             prop: inProp(point),
           });
         }
       }
       for (const [part, touch] of touches) {
         const point: IAutoMovieVector3 =
-          AutoMovieCoreRigidTransform.preparePoint(segments[touch.index]!.pose)(touch.finger);
-        const slip: number = AutoMovieCoreVector3.distance(inProp(point), touch.prop);
+          AutoMovieGeometryRigidTransform.preparePoint(segments[touch.index]!.pose)(touch.finger);
+        const slip: number = AutoMovieGeometryVector3.distance(inProp(point), touch.prop);
         const reading: IReading = readings.get(part)!;
         if (slip > reading.slip) [reading.slip, reading.slipAt] = [slip, time];
       }
@@ -274,25 +274,25 @@ function touching(
   solid: IAutoMoviePhysicalShape,
   prop: IAutoMovieRigidTransform,
 ): IAutoMovieVector3 {
-  const place = AutoMovieCoreRigidTransform.preparePoint(
-    AutoMovieCoreRigidTransform.prepareCompose(pose)(shape.transform),
+  const place = AutoMovieGeometryRigidTransform.preparePoint(
+    AutoMovieGeometryRigidTransform.prepareCompose(pose)(shape.transform),
   );
-  const distance = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(solid)(prop);
+  const distance = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(solid)(prop);
   let least: number = Infinity;
   let wire: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined;
-  for (const [from, to] of AutoMovieCorePhysics.physicalShapePairDistanceWires(shape).segments) {
+  for (const [from, to] of AutoMovieGeometryPhysics.physicalShapePairDistanceWires(shape).segments) {
     const placed = [place(from), place(to)] as const;
     const value: number = distance(...placed);
     if (value < least) [least, wire] = [value, placed];
   }
   assert(wire !== undefined, "a digit's collider has no extent");
-  return AutoMovieCorePhysics.preparePhysicalShapeNearest(solid)(prop, ...wire).point;
+  return AutoMovieGeometryPhysics.preparePhysicalShapeNearest(solid)(prop, ...wire).point;
 }
 
 /** A digit collider's distance to one of the object's colliders. */
 interface IPair {
   solid: IAutoMoviePhysicalShape;
-  distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
+  distance: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
 }
 
 /** The closest pair of one part at one second. */

@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -56,11 +54,11 @@ export function humanBodyRootsNormal(
   );
   if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
   if (!sampled.success) return { ...sampled, warnings };
-  const ds: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const ds: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     above.value,
     below.value,
   );
-  const dt: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const dt: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     after.value,
     before.value,
   );

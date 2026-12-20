@@ -1,4 +1,4 @@
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import type { AutoMovieGeometryHingedArmSwivel } from "@automovie/geometry";
 import type { IHingedArmScored } from "./IHingedArmScored";
 
 /**
@@ -13,7 +13,7 @@ export interface IHingedArmSweep {
   /**
    * This branch's unchanged degree-valued swivel poser.
    */
-  posed: (swivel: number) => AutoMovieCoreHingedArmSwivel.IPoseResult;
+  posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult;
 
   /**
    * The actual scorer under that poser and this solve's unchanged policy.

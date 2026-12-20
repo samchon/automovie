@@ -1,9 +1,10 @@
+import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+const DEFAULT_HUMANOID_ROM = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM;
 
 /** Resolve an override or the default clinical limit of a bone. */
 export function readJointRomConstraint(

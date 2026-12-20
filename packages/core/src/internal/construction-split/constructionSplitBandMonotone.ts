@@ -1,9 +1,8 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
 } from "@automovie/interface";
-
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /**
  * Whether a column with ribbons scaled by `f` advances along its chord.
@@ -19,51 +18,51 @@ export function constructionSplitBandMonotone(
 ): boolean {
   const a: AutoMovieVector3Tuple = column.start.point;
   const b: AutoMovieVector3Tuple = column.end.point;
-  const chord: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);
-  const a1: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const chord: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(b, a);
+  const a1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     column.start.first,
     f,
   );
-  const a2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const a2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     column.start.second,
     f * f,
   );
-  const b1: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const b1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     column.end.first,
     f,
   );
-  const b2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const b2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     column.end.second,
     f * f,
   );
   const controls: AutoMovieVector3Tuple[] = [
     a,
-    AutoMovieCoreSolidVector.add(
+    AutoMovieGeometrySolidVector.add(
       a,
-      AutoMovieCoreSolidVector.scale(a1, 1 / 5),
+      AutoMovieGeometrySolidVector.scale(a1, 1 / 5),
     ),
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.add(
+    AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         a,
-        AutoMovieCoreSolidVector.scale(a1, 2 / 5),
+        AutoMovieGeometrySolidVector.scale(a1, 2 / 5),
       ),
-      AutoMovieCoreSolidVector.scale(a2, 1 / 20),
+      AutoMovieGeometrySolidVector.scale(a2, 1 / 20),
     ),
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.add(
+    AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         b,
-        AutoMovieCoreSolidVector.scale(b1, -2 / 5),
+        AutoMovieGeometrySolidVector.scale(b1, -2 / 5),
       ),
-      AutoMovieCoreSolidVector.scale(b2, 1 / 20),
+      AutoMovieGeometrySolidVector.scale(b2, 1 / 20),
     ),
-    AutoMovieCoreSolidVector.add(
+    AutoMovieGeometrySolidVector.add(
       b,
-      AutoMovieCoreSolidVector.scale(b1, -1 / 5),
+      AutoMovieGeometrySolidVector.scale(b1, -1 / 5),
     ),
     b,
   ];
   const along: number[] = controls.map((p: AutoMovieVector3Tuple): number =>
-    AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, a), chord),
+    AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, a), chord),
   );
   return along.every(
     (x: number, i: number): boolean => i === 0 || x >= along[i - 1]!,

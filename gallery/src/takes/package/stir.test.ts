@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -41,15 +41,15 @@ function kitchen(index: number = 0) {
     const socket = grip(t);
     const face = tip(t);
     assert.ok(socket.success && face.success);
-    const local = AutoMovieCoreQuaternion.rotateVector(
+    const local = AutoMovieGeometryQuaternion.rotateVector(
       { x: q.z, y: q.y, z: q.x, w: q.w },
-      AutoMovieCoreVector3.subtract(socket.value.position, { x: p.z, y: p.y, z: p.x }),
+      AutoMovieGeometryVector3.subtract(socket.value.position, { x: p.z, y: p.y, z: p.x }),
     );
     // The handle runs from the spoon origin along local +Y. Every part of
     // its cylinder touching the rim plane has an axis point within one
     // handle radius of the plane. Clip the finite axis to this slab.
     const frame = spoon(t);
-    const axis = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+    const axis = AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
     const height = rim.y - frame.position.y;
     let gap = Infinity;
     if (Math.min(0, length * axis.y) <= height + radius &&
@@ -59,7 +59,7 @@ function kitchen(index: number = 0) {
         const d = axis.y === 0
           ? (end < height ? 0 : length)
           : Math.max(0, Math.min(length, end / axis.y));
-        const at = AutoMovieCoreVector3.addScaled(frame.position, axis, d);
+        const at = AutoMovieGeometryVector3.addScaled(frame.position, axis, d);
         gap = Math.min(gap, width / 2 - radius - Math.hypot(at.x - floor.x, at.z - floor.z));
       }
     }
@@ -107,7 +107,7 @@ test("the cook carries the acquired spoon through the opening and around the pan
     assert.deepEqual(cold.read(t), path[i]);
     assert.ok(gap > 0, `spoon shaft at the rim at ${t} s, margin ${gap} m`);
     if (Number.isFinite(gap)) crossed = true;
-    assert.ok(AutoMovieCoreVector3.distance(socket, local) <= tolerance);
+    assert.ok(AutoMovieGeometryVector3.distance(socket, local) <= tolerance);
     const x = point.x - floor.x;
     const z = point.z - floor.z;
     const radius = Math.hypot(x, z);

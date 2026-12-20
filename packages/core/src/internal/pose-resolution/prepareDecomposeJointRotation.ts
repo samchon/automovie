@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointRotationDomain,
@@ -6,9 +7,9 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
-import { prepareDecomposeJointRotationOnBasis } from "../kinematics/joint-rotation/prepareDecomposeJointRotationOnBasis";
+const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
+const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+const prepareDecomposeJointRotationOnBasis = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotationOnBasis;
 
 export function prepareDecomposeJointRotation(
   axes: IAutoMovieJointAxes = DEFAULT_JOINT_AXES,

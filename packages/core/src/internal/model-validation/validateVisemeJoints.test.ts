@@ -1,3 +1,4 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
+
 import { validateVisemeJoints } from "./validateVisemeJoints";
 
 function binding(
@@ -26,7 +27,7 @@ function binding(
 }
 
 function paths(bindings: IAutoMovieVisemeJoint[]): string[] {
-  const out = new AutoMovieCoreViolationCollector();
+  const out = new AutoMovieGeometryViolationCollector();
   validateVisemeJoints(bindings, HELPER_TEST_SKELETON, "$visemes", out);
   return out.items.map((item) => item.path);
 }

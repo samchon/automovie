@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { IChordsSection } from "./IChordsSection";
 import type { IReadSolidFoldContactChordsChordsWall } from "./IReadSolidFoldContactChordsChordsWall";
 import type { ISolidFoldContactChords } from "./ISolidFoldContactChords";
@@ -56,14 +56,14 @@ export function readSolidFoldContactChords(
     a: IAutoMovieSolidSurface.IJet,
     b: IAutoMovieSolidSurface.IJet,
   ): ISolidFoldContactChords | null {
-    const direction: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
+    const direction: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
       p.tangent,
     );
-    const rawA: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(a.u, a.v),
+    const rawA: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(a.u, a.v),
     );
-    const rawB: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.cross(b.u, b.v),
+    const rawB: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+      AutoMovieGeometrySolidVector.cross(b.u, b.v),
     );
     if (direction === null || rawA === null || rawB === null) return null;
   // Bound after the refusal, so the hoisted readers below see a present
@@ -76,13 +76,13 @@ export function readSolidFoldContactChords(
       n: AutoMovieVector3Tuple,
       sign: number,
     ): AutoMovieVector3Tuple | null {
-      return AutoMovieCoreSolidVector.unit(
-        AutoMovieCoreSolidVector.scale(
-          AutoMovieCoreSolidVector.sub(
+      return AutoMovieGeometrySolidVector.unit(
+        AutoMovieGeometrySolidVector.scale(
+          AutoMovieGeometrySolidVector.sub(
             n,
-            AutoMovieCoreSolidVector.scale(
+            AutoMovieGeometrySolidVector.scale(
               along,
-              AutoMovieCoreSolidVector.dot(n, along),
+              AutoMovieGeometrySolidVector.dot(n, along),
             ),
           ),
           sign,
@@ -105,24 +105,24 @@ export function readSolidFoldContactChords(
       own: AutoMovieVector3Tuple,
       other: AutoMovieVector3Tuple,
     ): IReadSolidFoldContactChordsChordsWall | null {
-      const square: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-        AutoMovieCoreSolidVector.cross(own, along),
+      const square: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+        AutoMovieGeometrySolidVector.cross(own, along),
       );
       if (square === null) return null;
-      const facing: number = AutoMovieCoreSolidVector.dot(square, other);
+      const facing: number = AutoMovieGeometrySolidVector.dot(square, other);
       if (Math.abs(facing) <= 1e-9) return null;
-      const e: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+      const e: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         square,
         facing > 0 ? 1 : -1,
       );
-      const chart: [number, number] | null = AutoMovieCoreSolidVector.solve2(
-        AutoMovieCoreSolidVector.dot(j.u, j.u),
-        AutoMovieCoreSolidVector.dot(j.u, j.v),
-        AutoMovieCoreSolidVector.dot(j.u, j.v),
-        AutoMovieCoreSolidVector.dot(j.v, j.v),
+      const chart: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+        AutoMovieGeometrySolidVector.dot(j.u, j.u),
+        AutoMovieGeometrySolidVector.dot(j.u, j.v),
+        AutoMovieGeometrySolidVector.dot(j.u, j.v),
+        AutoMovieGeometrySolidVector.dot(j.v, j.v),
         [
-          AutoMovieCoreSolidVector.dot(e, j.u),
-          AutoMovieCoreSolidVector.dot(e, j.v),
+          AutoMovieGeometrySolidVector.dot(e, j.u),
+          AutoMovieGeometrySolidVector.dot(e, j.v),
         ],
       );
       if (chart === null) return null;
@@ -131,9 +131,9 @@ export function readSolidFoldContactChords(
       e,
       n: own,
       k:
-        x * x * AutoMovieCoreSolidVector.dot(j.uu, own) +
-        2 * x * y * AutoMovieCoreSolidVector.dot(j.uv, own) +
-        y * y * AutoMovieCoreSolidVector.dot(j.vv, own),
+        x * x * AutoMovieGeometrySolidVector.dot(j.uu, own) +
+        2 * x * y * AutoMovieGeometrySolidVector.dot(j.uv, own) +
+        y * y * AutoMovieGeometrySolidVector.dot(j.vv, own),
     };
     }
     const host: IReadSolidFoldContactChordsChordsWall | null = wall(b, nB, nA);
@@ -154,31 +154,31 @@ export function readSolidFoldContactChords(
       const versine: number = small
         ? ((w.k * u * u) / 2) * (1 - (x * x) / 12)
         : (1 - Math.cos(x)) / w.k;
-      const point: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
         [sine, w.e],
         [versine, w.n],
       ]);
-      const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
         [Math.cos(x), w.n],
         [-Math.sin(x), w.e],
       ]);
-      const tangent: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
         [Math.cos(x), w.e],
         [Math.sin(x), w.n],
       ]);
       return {
         point,
-        centre: AutoMovieCoreSolidVector.combine([
+        centre: AutoMovieGeometrySolidVector.combine([
           [1, point],
           [radius, normal],
         ]),
-        rate: AutoMovieCoreSolidVector.scale(tangent, 1 - radius * w.k),
+        rate: AutoMovieGeometrySolidVector.scale(tangent, 1 - radius * w.k),
       };
     }
 
   // From the wedge's tangent length, bring the two centres together.
     const beta: number = Math.acos(
-      Math.max(-1, Math.min(1, AutoMovieCoreSolidVector.dot(nA, nB))),
+      Math.max(-1, Math.min(1, AutoMovieGeometrySolidVector.dot(nA, nB))),
     );
     let uh: number = radius * Math.tan(beta / 2);
     let up: number = uh;
@@ -195,25 +195,25 @@ export function readSolidFoldContactChords(
         mound,
         up,
       );
-      const gap: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const gap: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         h.centre,
         m.centre,
       );
       if (
-        AutoMovieCoreSolidVector.norm(gap) <=
+        AutoMovieGeometrySolidVector.norm(gap) <=
         READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING * radius
       )
       return uh > 0 && up > 0
-        ? { host: AutoMovieCoreSolidVector.norm(h.point), part: AutoMovieCoreSolidVector.norm(m.point) }
+        ? { host: AutoMovieGeometrySolidVector.norm(h.point), part: AutoMovieGeometrySolidVector.norm(m.point) }
         : null;
-      const move: [number, number] | null = AutoMovieCoreSolidVector.solve2(
-        AutoMovieCoreSolidVector.dot(h.rate, h.rate),
-        -AutoMovieCoreSolidVector.dot(h.rate, m.rate),
-        -AutoMovieCoreSolidVector.dot(h.rate, m.rate),
-        AutoMovieCoreSolidVector.dot(m.rate, m.rate),
+      const move: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
+        AutoMovieGeometrySolidVector.dot(h.rate, h.rate),
+        -AutoMovieGeometrySolidVector.dot(h.rate, m.rate),
+        -AutoMovieGeometrySolidVector.dot(h.rate, m.rate),
+        AutoMovieGeometrySolidVector.dot(m.rate, m.rate),
         [
-          -AutoMovieCoreSolidVector.dot(h.rate, gap),
-          AutoMovieCoreSolidVector.dot(m.rate, gap),
+          -AutoMovieGeometrySolidVector.dot(h.rate, gap),
+          AutoMovieGeometrySolidVector.dot(m.rate, gap),
         ],
       );
       if (move === null) return null;
@@ -230,10 +230,10 @@ export function readSolidFoldContactChords(
       mound,
       up,
     );
-    return uh > 0 && up > 0 && AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(h.centre, m.centre)) <= 1e-9 * radius
+    return uh > 0 && up > 0 && AutoMovieGeometrySolidVector.norm(AutoMovieGeometrySolidVector.sub(h.centre, m.centre)) <= 1e-9 * radius
       ? {
-          host: AutoMovieCoreSolidVector.norm(h.point),
-          part: AutoMovieCoreSolidVector.norm(m.point),
+          host: AutoMovieGeometrySolidVector.norm(h.point),
+          part: AutoMovieGeometrySolidVector.norm(m.point),
         }
       : null;
   }

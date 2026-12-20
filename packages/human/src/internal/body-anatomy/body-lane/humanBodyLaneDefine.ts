@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionJoin,
@@ -160,7 +160,7 @@ export function humanBodyLaneDefine(
           let nearest: number = Infinity;
           for (const other of list) {
             if (other === branch) continue;
-            const distance: number = AutoMovieCoreSolidVector.distance(
+            const distance: number = AutoMovieGeometrySolidVector.distance(
               base,
               sourceOf(other).centres[0]!,
             );

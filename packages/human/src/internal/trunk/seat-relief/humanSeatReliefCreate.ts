@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -49,7 +49,7 @@ export function humanSeatReliefCreate(
   frame: IHumanSeatReliefFrame,
 ): IAutoMovieResult<IAutoMovieLoftRelief | null, IAutoMovieGeometryError, null> {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (prepared === null)
     return humanResultFailure(
       `${part.name}: the seat needs the part's prepared direct-fullness source.`,
@@ -67,8 +67,8 @@ export function humanSeatReliefCreate(
     const cached = rings.get(station);
     if (cached !== undefined) return cached;
     const axis: ReturnType<IAutoMovieViewPart["axis"]["at"]> = part.axis.at(station);
-    const values: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
-      AutoMovieCoreLoftViewRead.values(source, station);
+    const values: ReturnType<typeof AutoMovieGeometryLoftViewRead.values> =
+      AutoMovieGeometryLoftViewRead.values(source, station);
     let made: IAutoMovieResult<(phase: number) => IRing, IAutoMovieGeometryError, null>;
     if (!values.success) made = humanResultContext(values, part.name);
     else if (values.value.extents.every((value: number): boolean => value === 0))
@@ -89,11 +89,11 @@ export function humanSeatReliefCreate(
                 throw new Error(`${part.name}: no section point at ${station} mm, ${phase} rad`);
               const [u, v]: readonly number[] = read.value;
               return {
-                point: AutoMovieCoreSolidVector.add(
+                point: AutoMovieGeometrySolidVector.add(
                   axis.origin,
-                  AutoMovieCoreSolidVector.add(
-                    AutoMovieCoreSolidVector.scale(axis.u, u!),
-                    AutoMovieCoreSolidVector.scale(axis.v, v!),
+                  AutoMovieGeometrySolidVector.add(
+                    AutoMovieGeometrySolidVector.scale(axis.u, u!),
+                    AutoMovieGeometrySolidVector.scale(axis.v, v!),
                   ),
                 ),
                 origin: axis.origin,
@@ -112,8 +112,8 @@ export function humanSeatReliefCreate(
   ].sort((a: number, b: number): number => a - b);
   const middle = part.axis.at((first + last) / 2);
   const front: number = Math.atan2(
-    AutoMovieCoreSolidVector.dot([1, 0, 0], middle.v),
-    AutoMovieCoreSolidVector.dot([1, 0, 0], middle.u),
+    AutoMovieGeometrySolidVector.dot([1, 0, 0], middle.v),
+    AutoMovieGeometrySolidVector.dot([1, 0, 0], middle.u),
   );
   const span: number = frame.cervicale - frame.crotch;
   const low: number = frame.crotch + field.levels[0]! * span;
@@ -142,7 +142,7 @@ export function humanSeatReliefCreate(
         longest,
         points.reduce(
           (sum: number, p: AutoMovieVector3Tuple, i: number): number =>
-            sum + AutoMovieCoreSolidVector.distance(p, points[(i + 1) % SAMPLES]!),
+            sum + AutoMovieGeometrySolidVector.distance(p, points[(i + 1) % SAMPLES]!),
           0,
         ),
       );

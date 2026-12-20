@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeTrousers } from "@automovie/archetypes";
 import {
-  AutoMovieCoreGarmentCompiler,
-  AutoMovieCoreGarmentWearer,
-  AutoMovieCoreGravity,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import { AutoMovieCoreGarmentCompiler, AutoMovieCoreGarmentWearer } from "@automovie/core";
+import { AutoMovieArchetypeTrousers } from "@automovie/archetypes";
+
 import {
   AutoMovieHumanBodyAnatomy,
   AutoMovieHumanTrunkLandmarks,
@@ -57,10 +57,10 @@ export function playgroundTrousers(
   const { indices, masses, particles } = cut.value.topology!;
   const frame: IAutoMovieRigidTransform = {
     position: { x: performer.x, y: performer.y ?? 0, z: performer.z },
-    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
   };
-  const place = AutoMovieCoreRigidTransform.preparePoint(frame);
-  const local = AutoMovieCoreRigidTransform.prepareLocalPoint(hips);
+  const place = AutoMovieGeometryRigidTransform.preparePoint(frame);
+  const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(hips);
   const rest: number[] = [];
   const anchors: IAutoMovieIndexedSoftCloth["anchors"] = [];
   for (let particle = 0; particle < masses.length; ++particle) {
@@ -85,7 +85,7 @@ export function playgroundTrousers(
     wind: null, selfCollision: true, contact: { thickness: thickness / 2, friction: 0 },
     solver: {
       fixedStepDuration: 1 / 120, maxSteps: 7200, iterations: 10, referenceSpeed: 1,
-      gravity: AutoMovieCoreGravity.down(), drag: 0,
+      gravity: AutoMovieGeometryGravity.down(), drag: 0,
       // Van Gelder, "Approximate simulation of elastic membranes by
       // triangulated spring meshes", J. Graph. Tools 3(2), 1998, for
       // equilateral faces: k = E h · Σ area / length².

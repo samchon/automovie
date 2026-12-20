@@ -1,13 +1,15 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionSplitBand,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
 /*
  * The loop of a band of a split into more than two as one curve of its clock,

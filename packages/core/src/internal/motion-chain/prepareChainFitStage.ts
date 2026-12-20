@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHingedArmSwivel,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMoviePrepareChainRigConstants,
@@ -5,8 +9,6 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import { prepareAdmitPreparedSkeletonPoseSource } from "../kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
 import { prepareHingedCandidateModel } from "../motion-kinematics/prepareHingedCandidateModel";
 import { plantingPrepareChainRigConstants } from "../motion-planting/plantingPrepareChainRigConstants";
@@ -51,13 +53,13 @@ export function prepareChainFitStage(
     swivel:
       geometry === null || geometry.lowerDomain.constraint?.abduction !== null
         ? null
-        : AutoMovieCoreHingedArmSwivel.prepare({
+        : AutoMovieGeometryHingedArmSwivel.prepare({
             midOffset: geometry.lowerOffset,
             midRest: geometry.lowerRotation,
             endOffset: geometry.effectorOffset,
             hinge: (
               props.jointAxes?.[props.chain.lower] ??
-              AutoMovieCoreDefaultJointAxes
+              AutoMovieGeometryDefaultJointAxes
             ).flexion,
           }),
     readSource: prepareChainBoneDemand(props, poseResolution, [

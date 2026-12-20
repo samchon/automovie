@@ -1,8 +1,9 @@
 import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieCoreArticulation } from "@automovie/core";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMoviePhysicalJoint,
@@ -89,7 +90,7 @@ function openArm(
   );
   const pairs = limbs.flatMap((limb: IAutoMoviePhysicalSegment) =>
     rest.flatMap((other: IAutoMoviePhysicalSegment) =>
-      AutoMovieCorePhysics.isPhysicalProfilePairExcluded(
+      AutoMovieCoreArticulation.isPhysicalProfilePairExcluded(
         profile,
         limb.bone,
         other.bone,
@@ -99,7 +100,7 @@ function openArm(
             other.shapes.map((b: IAutoMoviePhysicalShape) => ({
               bone: limb.bone,
               other: poses[other.bone]!,
-              distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
+              distance: AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(
                 a,
                 b,
               ),
@@ -125,17 +126,17 @@ function openArm(
       axis.channel === `${root}.abduction`,
   );
   if (channel === undefined) return false;
-  const pivot: IAutoMovieVector3 = AutoMovieCorePhysics.preparePhysicalSupportPoint(
+  const pivot: IAutoMovieVector3 = AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
     joint.childFrame.position,
   )(poses[root]!);
-  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    AutoMovieCoreQuaternion.multiply(
+  const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.multiply(
       poses[joint.parent]!.rotation,
       joint.parentFrame.rotation,
     ),
     { x: 0, y: 0, z: 0, [channel.axis]: 1 },
   );
-  const turnBy = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const turnBy = AutoMovieGeometryQuaternion.prepareAxisAngle(axis);
   function turn(degrees: number): Record<string, IAutoMovieRigidTransform> {
     const by: IAutoMovieQuaternion = turnBy(degrees);
     return Object.fromEntries(
@@ -147,14 +148,14 @@ function openArm(
           return [
             segment.bone,
             {
-              position: AutoMovieCoreVector3.add(
+              position: AutoMovieGeometryVector3.add(
                 pivot,
-                AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieGeometryQuaternion.rotateVector(
                   by,
-                  AutoMovieCoreVector3.subtract(from.position, pivot),
+                  AutoMovieGeometryVector3.subtract(from.position, pivot),
                 ),
               ),
-              rotation: AutoMovieCoreQuaternion.multiply(by, from.rotation),
+              rotation: AutoMovieGeometryQuaternion.multiply(by, from.rotation),
             },
           ];
         },
@@ -165,7 +166,7 @@ function openArm(
   // Outward is the sense that carries the elbow away from the pelvis's
   // vertical line; the bracket is the abduction range on that side.
   const lower: string = `${side}LowerArm`;
-  const elbowPoint = AutoMovieCorePhysics.preparePhysicalSupportPoint(
+  const elbowPoint = AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
     profile.joints.find(
       (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === lower,
     )!.childFrame.position,

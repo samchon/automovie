@@ -1,8 +1,8 @@
+import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
 import { prepareDenseCholesky } from "../../dense-linear-algebra/prepareDenseCholesky";
-import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
-import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
+
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
 import type { ILinearization } from "./ILinearization";
@@ -12,6 +12,9 @@ import { gram } from "./gram";
 import { prepareJacobian } from "./prepareJacobian";
 import { squared } from "./squared";
 import { times } from "./times";
+
+const prepareDenseSolver = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseSolver;
+const solveDenseSystem = AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem;
 
 /**
  * Prepare the digit task-priority descent and retain the actual primary

@@ -1,15 +1,20 @@
+import {
+  AutoMovieGeometryMeshTopologyOperations,
+  AutoMovieGeometrySpatialSearchOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
-import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
 import { castRayHierarchy } from "./castRayHierarchy";
 import { prepareRayRefitTopology } from "./prepareRayRefitTopology";
 import { refitRayHierarchy } from "./refitRayHierarchy";
+
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
+const buildRayHierarchy = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy;
 
 // Bind ray casters to one mesh topology whose vertices move.
 // The median split of the initial positions fixes the hierarchy membership.

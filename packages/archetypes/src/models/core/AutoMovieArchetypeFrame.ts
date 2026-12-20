@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreTransform,
-} from "@automovie/core";
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -14,8 +14,8 @@ import type {
  * Frames are `IAutoMovieTransform` records in metres with unit scale, in the
  * model's own space: `+Y` up, `+Z` the front of a thing that has one, and `+X`
  * to the left of someone facing along `+Z`, the right-handed convention of glTF
- * that the engine's figures stand in. Core's `AutoMovieCoreTransform` and
- * `AutoMovieCoreRigidTransform` compute each of them.
+ * that the engine's figures stand in. Core's `AutoMovieGeometryTransform` and
+ * `AutoMovieGeometryRigidTransform` compute each of them.
  */
 export namespace AutoMovieArchetypeFrame {
   /**
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns An independently owned identical frame.
    */
   export function copy(frame: IAutoMovieTransform): IAutoMovieTransform {
-    return AutoMovieCoreTransform.of(
+    return AutoMovieGeometryTransform.of(
       { ...frame.translation },
       { ...frame.rotation },
       { ...frame.scale },
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeFrame {
    * @param at The frame's origin, metres.
    * @param out The direction of `+Y`, out of the contact; any length.
    * @param along The direction of `+X`, the contact's line; any length, made
-   *   perpendicular to `out`. Absent, `AutoMovieCoreTransform.facing` chooses a
+   *   perpendicular to `out`. Absent, `AutoMovieGeometryTransform.facing` chooses a
    *   perpendicular, the same for equal `out`.
    * @returns The frame, with unit scale.
    * @throws Error for zero or represented-parallel directions.
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeFrame {
     out: IAutoMovieVector3,
     along?: IAutoMovieVector3,
   ): IAutoMovieTransform {
-    return AutoMovieCoreTransform.facing(at, out, along);
+    return AutoMovieGeometryTransform.facing(at, out, along);
   }
 
   /**
@@ -74,9 +74,9 @@ export namespace AutoMovieArchetypeFrame {
    * @returns The frame, unrotated, with unit scale.
    */
   export function upright(at: IAutoMovieVector3): IAutoMovieTransform {
-    return AutoMovieCoreTransform.of(
+    return AutoMovieGeometryTransform.of(
       { ...at },
-      AutoMovieCoreTransform.identity().rotation,
+      AutoMovieGeometryTransform.identity().rotation,
     );
   }
 
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     axis: "x" | "y" | "z",
   ): IAutoMovieVector3 {
-    return AutoMovieCoreTransform.axis(frame, axis);
+    return AutoMovieGeometryTransform.axis(frame, axis);
   }
 
   /**
@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     local: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieCoreRigidTransform.preparePoint({
+    return AutoMovieGeometryRigidTransform.preparePoint({
       position: frame.translation,
       rotation: frame.rotation,
     })(local);
@@ -122,8 +122,8 @@ export namespace AutoMovieArchetypeFrame {
     motion: IMotion,
     frame: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return AutoMovieCoreTransform.compose(
-      AutoMovieCoreTransform.of(motion.translation, motion.rotation),
+    return AutoMovieGeometryTransform.compose(
+      AutoMovieGeometryTransform.of(motion.translation, motion.rotation),
       frame,
     );
   }
@@ -142,6 +142,6 @@ export namespace AutoMovieArchetypeFrame {
     parent: IAutoMovieTransform,
     child: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return AutoMovieCoreTransform.compose(parent, child);
+    return AutoMovieGeometryTransform.compose(parent, child);
   }
 }

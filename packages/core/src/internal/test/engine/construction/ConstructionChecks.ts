@@ -1,3 +1,4 @@
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidIntersection,
@@ -8,10 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ConstructionShapes } from "./ConstructionShapes";
-import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
+
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionSurfaceComparison } from "./ConstructionSurfaceComparison";
 
+const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 
 type V3 = [number, number, number];
 

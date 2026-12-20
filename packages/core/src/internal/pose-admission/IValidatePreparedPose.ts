@@ -1,6 +1,6 @@
+import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type { IAutoMovieViolationAppendRotationSink } from "@automovie/interface";
 
-import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";
 
 export interface IValidatePreparedPose {
@@ -8,8 +8,8 @@ export interface IValidatePreparedPose {
     props: IPreparedPoseInput & { collector: Sink },
   ): Sink;
   (
-    props: IPreparedPoseInput & { collector?: AutoMovieCoreViolationCollector },
-  ): AutoMovieCoreViolationCollector;
+    props: IPreparedPoseInput & { collector?: AutoMovieGeometryViolationCollector },
+  ): AutoMovieGeometryViolationCollector;
   (
     props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
   ): IAutoMovieViolationAppendRotationSink;
