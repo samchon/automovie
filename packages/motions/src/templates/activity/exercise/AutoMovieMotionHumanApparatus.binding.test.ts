@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
+import { AutoMovieMotionHumanBar } from "./AutoMovieMotionHumanBar";
+import { AutoMovieMotionHumanWorkout } from "./AutoMovieMotionHumanWorkout";
 
 test("the rope clock uses the actual course and preserves the requested hanging entry", (): void => {
   const route = { rope: "rope", line: "bar", along: 0.75 };
@@ -44,5 +46,26 @@ test("apparatus support distinguishes suspended hands, bearing palms and planted
       assert.equal(contact.start, "supported");
     }
     assert.deepEqual(play.binding?.timing?.phases.map((phase) => phase.length), [0.4, 1.5, 0]);
+  }
+});
+
+test("entered hanging hold omits contact start while keeping supported and held milestones and paired bar grips", (): void => {
+  const grips = AutoMovieMotionHumanBar.grips({
+    bar: { type: "site", entity: "apparatus", site: "bar" },
+    grip: "overhand",
+  });
+  for (const play of [
+    AutoMovieMotionHumanApparatus.hold({ apparatus: "bar", ...grips, approach: 0.8, hold: 2, entry: "hanging" }),
+    AutoMovieMotionHumanWorkout.deadHang({ ...grips, approach: 0.8, hold: 2, entry: "hanging" }),
+  ]) {
+    const support = play.binding?.operands?.hold;
+    assert.ok(support?.type === "support");
+    assert.deepEqual(play.binding?.timing?.phases.map((phase) => phase.name), ["approach", "supported", "held"]);
+    for (const contact of support.props.contacts) {
+      assert.equal(contact.kind, "grip");
+      assert.equal(contact.start, undefined);
+    }
+    assert.deepEqual(support.props.contacts[0]?.target, grips.left);
+    assert.deepEqual(support.props.contacts[1]?.target, grips.right);
   }
 });

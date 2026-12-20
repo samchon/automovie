@@ -58,6 +58,9 @@ export namespace AutoMovieMotionHumanApparatus {
 
     /** The posture held where the contacts allow it. The entry's when absent. */
     prefer?: IAutoMovieMotionHumanLieDown.IPose;
+
+    /** Keep existing grips borne from entry instead of landing them at `supported`. */
+    entry?: "hanging";
   }
 
   /** A body hanging on an entered grip or two co-axial grips. */
@@ -183,9 +186,10 @@ export namespace AutoMovieMotionHumanApparatus {
    * @returns The hold, ending hanging from bar or rings and standing on a beam.
    */
   export function hold(props: IHold): IPlay {
-    const { apparatus, left, right, prefer, approach, hold } = props;
+    const { apparatus, left, right, prefer, approach, hold, entry } = props;
     const grips: boolean = apparatus === "bar" || apparatus === "rings";
     const beam: boolean = apparatus === "beam";
+    const entered: boolean = entry === "hanging" && grips;
     return {
       name: "hold",
       law: {
@@ -215,7 +219,7 @@ export namespace AutoMovieMotionHumanApparatus {
               effector: { type: beam ? "foot" : "hand", side },
               target: side === "left" ? left : right,
               kind: grips ? "grip" : "bear",
-              start: "supported",
+              ...(entered ? {} : { start: "supported" }),
             })),
             ...(prefer === undefined ? {} : {
               keys: [{ time: "supported", posture: { ...prefer, yaw: 0, lift: 0 } }],

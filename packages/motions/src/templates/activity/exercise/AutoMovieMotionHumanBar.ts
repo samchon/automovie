@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPose,
@@ -43,10 +44,10 @@ export namespace AutoMovieMotionHumanBar {
   }
 
   /** Paired left and right hand targets on an overhead bar with grip-specific width and orientation. */
-  export function grips(props: {
-    bar: IAutoMovieMotionFrameTargetSite;
+  export function grips<Site extends IAutoMovieMotionFrameTargetSite = IAutoMovieMotionFrameTargetSite>(props: {
+    bar: Site;
     grip: "overhand" | "underhand";
-  }): Record<"left" | "right", IAutoMovieMotionFrameTarget> {
+  }): Record<"left" | "right", IAutoMovieMotionFrameTargetOffset<Site>> {
     const width: number = props.grip === "underhand" ? 0.4 : 0.6;
     const overhand: boolean = props.grip === "overhand";
     return {
