@@ -1,59 +1,107 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanHandSequencePose,
+  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { playRockPaperScissors } from "../../../internal/play/playRockPaperScissors";
+import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPose as Pose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Play action templates. */
+/** A shared count with a separately chosen sign for each player. */
 export namespace AutoMovieMotionHumanPlay {
-  /** The sign a player reveals on the shared count. */
   export type Sign = "rock" | "paper" | "scissors";
+  export type FingerPose = Readonly<Record<
+    IAutoMovieMotionHumanHandSequencePose["digit"],
+    Pick<IAutoMovieMotionHumanHandSequencePose, "flexion" | "spread">
+  >>;
 
-  /** One player's inputs for a round. */
   export interface IRockPaperScissors {
-    /** The free hand that presents the sign. */
     side: AutoMovieHumanSide;
-    /** The sign selected before preparing the round. */
     sign: Sign;
-    /** Seconds per beat, shared with the other player. */
+    /** The ready fist and the player's three authored sign shapes. */
+    fist: FingerPose;
+    signs: Readonly<Record<Sign, FingerPose>>;
+    /** Seconds per count and seconds to the peak within a pump. */
     beat: number;
-    /** Seconds both players show their signs before recovering. */
+    rise: number;
+    /** Seconds showing the sign and returning to the entered pose. */
     hold: number;
-    /** Degrees of elbow flexion added to the entry pose for the ready fist. */
+    recover: number;
+    /** Elbow flexion added at ready and additional flexion at each peak, in degrees. */
     flexion: number;
-    /** Additional elbow flexion in degrees at each pump's peak. */
     pump: number;
+    /** Inertialization time for a gesture starting during recovery, in seconds. */
+    blend?: number;
   }
 
-  /**
-   * Pump a fist three times, then show a selected rock-paper-scissors sign.
-   *
-   * Face the other player at entry. Start both players together with the same
-   * beat and hold. Preparation takes one beat. The fist pumps on three beats,
-   * then the fourth presents the sign. `reveal` marks the fully formed sign and
-   * `relax` starts the return to entry. The entry feet or seat stay planted.
-   *
-   * The caller selects each player's sign and adjudicates the round. Skill
-   * and seed leave the count and sign unchanged. The finger angles stage the
-   * rulebook's signs and are provisional. A gesture may cut in from `relax`.
-   *
-   * @param context One player, the selected sign and the shared timing.
-   * @returns The round, with three pump cues and `reveal` decisive.
-   * @see https://wrpsa.com/rules
-   * @see https://github.com/samchon/automovie/issues/3350
-   * @mechanics delegated
-   */
+  /** Prepare, pump three times and reveal on the next count. */
   export function rockPaperScissors(
-    context: IAutoMovieMotionHumanActionContext<IRockPaperScissors>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playRockPaperScissors(context);
+    p: IRockPaperScissors,
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    const arm = (flexion: number): IAutoMovieMotionHumanPosture => ({
+      root: { x: 0, y: 0, z: 0 }, pitch: 0, yaw: 0, roll: 0, limbs: {},
+      joints: { [`${p.side}LowerArm`]: [flexion, 0, 0] },
+    });
+    const pumps = ["pump1", "pump2", "pump3"];
+    const shown = digits(p.signs[p.sign]);
+    return {
+      name: "rockPaperScissors",
+      law: {
+        type: "human", base: Base.entered(), timing: { type: "input" },
+        parts: [{ type: "inputs", name: "round", over: ["base"] }],
+        policy: { decisive: "reveal" },
+      },
+      binding: {
+        ...(p.blend === undefined ? {} : { interrupts: { gesture: [{
+          window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend,
+        }] } }),
+        timing: { phases: [
+          { name: "ready", length: p.beat, fixed: true },
+          ...pumps.flatMap((name) => [
+            { name, length: p.rise, fixed: true },
+            { name: name + "Peak", length: p.beat - p.rise, fixed: true },
+          ]),
+          { name: "show", length: p.beat, fixed: true },
+          { name: "reveal", length: p.hold, fixed: true },
+          { name: "relax", length: p.recover, fixed: true },
+        ] },
+        groups: {
+          round: [
+            Pose.keys({
+              frame: "entry", channels: [`${p.side}Arm`],
+              keys: [
+                { time: "start", posture: arm(0) },
+                ...pumps.flatMap((time) => [
+                  { time, posture: arm(p.flexion) },
+                  { time: time + "Peak", posture: arm(p.flexion + p.pump) },
+                ]),
+                { time: "show", posture: arm(p.flexion) },
+                { time: "reveal", posture: arm(p.flexion) },
+                { time: "relax", posture: arm(p.flexion) },
+                { time: "end", posture: arm(0) },
+              ],
+            }),
+            Hand.sequence({
+              side: p.side, back: "end",
+              keys: [
+                { time: "pump1", digits: digits(p.fist), stop: true },
+                { time: "show", digits: digits(p.fist), stop: true },
+                { time: "reveal", digits: shown, stop: true },
+                { time: "relax", digits: shown, stop: true },
+              ],
+            }),
+          ],
+        },
+      },
+    };
+  }
+
+  function digits(shape: FingerPose): IAutoMovieMotionHumanHandSequencePose[] {
+    return (["thumb", "index", "middle", "ring", "little"] as const).map(
+      (digit) => ({ type: "pose", digit, ...shape[digit] }),
+    );
   }
 }
+
