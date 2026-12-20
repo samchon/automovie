@@ -64,9 +64,10 @@ export function preparePhaseClock(
         "Bind its measured input or provide explicit seconds."));
       break;
     }
-    const span: number = measured === "timing" ? NaN : pinned || phase.fixed ? measured : measured / pace;
+    const span: number = measured === "timing" || measured < 0 || !Number.isFinite(measured)
+      ? NaN : pinned || phase.fixed ? measured : measured / pace;
     const next: number = typeof length !== "number" && length.type === "at" ? length.time : seconds + span;
-    if (!(span >= 0 && Number.isFinite(next) && (span === 0 || next > seconds))) {
+    if (!(span >= 0 && Number.isFinite(next) && (measured === 0 || next > seconds))) {
       errors.push(motionFinding(producer, "timing", ["phases", index, "length"],
         Number.isFinite(span) ? span : null, "a representable nonnegative span",
         "The phase cannot end at the requested instant.", "Check the opening, rate, and requested end."));

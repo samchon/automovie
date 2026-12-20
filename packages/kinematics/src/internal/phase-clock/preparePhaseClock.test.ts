@@ -53,6 +53,7 @@ test("a missing law, backward pin or duplicate alias cannot publish a phase cloc
   for (const length of [
     { type: "transport", reach: 1 },
     { type: "at", time: 0 },
+    { type: "paced", amount: 1, pace: { amount: Infinity, seconds: 1 } },
     { type: "part", of: { type: "film", time: 3 }, share: 1 },
   ] satisfies Phases.Length[]) {
     const result: ReturnType<typeof preparePhaseClock> = preparePhaseClock({
@@ -63,4 +64,7 @@ test("a missing law, backward pin or duplicate alias cannot publish a phase cloc
   }
   assert.ok(!preparePhaseClock({ phases: [{ name: "b", length: 1 }], names: { b: "start" } },
     { start: 0 }).success);
+  for (const length of [Number.MIN_VALUE, -Number.MIN_VALUE])
+    assert.ok(!preparePhaseClock({ phases: [{ name: "a", length }], manner: { pace: 2 } },
+      { start: 0 }).success);
 });

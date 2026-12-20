@@ -29,8 +29,13 @@ export function measurePhase(
       return values && Object.hasOwn(values, length.name) ? values[length.name]! : "service";
     }
     case "action-tempo": return length.seconds * (inputs.tempo ?? 1);
-    case "paced": return length.pace.amount > 0 && length.pace.seconds > 0
-      ? length.amount * length.pace.seconds / length.pace.amount : "timing";
+    case "paced": {
+      const { amount, pace } = length;
+      if (!(amount >= 0 && pace.amount > 0 && pace.seconds > 0 &&
+          [amount, pace.amount, pace.seconds].every(Number.isFinite))) return "timing";
+      const duration: number = amount * pace.seconds / pace.amount;
+      return amount > 0 && !duration ? "timing" : duration;
+    }
     case "longest": {
       if (!length.of.length) return "timing";
       let longest: number = 0;
