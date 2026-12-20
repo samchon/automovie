@@ -1,15 +1,17 @@
-import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareHumanBalanceAlong } from "../../internal/balance-reading/prepareHumanBalanceAlong";
-import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
+import { FamilyCaseKit } from "./FamilyCaseKit";
+import { need } from "./feature/need";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+export namespace everydayBraceCase {
+  export interface IStage {
+    hold: number;
+    prepare: number;
+  }
+}
 
 /*
  * Brace for a push from straight ahead and compare the support margins at entry
@@ -17,64 +19,50 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  */
 export function everydayBraceCase(
   c: everydayCaseKit.IContext,
+  stage?: everydayBraceCase.IStage,
 ): IMotionCaptureCase {
-  const { body, man, suffix }: everydayCaseKit.IContext = c;
-  const performance: IAutoMovieMotionHumanPerformance.IView =
-    everydayCaseKit.one(
-      c,
-      AutoMovieMotionHumanChain.subject("a").play({
-        name: "brace",
-        template: AutoMovieMotionHumanEveryday.brace,
-        params: {
-          target: { kind: "point", at: { x: 0, y: 1.2, z: 2 }, frame: "world" },
-          kind: "push",
-        },
+  const timing = need(stage, "Brace case needs authored prepare and hold durations.");
+  const name = `everyday-brace${c.suffix}`;
+  const playback = everydayCaseKit.one(
+    c,
+    name,
+    AutoMovieMotionHumanChain.subject("a").play({
+      id: "brace",
+      location: c.location,
+      ...AutoMovieMotionHumanEveryday.brace({
+        target: { kind: "point", at: { x: 0, y: 1.2, z: 2 }, frame: "world" },
+        kind: "push",
+        ...timing,
       }),
-    );
-  const set: number = everydayCaseKit.event(performance, "a", 0, "set");
-  const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
-    prepareHumanBalanceSupport(body);
-  const postureOf: ReturnType<typeof performance.posture> =
-    performance.posture("a");
-  function margins(t: number): IMargins {
-    const held = supportOf(postureOf(t));
-    function along(direction: IAutoMovieVector3): number {
-      return prepareHumanBalanceAlong(held.points, direction)(held.centre);
-    }
-    return {
-      push: along({ x: 0, y: 0, z: -1 }),
-      side: Math.min(along({ x: 1, y: 0, z: 0 }), along({ x: -1, y: 0, z: 0 })),
-    };
-  }
-  const before: IMargins = margins(0);
-  const after: IMargins = margins(set);
-  return {
-    name: `everyday-brace${suffix}`,
+    }),
+    [],
+    { shapes: ["a"], keypoints: ["a"], polygon: ["a"], mass: ["a"] },
+  );
+  const { motion, reader, bodies, warnings } = playback;
+  const set = everydayCaseKit.event(reader, "a", "set", "brace");
+  const before = everydayVerdicts.stability({ motion, reader }, "a", reader.interval.start);
+  const after = everydayVerdicts.stability({ motion, reader }, "a", set);
+  return FamilyCaseKit.figures(c.compiler, reader, bodies, {
+    name,
     times: [
-      { time: 0, label: "start" },
+      { time: reader.interval.start, label: "start" },
       { time: set / 2, label: "stepping" },
       { time: set, label: "set" },
-      { time: performance.segments("a")[0]!.end, label: "end" },
+      { time: reader.interval.end, label: "end" },
     ],
-    performers: [everydayCaseKit.figure(performance, "a", man)],
     verdicts: [
       {
-        name: "margin along the push higher at set",
-        passed: after.push > before.push,
-        detail: `${(before.push * 1000).toFixed(1)} mm before, ${(after.push * 1000).toFixed(1)} mm at set`,
+        name: "support margin along the push higher at set",
+        passed: false,
+        detail: `Unsupported compiler observation: directional support margin along -Z is not exposed on IAutoMovieCompilerMotion (overall stability margin ${(before * 1000).toFixed(1)} mm before, ${(after * 1000).toFixed(1)} mm at set).`,
       },
       {
-        name: "lateral margin not lower at set",
-        passed: after.side >= before.side - 1e-3,
-        detail: `${(before.side * 1000).toFixed(1)} mm before, ${(after.side * 1000).toFixed(1)} mm at set`,
+        name: "lateral support margin not lower at set",
+        passed: false,
+        detail: "Unsupported compiler observation: directional lateral support margin is not exposed on IAutoMovieCompilerMotion.",
       },
-      ...everydayVerdicts.standard(performance, "a"),
+      ...everydayVerdicts.standard({ motion, reader }, "a"),
     ],
-  };
-}
-
-/* Support margins in metres along the push and across the body. */
-interface IMargins {
-  push: number;
-  side: number;
+    diagnostics: warnings,
+  });
 }

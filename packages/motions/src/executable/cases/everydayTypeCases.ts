@@ -1,193 +1,152 @@
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanTypeText,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../../internal/device-touch/human-typing-passage/TRAVEL";
-import { key as humanTypingPassageKey } from "../../internal/device-touch/human-typing-passage/key";
-import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
-import { popliteal as seatedPopliteal } from "../../internal/seated-placement/seated/popliteal";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import type { IPlacedSeat } from "./internal/IPlacedSeat";
+import { FamilyCaseKit } from "./FamilyCaseKit";
+import { need } from "./feature/need";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayTypeCaseBoard } from "./internal/everydayTypeCaseBoard";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireValue } from "./requireValue";
 
-/*
- * The typing cases of `everydayCases` (`everyday-type-seated` and
- * `everyday-type-standing`), with the verdicts `everydayCases` lists.
- * Parameter c: The body's case context.
- * Returns: The cases.
- */
-export function everydayTypeCases(
-  c: everydayCaseKit.IContext,
-): IMotionCaptureCase[] {
-  const { man, body, suffix } = c;
-  const out: IMotionCaptureCase[] = [];
-  const within = everydayVerdicts.within;
-  const { figure } = everydayCaseKit;
-  function one(
-    chain: AutoMovieMotionHumanChain,
-    props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance.IView {
-    return everydayCaseKit.one(c, chain, props);
+export namespace everydayTypeCases {
+  export interface IStage {
+    keyboardWidth?: number;
+    sit?: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0], "seat">;
   }
-  // Seated at a desk: the keyboard at seated elbow height ahead of the
-  // shoulders by the forearm (ANSI/HFES 100-2007 posture), the desk top
-  // under it; and standing at a standing desk at standing elbow height.
-  const seat: IPlacedSeat = {
-    at: {
-      x: 0,
-      y: seatedPopliteal(body),
-      z: body.rest[AutoMovieGeometryBoneIndex.leftFoot]!.z - 0.1,
-    },
-    yaw: 0,
-    depth: 0.45,
-  };
-  const sittingChain: AutoMovieMotionHumanChain =
-    AutoMovieMotionHumanChain.subject("a").play({
-      name: "sit",
-      template: AutoMovieMotionHumanEveryday.sit,
-      params: { seat, hold: 0.2 },
-    });
-  const sitting: IAutoMovieMotionHumanPerformance.IView = one(sittingChain);
-  const held = sitting.posture("a")(sitting.end);
-  const reach: number = body.measure.forearm + 0.5 * body.measure.hand;
-  const setups: [string, AutoMovieMotionHumanChain, IAutoMovieVector3][] = [
-    [
-      "seated",
-      sittingChain,
-      {
-        x: 0,
-        y: held.root.y + body.measure.shoulderHeight - body.measure.upperArm,
-        z:
-          held.root.z +
-          body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!.z +
-          reach,
-      },
-    ],
-    [
-      "standing",
-      AutoMovieMotionHumanChain.subject("a"),
-      {
-        x: 0,
-        y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
-        z: body.rest[AutoMovieGeometryBoneIndex.rightUpperArm]!.z + reach,
-      },
-    ],
-  ];
-  for (const [label, start, at] of setups) {
-    const keyboard: IAutoMovieMotionHumanTypeText.IBoard = { at, yaw: 0 };
-    const text: string = "hello world";
-    const performance: IAutoMovieMotionHumanPerformance.IView = one(
-      start.play({
-        name: "typeText",
-        template: AutoMovieMotionHumanEveryday.typeText,
-        params: { keyboard: "keyboard", text },
-      }),
-      [everydayTypeCaseBoard(at)],
-    );
-    const segment = performance.segments("a").at(-1)!;
-    const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(performance, "a");
-    let worst: IEverydayTypeCasesWorst = { miss: 0, letter: "" };
-    let dips: number[] = [];
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones("a");
-    const tips: Record<
-      AutoMovieHumanSide,
-      ReturnType<typeof humanHandPrepareFrame>
-    > = {
-      left: humanHandPrepareFrame(body, "left", "indexTip", "point"),
-      right: humanHandPrepareFrame(body, "right", "indexTip", "point"),
-    };
-    [...text].forEach((letter: string, i: number): void => {
-      const t: number =
-        segment.offset + segment.motion.events[i]!.time;
-      const read: ReturnType<typeof humanTypingPassageKey> = humanTypingPassageKey(letter, t);
-      if (!read.success) {
-        for (const error of read.errors) verdicts.push({
-          name: `resolve key ${letter}`,
-          passed: false,
-          detail: error.reason,
-        });
-        return;
-      }
-      const k: IAutoMovieMotionHumanTypeText.IKeyResult = read.value;
-      const tip: IAutoMovieVector3 = tips[k.side](bonesOf(t)).point;
-      const target: IAutoMovieVector3 = {
-        x: keyboard.at.x + k.at.x,
-        y: keyboard.at.y - HUMAN_TYPING_PASSAGE_TRAVEL,
-        z: keyboard.at.z + k.at.z,
-      };
-      const miss: number = AutoMovieGeometryVector3.length(
-        AutoMovieGeometryVector3.subtract(tip, target),
-      );
-      if (miss > worst.miss) worst = { miss, letter };
-      dips.push(keyboard.at.y - tip.y);
-    });
-    dips = dips.sort((x: number, y: number): number => x - y);
-    verdicts.push({
-      ...within("fingertip on each key at its press", worst.miss, 0.01, "mm"),
-      detail: `${(worst.miss * 1000).toFixed(1)} mm worst, on "${worst.letter}" (limit 10.0 mm)`,
-    });
-    verdicts.push({
-      name: "key dip 2 to 4 mm",
-      // A key bottoms out at 4 mm, the law's own travel, so the deepest
-      // press is compared at the 0.02 mm the posture resolver holds a
-      // contact to.
-      passed: dips[0]! >= 0.002 && dips.at(-1)! <= 0.004 + 2e-5,
-      detail: `${(dips[0]! * 1000).toFixed(1)} to ${(dips.at(-1)! * 1000).toFixed(1)} mm below the key tops`,
-    });
-
-    const boxes: IEverydayTypeCasesBoxesItem[] = [
-      {
-        centre: { x: 0, y: keyboard.at.y - 0.045, z: keyboard.at.z + 0.2 },
-        half: { x: 0.6, y: 0.015, z: 0.3 },
-        color: 0x8a6d4b,
-      },
-      {
-        centre: { x: 0, y: keyboard.at.y - 0.015, z: keyboard.at.z },
-        half: { x: 0.22, y: 0.015, z: 0.08 },
-        color: 0x444444,
-      },
-    ];
-    if (label === "seated")
-      boxes.push({
-        centre: { x: seat.at.x, y: seat.at.y / 2, z: seat.at.z - 0.225 },
-        half: { x: 0.25, y: seat.at.y / 2, z: 0.225 },
-        color: 0x9a7b55,
-      });
-    out.push({
-      name: `everyday-type-${label}${suffix}`,
-      times: [0, 2, 4, 6, 8].map((i: number) => ({
-        time:
-          segment.offset + segment.motion.events[i]!.time,
-        label: `press ${text[i]}`,
-      })),
-      performers: [figure(performance, "a", man)],
-      boxes,
-      verdicts,
-    });
-  }
-  return out;
 }
 
 /*
- * The record of `IEverydayTypeCasesBoxesItem`'s site.
+ * The typing cases of `everydayCases` (`everyday-type-seated` and
+ * `everyday-type-standing`).
  */
-type IEverydayTypeCasesBoxesItem = {
-  centre: IAutoMovieVector3;
-  half: IAutoMovieVector3;
-  color: number;
-};
-
-/*
- * The record of `IEverydayTypeCasesWorst`'s site.
- */
-type IEverydayTypeCasesWorst = { miss: number; letter: string };
+export function everydayTypeCases(
+  c: everydayCaseKit.IContext,
+  stage: everydayTypeCases.IStage = {},
+): IMotionCaptureCase[] {
+  const { measure, suffix, location } = c;
+  const out: IMotionCaptureCase[] = [];
+  for (const label of ["seated", "standing"] as const) {
+    const name = `everyday-type-${label}${suffix}`;
+    const built = FamilyCaseKit.attempt(out, name, (): IMotionCaptureCase => {
+      const width = need(stage.keyboardWidth, "Typing cases need authored keyboard width in metres.");
+      const rehearsal = everydayCaseKit.one(
+        c,
+        `${name}-entry`,
+        AutoMovieMotionHumanChain.subject("a"),
+        [],
+        {
+          frames: [
+            { type: "joint", performer: "a", path: ["leftFoot"] },
+            { type: "joint", performer: "a", path: ["rightUpperArm"] },
+          ],
+        },
+      );
+      const entrySample = requireValue(rehearsal.reader.read({ filmSecond: rehearsal.reader.interval.start }));
+      const frames = entrySample.performers.find((row) => row.id === "a")?.frames ?? [];
+      const leftFoot = frames.find((row) => row.path[0] === "leftFoot")?.world.translation;
+      const rightShoulder = frames.find((row) => row.path[0] === "rightUpperArm")?.world.translation;
+      if (leftFoot === undefined || rightShoulder === undefined)
+        throw new Error("Missing entry foot or shoulder frame.");
+      const popliteal = measure.ankleHeight + measure.shank - measure.thighRadius;
+      const seat = {
+        at: { x: 0, y: popliteal, z: leftFoot.z - 0.1 },
+        yaw: 0,
+        depth: 0.45,
+      };
+      const reach = measure.forearm + 0.5 * measure.hand;
+      let start = AutoMovieMotionHumanChain.subject("a");
+      let at: IAutoMovieVector3 = {
+        x: 0,
+        y: measure.shoulderHeight - measure.upperArm - 0.005,
+        z: rightShoulder.z + reach,
+      };
+      if (label === "seated") {
+        const sitTiming = need(stage.sit, "Seated typing case needs authored sit descent, forward, settle and hold durations.");
+        start = start.play({
+          id: "sit",
+          location,
+          ...AutoMovieMotionHumanEveryday.sit({ ...sitTiming, seat }),
+        });
+        const sitting = everydayCaseKit.one(c, `${name}-sit`, start, [], {
+          keypoints: ["a"],
+        });
+        const held = requireValue(sitting.reader.read({ filmSecond: sitting.reader.interval.end }));
+        const root = held.performers.find((row) => row.id === "a")?.root?.position;
+        if (root === undefined) throw new Error("Missing seated root position.");
+        at = {
+          x: 0,
+          y: root.y + measure.shoulderHeight - measure.upperArm,
+          z: root.z + rightShoulder.z + reach,
+        };
+      }
+      const text = "hello world";
+      const prepared = everydayCaseKit.one(
+        c,
+        name,
+        start.play({
+          id: "typeText",
+          location,
+          ...AutoMovieMotionHumanEveryday.typeText({ keyboard: "keyboard", text }),
+        }),
+        [everydayTypeCaseBoard(at, width)],
+        {
+          shapes: ["a"],
+          keypoints: ["a"],
+          polygon: ["a"],
+          frames: [
+            { type: "site", performer: "a", path: ["indexTipLeft"] },
+            { type: "site", performer: "a", path: ["indexTipRight"] },
+          ],
+        },
+      );
+      const { motion, reader, bodies, warnings } = prepared;
+      const typing = reader.actions.filter((row) => row.performer === "a").at(-1);
+      if (typing === undefined) throw new Error("Missing typeText action.");
+      const verdicts: IMotionCaptureCase.IVerdict[] = [
+        ...everydayVerdicts.standard({ motion, reader }, "a"),
+        {
+          name: "fingertip on each key at its press",
+          passed: false,
+          detail: "Unsupported compiler observation: per-keystroke key-centre coordinates and travel are not exposed on IAutoMovieCompilerMotion.",
+        },
+        {
+          name: "key dip 2 to 4 mm",
+          passed: false,
+          detail: "Unsupported compiler observation: per-keystroke key-travel measurement is not exposed on IAutoMovieCompilerMotion.",
+        },
+      ];
+      const boxes: IMotionCaptureCase.IBox[] = [
+        {
+          centre: { x: 0, y: at.y - 0.045, z: at.z + 0.2 },
+          half: { x: 0.6, y: 0.015, z: 0.3 },
+          color: 0x8a6d4b,
+        },
+        {
+          centre: { x: 0, y: at.y - 0.015, z: at.z },
+          half: { x: 0.22, y: 0.015, z: 0.08 },
+          color: 0x444444,
+        },
+      ];
+      if (label === "seated")
+        boxes.push({
+          centre: { x: seat.at.x, y: seat.at.y / 2, z: seat.at.z - 0.225 },
+          half: { x: 0.25, y: seat.at.y / 2, z: 0.225 },
+          color: 0x9a7b55,
+        });
+      return FamilyCaseKit.figures(c.compiler, reader, bodies, {
+        name,
+        times: [0, 2, 4, 6, 8].flatMap((i): IMotionCaptureCase.ITime[] => {
+          const event = typing.events[i];
+          return event === undefined ? [] : [{ time: event.filmSecond, label: `press ${text[i]}` }];
+        }),
+        boxes,
+        verdicts,
+        diagnostics: warnings,
+      });
+    });
+    if (built !== null) out.push(built);
+  }
+  return out;
+}
