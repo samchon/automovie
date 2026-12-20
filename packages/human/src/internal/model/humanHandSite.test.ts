@@ -51,6 +51,24 @@ test("one hand supplies distinct local palm, back and grip frames without drives
   assert.ok(!handSiteMesh(handSiteInput("palmRight", [...observations, observations[0]!])).success);
 });
 
+test("independent hands retain their own reach and calipers across survey frames", () => {
+  const left: Observation[] = (["leftHand", "leftIndexProximal", "leftMiddleProximal",
+    "leftRingProximal", "leftLittleProximal"] as const).map((joint, i) => ({
+    joint, source: "synthetic", posture: "T", frame: "left-up-forward-m",
+    center: { x: i ? 0.72 : 0.6, y: 1.2, z: i ? 0.15 - 0.02 * i : 0.1 },
+    radius: i ? 0.009 : 0.024, ...(i ? {} : { wristRadius: 0.026 }),
+  }));
+  const paired = [...hand(), ...left];
+  const a = humanHandSite("palmLeft", handSiteMesh(handSiteInput("palmLeft", paired)));
+  const b = humanHandSite("palmRight", handSiteMesh(handSiteInput("palmRight", paired)));
+  assert.ok(a.success && b.success);
+  assert.ok(Math.abs(a.value.point.x - 0.06) < 1e-12);
+  assert.ok(Math.abs(b.value.point.x + 0.05) < 1e-12);
+  assert.ok(a.value.point.y < b.value.point.y);
+  const unknown = { ...left[0]!, frame: "forward-up-right-mm" as Observation["frame"] };
+  assert.ok(!handSiteMesh(handSiteInput("palmLeft", [unknown, ...left.slice(1)])).success);
+});
+
 test("pad and tip require the selected distal measurement only", () => {
   const distal: Observation = {
     posture: "T", frame: "left-up-forward-m", source: "synthetic",

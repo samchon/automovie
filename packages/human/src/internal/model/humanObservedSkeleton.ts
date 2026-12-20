@@ -15,6 +15,7 @@ import type {
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
+import { humanObservationFrame } from "./humanObservationFrame";
 
 /**
  * Construct a T-pose directly from registered landmarks in canonical metres.
@@ -57,11 +58,9 @@ function registeredPaths(
   const centerlines: IAutoMovieHumanSharedSkeleton.ILine[] = [];
   for (const [index, item] of observations.entries()) {
     const path: string = `$.observations.${index}`;
-    function convert(v: IAutoMovieVector3, direction: boolean): IAutoMovieVector3 {
-      if (item.frame === "left-up-forward-m") return { ...v };
-      const divisor: number = direction ? 1 : 1000;
-      return { x: v.z / divisor, y: v.y / divisor, z: v.x / divisor };
-    }
+    const frame = humanObservationFrame(item.frame);
+    if (!frame)
+      errors.push(humanParameterError("constraint", path + ".frame", "left-up-forward-m or forward-up-left-mm", "Unknown observation frame."));
     if (item.posture !== posture)
       errors.push(humanParameterError("constraint", path + ".posture", posture, "Inconsistent observation posture."));
     if (!item.source.trim())
@@ -75,11 +74,12 @@ function registeredPaths(
       if (!Number.isFinite(length) || (key === "transverse" && length === 0))
         errors.push(humanParameterError("measurement", path + "." + key, "a finite observation", "Invalid landmark or direction."));
     }
+    if (!frame) continue;
     landmarks.set(item.joint, {
       path,
-      center: convert(item.center, false),
-      toward: item.toward && convert(item.toward, false),
-      transverse: item.transverse && convert(item.transverse, true),
+      center: frame.point(item.center),
+      toward: item.toward && frame.point(item.toward),
+      transverse: item.transverse && frame.direction(item.transverse),
     });
   }
   humanBranches((region, side, parent, branch, endpoint): void => {

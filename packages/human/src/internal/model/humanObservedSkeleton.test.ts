@@ -43,6 +43,11 @@ test("T landmarks preserve units, parent order and coincident control identities
   });
   const result: ReturnType<typeof humanObservedSkeleton> = humanObservedSkeleton(observations);
   assert.ok(result.success);
+  const unknown = humanObservedSkeleton([
+    { ...observations[0]!, frame: "unknown" as IAutoMovieHumanInput.IObservation["frame"] },
+    ...observations.slice(1),
+  ]);
+  assert.ok(!unknown.success && unknown.errors.some((finding) => finding.reason.includes("Unknown observation frame")));
   const mixed: IAutoMovieHumanInput.IObservation[] = observations.flatMap(
     (item: IAutoMovieHumanInput.IObservation): IAutoMovieHumanInput.IObservation[] =>
       [{ ...item, radius: 20 }, { ...item, posture: "bind" }],

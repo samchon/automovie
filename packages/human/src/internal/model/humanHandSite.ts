@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
+import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
@@ -59,10 +60,12 @@ export function handSiteMesh(input: ReturnType<typeof handSiteInput>): Result<{
       const item = selected[0];
       if (!item || selected.length !== 1 || !item.source.trim())
         throw new Error(`Expected one attributed T observation for ${name}.`);
-      const unit = item.frame === "forward-up-left-mm" ? 1000 : 1;
+      const frame = humanObservationFrame(item.frame);
+      if (!frame) throw new Error(`Unknown observation frame on ${name}.`);
+      const unit = frame.unitsPerMetre;
       const convert = (p: Point): [number, number, number] => {
         if (!Number.isFinite(Math.hypot(p.x, p.y, p.z))) throw new Error(`Invalid point on ${name}.`);
-        return unit === 1 ? [p.z, p.y, p.x] : [p.x / unit, p.y / unit, p.z / unit];
+        return frame.ring(p);
       };
       if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
         throw new Error(`Missing positive T radius on ${name}.`);

@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
+import { humanObservationFrame } from "./humanObservationFrame";
 import type { humanRings } from "./humanRings";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 
@@ -44,10 +45,16 @@ export function humanPolygonBind(
             "a positive radius and applicable trunk, wrist or foot measurements", `Incomplete T section for ${joint}.`));
           continue;
         }
-        const unit: number = item.frame === "forward-up-left-mm" ? 1000 : 1;
+        const frame = humanObservationFrame(item.frame);
+        if (!frame) {
+          errors.push(humanFinding("human.polygonBind", "unsupported", ["observations"],
+            "left-up-forward-m or forward-up-left-mm", `Unknown observation frame on ${joint}.`));
+          continue;
+        }
+        const unit: number = frame.unitsPerMetre;
         const section: IAutoMovieHumanInput.ISection | undefined = item.section;
         const foot: IAutoMovieHumanInput.IFoot | undefined = item.foot;
-        const point = (v: IAutoMovieVector3): Triple => unit === 1 ? human(v) : [v.x / unit, v.y / unit, v.z / unit];
+        const point = frame.ring;
         bones.push({
           bone: joint, parent: parents.get(joint)!, position: human(station.position),
           tip: next.joints.length === 0 && next.id.endsWith("End") ? human(next.position) : null,
