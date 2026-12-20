@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
+import type { IAutoMovieCompilerOccurrenceKey } from "./IAutoMovieCompilerOccurrenceKey";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
@@ -12,7 +14,7 @@ export interface IAutoMovieCompilerRegistry {
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
   ): (
     context: IAutoMovieCompilerQueryContext,
-    key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, { type: Mode }>,
+    key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
   ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
 }
 
@@ -22,9 +24,7 @@ export namespace IAutoMovieCompilerRegistry {
    * the full lexical and repeat identity. Reject a mismatch with the
    * registered definition before invoking the service.
    */
-  export type IKey<Key> =
-    | { readonly type: "content"; readonly input: Key }
-    | { readonly type: "occurrence"; readonly input: Key; readonly occurrence: IOccurrence };
+  export type IKey<Key> = IAutoMovieCompilerContentKey<Key> | IAutoMovieCompilerOccurrenceKey<Key>;
 
   export interface IOccurrence {
     readonly owners: readonly IAutoMovieCompilerOwner[];
@@ -45,15 +45,24 @@ export namespace IAutoMovieCompilerRegistry {
      * nested cause. Follow references in the request's own source map.
      * A repeat ordinal here is local to that hop, never its caller's.
      */
-    readonly via?: readonly {
-      readonly segments: readonly (string | number)[];
-      readonly iteration?: number;
-    }[];
+    readonly via?: readonly IAutoMovieCompilerRegistry.IHop[];
     readonly path: "";
     readonly sources: readonly [];
     readonly iterations: readonly [];
-    readonly causes?: readonly IRelative<string>[];
+    readonly causes?: readonly IAutoMovieCompilerRegistry.IRelative<string>[];
     readonly location?: never;
+  }
+
+  /** One path relative to a parent occurrence. */
+  export interface IHop {
+    readonly segments: readonly (string | number)[];
+    /**
+     * Local repeat ordinal, absent outside a repeat.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly iteration?: number;
   }
 
   /**
@@ -77,7 +86,7 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
-      key: Extract<IKey<Key>, { type: Mode }>,
+      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
   }
 }

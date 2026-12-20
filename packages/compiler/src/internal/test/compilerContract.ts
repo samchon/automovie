@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCompiler } from "../../index";
-import type { IAutoMovieCompilerStorage } from "../../index";
+import type { IAutoMovieCompilerFilm, IAutoMovieCompilerFilmRetainedPlay, IAutoMovieCompilerStorage } from "../../index";
 
 /** No-emit consumer example. The test program checks this file without running it. */
 declare const door: IAutoMovieModelDeclaration;
@@ -29,7 +29,7 @@ declare const radius: number;
 declare const transfer: IAutoMovieFilmDeliveryPlan.IRequest;
 declare const decoded: IAutoMovieFilmDeliveryPlan.IContent;
 declare const provenance: IAutoMovieMotionTakeProvenance;
-declare const prior: Parameters<AutoMovieCompiler["film"]["admit"]>[0];
+declare const prior: IAutoMovieCompilerFilm.ITake;
 declare const storage: IAutoMovieCompilerStorage;
 
 declare const identity: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
@@ -160,7 +160,11 @@ const otherUse = compiler.motion.prepare({
 if (!otherUse.success)
   for (const error of otherUse.errors) {
     error.sources.map(source => [source.file, source.line, source.column]);
-    if (error.domain === "motion") error.axis satisfies string;
+    if (error.domain === "motion") {
+      error.axis satisfies string;
+      for (const cause of error.quadratic?.errors ?? [])
+        [cause.sources, cause.segments, cause.iterations, cause.domain];
+    }
     else error.producer satisfies string;
   }
 // @ts-expect-error A performance selection cannot bind to an environment.
@@ -260,7 +264,11 @@ if (repeated.success) {
     frame.value.picture.incoming.view.shotSecond satisfies number;
     frame.value.picture.outgoing.view.shotSecond satisfies number;
   }
-  const play = { production: repeated.value, entryId: "slow" };
+  const play: IAutoMovieCompilerFilmRetainedPlay = { type: "retained", production: repeated.value, entryId: "slow" };
+  compiler.film.anchor({ type: "current", sequenceId: "replay", entryId: "slow" }, 0.75, "after");
+  const ambiguous: Omit<typeof play, "sequenceId"> & Record<"sequenceId", string> = { ...play, sequenceId: "replay" };
+  // @ts-expect-error A retained play cannot also select a potentially different current edit.
+  compiler.film.anchor(ambiguous, 0.75, "after");
   const anchor = compiler.film.anchor(play, 0.75, "after");
   if (anchor.success) {
     const first = {
@@ -272,7 +280,7 @@ if (repeated.success) {
     compiler.film.admit(parent);
     const child = compiler.film.prepare({ ...replay, id: "alternate" });
     if (child.success) {
-      const join = compiler.film.anchor({ production: child.value, entryId: "slow" }, 0.75, "after");
+      const join = compiler.film.anchor({ type: "retained", production: child.value, entryId: "slow" }, 0.75, "after");
       if (join.success)
         compiler.film.branch({
           production: child.value, productionId: first.productionId, provenance,
@@ -322,7 +330,7 @@ const pushed = compiler.film.prepare({
   ],
 });
 const subframe = pushed.success && compiler.film.inspect({
-  subject: { production: pushed.value, entryId: "short" }, target: "guest",
+  subject: { type: "retained", production: pushed.value, entryId: "short" }, target: "guest",
   check: "clearance", interval: [0.01, 0.02], representation: "proxy",
   grid: { origin: 0, rate: { numerator: 30, denominator: 1 } },
 });

@@ -7,3 +7,4 @@ export type * from "./IAutoMovieCompilerFilmStartSample";
 export type * from "./IAutoMovieCompilerFilmTerminal";
 export type * from "./IAutoMovieCompilerFilmUncertain";
 export type { IAutoMovieCompilerFilm } from "./IAutoMovieCompilerFilm";
+export type * from "./IAutoMovieCompilerFilmRetainedPlay";

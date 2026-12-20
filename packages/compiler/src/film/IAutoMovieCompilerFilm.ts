@@ -30,6 +30,7 @@ import type { IAutoMovieCompilerFilmClear } from "./IAutoMovieCompilerFilmClear"
 import type { IAutoMovieCompilerFilmFrameSample } from "./IAutoMovieCompilerFilmFrameSample";
 import type { IAutoMovieCompilerFilmHit } from "./IAutoMovieCompilerFilmHit";
 import type { IAutoMovieCompilerFilmOverlap } from "./IAutoMovieCompilerFilmOverlap";
+import type { IAutoMovieCompilerFilmRetainedPlay } from "./IAutoMovieCompilerFilmRetainedPlay";
 import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilmStartSample";
 import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
 import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
@@ -131,11 +132,7 @@ export declare namespace IAutoMovieCompilerFilm {
   export type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey | IAutoMovieProductionReader;
 
   /** The reader retains the exact production even after editing a same-named sequence. */
-  export type IPlay = IAutoMovieFilmEntryKey | IAutoMovieCompilerFilm.IRetainedPlay;
-  export interface IRetainedPlay {
-    readonly production: IAutoMovieProductionReader;
-    readonly entryId: string;
-  }
+  export type IPlay = IAutoMovieFilmEntryKey | IAutoMovieCompilerFilmRetainedPlay;
 
   export interface IGrid {
     readonly rate: IAutoMovieProductionFrameRate;

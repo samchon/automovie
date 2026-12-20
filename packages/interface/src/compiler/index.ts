@@ -1,8 +1,10 @@
 export type * from "./AutoMovieCompilerFindingKind";
 export type * from "./AutoMovieCompilerSide";
+export type * from "./IAutoMovieCompilerContentKey";
 export type * from "./IAutoMovieCompilerLocated";
 export type * from "./IAutoMovieCompilerLocation";
 export type * from "./IAutoMovieCompilerNode";
+export type * from "./IAutoMovieCompilerOccurrenceKey";
 export type * from "./IAutoMovieCompilerOwner";
 export type * from "./IAutoMovieCompilerQueryContext";
 export type * from "./IAutoMovieCompilerReader";
