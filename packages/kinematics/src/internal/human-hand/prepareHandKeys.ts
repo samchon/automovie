@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieJointPose,
+  IAutoMovieMotionHumanHandSequenceContact as Contact,
   IAutoMovieMotionHumanHandSequencePose as Pose,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPosture,
@@ -26,6 +27,7 @@ export function prepareHandKeys(
   root: Frame,
   entered: readonly IAutoMovieJointPose[],
   bones: Iterable<Bone>,
+  fit?: (contact: Contact, index: number) => Result<readonly IAutoMovieJointPose[], Finding, null>,
 ): Result<Track, Finding, null> {
   const { side, start = "start" } = part.props;
   const chain: Record<Digit, readonly [Bone, Bone, Bone]> = {
@@ -66,40 +68,50 @@ export function prepareHandKeys(
   }
 
   const { keys, back } = part.props;
-  const poses: Map<Digit, Map<number, Pose>> = new Map();
+  const poses: Map<Digit, Map<number, Joints>> = new Map();
   for (const [i, item] of keys.entries()) {
     if (item.event !== undefined) return motionFailure("motion.hand", "service", item.event,
       "an event bound on the action clock", "A finger event needs an emitted instant.", ["keys", i, "event"]);
     for (const [j, digit] of item.digits.entries()) {
       const path: (string | number)[] = ["keys", i, "digits", j];
-      if (digit.type === "contact") {
-        let target = digit.target;
-        while (target.type === "offset" || target.type === "proportional" || target.type === "extended")
-          target = target.of;
-        const name: string = target.type === "site" ? target.entity ?? target.site : target.type;
-        return motionFailure("motion.hand", "service", name, "a digit fit on the posed wrist",
-          "The requested tip or pad requires a contact solve after fitting the arm.", [...path, "target"]);
-      }
-      const changes: Map<number, Pose> = poses.get(digit.digit) ?? new Map();
+      const name: Digit = digit.type === "pose" ? digit.digit :
+        digit.digit === "thumbTip" || digit.digit === "thumbPad" ? "thumb" :
+        digit.digit === "indexTip" || digit.digit === "indexPad" ? "index" :
+        digit.digit === "middleTip" || digit.digit === "middlePad" ? "middle" :
+        digit.digit === "ringTip" || digit.digit === "ringPad" ? "ring" : "little";
+      const changes: Map<number, Joints> = poses.get(name) ?? new Map();
       if (changes.has(i)) return motionFailure("motion.hand", "duplicate", digit.digit,
         "one pose per digit at a key", "The digit was already set at this instant.", [...path, "digit"]);
-      changes.set(i, digit);
-      poses.set(digit.digit, changes);
+      if (digit.type === "contact") {
+        if (!fit) return motionFailure("motion.hand", "service", digit.digit, "a digit fit on the posed wrist",
+          "Contact keys require the final wrist pose.", [...path, "target"]);
+        const result = fit(digit, i);
+        if (!result.success) return result;
+        const angles: Joints = {};
+        for (const joint of result.value)
+          angles[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+        if (chain[name].some((bone) => !angles[bone])) return motionFailure("motion.hand", "reference", name,
+          "a complete fitted digit", "The solved pose is missing a segment.", path);
+        changes.set(i, angles);
+      } else {
+        const [first, second, third] = chain[name];
+        changes.set(i, {
+          [first]: [digit.flexion[0], digit.spread ?? 0, 0],
+          [second]: [digit.flexion[1], 0, 0],
+          [third]: [digit.flexion[2], 0, 0],
+        });
+      }
+      poses.set(name, changes);
     }
   }
   const tracks: Track[] = [];
   for (const [digit, changes] of poses) {
     const selected = chain[digit];
-    const [first, second, third] = selected;
     let joints: Joints = {};
     const frames: Key[] = [key(start, joints, true)];
     for (const [i, item] of keys.entries()) {
-      const pose: Pose | undefined = changes.get(i);
-      if (pose) joints = {
-        [first]: [pose.flexion[0], pose.spread ?? 0, 0],
-        [second]: [pose.flexion[1], 0, 0],
-        [third]: [pose.flexion[2], 0, 0],
-      };
+      const pose: Joints | undefined = changes.get(i);
+      if (pose) joints = pose;
       // Both tangents of an omitted digit's hold must vanish. Other digits
       // can pass through the same instant without a stop.
       const hold: boolean = !pose || (i + 1 < keys.length && !changes.has(i + 1));
