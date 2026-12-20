@@ -50,6 +50,9 @@ export namespace AutoMovieMotionHumanBalanceWalk {
     IAutoMovieMotionHumanBase.IFootfall<string>,
     "target"
   > {
+    /** Landing cue on the shared clock, such as footfall1. */
+    event: string;
+
     /** Bearing point, with +Y the surface normal and +Z the foot's heading. */
     target: IAutoMovieRigidTransform;
   }
@@ -112,7 +115,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
         })
       : AutoMovieMotionHumanBase.footwork<string>({
           on, start: "start", end: "end",
-          steps: props.steps.map(({ target, ...step }) => ({
+          steps: props.steps.map(({ target, event: _event, ...step }) => ({
             ...step, target: station(target),
           })),
           ...(props.sink === undefined ? {} : { sink: props.sink }),
@@ -129,7 +132,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
           { type: "input", name: "pole", operation: "custodyCarry", over: ["base"] },
         ],
         policy: {
-          ...(props.type === "footwork" ? { decisive: "footfall1" } : {}),
+          ...(props.type === "footwork" ? { decisive: props.steps[0].event } : {}),
           interrupts: {
             balanceWalk: [{
               window: { start: 1, end: 1 }, kind: "inertialize", entry: 0,
@@ -143,8 +146,8 @@ export namespace AutoMovieMotionHumanBalanceWalk {
         timing: {
           phases,
           ...(props.type === "footwork" ? {
-            names: Object.fromEntries(props.steps.map(({ time }, index) => [
-              time, `footfall${index + 1}`,
+            names: Object.fromEntries(props.steps.map(({ time, event }) => [
+              time, event,
             ])),
           } : {}),
         },
