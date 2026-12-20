@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { inspectPlacement } from "./inspectPlacement";
 import type {
   IAutoMovieContactReceipt,
@@ -41,6 +42,18 @@ const SCRATCH_REL: THREE.Matrix4 = new THREE.Matrix4();
  * settled state for downstream motion checks.
  */
 export function observePersistentLayerCollisions(
+  world: IPersistentCollisionWorld,
+  props: AutoMovieRenderInspection.IPlacedSceneCollisionProps,
+  layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer,
+): {
+  readonly result: AutoMovieRenderInspection.IPlacedSceneCollisionResult;
+  readonly settled: IObserveLayerSettled;
+} {
+  return inspectPlacement((inspection) => readPersistentLayerCollisions(inspection, world, props, layer));
+}
+
+function readPersistentLayerCollisions(
+  inspection: IAutoMovieCompilerInspection,
   world: IPersistentCollisionWorld,
   props: AutoMovieRenderInspection.IPlacedSceneCollisionProps,
   layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer,
@@ -131,7 +144,7 @@ export function observePersistentLayerCollisions(
       layer.localSeconds,
     );
   const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
-    inspectPlacement((inspection) => inspection.allowances(allowances, layer.localSeconds));
+    inspection.allowances(allowances, layer.localSeconds);
   const scopes: Map<string, string> = new Map();
   for (const entry of allowances) {
     if (entry.firstJoints === undefined && entry.secondJoints === undefined)
@@ -169,9 +182,9 @@ export function observePersistentLayerCollisions(
     }
     pair.hit = {
       ...hit, allowance, seconds: layer.localSeconds,
-      status: inspectPlacement((inspection) => inspection.classify(
+      status: inspection.classify(
         hit.basis, -hit.separation!, Math.max(pair.first.margin, pair.second.margin), allowance,
-      )),
+      ),
     };
     pair.outcome = resolveCollisionHit({
       hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
@@ -223,12 +236,12 @@ export function observePersistentLayerCollisions(
         second: second.id,
         seconds: layer.localSeconds,
         basis,
-        status: inspectPlacement((inspection) => inspection.classify(
+        status: inspection.classify(
           basis,
           -contact.separation,
           margin,
           allowance,
-        )),
+        ),
         separation: contact.separation,
         point: { ...contact.point },
         allowance,
@@ -522,7 +535,7 @@ export function observePersistentLayerCollisions(
     report,
     findings,
     ...(shotPath === undefined ? {} : { shotPath }),
-  });
+  }, inspection);
   return {
     result: { findings, coverage },
     settled: {

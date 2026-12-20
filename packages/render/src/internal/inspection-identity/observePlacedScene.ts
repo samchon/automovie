@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -35,6 +36,13 @@ import { withReceivedContact } from "./withReceivedContact";
 export function observePlacedScene(
   props: IAutoMovieRenderObservePlacedSceneProps,
 ): IAutoMovieRenderObservePlacedSceneResult {
+  return inspectPlacement((inspection) => readPlacedScene(inspection, props));
+}
+
+function readPlacedScene(
+  inspection: IAutoMovieCompilerInspection,
+  props: IAutoMovieRenderObservePlacedSceneProps,
+): IAutoMovieRenderObservePlacedSceneResult {
   const { scene, camera, physicalFrame, checks, time } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [
@@ -45,7 +53,7 @@ export function observePlacedScene(
     for (const [body, segments] of Object.entries(physicalFrame.bodies))
       for (const [bone, segment] of Object.entries(segments)) {
         const result: IAutoMoviePlacedContinuity.IResult =
-          inspectPlacement((inspection) => inspection.continuity({
+          inspection.continuity({
             kind: "transform",
             path: `physical.bodies[${JSON.stringify(body)}][${JSON.stringify(bone)}]`,
             observation: {
@@ -56,7 +64,7 @@ export function observePlacedScene(
                 scale: { x: 1, y: 1, z: 1 },
               },
             },
-          }));
+          });
         if (result.success && result.value.type === "checked")
           appendViolations(
             findings,
@@ -89,6 +97,7 @@ export function observePlacedScene(
       scene,
       matrices,
       rule.input,
+      inspection,
     );
     if (!observed.success) {
       coverage.push({

@@ -1,3 +1,5 @@
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
+import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
@@ -44,6 +46,16 @@ import { witnessAt } from "./witnessAt";
  *   row per layer and per unresolved pair.
  */
 export function observePlacedSceneCollisionMotion(
+  props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
+  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
+    collectCollisionParts,
+  reuse?: ICollisionMotionReuse,
+): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+  return inspectPlacement((inspection) => readPlacedSceneCollisionMotion(inspection, props, collectEnd, reuse));
+}
+
+function readPlacedSceneCollisionMotion(
+  inspection: IAutoMovieCompilerInspection,
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
   collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
     collectCollisionParts,
@@ -323,9 +335,9 @@ export function observePlacedSceneCollisionMotion(
         const [a, b] = candidate;
         const paths: readonly string[] = [a, b];
         const key: string = JSON.stringify([id, "motion", ...paths]);
-        const begin: IAtOutcome = witnessAt(first, a, b, budget, exact);
+        const begin: IAtOutcome = witnessAt(first, a, b, budget, exact, inspection);
         if (begin.kind === "witness") continue;
-        const finish: IAtOutcome = witnessAt(last, a, b, budget, exact);
+        const finish: IAtOutcome = witnessAt(last, a, b, budget, exact, inspection);
         if (finish.kind === "witness") continue;
         const outcome: IOutcome =
           begin.kind === "limit"
@@ -338,6 +350,7 @@ export function observePlacedSceneCollisionMotion(
                     { id, a, b, at, exact, budget, depth: props.limits.depth },
                     from,
                     to,
+                    inspection,
                   );
         if (outcome.kind === "clear") continue;
         if (outcome.kind === "limit") {
