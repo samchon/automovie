@@ -18,6 +18,10 @@ export function createEquidArchetype(
   const animal = declareQuadrupedBody({
     body, withers: withersHeight, girth, foot: "hoof",
     angles: EQUINE_JOINT_ANGLES,
+    section: {
+      across: { dimension: "barrelWidthRadius" },
+      along: { dimension: "barrelDepthRadius" },
+    },
     carried: {
       head: forms.flatMap(({ carried }) => carried?.head ?? []),
       hindquarters: forms.flatMap(({ carried }) => carried?.hindquarters ?? []),
@@ -34,6 +38,15 @@ export function createEquidArchetype(
     tempo: { unit: "", minimum: -1, maximum: 1, source: "Robilliard, Pfau and Wilson 2007, Tables 2 and 3, one stride time standard deviation" },
   };
   const fixed: Record<string, number | undefined> = { withersHeight, girth, mass, saddleBehind, tempo };
+  fixed.torsoAcross = body.section.across;
+  fixed.torsoAlong = body.section.along;
+  limits.torsoAcross = limits.torsoAlong = { ...length, unit: "", source: "Barrel section proportions" };
+  if (params.udder) {
+    fixed.udderStation = params.udder.station;
+    fixed.udderDrop = params.udder.drop;
+    limits.udderStation = { required: true, unit: "", minimum: 0, maximum: 1, source: "Station along the barrel" };
+    limits.udderDrop = length;
+  }
   if (foal) {
     fixed.age = foal.age;
     limits.age = { unit: "", required: true, minimum: 0, maximum: foal.maximum, source: "Days from birth through weaning" };
@@ -41,6 +54,15 @@ export function createEquidArchetype(
   if ("seatSize" in params) {
     fixed.seatSize = params.seatSize;
     limits.seatSize = length;
+  }
+  if ("seatWidth" in params) {
+    fixed.seatWidth = params.seatWidth;
+    limits.seatWidth = length;
+  }
+  if ("maneGrip" in params) {
+    fixed.maneGrip = params.maneGrip;
+    fixed.maneRun = params.maneRun;
+    limits.maneGrip = limits.maneRun = length;
   }
   if ("reinWidth" in params) {
     fixed.reinWidth = params.reinWidth;
@@ -60,7 +82,7 @@ export function createEquidArchetype(
     limits.saddleMass = { ...length, unit: "kg", maximum: "mass", open: "both" };
     limits.swing = { ...length, unit: "degrees" };
     limits.takeUp = { ...length, minimum: 0, maximum: "stirrupDrop", open: "maximum" };
-    limits.letOut = { ...length, open: undefined };
+    limits.letOut = { required: true, minimum: 0, maximum: null, unit: "m", source: "Available leather travel" };
   }
   if ("breechingDrop" in params) {
     fixed.breechingDrop = params.breechingDrop;
@@ -85,9 +107,14 @@ export function createEquidArchetype(
       family, seed, fixed, limits,
       units: {
         ...Object.fromEntries(Object.entries(limits).map(([key, limit]) => [key, limit.unit])),
+        barrelWidthRadius: "m", barrelDepthRadius: "m",
         ...(ears ? { earDiagonal: "m" as const } : {}),
       },
-      ...(ears ? { laws: { earDiagonal: { type: "distance", offsets: ["earWidth", "earThickness"] } } } : {}),
+      laws: {
+        barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
+        barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        ...(ears ? { earDiagonal: { type: "distance" as const, offsets: ["earWidth", "earThickness"] as const } } : {}),
+      },
     },
     parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])],
     connections: [...animal.connections, ...forms.flatMap(({ connections }) => connections ?? [])],
@@ -98,7 +125,6 @@ export function createEquidArchetype(
     physics: {
       mass: { dimension: "mass" }, material: "skin",
       ...(body.foot === undefined ? {} : { rests: body.foot }),
-      ...(animal.shares === undefined ? {} : { shares: animal.shares }),
     },
   };
 }

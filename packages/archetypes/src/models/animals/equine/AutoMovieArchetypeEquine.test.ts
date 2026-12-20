@@ -1,48 +1,56 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import { describe, test } from "vitest";
+import { afterAll, test } from "vitest";
 
-import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
+import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-describe("AutoMovieArchetypeEquine", (): void => {
-  test("anchors mass on the measured warmbloods and scales with the barrel law", (): void => {
-    const mean = AutoMovieArchetypeEquine.JENSEN;
-    const mass = AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeEquine.MASS, {
-      withers: mean.withers,
-      girth: mean.girth,
-    });
-    assert.ok(Math.abs(mass - mean.mass) <= 1e-9, `${mass}`);
-    const doubled = AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeEquine.MASS, {
-      withers: mean.withers * 2,
-      girth: mean.girth * 2,
-    });
-    assert.ok(Math.abs(doubled - mean.mass * 8) <= 1e-9, `${doubled}`);
-  });
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
-  test("builds an equid from a profile and refuses a dimension outside its bands", (): void => {
-    const profile = AutoMovieArchetypeHorse.PROFILE;
-    const model = requireArchetypeFixture(
-      AutoMovieArchetypeEquine.equid(
-        profile,
-        { id: "equid" } as Parameters<typeof AutoMovieArchetypeEquine.equid>[1],
-        1,
-      ),
-    );
-    assert.equal(model.id, "equid");
-    assert.equal(model.archetype, profile.archetype);
-    assert.deepEqual(inspectArchetypeModel(model), []);
-    const refused = AutoMovieArchetypeEquine.equid(
-      profile,
-      {
-        id: "refused",
-        withersHeight: 0.5,
-      } as Parameters<typeof AutoMovieArchetypeEquine.equid>[1],
-      1,
-    );
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some(({ axis }) => axis === "withersHeight"));
-  });
+// MuJoCo da8449a12f4c, src/user/user_objects.cc:1746–1750 and
+// test/user/user_model_test.cc:3528–3548 (FrameScaleTest.MassScale).
+// An explicit mass factor of one keeps mass fixed when lengths double.
+test("changes body size independently of its measured mass", () => {
+  const { horse } = EQUID_INPUTS;
+  for (const scale of [1, 2]) {
+    const declaration = AutoMovieArchetypeEquine.equid("equid", {
+      ...horse, id: "individual",
+      withersHeight: horse.withersHeight * scale, girth: horse.girth * scale,
+    });
+    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+    assert.equal(model.id, "individual");
+    assert.equal(model.archetype, "equid");
+    assert.ok(Math.abs(model.properties!.mass - 640) <= 1e-9);
+    assert.ok(Math.abs(model.dimensions.girth! - 2.04 * scale) <= 1e-9);
+  }
+});
+
+test("reports independent missing physical measurements together", () => {
+  const result = compiler.model.compile(AutoMovieArchetypeEquine.equid("equid", {
+    ...EQUID_INPUTS.horse, withersHeight: 0, girth: 0, mass: 0,
+  }));
+  assert.ok(!result.success);
+  for (const field of ["withersHeight", "girth", "mass"])
+    assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+});
+
+test("only the measured mare supplies a nursing site below the barrel", () => {
+  const bare = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeEquine.equid("horse", EQUID_INPUTS.horse),
+  ));
+  assert.ok(!bare.model.affordances.some(({ id }) => id === "udder"));
+  const mare = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeEquine.equid("horse", EQUID_INPUTS.mare),
+  ));
+  const udder = mare.model.affordances.find(({ id }) => id === "udder");
+  assert.ok(udder);
+  const reader = requireArchetypeFixture(compiler.model.prepare(mare, {
+    tables: ["extent"], sites: [],
+  }));
+  const trunk = requireArchetypeFixture(reader.read({
+    type: "extent", state: {}, parts: ["trunk"], along: { x: 0, y: 1, z: 0 },
+  }));
+  assert.ok(Math.abs(trunk.min - udder.frame.translation.y - 0.15) <= 1e-9);
 });

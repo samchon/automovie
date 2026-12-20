@@ -72,22 +72,20 @@ export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
             aperture: 2 * d.body.bones.pastern * d.withersHeight,
           }) as const,
       ),
-      {
-        // The mare's udder, which the coarse body does not draw: 0.3 of the
-        // trunk from its rear and 0.15 m below the barrel's underside.
+      ...(d.udder ? [{
         id: "udder",
         kind: "surface",
         at: {
           part: "trunk",
           cast: {
-            from: { part: "trunk", station: { at: 0.3 } },
+            from: { part: "trunk", station: { at: d.udder.station } },
             toward: { x: 0, y: -1, z: 0 },
             stop: "exit",
           },
           ...UPRIGHT,
-          offset: { y: -0.15 },
+          offset: { y: -d.udder.drop },
         },
-      },
+      } as const] : []),
       aim("aimNeck", "neck", 0.5),
       aim("aimHead", "head", 0.4),
       aim("aimShoulder", "trunk", 0.85),

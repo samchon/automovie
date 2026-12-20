@@ -6,7 +6,6 @@ import type {
 
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_CHANNEL } from "./EQUINE_SADDLE_TREE_CHANNEL";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
@@ -28,12 +27,10 @@ import { placeEquineBack } from "./placeEquineBack";
  * saddle's middle (`placeEquineBack`), ahead along `z`.
  *
  * @param bar The stirrup bars ahead of the saddle's middle, metres.
- * @param trick Whether the pommel is as wide as a trick saddle's outer grips.
  */
 export function declareEquineSaddleTree(
   d: IEquineTackProps<"saddle" | "both" | "double" | "trick">,
   bar: number,
-  trick: boolean,
 ): IEquineTackForm {
   const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
   const top: number = deck;
@@ -129,7 +126,7 @@ export function declareEquineSaddleTree(
       join("saddle-waist", twist, pommel),
       join("saddle-pommel", pommel, {
         z: front,
-        half: trick ? EQUINE_SADDLE_SEAT_WIDTH / 2 : waist,
+        half: d.tack === "trick" ? d.seatWidth / 2 : waist,
         top: crest,
       }),
       join(

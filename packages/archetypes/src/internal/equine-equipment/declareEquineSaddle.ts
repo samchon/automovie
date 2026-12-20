@@ -11,12 +11,9 @@ import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The riding saddle with its two stirrups and the reins.
- *
- * @param trick Whether the pommel carries a trick saddle's outer grips.
  */
 export function declareEquineSaddle(
   d: IEquineTackProps<"saddle" | "both" | "double" | "trick">,
-  trick: boolean,
 ): IEquineTackForm[] {
   const { deck } = EQUINE_SADDLE_TREE_STOCK;
   // The stirrup bars, ahead of the saddle's middle.
@@ -24,7 +21,7 @@ export function declareEquineSaddle(
   const cheek: number = 0.75 * deck;
   const tread: number = deck - d.stirrupDrop;
   return [
-    declareEquineSaddleTree(d, bar, trick),
+    declareEquineSaddleTree(d, bar),
     ...EQUINE_HARNESS_SIDES.map(([side, sign]) =>
       declareEquineStirrup({
         side,

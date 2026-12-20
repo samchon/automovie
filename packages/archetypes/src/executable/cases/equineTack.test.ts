@@ -1,19 +1,43 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
-const horse = (tack: AutoMovieArchetypeEquine.Tack, seed: number = 91) =>
-  requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack }, seed));
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function horse(tack: AutoMovieArchetypeEquine.Tack, seed = 91) {
+  const publication = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment[tack] }, seed),
+  ));
+  const { model } = publication;
+  const affordance = (id: string) => {
+    const site = model.affordances.find((candidate) => candidate.id === id);
+    assert.ok(site, id);
+    return site;
+  };
+  const direction = (site: string, axis: "x" | "y") => {
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+      tables: ["direction"], sites: [site],
+    }));
+    return requireArchetypeFixture(reader.read({ type: "direction", state: {}, from: { site, axis } })).unit;
+  };
+  const segments = (name: string) => requireArchetypeFixture(
+    compiler.model.product(publication, { type: "features" }),
+  ).filter(({ source }) => source.path[0] === name && typeof source.feature === "number");
+  return { ...model, affordance, direction, segments };
+}
 type Horse = ReturnType<typeof horse>;
 
 const ids = (model: Horse): string[] => model.affordances.map(({ id }) => id);
 const parts = (model: Horse): string[] => model.parts.map(({ id }) => id);
 const at = (model: Horse, id: string) =>
-  model.affordance(id as AutoMovieArchetypeEquine.Affordance).frame
+  model.affordance(id).frame
     .translation;
 const placed = (model: Horse, id: string) => {
   const part = model.parts.find((each) => each.id === id);
@@ -40,18 +64,39 @@ const mirrored = (
 const RIDING = ["saddle", "both", "double", "trick"] as const;
 
 describe("a horse's tack", (): void => {
-  test("weighs a saddle on every riding tack and nothing on tack with no stated weight", (): void => {
-    const added = (tack: AutoMovieArchetypeEquine.Tack): number => {
+  test("keeps the weighed total and assigns the saddle's own mass", () => {
+    for (const tack of [...RIDING, "sidesaddle", "pack", "harness", "bareback", "surcingle", "bare"] as const) {
       const model = horse(tack);
-      return model.properties.mass - model.dimensions.mass!;
+      near(model.properties!.mass, EQUID_INPUTS.horse.mass, tack);
+      const equipment = EQUID_INPUTS.equipment[tack];
+      if ("saddleMass" in equipment) near(model.masses.saddle!, equipment.saddleMass, tack);
+      if (equipment.tack === "pack") {
+        for (const side of ["left", "right"]) {
+          const pads = model.segments(`pad-${side}`);
+          assert.equal(pads.length, equipment.segments);
+          near(pads.reduce((total, { partId }) => total + model.masses[partId]!, 0), equipment.padMass, side);
+        }
+      }
+    }
+  });
+
+  test("admits a flush pair of loads and reports both overhangs", () => {
+    const pad = EQUID_INPUTS.equipment.pack;
+    const load = {
+      id: "box", location: EQUID_INPUTS.horse.location,
+      length: pad.along, height: pad.across / 2, thickness: pad.thickness, mass: pad.padMass,
     };
-    const saddle: number = added("saddle");
-    assert.ok(saddle > 0);
-    for (const tack of RIDING) near(added(tack), saddle, tack);
-    assert.ok(added("sidesaddle") > 0 && added("sidesaddle") !== saddle);
-    assert.ok(added("pack") > 0);
-    for (const tack of ["harness", "bareback", "surcingle", "bare"] as const)
-      near(added(tack), 0, tack);
+    const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, load);
+    assert.equal(models.leftLoad, models.rightLoad);
+    const { model } = requireArchetypeFixture(compiler.model.compile(models.leftLoad));
+    near(model.properties!.mass, load.mass, "one load");
+    const invalid = AutoMovieArchetypeEquinePackLoad.prepare(pad, {
+      ...load, length: pad.along * 2, height: pad.across,
+    });
+    const result = compiler.model.compile(invalid.models.leftLoad);
+    assert.ok(!result.success);
+    for (const field of ["length", "height"])
+      assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
   });
 
   test("lays the lead on mounted and packed tack and the hitch only in harness", (): void => {
@@ -111,8 +156,8 @@ describe("a horse's tack", (): void => {
     const model = horse("sidesaddle", 97);
     const seat = model.affordance("seat");
     assert.ok(seat.frame.translation.x > 0, "near side");
-    near(AutoMovieArchetypeFrame.axis(seat.frame, "x").z, -1, "tailward line");
-    near(AutoMovieArchetypeFrame.axis(seat.frame, "y").y, 1, "upright");
+    near(model.direction("seat", "x").z, -1, "tailward line");
+    near(model.direction("seat", "y").y, 1, "upright");
     assert.deepEqual(seat.footrests, { left: "leftStirrup" });
     assert.equal(seat.astride, undefined);
     assert.ok(!ids(model).includes("rightStirrup"));
@@ -135,16 +180,12 @@ describe("a horse's tack", (): void => {
     near(seat.y, pad.frame.translation.y, "seat on the pad");
     assert.ok(seat.z <= pad.frame.translation.z + pad.depth! / 2);
     assert.ok(at(model, "leftHandle").y > pad.frame.translation.y);
-    const segments = parts(model).filter((id) =>
-      id.startsWith("surcingle-left-"),
-    );
-    assert.ok(segments.length > 0);
-    for (const id of segments)
-      mirrored(
-        placed(model, id),
-        placed(model, id.replace("left", "right")),
-        id,
-      );
+    const left = model.segments("surcingle-left");
+    const right = model.segments("surcingle-right");
+    assert.equal(left.length, EQUID_INPUTS.equipment.surcingle.segments);
+    assert.equal(right.length, left.length);
+    left.forEach(({ frame }, index) =>
+      mirrored(frame.translation, right[index]!.frame.translation, "surcingle"));
   });
 
   test("seats the pillion behind the saddle's seat, only under a double", (): void => {
@@ -190,14 +231,14 @@ describe("a horse's tack", (): void => {
       placed(model, "collar-right"),
       "collar",
     );
-    const breeching = parts(model).filter((id) =>
-      /^breeching-\d+$/.test(id),
-    );
-    assert.ok(breeching.length > 0);
-    for (const id of breeching)
-      near(placed(model, id).y, placed(model, breeching[0]!).y, id);
-    for (const id of parts(model).filter((each) => /^girth-\d+$/.test(each)))
-      near(placed(model, id).z, hitch.frame.translation.z, id);
+    const breeching = model.segments("breeching");
+    const girth = model.segments("girth");
+    assert.equal(breeching.length, EQUID_INPUTS.equipment.harness.segments);
+    assert.equal(girth.length, breeching.length);
+    for (const { frame, partId } of breeching)
+      near(frame.translation.y, breeching[0]!.frame.translation.y, partId);
+    for (const { frame, partId } of girth)
+      near(frame.translation.z, hitch.frame.translation.z, partId);
   });
 
   test("rests a pack's loads on mirrored pads and ties the follower on the spine", (): void => {
@@ -207,24 +248,20 @@ describe("a horse's tack", (): void => {
       ["leftLoad", 1],
       ["rightLoad", -1],
     ] as const) {
-      const out = AutoMovieArchetypeFrame.axis(
-        model.affordance(id).frame,
-        "y",
-      );
+      const out = model.direction(id, "y");
       assert.ok(sign * out.x > 0 && Math.abs(out.z) <= 1e-9, id);
     }
     const tie = at(model, "tie");
     near(tie.x, 0, "tie");
     assert.ok(tie.z < at(model, "leftLoad").z);
-    const pads = parts(model).filter((id) => id.startsWith("pad-left-"));
-    assert.ok(pads.length > 0);
-    for (const id of pads)
-      mirrored(
-        placed(model, id),
-        placed(model, id.replace("left", "right")),
-        id,
-      );
-    for (const id of ["cinch-1", "breast-1", "breeching-1", "hip-left"])
-      assert.ok(parts(model).includes(id), id);
+    const left = model.segments("pad-left");
+    const right = model.segments("pad-right");
+    assert.equal(left.length, EQUID_INPUTS.equipment.pack.segments);
+    assert.equal(right.length, left.length);
+    left.forEach(({ frame }, index) =>
+      mirrored(frame.translation, right[index]!.frame.translation, "pad"));
+    for (const id of ["cinch", "breast", "breeching"])
+      assert.ok(model.segments(id).some(({ source }) => source.feature === 1), id);
+    assert.ok(parts(model).includes("hip-left"));
   });
 });

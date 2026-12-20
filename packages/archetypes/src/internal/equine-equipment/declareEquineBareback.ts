@@ -1,4 +1,3 @@
-import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
@@ -21,7 +20,7 @@ export function declareEquineBareback(
             z: d.seatSize / 2,
           }),
           depth: d.seatSize,
-          width: EQUINE_SADDLE_SEAT_WIDTH,
+          width: d.seatWidth,
           astride: true,
           mount: "left",
         },

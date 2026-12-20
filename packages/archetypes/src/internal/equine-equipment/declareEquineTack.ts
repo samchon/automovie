@@ -21,12 +21,12 @@ export function declareEquineTack(
     case "double":
     case "trick":
       return [
-        ...declareEquineSaddle(d, d.tack === "trick"),
+        ...declareEquineSaddle(d),
         ...(d.tack === "both" ? [declareEquineHarness(d)] : []),
         ...(d.tack === "double" ? [declareEquinePillion(d)] : []),
         ...(d.tack === "trick" ? [declareEquineTrick(d)] : []),
         declareEquineLead(d),
-        declareEquineMane(),
+        declareEquineMane(d.maneGrip, d.maneRun),
       ];
     case "bareback":
       return [...declareEquineBareback(d), declareEquineLead(d)];

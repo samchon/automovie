@@ -1,6 +1,4 @@
 import { EQUINE_MANE_HAIR } from "../equine-body-placement/EQUINE_MANE_HAIR";
-import { EQUINE_MANE_HANDFUL } from "../equine-body-placement/EQUINE_MANE_HANDFUL";
-import { EQUINE_MANE_RUN } from "../equine-body-placement/EQUINE_MANE_RUN";
 import type { IEquineTackForm } from "./IEquineTackForm";
 
 /**
@@ -10,7 +8,7 @@ import type { IEquineTackForm } from "./IEquineTackForm";
  * It stays on the trunk with the saddle. A swimming horse's rider holds it with
  * the reins loose (Horse Training by Modern Methods, cited by #3953).
  */
-export function declareEquineMane(): IEquineTackForm {
+export function declareEquineMane(aperture: number, length: number): IEquineTackForm {
   // The neck's bar runs up its local Y and its crest faces -Z.
   const crest = { part: "neck", align: { y: "min", z: "min" } } as const;
   return {
@@ -21,8 +19,8 @@ export function declareEquineMane(): IEquineTackForm {
         share: 0,
         shape: {
           type: "cylinder",
-          radius: EQUINE_MANE_HANDFUL / 2,
-          height: EQUINE_MANE_RUN,
+          radius: aperture / 2,
+          height: length,
         },
       },
     ],
@@ -39,8 +37,8 @@ export function declareEquineMane(): IEquineTackForm {
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: EQUINE_MANE_HANDFUL,
-        length: EQUINE_MANE_RUN,
+        aperture,
+        length,
         rides: null,
       },
     ],

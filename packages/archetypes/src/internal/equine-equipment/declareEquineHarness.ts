@@ -163,7 +163,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
     });
     const balls = [
       ball(EQUINE_HARNESS_ENDS.draft[side], ring, metal, {
-        part: { path: ["collar"], feature: side },
+        part: `collar-${side}`,
         align: { y: "min" },
       }),
       ball(EQUINE_HARNESS_ENDS.ring[side], ring, metal, {

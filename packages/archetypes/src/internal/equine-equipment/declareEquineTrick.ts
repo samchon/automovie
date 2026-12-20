@@ -2,7 +2,6 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
@@ -20,7 +19,7 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
   const pommel: number = d.seatSize / 2;
-  const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
+  const half: number = d.seatWidth / 2;
   const crest: number = top + gripRise;
   const hornTop: number = crest + horn;
   const strapTop: number = deck / 2;
@@ -96,7 +95,7 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
         id: "hippodrome",
         kind: "stirrup",
         at: place(0, top, 0),
-        width: EQUINE_SADDLE_SEAT_WIDTH,
+        width: d.seatWidth,
         length: hippodrome,
       },
     ],

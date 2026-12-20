@@ -1,4 +1,3 @@
-import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
@@ -17,7 +16,7 @@ export function declareEquinePillion(d: IEquineTackProps<"double">): IEquineTack
         share: 0,
         shape: {
           type: "box",
-          width: EQUINE_SADDLE_SEAT_WIDTH,
+          width: d.seatWidth,
           height: thick,
           depth,
         },
@@ -37,7 +36,7 @@ export function declareEquinePillion(d: IEquineTackProps<"double">): IEquineTack
         kind: "seat",
         at: { part: "pillionPad", align: { y: "max", z: "max" } },
         depth,
-        width: EQUINE_SADDLE_SEAT_WIDTH,
+        width: d.seatWidth,
         astride: true,
         mount: "left",
       },

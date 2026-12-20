@@ -10,7 +10,10 @@ export namespace AutoMovieArchetypeEquine {
   export interface IBody {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    body: AutoMovieArchetypeQuadrupedBody.IBody;
+    /** The compiler distributes the residual mass after weighing the tack. */
+    body: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> & { mass?: never };
+    /** Only a nursing mare supplies a contact below the barrel. */
+    udder?: { station: number; drop: number };
     withersHeight: number;
     girth: number;
     /** Weighed total including all worn equipment. */
@@ -40,6 +43,12 @@ export namespace AutoMovieArchetypeEquine {
     /** Outward swing limit in degrees. */
     swing: number;
     segments: number;
+  }
+
+  /** A rider holds this length of mane on the crest, with the given grip diameter. */
+  export interface IMane {
+    maneGrip: number;
+    maneRun: number;
   }
 
   /** The blinker's station is a fraction along the cheekpiece from the poll. */
@@ -81,13 +90,13 @@ export namespace AutoMovieArchetypeEquine {
   /** Only the selected equipment needs measurements. */
   export type IParams = IBody & (
     | { tack: "bare" }
-    | ({ tack: "bareback"; seatSize: number } & IBridle)
-    | ({ tack: "saddle" } & IRiding)
-    | ({ tack: "both" } & IRiding & IHarness)
+    | ({ tack: "bareback"; seatSize: number; seatWidth: number } & IBridle)
+    | ({ tack: "saddle" } & IRiding & IMane)
+    | ({ tack: "both" } & IRiding & IMane & IHarness)
     | ({ tack: "harness" } & IHarness)
     | ({ tack: "pack" } & IPack)
-    | ({ tack: "double"; pillion: { depth: number; thick: number; gap: number } } & IRiding)
-    | ({ tack: "trick"; trick: { horn: number; strap: number; hippodrome: number } } & IRiding)
+    | ({ tack: "double"; seatWidth: number; pillion: { depth: number; thick: number; gap: number } } & IRiding & IMane)
+    | ({ tack: "trick"; seatWidth: number; trick: { horn: number; strap: number; hippodrome: number } } & IRiding & IMane)
     | ({ tack: "sidesaddle"; near: number; rise: number; seatWidth: number } & IRiding)
     | ({ tack: "surcingle" } & IVault)
   );
@@ -116,8 +125,7 @@ export namespace AutoMovieArchetypeEquine {
    *   socket a halter's seat is laid on, `+Y` along the head.
    * - `saddle`: the top of the back, where a saddle's middle lies, `+Y` out of
    *   the back.
-   * - `udder`: the mare's udder a foal suckles at, 0.3 of the trunk from its rear
-   *   and 0.15 m below the barrel's underside, `+Y` up.
+   * - `udder`: the mare's udder a foal suckles at, when supplied.
    * - `leftForeHoof`, `rightForeHoof`, `leftHindHoof`, `rightHindHoof`: each foot
    *   to hold up, gripped round the pastern.
    * - `aimNeck`, `aimHead`, `aimShoulder`, `aimBarrel`, `aimHindquarters`: the
@@ -172,8 +180,7 @@ export namespace AutoMovieArchetypeEquine {
    *   the drags and the hippodrome strap across the seat a standing rider's
    *   feet go under.
    *
-   * A tack lacks the ids of the others; the `lead` is the riding saddle's and
-   * the pack saddle's.
+   * Riding, bareback, side and pack configurations include the lead.
    */
   export type Affordance =
     | AutoMovieArchetypeQuadrupedBody.Bone

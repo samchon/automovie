@@ -113,7 +113,7 @@ export function declareEquineSideSaddle(
       tread: (ahead) =>
         placeEquineBeside(
           placeEquineBack(d.saddleBehind, {
-            // The seat's 0.04 m top, down by the shortened drop.
+            // The seat's 0.04 m top, down by the measured drop.
             y: 0.04 - d.stirrupDrop,
             z: ahead,
           }),
