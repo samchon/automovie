@@ -21,7 +21,5 @@ export function strikingPart(
   if (effector.type === "hand" && bound.type === "hand" && side === effector.side &&
       side === bound.side && bone === `${side}Hand` && (effector.surface ?? "palm") === (bound.surface ?? "palm"))
     return side === "left" ? "leftHand" : "rightHand";
-  if (effector.type === "head" && bound.type === "head" && bone === "head" &&
-      (effector.point ?? "forehead") === (bound.point ?? "forehead")) return "head";
   return null;
 }

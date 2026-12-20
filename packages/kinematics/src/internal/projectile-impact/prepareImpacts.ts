@@ -16,6 +16,7 @@ import type { prepareLaunch } from "../projectile-flight/prepareLaunch";
 import { preparePaths } from "../projectile-flight/preparePaths";
 import { sphereTouch } from "./sphereTouch";
 import { strikingPart } from "./strikingPart";
+import { targetsProp } from "./targetsProp";
 
 export function prepareImpacts(
   snapshot: IPerformanceSnapshot,
@@ -33,8 +34,10 @@ export function prepareImpacts(
   for (const { launch } of retained?.releases?.values() ?? []) controlled.add(launch.prop);
   for (const { parts } of humans) for (const part of parts)
     if (part.type === "drive") controlled.add(part.props.prop);
-  const landings: Map<Reader.IAction, IStrikeLocator> = new Map();
-  for (const locator of locators) if (locator.contact !== undefined) landings.set(locator.row, locator);
+  // Strike and custody share the scheduled row, including its repeat occurrence.
+  const landings: Map<Reader.IAction, IStrikeLocator | null> = new Map();
+  for (const locator of locators) if (locator.contact !== undefined)
+    landings.set(locator.row, landings.has(locator.row) ? null : locator);
   const releases: Map<string, Release> = new Map();
   const contacts: Reader.IContact[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
@@ -58,13 +61,20 @@ export function prepareImpacts(
     if (aim.type === "deflect")
       return motionFailure("motion.impact", "service", prop, "a measured incoming contact velocity",
         "No fitted material velocity determines the normal response.", ["aim"]);
-    const landing: IStrikeLocator | undefined = landings.get(row);
+    const landing: IStrikeLocator | null | undefined = landings.get(row);
+    if (landing === null) return motionFailure("motion.impact", "conflict", prop,
+      "one landing for one struck prop", "The landing is ambiguous or already used.", ["prop"]);
     if (!landing?.point || !landing.struck || landing.contact !== time)
       return motionFailure("motion.impact", "reference", strike.time, "a landing on this occurrence and instant",
         "The action has no matching strike contact.", ["time"]);
+    if (landing.taken) return motionFailure("motion.impact", "conflict", prop,
+      "a free strike", "The partner's blade takes this landing.", ["prop"]);
     const part: Reader.IContact["part"] | null = strikingPart(strike, landing.point);
     if (!part) return motionFailure("motion.impact", "conflict", strike.effector.type,
       "the same striking surface and carrying hand", "The landing uses another effector.", ["effector"]);
+    if (!targetsProp(landing.struck, prop, contact === "sphere"))
+      return motionFailure("motion.impact", "conflict", prop, "the struck prop's site or a verified sphere contact",
+        "The landing does not identify this prop's material.", ["prop"]);
     if (contact === "sphere") {
       const sphere: Launch.ISphere | undefined = retained?.spheres?.get(prop);
       if (!sphere) return motionFailure("motion.impact", "reference", prop, "one measured spherical collider",
@@ -72,6 +82,7 @@ export function prepareImpacts(
       const touch: ReturnType<typeof sphereTouch> = sphereTouch(reader, row, time, landing.point, staged.frame, sphere);
       if (!touch.success) return touch;
     }
+    landings.set(row, null);
     releases.set(prop, { row, time, prop, frame: structuredClone(staged.frame), props: { aim } });
     contacts.push({
       performer: row.performer, action: row.action, counterpart: prop, part, kind: "strike",

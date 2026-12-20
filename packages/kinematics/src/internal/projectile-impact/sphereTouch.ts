@@ -38,7 +38,7 @@ export function sphereTouch(
         "The action specifies different contact distances.", [key]);
     tolerance = value;
   }
-  const sample: ReturnType<Reader["read"]> = reader.read({ filmSecond });
+  const sample: ReturnType<Reader["read"]> = reader.read({ filmSecond, side: "left" });
   if (!sample.success) return sample;
   const actor: Reader.ISubject | undefined = sample.value.performers.find((item) => item.id === row.performer);
   const joint: IAutoMovieResolvedBone | undefined = actor?.bones?.[Index[point.bone]];
