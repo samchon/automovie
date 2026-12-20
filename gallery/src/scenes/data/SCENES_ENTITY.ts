@@ -93,6 +93,18 @@ const FLOCK = {
 };
 
 /** Read a named SDK law on a stock entity through a serializable composition. */
+const FISH = {
+  length: 0.3175, peduncle: 0.269875,
+  widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
+  depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
+  caudalSpread: 0.076, dorsalHeight: 0.025, pectoralLength: 0.025, finThickness: 0.002,
+} as const;
+
+const SNAKE = {
+  length: 0.99, mass: 0.45, headRadius: 0.012,
+  radii: [0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.008, 0.002],
+} as const;
+
 function study(
   id: string,
   title: string,
@@ -404,11 +416,11 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("fish-tail", "Body and tail wave", "A lateral wave grows toward the fish's tail while the snout stays in place.", "createFish", {
     name: "AutoMovieMotionFish.bodyTailPose",
     params: { tailAmplitude: 0.1, frequency: 3, start: 0, end: 3 },
-  }, 3),
+  }, 3, { params: FISH }),
   study("snake-serpentine", "Serpentine body wave", "The snake's articulated body carries a wave from head to tail.", "createSnake", {
     name: "AutoMovieMotionSnake.serpentinePose",
     params: { wavelength: 2 / 3, frequency: 1, winding: 40, start: 0, end: 3 },
-  }, 3),
+  }, 3, { params: SNAKE }),
   groupStudy("flock", "Birds align in a flock", "The birds turn toward a shared destination while keeping space between neighbours.", "createBird", {
     name: "AutoMovieMotionFlock.plan", subjects: ["lead", "left", "right"],
     params: { ...FLOCK, goal: { x: 0, y: 1.5, z: 6 }, start: 0, end: 4 },
@@ -420,7 +432,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   groupStudy("fish-school", "Fish school between two depths", "The moving school stays between the riverbed and its surface.", "createFish", {
     name: "AutoMovieMotionFlock.school", subjects: ["lead", "left", "right"],
     params: { ...FLOCK, bottom: 1, surface: 2, start: 0, end: 4 },
-  }, 4),
+  }, 4, { params: FISH }),
   groupStudy("insect-swarm", "Bees in a swarm", "Bees attract and avoid one another without aligning their headings.", "createInsect", {
     name: "AutoMovieMotionFlock.swarm", subjects: ["lead", "left", "right"],
     params: { ...FLOCK, start: 0, end: 4 },

@@ -1,8 +1,9 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
+  AutoMovieArchetypeDoor,
   type AutoMovieArchetypeCar,
   type AutoMovieArchetypeDoubleScull,
-  AutoMovieArchetypeDoor,
 } from "@automovie/archetypes";
 
 import type {
@@ -1134,11 +1135,28 @@ function heavyHaul(): IScene {
   const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams });
   // Use the upper end of the door model's mass and opening force bands.
   const doorParams = { mass: 45, force: 22.2 };
-  const door = ArchetypeRegistry.requireValue(
-    AutoMovieArchetypeDoor.create({ kind: "hinged", ...doorParams }),
-  );
-  const resistance = ArchetypeRegistry.requireValue(AutoMovieArchetypeDoor.hingeResistance(door));
-  const handle = door.affordance("pull").frame.translation;
+  const compiler = new AutoMovieCompiler();
+  const { resistance, handle } = (() => {
+    try {
+      const declaration = AutoMovieArchetypeDoor.create({
+        kind: "hinged", ...doorParams, id: "door",
+        location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
+      });
+      const publication = ArchetypeRegistry.requireValue(compiler.model.compile(declaration));
+      const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
+      const hinge = joints.find(({ id }) => id === "hinge");
+      if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
+      return {
+        resistance: ArchetypeRegistry.requireValue(compiler.model.product(publication, {
+          type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
+          force: doorParams.force, site: "pull",
+        })),
+        handle: publication.model.affordances.find(({ id }) => id === "pull")!.frame.translation,
+      };
+    } finally {
+      compiler.close();
+    }
+  })();
   const doorX = -2.65;
   const doorZ = 2.9;
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -1217,6 +1235,9 @@ function rowing(): IScene {
         driveEnd: 0.7,
         recoveryStart: 0.25,
         bladeClearance: 0.04,
+        catch: 62, finish: 43.5,
+        slip: { catch: 7.7, finish: 14.1 },
+        rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
       },
     },
   };

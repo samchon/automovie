@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionRowing,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -217,7 +218,7 @@ export namespace IPlaygroundComposition {
   }
 
   /** Plain values for producer dimensions and nested equipment fittings. */
-  export type IObjectParameter = number | string | IObjectParameters;
+  export type IObjectParameter = number | string | readonly number[] | IObjectParameters;
 
   /** Named values in a placed object's producer parameters. */
   export interface IObjectParameters {
@@ -457,6 +458,10 @@ export namespace IPlaygroundComposition {
     driveEnd: number;
     recoveryStart: number;
     bladeClearance: number;
+    catch: number;
+    finish: number;
+    slip: IAutoMovieMotionRowing.ISlip;
+    rhythm: IAutoMovieMotionRowing.IRhythm;
   }
 
   interface IVehiclePlacement {

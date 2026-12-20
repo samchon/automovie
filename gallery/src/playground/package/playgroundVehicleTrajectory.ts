@@ -298,6 +298,10 @@ function drive(
       surface: ocean,
       stroke: {
         stroke: row.stroke,
+        catch: row.catch,
+        finish: row.finish,
+        slip: row.slip,
+        rhythm: row.rhythm,
         clearance: row.bladeClearance,
         slide: { driveEnd: row.driveEnd, recoveryStart: row.recoveryStart },
       },
