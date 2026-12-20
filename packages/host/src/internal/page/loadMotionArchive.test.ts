@@ -1,4 +1,5 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieCompilerMotion } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -87,4 +88,60 @@ test("a fresh compiler restores private bytes and publishes only the matching sc
     assert.deepEqual(rebuilt.bytes, initial.bytes);
   }
   assert.equal((await load(1, "two")).cache, "miss");
+});
+
+test("misses and hits emit each ordered stage warning once and keep silent stages silent", async (): Promise<void> => {
+  const root: string = await mkdtemp(path.join(tmpdir(), "motion-warnings-"));
+  const entry: string = path.join(root, "source.ts");
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  function warning(producer: string): IAutoMovieCompilerFinding<"range"> {
+    return {
+      producer, domain: "compiler", severity: "warning", kind: "range",
+      segments: ["trial"], path: "$input.trial", value: 1,
+      expected: "A complete performance", reason: producer + " warning",
+      fix: "Review this performance.", sources: [], iterations: [],
+    };
+  }
+  try {
+    for (const stages of [[], ["record"], ["submit", "adopt", "record"]]) {
+      for (const cache of ["miss", "hit"]) {
+        const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+          identity: () => ({
+            compilerDigest: "sdk", productionDigest: JSON.stringify(stages),
+            runtime: process.version, platform: process.platform, architecture: process.arch,
+          }),
+        });
+        try {
+          const session: AutoMovieCompiler = compiler.open(entry);
+          const submit: AutoMovieCompiler["replace"] = session.replace.bind(session);
+          const adopt: AutoMovieCompiler["archive"] = session.archive.bind(session);
+          const record: IAutoMovieCompilerMotion["record"] = session.motion.record.bind(session.motion);
+          compiler.open = () => session;
+          session.replace = (nodes) => ({
+            ...submit(nodes), warnings: stages.includes("submit") ? [warning("submit")] : [],
+          });
+          session.archive = async (target, store) => ({
+            ...await adopt(target, store), warnings: stages.includes("adopt") ? [warning("adopt")] : [],
+          });
+          session.motion.record = (...args) => ({
+            ...record(...args), warnings: stages.includes("record") ? [warning("record")] : [],
+          });
+          const lines: string[] = [];
+          const result: IMotionArchive = await loadMotionArchive(
+            compiler, storage, entry, "exports.default = " + JSON.stringify({
+              declarations: [takePerformance(1)], performance: "trial",
+              rates: [{ numerator: 24, denominator: 1 }],
+            }),
+            (line: string): void => { lines.push(line); },
+          );
+          assert.equal(result.cache, cache);
+          assert.deepEqual(lines, stages.map((stage: string): string => JSON.stringify(warning(stage))));
+        } finally {
+          compiler.close();
+        }
+      }
+    }
+  } finally {
+    await rm(root, { recursive: true });
+  }
 });

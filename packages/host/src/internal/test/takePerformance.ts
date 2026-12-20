@@ -25,8 +25,8 @@ export function takePerformance(seconds: number): IAutoMovieMotionPerformance {
         program: {
           type: "program", id: "hold", location,
           parameters: [
-            { type: "seconds", name: "start", clock: "local", default: 0 },
-            { type: "seconds", name: "end", clock: "local", default: seconds },
+            { type: "seconds", name: "start", clock: "film", default: 0 },
+            { type: "seconds", name: "end", clock: "film", default: seconds },
           ],
           commands: [{
             id: "pose", location, type: "hold", start: "start", end: "end",

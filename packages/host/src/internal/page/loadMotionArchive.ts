@@ -12,24 +12,25 @@ export async function loadMotionArchive(
   storage: IAutoMovieCompilerStorage,
   entry: string,
   bundle: string,
+  write: (line: string) => void = console.error,
 ): Promise<IMotionArchive> {
-  const source: IMotionModule = await runMotionBundle(entry, bundle, console.error);
+  const source: IMotionModule = await runMotionBundle(entry, bundle, write);
   const session: AutoMovieCompiler = compiler.open(entry);
   const submitted: ReturnType<AutoMovieCompiler["replace"]> =
     session.replace(source.declarations);
+  for (const warning of submitted.warnings ?? []) write(JSON.stringify(warning));
   if (!submitted.success)
     throw new Error(JSON.stringify(submitted.errors), { cause: submitted.errors });
-  for (const warning of submitted.warnings ?? []) console.error(JSON.stringify(warning));
   const adopted: Awaited<ReturnType<AutoMovieCompiler["archive"]>> =
     await session.archive({ target: "performance", id: source.performance }, storage);
+  for (const warning of adopted.warnings ?? []) write(JSON.stringify(warning));
   if (!adopted.success)
     throw new Error(JSON.stringify(adopted.errors), { cause: adopted.errors });
-  for (const warning of adopted.warnings ?? []) console.error(JSON.stringify(warning));
   const recording: ReturnType<IAutoMovieCompilerMotion["record"]> =
     session.motion.record(source.performance, source.rates);
+  for (const warning of recording.warnings ?? []) write(JSON.stringify(warning));
   if (!recording.success)
     throw new Error(JSON.stringify(recording.errors), { cause: recording.errors });
-  for (const warning of recording.warnings ?? []) console.error(JSON.stringify(warning));
   const payload: Buffer = Buffer.from(JSON.stringify(recording.value.decoded));
   return {
     key: hashBytes(payload),
