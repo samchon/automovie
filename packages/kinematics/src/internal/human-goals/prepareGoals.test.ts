@@ -1,0 +1,238 @@
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type {
+  IAutoMovieHumanLimbGoal as Goal,
+  IAutoMovieMotionFrameTarget as Target,
+  IAutoMovieMotionHumanPartLimb as Limb,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { IRig, Rigs } from "../performance/retainedRigs";
+import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
+
+const zero = { x: 0, y: 0, z: 0 };
+const rotation = { ...zero, w: 1 };
+const origin: Frame = { position: zero, rotation };
+const normal = { ...zero, y: 1 };
+const forward = { ...zero, z: 1 };
+const palm = { ...zero, y: 0.04 };
+const right = { type: "hand", side: "right", surface: "palm" } as const;
+const body: IRig = {
+  parents: new Map([["rightHand", "rightLowerArm"], ["rightLowerArm", "rightUpperArm"], ["chest", null]]),
+  sites: new Map([
+    ["palmRight", { bone: "rightHand", frame: { position: palm, rotation } }],
+    ["sternum", { bone: "chest", frame: { position: forward, rotation } }],
+  ]),
+};
+const rigs: Rigs = new Map([["a", body], ["b", body]]);
+const props: IRetainedProps = { declarations: [], sites: new Map() };
+// Allow roundoff from two rigid products on metre-scale coordinates.
+const precision = 32 * Number.EPSILON;
+
+function actor(id: string, root: Frame = origin): Reader.ISubject {
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (const bone of ["rightHand", "rightLowerArm", "chest"] as const)
+    bones[Index[bone]] = { bone, worldPosition: bone === "rightLowerArm" ? normal : zero,
+      localRotation: rotation, worldRotation: rotation };
+  return { id, root, bones, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [] };
+}
+
+function action(performer: string, ...parts: IHumanAction.Part[]): IHumanAction {
+  return { parts, row: {
+    performer, action: "offer", program: "gesture", occurrence: { root: "offer", path: [], iterations: [] },
+    role: null, overlay: null, entry: 0, interval: { start: 0, end: 4 }, entryBase: "standing", exitBase: "standing",
+    defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+    instants: ["start", "meet", "release", "next", "end"].map((name, filmSecond) => ({ name, filmSecond })),
+  } };
+}
+
+function snapshot(...humans: IHumanAction[]): IPerformanceSnapshot {
+  return { selection: { target: "performance", id: "gesture" }, environment: undefined, groupContacts: [],
+    performers: [], simulations: [], props: [], forces: [],
+    timing: { interval: { start: 0, end: 4 }, humans, performers: ["a", "b"], actions: humans.map(({ row }) => row),
+      tracks: [], calls: [], cues: [], events: [], interactions: [] } };
+}
+
+function prepare(...actions: IHumanAction[]) {
+  return prepareGoals(snapshot(...actions), props, rigs, [actor("a"), actor("b")], (id) => actor(id));
+}
+
+function read(track: IGoalTrack, filmSecond: number, owner = actor(track.performer)): Goal {
+  const result = track.at({ filmSecond }, owner);
+  assert.ok(result.success && result.value);
+  return result.value;
+}
+
+function five(subject: "a" | "b", at?: Target, end = "release"): IHumanAction {
+  const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
+  const role = subject === "a" ? "first" : "second";
+  return action(subject, { type: "reachArm", props: {
+    side: "right", back: "end", stages: [{ type: "goal", start: "meet", end, touch: true,
+      goal: { effector: right, align: "frame", target: {
+        type: "meeting", role, meeting: { kind: "highFive", roles, at },
+      } } }],
+  } });
+}
+
+test("the first listed palm owns the tilted frame even when the second role binds first", () => {
+  const point = { x: 2, y: 1.8, z: -1 };
+  const q = Math.SQRT1_2;
+  const a = five("a", { type: "world", transform: { position: point, rotation: { ...zero, x: q, w: q } } });
+  const b = five("b", { type: "world", transform: { position: point, rotation: { ...zero, x: -q, w: -q } } });
+  for (const pair of [[b, a], [a, b]]) {
+    const result = prepare(...pair);
+    assert.ok(result.success);
+    assert.equal(result.value.arms.length, 2);
+    for (const track of result.value.arms) {
+      const goal = read(track, 1);
+      const sign = track.performer === "a" ? 1 : -1;
+      assert.ok(goal.rotation && goal.contact && goal.touch);
+      assert.ok(vclose(goal.point, { ...point, z: point.z - sign * 0.04 }, precision));
+      assert.ok(vclose(Q.rotateVector(goal.rotation, normal), { ...zero, z: sign }, precision));
+      assert.ok(vclose(Q.rotateVector(goal.rotation, forward), { ...zero, y: -1 }, precision));
+      assert.ok(vclose(read(track, 4).point, zero, precision));
+      assert.ok(vclose(read(track, 1.5).point, goal.point, precision));
+    }
+  }
+});
+
+test("a missing role, a mismatched release or an unavailable contact frame refuses the pair", () => {
+  const at = { type: "world", transform: origin } as const;
+  for (const result of [
+    prepare(five("a", at)), prepare(five("a", at), five("b", at, "next")),
+    prepare(five("a"), five("b")), prepare(five("a", at), five("b", { type: "world",
+      transform: { position: forward, rotation } })),
+    prepare(five("a", { type: "world", transform: { position: zero, rotation: { ...rotation, w: 2 } } })),
+  ]) {
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]?.producer, "motion.meeting");
+  }
+});
+
+test("a moving carrier transforms the point, bend and orientation but leaves wrist constraints local", () => {
+  const part: Limb = { type: "limb", props: { limb: "rightArm", start: "start", end: "end",
+    on: { type: "offset", of: { type: "root" }, transform: { position: forward, rotation } },
+    goal: { point: normal, bend: forward, rotation, contact: palm, limits: [{ contact: forward, bound: 0.02 }] } } };
+  const result = prepare(action("a", part));
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const goal = read(track, 2, actor("a", { position: { ...zero, x: 2 }, rotation: { ...zero, x: 1, w: 0 } }));
+  assert.ok(vclose(goal.point, { x: 2, y: -1, z: -1 }, precision));
+  assert.ok(vclose(goal.bend, { x: 2, y: 0, z: -2 }, precision));
+  assert.ok(goal.rotation && vclose(Q.rotateVector(goal.rotation, normal), { ...zero, y: -1 }, precision));
+  assert.ok(goal.contact && vclose(goal.contact, palm, precision));
+  assert.ok(goal.limits && vclose(goal.limits[0]!.contact, forward, precision));
+  assert.ok(vclose(read(track, 0).point, { x: 0, y: 1, z: 1 }, precision));
+});
+
+test("a shared hold admits its unique common choice and refuses unsupported constraints", () => {
+  const nominal = { point: zero, bend: normal };
+  const chosen = { point: forward, bend: normal };
+  function limb(goals: Limb.IAlternatives["goals"]): Limb {
+    return { type: "limb", props: { start: "start", end: "end", limb: "rightArm", goal: nominal,
+      alternatives: { group: "bar", goals } } };
+  }
+  const a = action("a", limb({ top: nominal, edge: chosen }));
+  const b = action("b", limb({ edge: chosen, bottom: nominal }));
+  const result = prepare(a, b);
+  assert.ok(result.success);
+  for (const track of result.value.arms) assert.ok(vclose(read(track, 1).point, forward, precision));
+  assert.ok(!prepare(a, action("b", limb({ bottom: nominal }))).success);
+  assert.ok(!prepare(a).success);
+  for (const goal of [{ ...chosen, clear: ["b"] }, { ...chosen, restsOwn: ["chest"] as const },
+    { ...chosen, supports: [{ type: "root" as const }] }])
+    assert.ok(!prepare(action("a", limb({ edge: goal }))).success);
+});
+
+test("a frozen hand destination is read once at arrival and retains its timed return", () => {
+  const part: IHumanAction.Part = { type: "reachArm", props: {
+    side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release",
+      goal: { effector: right, target: { type: "site", entity: "b", site: "sternum" },
+        track: "frozen", tolerance: { position: { type: "ball", radius: 0.003 } } } }],
+  } };
+  const a = action("a", part);
+  const reads: number[] = [];
+  const result = prepareGoals(snapshot(a), props, rigs, [actor("a"), actor("b")], (id, instant) => {
+    if (id === "b") reads.push(instant.filmSecond);
+    return actor(id, { position: { ...zero, x: instant.filmSecond }, rotation });
+  });
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  for (const time of [1.8, 1, 2, 1.1]) {
+    const goal = read(track, time);
+    assert.ok(vclose(goal.point, { x: 1, y: 0.04, z: 1 }, precision));
+    assert.ok(goal.limits && nclose(goal.limits[0]!.bound, 0.003, precision));
+  }
+  // three.js 7817146 test/unit/src/math/MathUtils.tests.js:90-100, quarter and midpoint.
+  assert.ok(nclose(read(track, 0.25).point.x, 0.103515625, precision));
+  assert.ok(nclose(read(track, 3).point.x, 0.5, precision));
+  assert.ok(vclose(read(track, 4).point, zero, precision));
+  assert.deepEqual(reads, [1]);
+  assert.deepEqual(goalSites([a], "a"), ["palmRight"]);
+  assert.deepEqual(goalSites([a], "b"), ["sternum"]);
+  const absent = prepareGoals(snapshot(a), props, new Map(), [actor("a"), actor("b")], (id) => actor(id));
+  assert.ok(!absent.success);
+  assert.equal(absent.errors[0]?.kind, "reference");
+});
+
+test("a live reach leaves its partner at release and joins the next goal without reading a later partner", () => {
+  const a = action("a", { type: "reachArm", props: {
+    side: "right", stages: [
+      { type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: right, target: { type: "site", entity: "b", site: "sternum" }, track: "live", delay: 0.25 } },
+      { type: "goal", start: "next", goal: { effector: right, target: { type: "world", transform: origin } } },
+    ],
+  } });
+  const reads: number[] = [];
+  const result = prepareGoals(snapshot(a), props, rigs, [actor("a"), actor("b")], (id, instant) => {
+    if (id === "b") reads.push(instant.filmSecond);
+    return actor(id, { position: { ...zero, x: instant.filmSecond }, rotation });
+  });
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  assert.ok(nclose(read(track, 2.5).point.x, 1, precision));
+  assert.ok(nclose(read(track, 1.75).point.x, 1.75, precision));
+  assert.ok(nclose(read(track, 0.5).point.x, 0.125, precision));
+  assert.ok(nclose(read(track, 1).point.x, 1, precision));
+  assert.ok(nclose(read(track, 2.5).point.x, 1, precision));
+  assert.deepEqual(reads, [2, 1.75, 0.25, 1]);
+});
+
+test("a lead palm follows the named partner during the declared bearing interval", () => {
+  const a = action("a", { type: "meetingLink", props: {
+    start: "meet", end: "release", role: "lead", partner: "b",
+    holds: [{ kind: "bear", effector: right, on: { type: "site", site: "sternum" } }],
+  } });
+  const result = prepareGoals(snapshot(a), props, rigs, [actor("a"), actor("b")], (id, instant) =>
+    actor(id, { position: { ...zero, x: instant.filmSecond }, rotation }));
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  assert.equal(track.start, 1);
+  assert.equal(track.end, 2);
+  for (const t of [1.5, 1, 1.25]) {
+    const goal = read(track, t);
+    assert.ok(vclose(goal.point, { x: t, y: 0.04, z: 1 }, precision));
+    assert.ok(goal.rotation && vclose(Q.rotateVector(goal.rotation, normal), { ...zero, y: -1 }, precision));
+  }
+  assert.deepEqual(goalSites([a], "b"), ["sternum"]);
+});
+
+test("an unsettled hand cannot use its own palm as an independent carrier", () => {
+  const a = action("a", { type: "limb", props: {
+    limb: "rightArm", start: "start", end: "end", on: { type: "site", site: "palmRight" },
+    goal: { point: zero, bend: normal },
+  } });
+  const result = prepare(a);
+  assert.ok(result.success);
+  const attempt = result.value.arms[0]!.at({ filmSecond: 1 }, actor("a"));
+  assert.ok(!attempt.success);
+  assert.equal(attempt.errors[0]?.kind, "service");
+});
