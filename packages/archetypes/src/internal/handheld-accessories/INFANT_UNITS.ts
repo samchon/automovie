@@ -8,5 +8,8 @@ export const INFANT_UNITS: Readonly<
 > = {
   length: "m",
   head: "m",
+  width: "m",
+  depth: "m",
+  headMass: "kg",
   mass: "kg",
 };

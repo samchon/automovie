@@ -1,7 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { INFANT_BANDS } from "../../../internal/handheld-accessories/INFANT_BANDS";
 import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../../../internal/handheld-accessories/createInfantArchetype";
 
@@ -15,14 +14,14 @@ export namespace AutoMovieArchetypeInfant {
    * and the back, facing `-Z`; `mouth` is the teat's place, facing `+Z`; `head`
    * the head's centre.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measured prop, including the head in the total mass.
+   * @param seed Optional draw identity. All measurements are supplied.
+   * @returns A model declaration with support and feeding contacts.
    */
   export function create(
-    params: AutoMovieArchetypeInfant.IParams | undefined = undefined,
+    params: AutoMovieArchetypeInfant.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeInfant.Affordance,
     AutoMovieArchetypeInfant.Dimension
   > {
@@ -34,25 +33,26 @@ export namespace AutoMovieArchetypeInfant {
    * The affordance ids. The bundle's origin is its bottom, with `+Y` along the
    * body toward the head and `+Z` out of the face:
    *
-   * - `seat`: the bundle's bottom at the origin, a 0.14 m handle a hand takes
-   *   from below in a power grip round the bundle's 0.12 m depth, its `+Y` down
+   * - `seat`: the bundle's bottom at the origin, a full-width handle a hand takes
+   *   from below in a power grip round the bundle's depth, its `+Y` down
    *   and its `+X` along `X`.
    * - `nape`: the support behind the neck, at the top of the body on its `-Z`
-   *   side, an 8 cm surface whose `+Y` points out along `-Z`, where a hand
+   *   side, a full-width surface whose `+Y` points out along `-Z`, where a hand
    *   cradles the neck.
    * - `back`: the support behind the back, 55% of the way up the body on its `-Z`
-   *   side, a 12 cm surface whose `+Y` points out along `-Z`.
+   *   side, a full-width surface whose `+Y` points out along `-Z`.
    * - `mouth`: the mouth on the face, a socket whose `+Y` points out along `+Z`,
    *   where a bottle's teat goes.
    * - `head`: the head's centre, an unrotated socket.
    */
   export type Affordance = "seat" | "nape" | "back" | "mouth" | "head";
 
-  /** The crown-to-seat length, the head's diameter and the mass. */
-  export type Dimension = "length" | "head" | "mass";
+  /** Crown-to-seat length, head diameter and bundle spans in metres, total and head masses in kilograms. */
+  export type Dimension = "length" | "head" | "width" | "depth" | "mass" | "headMass";
 
   /** Scene identity and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
   }
@@ -61,8 +61,4 @@ export namespace AutoMovieArchetypeInfant {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = INFANT_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    INFANT_BANDS;
 }

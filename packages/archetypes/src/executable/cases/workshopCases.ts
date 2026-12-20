@@ -332,7 +332,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-swaddled-infant": {
-    create: () => AutoMovieArchetypeInfant.create(),
+    create: () => AutoMovieArchetypeInfant.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 335, column: 19 }, length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),
