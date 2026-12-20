@@ -10,6 +10,9 @@ import type {
   IAutoMovieMotionPlan,
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalPlayback,
+  IAutoMoviePhysicalPlaybackError,
+  IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
@@ -83,6 +86,23 @@ export interface IAutoMovieCompilerMotion {
     request?: IAutoMoviePerformanceReader.IRequest,
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerMotion.IFinding, IAutoMovieCompilerMotion.IPreview | null>;
 
+  /**
+   * Publish one complete physical window for solver-free playback.
+   *
+   * Select the zero-based index in simulations. Refuse missing or kinematic
+   * windows. Check the byte limit before allocating the archive. A completed
+   * frame prefix on failure cannot be published as an archive.
+   */
+  encodeSimulation(
+    performance: IAutoMoviePerformanceReader.ISource,
+    window: number,
+    maximumBytes: number,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerMotion.IArchive,
+    IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
+    IAutoMoviePhysicalSimulation.IPrefix | null
+  >;
+
   /** Check coverage, source and track order, then reconstruct held props. */
   replay(
     recording: IAutoMovieCompilerMotion.IRecording,
@@ -91,6 +111,12 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Publication bytes owned by the caller and the matching manifest fields. */
+  export interface IArchive {
+    readonly bytes: Uint8Array<ArrayBuffer>;
+    readonly header: Readonly<Pick<IAutoMoviePhysicalPlayback.IHeader, "identity" | "protocol" | "end" | "rate">>;
+  }
+
   /** Resolve the current caller chain on both native and structural failures. */
   export type IFinding =
     | IAutoMovieCompilerFinding

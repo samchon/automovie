@@ -81,7 +81,13 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Advance a proposed transport state. Commit it only after placement succeeds. */
+  /**
+   * Advance the transport. Commit only after placement succeeds.
+   *
+   * Hold the current second when the preceding grid sample would move
+   * playback backwards. A loop wrap starts a new interval. In once mode
+   * place the exact closing limit and stop, even between grid samples.
+   */
   playback(
     clock: IAutoMovieCompilerFilm.ITransport,
     elapsedWallSeconds: number,
@@ -113,6 +119,17 @@ export interface IAutoMovieCompilerFilm {
   /** Resolve a first save from a checked occurrence without requiring parent bytes. */
   save(
     request: IAutoMovieCompilerFilm.ISave,
+  ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
+  /**
+   * Decode a saved take before evaluating the independently selected source.
+   *
+   * Check the artifact structure and version. Compare its source and
+   * provenance with observed files before importing code. Only admit or
+   * branch can establish that the take belongs to a prepared production.
+   */
+  readTake(
+    artifact: Uint8Array,
   ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Verify version, anchor, events and provenance against the retained production. */

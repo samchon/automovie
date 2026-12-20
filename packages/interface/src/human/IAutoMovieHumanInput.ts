@@ -45,6 +45,7 @@ export namespace IAutoMovieHumanInput {
     readonly center: IAutoMovieVector3;
     /** Observed unit transverse direction, absent when unmeasured. */
     readonly transverse?: IAutoMovieVector3;
+    /** Second observed point along the bone, in the same frame and units as center. */
     readonly toward?: IAutoMovieVector3;
   }
 }
