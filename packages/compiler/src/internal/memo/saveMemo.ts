@@ -32,12 +32,14 @@ export function saveMemo(
     && frame.durability >= old.durability
     ? backdate(old.changed, frame.changed, old.durability, frame.durability)
     : old ? verified : frame.changed;
+  let value: IIntern | undefined = store.interned.get(hash);
+  const retained: ReturnType<IQuery["execute"]> = value?.result ?? result;
   const extras: Map<object, number> = new Map();
-  if (result.success) query.allocations?.(result.value, (owner: object, size: number): void => {
+  if (retained.success) query.allocations?.(retained.value, (owner: object, size: number): void => {
     if (!Number.isSafeInteger(size) || size < 0) throw new RangeError("Invalid allocation size");
     if (store.handles.has(owner)) throw new Error("A query handle escaped its request");
     const bytes: number | undefined = extras.get(owner) ?? store.allocations.get(owner)?.bytes
-      ?? encoded.owners.get(owner) ?? (owner instanceof ArrayBuffer ? owner.byteLength : undefined);
+      ?? (value?.owners ?? encoded.owners).get(owner) ?? (owner instanceof ArrayBuffer ? owner.byteLength : undefined);
     if (bytes !== undefined && bytes !== size) throw new RangeError("Conflicting sizes for a shared allocation");
     extras.set(owner, size);
   });
@@ -54,7 +56,6 @@ export function saveMemo(
     ...frame, inserted, access, count, references, changed, verified, bytes: 0,
     extras: [...extras.values()],
   });
-  let value: IIntern | undefined = store.interned.get(hash);
   if (!value) {
     const bytes: number = encoded.overhead + encode({
       digest: hash, inputDigest: hash, references: 0, durability: frame.durability, bytes: 0,

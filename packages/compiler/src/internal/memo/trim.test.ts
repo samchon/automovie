@@ -31,6 +31,26 @@ test("an interned argument keeps one backing allocation across entries and consu
   assert.equal(db.store.bytes, 0);
 });
 
+test("charge only the adopted owner when two equal views have different backing sizes", (): void => {
+  const db: IDatabase = createDatabase();
+  const reported: number[] = [];
+  const fetch = db.register<number, Uint8Array, never, "content">({
+    name: "shared view", keying: "content",
+    execute(_ctx, key) {
+      return { success: true, value: new Uint8Array(key.input).subarray(0, 1) };
+    },
+    allocations(value, retain): void {
+      reported.push(value.buffer.byteLength);
+      retain(value.buffer, value.buffer.byteLength);
+    },
+  });
+  for (const input of [32768, 65536]) read(db, (ctx) => fetch(ctx, { type: "content", input }));
+  assert.deepEqual(reported, [32768, 32768]);
+  assert.equal(db.store.allocations.size, 1);
+  assert.equal(db.store.interned.size, 1);
+  assert.ok(db.memory().retained >= 32768 && db.memory().retained < 65536);
+});
+
 test("charge additional owners once and reject inconsistent charges before publishing", (): void => {
   const db: IDatabase = createDatabase({ capacity: 48000 });
   const owner: object = {};
