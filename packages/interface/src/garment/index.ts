@@ -27,6 +27,7 @@ export type * from "./IAutoMovieGarmentStitch";
 export type * from "./IAutoMovieGarmentStretchFit";
 export type * from "./IAutoMovieGarmentStretchSet";
 export type * from "./IAutoMovieGarmentSum";
+export type * from "./IAutoMovieGarmentSolver";
 export type * from "./IAutoMovieGarmentSupport";
 export type * from "./IAutoMovieGarmentTangent";
 export type * from "./IAutoMovieGarmentTopology";

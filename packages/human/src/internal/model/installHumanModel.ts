@@ -16,6 +16,7 @@ import type {
   IAutoMovieHumanJointTable,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
+  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -74,6 +75,7 @@ import { suppliedWearer } from "./suppliedWearer";
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
+  solver?: IAutoMovieGarmentSolver,
 ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(registry);
@@ -267,7 +269,7 @@ export function installHumanModel(
     name: "human.layers", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPlacement>): IProjection<"layers"> => {
       const { neutral, supports, cuts, centers, vertices }: IPlacement = key.input;
-      return placeDressingLayers(neutral, supports, cuts, centers, vertices);
+      return placeDressingLayers(neutral, supports, cuts, centers, vertices, solver);
     },
   });
   const pose: IQuery<IPose, "kinematics"> = registry.register<IPose, IAutoMovieModelProducts["kinematics"], IAutoMovieModelReader.Finding, "content">({
@@ -460,7 +462,7 @@ export function installHumanModel(
               if (!neutral.success) return neutral;
               const member: ReturnType<typeof dressing> = dressing()!;
               return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value,
-                member.field("coverage")?.value, vertices);
+                member.field("coverage")?.value, vertices, undefined, solver);
             },
             scene: (): IProjection<"scene"> => {
               if (typeof source !== "string" && (
@@ -568,7 +570,7 @@ export function installHumanModel(
                     const names: Set<string> = contributors.get(triangle) ?? new Set<string>();
                     names.add(layer);
                     contributors.set(triangle, names);
-                  });
+                  }, solver);
                 if (!binding.success) return binding;
                 const buffers: Float32Array[] = binding.value.layers.map(
                   (layer: IAutoMovieGarmentStretchFit.ILayer): Float32Array => new Float32Array(layer.positions.length),

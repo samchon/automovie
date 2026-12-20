@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric,
+  IAutoMovieGarmentSupport,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+const location = { file: "sewnDressing.test.ts", line: 15, column: 1 };
+const WIDTH: number = 0.3;
+const HEIGHT: number = 0.2;
+
+/** Synthetic moduli of a light woven sheet. */
+const fabric: IAutoMovieGarmentFabric = {
+  id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0,
+};
+
+/** A tube of two panels, its waist along `Y = 0`. */
+const declaration: IAutoMovieGarmentDeclaration = {
+  type: "garment", id: "tube", location, name: "tube",
+  density: fabric.density,
+  spacing: 0.06,
+  pieces: (["front", "back"] as const).map((id) => ({
+    id,
+    grain: { x: 0, y: 1 },
+    placement: {
+      translation: { x: 0, y: 0, z: id === "front" ? 0.2 : -0.2 },
+      turn: { y: id === "front" ? 0 : 180 },
+    },
+    runs: [
+      { id: "waist", from: { x: WIDTH / 2, y: 0 }, allowance: 0, opening: "waist" },
+      { id: "left", from: { x: -WIDTH / 2, y: 0 }, allowance: 0 },
+      { id: "hem", from: { x: -WIDTH / 2, y: -HEIGHT }, allowance: 0, opening: "hem" },
+      { id: "right", from: { x: WIDTH / 2, y: -HEIGHT }, allowance: 0 },
+    ],
+  })),
+  seams: [["left", "right"], ["right", "left"]].map(([a, b]) => ({
+    id: a!,
+    a: [{ panel: "front", edge: a!, from: 0, to: 1 }],
+    b: [{ panel: "back", edge: b!, from: 1, to: 0 }],
+  })),
+  holds: [{ opening: "waist" }],
+};
+
+/** An oval section of a limb: its centre, its half width and its depths before and behind. */
+type Section = readonly [x: number, y: number, across: number, front: number, back: number];
+
+/** Closed upright limbs through the given sections, from the lowest up. */
+function body(sides: number, ...limbs: readonly (readonly Section[])[]): IAutoMovieGarmentSupport["wearer"] {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const limb of limbs) {
+    const base: number = positions.length / 3;
+    for (const [x, y, across, front, back] of limb)
+      for (let i: number = 0; i < sides; ++i) {
+        const angle: number = 2 * Math.PI * i / sides;
+        const depth: number = -Math.sin(angle);
+        positions.push(x + across * Math.cos(angle), y, depth * (depth > 0 ? front : back));
+      }
+    const bottom: number = positions.length / 3;
+    for (const [x, y] of [limb[0]!, limb[limb.length - 1]!]) positions.push(x, y, 0);
+    const top: number = base + sides * (limb.length - 1);
+    for (let i: number = 0; i < sides; ++i) {
+      const next: number = (i + 1) % sides;
+      for (let row: number = base; row < top; row += sides)
+        indices.push(row + i, row + next, row + next + sides, row + i, row + next + sides, row + i + sides);
+      indices.push(bottom, base + next, base + i, bottom + 1, top + i, top + next);
+    }
+  }
+  return { positions, indices, joints: {} };
+}
+
+/** A closed upright prism of the given radius around the garment. */
+function post(radius: number): IAutoMovieGarmentSupport["wearer"] {
+  return body(12, [0.7, 1.2].map((y) => [0, y, radius, radius, radius]));
+}
+
+test("sew a held tube around a post and preserve its rest placement on display", () => {
+  const stand = post(0.06);
+  const dressing: IAutoMovieDressing = {
+    type: "dressing", id: "stand", location,
+    wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
+    layers: [{
+      id: "tube", location, garment: declaration, color: "#124155",
+      at: { x: 0, y: 1, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
+    }],
+  };
+  const compiler = new AutoMovieCompiler();
+  try {
+    const fit = compiler.model.product(dressing, { type: "fit" });
+    assert.ok(fit.success, fit.success ? "" : JSON.stringify(fit.errors));
+    const positions = fit.value.layers[0]!.positions;
+    const quarters = new Set<number>();
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      low = Math.min(low, positions[i + 1]!);
+      high = Math.max(high, positions[i + 1]!);
+      quarters.add(Math.floor((Math.atan2(positions[i + 2]!, positions[i]!) / Math.PI + 1) * 2) % 4);
+    }
+    assert.equal(quarters.size, 4);
+    assert.ok(Math.abs(low - (1 - HEIGHT)) < 0.005);
+    assert.ok(Math.abs(high - 1) < 0.001);
+    const draw = new Float32Array(positions.length);
+    assert.ok(fit.value.update(stand.positions, [draw]).success);
+    assert.deepEqual(draw, Float32Array.from(positions));
+  } finally {
+    compiler.close();
+  }
+});

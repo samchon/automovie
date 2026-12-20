@@ -1,3 +1,4 @@
+import { prepareSegmentTriangleDistance as internalSegmentTriangleDistance } from "../internal/feature-edges/prepareSegmentTriangleDistance";
 import { countMeshComponents as internalCountMeshComponents } from "../internal/mesh-inspection/countMeshComponents";
 import { featureEdgeDistance as internalFeatureEdgeDistance } from "../internal/feature-edges/featureEdgeDistance";
 import { prepareFeatureEdgeDistance as internalPrepareFeatureEdgeDistance } from "../internal/feature-edges/prepareFeatureEdgeDistance";
@@ -12,6 +13,7 @@ import { weldedDegenerateTriangles as internalWeldedDegenerateTriangles } from "
 
 /** Shared mesh inspection operations. */
 export namespace AutoMovieGeometryMeshInspectionOperations {
+  export const prepareSegmentTriangleDistance = internalSegmentTriangleDistance;
   export const inspectMeshTopology = internalInspectMeshTopology;
   export const measureMeshPieces = internalMeasureMeshPieces;
   export const weldedDegenerateTriangles = internalWeldedDegenerateTriangles;

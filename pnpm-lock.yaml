@@ -531,6 +531,9 @@ importers:
       '@automovie/kinematics':
         specifier: workspace:^
         version: link:../kinematics
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
     devDependencies:
       '@automovie/config':
         specifier: workspace:^

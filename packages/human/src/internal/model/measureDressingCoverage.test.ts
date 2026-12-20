@@ -57,3 +57,25 @@ test("coverage follows neutral material bounds and measures area on the posed sk
   assert.deepEqual(contributors, [[0, "panel"]]);
   assert.equal(result.regions[0]!.required, 0.75);
 });
+
+test("each cloth face is read once across regions and distant branches stay clear", () => {
+  const triangles: number[] = [];
+  const data: number[] = [];
+  for (let i = 0; i < 64; ++i) {
+    triangles.push(3 * i, 3 * i + 1, 3 * i + 2);
+    const x = i === 63 ? 0 : 2 + i;
+    data.push(x, 0, 0.25, x + 1, 0, 0.25, x, 1, 0.25);
+  }
+  let reads = 0;
+  const draw = new Proxy(data, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const result = measureDressingCoverage(wearer, wearer.positions, [{ ...layer, indices: triangles }], [draw], {
+    ...coverage, regions: [coverage.regions[0]!, { ...coverage.regions[0]!, name: "other" }],
+  });
+  assert.ok(result.success);
+  assert.equal(reads, data.length);
+});

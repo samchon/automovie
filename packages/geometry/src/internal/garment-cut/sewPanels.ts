@@ -16,6 +16,7 @@ import { cutRims } from "./cutRims";
 import { cutRing } from "./cutRing";
 import { cutRun } from "./cutRun";
 import { cutStitch } from "./cutStitch";
+import { splitSharedChords } from "./splitSharedChords";
 import { cutTriangles } from "./cutTriangles";
 
 export function sewPanels(
@@ -76,7 +77,10 @@ export function sewPanels(
     if (!ids.has(label)) ids.set(label, ids.size);
     return ids.get(label)!;
   });
-  const masses: number[] = new Array<number>(ids.size).fill(0);
+  splitSharedChords({ flat, panels, indices }, particles);
+  let count: number = ids.size;
+  while (particles.length < flat.length) particles.push(count++);
+  const masses: number[] = new Array<number>(count).fill(0);
   // Newton f895949fd4a4 newton/_src/sim/builder.py:13646-13651
   // and newton/tests/test_cloth.py:331. Distribute each material triangle's
   // mass in thirds, including all incident panels at a welded particle.

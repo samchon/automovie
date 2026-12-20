@@ -1,4 +1,6 @@
+import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieMeshQueryHierarchy,
   IAutoMovieGarmentStretchFit,
   IAutoMovieGarmentStretchSet,
   IAutoMovieModelProducts,
@@ -30,6 +32,25 @@ export function measureDressingCoverage(
       values.push(positions[offset]!, positions[offset + 1]!, positions[offset + 2]!);
     }
     return values;
+  }
+  const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
+  function panel(layer: number): IAutoMovieMeshQueryHierarchy<IClothFace> | null {
+    const known = prepared.get(layer);
+    if (known) return known;
+    const triangles = layers[layer]!.indices;
+    const entries: IClothFace[] = [];
+    for (let j = 0; j < triangles.length; j += 3) {
+      const cloth = triangle(buffers[layer]!, triangles, j);
+      if (!cloth.every(Number.isFinite)) return null;
+      const { low, high } = box(cloth);
+      entries.push({
+        cloth, low, high, ordinal: j,
+        centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
+      });
+    }
+    const hierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+    prepared.set(layer, hierarchy);
+    return hierarchy;
   }
   function measure(region: IAutoMovieGarmentStretchSet.IRegion): IAutoMovieGarmentStretchFit.IRegion {
     const name: string = region.name;
@@ -68,13 +89,12 @@ export function measureDressingCoverage(
       if (!(area > 0 && Number.isFinite(area))) return refuse("Degenerate posed skin face.");
       for (const patch of patches) required += area * patch.fraction();
       const pending: NonNullable<ReturnType<typeof garmentProjection>>[] = [];
+      const bounds = box(face);
       for (const layer of eligible) {
-        const triangles: readonly number[] = layers[layer]!.indices;
-        for (let j: number = 0; j < triangles.length; j += 3) {
+        const root = panel(layer);
+        if (!root) return refuse("Nonfinite garment triangle.");
+        for (const { cloth } of candidates(root, bounds, maximum)) {
           if (patches.every((patch: GarmentCoverageMask): boolean => patch.empty())) break;
-          const cloth: number[] = triangle(buffers[layer]!, triangles, j);
-          if (!cloth.every(Number.isFinite)) return refuse("Nonfinite garment triangle.");
-          if (outside(face, cloth, maximum)) continue;
           const projection: ReturnType<typeof garmentProjection> = garmentProjection(face, cloth, coverage.standoff);
           if (projection === null) continue;
           if (!projection.certain) pending.push(projection);
@@ -105,14 +125,37 @@ export function measureDressingCoverage(
   return { regions, success: regions.every((region: IAutoMovieGarmentStretchFit.IRegion): boolean => region.success) };
 }
 
-/** A projection no longer than the standoff cannot span a larger axis gap. */
-function outside(face: readonly number[], cloth: readonly number[], maximum: number): boolean {
-  for (let i: number = 0; i < 3; ++i) {
-    const a: number = Math.min(face[i]!, face[i + 3]!, face[i + 6]!);
-    const b: number = Math.max(face[i]!, face[i + 3]!, face[i + 6]!);
-    const c: number = Math.min(cloth[i]!, cloth[i + 3]!, cloth[i + 6]!);
-    const d: number = Math.max(cloth[i]!, cloth[i + 3]!, cloth[i + 6]!);
-    if (c - b > maximum || a - d > maximum) return true;
+interface IClothFace extends IAutoMovieMeshQueryHierarchy.IEntry {
+  ordinal: number;
+  cloth: number[];
+}
+
+type Box = Pick<IClothFace, "low" | "high">;
+
+function box(xyz: number[]): Box {
+  return {
+    low: [0, 1, 2].map((i) => Math.min(xyz[i]!, xyz[i + 3]!, xyz[i + 6]!)),
+    high: [0, 1, 2].map((i) => Math.max(xyz[i]!, xyz[i + 3]!, xyz[i + 6]!)),
+  };
+}
+
+/** Cull a whole branch by the same closed standoff as one face, then
+ * preserve declaration order for the first layer claiming a patch. */
+function candidates(
+  root: IAutoMovieMeshQueryHierarchy<IClothFace>, skin: Box, maximum: number,
+): IClothFace[] {
+  function near(other: Box): boolean {
+    for (let i = 0; i < 3; ++i)
+      if (other.low[i]! - skin.high[i]! > maximum || skin.low[i]! - other.high[i]! > maximum) return false;
+    return true;
   }
-  return false;
+  const found: IClothFace[] = [];
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (!near(node)) continue;
+    if (node.type === "branch") pending.push(node.left, node.right);
+    else for (const face of node.triangles) if (near(face)) found.push(face);
+  }
+  return found.sort((a, b) => a.ordinal - b.ordinal);
 }

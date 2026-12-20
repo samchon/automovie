@@ -6,6 +6,7 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
   IAutoMovieMeshPhysicalSource,
+  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieQuaternion,
@@ -23,7 +24,7 @@ import { humanFinding } from "./humanFinding";
 import { separated } from "./separated";
 
 /**
- * Place rigid flat charts with the declared Y then Z turns.
+ * Place rigid charts directly and settle held or sewn panels with the shell solver.
  *
  * GarmentCode d44962997902 pygarment/garmentcode/panel.py:338–346.
  * A rigid chart preserves both yarn lengths. A seam whose endpoints still
@@ -36,6 +37,7 @@ export function placeDressingLayers(
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
   vertices?: readonly number[],
+  solver?: IAutoMovieGarmentSolver,
 ): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
@@ -52,7 +54,7 @@ export function placeDressingLayers(
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
     function refuse(kind: IAutoMovieModelReader.Finding, reason: string): void {
       errors.push(humanFinding("human.layers", kind, ["layers", index],
-        "a separated, fully registered flat rest placement", reason));
+        "a separated, fully registered rest placement", reason));
     }
     if (!topology || !topology.indices.length) {
       refuse("closure", "Missing sewn triangles.");
@@ -73,6 +75,7 @@ export function placeDressingLayers(
       }
       origin = layer.at.offset ? AutoMovieGeometryVector3.add(base, layer.at.offset) : base;
     } else origin = layer.at;
+    const initialErrors: number = errors.length;
     if (cut.holds.length) {
       if (cut.holds.length !== 1 || cut.holds[0]!.opening !== "waist") {
         refuse("unsupported", "Missing a registered support plane for each held opening.");
@@ -95,9 +98,8 @@ export function placeDressingLayers(
         if (!budget) refuse("uncertain", `${hold.opening}: cannot identify a single complete material rim.`);
         else if (budget.maximum < budget.minimum)
           refuse("range", `${hold.opening}: extended rim at most ${budget.maximum} m, support requires at least ${budget.minimum} m.`);
-        else refuse("unsupported", `${hold.opening}: the length budget does not establish sewn particle positions or retention.`);
       }
-      continue;
+      if (errors.length !== initialErrors) continue;
     }
     const positions: number[] = [];
     const normals: number[] = [];
@@ -107,7 +109,34 @@ export function placeDressingLayers(
     function orient(value: IAutoMovieVector3): IAutoMovieVector3 {
       return { x: left.x * value.x - left.z * value.z, y: value.y, z: left.z * value.x + left.x * value.z };
     }
-    for (const [row, chart] of topology.panels.entries()) {
+    const drape: boolean = cut.holds.length > 0 || topology.panels.some((panel) => panel !== topology.panels[0]) ||
+      topology.seams.length > 0;
+    if (drape) {
+      if (!solver) {
+        refuse("unsupported", "The dressing service requires a sewn shell solver.");
+        continue;
+      }
+      if (placed.length !== index) continue;
+      const solved = solver.wear(cut, {
+        wearer, at: origin, fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch,
+      }, left, placed.map((other, i) => ({
+        positions: other.surface.mesh.positions, indices: other.surface.mesh.indices!,
+        clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
+      })));
+      if (!solved.success) {
+        for (const finding of solved.errors) refuse("uncertain", finding.axis + ": " + finding.reason);
+        continue;
+      }
+      const xyz: Float64Array = solved.value.positions;
+      for (const [row, id] of topology.particles.entries()) {
+        const x: number = xyz[3 * id]!;
+        const y: number = xyz[3 * id + 1]!;
+        const z: number = xyz[3 * id + 2]!;
+        particles.set(id, { x, y, z });
+        positions.push(x, y, z);
+        uvs.push(topology.flat[row]!.x, topology.flat[row]!.y);
+      }
+    } else for (const [row, chart] of topology.panels.entries()) {
       const placement: IAutoMovieGarmentCut.IPlacement | undefined = Object.hasOwn(cut.placements, chart)
         ? cut.placements[chart] : undefined;
       if (!placement) {
@@ -146,14 +175,10 @@ export function placeDressingLayers(
     }
     if (positions.length !== topology.flat.length * 3) continue;
     const box: IAutoMovieSoftBounds = bounds(positions);
-    if (rotations.size !== 1) {
-      refuse("uncertain", "Inter-panel contact is unresolved for a folded chart.");
-      continue;
-    }
-    if (!separated(box, body, layer.clearance) || placed.some(
+    if (!drape && (!separated(box, body, layer.clearance) || placed.some(
       (other: IAutoMovieModelProducts.ILayer, i: number): boolean =>
         !separated(box, other.surface.bounds!, (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2),
-    )) {
+    ))) {
       refuse("uncertain", "Rest bounds do not certify the required surface clearance.");
       continue;
     }
@@ -201,7 +226,7 @@ export function placeDressingLayers(
       surface: {
         domain: layer.id, step: 0, bounds: box,
         mesh: {
-          positions, normals, uvs, indices: [...topology.indices], skin: null,
+          positions, normals: drape ? null : normals, uvs, indices: [...topology.indices], skin: null,
           physicalVertices: {
             sources: topology.masses.map((_mass: number, id: number): IAutoMovieMeshPhysicalSource => ({ domain: layer.id, id })),
             vertices: [...topology.particles],
