@@ -1,8 +1,7 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
+import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
 /** Prepare film-time findings once and expose the ones active at a sample. */
@@ -10,16 +9,13 @@ export function projectMotionDiagnostics(
   diagnostics: IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
   fps: number,
   duration: number,
+  projectFrame?: (second: number) => number,
 ): (
   filmTime: number,
   window?: IAutoMovieInspectionDiagnostics.IInterval,
   exact?: boolean,
 ) => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
-  const lastFrame: number = countEncodedFrames(fps, duration) - 1;
-  // The last encoded frame covers the end of the film, which has no sample of its own.
-  function frameAt(second: number): number {
-    return Math.min(lastFrame, withFrameGrid(fps, (grid) => grid.frame(Math.max(0, second))));
-  }
+  const frameAt = projectFrame ?? prepareDiagnosticFrame(fps, duration);
   const instants: Map<number, IAutoMovieInspectionDiagnostics.IFinding[]> = new Map();
   const untimed: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const intervals: IProjectedMotionInterval[] = [];

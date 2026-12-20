@@ -23,6 +23,7 @@ import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { detectHumanAttentionPose } from "../production-admission/detectHumanAttentionPose";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
@@ -149,6 +150,11 @@ export function selectFilmSubject<VerdictSource>(
           ? undefined
           : (): IAutoMovieRenderFilmProduction.IVerdicts =>
               (packet ??= readVerdicts(source(readPerformance)));
+      let projectFrame: ((second: number) => number) | undefined;
+      function diagnosticFrame(second: number): number {
+        projectFrame ??= prepareDiagnosticFrame(film.fps, film.durationSeconds);
+        return projectFrame(second);
+      }
       let previewFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
       const previewMotion: ReturnType<typeof projectMotionDiagnostics> | undefined =
         readPerformance === undefined || readPreparedMotion === undefined
@@ -160,6 +166,7 @@ export function selectFilmSubject<VerdictSource>(
                 readPreparedMotion(source(readPerformance)),
                 film.fps,
                 film.durationSeconds,
+                diagnosticFrame,
               ))(filmTime);
       let motionFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
       const motionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
@@ -174,6 +181,7 @@ export function selectFilmSubject<VerdictSource>(
                 verdicts().motionDiagnostics,
                 film.fps,
                 film.durationSeconds,
+                diagnosticFrame,
               ))(filmTime, window, exact);
       let attentionFindings:
         | { readonly reader: ReturnType<typeof detectHumanAttentionPose> }
@@ -191,6 +199,7 @@ export function selectFilmSubject<VerdictSource>(
                   source(readPerformance),
                   film.fps,
                   film.durationSeconds,
+                  diagnosticFrame,
                 ),
               };
               return attentionFindings.reader === undefined

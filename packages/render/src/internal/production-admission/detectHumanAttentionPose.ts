@@ -1,4 +1,3 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -7,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
+import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
 interface IRhythmHoldSpan {
@@ -40,6 +39,7 @@ export function detectHumanAttentionPose(
   source: unknown,
   fps: number,
   duration: number,
+  projectFrame?: (second: number) => number,
 ):
   | ((
       filmTime: number,
@@ -89,10 +89,7 @@ export function detectHumanAttentionPose(
       ? (source.rhythm.holds as readonly IRhythmHoldSpan[])
       : [];
 
-  const lastFrame: number = Math.max(0, countEncodedFrames(fps, duration) - 1);
-  function frameAt(second: number): number {
-    return Math.max(0, Math.min(lastFrame, withFrameGrid(fps, (grid) => grid.frame(Math.max(0, second)))));
-  }
+  const frameAt = projectFrame ?? prepareDiagnosticFrame(fps, duration);
 
   const intervals: IProjectedMotionInterval[] = [];
   const coverage: Map<string, IAutoMovieInspectionDiagnostics.ICoverage> = new Map();
@@ -177,12 +174,13 @@ export function detectHumanAttentionPose(
             success: true,
           });
           const { point: _point, ...summaryWitness } = finding.witness;
+          const endFrame: number = frameAt(endFilm);
           intervals.push({
             finding,
             summary: { ...finding, witness: summaryWitness },
             firstFrame: frameAt(startFilm),
-            endFrame: frameAt(endFilm),
-            witnessFrame: frameAt(endFilm),
+            endFrame,
+            witnessFrame: endFrame,
           });
         }
       }
