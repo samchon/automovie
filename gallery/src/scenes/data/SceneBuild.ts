@@ -9,6 +9,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { GALLERY_CARS } from "./GALLERY_CARS";
 import { SceneTakes } from "./SceneTakes";
 
 /** A region of another performer, as a motion target. */
@@ -142,7 +143,9 @@ export namespace SceneBuild {
       z,
       ...(y === 0 ? {} : { y }),
       yaw,
-      ...(params === undefined ? {} : { params }),
+      ...(producer === "createCar" && (kind === "sedan" || kind === "pickup" || kind === "van")
+        ? { params: { ...GALLERY_CARS[kind], ...params } }
+        : params === undefined ? {} : { params }),
     };
   }
 

@@ -10,6 +10,7 @@ import type { IPlaygroundEntityGroupLaw } from "../../playground/structures/IPla
 import type { IPlaygroundEntityLaw } from "../../playground/structures/IPlaygroundEntityLaw";
 import type { IPlaygroundWaterLaw } from "../../playground/structures/IPlaygroundWaterLaw";
 import type { IScene } from "../structures/IScene";
+import { GALLERY_CARS } from "./GALLERY_CARS";
 import { SceneBuild } from "./SceneBuild";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -493,16 +494,16 @@ export const SCENES_ENTITY: readonly IScene[] = [
         { id: "rear", lane: "through", distance: 3, speed: 3, start: 0, length: 4.4, width: 1.75 },
       ], start: 0, end: 2.5,
     },
-  }, 2.5, { kind: "sedan" }),
+  }, 2.5, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("vehicle-drift", "Car countersteers through a slide", "The chassis yaws across the route while the wheels keep rolling.", "createCar", {
     name: "AutoMovieMotionVehicle.drift", params: { trajectory: ROAD, slide: { ...SLIP, angle: 15 } },
-  }, 8, { kind: "sedan" }),
+  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("vehicle-skid", "Car skids in a straight line", "The rear wheels lock over a named stretch of road without yawing the chassis.", "createCar", {
     name: "AutoMovieMotionVehicle.skid", params: { trajectory: ROAD, slide: SLIP },
-  }, 8, { kind: "sedan" }),
+  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("vehicle-handbrake", "Car turns under the handbrake", "The rear wheels lock while the chassis turns through the slide.", "createCar", {
     name: "AutoMovieMotionVehicle.handbrakeTurn", params: { trajectory: ROAD, slide: { ...SLIP, angle: 20 } },
-  }, 8, { kind: "sedan" }),
+  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("spacecraft-slew", "Spacecraft attitude change", "The spacecraft turns between two still orientations without changing its position.", "createSpacecraft", {
     name: "AutoMovieMotionSpacecraft.slew", params: { position: ZERO, turn: {
       from: IDENTITY, to: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },

@@ -1,6 +1,6 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
-  AutoMovieArchetypeCar,
+  type AutoMovieArchetypeCar,
   type AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypeDoor,
 } from "@automovie/archetypes";
@@ -220,21 +220,6 @@ const KNIGHT_GAP: number = 1.65;
 const KNIGHT_STEP: number = 0.35;
 
 /**
- * The van and the pickup the loading scene parks, each as a placed car with no
- * seed builds it: its class's first read model and tyre, every free dimension
- * at its band's middle. Their own affordance frames place the scene's stances
- * and marks.
- */
-const VAN = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeCar.create({ kind: "van" }),
-);
-
-/** The pickup of the loading scene, built as `VAN` is. */
-const PICKUP = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeCar.create({ kind: "pickup" }),
-);
-
-/**
  * Where the loading scene parks the van and the pickup along X, world metres,
  * each with the middle of its wheelbase on Z = 0 and its front toward +Z.
  */
@@ -243,8 +228,10 @@ const PARKED: Readonly<ITrafficEntry> = {
   pickup: 1.5,
 };
 
-const vanAt: ReturnType<typeof prepareParkedCar> = prepareParkedCar(VAN, PARKED.van);
-const pickupAt: ReturnType<typeof prepareParkedCar> = prepareParkedCar(PICKUP, PARKED.pickup);
+const VAN = prepareParkedCar("van", PARKED.van);
+const PICKUP = prepareParkedCar("pickup", PARKED.pickup);
+const vanAt = VAN.at();
+const pickupAt = PICKUP.at();
 
 /**
  * A car's handle or grip a hand takes.
@@ -285,9 +272,9 @@ const REAR_DOOR_SWING: number = 45;
 const VAN_STANCE: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances();
 
 function vanDoorStances(): Record<keyof IFootPair, ITurnPlacement> {
-  const open: ReturnType<typeof prepareParkedCar> = prepareParkedCar(VAN, PARKED.van, {
-    cargoLeftDoor: REAR_DOOR_SWING,
-    cargoRightDoor: REAR_DOOR_SWING,
+  const open = VAN.at({
+    cargoLeftDoor: [REAR_DOOR_SWING],
+    cargoRightDoor: [REAR_DOOR_SWING],
   });
   return {
     left: vanDoorStance("left", open("cargoLeftDoorHandle")),
@@ -340,11 +327,11 @@ const TAILGATE: IAutoMovieVector3 = pickupAt("tailgate");
 const TAILGATE_GRIP: IAutoMovieVector3 = pickupAt("tailgateGrip");
 
 const TAILGATE_SWING: number =
-  PICKUP.affordance("tailgate").travel!;
+  PICKUP.travel("tailgate");
 
 /** The lowered grip marks the free edge of the horizontal loading surface. */
-const TAILGATE_END: IAutoMovieVector3 = prepareParkedCar(PICKUP, PARKED.pickup, {
-  tailgate: TAILGATE_SWING,
+const TAILGATE_END: IAutoMovieVector3 = PICKUP.at({
+  tailgate: [TAILGATE_SWING],
 })("tailgateGrip");
 
 /**
@@ -827,7 +814,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           kind: {
             kind: "hinge",
             at: carGrip("van", "bonnetGrip"),
-            swing: VAN.affordance("bonnet").travel!,
+            swing: VAN.travel("bonnet"),
           },
         }),
         act("stand", { hold: 1 }),

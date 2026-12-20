@@ -1,28 +1,58 @@
-import type { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModelReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { GALLERY_CARS } from "./GALLERY_CARS";
 
-/**
- * The places of a parked car's contacts in the world. The car faces `+Z` with
- * the middle of its wheelbase on the world's X axis.
- *
- * @param car The parked model.
- * @param x Lateral placement in world metres.
- * @param state Absolute hinge angles in degrees. Omit for the parked pose.
- * @returns The world origin of a named contact.
- */
-export function prepareParkedCar(
-  car: Parameters<typeof AutoMovieArchetypeCar.vehicle>[0],
-  x: number,
-  state?: Partial<Record<AutoMovieArchetypeCar.Affordance, number>>,
-): (id: AutoMovieArchetypeCar.Affordance) => IAutoMovieVector3 {
-  const posed =
-    state === undefined
-      ? car
-      : ArchetypeRegistry.requireValue(car.articulate(state));
-  return (id: AutoMovieArchetypeCar.Affordance): IAutoMovieVector3 => {
-    const at: IAutoMovieVector3 = posed.affordance(id).frame.translation;
-    return { x: x + at.x, y: at.y, z: at.z };
-  };
+/** Bind the loading scene's parked vehicle and read its closed and open contacts. */
+export function prepareParkedCar(kind: "van" | "pickup", x: number): prepareParkedCar.IContacts {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const declaration = AutoMovieArchetypeCar.create({
+      ...(kind === "van" ? { kind, ...GALLERY_CARS.van } : { kind, ...GALLERY_CARS.pickup }),
+      id: kind,
+      location: { file: "gallery/src/scenes/data/prepareParkedCar.ts", line: 15, column: 25 },
+    });
+    const prepared = compiler.model.prepare(declaration, { tables: ["pose"], sites: [] });
+    if (!prepared.success) throw new Error(prepared.errors.map((error) => error.reason).join("\n"));
+    const reader: IAutoMovieModelReader = prepared.value;
+    function pose(state: IAutoMovieModelReader.IState): readonly IAutoMovieAffordance[] {
+      const result = reader.read({ type: "pose", state });
+      if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      return result.value.affordances;
+    }
+    function contact(points: readonly IAutoMovieAffordance[], id: AutoMovieArchetypeCar.Affordance): IAutoMovieAffordance {
+      const point = points.find((item) => item.id === id);
+      if (point === undefined) throw new Error(`Missing ${kind} contact ${id}`);
+      return point;
+    }
+    const rest = pose({});
+    return {
+      travel(id) {
+        const travel = contact(rest, id).travel;
+        if (travel === undefined || travel === null) throw new Error(`Missing ${kind} travel ${id}`);
+        return travel;
+      },
+      at(state) {
+        const points = state === undefined ? rest : pose(state);
+        return (id): IAutoMovieVector3 => {
+          const point = contact(points, id).frame.translation;
+          return { ...point, x: x + point.x };
+        };
+      },
+    };
+  } finally {
+    compiler.close();
+  }
+}
+
+export namespace prepareParkedCar {
+  export interface IContacts {
+    travel(id: AutoMovieArchetypeCar.Affordance): number;
+    at(state?: IAutoMovieModelReader.IState): (id: AutoMovieArchetypeCar.Affordance) => IAutoMovieVector3;
+  }
 }
