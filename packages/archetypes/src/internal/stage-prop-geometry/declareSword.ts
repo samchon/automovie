@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -13,6 +13,12 @@ import { SWORD_SEGMENTS } from "./SWORD_SEGMENTS";
 import { SWORD_TAPER } from "./SWORD_TAPER";
 import { SWORD_THICKNESS } from "./SWORD_THICKNESS";
 
+type Dimension = AutoMovieArchetypeSword.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
 /**
  * A blade of flat boxes above a guard, a grip and a pommel, balanced at its
  * measured point.
@@ -21,27 +27,33 @@ import { SWORD_THICKNESS } from "./SWORD_THICKNESS";
  * `curve`. Its length is the straight distance from the guard to the point.
  */
 export function declareSword(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeSword.Dimension>,
   params: AutoMovieArchetypeSword.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSword.Affordance,
-  AutoMovieArchetypeSword.Dimension
-> {
-  const { bladeLength, bladeWidth, hiltLength, balance, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSword.Dimension, number>
-    >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSword.Affordance, Dimension> {
   const shape: AutoMovieArchetypeSword.IShape =
     CREATE_SWORD_SHAPES_SHAPES[params.kind];
-  const grip: number = hiltLength - (SWORD_GUARD + 2 * shape.pommel);
+  const bladeLength: Quantity = { dimension: "bladeLength" };
+  const bladeWidth: Quantity = { dimension: "bladeWidth" };
+  const hiltLength: Quantity = { dimension: "hiltLength" };
+  const grip: Quantity = {
+    operator: "-",
+    left: hiltLength,
+    right: SWORD_GUARD + 2 * shape.pommel,
+  };
   // The blade's mean width, and its half, where an edge lies.
-  const width: number = 0.5 * (1 + SWORD_TAPER) * bladeWidth;
-  const half: number = 0.5 * width;
+  const width: Quantity = {
+    operator: "*",
+    left: bladeWidth,
+    right: 0.5 * (1 + SWORD_TAPER),
+  };
+  const half: Quantity = { operator: "*", left: width, right: 0.5 };
 
   return {
+    type: "model",
+    location: params.location,
     id: params.id,
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "blade",
@@ -119,7 +131,10 @@ export function declareSword(
         .map(
           (
             hold,
-          ): IAutoMovieModelSite<AutoMovieArchetypeSword.Affordance> => ({
+          ): IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelSite<AutoMovieArchetypeSword.Affordance>,
+            Dimension
+          > => ({
             id: hold.id,
             kind: "handle",
             symmetry: "none",
@@ -143,7 +158,10 @@ export function declareSword(
         .map(
           (
             edge,
-          ): IAutoMovieModelSite<AutoMovieArchetypeSword.Affordance> => ({
+          ): IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelSite<AutoMovieArchetypeSword.Affordance>,
+            Dimension
+          > => ({
             id: edge.id,
             kind: "ledge",
             direction: "normal",
@@ -151,7 +169,7 @@ export function declareSword(
               part: "blade",
               station: { at: 0.5 },
               axes: "model",
-              offset: { z: edge.side * half },
+              offset: { z: { operator: "*", left: half, right: edge.side } },
               facing: {
                 out: { x: 0, y: 0, z: edge.side },
                 along: { x: 0, y: 1, z: 0 },
@@ -180,11 +198,11 @@ export function declareSword(
       },
     ],
     physics: {
-      mass,
+      mass: { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
       balance: {
-        at: { part: null, offset: { y: balance } },
+        at: { part: null, offset: { y: { dimension: "balance" } } },
         against: ["guard", "grip", "pommel"],
       },
     },

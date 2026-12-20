@@ -1,10 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { BLADE_PROP_INPUTS } from "../cases/internal/BLADE_PROP_INPUTS";
 import { COSTUME_INPUTS } from "../cases/internal/COSTUME_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "../cases/internal/FIREARM_SIEGE_INPUTS";
 import { PROJECTILE_INPUTS } from "../cases/internal/PROJECTILE_INPUTS";
 import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
@@ -75,8 +74,18 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "magazine",
         AutoMovieArchetypeMagazine.KINDS,
-        (kind: AutoMovieArchetypeMagazine.Kind): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypeMagazine.create({ kind })),
+        (kind: AutoMovieArchetypeMagazine.Kind): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypeMagazine.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 78,
+                column: 11,
+              },
+              kind,
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "projectile",
@@ -133,22 +142,59 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "sword",
         AutoMovieArchetypeSword.KINDS,
-        (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind })),
+        (kind: AutoMovieArchetypeSword.Kind): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypeSword.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 141,
+                column: 11,
+              },
+              ...BLADE_PROP_INPUTS.sword[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "shield",
         AutoMovieArchetypeShield.KINDS,
-        (kind: AutoMovieArchetypeShield.Kind): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypeShield.create({ kind })),
+        (kind: AutoMovieArchetypeShield.Kind): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypeShield.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 155,
+                column: 11,
+              },
+              ...BLADE_PROP_INPUTS.shield[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "polearm",
         AutoMovieArchetypePolearm.KINDS,
-        (kind: AutoMovieArchetypePolearm.Kind): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypePolearm.create({ kind })),
+        (kind: AutoMovieArchetypePolearm.Kind): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypePolearm.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 169,
+                column: 11,
+              },
+              ...BLADE_PROP_INPUTS.polearm[kind],
+            },
+            1,
+          ),
       ),
-      pell: requireArchetypeFixture(AutoMovieArchetypePell.create()),
+      pell: AutoMovieArchetypePell.create({
+        location: {
+          file: "src/executable/internal/archetypeCaptureArmoury.ts",
+          line: 183,
+          column: 13,
+        },
+        ...BLADE_PROP_INPUTS.pell,
+      }),
     }),
   };
 }

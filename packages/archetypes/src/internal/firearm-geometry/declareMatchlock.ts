@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
-import { combine } from "../model-laws/combine";
+import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**
@@ -10,7 +10,10 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  */
 export function declareMatchlock(
   breech: number,
-): IFirearmMechanism<AutoMovieArchetypeStageMatchlock.Lock> {
+): IFirearmMechanism<
+  AutoMovieArchetypeStageMatchlock.Lock,
+  StagePeriodGunConstructionDimension
+> {
   const steel: string = "#55595f";
   return {
     parts: [
@@ -39,14 +42,14 @@ export function declareMatchlock(
       {
         parent: {
           part: null,
-          offset: { x: 0.02, y: 0.005, z: combine([1, breech], [1, 0.02]) },
+          offset: { x: 0.02, y: 0.005, z: breech + 0.02 },
         },
         child: { part: "pan" },
       },
       {
         parent: {
           part: null,
-          offset: { x: 0.025, z: combine([1, breech], [-1, 0.04]) },
+          offset: { x: 0.025, z: breech - 0.04 },
         },
         child: { part: "serpentine" },
       },

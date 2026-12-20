@@ -11,6 +11,7 @@ import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/A
 import { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
@@ -182,7 +183,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "weapon-sword-longsword": {
-    create: () => AutoMovieArchetypeSword.create({ kind: "longsword" }, 2),
+    create: () =>
+      AutoMovieArchetypeSword.create(
+        {
+          location: {
+            file: "src/executable/cases/strikingCases.ts",
+            line: 185,
+            column: 7,
+          },
+          ...BLADE_PROP_INPUTS.sword.longsword,
+        },
+        2,
+      ),
     promises: [
       {
         name: "the point stands a blade length above the guard at the origin",
@@ -203,7 +215,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "weapon-polearm-spear": {
-    create: () => AutoMovieArchetypePolearm.create({ kind: "spear" }, 1),
+    create: () =>
+      AutoMovieArchetypePolearm.create(
+        {
+          location: {
+            file: "src/executable/cases/strikingCases.ts",
+            line: 206,
+            column: 7,
+          },
+          ...BLADE_PROP_INPUTS.polearm.spear,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the butt stands at the origin",
@@ -241,7 +264,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "weapon-pell": {
-    create: () => AutoMovieArchetypePell.create({}, 1),
+    create: () =>
+      AutoMovieArchetypePell.create(
+        {
+          location: {
+            file: "src/executable/cases/strikingCases.ts",
+            line: 244,
+            column: 7,
+          },
+          ...BLADE_PROP_INPUTS.pell,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the post stands on the ground at the origin",

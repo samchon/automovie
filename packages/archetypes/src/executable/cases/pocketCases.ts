@@ -202,7 +202,14 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-stage-casing": {
-    create: () => AutoMovieArchetypeStageCasing.create({}),
+    create: () =>
+      AutoMovieArchetypeStageCasing.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 205,
+          column: 7,
+        },
+      }),
     promises: [
       RESTING,
       spans("y", "length"),

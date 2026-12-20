@@ -1,24 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
 import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 import { declareMagazine } from "./declareMagazine";
 
-/** Draw and compile a pistol's or a rifle's box magazine. */
+type Dimension = AutoMovieArchetypeMagazine.Dimension;
+
+/** Declare a pistol's or a rifle's box magazine. */
 export function createMagazineArchetype(
   params: AutoMovieArchetypeMagazine.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeMagazine.Affordance,
-  AutoMovieArchetypeMagazine.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+): IAutoMovieModelDeclaration<AutoMovieArchetypeMagazine.Affordance, Dimension> {
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.length !== undefined) fixed.length = params.length;
+  if (params.width !== undefined) fixed.width = params.width;
+  if (params.depth !== undefined) fixed.depth = params.depth;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+  return declareMagazine(params, {
     family: "magazine",
     units: MAGAZINE_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: params.kind,
@@ -29,6 +32,4 @@ export function createMagazineArchetype(
       },
     },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareMagazine(dimensions.value, params));
 }

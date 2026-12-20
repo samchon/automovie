@@ -1,31 +1,39 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
+
+type Dimension = AutoMovieArchetypeMagazine.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * One box upright on its base plate, its feed lips on top. A loaded magazine
  * weighs its measured rounds more.
  */
 export function declareMagazine(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeMagazine.Dimension>,
   params: AutoMovieArchetypeMagazine.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeMagazine.Affordance,
-  AutoMovieArchetypeMagazine.Dimension
-> {
-  const { length, width, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeMagazine.Dimension, number>
-  >;
-  const carried: number =
-    params.loaded === true ? mass + MAGAZINE_ROUNDS[params.kind] : mass;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeMagazine.Affordance, Dimension> {
+  const length: Quantity = { dimension: "length" };
+  const width: Quantity = { dimension: "width" };
+  const depth: Quantity = { dimension: "depth" };
+  const mass: Quantity = { dimension: "mass" };
+  const carried: Quantity =
+    params.loaded === true
+      ? { operator: "+", left: mass, right: MAGAZINE_ROUNDS[params.kind] }
+      : mass;
   return {
+    type: "model",
+    location: params.location,
     id: params.id,
     name: `${params.kind} magazine`,
-    dimensions,
+    draw,
     parts: [
       {
         id: "body",

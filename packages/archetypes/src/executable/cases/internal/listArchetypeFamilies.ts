@@ -1,4 +1,5 @@
 import { AIR_INPUTS } from "./AIR_INPUTS";
+import { BLADE_PROP_INPUTS } from "./BLADE_PROP_INPUTS";
 import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
 import { CONTAINER_INPUTS } from "./CONTAINER_INPUTS";
 import { COSTUME_INPUTS } from "./COSTUME_INPUTS";
@@ -159,7 +160,10 @@ const VARIANTS: Readonly<
   },
   AutoMovieArchetypeCannon: FIREARM_SIEGE_INPUTS.cannon,
   AutoMovieArchetypeLongGun: FIREARM_SIEGE_INPUTS.longGun,
+  AutoMovieArchetypePolearm: BLADE_PROP_INPUTS.polearm,
+  AutoMovieArchetypeShield: BLADE_PROP_INPUTS.shield,
   AutoMovieArchetypeSiegeEngine: FIREARM_SIEGE_INPUTS.siege,
+  AutoMovieArchetypeSword: BLADE_PROP_INPUTS.sword,
   AutoMovieArchetypeHandgun: FIREARM_SIEGE_INPUTS.handgun,
   AutoMovieArchetypeThrowingCircle: {
     shot: { event: "shot" },

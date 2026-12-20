@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SWORD_BANDS } from "../../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
@@ -46,7 +50,7 @@ export namespace AutoMovieArchetypeSword {
   export function create(
     params: AutoMovieArchetypeSword.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSword.Affordance,
     AutoMovieArchetypeSword.Dimension
   > {
@@ -194,6 +198,9 @@ export namespace AutoMovieArchetypeSword {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which blade. */
     kind: K;
 

@@ -9,6 +9,7 @@ import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
@@ -185,7 +186,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-shield-round": {
-    create: () => AutoMovieArchetypeShield.create({ kind: "round" }, 1),
+    create: () =>
+      AutoMovieArchetypeShield.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 188,
+            column: 7,
+          },
+          ...BLADE_PROP_INPUTS.shield.round,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the shield's face looks out along +Z",
@@ -255,7 +267,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-magazine-pistol": {
-    create: () => AutoMovieArchetypeMagazine.create({ kind: "pistol" }, 1),
+    create: () =>
+      AutoMovieArchetypeMagazine.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 258,
+            column: 7,
+          },
+          kind: "pistol",
+        },
+        1,
+      ),
     promises: [
       {
         name: "the magazine stands on its base plate",

@@ -1,26 +1,40 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
-import { SHIELD_BANDS } from "./SHIELD_BANDS";
 import { SHIELD_MODELS } from "./SHIELD_MODELS";
 import { SHIELD_UNITS } from "./SHIELD_UNITS";
 import { declareShield } from "./declareShield";
 
-/** Draw and compile a catalogued buckler, a round shield or a strapped one. */
+type Dimension = AutoMovieArchetypeShield.Dimension;
+
+const positiveLimit = (
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit => ({
+  minimum: 0,
+  open: "minimum",
+  required: true,
+  unit,
+  source,
+});
+
+/** Declare a catalogued buckler, a round shield or a strapped one. */
 export function createShieldArchetype(
   params: AutoMovieArchetypeShield.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeShield.Affordance,
-  AutoMovieArchetypeShield.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeShield.Affordance, Dimension> {
   const bucklers = SHIELD_MODELS.buckler!;
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.diameter !== undefined) fixed.diameter = params.diameter;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+  return declareShield(params, {
     family: "shield",
     units: SHIELD_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: params.kind,
@@ -28,7 +42,8 @@ export function createShieldArchetype(
           buckler: {
             choices: {
               model: {
-                value: params.model,
+                value:
+                  params.model ?? (seed === undefined ? "a315" : undefined),
                 options: {
                   a315: { figures: bucklers.a315 },
                   a316: { figures: bucklers.a316 },
@@ -36,12 +51,26 @@ export function createShieldArchetype(
               },
             },
           },
-          round: { bands: SHIELD_BANDS.round },
-          strapped: { bands: SHIELD_BANDS.strapped },
+          round: {
+            limits: {
+              diameter: positiveLimit(
+                "m",
+                "Author-supplied round shield diameter",
+              ),
+              mass: positiveLimit("kg", "Author-supplied round shield mass"),
+            },
+          },
+          strapped: {
+            limits: {
+              diameter: positiveLimit(
+                "m",
+                "Author-supplied strapped shield diameter",
+              ),
+              mass: positiveLimit("kg", "Author-supplied strapped shield mass"),
+            },
+          },
         },
       },
     },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareShield(dimensions.value, params));
 }

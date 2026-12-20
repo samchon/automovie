@@ -1,6 +1,7 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
@@ -8,8 +9,9 @@ import { STAGE_CASING } from "./STAGE_CASING";
 
 /** A rim, a body and an open neck stacked upright from the floor. */
 export function declareStageCasing(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStageCasing.Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStageCasing.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageCasing.Affordance,
   AutoMovieArchetypeStageCasing.Dimension
@@ -18,9 +20,11 @@ export function declareStageCasing(
   const lip: number = 0.0012;
   const body: number = length - neckLength;
   return {
+    type: "model",
+    location,
     id,
     name: "spent .30-06 casing",
-    dimensions,
+    draw,
     parts: [
       {
         id: "rim",

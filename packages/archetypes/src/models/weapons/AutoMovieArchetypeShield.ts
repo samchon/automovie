@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SHIELD_BANDS } from "../../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_BOARD } from "../../internal/stage-prop-geometry/SHIELD_BOARD";
 import { SHIELD_BOSS } from "../../internal/stage-prop-geometry/SHIELD_BOSS";
@@ -33,7 +37,7 @@ export namespace AutoMovieArchetypeShield {
   export function create(
     params: AutoMovieArchetypeShield.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShield.Affordance,
     AutoMovieArchetypeShield.Dimension
   > {
@@ -150,6 +154,9 @@ export namespace AutoMovieArchetypeShield {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which shield. */
     kind: K;
 

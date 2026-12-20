@@ -1,25 +1,22 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { declarePercussionLock } from "../firearm-geometry/declarePercussionLock";
 import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { STAGE_PERCUSSION_RIFLE_PROFILE } from "./STAGE_PERCUSSION_RIFLE_PROFILE";
 
-/** Compile an inert percussion rifle silhouette for the screen. */
+/** Declare an inert percussion rifle silhouette for the screen. */
 export function createStagePercussionRifleArchetype(
-  params: AutoMovieArchetypeStagePercussionRifle.IParams = {},
-): AutoMovieArchetype<
+  params: AutoMovieArchetypeStagePercussionRifle.IParams,
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStagePercussionRifle.Affordance,
   AutoMovieArchetypeStagePercussionRifle.Dimension
 > {
   const { overall, barrel } = STAGE_PERCUSSION_RIFLE_PROFILE;
-  return requireStockArchetype(
-    AutoMovieArchetype.compile(
-      declarePeriodGun(
-        STAGE_PERCUSSION_RIFLE_PROFILE,
-        declarePercussionLock(overall - barrel),
-        params.id ?? "stagePercussionRifle",
-      ),
-    ),
+  return declarePeriodGun(
+    STAGE_PERCUSSION_RIFLE_PROFILE,
+    declarePercussionLock(overall - barrel),
+    params.location,
+    params.id ?? "stagePercussionRifle",
   );
 }

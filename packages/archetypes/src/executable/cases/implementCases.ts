@@ -400,10 +400,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-matchlock": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeStageMatchlock.create({}),
-    }),
+    create: () =>
+      AutoMovieArchetypeStageMatchlock.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 405,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the matchlock runs from its butt at the origin to its muzzle at its length",
@@ -431,10 +435,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-percussion-rifle": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeStagePercussionRifle.create({}),
-    }),
+    create: () =>
+      AutoMovieArchetypeStagePercussionRifle.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 436,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the rifle runs from its butt at the origin to its muzzle at its length",
@@ -456,7 +464,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-bayonet": {
-    create: () => AutoMovieArchetypeStageBayonet.create({}),
+    create: () =>
+      AutoMovieArchetypeStageBayonet.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 459,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the tip stands a blade length above the shoulder at the origin",
