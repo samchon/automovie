@@ -2093,7 +2093,7 @@ function measureGallery(
       sceneSeed: composition.value.seed,
     });
     let observed: { preparationMs: number; samplingMs: number; packingMs: number } | null = null;
-    let built: Motions.AutoMovieMotionHumanPerformance | undefined;
+    let built: IAutoMoviePerformanceReader | undefined;
     const take = measure(() =>
       TakeCompute.take(
         composition.value,

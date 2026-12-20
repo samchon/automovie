@@ -77,7 +77,7 @@ async function play(options: IOptions) {
         if (actor.id !== subject || !actor.polygon)
           throw new Error(`Missing polygon for ${subject}`);
         const drawing = AutoMovieRenderHumanPolygon.build({
-          bones: bones.value, posed: actor.polygon,
+          bones: [...bones.value], posed: [...actor.polygon],
         });
         // The reader has already applied spawn and pose.root in Human axes.
         const reflected = new THREE.Group();
@@ -100,9 +100,13 @@ async function play(options: IOptions) {
   const built = performance.now();
 
   const featured = spec.motion.performers.length + groupPeople.length;
-  const punches = spec.motion.performers.map(
-    ({ subject }) => staged.actions.findLast(({ performer }) => performer === subject)!,
-  );
+  const punches = spec.motion.performers.map(({ subject }) => {
+    for (let index = staged.actions.length - 1; index >= 0; --index) {
+      const action = staged.actions[index]!;
+      if (action.performer === subject) return action;
+    }
+    throw new Error(`Missing staged action for ${subject}`);
+  });
   const projection = new THREE.Vector3();
   const overlappingVisible = { choreographyAndContact: 0, withFormation: 0 };
   let minimumFramed = people.length;
@@ -183,7 +187,7 @@ async function play(options: IOptions) {
               throw new Error(`Missing polygon for ${subject} at ${shown}`);
             const compression = actor.motion?.pose.compression;
             drawing.setPose({
-              posed: actor.polygon,
+              posed: [...actor.polygon],
               ...(compression === undefined ? {} : { compression }),
             });
           }

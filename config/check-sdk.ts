@@ -47,9 +47,9 @@ const built: boolean = process.argv.includes("--declarations");
 const config: string = path.join(root, "config", built ? "tsconfig.sdk-build.json" : "tsconfig.sdk.json");
 const api: API = new API({ cwd: root });
 try {
-  const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+  const snapshot: Snapshot = api.createSnapshot({ openProjects: [config] });
   try {
-    const project: Project | undefined = snapshot.getProject(config);
+    const project: Project | undefined = snapshot.getConfiguredProject(config);
     assert.ok(project, `Could not open ${config}`);
     const errors: string[] = inspectRepository(project, root, built);
     for (const error of errors) console.error(error);

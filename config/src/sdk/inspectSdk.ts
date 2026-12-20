@@ -183,7 +183,7 @@ function collectNames(statement: ts.Statement, names: ts.Node[]): void {
     const body: ts.ModuleBody | undefined = statement.body;
     if (body && ts.isModuleBlock(body))
       for (const child of body.statements) collectNames(child, names);
-    else if (body) collectNames(body, names);
+    else if (body && ts.isModuleDeclaration(body)) collectNames(body, names);
   } else if (
     ts.isClassDeclaration(statement) || ts.isFunctionDeclaration(statement) ||
     ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) ||

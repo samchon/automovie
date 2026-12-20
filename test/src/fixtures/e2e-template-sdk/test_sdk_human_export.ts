@@ -20,6 +20,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieModel,
   IAutoMovieModelProducts,
+  IAutoMoviePerformanceReader,
   IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMovieTrack,
@@ -139,7 +140,8 @@ export async function test_sdk_human_export(): Promise<void> {
     }],
   });
   if (!take.success) assert.fail(JSON.stringify(take.errors));
-  const duration: number = take.value.interval.end;
+  const performance: IAutoMoviePerformanceReader = take.value;
+  const duration: number = performance.interval.end;
   assert.ok(Number.isFinite(duration) && duration > 0);
   // The authored clip is the piecewise-linear root path through these frames.
   // Its export budget excludes any difference from the continuous gait law.
@@ -148,7 +150,11 @@ export async function test_sdk_human_export(): Promise<void> {
   const values: number[] = [];
   for (let frame: number = 0; frame <= intervals; ++frame) {
     const seconds: number = duration * (frame / intervals);
-    const sample: ReturnType<typeof take.value.read> = take.value.read({ filmSecond: seconds });
+    const sample: IAutoMovieResult<
+      IAutoMoviePerformanceReader.ISample,
+      IAutoMovieCompilerFinding,
+      null
+    > = performance.read({ filmSecond: seconds });
     if (!sample.success) assert.fail(JSON.stringify(sample.errors));
     const position: IAutoMovieVector3 = sample.value.performers[0]!.root.position;
     times.push(seconds);

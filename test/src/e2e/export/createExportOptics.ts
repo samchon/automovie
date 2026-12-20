@@ -4,7 +4,7 @@ import type {
   IAutoMovieExportFile,
   IAutoMovieExportScene,
   IAutoMovieExportSource,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ export async function createExportOptics(
     scale: { x: 1, y: 1, z: 1 },
   };
   const white: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
-  const scene: IAutoMovieScene = {
+  const scene: IAutoMovieSceneDisplay = {
     id: "studio",
     name: null,
     nodes: [],

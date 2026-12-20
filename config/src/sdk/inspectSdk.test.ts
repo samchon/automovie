@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { createVirtualFileSystem } from "typescript/unstable/fs";
+import { createFileSystem } from "typescript/unstable/fs";
 import { API, type Project, type Snapshot } from "typescript/unstable/sync";
 import { describe, it } from "vitest";
 
@@ -32,14 +32,14 @@ function fixture(
     "/" +
     file] =
     text;
-  const api: API = new API({
-    cwd: root,
-    fs: createVirtualFileSystem(contents),
-  });
+  const api: API = new API({ cwd: root });
   try {
-    const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+    const snapshot: Snapshot = api.createSnapshot({
+      openProjects: [config],
+      fileSystem: createFileSystem(Object.entries(contents)),
+    });
     try {
-      const project: Project | undefined = snapshot.getProject(config);
+      const project: Project | undefined = snapshot.getConfiguredProject(config);
       assert.ok(project);
       run(project, root);
     } finally {

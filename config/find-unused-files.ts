@@ -80,9 +80,9 @@ if (names.length === 0) {
 const config: string = path.join(root, "config", "tsconfig.sdk.json");
 const api: API = new API({ cwd: root });
 try {
-  const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+  const snapshot: Snapshot = api.createSnapshot({ openProjects: [config] });
   try {
-    const project: Project | undefined = snapshot.getProject(config);
+    const project: Project | undefined = snapshot.getConfiguredProject(config);
     if (project === undefined) throw new Error(`Could not open ${config}`);
     let code: number = 0;
     for (const name of names) code = Math.max(code, findUnusedFiles(project, root, name, apply));

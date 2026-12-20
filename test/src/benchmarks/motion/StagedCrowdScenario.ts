@@ -19,8 +19,8 @@ import type {
   IAutoMovieFormationMotionState,
   IAutoMovieGait,
   IAutoMovieModel,
+  IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPose,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieSkeleton,
@@ -443,8 +443,8 @@ function contactSpan(
   const rootKey = (
     time: ProbeInstant,
     root: IAutoMovieVector3,
-    key: Pick<IAutoMovieMotionHumanPose.IKey<ProbeInstant>, "velocity" | "after"> = {},
-  ): IAutoMovieMotionHumanPose.IKey<ProbeInstant> => ({
+    key: Pick<IAutoMovieMotionHumanPartPoseKeys.IKey<ProbeInstant>, "velocity" | "after"> = {},
+  ): IAutoMovieMotionHumanPartPoseKeys.IKey<ProbeInstant> => ({
     time,
     posture: { root, yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {} },
     ...key,

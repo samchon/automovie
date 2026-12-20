@@ -42,16 +42,16 @@ export async function test_e2e_template_instructions_cite_public_names(): Promis
   const config: string = path.join(root, "test", "tsconfig.json");
   const api: API = new API({ cwd: root });
   try {
-    const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+    const snapshot: Snapshot = api.createSnapshot({ openProjects: [config] });
     try {
-      const project: Project | undefined = snapshot.getProject(config);
+      const project: Project | undefined = snapshot.getConfiguredProject(config);
       assert.ok(project, `TypeScript did not open ${config}`);
       const additional: string[] = entries.filter(
         (entry: string): boolean => project.program.getSourceFile(entry) === undefined,
       );
       const subpaths: Snapshot | undefined = additional.length === 0
         ? undefined
-        : api.updateSnapshot({ openFiles: additional });
+        : api.createSnapshot({ openFiles: additional });
       try {
         const index: Map<string, IPublishedDeclaration[]> =
           publicDeclarations(project, subpaths, packages, entries);

@@ -16,8 +16,8 @@ import { checkPolygonMarks } from "./checkPolygonMarks";
 export async function checkPolygonExport(
   subject: IRegeneration,
 ): Promise<void> {
-  const { rig } = subject;
-  assert.ok(rig);
+  assert.ok(subject.rig);
+  const rig: NonNullable<IRegeneration["rig"]> = subject.rig;
   const model: IAutoMovieModel = {
     id: "subject", name: null, origin: "generated", asset: null, body: null,
     materials: [], skeleton: rig.skeleton,
@@ -137,7 +137,8 @@ export async function checkPolygonExport(
       let vertex: number = 0;
       let index: number = 0;
       for (const [id, before] of Object.entries(subject.parts)) {
-        const module = rig.modules[id]!;
+        const module: NonNullable<IRegeneration["rig"]>["modules"][string] =
+          rig.modules[id]!;
         const bone = carriers.get(module.carrier)!;
         const joint: number = joints.getX(vertex);
         const target: THREE.Bone | undefined = mesh.skeleton.bones[joint];
