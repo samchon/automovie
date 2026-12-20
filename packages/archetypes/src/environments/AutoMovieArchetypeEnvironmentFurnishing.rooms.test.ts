@@ -1,3 +1,4 @@
+import { GYM_INPUTS } from "../executable/cases/internal/GYM_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
@@ -422,7 +423,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const room = { width: 8, depth: 7 };
     const gym = build(
       AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 424, column: 7 },
-        { room, stations: 2 },
+        { room, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations: 2 },
         1,
       ),
     );
@@ -438,7 +439,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const compile = (stations: number) =>
       attempt(
         AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 440, column: 9 },
-          { room, stations },
+          { room, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations },
           1,
         ),
       );
@@ -509,7 +510,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       const width: number = aisle ?? 0.915;
       const gym = build(
         AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 505, column: 9 },
-          { room, stations: 2, ...(aisle === undefined ? {} : { aisle }) },
+          { room, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations: 2, ...(aisle === undefined ? {} : { aisle }) },
           1,
         ),
       );

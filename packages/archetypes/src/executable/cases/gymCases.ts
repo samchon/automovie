@@ -1,3 +1,4 @@
+import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
@@ -81,7 +82,7 @@ function faces(site: string, to: "x" | "y" | "z"): IArchetypePromise {
 export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   "gym-barbell-loaded": {
     create: () =>
-      AutoMovieArchetypeBarbell.create({ kind: "mens", load: 12.5 }, 3),
+      AutoMovieArchetypeBarbell.create({ location: { file: "src/executable/cases/gymCases.ts", line: 85, column: 40 }, ...GYM_INPUTS.barbell, kind: "mens", load: 12.5, stack: 0.065, disc: 0.45 }, 3),
     promises: [
       {
         name: "the bar and both loads weigh together 20 kg and 2 x 12.5 kg",
@@ -93,7 +94,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gym-barbell-womens-bare": {
     create: () =>
-      AutoMovieArchetypeBarbell.create({ kind: "womens", load: 0 }, 3),
+      AutoMovieArchetypeBarbell.create({ location: { file: "src/executable/cases/gymCases.ts", line: 97, column: 40 }, ...GYM_INPUTS.barbell, kind: "womens", load: 0 }, 3),
     promises: [
       {
         name: "the bare bar weighs 15 kg",
@@ -105,7 +106,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gym-barbell-grip": {
     create: () =>
-      AutoMovieArchetypeBarbell.create({ kind: "mens", grip: 0.8 }, 3),
+      AutoMovieArchetypeBarbell.create({ location: { file: "src/executable/cases/gymCases.ts", line: 109, column: 40 }, ...GYM_INPUTS.barbell, kind: "mens", grip: 0.8 }, 3),
     promises: [
       {
         name: "the shaft piece the left hand closes on is centred on that hand",
@@ -133,7 +134,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gym-barbell-heaviest-side": {
     create: () =>
-      AutoMovieArchetypeBarbell.create({ kind: "mens", load: 100 }, 3),
+      AutoMovieArchetypeBarbell.create({ location: { file: "src/executable/cases/gymCases.ts", line: 137, column: 40 }, ...GYM_INPUTS.barbell, kind: "mens", load: 100, stack: 0.27, disc: 0.45 }, 3),
     promises: [
       {
         name: "the discs end on the sleeve, never past its end",
@@ -148,7 +149,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-bench-flat": {
-    create: () => AutoMovieArchetypeBench.create({ kind: "flat" }, 7),
+    create: () => AutoMovieArchetypeBench.create({ location: { file: "src/executable/cases/gymCases.ts", line: 152, column: 50 }, ...GYM_INPUTS.bench }, 7),
     promises: [
       {
         name: "a leg stands on the floor",
@@ -172,7 +173,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   "gym-dumbbell-light": {
     create: () =>
       AutoMovieArchetypeDumbbell.create(
-        { handle: 0.14, diameter: 0.034, mass: 1 },
+        { location: { file: "src/executable/cases/gymCases.ts", line: 176, column: 9 }, ...GYM_INPUTS.dumbbell, handle: 0.14, diameter: 0.034, mass: 1 },
         1,
       ),
     promises: [
@@ -216,7 +217,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-kettlebell": {
-    create: () => AutoMovieArchetypeKettlebell.create({}, 4),
+    create: () => AutoMovieArchetypeKettlebell.create({ location: { file: "src/executable/cases/gymCases.ts", line: 220, column: 55 }, ...GYM_INPUTS.kettlebell }, 4),
     promises: [
       {
         name: "the bell's body rests on the floor",
@@ -474,7 +475,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-pull-up-bar": {
-    create: () => AutoMovieArchetypePullUpBar.create({ kind: "gym" }, 1),
+    create: () => AutoMovieArchetypePullUpBar.create({ location: { file: "src/executable/cases/gymCases.ts", line: 478, column: 54 }, ...GYM_INPUTS.pullUpBar.gym }, 1),
     promises: [
       FLOOR,
       spans("x", "length", ["bar"]),

@@ -1,3 +1,4 @@
+import { GYM_INPUTS } from "../executable/cases/internal/GYM_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
@@ -60,7 +61,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         1,
       ),
       gym: AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 62, column: 12 },
-        { ...LAYOUT, stations: 2 },
+        { ...LAYOUT, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations: 2 },
         1,
       ),
       bedroom: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 66, column: 16 }, LAYOUT, 1),
@@ -129,7 +130,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         entries: [
           {
             id: "room",
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 142, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 132, column: 148 }, { ...layout, stations: 1 }, 1),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 142, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.gymKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 132, column: 148 }, { ...layout, bench: GYM_INPUTS.bench, dumbbell: GYM_INPUTS.dumbbell, stations: 1 }, 1),
           },
         ],
       });

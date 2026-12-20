@@ -1,3 +1,5 @@
+import { GYM_INPUTS } from "./GYM_INPUTS";
+import { MIRROR_INPUTS } from "./MIRROR_INPUTS";
 import { PLUMBING_INPUTS } from "./PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./SANITARY_INPUTS";
 import type { IAutoMovieModelBand } from "@automovie/interface";
@@ -33,6 +35,8 @@ import { isArchetypeFamily } from "./isArchetypeFamily";
 const VARIANTS: Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
 > = {
+  AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
+  AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
   AutoMovieArchetypeStreetFixture: byKind(STREET_INPUTS),
   AutoMovieArchetypeObstacle: byKind(OBSTACLE_INPUTS),
@@ -114,6 +118,10 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
+  AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },
+  AutoMovieArchetypeBench: GYM_INPUTS.bench,
+  AutoMovieArchetypeBarbell: GYM_INPUTS.barbell,
+  AutoMovieArchetypeKettlebell: GYM_INPUTS.kettlebell,
   AutoMovieArchetypeBicycle: BICYCLE_INPUTS,
   AutoMovieArchetypeFish: CHAIN_INPUTS.fish,
   AutoMovieArchetypeSnake: CHAIN_INPUTS.snake,
