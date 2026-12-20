@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMeasureLipSyncLag } from "@automovie/interface";
 
+import { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
 import { measureLipSyncLag } from "./measureLipSyncLag";
 
 // Syllable-like pulses of uneven length and spacing over 72 frames, so only the
@@ -22,6 +23,15 @@ function measure(shift: number): IAutoMovieMeasureLipSyncLag.IResult {
 // ITU-R BT.1359-1: sound may lead the picture by at most 45 ms and trail it by
 // at most 125 ms.
 describe("measureLipSyncLag", (): void => {
+  test("the last frame of the widened line is searchable at fractional rates", (): void => {
+    const fps: number = 30000 / 1001;
+    assert.equal(AutoMovieFilmSound.lipSyncWindowFrames(fps), 8);
+    for (const lag of [-8, 8])
+      assert.equal(measureLipSyncLag({ mouth: MOUTH, level: shifted(lag), fps }).lagFrames, lag);
+    for (const rate of [Infinity, NaN, Number.MAX_VALUE])
+      assert.throws(() => measureLipSyncLag({ mouth: MOUTH, level: MOUTH, fps: rate }), RangeError);
+  });
+
   test("recovers constructed lags with frames x 1000 / 24 milliseconds and the worked verdicts", (): void => {
     const results: IAutoMovieMeasureLipSyncLag.IResult[] = [0, -1, -2, 5].map(measure);
     assert.deepEqual(

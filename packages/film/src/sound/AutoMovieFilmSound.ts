@@ -32,6 +32,7 @@ import { sampleDialogueExpression as sampleDialogueExpressionInternal } from "..
 import { sampleDialogueMouth as sampleDialogueMouthInternal } from "../internal/dialogue-visemes/sampleDialogueMouth";
 import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsInternal } from "../internal/dialogue-visemes/sampleDialogueVisemeWeights";
 import { applyInteriorAcousticResponse as applyInteriorAcousticResponseInternal } from "../internal/interior-acoustics/applyInteriorAcousticResponse";
+import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
@@ -151,6 +152,11 @@ export namespace AutoMovieFilmSound {
     props: IAutoMovieMasterProductionSound.IProps,
   ): IAutoMovieRenderedProductionSound {
     return masterProductionSoundInternal(props);
+  }
+
+  /** Number of frames needed on each side of a dialogue line for lag measurement. */
+  export function lipSyncWindowFrames(fps: number): number {
+    return lipSyncWindowFramesInternal(fps);
   }
 
   /** Measures the relative timing of one dialogue line's mouth and level. */

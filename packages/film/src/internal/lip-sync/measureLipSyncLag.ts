@@ -2,16 +2,18 @@ import type { IAutoMovieMeasureLipSyncLag } from "@automovie/interface";
 
 import { AutoMovieFilmLipSync } from "../../sound/AutoMovieFilmLipSync";
 import type { IMeasureLipSyncLagBest } from "./IMeasureLipSyncLagBest";
+import { lipSyncWindowFrames } from "./lipSyncWindowFrames";
 import { standardizeSeries } from "./standardizeSeries";
 
 export function measureLipSyncLag(
   props: IAutoMovieMeasureLipSyncLag.IProps,
 ): IAutoMovieMeasureLipSyncLag.IResult {
   const length: number = props.mouth.length;
-  if (props.level.length !== length || props.fps <= 0)
+  if (props.level.length !== length)
     throw new Error(
       `A lip-sync measurement needs mouth and level series of one length and a positive rate, not ${length} and ${props.level.length} frames at ${props.fps} fps.`,
     );
+  const reach: number = Math.min(length - 1, lipSyncWindowFrames(props.fps));
   const mouth: Float64Array | null = standardizeSeries(props.mouth);
   const level: Float64Array | null = standardizeSeries(props.level);
   if (mouth === null || level === null)
@@ -22,9 +24,6 @@ export function measureLipSyncLag(
       verdict: "inconclusive",
     };
 
-  const reach: number = Math.ceil(
-    AutoMovieFilmLipSync.windowSeconds * props.fps,
-  );
   let best: IMeasureLipSyncLagBest = {
     lag: 0,
     correlation: -Infinity,
