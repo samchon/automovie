@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
 
 /**
@@ -20,18 +21,55 @@ export namespace IAutoMovieModelDirectionRequest {
   /** A positive model axis, a posed frame axis or a directed segment. */
   export type Direction = "x" | "y" | "z" | IAxis | IBetween;
 
-  export interface IAxis extends ISite {
+  export interface IAxis {
+    readonly site: string;
     readonly axis: "x" | "y" | "z";
   }
 
   export interface IBetween {
-    readonly from: ISite | IOrigin | ICenter;
-    readonly to: ISite | IOrigin | ICenter;
+    readonly from: Point;
+    readonly to: Point;
   }
+
+  /** A location in the selected model pose. */
+  export type Point = ISite | IOrigin | ICenter | IFixed | IBounds | IMass;
 
   export interface ISite {
     /** Joint or site frame origin. */
     readonly site: string;
+    /**
+     * First extent share.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly u?: number;
+    /**
+     * Second extent share.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly v?: number;
+    /** Local offset in metres after selecting the extent shares. */
+    readonly offset?: Readonly<Partial<IAutoMovieVector3>>;
+  }
+
+  export interface IFixed {
+    /** Model metres. Omitted coordinates are zero. */
+    readonly at: Readonly<Partial<IAutoMovieVector3>>;
+  }
+
+  export interface IBounds {
+    /** Part ids, or null for the entire model. */
+    readonly parts: readonly string[] | null;
+    /** Select a side of the posed model-axis bounds. Omitted axes use the center. */
+    readonly align?: Readonly<Partial<Record<"x" | "y" | "z", "min" | "center" | "max">>>;
+  }
+
+  export interface IMass {
+    /** Require a resolved center of mass in the selected pose. */
+    readonly centreOfMass: true;
   }
 
   export interface IOrigin {

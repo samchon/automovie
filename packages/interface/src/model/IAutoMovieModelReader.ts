@@ -4,10 +4,16 @@ import type { IAutoMovieModelBrokenRequest } from "./IAutoMovieModelBrokenReques
 import type { IAutoMovieModelBrokenSample } from "./IAutoMovieModelBrokenSample";
 import type { IAutoMovieModelCavityRequest } from "./IAutoMovieModelCavityRequest";
 import type { IAutoMovieModelCavitySample } from "./IAutoMovieModelCavitySample";
+import type { IAutoMovieModelCrossingsRequest } from "./IAutoMovieModelCrossingsRequest";
+import type { IAutoMovieModelCrossingsSample } from "./IAutoMovieModelCrossingsSample";
 import type { IAutoMovieModelDirectionRequest } from "./IAutoMovieModelDirectionRequest";
 import type { IAutoMovieModelDirectionSample } from "./IAutoMovieModelDirectionSample";
+import type { IAutoMovieModelDistanceRequest } from "./IAutoMovieModelDistanceRequest";
+import type { IAutoMovieModelDistanceSample } from "./IAutoMovieModelDistanceSample";
 import type { IAutoMovieModelExtentRequest } from "./IAutoMovieModelExtentRequest";
 import type { IAutoMovieModelExtentSample } from "./IAutoMovieModelExtentSample";
+import type { IAutoMovieModelGapRequest } from "./IAutoMovieModelGapRequest";
+import type { IAutoMovieModelGapSample } from "./IAutoMovieModelGapSample";
 import type { IAutoMovieModelPoseRequest } from "./IAutoMovieModelPoseRequest";
 import type { IAutoMovieModelPoseSample } from "./IAutoMovieModelPoseSample";
 import type { IAutoMovieModelReposeRequest } from "./IAutoMovieModelReposeRequest";
@@ -82,6 +88,9 @@ export namespace IAutoMovieModelReader {
     | IAutoMovieModelStateRequest
     | IAutoMovieModelSiteRequest
     | IAutoMovieModelDirectionRequest
+    | IAutoMovieModelDistanceRequest
+    | IAutoMovieModelGapRequest
+    | IAutoMovieModelCrossingsRequest
     | IAutoMovieModelSpanRequest
     | IAutoMovieModelExtentRequest
     | IAutoMovieModelBrokenRequest
@@ -94,6 +103,9 @@ export namespace IAutoMovieModelReader {
     | IAutoMovieModelStateSample
     | IAutoMovieModelSiteSample
     | IAutoMovieModelDirectionSample
+    | IAutoMovieModelDistanceSample
+    | IAutoMovieModelGapSample
+    | IAutoMovieModelCrossingsSample
     | IAutoMovieModelSpanSample
     | IAutoMovieModelExtentSample
     | IAutoMovieModelBrokenSample
