@@ -1,3 +1,4 @@
+import { LONG_TOOL_INPUTS } from "../cases/internal/LONG_TOOL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { BICYCLE_INPUTS } from "../cases/internal/BICYCLE_INPUTS";
 import { CHAIN_INPUTS } from "../cases/internal/CHAIN_INPUTS";
@@ -165,7 +166,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "longTool",
           AutoMovieArchetypeLongTool.KINDS,
           (kind: AutoMovieArchetypeLongTool.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeLongTool.create({ kind }),
+            AutoMovieArchetypeLongTool.create(LONG_TOOL_INPUTS[kind], 1),
         ),
         ...archetypeCaptureKinds(
           "handcuffs",

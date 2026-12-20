@@ -1,3 +1,4 @@
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
@@ -94,7 +95,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "implement-fishing-rod": {
-    create: () => AutoMovieArchetypeFishingRod.create(),
+    create: () => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, 1),
     promises: [
       reaches("y"),
       apart(null, "tip", "y", {

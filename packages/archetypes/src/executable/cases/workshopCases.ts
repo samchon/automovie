@@ -1,3 +1,4 @@
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
@@ -89,7 +90,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-mop": {
-    create: () => AutoMovieArchetypeMop.create(),
+    create: () => AutoMovieArchetypeMop.create(LONG_TOOL_INPUTS.mop, 1),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -252,7 +253,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-long-tool-broom": {
-    create: () => AutoMovieArchetypeLongTool.create({ kind: "broom" }, 1),
+    create: () => AutoMovieArchetypeLongTool.create(LONG_TOOL_INPUTS.broom, 1),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-shaving-razor": {

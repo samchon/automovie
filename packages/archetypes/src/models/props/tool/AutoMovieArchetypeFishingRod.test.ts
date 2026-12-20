@@ -1,3 +1,5 @@
+import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -29,23 +31,31 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 describe("AutoMovieArchetypeFishingRod", (): void => {
   test("stands each chosen Daiwa rod on its butt at its specified length and weight", (): void => {
     for (const [model, length, mass] of DAIWA) {
-      const rod = requireArchetypeFixture(AutoMovieArchetypeFishingRod.create({ model }, 1));
-      const drawn = archetypeExtent(rod, "y");
+      const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeFishingRod.create({ ...LONG_TOOL_INPUTS.fishingRod, model }, 1)));
+      const rod = publication.model;
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+        tables: ["extent"], sites: [],
+      }));
+      const drawn = archetypeExtent(reader, "y");
       assert.ok(Math.abs(drawn.low) <= 1e-12, `${model} butt on the origin`);
       assert.ok(Math.abs(drawn.high - length) <= 1e-12, `${model} length`);
-      assert.ok(Math.abs(rod.body.mass - mass) <= 1e-12, `${model} weight`);
+      assert.ok(Math.abs(rod.properties!.mass - mass) <= 1e-12, `${model} weight`);
     }
   });
 
   test("grips the butt in a power grip round the shaft and casts from the tip along the rod", (): void => {
-    const rod = requireArchetypeFixture(AutoMovieArchetypeFishingRod.create({}, 1));
-    const length: number = archetypeExtent(rod, "y").high;
-    const grip = rod.affordance("grip");
+    const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, 1)));
+      const rod = publication.model;
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+        tables: ["extent"], sites: [],
+      }));
+    const length: number = archetypeExtent(reader, "y").high;
+    const grip = rod.affordances.find((site) => site.id === "grip")!;
     assert.equal(grip.grip, "power");
     assert.ok(grip.length !== undefined, "the grip states its run");
     near(grip.frame.translation, { x: 0, y: grip.length / 2, z: 0 }, "the grip's middle above the butt");
-    assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - archetypeExtent(rod, "x").size) <= 1e-12, "the shaft's diameter");
-    const tip = rod.affordance("tip");
+    assert.ok(grip.aperture !== undefined && Math.abs(grip.aperture - archetypeExtent(reader, "x").size) <= 1e-12, "the shaft's diameter");
+    const tip = rod.affordances.find((site) => site.id === "tip")!;
     near(tip.frame.translation, { x: 0, y: length, z: 0 }, "the tip at the rod's end");
     assert.equal(tip.direction, "along");
   });

@@ -1,3 +1,4 @@
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
@@ -41,7 +42,7 @@ function upright(dimension: string): readonly IArchetypePromise[] {
 /** The facts that make each swung or hand-held implement right. */
 export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
   "swung-broom": {
-    create: () => AutoMovieArchetypeBroom.create(),
+    create: () => AutoMovieArchetypeBroom.create(LONG_TOOL_INPUTS.broom, 1),
     promises: [
       ...upright("length"),
       {

@@ -1,3 +1,4 @@
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
@@ -53,7 +54,7 @@ function staffPromises(
 /** The stage tools: throwing sticks and slings, and a field gun's implements. */
 export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-atlatl": {
-    create: () => AutoMovieArchetypeStageAtlatl.create({}, 1),
+    create: () => AutoMovieArchetypeStageAtlatl.create(LONG_TOOL_INPUTS.atlatl, 1),
     promises: [
       {
         name: "the atlatl is its stated length",
@@ -70,7 +71,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stage-sling": {
-    create: () => AutoMovieArchetypeStageSling.create({}, 1),
+    create: () => AutoMovieArchetypeStageSling.create(LONG_TOOL_INPUTS.sling, 1),
     promises: [
       {
         name: "Finney's sling is 1.78 m long",
@@ -93,15 +94,15 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stage-sponge-rammer": {
-    create: () => AutoMovieArchetypeStageSpongeRammer.create({}, 1),
+    create: () => AutoMovieArchetypeStageSpongeRammer.create(LONG_TOOL_INPUTS.spongeRammer, 1),
     promises: staffPromises(77, 4.5, true),
   },
   "stage-worm": {
-    create: () => AutoMovieArchetypeStageWorm.create({}, 1),
+    create: () => AutoMovieArchetypeStageWorm.create(LONG_TOOL_INPUTS.worm, 1),
     promises: staffPromises(72, 3.6, true),
   },
   "stage-trail-handspike": {
-    create: () => AutoMovieArchetypeStageTrailHandspike.create({}, 1),
+    create: () => AutoMovieArchetypeStageTrailHandspike.create(LONG_TOOL_INPUTS.trailHandspike, 1),
     promises: staffPromises(53, 7.25, false),
   },
   "stage-priming-wire": {

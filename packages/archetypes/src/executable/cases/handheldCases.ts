@@ -1,3 +1,4 @@
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
@@ -121,7 +122,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-shovel": {
-    create: () => AutoMovieArchetypeShovel.create(),
+    create: () => AutoMovieArchetypeShovel.create(LONG_TOOL_INPUTS.shovel, 1),
     promises: [
       RESTING,
       stands("the blade's cutting edge is at the origin", "face", "y", 0),
@@ -179,7 +180,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-shovel-negative-shaft-refused": {
-    create: () => AutoMovieArchetypeShovel.create({ shaftDiameter: -0.03 }),
+    create: () => AutoMovieArchetypeShovel.create({ ...LONG_TOOL_INPUTS.shovel, shaftDiameter: -0.03 }),
     refused: true,
   },
 };
