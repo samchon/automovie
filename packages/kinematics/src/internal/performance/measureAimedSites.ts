@@ -34,7 +34,8 @@ export function measureAimedSites(
   let pair: { from: Target; to: Target; reach: number } | undefined;
   for (const [i, phase] of sequence.phases.entries()) {
     const { length } = phase;
-    if (typeof length === "number" || length.type !== "aimed") continue;
+    if (typeof length === "number" ||
+        (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
     const frames = aimedFrames(length);
     if (frames) {
       if (!pair || pair.from.id !== frames.from.entity || pair.from.site !== frames.from.site ||
@@ -45,7 +46,7 @@ export function measureAimedSites(
         pair = { from, to, reach: V.distance(from.frame.position, to.frame.position) };
       }
       phases ??= [...sequence.phases];
-      phases[i] = { ...phase, length: { type: "aimed", reach: pair.reach, target: frames.width } };
+      phases[i] = { ...phase, length: { ...length, reach: pair.reach } };
       continue;
     }
     const aim = aimedSite(length);
@@ -54,8 +55,12 @@ export function measureAimedSites(
       previous?.target.id === aim.entity && previous.target.site === aim.site
         ? previous.target : find(aim);
     if (!target) continue;
-    const width = typeof length.target === "number" ? length.target : target.aperture;
-    if (width === undefined || (typeof length.target !== "number" && !(width > 0))) continue;
+    let measured = length;
+    if (length.type === "aimed" && typeof length.target !== "number") {
+      const width = target.aperture;
+      if (width === undefined || !(width > 0)) continue;
+      measured = { ...length, target: width };
+    }
     if (previous?.target !== target || previous.socket !== aim.socket) {
       if (origin?.socket !== aim.socket) {
         if (!place) {
@@ -74,7 +79,7 @@ export function measureAimedSites(
       previous = { target, socket: aim.socket, reach };
     }
     phases ??= [...sequence.phases];
-    phases[i] = { ...phase, length: { type: "aimed", reach: previous.reach, target: width } };
+    phases[i] = { ...phase, length: { ...measured, reach: previous.reach } };
   }
   return phases ? { ...sequence, phases } : sequence;
 }

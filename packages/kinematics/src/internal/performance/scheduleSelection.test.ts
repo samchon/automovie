@@ -78,6 +78,39 @@ test("later aimed phases share the action's entry pose and never borrow a future
   assert.equal(projections, 1);
 });
 
+test("paced transport measures entry travel once without needing a target aperture", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame }],
+  });
+  const from = { type: "site", entity: "tool", site: "handle" } as const;
+  const to = { type: "root", entity: "table" } as const;
+  const pace = { amount: 2, seconds: 1 };
+  const hand = { type: "transport", pace,
+    reach: { type: "effector", limb: "rightArm", side: "right", target: from } } as const;
+  const transfer = { type: "transport", pace, reach: { type: "frames", from, to } } as const;
+  let reads = 0;
+  const phases = [hand, transfer, transfer, hand].map((length, index) => ({ name: "step" + index, length }));
+  const a: IPerformanceCall = {
+    ...call("a", { timing: { phases }, groups: { parts: [] } }, 0),
+    entry: () => frame,
+    bar: () => ({ joints: [], rig }),
+    facts: { stations: [], measures: [], targets: [
+      { id: "tool", site: "handle", fixed: true, get frame() {
+        ++reads;
+        return { ...frame, position: { x: 3, y: 0, z: 0 } };
+      } },
+      { id: "table", fixed: true, frame: { ...frame, position: { x: 3, y: 4, z: 0 } } },
+    ] },
+  };
+  const result = schedulePerformance(context, clock, ["a"], [a], []);
+  assert.ok(result.success);
+  assert.equal(result.value.actions[0]!.interval.end, 7);
+  assert.equal(reads, 2);
+});
+
 test("alternate touches measure the entered fingertip once across distinct targets", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig = prepareBarRig({

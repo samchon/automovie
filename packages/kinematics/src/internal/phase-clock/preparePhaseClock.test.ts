@@ -5,6 +5,38 @@ import { test } from "vitest";
 
 import { preparePhaseClock } from "./preparePhaseClock";
 
+test("explicit transport pace shares the phase clock and respects fixed spans and overrides", () => {
+  const pace = { amount: 2, seconds: 3 };
+  const length = { type: "transport", reach: 0.5, pace } as const;
+  const phases = [
+    { name: "reach", length },
+    { name: "hold", length: 1, fixed: true },
+    { name: "return", length: { type: "paced", amount: 0.5, pace } as const },
+  ];
+  const clock = preparePhaseClock({ phases, manner: { pace: 2 } }, { start: 4 });
+  assert.ok(clock.success);
+  assert.deepEqual(clock.value.spans, [0.375, 1, 0.375]);
+  const edit = preparePhaseClock({ phases: [{ name: "reach", length: {
+    ...length, pace: { ...pace, seconds: 1 },
+  } }] }, { start: 4 });
+  assert.equal(edit.value?.seconds, 0.25);
+});
+
+test("transport rejects unrepresentable times but preserves finite spans at extreme scales", () => {
+  function duration(reach: number, amount: number, seconds: number) {
+    return preparePhaseClock({ phases: [{ name: "reach", length: {
+      type: "transport", reach, pace: { amount, seconds },
+    } }] }, { start: 0 });
+  }
+  assert.equal(duration(1e250, 1e250, 1e250).value?.seconds, 1e250);
+  assert.equal(duration(1e-250, 1e-250, 1e-250).value?.seconds, 1e-250);
+  for (const result of [duration(-1, 1, 1), duration(1, 0, 1), duration(1, 1, Infinity),
+    duration(1e250, 1, 1e250), duration(1e-250, 1, 1e-250)]) {
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, "timing");
+  }
+});
+
 test("a paced insertion times the outward turn and return without enumerating cycles", () => {
   const target = { type: "site", entity: "socket", site: "mouth" } as const;
   const from = { effector: { type: "held", prop: "rod", site: "tip" }, target, align: "contact" } as const;

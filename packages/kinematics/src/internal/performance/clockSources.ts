@@ -111,7 +111,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       if (sequence) visitPhaseSizes(sequence, binding?.lengths, dimensionsOf(performer));
       if (sequence && (ordinal === 0 || (ordinal === 1 && list.performers.length === 1)) &&
           timing.type !== "agreed") for (const { name, length } of sequence.phases) {
-        if (typeof length === "number" || length.type !== "aimed" || binding?.lengths?.[name] !== undefined) continue;
+        if (typeof length === "number" || binding?.lengths?.[name] !== undefined ||
+            (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
         const frames = aimedFrames(length);
         if (frames) {
           project(frames.from);

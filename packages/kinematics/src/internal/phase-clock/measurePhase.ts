@@ -33,12 +33,22 @@ export function measurePhase(
       return values && Object.hasOwn(values, length.name) ? values[length.name]! : "service";
     }
     case "action-tempo": return length.seconds * (inputs.tempo ?? 1);
+    case "transport":
     case "paced": {
-      const { amount, pace } = length;
+      const amount = length.type === "paced" ? length.amount : length.reach;
+      const pace = length.pace;
+      if (typeof amount !== "number" || !pace) return "service";
       if (!(amount >= 0 && pace.amount > 0 && pace.seconds > 0 &&
           [amount, pace.amount, pace.seconds].every(Number.isFinite))) return "timing";
-      const duration: number = amount * pace.seconds / pace.amount;
-      return amount > 0 && !duration ? "timing" : duration;
+      if (amount === 0) return 0;
+      // Keep the usual rounding for normal products. Dividing the smaller
+      // factor first avoids overflow when rescuing a tiny product with a
+      // tiny denominator, or underflow when reducing an oversized one.
+      const product = amount * pace.seconds;
+      const duration = !Number.isFinite(product) || product < 2.2250738585072014e-308
+        ? Math.min(amount, pace.seconds) / pace.amount * Math.max(amount, pace.seconds)
+        : product / pace.amount;
+      return duration > 0 && Number.isFinite(duration) ? duration : "timing";
     }
     case "longest": {
       if (!length.of.length) return "timing";
@@ -138,7 +148,6 @@ export function measurePhase(
       const amplitude: number = Math.max(170, reach * 1000);
       return (-306.07 + 297.27 * Math.log10(amplitude) + 0.65 * (target * 1000)) / 1000;
     }
-    case "transport": return "service";
     case "anticipation":
     case "between":
     case "choice":
