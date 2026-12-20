@@ -66,6 +66,45 @@ function prepare(...actions: IHumanAction[]) {
   return prepareGoals(snapshot(...actions), props, rigs, [actor("a"), actor("b")], (id) => actor(id));
 }
 
+test("a bearing palm follows the posed thigh skin half a hand above the knee", () => {
+  const hold = action("a", { type: "bearingBear", props: {
+    effector: right, start: "meet", end: "release",
+    target: { type: "place", name: "aboveKnee", side: "right" },
+  } });
+  const rest = { translation: zero, rotation, scale: { x: 1, y: 1, z: 1 } };
+  const rig: IRig = {
+    ...body, measures: new Map([["hand", 0.2]]),
+    skeleton: { id: "legs", bones: [
+      { bone: "rightUpperLeg", parent: null, rest, constraint: null },
+      { bone: "rightLowerLeg", parent: "rightUpperLeg",
+        rest: { ...rest, translation: { ...zero, y: -0.4 } }, constraint: null },
+    ] },
+    geometry: { joints: [], segments: [{ bone: "rightUpperLeg", shapes: [{
+      kind: "sphere", id: "thigh", material: "", radius: 0.08,
+      transform: { position: { ...zero, y: -0.3 }, rotation },
+    }] }] },
+  };
+  const owner = actor("a");
+  const bones = [...owner.bones!];
+  bones[Index.rightUpperLeg] = { bone: "rightUpperLeg", worldPosition: normal,
+    localRotation: rotation, worldRotation: rotation };
+  const subject = { ...owner, bones };
+  const result = prepareGoals(snapshot(hold), props, new Map([["a", rig]]), [subject], () => subject);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.contacts?.map(({ kind, start, end }) => [kind, start, end]), [["bear", 1, 2]]);
+  const track = result.value.arms[0]!;
+  for (const z of [1, 0]) {
+    const goal = read(track, 1 + z / 2, { ...subject, root: { ...origin, position: { ...zero, z } } });
+    assert.ok(goal.rotation && goal.contact);
+    const offset = Q.rotateVector(goal.rotation, goal.contact);
+    assert.ok(nclose(goal.point.z + offset.z, z + 0.08, 1e-10));
+    assert.ok(nclose(goal.point.y + offset.y, 0.7, 1e-10));
+    assert.ok(vclose(Q.rotateVector(goal.rotation, normal), { ...zero, z: -1 }, 1e-9));
+  }
+  const missing = prepare(hold);
+  assert.ok(!missing.success && missing.errors[0]?.kind === "reference");
+});
+
 function read(track: IGoalTrack, filmSecond: number, owner = actor(track.performer)): Goal {
   const result = track.at({ filmSecond }, owner);
   assert.ok(result.success && result.value);

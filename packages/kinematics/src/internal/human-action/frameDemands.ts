@@ -21,6 +21,13 @@ export function frameDemands(
   }
   function visit(value: unknown, actor: string): void {
     if (!value || typeof value !== "object") return;
+    if ("type" in value && value.type === "place" && "name" in value &&
+        (value.name === "aboveKnee" || value.name === "behindHead")) {
+      const dimensions = measures.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      dimensions.add("hand");
+      if (value.name === "behindHead") dimensions.add("handBreadth");
+      measures.set(actor, dimensions);
+    }
     if (round && "type" in value && value.type === "centre" && "entity" in value && typeof value.entity === "string")
       round.add(value.entity);
     if (round && "radii" in value && value.radii && typeof value.radii === "object")

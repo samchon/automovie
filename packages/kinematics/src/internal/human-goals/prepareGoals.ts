@@ -16,6 +16,7 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IPreparedGoals } from "./IPreparedGoals";
 import { drivenLimbs } from "./drivenLimbs";
+import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareReach } from "./prepareReach";
@@ -74,6 +75,11 @@ export function prepareGoals(
       if (sides.has(part.props.side)) continue;
       const result = admitHandCustody(context, row, part.props);
       if (!result.success) return result;
+    } else if (part.type === "bearingBear") {
+      const result = prepareThighBrace(context, meetings.value, row, part.props);
+      if (!result.success) return result;
+      arms.push(result.value.arm);
+      if (result.value.contact) contacts.push(result.value.contact);
     } else if (part.type === "reachArm") {
       const track = prepareReach(context, meetings.value, row, part.props);
       if (!track.success) return track;

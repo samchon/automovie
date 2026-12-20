@@ -6,7 +6,10 @@ import { handSite } from "./handSite";
 export function goalFrames(actions: readonly IHumanAction[], id: string) {
   const sites: Set<string> = new Set();
   const links: Set<string> = new Set();
+  let skin: boolean = false;
   function visit(target: Target, owner: string): void {
+    if (owner === id && target.type === "place" && (target.name === "aboveKnee" || target.name === "behindHead"))
+      skin = true;
     if (target.type === "site") {
       if ((target.entity ?? owner) === id) sites.add(target.site);
     } else if (target.type === "link") {
@@ -37,6 +40,11 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         for (const key of part.props.keys) for (const digit of key.digits)
           if (digit.type === "contact") visit(digit.target, row.performer);
       if (part.type === "gripDrive") visit(part.props.target, row.performer);
+      if (part.type === "bearingBear") {
+        const { effector, target } = part.props;
+        if (row.performer === id && effector.type === "hand") sites.add(handSite(effector.side, effector.surface));
+        visit(target, row.performer);
+      }
       if (part.type === "strike" || part.type === "reachStrike") {
         const { limb, windup, bend } = part.props;
         const goal = part.type === "strike" ? part.props : part.props.goal;
@@ -76,5 +84,5 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
       }
     }
   }
-  return { sites: [...sites], links: [...links] };
+  return { sites: [...sites], links: [...links], skin };
 }
