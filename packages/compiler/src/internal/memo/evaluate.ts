@@ -29,7 +29,7 @@ export function evaluate(
     });
   }
   function valid(memo: IMemo): boolean {
-    if (memo.verified === forest.revision) return true;
+    if (memo.verified === forest.revision || memo.durability === 2) return true;
     observe("verify");
     if (forest.modified[memo.durability] <= memo.verified) return true;
     // A private product has no saved edges. A source-only move is safe,
@@ -37,7 +37,7 @@ export function evaluate(
     if (memo.restored) return false;
     for (const read of memo.reads) {
       if (read.type === "input") {
-        if (inputChanged(forest, read)) return false;
+        if (inputChanged(request, read)) return false;
       } else {
         const child: IMemo = store.memos.get(read.id)!;
         const current: IMemo = evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);

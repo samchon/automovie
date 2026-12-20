@@ -261,6 +261,33 @@ test("verify in order, backdate equal output and propagate decreased durability"
   assert.deepEqual(events, ["choose", "parent"]);
 });
 
+test("an edit verifies only the dependencies that can change a derived answer", (): void => {
+  const verified: string[] = [];
+  const executed: string[] = [];
+  const db = createDatabase({ observe(event) {
+    if (event.type === "verify") verified.push(event.name);
+    if (event.type === "execute") executed.push(event.name);
+  } });
+  const constant = query(db, "constant", (_ctx, id) => Number(id));
+  const sum = query(db, "sum", (ctx, id) => {
+    let total = 0;
+    for (let i = 1; i <= 32; ++i) total += constant(ctx, String(i));
+    return total + Number(ctx.member("program", id)?.field("name")?.value);
+  });
+  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "x")), 531);
+  assert.equal(executed.splice(0).length, 33);
+  assert.ok(db.submit("", { add: [program("other")] }).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "x")), 531);
+  assert.deepEqual(executed, []);
+  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "x")), 534);
+  assert.deepEqual(executed, ["sum"]);
+  const edges = [...db.store.memos.values()].reduce((n, memo) => n + memo.references, 0);
+  assert.deepEqual({ edges, visits: verified.length }, { edges: 0, visits: 2 });
+  db.close();
+});
+
 test("switching equal sources replaces dependencies without rebuilding the consumer", (): void => {
   const executions: string[] = [];
   const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {

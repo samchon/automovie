@@ -4,6 +4,7 @@ export type { IForest } from "./IForest";
 export type { IMember } from "./IMember";
 export type { IObservation } from "./IObservation";
 export type { IRoot } from "./IRoot";
+export type { ISelection } from "./ISelection";
 export type { ISelector } from "./ISelector";
 export { collectionKey } from "./collectionKey";
 export { durability } from "./durability";

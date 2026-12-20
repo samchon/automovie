@@ -16,7 +16,7 @@ export function projectMember(
 ): object {
   function project(value: unknown, path: IObservation["path"], selector: string | number | ISelector): object | undefined {
     check();
-    const key: PropertyKey | undefined = selectChild(value, selector);
+    const key: PropertyKey | undefined = selectChild(value, selector, request);
     const next: IObservation["path"] = [...path, selector];
     const field: string = next[0] as string;
     if (key === -1 && typeof selector === "object") {
@@ -33,12 +33,12 @@ export function projectMember(
       throw request.refusal;
     }
     const item: unknown = key === undefined ? undefined : (value as Record<PropertyKey, unknown>)[key];
-    let observation: IObservation = {
+    let observation: IObservation | undefined = request.stack.size ? {
       type: "input", collection, id: node.id, path: next, mode: "presence",
       digest: key === undefined ? undefined : "present", created: node.created,
       durability: durability(node.type), revision: node.fields.get(field)?.revision ?? node.revised,
-    };
-    record(frame, observation);
+    } : undefined;
+    if (observation) record(frame, observation);
     if (key === undefined) return;
     function child(name: string | number): object | undefined {
       return project(item, next, name);
@@ -46,7 +46,7 @@ export function projectMember(
     const projection: object = {
       get value(): unknown {
         check();
-        if (observation.mode === "presence") {
+        if (observation?.mode === "presence") {
           const value: IObservation = { ...observation, mode: "value",
             digest: next.length === 1 ? node.fields.get(field)!.digest : digest(item) };
           // A value also proves presence. Preserve the order of any intervening reads.

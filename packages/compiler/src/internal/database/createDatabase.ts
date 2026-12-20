@@ -152,6 +152,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         throw error;
       } finally {
         request.context = undefined;
+        request.names = undefined;
         try {
           trim(request);
         } finally {

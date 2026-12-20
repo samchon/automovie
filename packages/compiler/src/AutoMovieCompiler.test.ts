@@ -90,6 +90,43 @@ test("open independent entries and retain a source across a refused batch and li
   assert.equal(expired.errors[0].kind, "stale");
 });
 
+test("an edit reuses a stable placement, expires a refusal and leaves the pin unchanged", async () => {
+  const { AutoMovieCompiler } = await import("./index");
+  const runs: string[] = [];
+  const compiler = new AutoMovieCompiler({ observe(event) {
+    if (event.type === "execute") runs.push(event.name);
+  } });
+  try {
+    assert.ok(compiler.add(stage()).success);
+    const missing = compiler.environment.compile("stage");
+    assert.ok(!missing.success && missing.errors[0].kind === "reference");
+    const pin = compiler.pin();
+    try {
+      assert.ok(compiler.add(box(3)).success);
+      assert.equal(placedWidth(compiler.environment), 3);
+      runs.length = 0;
+      assert.ok(compiler.add(program("unrelated")).success);
+      assert.equal(placedWidth(compiler.environment), 3);
+      assert.deepEqual(runs, []);
+      assert.ok(compiler.update(box(7)).success);
+      assert.equal(placedWidth(compiler.environment), 7);
+      assert.ok(runs.length);
+      assert.deepEqual(pin.environment.compile("stage"), missing);
+      const fresh = new AutoMovieCompiler({ capacity: 0 });
+      try {
+        assert.ok(fresh.replace([stage(), box(7), program("unrelated")]).success);
+        assert.deepEqual(compiler.environment.compile("stage"), fresh.environment.compile("stage"));
+      } finally {
+        fresh.close();
+      }
+    } finally {
+      pin.release();
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
 test("edits refuse a changed bundle and a closed entry", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   let compilerDigest: string = "initial";
