@@ -23,6 +23,7 @@ export function supportSites(action: IHumanAction): readonly string[] {
     if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
       for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
     if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
+    if (part.type === "standUp") names.add("seat").add("soleLeft").add("soleRight");
     if (part.type === "stepShuffle") names.add("ballLeft").add("ballRight");
     if (part.type === "footSlide" || (part.type === "footPlant" && !action.parts.some((p) => p.type === "ride"))) {
       const point = part.type === "footSlide" ? part.props.part : part.props.point;

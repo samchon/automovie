@@ -51,6 +51,7 @@ function rig(observe?: () => void): IRig {
       ["soleLeft", { bone: "leftFoot", frame: sole }], ["soleRight", { bone: "rightFoot", frame: sole }],
       ["ballLeft", { bone: "leftFoot", frame: { ...sole, position: { ...sole.position, z: 0.125 } } }],
       ["ballRight", { bone: "rightFoot", frame: { ...sole, position: { ...sole.position, z: 0.125 } } }],
+      ["seat", { bone: "hips", frame: sole }],
       ["back", { bone: "spine", frame: { ...root, position: { x: 0, y: 0.25, z: -0.125 } } }],
     ]),
     resolve(pose) {
@@ -69,6 +70,32 @@ function action(part: Part, end = 6): IHumanAction {
       .map(([name, filmSecond]) => ({ name, filmSecond })),
   } };
 }
+
+test("the front edge locates a seated pelvis and both soles stay planted through the rise", () => {
+  const body = rig();
+  const seat = { at: { x: 0, y: 0.5, z: 0 }, yaw: 0, depth: 0.3 };
+  const part = { type: "support", props: { ends: "seated", contacts: [
+    { effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } },
+    { effector: { type: "pelvis" }, target: { type: "seat", seat }, start: "load" },
+  ] } } as const;
+  const sat = prepareSupport(action(part), part, body, root, [], []);
+  assert.ok(sat.success, sat.success ? undefined : JSON.stringify(sat.errors));
+  const final = sat.value.at(6, true);
+  assert.ok(vclose(final.root.position, { x: 0, y: -0.375, z: -0.28 }, rounding));
+  const rise = { type: "standUp", props: { push: "none", times: { seatOff: "load", standing: "recover" } } } as const;
+  const prior = sat.value.contacts.map((c) => ({ ...c, start: 1, end: 2 }));
+  const base = action(part);
+  const placed = { ...base, row: { ...base.row, entryBase: "seated" as const }, parts: [rise] };
+  const stood = prepareSupport(placed, rise, body, final.root, final.joints, prior);
+  assert.ok(stood.success, stood.success ? undefined : JSON.stringify(stood.errors));
+  assert.equal(stood.value.contacts.find((c) => c.kind === "seat")?.end, 3);
+  assert.ok(vclose(stood.value.at(4, false).root.position, origin, rounding));
+  for (const t of [2, 2.5, 3, 3.5, 4, 6]) {
+    const pose = stood.value.at(t, true);
+    if (t !== 2) assert.ok(vclose(pose.limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
+  }
+  assert.ok(!prepareSupport(placed, rise, body, final.root, final.joints, []).success);
+});
 
 test("held support transfers keep the sole's entered orientation through the move", () => {
   const held = { type: "held", prop: "aid", site: "tip" } as const;

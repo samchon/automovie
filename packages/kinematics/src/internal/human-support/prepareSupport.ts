@@ -26,10 +26,12 @@ import type { ISupportTrack } from "./ISupportTrack";
 import { prepareBearings } from "./prepareBearings";
 import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootwork } from "./prepareFootwork";
+import { prepareSeating } from "./prepareSeating";
+import { seatStation } from "./seatStation";
 
 export function prepareSupport(
   action: IHumanAction,
-  part: Extract<IHumanAction.Part, { type: "support" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
   rig: IRig,
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
@@ -122,7 +124,7 @@ export function prepareSupport(
             : world({ position, rotation: Q.identity() });
         } else return undefined;
       } else {
-        if (target.type === "seat") return undefined;
+        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained);
         const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs);
         if (!result.success) return undefined;
         frame = result.value;
@@ -136,7 +138,10 @@ export function prepareSupport(
       return { frame, support: support ?? { kind: "ground", frame } };
     },
   };
-  const result = part.type === "footwork" ? prepareFootwork(input, part.props)
+  const result = part.type === "standUp" || (part.type === "support" &&
+      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat"))
+    ? prepareSeating(input, part)
+    : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
