@@ -1,77 +1,119 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPushPull,
   IAutoMovieMotionHumanRelease,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { prepareHumanLetGo } from "../../../internal/prop-custody/prepareHumanLetGo";
-import { prepareHumanLoadPress } from "../../../internal/push-pull/prepareHumanLoadPress";
-import { prepareHumanLoadTravel } from "../../../internal/push-pull/prepareHumanLoadTravel";
+import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * A person releasing, moving or pressing a prop with their hands.
- */
+/** Open a hand, move a load or press it in place. */
 export namespace AutoMovieMotionHumanPropActs {
-  /**
-   * Open a hand on what it holds.
-   *
-   * The prop leaves at `open` with the hand's own velocity, so a drop from a
-   * still hand falls and one from a moving carrier carries its speed. A prop
-   * that rests on something the hand held back, such as an arrow on a drawn
-   * string, is loosed along its line at the launcher's speed plus the hand's
-   * velocity.
-   *
-   * It is performed over a carrier and claims only that hand.
-   *
-   * Events: `open`, decisive.
-   *
-   * @param context The occurrence, with the hand, prop or launch bound.
-   * @returns The prepared release, or findings for a hand that holds nothing.
-   * @mechanics delegated
-   */
-  export function release(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanLetGo(context);
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  export interface IRelease extends IAutoMovieMotionHumanRelease.IParams {
+    hand: AutoMovieHumanSide;
+    /** Seconds before the grip opens. */
+    before: number;
+    /** Seconds of continued performance after release. */
+    after: number;
   }
 
-  /**
-   * Move a load by its two handles or press it in place with open palms.
-   *
-   * The hands take the handles where the load stands and walk it to `to`. The
-   * declared level is the resistance Lett and McGill (2006) measured it as
-   * (`light` 45.5 N, `moderate` 222.5 N, `heavy` 400.5 N). It sets the trunk's
-   * lean and the walk's pace. A pull walks backward facing the load, and a drag
-   * walks forward with both handles behind the hips. In place, the open palms
-   * bear on the faces the force acts against, while both feet stay planted.
-   *
-   * Events: `roll` at the start of travel and the decisive `release` at its
-   * end, or the decisive `press` as the stationary pressure starts and
-   * `release` as it ends. Cuts to standing or walking open at `release`.
-   *
-   * @param context The standing entry, the load and its named sites, plus the
-   *   destination for travel or the dwell for stationary pressure.
-   * @returns The prepared travel or press.
-   * @mechanics delegated
-   */
-  export function pushPull(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPushPull.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { params }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPushPull.IParams> =
-      context;
-    return params.moves === false
-      ? prepareHumanLoadPress({ ...context, params })
-      : prepareHumanLoadTravel({ ...context, params });
+  /** A held object inherits hand velocity. A launcher adds speed along the projectile's own line. */
+  export function release({ hand, prop, launch, before, after }: IRelease): Play {
+    const parts: IAutoMovieMotionHumanOperand<string>[] = [];
+    if (prop !== undefined || launch === undefined)
+      parts.push(Custody.prepareLaunch({
+        ...(prop === undefined ? {} : { prop }),
+        sides: [hand], time: "open", aim: { type: "inherit" },
+      }));
+    if (launch !== undefined)
+      parts.push(Custody.loose({ ...launch, side: hand, time: "open" }));
+    return {
+      name: "release",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "release", over: ["base"] }],
+        policy: { decisive: "open" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "before", length: before, event: false, fixed: true },
+            { name: "open", length: after, fixed: true },
+          ],
+        },
+        groups: { release: parts },
+      },
+    };
+  }
+
+  /** The clock to enter pressure and recover from it, in seconds. */
+  export type IPushPull = {
+    load: NonNullable<IAutoMovieMotionHumanPushPull.ILoad["load"]>;
+    set: number;
+    recover: number;
+    blend?: number;
+  } & (IAutoMovieMotionHumanPushPull.IPress | (IAutoMovieMotionHumanPushPull.ITravel & {
+    steps: IAutoMovieMotionHumanWalkParams.ISteps;
+  }));
+
+  /** Declare the handle load independently of the performer's authored steps. */
+  export function pushPull(p: IPushPull): Play {
+    const start = p.moves === false ? "press" : "roll";
+    const route = p.moves === false ? undefined : Base.travel({
+      target: { type: "world", transform: { position: p.to, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      facing: p.way === "pull" ? "entry" : "path",
+      arrivalFacing: p.way === "pull" ? "entry" : "path",
+      steps: p.steps, start, end: "release",
+    });
+    // Lett and McGill (2006), force levels in IAutoMovieMotionHumanPushPull.ILoad.
+    const force = { light: 45.5, moderate: 222.5, heavy: 400.5 }[p.load];
+    const cut: IAutoMovieMotionHumanInterruptRow = {
+      window: { start: "release", end: 1 }, kind: "inertialize", entry: 0,
+      ...(p.blend === undefined ? {} : { blend: p.blend }),
+    };
+    return {
+      name: "pushPull",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: route === undefined ? { type: "enteredStanding", props: {} }
+          : { type: "input", name: "travel", operation: "travel" },
+        parts: [{ type: "input", name: "load", operation: "custodyPush", over: ["base"] }],
+        policy: { decisive: p.moves === false ? "press" : "release" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "set", length: p.set, fixed: true, event: false },
+            {
+              name: start, fixed: true,
+              length: p.moves === false ? p.duration
+                : { type: "operation", operation: { type: "input", name: "travel" } },
+            },
+            { name: "release", length: p.recover, fixed: true },
+          ],
+        },
+        operands: {
+          ...(route === undefined ? {} : { travel: route }),
+          load: Custody.push({
+            carrier: p.prop, direction: p.way,
+            handles: [
+              { side: "left", site: p.left ?? "left" },
+              { side: "right", site: p.right ?? "right" },
+            ],
+            resistance: { type: "force", newtons: force },
+            contact: p.moves === false ? "palm" : "grip",
+            set: "start", start, end: "release", release: "release",
+          }),
+        },
+        ...(p.blend === undefined ? {} : { interrupts: { stand: [cut], walk: [cut] } }),
+      },
+    };
   }
 }
