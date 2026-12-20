@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
+import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../internal/construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { AutoMovieHumanCaptureFigure } from "./AutoMovieHumanCaptureFigure";
 import { sectionMarks } from "./registeredCaptureFigure";
@@ -14,11 +15,16 @@ import { sectionMarks } from "./registeredCaptureFigure";
 export function handSourceFigure(
   person: string,
   parameters: IAutoMovieHumanParameters,
+  joined = false,
 ): AutoMovieHumanCaptureFigure.IOutput {
   const body = AutoMovieHumanBodyLaw.define(parameters);
   if (!body.success) throw new Error("Cannot define the body.", { cause: body.errors });
   const { lane } = body.value;
   if (lane.diagnostics.length) throw new Error("Invalid body sources.", { cause: lane.diagnostics });
+  if (joined)
+    return AutoMovieHumanCaptureFigure.fromPieces(person, [
+      { name: "body", ...humanBodyLawSurface(body.value) },
+    ], []);
   const lofts = new Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>();
   const pieces = [];
   for (const side of ["left", "right"]) {

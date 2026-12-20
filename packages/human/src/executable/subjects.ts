@@ -24,6 +24,8 @@ import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { handSourceFigure } from "./capture/handSourceFigure";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { nativeCapture } from "./capture/nativeCapture";
+import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { registeredCaptureFigure } from "./capture/registeredCaptureFigure";
@@ -101,7 +103,27 @@ export function subjects(props?: unknown): Readonly<
       },
     };
   }
+  const native = (person: string) => nativeCapture(person, (reference) => {
+    const forearm = (props as { forearmMm?: unknown } | undefined)?.forearmMm;
+    if (forearm === undefined) return reference;
+    if (typeof forearm !== "number" || !Number.isFinite(forearm) || forearm <= 0)
+      throw new Error("Expected a positive forearm length in millimetres.");
+    return { ...reference, lengths: { ...reference.lengths, forearm } };
+  });
   return {
+    "f1-registered": {
+      create: async () => neutralScene(native("f1-registered").figure()),
+    },
+    "f1-registered@inputs": {
+      create: async () => neutralScene(native("f1-registered").inputs()),
+    },
+    "f1-registered@body-matrix": {
+      create: async () => {
+        const person = "f1-registered";
+        const { prepared } = bindRegisteredHumanSkin(native(person).construct(), person);
+        return buildPreparedPoseMatrix(person, "body-matrix", prepared, () => {});
+      },
+    },
     ...Object.fromEntries(
       AutoMovieHumanCaptureSubjects.list().map(
         (name: string): [string, IAutoMovieRenderDrawSubject] => [
@@ -117,6 +139,12 @@ export function subjects(props?: unknown): Readonly<
     },
     "m-average@hand-sources": {
       create: async () => neutralScene(handSourceFigure("m-average", M_AVERAGE_PARAMETERS)),
+    },
+    "f-average@hand-joined": {
+      create: async () => neutralScene(handSourceFigure("f-average", F_AVERAGE_PARAMETERS, true)),
+    },
+    "m-average@hand-joined": {
+      create: async () => neutralScene(handSourceFigure("m-average", M_AVERAGE_PARAMETERS, true)),
     },
   };
 }

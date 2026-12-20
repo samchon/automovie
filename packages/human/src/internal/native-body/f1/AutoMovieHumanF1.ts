@@ -274,7 +274,8 @@ export namespace AutoMovieHumanF1 {
     );
   }
 
-  function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
+  /** Borrow the authored reference calipers for a parameter edit. */
+  export function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
     if (cachedNativeReferenceBank === undefined) {
       const original: IAutoMovieHumanF1.IAssembly = assemble();
       // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril

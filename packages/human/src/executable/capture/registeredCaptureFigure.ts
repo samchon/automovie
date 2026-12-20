@@ -67,10 +67,20 @@ export function registeredCaptureFigure(
     },
   }));
   const sections = sectionMarks(source.value, "human", "right");
+  return sectionFigure("human", paths, sections, "right");
+}
+
+/** Inspect the authored curves even when a later surface operation fails. */
+export function sectionFigure(
+  person: string,
+  paths: IAutoMovieMark[],
+  sections: IAutoMovieMark[],
+  lateral: "left" | "right",
+): AutoMovieHumanCaptureFigure.IOutput {
   const object = new THREE.Group();
-  object.name = "human";
+  object.name = person;
   object.rotation.y = -Math.PI / 2;
-  object.scale.z = -1;
+  if (lateral === "right") object.scale.z = -1;
   const layers = [lines("sections", sections), lines("bind", paths)];
   object.add(...layers);
   object.updateMatrixWorld(true);

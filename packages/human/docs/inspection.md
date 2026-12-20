@@ -12,6 +12,18 @@ Capture builds the full mesh before drawing. From `packages/human`, give it a te
 pnpm capture --subject f1 --at 0 --timeout-ms 600000
 ```
 
+## Following a skeletal edit
+
+Keep `f1` as the reference. Inspect our authored F1 conics under `f1-registered@inputs` before joining, the resulting neutral mesh under `f1-registered` and the bound skin under `f1-registered@body-matrix`. Use the clay pass without garments. The native placement drives the sections. The shared rig uses those same placements and estimates the unmeasured spine, clavicle and distal toe pivots. Treat those estimates as construction choices.
+
+Repeat the same views with [a 255 mm forearm](forearm-edit.json). The elbow and feet should stay in place. Follow the wrist, fingers and section planes together. Compare the outline, joint transitions and pose against the reference.
+
+```powershell
+pnpm capture --subject f1-registered@inputs --props docs/forearm-edit.json --at 0 --passes clay --views 'front@ortho;side@ortho;back@ortho' --timeout-ms 900000
+```
+
+To isolate a finger join, compare `f-average@hand-sources` and `f-average@hand-joined` with the same camera. Repeat with `m-average`. The source view accepts the `curve/section` mark.
+
 ## Comparing poses and expressions
 
 Use the same prepared skin for the whole-body, face and dialogue views. Check the archive identity before comparing them. The pre-contact subject has a different identity because it disables contact projection.
