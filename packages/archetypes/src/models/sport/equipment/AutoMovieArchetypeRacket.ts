@@ -1,11 +1,10 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
 import { RACKET_HEAD_COLORS } from "../../../internal/racquet-geometry/RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "../../../internal/racquet-geometry/RACKET_NAMES";
 import { RACKET_PADEL_RIM_SEGMENTS } from "../../../internal/racquet-geometry/RACKET_PADEL_RIM_SEGMENTS";
-import { RACKET_THICKNESS } from "../../../internal/racquet-geometry/RACKET_THICKNESS";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
 
@@ -43,8 +42,7 @@ export namespace AutoMovieArchetypeRacket {
    * - `gripDiameter`: the handle's.
    * - `mass`: kilograms.
    */
-  export type Dimension =
-    | "length"
+  export type Dimension = "thickness" | "neckRadius" | "rimWidth" | "length"
     | "headWidth"
     | "headLength"
     | "handleLength"
@@ -56,6 +54,9 @@ export namespace AutoMovieArchetypeRacket {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    thickness: number;
+    handleLength: number;
     /** Which racket. */
     kind: Kind;
 
@@ -64,7 +65,7 @@ export namespace AutoMovieArchetypeRacket {
   }
 
   /** A built racket, or the findings about its input. */
-  export type IResult = AutoMovieArchetype.IConstruction<Affordance, Dimension>;
+  export type IResult = IAutoMovieModelDeclaration<Affordance, Dimension>;
 
   /**
    * A tennis, badminton, squash or padel racket, or a table tennis bat.
@@ -79,8 +80,8 @@ export namespace AutoMovieArchetypeRacket {
    * left support hand on the solid arm beside the opening.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or the authored input or construction findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeRacket.IParams,
@@ -101,12 +102,6 @@ export namespace AutoMovieArchetypeRacket {
   /** The readable name of each kind. */
   export const NAMES: Readonly<Record<Kind, string>> = RACKET_NAMES;
 
-  /**
-   * Head thickness in metres. Padel uses the FIP overall limit. Other values
-   * are provisional.
-   */
-  export const THICKNESS: Readonly<Record<Kind, number>> = RACKET_THICKNESS;
-
   /** Facets around the provisional padel head outline. */
   export const PADEL_RIM_SEGMENTS: number = RACKET_PADEL_RIM_SEGMENTS;
 
@@ -120,6 +115,6 @@ export namespace AutoMovieArchetypeRacket {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = RACKET_BANDS;
 }

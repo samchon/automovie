@@ -1,3 +1,5 @@
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
@@ -22,17 +24,15 @@ function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
 test("sets sixteen feathers on a cork base standing on the origin at its drawn diameter", (): void => {
   // BWF Laws of Badminton, Law 2.2: 16 feathers fixed in the base.
   for (const seed of [1, 2, 3]) {
-    const shuttle = requireArchetypeFixture(
-      AutoMovieArchetypeShuttlecock.create({}, seed),
-    );
-    const feathers = shuttle
-      .shapes()
+    const shuttle = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, location: { file: "src/models/sport/ball/AutoMovieArchetypeShuttlecock.test.ts", line: 27, column: 136 } }, seed)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(shuttle, { tables: ["extent", "solids"], sites: [] }));
+    const feathers = requireArchetypeFixture(reader.read({ type: "solids", state: {} })).solids
       .filter(({ id }) => id.startsWith("feather"));
     assert.equal(feathers.length, 16, `seed ${seed}`);
-    const cork = archetypeExtent(shuttle, "y", ["cork"]);
+    const cork = archetypeExtent(reader, "y", ["cork"]);
     assert.ok(Math.abs(cork.low) <= 1e-12, `seed ${seed}`);
     assert.ok(
-      Math.abs(cork.size - shuttle.dimensions.corkDiameter!) <= 1e-12,
+      Math.abs(cork.size - shuttle.model.dimensions.corkDiameter!) <= 1e-12,
       `seed ${seed}`,
     );
   }
@@ -40,11 +40,10 @@ test("sets sixteen feathers on a cork base standing on the origin at its drawn d
 
 test("lays each feather its drawn length from the base's top to its tip, the tips on the skirt's circle", (): void => {
   for (const seed of [1, 2, 3]) {
-    const shuttle = requireArchetypeFixture(
-      AutoMovieArchetypeShuttlecock.create({}, seed),
-    );
-    const { corkDiameter, featherLength, skirtDiameter } = shuttle.dimensions;
-    for (const shape of shuttle.shapes()) {
+    const shuttle = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, location: { file: "src/models/sport/ball/AutoMovieArchetypeShuttlecock.test.ts", line: 43, column: 136 } }, seed)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(shuttle, { tables: ["extent", "solids"], sites: [] }));
+    const { corkDiameter, featherLength, skirtDiameter } = shuttle.model.dimensions;
+    for (const shape of requireArchetypeFixture(reader.read({ type: "solids", state: {} })).solids) {
       if (!shape.id.startsWith("feather")) continue;
       assert.equal(shape.kind, "hull", shape.id);
       if (shape.kind !== "hull") continue;
@@ -54,7 +53,7 @@ test("lays each feather its drawn length from the base's top to its tip, the tip
           AutoMovieGeometryQuaternion.rotateVector(shape.transform.rotation, point),
         ),
       );
-      const y = archetypeExtent(shuttle, "y", [shape.id]);
+      const y = archetypeExtent(reader, "y", [shape.id]);
       const middle: number = (y.low + y.high) / 2;
       const root = mean(points.filter((point) => point.y < middle));
       const tip = mean(points.filter((point) => point.y >= middle));
@@ -78,16 +77,15 @@ test("lays each feather its drawn length from the base's top to its tip, the tip
 });
 
 test("points the grip and the strike face down through the cork, which leads in flight", (): void => {
-  const shuttle = requireArchetypeFixture(
-    AutoMovieArchetypeShuttlecock.create({}, 1),
-  );
+  const shuttle = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeShuttlecock.create({ ...SPORT_INPUTS.shuttlecock, location: { file: "src/models/sport/ball/AutoMovieArchetypeShuttlecock.test.ts", line: 80, column: 134 } }, 1)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(shuttle, { tables: ["extent"], sites: [] }));
   for (const id of ["grip", "strike"] as const)
     assert.ok(
       Math.abs(
-        AutoMovieArchetypeFrame.axis(shuttle.affordance(id).frame, "y").y + 1,
+        AutoMovieArchetypeFrame.axis(shuttle.model.affordances.find((site) => site.id === id)!.frame, "y").y + 1,
       ) <= 1e-12,
       `${id} faces down`,
     );
-  const across: number = archetypeExtent(shuttle, "x", ["cork"]).size;
-  assert.ok(Math.abs(shuttle.affordance("grip").aperture! - across) <= 1e-12);
+  const across: number = archetypeExtent(reader, "x", ["cork"]).size;
+  assert.ok(Math.abs(shuttle.model.affordances.find((site) => site.id === "grip")!.aperture! - across) <= 1e-12);
 });

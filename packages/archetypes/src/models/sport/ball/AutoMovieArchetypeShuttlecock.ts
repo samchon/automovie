@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_FEATHERS } from "../../../internal/racquet-geometry/SHUTTLECOCK_FEATHERS";
 import { SHUTTLECOCK_UNITS } from "../../../internal/racquet-geometry/SHUTTLECOCK_UNITS";
@@ -12,13 +12,16 @@ export namespace AutoMovieArchetypeShuttlecock {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "vaneTipHalfChord">, number>
   > {
+    location: IAutoMovieCompilerLocation;
+    rootWidth: number;
+    vaneThickness: number;
+    vaneTipWidth: number;
     /** Unique scene subject. */
     id?: string;
   }
 
   /** Cork, feather, skirt and derived vane dimensions in metres; mass in kg. */
-  export type Dimension =
-    | "corkDiameter"
+  export type Dimension = "rootWidth" | "vaneThickness" | "vaneTipWidth" | "corkDiameter"
     | "featherLength"
     | "skirtDiameter"
     | "vaneTipHalfChord"
@@ -55,14 +58,14 @@ export namespace AutoMovieArchetypeShuttlecock {
    * supplies both a sized grip and the normal of its leading strike surface.
    *
    * @param params The scene subject and optional fixed rule dimensions.
-   * @param seed Draws omitted dimensions reproducibly inside their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws omitted dimensions reproducibly inside their bands.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeShuttlecock.IParams | undefined = undefined,
+    params: AutoMovieArchetypeShuttlecock.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShuttlecock.Affordance,
     AutoMovieArchetypeShuttlecock.Dimension
   > {

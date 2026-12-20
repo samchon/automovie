@@ -1,9 +1,8 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { GLOVE_BANDS } from "../../../internal/wearable-geometry/GLOVE_BANDS";
 import { GLOVE_KINDS } from "../../../internal/wearable-geometry/GLOVE_KINDS";
-import { GLOVE_THICKNESS } from "../../../internal/wearable-geometry/GLOVE_THICKNESS";
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
 import { createGloveArchetype } from "../../../internal/wearable-geometry/createGloveArchetype";
 
@@ -33,13 +32,16 @@ export namespace AutoMovieArchetypeGlove {
    * - `width`: across the palm.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "width" | "mass";
+  export type Dimension = "thickness" | "length" | "width" | "mass";
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    thickness: number;
     /** Which glove. */
     kind: Kind;
 
@@ -58,13 +60,13 @@ export namespace AutoMovieArchetypeGlove {
    * carries it.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeGlove.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGlove.Affordance,
     AutoMovieArchetypeGlove.Dimension
   > {
@@ -74,10 +76,6 @@ export namespace AutoMovieArchetypeGlove {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = GLOVE_KINDS;
 
-  /** The glove's thickness lying on its back, metres, by kind: estimates. */
-  export const THICKNESS: Readonly<Record<Kind, number>> =
-    GLOVE_THICKNESS;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -85,6 +83,6 @@ export namespace AutoMovieArchetypeGlove {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GLOVE_BANDS;
 }

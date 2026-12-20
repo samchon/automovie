@@ -9,7 +9,7 @@ import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBa
 test("rests every kind on the ground with its top at its diameter", (): void => {
   for (const kind of AutoMovieArchetypeSphericalBall.KINDS)
     for (const seed of [1, 2, 3]) {
-      const ball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 12, column: 67 }, grip: "two-hand", kind }, seed)));
+      const ball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 12, column: 108 }, grip: "two-hand", kind }, seed)));
       const reader = requireArchetypeFixture(compiler.model.prepare(ball, { tables: ["extent"], sites: [] }));
       assert.ok(ball.model.properties && ball.model.properties.mass > 0, kind);
       const height = archetypeExtent(reader, "y");
@@ -36,8 +36,8 @@ test("rebounds each ball dropped from its rule's height into its rule's rebound 
   ] as const;
   for (const [kind, drop, low, high] of rules)
     for (const seed of [1, 2, 3]) {
-      const restitution: number | undefined = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 39, column: 94 }, grip: "two-hand", kind }, seed))).model.body!.restitution;
-      assert.ok(restitution !== undefined, kind);
+      const restitution: number | null = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 39, column: 130 }, grip: "two-hand", kind }, seed))).model.restitution;
+      assert.ok(restitution !== null, kind);
       const rebound: number = restitution * restitution * drop;
       assert.ok(
         rebound >= low && rebound <= high,
@@ -47,15 +47,15 @@ test("rebounds each ball dropped from its rule's height into its rule's rebound 
 });
 
 test("carries an authored restitution and rolling resistance for a staged grounder, and none unread", (): void => {
-  const baseball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 50, column: 67 }, grip: "two-hand",
+  const baseball = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 50, column: 108 }, grip: "two-hand",
       kind: "baseball",
       restitution: 0.4,
       rolling: 0.03,
     }, 1)));
-  assert.equal(baseball.model.body!.restitution, 0.4);
-  assert.equal(baseball.model.body!.contact?.rolling, 0.03);
+  assert.equal(baseball.model.restitution, 0.4);
+  assert.equal(baseball.model.contact?.rolling, 0.03);
   assert.equal(
-    requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 58, column: 52 }, grip: "two-hand", kind: "baseball" }, 1))).model.body!.restitution,
-    undefined,
+    requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeSphericalBall.test.ts", line: 58, column: 93 }, grip: "two-hand", kind: "baseball" }, 1))).model.restitution,
+    null,
   );
 });

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 
@@ -12,16 +12,16 @@ export namespace AutoMovieArchetypeBaseballBat {
    *
    * @param params The identifier, measured bat profile, and any free diameters
    *   set within their bands.
-   * @param seed The seed selects an unspecified profile and draws free
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed selects an unspecified profile and draws free
    *   dimensions. Without a seed, it uses the first profile and band
    *   midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeBaseballBat.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBaseballBat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBaseballBat.Affordance,
     AutoMovieArchetypeBaseballBat.Dimension
   > {
@@ -66,6 +66,9 @@ export namespace AutoMovieArchetypeBaseballBat {
     AutoMovieArchetypeClub.IParams,
     "id" | "diameter" | "handleDiameter"
   > {
+    location: IAutoMovieCompilerLocation;
+    diameter: number;
+    handleDiameter: number;
     /**
      * A recorded profile. Omission uses the seed or the first profile without a
      * seed.
