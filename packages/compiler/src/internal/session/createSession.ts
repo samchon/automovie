@@ -1,21 +1,18 @@
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
-  IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerPin, IAutoMovieCompilerStorage } from "../../session";
 import { archive } from "../archive/archive";
 import { createDatabase, type IDatabase, type ISourcePin } from "../database";
-import { finding } from "../diagnostics";
 import { prepareSkin } from "../skin/prepareSkin";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
@@ -74,19 +71,11 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     view: IView,
     target: IAutoMovieCompilerSelection<"skin" | "performance">,
     storage: IAutoMovieCompilerStorage,
-  ): ReturnType<AutoMovieCompiler["archive"]> {
-    return archive(database, entry, props.identity, target, storage, (selection): IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown> => {
-      if (selection.target === "skin")
-        return view.model.product({ ...selection, target: "skin" }, { type: "skin" });
-      const result: ReturnType<IAutoMovieCompilerMotion["prepare"]> = view.motion.prepare({ ...selection, target: "performance" });
-      if (result.success) return { success: true, value: result.value };
-      return {
-        success: false, value: null,
-        errors: result.errors.map((error: IAutoMovieCompilerMotion.IFinding): IAutoMovieCompilerFinding =>
-          error.domain === "compiler" ? error : finding(error.kind, error.segments, error.sources,
-            error.value, error.expected, error.reason, error.fix)),
-      };
-    });
+  ): ReturnType<typeof archive> {
+    return archive(database, entry, props.identity, target, storage, (selection) =>
+      selection.target === "skin"
+        ? view.model.product({ ...selection, target: "skin" }, { type: "skin" })
+        : view.motion.prepare({ ...selection, target: "performance" }));
   }
   return { database, open: (entry: string): IView => bind(entry, []), pin, prepareSkin: prepareSkin(database), archive: persist };
 }

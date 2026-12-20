@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieCompilerSelection,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerStorage } from "../../session";
+import type { IAutoMovieCompilerAdoption, IAutoMovieCompilerStorage } from "../../session";
 import { digest } from "../content";
 import type { IDatabase } from "../database";
 import { finding } from "../diagnostics";
@@ -21,18 +21,19 @@ export async function archive(
   target: IAutoMovieCompilerSelection<"skin" | "performance">,
   storage: IAutoMovieCompilerStorage,
   prepare: (selection: IAutoMovieCompilerSelection<"skin" | "performance">) =>
-    IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown>,
-): ReturnType<AutoMovieCompiler["archive"]> {
+    IAutoMovieResult<unknown, IAutoMovieCompilerMotion.IFinding, unknown>,
+): Promise<IAutoMovieResult<IAutoMovieCompilerAdoption, IAutoMovieCompilerMotion.IFinding, null>> {
   const selection: IAutoMovieCompilerSelection<"skin" | "performance"> = structuredClone(target);
   const path: string[] = [selection.target, selection.id];
   const source: IForest | undefined = db.snapshot(entry);
   const initial: string | undefined = identity && source && digest(identity(entry));
+  let warnings: readonly IAutoMovieCompilerMotion.IFinding[] | undefined;
   function stale(): boolean {
     return !source || source !== db.snapshot(entry) || !identity || digest(identity(entry)) !== initial;
   }
   function failed(kind: "storage" | "stale", reason: string):
-    IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding<"storage" | "stale">> {
-    return { success: false, value: null, errors: [finding(kind, path, [], entry,
+    IAutoMovieResult.IFailure<null, IAutoMovieCompilerMotion.IFinding> {
+    return { success: false, value: null, ...(warnings && { warnings }), errors: [finding(kind, path, [], entry,
       "Verified bytes for the current source", reason,
       kind === "stale" ? "Retry against the active source." : "Check the identity provider and archive storage.")] };
   }
@@ -55,12 +56,8 @@ export async function archive(
   db.store.restore = saved;
   try {
     const result: ReturnType<typeof prepare> = prepare(selection);
-    if (!result.success) return {
-      success: false, value: null,
-      errors: [{ ...finding("unsupported", path, [], selection.id, "A complete compilation",
-        "The requested product could not be prepared.", "Resolve the product findings before archiving."),
-        causes: result.errors }],
-    };
+    if (!result.success) return { ...result, value: null };
+    warnings = result.warnings;
   } finally {
     db.store.capture = undefined;
     db.store.restore = undefined;
@@ -68,7 +65,7 @@ export async function archive(
   if (stale()) return failed("stale", "The active source changed during preparation.");
   if (!rows.size) return failed("storage", "The product has no reusable query data.");
   if (saved && stored && rows.size === saved.size && [...rows.keys()].every((id: string): boolean => saved.has(id)))
-    return { success: true, value: { type: "restored", address, size: stored.size } };
+    return { success: true, value: { type: "restored", address, size: stored.size }, ...(warnings && { warnings }) };
   const bytes: Uint8Array = pack(address, rows);
   const size: number = bytes.length;
   let accepted: boolean;
@@ -78,5 +75,5 @@ export async function archive(
     return failed(stale() ? "stale" : "storage", String(error));
   }
   if (stale() || !accepted) return failed("stale", "The source or archive generation changed during publication.");
-  return { success: true, value: { type: "rebuilt", address, size } };
+  return { success: true, value: { type: "rebuilt", address, size }, ...(warnings && { warnings }) };
 }
