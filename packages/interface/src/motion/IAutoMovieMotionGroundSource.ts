@@ -1,9 +1,7 @@
-import type { IAutoMovieCompilerReference } from "../compiler";
+import type { IAutoMovieMotionGroundLayer } from "./IAutoMovieMotionGroundLayer";
+import type { IAutoMovieMotionGroundPlane } from "./IAutoMovieMotionGroundPlane";
 
-/** A support request. The compiler binds a terrain reader to this layer. */
-export interface IAutoMovieMotionGroundSource {
-  readonly environment: IAutoMovieCompilerReference<"environment">;
-  readonly space: string;
-  /** Restrict a placement to this support patch within its space. */
-  readonly surfaceId?: string;
-}
+/** Terrain selected for movement and support queries. */
+export type IAutoMovieMotionGroundSource =
+  | IAutoMovieMotionGroundLayer
+  | IAutoMovieMotionGroundPlane;

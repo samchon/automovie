@@ -1,4 +1,13 @@
+export type * from "./IAutoMovieMotionActionCue";
+export type * from "./IAutoMovieMotionActionForce";
+export type * from "./IAutoMovieMotionActionJoin";
+export type * from "./IAutoMovieMotionActionShare";
+export type * from "./IAutoMovieMotionBeat";
+export type * from "./IAutoMovieMotionClinicalPose";
+export type * from "./IAutoMovieMotionGroundLayer";
+export type * from "./IAutoMovieMotionGroundPlane";
 export type * from "./IAutoMovieMotionGroundSource";
+export type * from "./IAutoMovieMotionHitCue";
 export type * from "./IAutoMovieMotionPerformance";
 export type * from "./IAutoMovieMotionPlacement";
 export type * from "./IAutoMovieMotionSpawn";

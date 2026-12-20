@@ -1,4 +1,5 @@
-import type { IAutoMovieCompilerReference } from "../../../compiler";
+import type { IAutoMovieMotionMovementFootfalls } from "./IAutoMovieMotionMovementFootfalls";
+import type { IAutoMovieMotionMovementGait } from "./IAutoMovieMotionMovementGait";
 import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotionLegged";
@@ -12,25 +13,10 @@ import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovi
 import type { IAutoMovieMotionTrajectoryBeside } from "./IAutoMovieMotionTrajectoryBeside";
 import type { IAutoMovieMotionTrajectoryHitched } from "./IAutoMovieMotionTrajectoryHitched";
 
-/**
- * A gait along a trajectory. With an entity the body stands on its planted
- * feet. Without one the footfalls alone are planned.
- */
-export type IAutoMovieMotionMovementLegged = IAutoMovieMotionMovementLegged.ITravel & (
-  | {
-      /** Derive hip, withers and mass from this rig. Refuse missing landmarks. */
-      readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
-      readonly body?: never;
-      /** Individual stride tempo as a share of the gait table's spread. */
-      readonly tempo?: number;
-    }
-  | {
-      /** Independent footfall timing with measured dimensions and no rig. */
-      readonly body: IAutoMovieMotionLegged.IBody;
-      readonly model?: never;
-      readonly tempo?: never;
-    }
-);
+/** Movement on a rig or independent footfall timing. */
+export type IAutoMovieMotionMovementLegged =
+  | IAutoMovieMotionMovementGait
+  | IAutoMovieMotionMovementFootfalls;
 
 export namespace IAutoMovieMotionMovementLegged {
   export interface ITravel
@@ -42,14 +28,13 @@ export namespace IAutoMovieMotionMovementLegged {
           "neck" | "tail" | "lean"
         >
       > {
-    /** The walking, trotting or running entity. */
-    readonly type: "legged";
     /** Required when fitting feet to a placed support. */
     readonly ground?: IAutoMovieMotionGroundSource;
 
     /**
-     * The trajectory its root follows, or its place beside a leader or in a
-     * hitched team.
+     * A gait needs a speed profile, a leader or a hitched team.
+     *
+     * Timed point samples alone do not supply a stride speed profile.
      */
     readonly trajectory:
       | IAutoMovieMotionTrajectory.ITrajectory

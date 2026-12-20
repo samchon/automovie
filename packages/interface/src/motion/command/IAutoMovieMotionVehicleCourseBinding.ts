@@ -10,7 +10,9 @@ export interface IAutoMovieMotionVehicleCourseBinding {
   /** Name in the binding environment. */
   readonly name: string;
 
-  readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
+  readonly trajectory:
+    | IAutoMovieMotionTrajectory.ITrajectory
+    | IAutoMovieMotionTrajectory.ITimed;
   /** Omit for no surface projection. */
   readonly surface?: IAutoMovieMotionGroundSource;
   /** Omit for no authored slips. */

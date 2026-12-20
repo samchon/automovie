@@ -32,13 +32,18 @@ export interface IAutoMovieMotionPlan {
    */
   bind(
     inputs: readonly IAutoMovieMotionBinding[],
-    options?: {
-      readonly performance?: IAutoMoviePerformanceReader.ISource;
-      readonly onEvent?: (event: IAutoMovieMotionEmitOutput) => void;
-    },
+    options?: IAutoMovieMotionPlan.IProps,
   ): IAutoMovieResult<
     readonly IAutoMovieMotionOutput[],
     IAutoMovieCompilerLocated<IAutoMovieMotionProgramError>,
     readonly IAutoMovieMotionOutput[] | null
   >;
+}
+
+export namespace IAutoMovieMotionPlan {
+  /** Bind to a placement and optionally observe emitted events. */
+  export interface IProps {
+    readonly performance?: IAutoMoviePerformanceReader.ISource;
+    readonly onEvent?: (event: IAutoMovieMotionEmitOutput) => void;
+  }
 }

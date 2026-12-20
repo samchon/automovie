@@ -11,7 +11,9 @@ export interface IAutoMovieMotionGuideTrajectory
   > {
   /** Follow a trajectory. */
   readonly type: "trajectory";
-  readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
+  readonly trajectory:
+    | IAutoMovieMotionTrajectory.ITrajectory
+    | IAutoMovieMotionTrajectory.ITimed;
 
   /**
    * The road the tyres stand on, or the moving water a hull floats on. The

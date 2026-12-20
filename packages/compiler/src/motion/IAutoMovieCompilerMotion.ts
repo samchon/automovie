@@ -32,7 +32,7 @@ export interface IAutoMovieCompilerMotion {
   /** Resolve either an action occurrence or a track cue, including unreferenced tracks. */
   instant(
     performance: IAutoMoviePerformanceReader.ISource,
-    cue: IAutoMovieMotionPerformance.ICue | IAutoMovieMotionPerformance.IBeat,
+    cue: IAutoMovieMotionPerformance.ICue,
   ): IAutoMovieResult<number, IAutoMovieCompilerMotion.IFinding, null>;
 
   /** Prepare a full performance or selected tracks with their dependencies. */

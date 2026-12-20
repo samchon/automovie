@@ -1,7 +1,14 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
-import type { IAutoMovieHumanConstructionInput, IAutoMovieHumanInput } from "../human";
+import type { IAutoMovieHumanConstructionInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
+import type { IAutoMovieMotionActionCue } from "./IAutoMovieMotionActionCue";
+import type { IAutoMovieMotionActionForce } from "./IAutoMovieMotionActionForce";
+import type { IAutoMovieMotionActionJoin } from "./IAutoMovieMotionActionJoin";
+import type { IAutoMovieMotionActionShare } from "./IAutoMovieMotionActionShare";
+import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
+import type { IAutoMovieMotionClinicalPose } from "./IAutoMovieMotionClinicalPose";
+import type { IAutoMovieMotionHitCue } from "./IAutoMovieMotionHitCue";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionSpawn } from "./IAutoMovieMotionSpawn";
 import type { IAutoMovieMotionBinding } from "./command/IAutoMovieMotionBinding";
@@ -12,9 +19,11 @@ import type { IAutoMovieMotionHumanSimulationWindow } from "./human/performance/
 import type { IAutoMovieMotionHumanLayer } from "./human/templates/interaction/IAutoMovieMotionHumanLayer";
 import type { IAutoMovieMotionHumanPerformer } from "./human/templates/interaction/IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanProp } from "./human/templates/interaction/IAutoMovieMotionHumanProp";
+import type { IAutoMovieMotionHumanResponse } from "./human/templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanSoftTextile } from "./human/templates/interaction/IAutoMovieMotionHumanSoftTextile";
 import type { IAutoMovieMotionHumanSustainedForce } from "./human/templates/interaction/IAutoMovieMotionHumanSustainedForce";
 import type { IAutoMovieMotionHumanSustainedForceConstant } from "./human/templates/interaction/IAutoMovieMotionHumanSustainedForceConstant";
+import type { IAutoMovieIntentUntilProximity } from "./schedule/IAutoMovieIntentUntilProximity";
 import type { IAutoMovieScheduleCue } from "./schedule/IAutoMovieScheduleCue";
 
 /** A performance depends only on the stage it explicitly requests. */
@@ -30,14 +39,7 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   /** World impulses and forces, independent of an action's lifetime. */
   readonly forces?: readonly (
     | IAutoMovieMotionHumanForceImpulseInput
-    | (Omit<IAutoMovieMotionHumanSustainedForce, "force"> & {
-        /** Select one force from a placed action, in world newtons. Resolve against this subject and site. */
-        readonly force: IAutoMovieMotionHumanSustainedForceConstant | {
-          readonly type: "action";
-          readonly source: IAutoMovieMotionPerformance.IActionKey;
-          readonly output: string;
-        };
-      })
+    | IAutoMovieMotionPerformance.ISustained
   )[];
   /** Empty or absent keeps all motion kinematic. */
   readonly simulations?: readonly IAutoMovieMotionHumanSimulationWindow[];
@@ -54,9 +56,7 @@ export namespace IAutoMovieMotionPerformance {
     readonly soft?: Exclude<IAutoMovieMotionHumanProp.ISoftDomain, IAutoMovieMotionHumanSoftTextile>
       | Omit<IAutoMovieMotionHumanSoftTextile, "model">;
     /** The named output supplies travel in the articulation's own units. */
-    readonly tracks?: readonly (Omit<IAutoMovieMotionHumanProp.ITrack, "travel"> & {
-      readonly travel: IActionKey & { readonly output: string };
-    })[];
+    readonly tracks?: readonly IAutoMovieMotionPerformance.ITrack[];
   }
 
   /** A placement owns initial conditions and stream identity independently. */
@@ -74,7 +74,7 @@ export namespace IAutoMovieMotionPerformance {
       >;
     };
     /** Omit for the subject's rest pose. */
-    readonly pose?: IAutoMoviePose | { readonly type: "clinical"; readonly pose: IAutoMovieHumanInput.IPose };
+    readonly pose?: IAutoMoviePose | IAutoMovieMotionClinicalPose;
     /** Same rig, independent traits and abilities. Missing required skills refuse. */
     readonly profile?: Pick<IAutoMovieMotionHumanPerformer,
       "proficiency" | "skills" | "dominance" | "attributes" | "style" | "ready"
@@ -84,7 +84,7 @@ export namespace IAutoMovieMotionPerformance {
     /** No stochastic variation without a declared stream. */
     readonly seed?: number | string;
     /** An empty track holds the entry pose. */
-    readonly actions: readonly IAction[];
+    readonly actions: readonly IAutoMovieMotionPerformance.IAction[];
   }
 
   /** One call on a performer's film clock. Repeated calls retain distinct ids. */
@@ -96,15 +96,15 @@ export namespace IAutoMovieMotionPerformance {
     /** Id of the action to overlay on this performer. Omit for the base track. */
     readonly overlay?: string;
     /** Film instant, track event or latest named exit. Omission continues the track. */
-    readonly at?: IStart;
-    /** Interrupt after a share of the realized span, or at a named cue. */
-    readonly until?: { readonly type: "share"; readonly ratio: number } | ICue | IBeat;
+    readonly at?: IAutoMovieMotionPerformance.IStart;
+    /** Stop on a selected event, realized share or geometric proximity. */
+    readonly until?: IAutoMovieMotionActionShare | IAutoMovieMotionPerformance.ICue | IAutoMovieIntentUntilProximity;
     /** A different action may interrupt only if both cut policies admit it. */
-    readonly interruptedBy?: IActionKey;
-    /** Seconds on the film clock. Omit to keep the law's feasible timing. */
-    readonly duration?: { readonly policy: "exact" | "target" | "maximum"; readonly seconds: number };
+    readonly interruptedBy?: IAutoMovieMotionPerformance.IActionKey;
+    /** Omit to keep the law's feasible timing. */
+    readonly duration?: IAutoMovieMotionPerformance.IDuration;
     /** Constrain internal instants without rescaling the entire action. */
-    readonly pins?: readonly { readonly name: string; readonly at: IStart }[];
+    readonly pins?: readonly IAutoMovieMotionPerformance.IPin[];
   }
 
   export interface IActionKey {
@@ -112,25 +112,38 @@ export namespace IAutoMovieMotionPerformance {
     readonly action: string;
   }
 
-  export interface IBeat {
-    readonly track: string;
-    readonly event: string;
-    /** Zero-based occurrence among events of this name. */
-    readonly index: number;
-    readonly offset?: number;
+  export type ICue = IAutoMovieMotionBeat | IAutoMovieMotionActionCue | IAutoMovieMotionHitCue;
+
+  export type IStart =
+    | number
+    | (IAutoMovieMotionPerformance.ICue & IAutoMovieMotionPerformance.IResponse)
+    | IAutoMovieMotionActionJoin;
+
+  export interface IResponse {
+    /** Apply this actor's response after the cue offset. Omit for no delay. */
+    readonly latency?: IAutoMovieMotionHumanResponse.Latency;
   }
 
-  /** A join waits for the latest exit, including each listed overlay. */
-  export type IStart = number | ICue | IBeat | { readonly after: readonly [IActionKey, ...IActionKey[]] };
-
-  /** Reference a named action or event without a dependency on an edit. */
-  export interface ICue {
-    readonly performer: string;
-    readonly anchor: string;
-    readonly calls: readonly string[];
-    readonly iterations: readonly ("first" | "last" | number)[];
+  export interface IPin {
     readonly name: string;
-    /** Signed film seconds after the selected occurrence. */
-    readonly offset: number;
+    readonly at: IAutoMovieMotionPerformance.IStart;
+  }
+
+  export interface IDuration {
+    readonly policy: "exact" | "target" | "maximum";
+    /** Film seconds. */
+    readonly seconds: number;
+  }
+
+  export interface ISustained extends Omit<IAutoMovieMotionHumanSustainedForce, "force"> {
+    readonly force: IAutoMovieMotionHumanSustainedForceConstant | IAutoMovieMotionActionForce;
+  }
+
+  export interface ITrack extends Omit<IAutoMovieMotionHumanProp.ITrack, "travel"> {
+    readonly travel: IAutoMovieMotionPerformance.ITravel;
+  }
+
+  export interface ITravel extends IAutoMovieMotionPerformance.IActionKey {
+    readonly output: string;
   }
 }

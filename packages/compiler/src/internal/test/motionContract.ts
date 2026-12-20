@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieIntentUntilProximity,
+  IAutoMovieMotionSpacingDriven,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanAgainst,
@@ -10,6 +12,7 @@ import type {
   IAutoMovieMotionFlightPlane,
   IAutoMovieMotionHumanPartStanceSupport,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionBeat,
   IAutoMovieMotionBinding,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionHumanOperand,
@@ -197,15 +200,15 @@ const grip = { type: "gripOn", props: {
 } } satisfies IAutoMovieMotionHumanOperand;
 // @ts-expect-error Refer to the supporting slot instead of replaying an earlier fit.
 ({ ...grip, props: { ...grip.props, beneath: priorPart } } satisfies IAutoMovieMotionHumanOperand);
-const floor = { environment: { type: "reference", target: "environment", id: "set", location },
+const floor = { type: "layer", environment: { type: "reference", target: "environment", id: "set", location },
   space: "hall", surfaceId: "ramp" } as const;
 declare const gait: IAutoMovieMotionMovementLegged.ITravel;
 declare const poseKeys: IAutoMovieMotionMovementLeggedPose["keys"];
 declare const supportPath: IAutoMovieMotionTrajectory.ITrajectory;
 declare const previousPlan: IAutoMovieMotionTrajectory.IPlan;
 const animal = { type: "reference", target: "model", id: "ox", location } as const;
-const gaitOnRig = { ...gait, model: animal, ground: floor } satisfies IAutoMovieMotionMovementLegged;
-const measured = { ...gait, body: { withers: 1.5, hip: 1.2 } } satisfies IAutoMovieMotionMovementLegged;
+const gaitOnRig = { ...gait, type: "legged", model: animal, ground: floor } satisfies IAutoMovieMotionMovementLegged;
+const measured = { ...gait, type: "footfalls", body: { withers: 1.5, hip: 1.2 } } satisfies IAutoMovieMotionMovementLegged;
 // @ts-expect-error A rig owns its measurements even when the source is a variable.
 ({ ...gaitOnRig, body: measured.body } satisfies IAutoMovieMotionMovementLegged);
 declare const table: IAutoMovieMotionMovementLeggedPose["table"];
@@ -214,6 +217,18 @@ const stand = {
 } satisfies IAutoMovieMotionMovementLeggedPose;
 // @ts-expect-error Use the support path, never the result of a different plan.
 ({ ...stand, trajectory: previousPlan } satisfies IAutoMovieMotionMovementLeggedPose);
+const stationary: IAutoMovieMotionMovementLeggedPose = {
+  type: "leggedPose", model: animal, ground: { type: "plane", height: 0 }, table, keys: poseKeys,
+};
+const lane: IAutoMovieMotionSpacingDriven.ILane = {
+  id: "main", width: 3.5, limit: 10,
+  trajectory: { kind: "timed", samples: [{ time: 30, x: 3, z: 20 }, { time: 40, x: 3, z: 70 }] },
+};
+// @ts-expect-error A planned path cannot supply authored lane observations.
+({ ...lane, trajectory: previousPlan } satisfies IAutoMovieMotionSpacingDriven.ILane);
+declare const timed: IAutoMovieMotionTrajectory.ITimed;
+// @ts-expect-error Sample times alone cannot drive the stride speed profile.
+({ ...gaitOnRig, trajectory: timed } satisfies IAutoMovieMotionMovementLegged);
 const gate = {
   subject: "gate", footprint: [start, end, { x: 0, y: 0, z: 1 }], bottom: 0, top: 2,
   motion: { type: "translation", frame, velocity },
@@ -247,7 +262,7 @@ if (movement.success) {
     pace: { gait: "walk", seed: "crowd" }, start: 0, end: 2, obstacles: [gate],
   } satisfies IAutoMovieMotionSpacingAvoiding;
   const requests = [
-    gaitOnRig, measured, stand, follow,
+    gaitOnRig, measured, stand, stationary, follow,
     { ...dress, topology: layer }, { ...close, topology: layer, sites: ["button"] },
     { type: "group", spacing: avoiding },
     { type: "rigid", bodies: [{ model: { ...animal, id: "capsule" }, shape: { type: "entity" }, from: frame, velocity }],
@@ -295,7 +310,7 @@ const session = {
       actions: [
         { ...quiet, id: "wait", until: { type: "share", ratio: 0.5 } },
         press, { ...quiet, id: "overlay", overlay: "press" },
-        { ...quiet, id: "join", at: { after: [
+        { ...quiet, id: "join", at: { type: "join", after: [
           { performer: "a", action: "press" }, { performer: "a", action: "overlay" },
           { performer: "b", action: "listen" },
         ] } },
@@ -303,7 +318,7 @@ const session = {
     },
     {
       id: "b", location, source, profile: { proficiency: { type: "level", level: "amateur" } },
-      actions: [{ ...quiet, id: "listen", at: { track: "score", event: "beat", index: 2 } }],
+      actions: [{ ...quiet, id: "listen", at: { type: "cue", track: "score", event: "beat", index: 2 } }],
     },
   ],
   props: [cloth, { id: "bell", frame, location, points: { button: {
@@ -311,18 +326,25 @@ const session = {
   } } }],
   forces: [{ kind: "impulse", subject: "b", time: 1, at: "sternum", impulse: { x: 0, y: 0, z: 1 } }],
 } satisfies IAutoMovieMotionPerformance;
+declare const stop: IAutoMovieIntentUntilProximity;
+const interrupted: IAutoMovieMotionPerformance.IAction = {
+  ...quiet, until: stop, at: { type: "hit", on: "b", by: "a", latency: "reaction" },
+};
+compiler.motion.instant(session, { type: "hit", on: "b", by: "a" });
+// @ts-expect-error A hit needs a subject even when the striker is known.
+compiler.motion.instant(session, { type: "hit", by: "a" });
 const music = {
   type: "performance", id: "stage", location, performers: [],
   cues: { stage: [{ name: "charge", time: 6 }] },
 } satisfies IAutoMovieMotionPerformance;
-const charge = { track: "stage", event: "charge", index: 0 };
+const charge: IAutoMovieMotionBeat = { type: "cue", track: "stage", event: "charge", index: 0 };
 compiler.motion.instant(music, charge);
 const noTrack = compiler.motion.instant(music, { ...charge, track: "missing" });
 if (!noTrack.success)
   for (const finding of noTrack.errors)
     if (finding.domain === "motion") [finding.axis, finding.feasible, finding.value];
 // @ts-expect-error Equal event names on a track require an occurrence.
-compiler.motion.instant(music, { track: "stage", event: "charge" });
+compiler.motion.instant(music, { type: "cue", track: "stage", event: "charge" });
 const program = compiler.motion.program(bell);
 if (program.success) {
   program.value.bind([actor], { performance: session });
@@ -351,7 +373,7 @@ if (!prepared.success) {
 if (prepared.success) {
   const take = prepared.value;
   const atPress = compiler.motion.instant(take, {
-    performer: "a", anchor: "press", name: "press", calls: [], iterations: [], offset: 0,
+    type: "instant", performer: "a", anchor: "press", name: "press", calls: [], iterations: [], offset: 0,
   });
   if (atPress.success) {
     const pressPose = take.read({ filmSecond: atPress.value });

@@ -45,7 +45,9 @@ export namespace IAutoMovieMotionSpacingDriven {
     readonly id: string;
 
     /** Its centreline in the way of travel. The trajectory's timing is unused. */
-    readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
+    readonly trajectory:
+      | IAutoMovieMotionTrajectory.ITrajectory
+      | IAutoMovieMotionTrajectory.ITimed;
 
     /**
      * Metres.
@@ -113,7 +115,7 @@ export namespace IAutoMovieMotionSpacingDriven {
     readonly haste?: number;
 
     /** Its driving figures; a car's (Treiber 2000, Kesting 2007) when absent. */
-    readonly driver?: IDriver;
+    readonly driver?: IAutoMovieMotionSpacingDriven.IDriver;
   }
 
   /** Car-following and lane-change figures. */

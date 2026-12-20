@@ -11,6 +11,7 @@ import type { IAutoMovieModelAnchor } from "../model/declaration/IAutoMovieModel
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { IAutoMovieSoftBodySurface } from "../soft";
+import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
 import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
@@ -251,7 +252,7 @@ export namespace IAutoMoviePerformanceReader {
     readonly force: Readonly<IAutoMovieVector3> | null;
   }
 
-  export interface ICue extends Pick<IAutoMovieMotionPerformance.IBeat, "track" | "event" | "index"> {
+  export interface ICue extends Pick<IAutoMovieMotionBeat, "track" | "event" | "index"> {
     readonly filmSecond: number;
   }
 

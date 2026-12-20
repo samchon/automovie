@@ -1,14 +1,12 @@
-import type { IAutoMovieMotionBinding } from "./IAutoMovieMotionBinding";
-import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
+import type { IAutoMovieMotionPortParameter } from "./IAutoMovieMotionPortParameter";
+import type { IAutoMovieMotionScalarParameter } from "./IAutoMovieMotionScalarParameter";
+import type { IAutoMovieMotionSecondsParameter } from "./IAutoMovieMotionSecondsParameter";
 
-/** One named input. Only explicit defaults allow omission at a call. */
+/** Only an explicit default permits omission at a call. */
 export type IAutoMovieMotionParameter =
-  | IAutoMovieMotionParameter.ITime
-  | IAutoMovieMotionParameter.IScalar
-  | {
-      readonly type: Exclude<IAutoMovieMotionBinding["type"], "seconds" | "scalar"> | IAutoMovieMotionReceive["kind"];
-      readonly name: string;
-    };
+  | IAutoMovieMotionSecondsParameter
+  | IAutoMovieMotionScalarParameter
+  | IAutoMovieMotionPortParameter;
 
 export namespace IAutoMovieMotionParameter {
   /** Inclusive authored range. Reject invalid defaults at definition time. */
@@ -17,15 +15,5 @@ export namespace IAutoMovieMotionParameter {
     readonly minimum?: number;
     readonly maximum?: number;
     readonly default?: number;
-  }
-
-  export interface ITime extends INumeric {
-    readonly type: "seconds";
-    /** Clock commands consume local instants. Phase length parameters consume durations. */
-    readonly clock: "local" | "film" | "duration";
-  }
-
-  export interface IScalar extends INumeric {
-    readonly type: "scalar";
   }
 }
