@@ -154,11 +154,25 @@ export namespace IAutoMovieMotionHumanBase {
     /** The feet that must bear; neither has to when absent. */
     planted?: readonly AutoMovieHumanSide[];
 
+    /**
+     * Each part must already bear in the stated way on entry. A lying base
+     * alone cannot establish that the back is supported. Omit for no such
+     * requirement.
+     */
+    bearing?: readonly Pick<IAutoMovieMotionHumanEntryState.ISupport, "part" | "kind">[];
+
     /** The hands that must hold nothing and bear nothing; none when absent. */
     free?: readonly AutoMovieHumanSide[];
 
     /** The props the hands must hold; none when absent. */
     held?: readonly IEntryHeld[];
+
+    /**
+     * Require the textile's hoist to be attached to the named staff on
+     * entry. Refuse when the attachment cannot be established. A grip on
+     * the staff is a separate requirement under `held`. Omit to skip this check.
+     */
+    hoist?: IEntryHoist;
 
     /** Other performers the action requires to act with; none when absent. */
     partner?: readonly IEntryPartner[];
@@ -171,6 +185,15 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The hand that holds it; either one when absent. */
     side?: AutoMovieHumanSide;
+  }
+
+  /** Two distinct prop subjects joined along the textile's hoist. */
+  export interface IEntryHoist {
+    /** The textile whose edge is attached. */
+    textile: string;
+
+    /** The staff carrying that edge. */
+    staff: string;
   }
 
   /** Another performer an action requires at entry. */
