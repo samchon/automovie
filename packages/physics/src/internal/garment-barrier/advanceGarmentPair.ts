@@ -1,10 +1,12 @@
 import { classifyGarmentPair } from "./classifyGarmentPair";
+import { differentiateGarmentPair } from "./differentiateGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { readGarmentPair } from "./readGarmentPair";
 
 /** Share of the remaining gap that one advance may close. */
 const CONSERVATIVE_RESCALING: number = 0.9;
 
+const gradient: Float64Array = new Float64Array(9);
 const pose: Float64Array = new Float64Array(9);
 const motion: Float64Array = new Float64Array(9);
 
@@ -32,17 +34,23 @@ export function advanceGarmentPair(
   readGarmentPair(edges, vertices, positions, pose);
   const least: number = offset * offset;
   // Outside the offset, so the end points' distance is not needed here.
-  let square: number = measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose);
+  const type: number = classifyGarmentPair(edges, pose);
+  let square: number = measureGarmentPair(edges, type, pose);
   if (square <= least) return 0;
   const bound: number = boundMotion(edges, vertices, steps);
   if (bound === 0) return limit;
-  readGarmentPair(edges, vertices, steps, motion);
   let distance: number = Math.sqrt(square);
   let free: number = square - least;
   const gap: number = (1 - CONSERVATIVE_RESCALING) * free / (distance + offset);
+  // Even the worst possible closing motion cannot consume the initial allowance.
+  if (CONSERVATIVE_RESCALING * free > limit * bound * (distance + offset)) return limit;
+  readGarmentPair(edges, vertices, steps, motion);
+  // Nearly tangential travel can take thousands of tiny advances.
+  if (separated(edges, type, limit, offset + gap)) return limit;
   let time: number = 0;
   for (;;) {
     const advance: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
+    if (!(time + advance > time)) return time;
     for (let i: number = 0; i < 9; ++i) pose[i]! += advance * motion[i]!;
     square = separate(edges, least);
     distance = Math.sqrt(square);
@@ -51,6 +59,33 @@ export function advanceGarmentPair(
     time += advance;
     if (time > limit) return limit;
   }
+}
+
+/**
+ * The gradient in v points along the closest separation. Every difference
+ * between vertices projects linearly in time on this fixed axis. If all
+ * endpoint projections clear the gap, so do their convex combinations over
+ * the entire sweep. Fall back to CCD when roundoff could change the sign.
+ */
+function separated(edges: boolean, type: number, limit: number, gap: number): boolean {
+  differentiateGarmentPair(edges, type, pose, gradient, null);
+  const x: number = gradient[6]!, y: number = gradient[7]!, z: number = gradient[8]!;
+  const threshold: number = gap * Math.sqrt(x * x + y * y + z * z);
+  if (!(threshold > 0)) return false;
+  let magnitude: number = threshold;
+  for (let i: number = 0; i < 9; ++i)
+    magnitude += Math.abs(gradient[6 + i % 3]!) * (Math.abs(pose[i]!) + limit * Math.abs(motion[i]!));
+  // Bound rounding in the three dot products, their sum and the threshold.
+  const guard: number = threshold + 32 * Number.EPSILON * magnitude;
+  for (let end: number = 0; end < 2; ++end) {
+    const t: number = end * limit;
+    const u: number = x * (pose[0]! + t * motion[0]!) + y * (pose[1]! + t * motion[1]!) + z * (pose[2]! + t * motion[2]!);
+    const w: number = x * (pose[3]! + t * motion[3]!) + y * (pose[4]! + t * motion[4]!) + z * (pose[5]! + t * motion[5]!);
+    const v: number = x * (pose[6]! + t * motion[6]!) + y * (pose[7]! + t * motion[7]!) + z * (pose[8]! + t * motion[8]!);
+    const least: number = edges ? v + Math.min(0, u) - Math.max(0, w) : v - Math.max(0, u, w);
+    if (!(least > guard)) return false;
+  }
+  return true;
 }
 
 /**

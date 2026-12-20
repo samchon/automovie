@@ -361,6 +361,17 @@ describe("garmentBarrier", () => {
       assert.ok(stopped[kind]! > 0 && passed[kind]! > 0, JSON.stringify({ stopped, passed }));
   });
 
+  it("admits tangential sweeps at a narrow clearance and catches a tilting face", () => {
+    const offset: number = 0.5 - 1e-10;
+    const slide: number[] = [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    assert.equal(advanceGarmentPair(false, FIRST, POINTS[0]![1], slide, offset, 1), 1);
+    slide[3] = 0.1;
+    assert.equal(advanceGarmentPair(true, FIRST, EDGES[0]![1], slide, offset, 1), 1);
+    slide[7] = 0.25;
+    const hit: number = advanceGarmentPair(false, FIRST, POINTS[0]![1], slide, offset, 1);
+    assert.ok(hit > 0 && hit < 1e-8);
+  });
+
   it("stops a moving pair before its offset and admits a clear path", () => {
     // Head-on point 0.5 over the face with offset 0.1, closing at the motion
     // bound 1: the first advance takes nine tenths of the free 0.4, and the
