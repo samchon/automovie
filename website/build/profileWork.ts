@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
 import { recordProfileDecision } from "./profileExplanation";
@@ -30,6 +31,7 @@ interface IProfileWork {
   start(id: string, selected?: ProfileMode): void;
   stage(value: IProfileStage["stage"]): void;
   listen(observe: Observe): Observe;
+  observe(event: IAutoMovieCompilerExecution): void;
   finish(result: IProfileResult): void;
   invoke(operation: string, call: Call, receiver: unknown, args: unknown[]): unknown;
   playback(call: Call, receiver: unknown, args: unknown[]): unknown;
@@ -197,6 +199,44 @@ export function createProfileWork(now: () => number, send: (event: IProfileWorkC
     };
   }
 
+  function observe(event: IAutoMovieCompilerExecution): void {
+    const owner: IFrame | undefined = root;
+    if (!owner || mode === "explain") return;
+    const step: IProfileWorkCount["phase"] = phase === "recording" ? "sampling" : "setup";
+    const key: string = [phase, "compiler", event.entry, event.name, event.occurrence?.id ?? ""].join("/");
+    let row: IProfileWorkCount | undefined = rows.get(key);
+    if (!row) {
+      row = {
+        operation: event.name,
+        stage: phase,
+        consumer: "compiler",
+        firstPath: owner.path + "/" + owner.children++,
+        phase: step,
+        calls: 0,
+        unique: 0,
+        unclassified: 0,
+        overflow: 0,
+        candidates: 0,
+        hits: 0,
+        bypasses: 0,
+        unknownEligibility: 0,
+        invalidations: 0,
+        throws: 0,
+        inclusiveMs: 0,
+        exclusiveMs: 0,
+      };
+      rows.set(key, row);
+    }
+    if (event.type === "evict") {
+      ++row.invalidations;
+      return;
+    }
+    ++row.calls;
+    if (event.type === "execute") ++row.unique;
+    else if (event.type === "reuse" || event.type === "verify") ++row.hits;
+    else if (event.type === "service") ++row.bypasses;
+  }
+
   function finish(result: IProfileResult): void {
     if (mode !== "explain") result.work = [...rows.values()];
     if (explanation) result.explanation = explanation;
@@ -362,7 +402,7 @@ export function createProfileWork(now: () => number, send: (event: IProfileWorkC
     }
   }
 
-  return { start, stage, listen, finish, invoke, playback, diagnose };
+  return { start, stage, listen, observe, finish, invoke, playback, diagnose };
 }
 
 /** Injected only into the diagnostic esbuild graph. */

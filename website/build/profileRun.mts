@@ -1,6 +1,5 @@
-import { build, type BuildOptions, type BuildResult, type Plugin, type PluginBuild, type ResolveResult } from "esbuild";
+import { build, type BuildOptions, type BuildResult } from "esbuild";
 import assert from "node:assert/strict";
-import { basename, dirname } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 
 import type {
@@ -70,106 +69,7 @@ function receive<T extends object>(
   });
 }
 
-/** Match each imported operation to its owner before attributing work to it. */
-const owners: readonly string[] = [
-  "action-placement/preparePlaceHumanIntent",
-  "action-placement/readAuthoredHumanMotion",
-  "action-placement/sameHumanEntryRates",
-  "arm-pose-planning/prepareFitHumanLimb",
-  "prepared-tracks/prepare-fit-human-limb-key/prepareKeyProjection",
-  "arm-pose-planning/prepareProjectHumanLimb",
-  "limb-chain-placement/prepareSolveHumanLimbFit",
-  "grasp/prepareHumanGripChoice",
-  "prepared-tracks/prepare-custody-push/refinePushGrip",
-  "prepared-tracks/prepareHumanLimbTrackResult",
-  "object-articulation/verifyHumanDrivenGripKeys",
-  "action-placement/prepareAgain",
-  "action-preparation/prepareFixedHumanPlan",
-  "support-contacts/prepareSupportInterval",
-  "performance-playback/prepareHumanPlaybackPose",
-  "prepared-tracks/prepareCustodyShareResult",
-  "prepared-tracks/prepare-custody-share/bindHand",
-  "prepared-tracks/prepare-custody-share/prepareHand",
-  "prepared-tracks/prepareCustodyPush",
-  "action-placement/readHumanPerformanceWhere",
-  "action-placement/preparePaceHumanMotion",
-  "floor-cleaning/prepareCleaningStroke",
-  "prepared-tracks/prepare-custody-share/prepareShareRecourse",
-  "prepared-tracks/prepare-custody-share/prepareSharedShaft",
-  "prepared-tracks/prepare-custody-share/prepareShareReach",
-  "prepared-tracks/prepare-custody-share/prepareShareLean",
-  "trunk-crouch/prepareHumanTrunkCrouchCandidate",
-  "motion-compiler/composition/compileHumanComposition",
-  "motion-compiler/lowerMotionProgram",
-  "arm-trajectory/solver/planHumanArmTrajectory",
-  "arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate",
-  "arm-trajectory/solver/repairHumanArmTrajectory",
-  "arm-clearance/prepareHumanArmObstacles",
-  "body-kinematics/preparePoseBones",
-  "arm-trajectory/clearance/prepareHumanArmTrajectoryMaterialSweep",
-  "arm-trajectory/human-arm-trajectory-overlap/prepareCrossing",
-  "arm-trajectory/human-arm-trajectory-overlap/prepareEmbedded",
-  "arm-trajectory/human-arm-trajectory-sweep/prepareLinks",
-];
-
-const operations: string[] = owners.map((owner: string): string => basename(owner));
-
-/** An unrelated file with the same leaf name cannot satisfy a missing boundary. */
-export function profileBoundary(path: string): boolean {
-  const source: string = path.replaceAll("\\", "/");
-  const prefix: string = "/packages/motions/src/internal/";
-  const offset: number = source.lastIndexOf(prefix);
-  if (offset < 0 || !source.endsWith(".ts")) return false;
-  const owner: string = source.slice(offset + prefix.length, -3);
-  return owner === "performance-playback/prepareHumanPlaybackState" || owners.includes(owner);
-}
-
-/** Wrap only named imports in the diagnostic child. The original modules stay intact. */
-function attribution(mode: ProfileMode): Plugin {
-  const playback: string = "prepareHumanPlaybackState";
-  const targets: string[] = mode === "work" ? operations
-      : mode === "explain" ? [playback, "preparePlaceHumanIntent", "prepareAgain"] : [...operations, playback];
-  const filter: RegExp = new RegExp("/(" + targets.join("|") + ")(\\.[cm]?[jt]s)?$");
-  return {
-    name: "motion-work",
-    setup(builder: PluginBuild): void {
-      const missing: Set<string> = new Set(targets);
-      builder.onResolve({ filter, namespace: "file" }, async (args) => {
-        if (args.pluginData === missing) return;
-        const resolved: ResolveResult = await builder.resolve(args.path, {
-          resolveDir: args.resolveDir, kind: args.kind, pluginData: missing,
-        });
-        if (!profileBoundary(resolved.path)) return;
-        return { path: resolved.path, namespace: "motion-work" };
-      });
-      builder.onLoad({ filter: /.*/, namespace: "motion-work" }, ({ path }) => {
-        const name: string = basename(path, ".ts");
-        missing.delete(name);
-        const source: string = JSON.stringify(path);
-        return {
-          resolveDir: dirname(path),
-          contents: [
-            "import { " + name + " as original } from " + source + ";",
-            "export * from " + source + ";",
-            "export function " + name + "(...args) {",
-            name === playback
-              ? "  return PROFILE_WORK.playback(original, this, args);"
-              : mode === "explain"
-                ? "  return PROFILE_WORK.diagnose(" + JSON.stringify(name) + ", original, this, args);"
-                : "  return PROFILE_WORK.invoke(" + JSON.stringify(name) + ", original, this, args);",
-            "}",
-          ].join("\n"),
-        };
-      });
-      builder.onEnd(({ errors }) => {
-        if (!errors.length && missing.size)
-          throw new Error("Missing motion work boundaries: " + [...missing].join(", "));
-      });
-    },
-  };
-}
-
-/** Bundle the selected profile into a CommonJS program. */
+/** Bundle the selected profile into a CommonJS program without monkey-patching private engine paths. */
 export async function bundleProfile(
   entry: Pick<BuildOptions, "entryPoints" | "stdin">,
   work?: string,
@@ -180,7 +80,6 @@ export async function bundleProfile(
     ...(work ? {
       inject: [work],
       define: { PROFILE_MODE: JSON.stringify(mode) },
-      plugins: [attribution(mode)],
     } : { define: { PROFILE_WORK: "undefined" } }),
     bundle: true,
     write: false,
@@ -319,9 +218,7 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
         }
       }
       if (outcome.work) {
-        outcome.workCoverage = "wrapped-imports-only";
-        const observed: Set<string> = new Set(outcome.work.map((item) => item.operation));
-        outcome.unobserved = operations.filter((name) => !observed.has(name));
+        outcome.workCoverage = "compiler-observe";
       }
       const row: IProfileRow = {
         index,

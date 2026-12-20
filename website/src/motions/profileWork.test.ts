@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanLimbGoal, IAutoMovieMotionError, IAutoMoviePose, IAutoMoviePoseVelocity,
 } from "@automovie/interface";
@@ -6,7 +8,7 @@ import { resolve } from "node:path";
 import { test } from "vitest";
 
 import { recordProfileDecision } from "../../build/profileExplanation";
-import { bundleProfile, interruptedProfile, profileBoundary } from "../../build/profileRun.mjs";
+import { bundleProfile, interruptedProfile } from "../../build/profileRun.mjs";
 import type { IProfileExplanation, IProfileResult, IProfileWorkCheckpoint, IProfileWorkCount } from "../../build/profileTypes.mjs";
 import { createProfileWork } from "../../build/profileWork";
 
@@ -452,34 +454,47 @@ test("the workspace and depth limit cannot alias an ordinary projection", (): vo
   assert.equal(result.overflow, 1);
 });
 
-test("diagnostic builds require real boundaries and default builds erase the observer", async (): Promise<void> => {
-  const prefix: string = "D:/checkout/packages/motions/src/internal/";
-  assert.equal(profileBoundary(prefix + "prepared-tracks/prepare-custody-share/prepareHand.ts"), true);
-  assert.equal(profileBoundary(prefix + "other/prepareHand.ts"), false);
-  assert.equal(profileBoundary(prefix + "other/prepare-custody-share/prepareHand.ts"), false);
-  assert.equal(profileBoundary(prefix + "motion-compiler/composition/compileHumanComposition.ts"), true);
-  assert.equal(profileBoundary(prefix + "other/compileHumanComposition.ts"), false);
-  assert.equal(profileBoundary(prefix + "prepared-tracks/prepare-custody-share/prepareSharedShaft.ts"), true);
-  assert.equal(profileBoundary(prefix + "other/unused.ts"), false);
-  assert.equal(profileBoundary(prefix + "performance-playback/prepareHumanPlaybackState.ts"), true);
-  assert.equal(profileBoundary(prefix + "other/prepareHumanPlaybackState.ts"), false);
-  assert.equal(profileBoundary("D:/checkout/prepareAgain.ts"), false);
+test("default builds erase the observer and diagnostic builds inject compiler work without private paths", async (): Promise<void> => {
   const plain = { stdin: { contents: "console.log(1)" } };
   const marked = { stdin: { contents: "PROFILE_WORK?.start('observer');console.log(1)" } };
   assert.equal(await bundleProfile(marked), await bundleProfile(plain));
-  await assert.rejects(bundleProfile(marked, resolve("build/profileWork.ts")), (cause: unknown): boolean => {
-    assert.ok(cause instanceof Error);
-    assert.match(cause.message, /Missing motion work boundaries/);
-    for (const operation of [
-      "prepareCleaningStroke", "prepareShareRecourse", "prepareSharedShaft",
-      "prepareShareReach", "prepareShareLean", "prepareHumanTrunkCrouchCandidate",
-      "compileHumanComposition", "lowerMotionProgram", "planHumanArmTrajectory",
-      "prepareHumanArmTrajectoryEvaluate", "repairHumanArmTrajectory", "prepareHumanArmObstacles",
-      "preparePoseBones", "prepareHumanArmTrajectoryMaterialSweep", "prepareCrossing",
-      "prepareEmbedded", "prepareLinks",
-    ]) assert.ok(cause.message.includes(operation), operation);
-    return true;
-  });
+  const diagnostic: string = await bundleProfile(marked, resolve("build/profileWork.ts"));
+  assert.ok(diagnostic.includes("PROFILE_WORK"));
+});
+
+test("compiler execution observer counts deterministic execution, reuse savings, and preserves counts across refusals", (): void => {
+  const work: Work = createProfileWork(() => 0, () => {});
+  work.start("compiler:box-reuse");
+  const compiler = new AutoMovieCompiler({ observe: work.observe });
+  try {
+    const location = { file: "website/src/motions/profileWork.test.ts", line: 468, column: 5 };
+    const declaration = AutoMovieArchetypeBox.create({
+      location,
+      id: "study-box",
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      mass: 0.65,
+    });
+    assert.equal(compiler.replace([declaration]).success, true);
+    const first = compiler.model.product("study-box", { type: "solids" });
+    assert.equal(first.success, true);
+    const second = compiler.model.product("study-box", { type: "solids" });
+    assert.equal(second.success, true);
+    const missing = compiler.model.product("missing-box", { type: "solids" });
+    assert.equal(missing.success, false);
+  } finally {
+    compiler.close();
+  }
+  const result: IProfileResult = finish(work);
+  const observed: IProfileWorkCount[] = (result.work ?? []).filter((entry) => entry.consumer === "compiler");
+  assert.ok(observed.length > 0, "compiler observer recorded work rows");
+  const reused: IProfileWorkCount[] = observed.filter((entry) => entry.hits > 0);
+  assert.ok(reused.length > 0, "repeated model product read recorded deterministic reuse hits");
+  for (const entry of reused) {
+    assert.equal(entry.unique, 1, `operation ${entry.operation} executed once before reuse`);
+    assert.ok(entry.calls >= entry.unique + entry.hits);
+  }
 });
 
 test("bound frame and pair readers are counted at each level, and a declined reader stays absent", (): void => {

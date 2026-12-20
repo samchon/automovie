@@ -35,7 +35,7 @@ import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieMotionObstacleAperture,
+  IAutoMovieMotionHumanPartKeepClear,
   IAutoMovieMotionTrajectory,
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -915,14 +915,14 @@ export function checkArchetypeAliases(): void {
   )!.composition!;
   assert.match(
     formatSceneChain(carEntry, SceneChainNames.read(carEntry)),
-    /AutoMovieMotionHumanObject\.prepareApertures\(car\)\(carAt\)\.find\(\(o\) => o\.id === "driverAperture"\)/,
+    /AutoMovieMotionHumanObject\.aperture\("car", "driverAperture"\)/,
   );
   const entry = PlaygroundObjects.resolve(
     { through: { $aperture: "car", id: "driverAperture" } },
     carEntry.objects!,
   );
   assert(entry.success);
-  assert.equal((entry.value.through as IAutoMovieMotionObstacleAperture).id, "driverAperture");
+  assert.equal((entry.value.through as IAutoMovieMotionHumanPartKeepClear.IAperture).id, "driverAperture");
 
   const sheathed: IPlaygroundComposition = SCENES_BLADES.find(
     ({ id }) => id === "sword-drill",

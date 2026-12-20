@@ -179,8 +179,8 @@ export interface IProfileResult {
   firstFinding?: IProfileWorkCheckpoint["noticed"];
   explanation?: IProfileExplanation;
   work?: IProfileWorkCount[];
-  /** Direct module-local calls bypass import wrappers, even in a resolved module. */
-  workCoverage?: "wrapped-imports-only";
+  /** Compiler execution observer events or legacy wrapped imports. */
+  workCoverage?: "wrapped-imports-only" | "compiler-observe";
   partialWork?: boolean;
   unobserved?: string[];
   /** SHA-256 of the film take's baked bytes, equal with and without diagnostics. */
