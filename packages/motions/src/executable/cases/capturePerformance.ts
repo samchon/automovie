@@ -11,6 +11,7 @@ import type {
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { HumanPopulation } from "../population/HumanPopulation";
+import { HumanPopulationAnchors } from "../population/HumanPopulationAnchors";
 import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 
 export type ICaptureStage = Omit<IMotionFeatureCase, "promises" | "solids">;
@@ -23,7 +24,12 @@ export function captureBody(
   if (typeof body !== "string") return body;
   const end = HumanPopulation.ENDS.find((person) => person.name === body);
   if (end === undefined) throw new Error(`Unknown population body ${body}`);
-  return { type: "human", id: body, location, parameters: HumanPopulation.params(end) };
+  // The boundary generator estimates these tapes from other measures. In
+  // particular, flexed forearm girth cannot supply a relaxed circumference.
+  const parameters = HumanPopulation.params(end);
+  for (const field of HumanPopulationAnchors.ANCHORED)
+    delete parameters.body.anatomy[field];
+  return { type: "human", id: body, location, parameters };
 }
 
 /** Bind the authored tracks to their survey subjects without playing them. */
