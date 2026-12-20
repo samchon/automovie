@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { QUADRUPED_KINDS } from "../../../internal/quadruped-anatomy/QUADRUPED_KINDS";
-import { createQuadrupedArchetype } from "../../../internal/quadruped-anatomy/createQuadrupedArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
@@ -12,7 +11,6 @@ import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
-import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {
@@ -28,17 +26,24 @@ export namespace AutoMovieArchetypeQuadruped {
    * optional equipment. Fixed cohort means state no population variation.
    *
    * @param params The kind, and the kind's own parameters.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The selected animal or the construction findings from its producer.
+   * @param seed The seed for free dimensions.
+   * @returns The selected animal declaration.
    */
   export function create(
     params: AutoMovieArchetypeQuadruped.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeQuadruped.Affordance,
-    AutoMovieArchetypeQuadruped.Dimension
-  > {
-    return createQuadrupedArchetype(params, seed);
+  ): IAutoMovieModelDeclaration<Affordance> {
+    switch (params.kind) {
+      case "horse": return PRODUCERS.horse(params, seed);
+      case "pony": return PRODUCERS.pony(params, seed);
+      case "donkey": return PRODUCERS.donkey(params, seed);
+      case "mule": return PRODUCERS.mule(params, seed);
+      case "dog": return PRODUCERS.dog(params, seed);
+      case "cat": return PRODUCERS.cat(params, seed);
+      case "ox": return PRODUCERS.ox(params, seed);
+      case "camel": return PRODUCERS.camel(params, seed);
+      case "deer": return PRODUCERS.deer(params, seed);
+    }
   }
   /**
    * The animal species `create` builds, each by its own producer.
@@ -83,92 +88,19 @@ export namespace AutoMovieArchetypeQuadruped {
     | AutoMovieArchetypeEquine.Affordance
     | CreateCohortQuadrupedAffordance;
 
-  /**
-   * The free dimensions of every kind: each kind's own, as its producer lists
-   * them.
-   */
-  export type Dimension = AutoMovieArchetypeEquine.Dimension;
-
-  /** The parameters: the kind, and the kind's own parameters. */
+  /** Each species retains its own required measurements. */
   export type IParams =
-    | IHorseParams
-    | IPonyParams
-    | IDonkeyParams
-    | IMuleParams
-    | IDogParams
-    | ICatParams
-    | IOxParams
-    | ICamelParams
-    | IDeerParams;
+    | ({ kind: "horse" } & AutoMovieArchetypeHorse.IParams)
+    | ({ kind: "pony" } & AutoMovieArchetypePony.IParams)
+    | ({ kind: "donkey" } & AutoMovieArchetypeDonkey.IParams)
+    | ({ kind: "mule" } & AutoMovieArchetypeMule.IParams)
+    | ({ kind: "dog" } & AutoMovieArchetypeDog.IParams)
+    | ({ kind: "cat" } & AutoMovieArchetypeCat.IParams)
+    | ({ kind: "ox" } & AutoMovieArchetypeOx.IParams)
+    | ({ kind: "camel" } & AutoMovieArchetypeCamel.IParams)
+    | ({ kind: "deer" } & AutoMovieArchetypeDeer.IParams);
 
-  /** Parameters for the horse kind. */
-  export interface IHorseParams extends AutoMovieArchetypeHorse.IParams {
-    /** The animal kind: `horse`. */
-    kind: "horse";
-  }
-
-  /** Parameters for the pony kind. */
-  export interface IPonyParams extends AutoMovieArchetypePony.IParams {
-    /** The animal kind: `pony`. */
-    kind: "pony";
-
-    /** A pony takes no sex parameter. */
-    sex?: never;
-  }
-
-  /** Parameters for the donkey kind. */
-  export interface IDonkeyParams extends AutoMovieArchetypeEquine.IParams {
-    /** The animal kind: `donkey`. */
-    kind: "donkey";
-
-    /** A donkey takes no breed parameter. */
-    breed?: never;
-
-    /** A donkey takes no sex parameter. */
-    sex?: never;
-  }
-
-  /** Parameters for the mule kind. */
-  export interface IMuleParams extends AutoMovieArchetypeMule.IParams {
-    /** The animal kind: `mule`. */
-    kind: "mule";
-
-    /** A mule takes no breed parameter. */
-    breed?: never;
-  }
-
-  /** Parameters for the dog kind. */
-  export interface IDogParams extends AutoMovieArchetypeDog.IParams {
-    /** The animal kind: `dog`. */
-    kind: "dog";
-  }
-
-  /** Parameters for the cat kind. */
-  export interface ICatParams extends AutoMovieArchetypeCat.IParams {
-    /** The animal kind: `cat`. */
-    kind: "cat";
-  }
-
-  /** Parameters for the ox kind. */
-  export interface IOxParams extends AutoMovieArchetypeOx.IParams {
-    /** The animal kind: `ox`. */
-    kind: "ox";
-  }
-
-  /** Parameters for the camel kind. */
-  export interface ICamelParams extends AutoMovieArchetypeCamel.IParams {
-    /** The animal kind: `camel`. */
-    kind: "camel";
-  }
-
-  /** Parameters for the deer kind. */
-  export interface IDeerParams extends AutoMovieArchetypeDeer.IParams {
-    /** The animal kind: `deer`. */
-    kind: "deer";
-  }
-
-  /** Each kind's producer. */
-  export const PRODUCERS: Readonly<IProducers> = {
+  export const PRODUCERS = {
     horse: AutoMovieArchetypeHorse.create,
     pony: AutoMovieArchetypePony.create,
     donkey: AutoMovieArchetypeDonkey.create,
@@ -178,89 +110,5 @@ export namespace AutoMovieArchetypeQuadruped {
     ox: AutoMovieArchetypeOx.create,
     camel: AutoMovieArchetypeCamel.create,
     deer: AutoMovieArchetypeDeer.create,
-  };
-
-  /** Each kind's `create` function, the shape of `PRODUCERS`. */
-  export interface IProducers {
-    /** The horse's producer. */
-    horse: (
-      params?: AutoMovieArchetypeHorse.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeEquine.Affordance,
-      AutoMovieArchetypeEquine.Dimension
-    >;
-
-    /** The pony's producer. */
-    pony: (
-      params?: AutoMovieArchetypePony.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeEquine.Affordance,
-      AutoMovieArchetypeEquine.Dimension
-    >;
-
-    /** The donkey's producer. */
-    donkey: (
-      params?: AutoMovieArchetypeEquine.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeEquine.Affordance,
-      AutoMovieArchetypeEquine.Dimension
-    >;
-
-    /** The mule's producer. */
-    mule: (
-      params?: AutoMovieArchetypeMule.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeEquine.Affordance,
-      AutoMovieArchetypeEquine.Dimension
-    >;
-
-    /** The dog's producer. */
-    dog: (
-      params: AutoMovieArchetypeDog.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeDog.Affordance,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >;
-
-    /** The cat's producer. */
-    cat: (
-      params?: AutoMovieArchetypeCat.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >;
-
-    /** The ox's producer. */
-    ox: (
-      params: AutoMovieArchetypeOx.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      CreateCohortQuadrupedAffordance,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >;
-
-    /** The camel's producer. */
-    camel: (
-      params: AutoMovieArchetypeCamel.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      CreateCohortQuadrupedAffordance,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >;
-
-    /** The deer's producer. */
-    deer: (
-      params?: AutoMovieArchetypeDeer.IParams,
-      seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
-      CreateCohortQuadrupedAffordance,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >;
-  }
+  } as const;
 }
