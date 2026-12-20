@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDressing } from "../../../templates/everyday/dressing/AutoMovieMotionHumanDressing";
+import { slidingProp } from "../internal/slidingProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -40,12 +41,12 @@ function separatingZip(parts?: { pin: IAutoMovieBody; pull: IAutoMovieBody }): I
     ({ type: "site", entity: "jacket", site: id }) as const;
   return {
     name: "dress-separating-zip-close",
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 42, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 43, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [jacket(need(parts, "Separating zip needs measured pin and pull bodies."))]; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "zip",
-      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 47, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 48, column: 7 },
       ...AutoMovieMotionHumanDressing.separatingZip({
         side: "right",
         pull: { pull: [face("pullFront"), face("pullBack")], articulation: "pull" },
@@ -150,7 +151,7 @@ function jacket(parts: { pin: IAutoMovieBody; pull: IAutoMovieBody }): IAutoMovi
     pinch("pullFront", "pull", 0.02, 1),
     pinch("pullBack", "pull", 0.02, -1),
   ];
-  return slidingProp("jacket", affordances, [
+  return slidingProp(fixture("jacket"), affordances, [
     { id: "pin", axis: inward, travel: PIN_TRAVEL, start: 0, body: parts.pin, shape: body },
     { id: "pull", axis: out, travel: PULL_TRAVEL, start: 0, body: parts.pull, shape: tab },
   ]);
@@ -167,12 +168,12 @@ function zip(
     ({ type: "site", entity: "placket", site: id }) as const;
   return {
     name: `dress-zip-${direction}`,
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 169, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 170, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [pull(from, need(body, "Zip needs its measured slider body."))]; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "zip",
-      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 174, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 175, column: 7 },
       ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "zip",
@@ -212,12 +213,12 @@ function button(
 ): IMotionFeatureCase {
   return {
     name: `dress-button-${direction}`,
-    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 214, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 215, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [placket(from, need(body, "Button needs its measured slider body."))]; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "button",
-      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 219, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 220, column: 7 },
       ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "button",
@@ -267,7 +268,7 @@ function pull(start: number, body: IAutoMovieBody): IAutoMovieMotionPerformance.
     halfExtents: { x: 0.003, y: RADIUS, z: 0.003 },
     transform: { position: CENTRE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  return slidingProp("placket", [
+  return slidingProp(fixture("placket"), [
     toolCaseContact("slider", "slider", zero, { x: 0, y: 1, z: 0 }, across, {
       travel: STROKE,
       parts: [hardware.id],
@@ -303,7 +304,7 @@ function placket(start: number, body: IAutoMovieBody): IAutoMovieMotionPerforman
     radius: RADIUS,
     transform: { position: CENTRE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  return slidingProp("placket", [
+  return slidingProp(fixture("placket"), [
     toolCaseContact("slider", "slider", zero, { x: 0, y: 1, z: 0 }, across, {
       travel: STROKE,
       parts: [hardware.id],
@@ -327,48 +328,11 @@ function placket(start: number, body: IAutoMovieBody): IAutoMovieMotionPerforman
   ], [{ id: "slider", axis: across, travel: STROKE, start, body, shape: hardware }]);
 }
 
-/** Each moving link carries both its collider and its contact sites. */
-function slidingProp(
-  id: string,
-  affordances: readonly IAutoMovieAffordance[],
-  links: readonly {
-    id: string;
-    axis: IAutoMovieVector3;
-    travel: number;
-    start: number;
-    body: IAutoMovieBody;
-    shape: IAutoMoviePhysicalShape;
-  }[],
-): IAutoMovieMotionPerformance.IProp {
-  const location = { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 331, column: 1 };
+function fixture(id: string) {
   const rest = AutoMovieGeometryTransform.identity();
   return {
-    id, location, fixed: true, points: {},
+    id, fixed: true, points: {},
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 334, column: 5 },
     frame: { position: rest.translation, rotation: rest.rotation },
-    travels: Object.fromEntries(links.map((link) => [link.id, link.start])),
-    subject: {
-      type: "supplied-model", id, location,
-      source: {
-        type: "rig",
-        entity: {
-          profile: null,
-          rig: {
-            id,
-            bones: [
-              { bone: id, parent: null, rest, joint: { type: "fixed" } },
-              ...links.map(({ id: bone, axis, travel }) => ({
-                bone, parent: id, rest,
-                joint: { type: "prismatic" as const, axis, limit: { type: "range" as const, min: 0, max: travel } },
-              })),
-            ],
-          },
-          bodies: links.map(({ id: link, body, shape }) => ({ link, body, shapes: [shape], parts: [] })),
-          sites: affordances.map((affordance) => ({
-            id: affordance.id, link: affordance.rides ?? id, affordance,
-          })),
-          slots: [], effectors: [],
-        },
-      },
-    },
   };
 }

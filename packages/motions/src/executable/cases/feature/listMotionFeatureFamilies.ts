@@ -3,6 +3,7 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  utensil?: Parameters<typeof import("./utensilFeatures").utensilFeatures>[0];
   medal?: Parameters<typeof import("./medalFeatures").medalFeatures>[0];
   gesture?: Parameters<typeof import("./gestureFeatures").gestureFeatures>[0];
   bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
@@ -110,7 +111,7 @@ const FAMILIES: readonly Family[] = [
   ["social", async () => (await import("./socialFeatures")).socialFeatures()],
   ["handling", async () => (await import("./handlingFeatures")).handlingFeatures()],
   ["pour", async () => (await import("./pourFeatures")).pourFeatures()],
-  ["utensil", async () => (await import("./utensilFeatures")).utensilFeatures()],
+  ["utensil", async (stage) => (await import("./utensilFeatures")).utensilFeatures(stage.utensil)],
   ["strike", async (stage) => (await import("./strikeFeatures")).strikeFeatures(stage.strike)],
   ["lead", async () => (await import("./leadFeatures")).leadFeatures()],
   ["grappling", async () => (await import("./grapplingFeatures")).grapplingFeatures()],
