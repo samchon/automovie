@@ -9,6 +9,7 @@ import { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/AutoMovie
 import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import { advanceGarmentPair } from "../garment-barrier/advanceGarmentPair";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
+import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import { minimizeGarment } from "./minimizeGarment";
 import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
@@ -230,6 +231,23 @@ describe("garmentNewton", () => {
     for (let i: number = 0; i < size; i += 3)
       if (held.contacts.positions[i]! > 0.15 && held.contacts.positions[i]! < 0.25)
         assert.ok(held.contacts.positions[i + 1]! > -0.02 + 0.002);
+  });
+
+  it("tightens an overstretched rest without changing the original material", () => {
+    const { topology } = sheet();
+    const pattern = { panels: [{ id: "sheet", grain: { x: 1, y: 0 }, edges: [] }] };
+    const fitted = prepareGarmentFabric(topology, pattern, fabric, { stretch: 0.5, activation: 0.001 });
+    assert.ok(fitted.success && fitted.value.tighten);
+    const potential = fitted.value.potential();
+    const pose = Float64Array.from(topology.flat.flatMap(({ x, y }) => [1.6 * x, y, 0]));
+    const before = potential.energy(pose);
+    assert.ok(before.success);
+    assert.equal(fitted.value.tighten(0.5), false);
+    assert.deepEqual(potential.energy(pose), before);
+    assert.equal(fitted.value.tighten(0.6), true);
+    const after = potential.energy(pose);
+    assert.ok(after.success && after.value.membrane > before.value.membrane);
+    assert.deepEqual(fitted.value.fabric, fabric);
   });
 
   it("projects all copies clear of a convex corner with one contact traversal", () => {

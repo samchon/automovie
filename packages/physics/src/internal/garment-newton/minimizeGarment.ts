@@ -63,6 +63,8 @@ export function minimizeGarment(props: {
   levels?: readonly IGarmentLevel[];
   /** Pairs of particles that open seams draw together, none of them held. */
   stitches?: readonly (readonly [number, number])[];
+  /** Revisit a stationary pose if a material constraint still needs tightening. */
+  refine?: (positions: Float64Array) => boolean;
   /** Where the particles of a pose stand once the stitches have joined them. */
   close?: (positions: Float64Array) => Float64Array;
 }): {
@@ -129,6 +131,7 @@ export function minimizeGarment(props: {
       if (moving > RESTLESS * masses.length) continue;
     }
     const closed: boolean = !stitches.length || meet();
+    if (closed && props.refine?.(x)) continue;
     if (closed || approach?.stalled()) return end(step + 1, true, closed);
     approach = approachGarmentTarget(gap);
   }

@@ -109,6 +109,9 @@ export function wearGarment(
     }
   /** How long the last rest took, as a refusal names it. */
   let rested: string = "";
+  let final: ReturnType<typeof measureGarmentExtension> | undefined;
+  let previous = Infinity;
+  const tighten = prepared.value.tighten;
   const drawn = rest(
     open.topology,
     pieces.value.potential(),
@@ -126,7 +129,7 @@ export function wearGarment(
     levels,
   );
   if (!worn.success) return worn;
-  const { extension, place, yarns } = measureGarmentExtension(topology, pattern, worn.value);
+  const { extension, place, yarns } = final ?? measureGarmentExtension(topology, pattern, worn.value);
   if (!(extension <= stretch)) {
     reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit${rested}`);
     return { success: false, value: null, errors };
@@ -189,6 +192,13 @@ export function wearGarment(
       steps: STEPS,
       levels,
       stitches,
+      refine: stitches || !tighten ? undefined : (positions): boolean => {
+        final = measureGarmentExtension(cloth, pattern, positions);
+        if (!(final.extension < previous) || !tighten(final.extension)) return false;
+        previous = final.extension;
+        final = undefined;
+        return true;
+      },
       close: (positions): Float64Array => {
         const joined: Float64Array = closeGarmentSeams(topology!, positions);
         return Float64Array.from(positions, (_, i) =>
