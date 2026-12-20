@@ -1259,7 +1259,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           spread: 0.35,
           clearance: 1.2,
           landing: "entered",
-          timing: { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1 },
+          timing: { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1, recovery: 1 },
         }),
         act("walk", { to: to(-1.5, 2.34), face: 0 }),
         act("scramble", {
