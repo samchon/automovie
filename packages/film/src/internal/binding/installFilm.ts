@@ -2,12 +2,14 @@ import type {
   IAutoMovieCompilerFilm, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieFilmFrameClock,
 } from "@automovie/interface";
 
+import { prepareBuildup } from "../buildup/prepareBuildup";
 import { deliveryOperations } from "../delivery/deliveryOperations";
 import { crop } from "../inspection/crop";
 import { inspectFilm } from "../inspection/inspectFilm";
 import { keypoints } from "../inspection/keypoints";
 import { occlusion } from "../inspection/occlusion";
 import { pinhole } from "../inspection/pinhole";
+import { resolveShotLighting } from "../lighting/resolveShotLighting";
 import { boundary } from "../reader/boundary";
 import { displayShot } from "../reader/displayShot";
 import { ProductionReader } from "../reader/ProductionReader";
@@ -32,6 +34,7 @@ export function installFilm(
     }
     return {
       clock, crop, pinhole, keypoints, occlusion, boundary, playback, audioStarts, display,
+      lighting: resolveShotLighting, buildup: prepareBuildup,
       sound(production): ReturnType<IAutoMovieCompilerFilm["sound"]> {
         if (production instanceof ProductionReader) return production.sound();
         return { success: false, value: null, errors: [
