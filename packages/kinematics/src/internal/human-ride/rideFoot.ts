@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
@@ -12,7 +11,6 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
   IAutoMovieRigidTransform as Frame,
-  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { goalFrame } from "../human-goals/goalFrame";
@@ -21,6 +19,7 @@ import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { supportSocket } from "../human-support/supportSocket";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
+import { rideMeets } from "./rideMeets";
 
 export function rideFoot(
   context: IGoalContext,
@@ -45,19 +44,17 @@ export function rideFoot(
     "an entered ankle and measured contact socket", "The rider has no foot attachment.", [action, side]);
   const local: Frame = Rigid.prepareCompose(Rigid.bone(ankle))(socket);
   const entry: Frame = Rigid.prepareCompose(owner.root)(local);
-  const up: Vector = { x: 0, y: 1, z: 0 };
-  const opposed: number = -Math.cos(Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD);
-  function meets(actual: Frame, station: Frame): boolean {
-    const normal: Vector = Q.rotateVector(station.rotation, up);
-    const delta: Vector = V.subtract(actual.position, station.position);
-    const miss: number = mode === "plane" ? Math.abs(V.dot(delta, normal)) : V.length(delta);
-    return miss <= Tolerance.FILM_SITE &&
-      V.dot(normal, Q.rotateVector(actual.rotation, up)) <= opposed;
-  }
   const found = target && goalFrame(context, target, { filmSecond: start, side: "right" }, owner);
   if (found && !found.success) return found;
   const station: Frame | undefined = found?.value ?? plane;
-  if (mode !== "ground" && (!station || !meets(entry, station)))
+  if (mode === "ground" && support.kind === "ground") {
+    const ground: Frame = support.frame ?? { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: Q.identity() };
+    const receiving = support.point ? { ...ground, position: Rigid.preparePoint(ground)(support.point) } : ground;
+    if (!rideMeets(entry, receiving, support.point === undefined))
+      return motionFailure("motion.ride", "contact", name, "a measured sole on the inherited ground",
+        "The prior plant does not match the entered foot.", [action, side]);
+  }
+  if (mode !== "ground" && (!station || !rideMeets(entry, station, mode === "plane")))
     return motionFailure("motion.ride", "contact", name, "an entered plant on the named surface",
       "The foot must arrive on the support before the ride.", [action, side]);
   contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart: null,
@@ -65,7 +62,7 @@ export function rideFoot(
   if (mode === "rigid" && target) {
     checks.push((instant, root) => {
       const result = goalFrame(context, target, instant, owner);
-      return result.success && meets(Rigid.prepareCompose(root)(local), result.value);
+      return result.success && rideMeets(Rigid.prepareCompose(root)(local), result.value);
     });
   } else if (mode === "live" || mode === "ground") {
     const parent = Rigid.prepareParent(socket);

@@ -36,6 +36,15 @@ export function prepareRide(
       part.type === "ride" || (part.type === "stand" && part.props.on !== undefined)))
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
   const riders: Set<string> = new Set(rides.map(({ row }) => row.performer));
+  const pending: Map<string, Reader.IContact[]> = new Map();
+  const active: Map<string, Reader.IContact[]> = new Map();
+  for (const item of prior) {
+    if (!riders.has(item.performer)) continue;
+    const list: Reader.IContact[] = pending.get(item.performer) ?? [];
+    list.push(item);
+    pending.set(item.performer, list);
+  }
+  for (const list of pending.values()) list.sort((a, b) => b.start - a.start);
   for (const action of rides) {
     const { row, parts } = action;
     const { performer, interval: { start, end } } = row;
@@ -54,10 +63,14 @@ export function prepareRide(
       if (!entry.success) return entry;
       if (entry.value) owner = { ...owner, ...entry.value };
     }
-    const inherited = [...prior, ...contacts].filter((item) => item.performer === performer &&
-      item.start < start && item.end >= start);
+    const queued = pending.get(performer);
+    const candidates = active.get(performer) ?? [];
+    while (queued?.length && queued.at(-1)!.start < start) candidates.push(queued.pop()!);
+    const inherited = candidates.filter((item) => item.end >= start);
+    const first: number = contacts.length;
     const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed);
     if (!result.success) return result;
+    active.set(performer, [...inherited.filter((item) => item.end > start), ...contacts.slice(first)]);
     list.push({ start, end, at: result.value });
     spans.set(performer, list);
   }

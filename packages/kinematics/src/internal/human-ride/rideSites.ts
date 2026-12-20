@@ -18,9 +18,15 @@ export function rideSites(actions: readonly IHumanAction[], id: string): readonl
         select(feet?.right);
         if (!own) continue;
         if (posture === "seat" || posture === "astride") sites.add("seat");
+        if (posture === "astride") sites.add("thighInnerLeft").add("thighInnerRight");
         if (feet || posture === "stand") sites.add("soleLeft").add("soleRight");
       } else if (part.type === "stand" && part.props.on !== undefined && own)
         sites.add("soleLeft").add("soleRight");
+      else if (part.type === "contact" && part.props.support.kind === "prop" &&
+          part.props.support.subject === id && part.props.support.point !== undefined &&
+          (part.props.part === "seat" || part.props.part === "leftUpperLeg" || part.props.part === "rightUpperLeg" ||
+            part.props.part === "leftFoot" || part.props.part === "rightFoot"))
+        sites.add(part.props.support.point);
       else if (part.type === "gripOn" && part.props.take === false && part.props.target.type === "site")
         select(part.props.target);
       else if (part.type === "footPlant" && part.props.track === "live") {

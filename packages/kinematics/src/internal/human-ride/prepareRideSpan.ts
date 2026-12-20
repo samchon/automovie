@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -15,6 +14,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { DriveStation } from "../human-drive/DriveStation";
+import { goalFrame } from "../human-goals/goalFrame";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { supportSite } from "../human-support/supportSite";
@@ -23,6 +23,7 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { rigSite } from "../performance/retainedRigs";
 import type { RideRoot, RideState } from "./IRide";
 import { rideFoot } from "./rideFoot";
+import { rideMeets } from "./rideMeets";
 import { rideStation } from "./rideStation";
 
 type Plant = Extract<IHumanAction.Part, { type: "footPlant" }>;
@@ -66,7 +67,8 @@ export function prepareRideSpan(
   if (part.type === "stand") {
     const id = part.props.on;
     const points = new Set(entered.map(({ support }) => support.kind === "prop" ? support.point : undefined));
-    if (entered.some(({ support }) => support.kind !== "prop" || support.subject !== id) || points.size > 1)
+    if (entered.length !== 2 || entered[0]!.part === entered[1]!.part ||
+        entered.some(({ support }) => support.kind !== "prop" || support.subject !== id) || points.size !== 1)
       return fail("contact", "on", "Both feet must enter on the same deck.");
     const [point] = points;
     if (id && point === undefined && context.props.drives?.has(id))
@@ -96,19 +98,32 @@ export function prepareRideSpan(
   }
   const initial: RideState | undefined = read(instant);
   if (!initial) return fail("reference", "site", "The carrying station is unavailable at entry.");
+  const checks: ((time: Reader.IInstant, root: Frame) => boolean)[] = [];
   if (!standing) {
     const seat = rigSite(rig, owner.bones, "seat");
     if (!seat) return fail("reference", "seat", "The pelvis has no measured seat socket.");
+    let seatSupport: Reader.IContact["support"] = support;
     if (site.type === "site") {
-      if (!(V.distance(Rigid.preparePoint(owner.root)(seat.position), initial.root.position) <= Tolerance.FILM_SITE))
+      if (!rideMeets(Rigid.prepareCompose(owner.root)(seat), initial.root))
         return fail("contact", "seat", "The pelvis has not reached the moving seat.");
-    } else if (!prior.some((c) => c.kind === "seat" && c.support.kind === "prop" && c.support.subject === id))
-      return fail("contact", "seat", "A root ride requires an entered seat on that carrier.");
-    contacts.push({ performer, action, start, end, part: "seat", kind: "seat", support, counterpart: null });
-    if (posture === "astride") for (const thigh of ["leftUpperLeg", "rightUpperLeg"] as const)
-      contacts.push({ performer, action, start, end, part: thigh, kind: "bear", support, counterpart: null });
+    } else {
+      const held = prior.find((c) => c.kind === "seat" && c.part === "seat" &&
+        c.support.kind === "prop" && c.support.subject === id);
+      if (held?.support.kind !== "prop")
+        return fail("contact", "seat", "A root ride requires an entered seat on that carrier.");
+      seatSupport = held.support;
+      if (held.support.point !== undefined) {
+        const target: Site = { type: "site", site: held.support.point, entity: id };
+        const matches = (time: Reader.IInstant, root: Frame): boolean => {
+          const result = goalFrame(context, target, time, owner);
+          return result.success && rideMeets(Rigid.prepareCompose(root)(seat), result.value);
+        };
+        if (!matches(instant, owner.root)) return fail("contact", "seat", "The entered seat misses the pelvis.");
+        checks.push(matches);
+      }
+    }
+    contacts.push({ performer, action, start, end, part: "seat", kind: "seat", support: seatSupport, counterpart: null });
   }
-  const checks: ((time: Reader.IInstant, root: Frame) => boolean)[] = [];
   const plants = parts.filter((item): item is Plant => item.type === "footPlant");
   for (const side of ["left", "right"] as const) {
     const explicit = plants.filter((item) => item.props.side === side);
@@ -141,6 +156,28 @@ export function prepareRideSpan(
       contacts, goals, checks, standing ? initial.root : undefined);
     if (!result.success) return result;
   }
+  if (posture === "astride") {
+    const points: Set<string> = new Set();
+    for (const thigh of ["leftUpperLeg", "rightUpperLeg"] as const) {
+      const region = thigh === "leftUpperLeg" ? "thighInnerLeft" : "thighInnerRight";
+      const flank = prior.find((item) => item.kind === "bear" && item.part === thigh &&
+        item.support.kind === "prop" && item.support.subject === id);
+      const point = flank?.support.kind === "prop" ? flank.support.point : undefined;
+      const local = rigSite(rig, owner.bones, region);
+      if (!flank || !point || points.has(point) || !local || rig.sites.get(region)?.bone !== thigh)
+        return fail("reference", region, "An astride ride needs measured inner thighs on distinct flank sites.");
+      points.add(point);
+      const target: Site = { type: "site", site: point, entity: id };
+      const matches = (time: Reader.IInstant, root: Frame): boolean => {
+        const result = goalFrame(context, target, time, owner);
+        return result.success && rideMeets(Rigid.prepareCompose(root)(local), result.value);
+      };
+      if (!matches(instant, owner.root)) return fail("contact", region, "The entered thigh misses its flank.");
+      checks.push(matches);
+      contacts.push({ performer, action, start, end, part: thigh, region, kind: "bear",
+        support: flank.support, counterpart: null });
+    }
+  }
   consumed.add(part);
   // Pinocchio b4a22836a550 include/pinocchio/src/algorithm/frames.hxx:72-98
   // and unittest/frames.cpp:153-180. Preserve the entered placement in the
@@ -151,7 +188,7 @@ export function prepareRideSpan(
     if (!station) return fail("reference", "site", "The live station disappeared.");
     const root: Frame = Rigid.prepareCompose(station.root)(local);
     if (!checks.every((check) => check(time, root)))
-      return fail("contact", "feet", "A peg has moved away from its carried sole.");
+      return fail("contact", "support", "The rigid ride has lost a seat, peg or flank contact.");
     const { velocity, angularVelocity } = station;
     const arm: Vector = V.subtract(root.position, station.root.position);
     const linear = velocity && angularVelocity && V.add(velocity, V.cross(angularVelocity, arm));
