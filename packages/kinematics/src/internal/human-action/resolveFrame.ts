@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -68,7 +69,26 @@ export function resolveFrame(
   against?: (target: Extract<Target, { type: "against" }>) => Result,
 ): Result {
   switch (target.type) {
-    case "aimed":
+    case "aimed": {
+      const at = resolveFrame(actor, target.at, locate, rigs, props, against);
+      if (!at.success) return at;
+      const toward = resolveFrame(actor, target.toward, locate, rigs, props, against);
+      if (!toward.success) return toward;
+      const roll = target.roll === target.at ? at : resolveFrame(actor, target.roll, locate, rigs, props, against);
+      if (!roll.success) return roll;
+      const line = V.subtract(toward.value.position, at.value.position);
+      const length = Math.hypot(line.x, line.y, line.z);
+      if (!(length > 0 && Number.isFinite(length))) return motionFailure("motion.frame", "range", actor.id,
+        "two distinct finite points", "The aim direction is unresolved.", ["toward"]);
+      const direction = { x: line.x / length, y: line.y / length, z: line.z / length };
+      const guide = Q.rotateVector(roll.value.rotation, forward);
+      if (!(V.length(V.cross(direction, guide)) > Math.sin(Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD)))
+        return motionFailure("motion.frame", "range", actor.id, "a transverse roll guide",
+          "The guide is indistinguishable from the aim line.", ["roll"]);
+      return { success: true, value: {
+        position: at.value.position, rotation: Rotation.aimPlane(up, forward, direction, guide, 0),
+      } };
+    }
     case "between":
     case "held":
     case "kept":

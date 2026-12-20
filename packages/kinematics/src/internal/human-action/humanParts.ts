@@ -8,6 +8,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IHumanAction } from "./IHumanAction";
+import { pairedArms } from "./pairedArms";
 
 /** Bind named operands once per program occurrence while preserving declaration order. */
 export function humanParts(
@@ -52,5 +53,16 @@ export function humanParts(
     }
   }
   for (const part of law.tail ?? []) parts.push(part);
+  for (let i = parts.length - 1; i >= 0; --i) {
+    const part = parts[i]!;
+    if (part.type !== "reachBoth") continue;
+    if (part.clock) return motionFailure("motion.reach", "service", i, "the enclosing reach clock",
+      "This pair requests a separate approach clock.", ["parts", i, "clock"]);
+    const { left, right } = part.props;
+    if (left.side !== "left" || right.side !== "right")
+      return motionFailure("motion.reach", "conflict", i, "one goal for each matching arm",
+        "The declared hand disagrees with its slot.", ["parts", i, "props"]);
+    parts.splice(i, 1, ...pairedArms(left, right));
+  }
   return { success: true, value: parts };
 }
