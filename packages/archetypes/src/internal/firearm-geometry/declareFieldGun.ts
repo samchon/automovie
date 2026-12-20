@@ -63,7 +63,7 @@ export function declareFieldGun(
   } as const;
   const lean = { x: FIELD_GUN_VENT - 90 } as const;
   const orifice = {
-    part: "tube/breech",
+    part: { path: ["tube", "breech"] },
     axes: "model",
     cast: {
       from: bored,
@@ -237,6 +237,8 @@ export function declareFieldGun(
             part: "axle",
             axes: "model",
             offset: { x: 0.5 * side.side * FIELD_GUN_CARRIAGE.track },
+            // The wheel's axle runs along its X axis, the strut's along its Y.
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
           child: { part: side.wheel },
         }),

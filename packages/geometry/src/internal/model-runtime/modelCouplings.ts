@@ -2,6 +2,7 @@ import type {
   IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelProducts,
 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { mechanismRows } from "./mechanismRows";
 import type { placeModel } from "./placeModel";
 
@@ -12,7 +13,7 @@ export function modelCouplings(
 ): void {
   const byId = new Map(affordances.map((site) => [site.id, site]));
   const slots = new Map(joints.map((joint, i) => [joint.id, i]));
-  const ratios = new Map<string, { other: IAutoMovieAffordance; factor: number }[]>();
+  const ratios = new Map<string, { other: IAutoMovieAffordance; factor: number; inverse: boolean }[]>();
   const queue: IAutoMovieAffordance[] = [];
   for (const source of layout.input.joints) {
     if (source.kind === "ball" || !source.follows) continue;
@@ -24,8 +25,8 @@ export function modelCouplings(
       if (!Number.isFinite(spec.ratio) || (!spec.ratio && spec.reversible))
         throw new RangeError(`Invalid transmission ratio at ${source.id}`);
       follower.follows = spec;
-      connect(leader, follower, spec.ratio);
-      if (spec.ratio) connect(follower, leader, 1 / spec.ratio);
+      connect(leader, follower, spec.ratio, false);
+      if (spec.ratio) connect(follower, leader, spec.ratio, true);
       continue;
     }
     const table = spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners);
@@ -56,10 +57,10 @@ export function modelCouplings(
   // A measured screw pitch can propagate the elevation stop backwards to its knob.
   for (const id of ratios.keys()) if (byId.get(id)!.travel !== undefined) queue.push(byId.get(id)!);
   for (const joint of queue) {
-    for (const { other, factor } of ratios.get(joint.id) ?? []) {
+    for (const { other, factor, inverse } of ratios.get(joint.id) ?? []) {
       if (other.travel !== undefined) continue;
-      const a = low(joint) * factor;
-      const b = joint.travel! * factor;
+      const a = inverse ? driverLimit(low(joint), factor) : low(joint) * factor;
+      const b = inverse ? driverLimit(joint.travel!, factor) : joint.travel! * factor;
       assign(other, Math.min(a, b), Math.max(a, b), false);
       queue.push(other);
     }
@@ -88,9 +89,23 @@ export function modelCouplings(
     for (const id of chain) done.add(id);
   }
 
-  function connect(from: IAutoMovieAffordance, other: IAutoMovieAffordance, factor: number): void {
+  // A correctly rounded quotient is at most one adjacent value beyond the stop.
+  // Check the same binary64 multiplication that will move the follower.
+  function driverLimit(stop: number, ratio: number): number {
+    if (stop === 0) return 0;
+    let driver = stop / ratio;
+    if (!Number.isFinite(driver))
+      throw new RangeError("Unrepresentable inverse transmission stop");
+    if (Math.abs(driver * ratio) > Math.abs(stop))
+      driver = adjacentFloat64(driver, driver < 0);
+    if (driver === 0)
+      throw new RangeError("Unrepresentable inverse transmission stop");
+    return driver;
+  }
+
+  function connect(from: IAutoMovieAffordance, other: IAutoMovieAffordance, factor: number, inverse: boolean): void {
     const edges = ratios.get(from.id) ?? [];
-    edges.push({ other, factor });
+    edges.push({ other, factor, inverse });
     ratios.set(from.id, edges);
   }
 

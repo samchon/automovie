@@ -83,16 +83,29 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     id: AutoMovieArchetypeCannon.Affordance,
   ) => publication.model.affordances.find((site) => site.id === id)!;
 
+  const assemblyParts = (publication: ReturnType<typeof buildGun>["publication"]) => {
+    const features = requireArchetypeFixture(
+      compiler.model.product(publication, { type: "features" }),
+    );
+    return (assembly: string, name: string): string => {
+      const member = features.find(({ source: { path } }) =>
+        path.length === 2 && path[0] === assembly && path[1] === name);
+      assert.ok(member, `${assembly} has ${name}`);
+      return member.partId;
+    };
+  };
+
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
     const { publication, reader } = buildGun();
     const trunnions = affordance(publication, "elevation").frame.translation;
     near(trunnions.y, 43.1 * INCH, "trunnions' height");
     near(trunnions.z, -0.5 * INCH, "trunnions behind the axle");
-    near(
-      archetypeExtent(reader, "y", ["wheel-left/disc"]).size,
-      57 * INCH,
-      "wheel height",
-    );
+    const part = assemblyParts(publication);
+    for (const wheel of ["wheel-left", "wheel-right"]) {
+      const disc = archetypeExtent(reader, "y", [part(wheel, "disc")]);
+      near(disc.size, 57 * INCH, `${wheel} height`);
+      near(disc.low, 0, `${wheel} on the ground`);
+    }
     near(
       affordance(publication, "leftSpin").frame.translation.x -
         affordance(publication, "rightSpin").frame.translation.x,
@@ -104,7 +117,8 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
 
   test("agrees with the carriage's table and the tube's on where the muzzle stands, the trail behind on the ground", (): void => {
     const { publication, reader } = buildGun();
-    const front: number = archetypeExtent(reader, "z", ["wheel-left/disc"]).high;
+    const disc = assemblyParts(publication)("wheel-left", "disc");
+    const front: number = archetypeExtent(reader, "z", [disc]).high;
     const muzzle: number = affordance(publication, "muzzle").frame.translation.z;
     near(muzzle - front, 5.91 * INCH, "muzzle ahead of the wheels (p. 74)");
     near(muzzle, TUBE - 0.5 * INCH, "muzzle by the tube's table");
@@ -186,8 +200,9 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
 
   test("closes the breech from behind with the cascabel, the base ring 60 in from the muzzle's face (p. 19)", (): void => {
     const { publication, reader } = buildGun();
-    const breech = archetypeExtent(reader, "z", ["tube/breech"]);
-    const cascabel = archetypeExtent(reader, "z", ["tube/cascabel"]);
+    const part = assemblyParts(publication);
+    const breech = archetypeExtent(reader, "z", [part("tube", "breech")]);
+    const cascabel = archetypeExtent(reader, "z", [part("tube", "cascabel")]);
     near(cascabel.high, breech.low, "cascabel against the base ring");
     near(
       affordance(publication, "muzzle").frame.translation.z - breech.low,
@@ -198,12 +213,12 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
 
   test("sets every wheel's spokes on its outer face, the one away from the carriage", (): void => {
     const { publication, reader } = buildGun();
+    const part = assemblyParts(publication);
     for (const wheel of ["wheel-left", "wheel-right"]) {
-      const disc = archetypeExtent(reader, "x", [`${wheel}/disc`]);
-      const spokes: string[] = publication.model.parts
-        .map((part): string => part.id)
-        .filter((id: string): boolean => id.startsWith(`${wheel}/spoke-`));
-      assert.ok(spokes.length > 0, `${wheel} has spokes`);
+      const disc = archetypeExtent(reader, "x", [part(wheel, "disc")]);
+      // Wheel No. 1 has fourteen spokes, each opposing pair a single bar.
+      const spokes = Array.from({ length: 7 }, (_, i) => part(wheel, `spoke-${i}`));
+      assert.equal(new Set(spokes).size, 7, `${wheel} has seven distinct bars`);
       const span = archetypeExtent(reader, "x", spokes);
       if (disc.low > 0)
         near(span.low, disc.high, `${wheel} spokes on the outer face`);

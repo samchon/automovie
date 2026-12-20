@@ -925,6 +925,37 @@ test("a screw inherits its range from the arm resting on the rising head", (): v
   assert.ok(Math.abs(state.value.state.knob![0]! - 8 * Math.sin(Math.PI / 12)) < 1e-12);
 });
 
+test("inverse transmission stops stay inside the follower range for either ratio sign", () => {
+  const transmission = (ratio: number, travel: number, driver?: number) =>
+    compile({ ...panel, joints: [
+      { id: "knob", kind: "knob", at: { part: null }, carries: [],
+        ...(driver !== undefined && { travel: driver }) },
+      { id: "rise", kind: "slider", at: { part: null }, carries: ["leaf"],
+        travel, reverse: travel,
+        follows: { type: "ratio", id: "knob", ratio, reversible: true } },
+    ] });
+  // These are adjacent binary64 numbers bracketing the exact quotient.
+  const inside = 2.333333333333333;
+  const outside = 2.3333333333333335;
+  assert.equal(0.7 / 0.3, outside);
+  assert.ok(outside * 0.3 > 0.7 && inside * 0.3 < 0.7);
+  for (const ratio of [0.3, -0.3]) {
+    const reader = modelReader(transmission(ratio, 0.7), { tables: ["state"], sites: [] });
+    assert.deepEqual(reader.joints[0]!.axes[0]!.range, [-inside, inside]);
+    assert.deepEqual(reader.joints[1]!.axes[0]!.range, [-0.7, 0.7]);
+    for (const stop of [-inside, inside]) {
+      const result = reader.read({ type: "state", state: { knob: [stop] } });
+      assert.ok(result.success);
+      assert.equal(result.value.state.rise![0], stop * ratio);
+    }
+    assert.throws(() => transmission(ratio, 0.7, outside), /outside declared range of rise/);
+  }
+  const exact = modelReader(transmission(0.25, 1), { tables: ["state"], sites: [] });
+  assert.deepEqual(exact.joints[0]!.axes[0]!.range, [-4, 4]);
+  assert.throws(() => transmission(Number.MIN_VALUE, 1), /Unrepresentable inverse/);
+  assert.throws(() => transmission(4, Number.MIN_VALUE), /Unrepresentable inverse/);
+});
+
 test("the moving string stays within one radius at each knot and between knots", (): void => {
   const record = compile({ ...panel, physics: null, connections: [], sites: [], parts: [
     { id: "limb", shape: { type: "strut", from: { part: null }, to: { part: null, offset: { y: 1, z: 0.2 } }, radius: 0.01 } },
