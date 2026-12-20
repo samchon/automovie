@@ -41,7 +41,12 @@ export function prepareStandingLeg(
     const target = V.add(sole, offset);
     target.y = offset.y;
     const relative = Q.rotateVector(Q.inverse(body.rotation), V.subtract(target, body.position));
-    if (clinical) return clinical(relative, links);
+    if (clinical) {
+      const residual = clinical(relative, links);
+      if (residual) throw new RangeError("Unreachable standing contact for " +
+        foot.id + " within clinical ranges. Remaining distance " + V.length(residual) + " m.");
+      return;
+    }
     const point = V.subtract(relative, top.position);
     const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
     if (!fit.success || fit.limited || fit.reachError > 0)

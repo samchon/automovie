@@ -122,9 +122,8 @@ export function prepareClinicalLimb(
       }
       if (!improved) break;
     }
-    const error = V.length(residual);
-    if (!(error <= Math.sqrt(floor))) throw new RangeError("Unreachable standing contact for " +
-      foot.id + " within clinical ranges. Remaining distance " + error + " m.");
+    if (!(V.dot(residual, residual) <= floor)) return residual;
     Object.assign(links, turns);
+    return null;
   };
 }

@@ -9,7 +9,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareRootTracks } from "../performance/prepareRootTracks";
+import { bindEntity } from "./bindEntity";
 import { prepareLeggedKeys } from "./prepareLeggedKeys";
+import { prepareMovementClock } from "./prepareMovementClock";
 import { prepareRoute } from "./prepareRoute";
 import { prepareStandingBody } from "./prepareStandingBody";
 
@@ -241,11 +244,43 @@ test("skin follows the body at the touch, breathes and recovers without moving a
     offset: { down: 0.125, forward: -0.25 }, start: 0.5, duration: 1, rise: 0.5, amplitude: 0.01,
   }] }, 2);
   assert.ok(body?.skin);
-  assert.deepEqual(body.skin(1).twitches, [{ centre: { x: 1, y: 0.875, z: 1.75 }, slide: 0.01 }]);
+  assert.deepEqual(body.skin(1).twitches, [{ centre: { x: 1, y: 0.875, z: 1.75 },
+    offset: { x: 0, y: -0.125, z: -0.25 }, slide: 0.01 }]);
   assert.equal(body.skin(1).breath!.expansion, 0.04);
   assert.equal(body.skin(1).breath!.widening, 0.2);
   assert.equal(body.skin(1.5).twitches.length, 0);
   assert.deepEqual(body.pose(1).links, body.pose(0).links);
+});
+
+test("a placed skin moves independently from physical geometry and previous reads", () => {
+  const clock = prepareMovementClock({ ...subject, type: "leggedPose",
+    keys: [{ time: 0, posture: "stand" }, { time: 2, posture: "stand" }],
+    breath: { ribcage: "body", rest: { rate: 30, depth: 0.125 } },
+    twitches: [{ at: { type: "world", transform: { position: { x: 1, y: 2.5, z: 0 }, rotation: Q.identity() } },
+      offset: { down: 0.5, forward: 0 }, start: 0, duration: 2, rise: 1, amplitude: 0.0625 }],
+  });
+  assert.ok(clock);
+  const body = bindEntity(clock, animal());
+  assert.ok(body?.skin);
+  const root = body.pose(0).root;
+  const rest = [1, 0, 0, 1, 1, 0, 1, 0, 1];
+  const plan = prepareRootTracks({
+    id: "actor", root, placement: null, frames: [], velocity: null, angularVelocity: null,
+    clinical: null, polygon: null, bones: null, motion: null, layers: [], travel: [], limbs: [], coverage: null,
+    bindings: [{ mesh: "coat", part: ["coat"], bind: "fixture", rows: [0, 1, 2], physicalVertices: [0, 1, 2] }],
+    surfaces: [{ positions: rest.slice(), indices: [0, 1, 2], normals: [1, 0, 0, 1, 0, 0, 1, 0, 0], uvs: null,
+      skin: null, partSkin: { joints: ["body"], binds: [at(0, 0, 0)],
+        boneIndices: new Array<number>(12).fill(0), weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] } }],
+  }, [{ id: "solid", entryId: "actor", partId: "body", frame: root, anchored: false, material: null,
+    geometry: { kind: "sphere", radius: 1 }, bounds: { min: root.position, max: root.position } }],
+  [], { start: 0, end: 2 }, [{ body, stop: 2 }]);
+  const peak = plan.sample({ filmSecond: 1 });
+  const start = plan.sample({ filmSecond: 0 });
+  assert.deepEqual(peak.subject.surfaces[0]!.positions.slice(0, 3), [1.125, -0.0625, 0]);
+  assert.deepEqual(start.subject.surfaces[0]!.positions, rest);
+  assert.deepEqual(peak.shapes, start.shapes);
+  assert.deepEqual(body.pose(1), body.pose(0));
+  assert.deepEqual(plan.sample({ filmSecond: 2 }).subject.surfaces[0]!.positions, rest);
 });
 
 test("a world reach stays fixed during a hold on a moving support", () => {

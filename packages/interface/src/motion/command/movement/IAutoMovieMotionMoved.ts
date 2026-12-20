@@ -102,6 +102,8 @@ export namespace IAutoMovieMotionMoved {
     readonly twitches: readonly {
       readonly centre: IAutoMovieVector3;
       readonly slide: number;
+      /** Local vector from the touch to the centre. Its length sets the falloff radius. */
+      readonly offset: IAutoMovieVector3;
     }[];
   }
 

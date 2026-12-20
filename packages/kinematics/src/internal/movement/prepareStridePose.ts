@@ -41,15 +41,21 @@ export function prepareStridePose(
       drop = Math.max(drop, target.sink);
     }
     const frame = sampleRoute(clock.route, t).frame;
-    const root = { ...frame, position: { ...frame.position, y: floor - drop } };
-    return { root, targets, drop };
-  }
-  function pose(t: number): Pose {
-    const { root, targets, drop } = support(t);
     const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
-    for (const target of targets) if (!target!.apply(drop, links))
-      throw new RangeError("No shared body height reaches every contact.");
-    return { root, links: { ...links }, travels: {} };
+    // The unconstrained reach sphere is only an outer bound. Take the
+    // largest clinical correction at each shared height, then refit every
+    // foot at that same height. Never publish a partially fitted step.
+    for (let i = 0; i < 1 - Math.log2(Number.EPSILON); ++i) {
+      let correction = 0;
+      for (const target of targets) correction = Math.max(correction, target!.apply(drop, links));
+      if (correction === 0) {
+        const root = { ...frame, position: { ...frame.position, y: floor - drop } };
+        return { root, links: { ...links }, travels: {} };
+      }
+      if (drop + correction === drop) break;
+      drop += correction;
+    }
+    throw new RangeError("No shared body height reaches every contact at " + t + " s.");
   }
-  return { pose, root: (t: number) => support(t).root };
+  return { pose: (t: number): Pose => support(t), root: (t: number) => support(t).root };
 }

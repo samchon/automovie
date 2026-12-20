@@ -27,9 +27,10 @@ export function prepareLeggedSkin(
     const frame = root(at);
     const point = prepareLeggedTarget(target, read)(at).position;
     const local = Q.rotateVector(Q.inverse(frame.rotation), V.subtract(point, frame.position));
-    const centre = V.add(local, { x: 0, y: -offset.down, z: offset.forward });
+    const delta = { x: 0, y: -offset.down, z: offset.forward };
+    const centre = V.add(local, delta);
     if (!Number.isFinite(V.length(centre))) throw new RangeError("Invalid skin touch.");
-    return { at, rise, duration, amplitude, centre };
+    return { at, rise, duration, amplitude, centre, delta };
   });
   const rest = breath?.rest;
   const flare = breath?.flare;
@@ -65,11 +66,11 @@ export function prepareLeggedSkin(
   }
   return (time) => {
     const t = Math.max(start, Math.min(end, time));
-    return { breath: chest(t), twitches: touches.flatMap(({ at, rise, duration, amplitude, centre }) => {
+    return { breath: chest(t), twitches: touches.flatMap(({ at, rise, duration, amplitude, centre, delta }) => {
       const elapsed = t - at;
       if (elapsed <= 0 || elapsed >= duration) return [];
       const u = elapsed <= rise ? elapsed / rise : (duration - elapsed) / (duration - rise);
-      return [{ centre: V.copy(centre), slide: jerk.profile(u).s * amplitude }];
+      return [{ centre: V.copy(centre), offset: V.copy(delta), slide: jerk.profile(u).s * amplitude }];
     }) };
   };
 }

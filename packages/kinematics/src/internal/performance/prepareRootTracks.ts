@@ -23,6 +23,7 @@ import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { type IRig, rigSite } from "./retainedRigs";
 import { prepareProgramTrack } from "../program/prepareProgramTrack";
 import type { IPlacedTrack } from "./IPlacedTrack";
+import { prepareLeggedSurfaces } from "./prepareLeggedSurfaces";
 import { readPhysicalShape } from "./readPhysicalShape";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
@@ -62,6 +63,8 @@ export function prepareRootTracks(
   animation?: NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>,
 ) {
   const rows = tracks.filter((row) => row.performer === subject.id).map(channel);
+  const surfaces = subject.surfaces.length && movements.some(({ body }) => body.skin)
+    ? prepareLeggedSurfaces(subject) : undefined;
   const local = Rigid.prepareRelative(subject.root);
   const solids = shapes.filter((shape) => shape.entryId === subject.id).map((shape) => {
     const physical = readPhysicalShape(shape);
@@ -170,6 +173,8 @@ export function prepareRootTracks(
     const world = Rigid.prepareCompose(state.root);
     const value: Reader.ISubject = {
       ...subject, ...state,
+      surfaces: surfaces && entity?.body.skin
+        ? surfaces(entity.body.skin(Math.min(filmSecond, entity.stop))) : subject.surfaces,
       velocity: carried ? carried.velocity : unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
       angularVelocity: carried ? carried.angularVelocity : discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
         ? null : state.angularVelocity,

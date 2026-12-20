@@ -17,6 +17,7 @@ import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
 import { prepareEntityRig } from "./prepareEntityRig";
+import { prepareStandingBody } from "./prepareStandingBody";
 import { prepareStridePose } from "./prepareStridePose";
 import { prepareWheels } from "./prepareWheels";
 import { routeIndex } from "./routeIndex";
@@ -36,6 +37,12 @@ export function bindEntity(
   const { start, end, channels, source, instants } = clock;
   const course = source.type === "entity" ? source.course : undefined;
   const entity = model ? structuredClone(model) : undefined;
+  if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
+    if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
+      return null;
+    return prepareStandingBody(entity, { ...clock.posture, table: source.table, attention: source.attention,
+      breath: source.breath, twitches: source.twitches }, source.ground.height, clock.route, inputs.dimensions?.withersHeight);
+  }
   const driven = new Set(channels.map((row) => row.link));
   const rig = entity ? prepareEntityRig(entity, driven) : null;
   if ((entity || channels.length) && !rig) return null;

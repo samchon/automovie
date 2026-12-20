@@ -95,24 +95,32 @@ export function prepareStrideLimb(
     // with the vertical through its target before taking that maximum.
     const depth: number = Math.sqrt((solver.maximum - lateral) * (solver.maximum + lateral));
     const sink: number = Math.max(0, -delta.y - depth);
-    function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): boolean {
-      if (!solver.success) return false;
+    function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): number {
+      if (!solver.success) throw new RangeError("No stride solution for " + id + ".");
       const point = { ...delta, y: delta.y + drop };
       if (clinical) {
         const fixed: Record<string, IAutoMovieQuaternion> = {};
         if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
         if (angle) fixed[chain[foldIndex]!] = angle;
-        clinical(V.add(point, pivot), rotations, fixed);
-        return true;
+        const error = clinical(V.add(point, pivot), rotations, fixed);
+        if (!error) return 0;
+        // Intersect the reachable set's tangent at the closest point with
+        // the vertical through the target. A compensating root drop can
+        // only close a gap whose normal has a downward component.
+        const correction = V.dot(error, error) / -error.y;
+        if (!(correction > 0 && correction < -point.y))
+          throw new RangeError("No vertical adjustment reaches " + id + " at " + t +
+            " s. Residual in metres " + JSON.stringify(error) + ".");
+        return correction;
       }
-      if (V.length(point) < solver.minimum) return false;
+      if (V.length(point) < solver.minimum) throw new RangeError("Stride compresses " + id + " beyond reach.");
       const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
-      if (!fit.success) return false;
+      if (!fit.success) throw new RangeError("No stride solution for " + id + ".");
       if (offset) rotations[chain[0]!] = local(blade, parent.rotation);
       rotations[upper] = local(Q.multiply(Q.inverse(blade), fit.upper), top.rotation);
       rotations[middle] = local(fit.lower, knee.rotation);
       if (angle) rotations[chain[foldIndex]!] = angle;
-      return true;
+      return 0;
     }
     return { sink, apply };
   };

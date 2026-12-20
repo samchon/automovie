@@ -5,6 +5,9 @@ import type {
   IAutoMovieMotionProfile,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementLegged,
+  IAutoMovieMotionMovementLeggedAct,
+  IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementLeggedSpans,
   IAutoMovieMotionMovementVehicle,
   IAutoMovieMotionTrajectory,
   IAutoMovieModelProducts,
@@ -17,7 +20,10 @@ import type { IRoute } from "./IRoute";
 import type { IStrideClock } from "./IStrideClock";
 
 export interface IEntityClock {
-  readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle | IAutoMovieMotionMovementLegged>;
+  readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle |
+    IAutoMovieMotionMovementLegged | IAutoMovieMotionMovementLeggedAct |
+    IAutoMovieMotionMovementLeggedPose | IAutoMovieMotionMovementLeggedSpans>;
+  readonly posture?: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes">;
   readonly flight?: NonNullable<ReturnType<typeof prepareFlight>>;
   readonly route?: IRoute;
   readonly stride?: IStrideClock;

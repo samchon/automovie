@@ -1,12 +1,23 @@
 import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { prepareEntityClock } from "./prepareEntityClock";
+import { prepareLeggedKeys } from "./prepareLeggedKeys";
+import { prepareRoute } from "./prepareRoute";
 import { prepareStrideClock } from "./prepareStrideClock";
 
 export function prepareMovementClock(
   source: IEntityClock["source"], withers?: number, timing?: IStrideClock,
 ): IEntityClock | null {
   if (source.type === "entity") return prepareEntityClock(source);
+  if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
+    const route = source.trajectory ? prepareRoute(source.trajectory) : undefined;
+    if (route === null) return null;
+    const posture = prepareLeggedKeys(source, route?.end);
+    if (!posture) return null;
+    const { keys } = posture;
+    return { source, route, posture, start: keys[0]!.time, end: keys.at(-1)!.time, channels: [],
+      instants: keys.map((key, i) => ({ name: key.posture + (i + 1), time: key.time })) };
+  }
   if (source.type === "vehicle") {
     const { guide } = source;
     if (guide.type !== "trajectory" || guide.coasts?.length || guide.slips?.length ||

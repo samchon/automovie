@@ -36,13 +36,19 @@ export function prepareEntityTracks(
         const gear = request.model.product(ref, { type: "runningGear" });
         if (!gear.success) return gear;
         inputs = { gear: gear.value };
-      } else if (clock.source.type === "legged") {
+      } else if (clock.source.type === "legged" || clock.posture?.keys.some((key) => key.heading)) {
         const dimensions = request.model.product(ref, { type: "dimensions" });
         if (!dimensions.success) return dimensions;
         inputs = { dimensions: dimensions.value };
       }
     }
-    const body = bindEntity(clock, entity, entry, inputs);
+    let body: Moved.IBody | null;
+    try {
+      body = bindEntity(clock, entity, entry, inputs);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return motionFailure("motion.movement", "parameter", action, "reachable contacts and joint limits", error.message);
+    }
     if (!body) return motionFailure("motion.movement", "parameter", action,
       "an admitted rig and course", "The requested drives or root course cannot be placed.");
     movements.push({ body, stop, action });
