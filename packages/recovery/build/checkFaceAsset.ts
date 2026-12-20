@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { gunzipSync } from "node:zlib";
 
 import { FACE_FIT_PIN } from "../src/internal/photo-runtime/face-fit/FACE_FIT_PIN";
@@ -31,7 +32,7 @@ async function main(): Promise<void> {
   assert.deepEqual(document, {
     stage: "preview", ...trained,
     source: FACE_TRAINING_REVISION,
-    assets: process.env.MPFB_REVISION,
+    assets: execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
   });
   console.log("Reproduced the pinned face projection", FACE_FIT_PIN.sha256, trained.report);
 }

@@ -15,7 +15,6 @@ Check path filters and the candidate revision. Report skipped workflows and step
 | Workflow | Checks |
 | --- | --- |
 | [build.yml](../../../../.github/workflows/build.yml) | Compiles workspace packages with their correctness lint rules. |
-| [face-coefficients.yml](../../../../.github/workflows/face-coefficients.yml) | Checks recovery asset tooling and reproduces the packaged coefficients and compares the independent evaluation against the pinned source. |
 | [test-build.yml](../../../../.github/workflows/test-build.yml) | Type-checks the test program with its [lint configuration](../../../../test/lint.config.ts) and checks SDK roots and workspace source imports |
 | [test-run.yml](../../../../.github/workflows/test-run.yml) | The `unit` job runs the package unit suites with `pnpm test:unit`, checks grip contact on the reference hands with `node:grip`, ranks motion test durations and uploads `motion-test-profile`. The `cases` job plays the motion feature cases and gallery full-scene simulations in 16 shards (`test:cases`). |
 | [e2e.yml](../../../../.github/workflows/e2e.yml) | Check both jobs. `recipients` runs `test_e2e_export_native` with hash-verified Blender and Godot downloads. `host` runs the remaining workspace scenarios, including browser export, checks skin preparation and archives, builds packages, checks published SDK declarations and tests the [installed SDK](../../../../experimental/e2e-template.ts). |

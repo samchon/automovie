@@ -14,6 +14,10 @@ Keep photos, marks and inference on the user's device. Preserve the distinction 
 
 Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
+## Face coefficient reproduction
+
+When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MakeHuman Community MPFB2 checkout at `d9648f3257a0b9712281d466245f30d656250154` for the current model. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
+
 ## Verify
 
 Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/recovery test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)
