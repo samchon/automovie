@@ -1,9 +1,9 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
-import { classifyBoundary } from "../production-scheduling/classifyBoundary";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
+  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -55,6 +55,7 @@ export async function samplePlayedTrails(
     production,
     trailDiscontinuities,
   }: IAutoMovieRenderDrawScene<never> = scene;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const interrupted =
     production === undefined ||
     trailDiscontinuities === undefined ||
@@ -62,7 +63,7 @@ export async function samplePlayedTrails(
       ? undefined
       : (before: number, after: number): boolean => {
           const relation =
-            classifyBoundary({
+            compiler.film.boundary({
               production,
               before,
               after,
@@ -71,15 +72,17 @@ export async function samplePlayedTrails(
           const boundary = relation.value?.boundary;
           return boundary !== "continuous";
         };
+  let rate: IAutoMovieProductionFrameRate | null = null;
   let time: IAutoMovieInspectionDiagnostics.ITime;
   let entryIndex: number | null = null;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
     await placeDrawLayer(name, scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
-    if (producer !== undefined) {
+    if (producer !== undefined && rate !== null) {
       const entry = plan.placed;
-      const index = withFrameGrid(production?.rate ?? scene.fps, (grid) => grid.exact(at));
+      const index: number | null = at === 0 ? 0 :
+        compiler.film.clock.frameCount(at, rate, "exact").value;
       time = {
         filmTime: at,
         ...(index !== null && at < scene.durationSeconds
@@ -103,27 +106,35 @@ export async function samplePlayedTrails(
     }
     return entryIndex;
   }
-  await seek(seconds);
-  if (current?.() === false) return [];
-  return sampleInspectionTrails({
-    scene: scene.scene,
-    patterns: request.trail,
-    times,
-    seek,
-    ...(interrupted === undefined ? {} : { interrupted }),
-    ...(producer === undefined
-      ? {}
-      : {
-          inspect: (path, object, origin) => {
-            const query = { time, entry: entryIndex, path, object };
-            return readMotionTrailSample(
-              scene,
-              query,
-              origin,
-              producer.read(query),
-            );
-          },
-        }),
-    ...(current === undefined ? {} : { current }),
-  });
+  try {
+    if (producer !== undefined) {
+      rate = production?.rate ?? compiler.film.clock.rate(scene.fps).value;
+      if (!rate) throw new RangeError("Invalid presentation rate");
+    }
+    await seek(seconds);
+    if (current?.() === false) return [];
+    return await sampleInspectionTrails({
+      scene: scene.scene,
+      patterns: request.trail,
+      times,
+      seek,
+      ...(interrupted === undefined ? {} : { interrupted }),
+      ...(producer === undefined
+        ? {}
+        : {
+            inspect: (path, object, origin) => {
+              const query = { time, entry: entryIndex, path, object };
+              return readMotionTrailSample(
+                scene,
+                query,
+                origin,
+                producer.read(query),
+              );
+            },
+          }),
+      ...(current === undefined ? {} : { current }),
+    });
+  } finally {
+    compiler.close();
+  }
 }

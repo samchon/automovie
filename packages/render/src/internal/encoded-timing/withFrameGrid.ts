@@ -4,7 +4,7 @@ import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 /** Use one admitted output clock for a synchronous presentation request. */
 export function withFrameGrid<T>(
   input: number | IAutoMovieProductionFrameRate,
-  read: (grid: IFrameGrid) => T,
+  read: (grid: IFrameGrid, film: AutoMovieCompiler["film"]) => T,
 ): T {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
@@ -26,7 +26,7 @@ export function withFrameGrid<T>(
         if (!result.success) throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
         return result.value;
       },
-    });
+    }, compiler.film);
   } finally {
     compiler.close();
   }
