@@ -10,6 +10,8 @@ import type { IAutoMovieModelDirectionRequest } from "./IAutoMovieModelDirection
 import type { IAutoMovieModelDirectionSample } from "./IAutoMovieModelDirectionSample";
 import type { IAutoMovieModelDistanceRequest } from "./IAutoMovieModelDistanceRequest";
 import type { IAutoMovieModelDistanceSample } from "./IAutoMovieModelDistanceSample";
+import type { IAutoMovieModelEntityPoseRequest } from "./IAutoMovieModelEntityPoseRequest";
+import type { IAutoMovieModelEntityPoseSample } from "./IAutoMovieModelEntityPoseSample";
 import type { IAutoMovieModelExtentRequest } from "./IAutoMovieModelExtentRequest";
 import type { IAutoMovieModelExtentSample } from "./IAutoMovieModelExtentSample";
 import type { IAutoMovieModelGapRequest } from "./IAutoMovieModelGapRequest";
@@ -18,6 +20,8 @@ import type { IAutoMovieModelPoseRequest } from "./IAutoMovieModelPoseRequest";
 import type { IAutoMovieModelPoseSample } from "./IAutoMovieModelPoseSample";
 import type { IAutoMovieModelReposeRequest } from "./IAutoMovieModelReposeRequest";
 import type { IAutoMovieModelReposeSample } from "./IAutoMovieModelReposeSample";
+import type { IAutoMovieModelSiteExtentRequest } from "./IAutoMovieModelSiteExtentRequest";
+import type { IAutoMovieModelSiteExtentSample } from "./IAutoMovieModelSiteExtentSample";
 import type { IAutoMovieModelSiteRequest } from "./IAutoMovieModelSiteRequest";
 import type { IAutoMovieModelSiteSample } from "./IAutoMovieModelSiteSample";
 import type { IAutoMovieModelSpanRequest } from "./IAutoMovieModelSpanRequest";
@@ -85,6 +89,8 @@ export namespace IAutoMovieModelReader {
    */
   export type IRequest =
     | IAutoMovieModelPoseRequest
+    | IAutoMovieModelEntityPoseRequest
+    | IAutoMovieModelSiteExtentRequest
     | IAutoMovieModelStateRequest
     | IAutoMovieModelSiteRequest
     | IAutoMovieModelDirectionRequest
@@ -100,6 +106,8 @@ export namespace IAutoMovieModelReader {
 
   export type ISample =
     | IAutoMovieModelPoseSample
+    | IAutoMovieModelEntityPoseSample
+    | IAutoMovieModelSiteExtentSample
     | IAutoMovieModelStateSample
     | IAutoMovieModelSiteSample
     | IAutoMovieModelDirectionSample
