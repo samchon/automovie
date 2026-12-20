@@ -4,6 +4,7 @@ export type * from "./authoring";
 export type * from "./buildup";
 export type * from "./cinematics";
 export type * from "./color";
+export type * from "./compiler";
 export type * from "./construction";
 export type * from "./core";
 export type * from "./drawing";

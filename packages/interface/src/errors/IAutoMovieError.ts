@@ -3,6 +3,7 @@ import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
 import type { IAutoMovieAuthoringDiagnostic } from "./IAutoMovieAuthoringDiagnostic";
 import type { IAutoMovieCameraError } from "./IAutoMovieCameraError";
 import type { IAutoMovieCollisionError } from "./IAutoMovieCollisionError";
+import type { IAutoMovieCompilerFinding } from "./IAutoMovieCompilerFinding";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieExportError } from "./IAutoMovieExportError";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
@@ -27,6 +28,7 @@ export type IAutoMovieError =
   | IAutoMovieAuthoringDiagnostic
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
+  | IAutoMovieCompilerFinding
   | IAutoMovieConstraintError
   | IAutoMovieExportError
   | IAutoMovieGeometryError

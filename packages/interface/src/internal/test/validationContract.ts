@@ -9,6 +9,8 @@ import type {
   IAutoMovieCaptureClockError,
   IAutoMovieCaptureObservationError,
   IAutoMovieCollisionError,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerResult,
   IAutoMovieConicApproximation,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
@@ -66,6 +68,7 @@ type DomainError =
   | IAutoMovieAuthoringDiagnostic
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
+  | IAutoMovieCompilerFinding
   | IAutoMovieConstraintError
   | IAutoMovieExportError
   | IAutoMovieGeometryError
@@ -122,6 +125,8 @@ interface IPartitionType {
 /** Verify the public result branches and finding discriminants. */
 export interface IValidationContract {
   readonly domains: Assert<Equal<IAutoMovieError, DomainError>>;
+  readonly compilerFinding: Assert<Equal<IAutoMovieError.Mapper["compiler"], IAutoMovieCompilerFinding>>;
+  readonly compilerRefusal: Assert<Equal<Extract<IAutoMovieCompilerResult<number, "range">, FailureBranch>["value"], null>>;
   readonly mapperKeys: Assert<Equal<keyof IAutoMovieError.Mapper, IAutoMovieError["domain"]>>;
   readonly authoringFinding: Assert<Equal<IAutoMovieError.Mapper["authoring"], IAutoMovieAuthoringDiagnostic>>;
   readonly coupledTargetFinding: Assert<Equal<IAutoMovieError.Mapper["physical-coupled-target"], IAutoMoviePhysicalCoupledTargetError>>;
