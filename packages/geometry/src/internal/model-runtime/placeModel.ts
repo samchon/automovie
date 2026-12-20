@@ -5,6 +5,8 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import type { IModelForm } from "../model-form/IModelForm";
+import { drapeForms } from "../model-wrapping/drapeForms";
+import { strapForms } from "../model-wrapping/strapForms";
 import { skinForm } from "../model-skin/skinForm";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -135,6 +137,13 @@ export function placeModel(
   function buildOne(name: string, element: IAutoMovieModelElement, index: number): IModelPlacement {
     const link = connections.get(name);
     const shape: IAutoMovieModelShape = resolve(element.shape);
+    if (shape.type === "strap" || shape.type === "drape") {
+      if (link) throw new RangeError(`Wrapped part ${name} already determines its placement`);
+      const forms = shape.type === "strap" ? strapForms(shape, place, anchor) : drapeForms(shape, place, anchor);
+      const item: IModelPlacement = { element, forms, frame: identity() };
+      placed.set(name, item);
+      return item;
+    }
     if (shape.type === "skin") {
       if (link || input.origin || input.stands || input.mount)
         throw new RangeError(`Skin ${name} requires model coordinates without a connection, mount, origin or stands`);

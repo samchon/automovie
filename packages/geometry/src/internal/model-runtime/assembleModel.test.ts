@@ -597,3 +597,27 @@ test("a rotated wearer moves local parts and both forms of site exactly once", (
   assert.throws(() => mountFrame(plan, [], []), /wrist/);
   assert.throws(() => mountFrame({ ...plan, frame: { ...frame, scale: { x: 2, y: 1, z: 1 } } }, bones, []), /scale/);
 });
+
+test("a trunk has distinct forward entry, final exit, nearest point and undomed stations", (): void => {
+  const body: IModelInput = {
+    ...panel, joints: [], connections: [], parts: [{ id: "trunk", shape: {
+      type: "oval", across: 1, along: 2, sides: 12, latitudes: 3, start: 1, end: 1,
+      from: { part: null, offset: { z: -3 } }, to: { part: null, offset: { z: 3 } },
+    } }],
+    sites: [
+      { id: "entry", kind: "surface", at: { part: "trunk", cast: {
+        from: { part: null, offset: { y: 4 } }, toward: { x: 0, y: -1, z: 0 },
+      } } },
+      { id: "exit", kind: "surface", at: { part: "trunk", cast: {
+        from: { part: "trunk", station: { at: 0.25 } }, toward: { x: 0, y: -1, z: 0 }, stop: "exit",
+      } } },
+      { id: "nearest", kind: "surface", at: { part: "trunk", nearest: { part: null, offset: { x: 4 } } } },
+      { id: "billet", kind: "surface", at: { part: "trunk", station: { at: 0.5, angle: -60 } } },
+    ],
+  };
+  const [entry, exit, nearest, billet] = compile(body).model.affordances.map((site) => site.frame.translation);
+  assert.ok(Math.abs(entry!.y - 2) < 1e-12);
+  assert.ok(Math.abs(exit!.y + 2) < 1e-12 && Math.abs(exit!.z + 1.5) < 1e-12);
+  assert.ok(Math.abs(nearest!.x - 1) < 1e-12);
+  assert.ok(Math.abs(billet!.x - 0.5) < 1e-12 && Math.abs(billet!.y - Math.sqrt(3)) < 1e-12);
+});

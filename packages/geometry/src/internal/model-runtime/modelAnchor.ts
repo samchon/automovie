@@ -13,11 +13,13 @@ import { of } from "../rigid-transforms/transform/of";
 import { multiply, prepareAxisAngle, prepareFromEuler, rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
+import { barStation } from "./barStation";
 import { castModelAnchor } from "./castModelAnchor";
 import { courseShare } from "./courseShare";
 import type { expandModel } from "./expandModel";
 import { extrusionEdge } from "./extrusionEdge";
 import { floorContact } from "./floorContact";
+import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { modelPartName } from "./modelPartName";
 import { placementExtent } from "./placementExtent";
 import { turnToPlane } from "./turnToPlane";
@@ -61,7 +63,7 @@ export function modelAnchor(
   if (anchor.align) {
     const { min, max } = bounds();
     const shape = placed?.element.shape;
-    if (shape && (shape.type === "strut" || shape.type === "oval")) {
+    if (shape && (shape.type === "strut" || shape.type === "oval" || (shape.type === "strap" && forms.length === 1))) {
       const geometry = forms[0]!.geometry;
       const height = geometry.type === "primitive" && "height" in geometry.shape ? geometry.shape.height
         : Math.hypot(...(["x", "y", "z"] as const).map((key) =>
@@ -90,7 +92,9 @@ export function modelAnchor(
       }
     }
   } else if (anchor.cast) {
-    frame = castModelAnchor(anchor.cast, frame, resolve);
+    frame = castModelAnchor(anchor.cast, frame, resolve, forms);
+  } else if (anchor.nearest) {
+    frame = modelSurfaceFrame(forms, frame, resolve(anchor.nearest).translation);
   } else if (anchor.farthest) {
     let best: number = -Infinity;
     for (const form of forms) {
@@ -109,12 +113,11 @@ export function modelAnchor(
     if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
       throw new RangeError("An edge station requires the original extrusion outline");
     frame = compose(placed.frame, extrusionEdge(placed.element.shape.outer, anchor.station));
-  } else if (anchor.station && "at" in anchor.station && anchor.station.angle === undefined) {
-    const { min, max } = bounds();
-    base.y = min.y + anchor.station.at * (max.y - min.y);
+  } else if (anchor.station && "at" in anchor.station && placed && !("edge" in anchor.station)) {
+    frame = barStation(placed, anchor.station);
   } else if (anchor.touch) {
     frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most);
-  } else if (anchor.station || anchor.nearest || anchor.limb || anchor.stands)
+  } else if (anchor.station || anchor.limb || anchor.stands)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
   const bar = placed?.element.shape;
