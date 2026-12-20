@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { admitHandCustody } from "../human-hand/admitHandCustody";
+import { contactHands } from "../human-hand/handSites";
+import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -78,6 +81,8 @@ export function prepareGoals(
   const meetings = prepareMeetings(context, actions);
   if (!meetings.success) return meetings;
   const arms: IGoalTrack[] = [];
+  const contacts: Reader.IContact[] = [];
+  const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
@@ -85,6 +90,17 @@ export function prepareGoals(
       const track = prepareCarrier(context, row, part.props, group === undefined ? undefined : choices.get(group)![0]);
       if (!track.success) return track;
       if (track.value.start <= track.value.end) arms.push(track.value);
+    } else if (part.type === "gripDrive") {
+      const result = prepareGripDrive(context, meetings.value, row, part.props);
+      if (!result.success) return result;
+      arms.push(result.value.arm);
+      contacts.push(...result.value.contacts);
+    } else if (part.type === "handSequence" && part.props.prop !== undefined) {
+      const sides = digits.get(row.performer) ?? contactHands(actions, row.performer);
+      digits.set(row.performer, sides);
+      if (sides.has(part.props.side)) continue;
+      const result = admitHandCustody(context, row, part.props);
+      if (!result.success) return result;
     } else if (part.type === "reachArm") {
       const track = prepareReach(context, meetings.value, row, part.props);
       if (!track.success) return track;
@@ -113,5 +129,5 @@ export function prepareGoals(
     } else continue;
     consumed.add(part);
   }
-  return { success: true, value: { arms, consumed } };
+  return { success: true, value: { arms, contacts, consumed } };
 }

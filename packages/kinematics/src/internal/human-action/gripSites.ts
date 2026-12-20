@@ -15,6 +15,10 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
     }
     if (row.performer !== id) continue;
     switch (part.type) {
+      case "handSequence":
+        if (part.props.prop !== undefined) select(part.props.side);
+        break;
+      case "gripDrive": select(part.props.effector.side); break;
       case "gripOn": select(part.props.side); break;
       case "custodyLaunch":
       case "custodyCarry":

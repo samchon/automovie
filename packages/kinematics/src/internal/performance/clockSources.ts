@@ -14,12 +14,18 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
   const root = context.member("performance", selection.id, selection.scope)!;
   const names = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
-  const stations = new Set<string>();
+  const stations = new Map<string, Set<string>>();
+  function select(id: string, site?: string): void {
+    const sites = stations.get(id) ?? new Set<string>();
+    if (site !== undefined) sites.add(site);
+    stations.set(id, sites);
+  }
   function station(target?: Target): void {
     if (!target) return;
     if (target.type === "offset" || target.type === "extended" || target.type === "proportional")
       return station(target.of);
-    if ((target.type === "site" || target.type === "root") && target.entity) stations.add(target.entity);
+    if ((target.type === "site" || target.type === "root") && target.entity)
+      select(target.entity, target.type === "site" ? target.site : undefined);
   }
   function visit(actor: string, part: IHumanAction.Part): void {
     function need(name: keyof IAutoMovieBodyMeasure | "legLength") {
@@ -31,7 +37,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       names.set(actor, selected);
     }
     if (part.type === "stepOver") {
-      stations.add(part.props.obstacle);
+      select(part.props.obstacle, "edge");
+      select(part.props.obstacle, "top");
       for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
     }
     if (part.type === "flightFall") station(part.props.land);
@@ -70,10 +77,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const subject = model(source.subject, { type: "performer", id: actor });
     return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions] }] : [];
   });
-  const props = [...stations].flatMap((id) => {
+  const props = [...stations].flatMap(([id, sites]) => {
     const prop = root.child("props")?.named(id)?.value;
     if (!prop?.fixed || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
-    return [{ id, frame: prop.frame, model: prop.subject && model(prop.subject, { type: "prop", id }) }];
+    return [{ id, frame: prop.frame, sites: [...sites],
+      model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
   });
   return { people, props };
 }

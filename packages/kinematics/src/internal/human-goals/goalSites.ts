@@ -40,6 +40,10 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   for (const { row, parts } of actions) {
     for (const part of parts) {
       if (part.type === "limb" && part.props.on) visit(part.props.on, row.performer);
+      if (part.type === "handSequence")
+        for (const key of part.props.keys) for (const digit of key.digits)
+          if (digit.type === "contact") visit(digit.target, row.performer);
+      if (part.type === "gripDrive") visit(part.props.target, row.performer);
       if (part.type === "reachArm") {
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
         for (const stage of part.props.stages) {

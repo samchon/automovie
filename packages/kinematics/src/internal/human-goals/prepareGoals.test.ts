@@ -343,3 +343,15 @@ test("a nested partner link moves the wrist and requests a joint without a mater
   assert.deepEqual(goalLinks([a], "b"), ["chest"]);
   assert.deepEqual(goalSites([a], "b"), []);
 });
+
+test("retain the contacted partner site and check the hand that must hold the tool", () => {
+  const tap = action("a", { type: "handSequence", props: { side: "right", keys: [
+    { time: "meet", digits: [{ type: "contact", digit: "thumbPad",
+      target: { type: "site", entity: "b", site: "sternum" } }] },
+  ] } });
+  assert.deepEqual(goalSites([tap], "b"), ["sternum"]);
+  assert.deepEqual(goalSites([tap], "a"), []);
+  const missing = prepare(action("a", { type: "handSequence", props: { side: "left", prop: "tool",
+    keys: [{ time: "meet", digits: [{ type: "pose", digit: "thumb", flexion: [0, 0, 0] }] }] } }));
+  assert.equal(missing.success, false);
+});

@@ -9,6 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { contactHands } from "../human-hand/handSites";
+import { prepareHandKeys } from "../human-hand/prepareHandKeys";
 import { prepareStepTrack } from "../human-step-over/prepareStepTrack";
 import { prepareAerialTrack } from "../human-aerial/prepareAerialTrack";
 import { prepareSupport } from "../human-support/prepareSupport";
@@ -54,6 +56,7 @@ export function prepareHumanTracks(
     fits.set(limb, solve);
     return true;
   }
+  const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
   let root = subject.root;
@@ -74,7 +77,10 @@ export function prepareHumanTracks(
         if (part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyPlace" ||
             part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
-        if (part.type === "reachArm" || part.type === "meetingLink" ||
+        if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
+        if (part.type === "gripDrive" || part.type === "traceAlong" ||
+            ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
+            part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
           continue;
@@ -202,8 +208,13 @@ export function prepareHumanTracks(
           performer: subject.id, action: row.action, counterpart: null });
         continue;
       }
-      if (part.type === "poseKeys" && rig?.skeleton && rig.resolve) {
-        const keys = poseKeys(row, part.props, placement, entered, rig.parents.keys());
+      if ((part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape") &&
+          rig?.skeleton && rig.resolve) {
+        const hand = part.type === "poseKeys" ? undefined
+          : prepareHandKeys(row, part, placement, entered, rig.parents.keys());
+        if (hand && !hand.success) return hand;
+        const keys = part.type === "poseKeys"
+          ? poseKeys(row, part.props, placement, entered, rig.parents.keys()) : hand?.value;
         if (!keys) return motionFailure("motion.pose", "parameter", row.action,
           "ordered keys with an available frame and supports", "Could not bind the requested pose keys.");
         if (keys.start > row.interval.end) continue;

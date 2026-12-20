@@ -30,6 +30,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { handSites } from "../human-hand/handSites";
+import { traceSites } from "../human-trace/traceSites";
 import { releaseSites } from "../human-release/releaseSites";
 import { supportSites } from "../human-support/supportSites";
 import { carrierGeometry } from "./carrierGeometry";
@@ -152,6 +154,8 @@ export function prepareSubject(
     }
   }
   const goals = goalFrames(actions, id);
+  for (const name of handSites(actions, id)) names.add(name);
+  for (const name of traceSites(actions, id)) names.add(name);
   for (const name of releaseSites(actions, id)) names.add(name);
   for (const name of goals.sites) names.add(name);
   for (const name of gripSites(actions, id)) names.add(name);

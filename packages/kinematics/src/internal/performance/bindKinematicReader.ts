@@ -19,6 +19,10 @@ import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import { prepareCustody } from "../human-custody/prepareCustody";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import { prepareRelease } from "../human-release/prepareRelease";
+import { prepareTrace } from "../human-trace/prepareTrace";
+import { prepareHandContacts } from "../human-hand/prepareHandContacts";
+import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { prepareGoals } from "../human-goals/prepareGoals";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "./retainedProps";
@@ -160,6 +164,18 @@ export function bindKinematicReader(
     };
   }
   let fits = initial.value;
+  const arms: IGoalTrack[] = [];
+  const consumed = new Set<IHumanAction.Part>();
+  function collect(result: IPreparedGoals): void {
+    for (const part of result.consumed) consumed.add(part);
+    if (result.contacts) contacts.push(...result.contacts);
+    arms.push(...result.arms);
+  }
+  function refit() {
+    const combined = prepareGoalFits(mergeGrips(grips.value!, arms), rigs, terminal);
+    if (combined.success) fits = combined.value;
+    return combined;
+  }
   const launched = timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyLaunch"));
   const swing = launched && timing.humans?.some(({ parts }) =>
     parts.some((part) => part.type === "custodyLaunch" && part.props.swing));
@@ -171,16 +187,55 @@ export function bindKinematicReader(
       const result = prepareRelease(snapshot, before, prior);
       if (!result.success) return result;
       release = result.value;
+      collect(release);
     }
     const goals = prepareGoals(snapshot, before.props, rigs, performers, before.base, held.custody);
     if (!goals.success) return goals;
-    for (const part of pending) if (!goals.value.consumed.has(part) && !release?.consumed.has(part))
+    collect(goals.value);
+    if (arms.length) {
+      const combined = refit();
+      if (!combined.success) return combined;
+    }
+    const traces = timing.humans?.filter(({ parts }) => parts.some((part) => part.type === "traceAlong"))
+      .sort((a, b) => a.row.entry - b.row.entry) ?? [];
+    // The next stroke starts on the material point reached by the previous
+    // fit. Freeze each incoming reader before binding its successor.
+    for (const action of traces) {
+      const trace = prepareTrace({ ...snapshot, timing: { ...timing, humans: [action] } },
+        context(fits, prepareReader(fits, true)));
+      if (!trace.success) return trace;
+      collect(trace.value);
+      if (trace.value.arms.length) {
+        const combined = refit();
+        if (!combined.success) return combined;
+      }
+    }
+    const fingers = new Set<string>();
+    for (const { row, parts } of timing.humans ?? [])
+      if (parts.some((part) => part.type === "handSequence" && pending.has(part) && !consumed.has(part)))
+        fingers.add(row.performer);
+    if (fingers.size) {
+      const wrists = fits;
+      const hand = prepareHandContacts(snapshot, context(wrists, prepareReader(wrists, true)));
+      if (!hand.success) return hand;
+      for (const part of hand.value.consumed) consumed.add(part);
+      const apply = hand.value.apply;
+      if (apply) {
+        const overlay = new Map(wrists);
+        for (const id of fingers) {
+          const wrist = wrists.get(id);
+          overlay.set(id, (instant, actor) => {
+            const posed = wrist?.(instant, actor);
+            if (posed && !posed.success) return posed;
+            return apply(instant, posed?.value ?? actor);
+          });
+        }
+        fits = overlay;
+      }
+    }
+    for (const part of pending) if (!consumed.has(part))
       return motionFailure("motion.goal", "service", part.type, "a registered target law",
         "The goal has no admitted carrier binding.");
-    const arms = [...goals.value.arms, ...release?.arms ?? []];
-    const combined = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);
-    if (!combined.success) return combined;
-    fits = combined.value;
   }
   const prefix = launched ? prepareReader(fits, true) : undefined;
   const velocities = prefix && release?.fitted(prefix);
