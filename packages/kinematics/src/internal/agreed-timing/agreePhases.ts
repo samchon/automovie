@@ -10,6 +10,7 @@ import { commonDuration } from "../path-timing/commonDuration";
 import type { IDurationDomain } from "../path-timing/IDurationDomain";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPhaseRequest } from "../performance/IPhaseRequest";
+import { phaseSizes } from "../performance/phaseSizes";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { measurePhase } from "../phase-clock/measurePhase";
@@ -49,6 +50,7 @@ export function agreePhases(
       if (!names.has(key)) return motionFailure("motion.phase", "reference", key, "a declared phase",
         "The excluded lengths have no matching phase.", ["roles", role.name, "blocked", key]);
     const start: number = starts.get(role.call)!;
+    const sizes = phaseSizes(role.call, props, lengths);
     const parameters: IPhaseRequest["parameters"] = role.call === call
       ? request.parameters : peerParameters(role.call);
     const phases: Array<typeof props.phases[number]> = [];
@@ -60,14 +62,14 @@ export function agreePhases(
           length.after !== undefined && typeof length.after !== "number") {
         // The delay is relative to the later of the opening and the cue.
         // Measure it independently of either instant and keep it in the clock.
-        const after: ReturnType<typeof measurePhase> = measurePhase(length.after, 0, { start, parameters }, true);
+        const after: ReturnType<typeof measurePhase> = measurePhase(length.after, 0, { start, parameters, ...sizes }, true);
         if (typeof after !== "number") return motionFailure("motion.phase", after, phase.name,
           "an independent delay", "The delay needs an unavailable timing input.",
           ["roles", role.name, "props", "phases", i, "length", "after"]);
         phases.push({ ...phase, length: { ...length, after } });
       } else phases.push(phase);
     }
-    const input: IPhaseRequest = { ...request, start, parameters, sequence: { ...props, phases } };
+    const input: IPhaseRequest = { ...request, ...sizes, start, parameters, sequence: { ...props, phases } };
     const measured: ReturnType<typeof clock> = clock(context, { type: "content", input });
     if (!measured.success) {
       for (const error of measured.errors)

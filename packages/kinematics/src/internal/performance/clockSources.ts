@@ -10,6 +10,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { visitPhaseSizes } from "./visitPhaseSizes";
 
 /** Select the model products that determine durations before placing any action. */
 export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
@@ -32,15 +33,18 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if ((target.type === "site" || target.type === "root") && target.entity)
       select(target.entity, target.type === "site" ? target.site : undefined);
   }
-  function visit(actor: string, part: IHumanAction.Part): void {
-    function need(name: keyof IAutoMovieBodyMeasure | "legLength") {
+  function dimensionsOf(actor: string) {
+    return (name: keyof IAutoMovieBodyMeasure | "legLength") => {
       const selected = names.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
       if (name === "legLength") {
         selected.add("thigh");
         selected.add("shank");
       } else selected.add(name);
       names.set(actor, selected);
-    }
+    };
+  }
+  function visit(actor: string, part: IHumanAction.Part): void {
+    const need = dimensionsOf(actor);
     if (part.type === "answerForce") {
       responses.add(actor);
       external ||= !part.props.push && !part.props.impulse;
@@ -84,9 +88,16 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       for (const part of Object.values(item.binding?.operands ?? {})) if (part) visit(performer, part);
       for (const group of Object.values(item.binding?.groups ?? {})) for (const part of group ?? []) visit(performer, part);
     }
-    for (const command of program.commands) if (command.type === "compose")
+    for (const command of program.commands) if (command.type === "compose") {
+      const item = action.bindings.find((row) => row.name === command.input);
+      const binding = item?.type === "human" ? item.binding : undefined;
+      const { timing } = command.law;
+      const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
+        ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
+      if (sequence) visitPhaseSizes(sequence, binding?.lengths, dimensionsOf(performer));
       for (const part of [command.law.base, ...command.law.parts, ...command.law.tail ?? []])
         if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
+    }
   }
   const scope: IAutoMovieCompilerOwner[] = [...selection.scope ?? [], { type: "performance", id: selection.id }];
   function model(subject: NonNullable<IPerformanceSnapshot["props"][number]["subject"]>, owner: IAutoMovieCompilerOwner) {

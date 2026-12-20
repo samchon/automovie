@@ -39,6 +39,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
+import { phaseSizes } from "./phaseSizes";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
 /** Resolve the timing inputs before preparing the entered pose and its layers. */
@@ -257,7 +258,7 @@ export function prepareComposition(
     ? shared ? shared.agree(shared.call, command, input, request)
       : motionFailure("motion.phase", "reference", input.performer,
         "a placed role group", "The agreement has no partner context.")
-    : clock(context, { type: "content", input: { ...request, sequence: declared } });
+    : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared), sequence: declared } });
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };

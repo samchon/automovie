@@ -14,6 +14,7 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
   return preparePhaseClock(input.sequence, {
     start: input.start,
     parameters: input.parameters,
+    sizes: input.sizes,
     beats: (entity, event) => events?.get(JSON.stringify([entity, event]))
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {

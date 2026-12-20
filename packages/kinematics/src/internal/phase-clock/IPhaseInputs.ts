@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPhasesReaction,
+  IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanQuantity,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionPerformance,
@@ -11,6 +12,7 @@ import type {
 /** Request-local projections. The shared result retains only the measured seconds. */
 export interface IPhaseInputs {
   readonly start: number;
+  readonly sizes?: Readonly<Partial<Record<IAutoMovieMotionHumanPhasesScaled["by"], number>>>;
   readonly parameters?: Readonly<Record<string, number>>;
   readonly tempo?: number;
   readonly oneFooted?: boolean;

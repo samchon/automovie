@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { scaledSeconds } from "../phase-clock/scaledSeconds";
 import type { IAerialInput } from "./IAerialInput";
 
 // Drake a09e1934 multibody/benchmarks/free_body/free_body.cc:115-128,
@@ -50,10 +51,9 @@ export function courseLaunch(
   } else if (duration !== undefined) {
     if (typeof duration === "number") seconds = duration;
     else {
-      const length: number | undefined = size(duration.by);
-      if (!(length && length > 0 && duration.reference > 0)) return null;
-      // Froude scaling specified by IAutoMovieMotionHumanPhasesScaled.
-      seconds = duration.duration * Math.sqrt(length / duration.reference);
+      const scaled = scaledSeconds(duration, size(duration.by));
+      if (typeof scaled !== "number" || !scaled) return null;
+      seconds = scaled;
     }
     y = delta.y / seconds + (gravity / 2) * seconds;
   } else return null;

@@ -5,6 +5,31 @@ import { test } from "vitest";
 
 import { preparePhaseClock } from "./preparePhaseClock";
 
+test("body-scaled spans retain the square-root time ratio inside a split duration", () => {
+  const of = { type: "scaled", duration: 3, reference: 0.25, by: "legLength" } as const;
+  const result = preparePhaseClock({ phases: [
+    { name: "rise", length: { type: "part", of, share: 0.25 } },
+    { name: "fall", length: { type: "part", of, share: 0.75 } },
+  ] }, { start: 0, sizes: { legLength: 1 } });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.spans, [1.5, 4.5]);
+});
+
+test("scaled phases check the reference even at zero and distinguish missing dimensions", () => {
+  function clock(duration: number, reference: number, stature?: number) {
+    return preparePhaseClock({ phases: [{
+      name: "reach", length: { type: "scaled", duration, reference, by: "stature" },
+    }] }, { start: 0, sizes: stature === undefined ? {} : { stature } });
+  }
+  assert.ok(clock(0, 1).success);
+  assert.ok(!clock(0, 0).success);
+  assert.ok(!clock(1, 1).success);
+  assert.ok(!clock(Number.MAX_VALUE, 1, 4).success);
+  const extreme = clock(1e-160, 1e-320, 1);
+  assert.ok(extreme.success);
+  assert.equal(extreme.value.seconds, 1e-160 * (1 / Math.sqrt(1e-320)));
+});
+
 test("pace affects holds but leaves pins, action tempo and fixed spans intact", () => {
   const result: ReturnType<typeof preparePhaseClock> = preparePhaseClock({
     manner: { pace: 2 }, names: { hold: ["grip", "rest"], end: "out" },

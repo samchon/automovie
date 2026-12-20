@@ -7,6 +7,7 @@ import type {
 import type { IPhaseInputs } from "./IPhaseInputs";
 import { beatTime } from "./beatTime";
 import { prepareBeatSource } from "./prepareBeatSource";
+import { scaledSeconds } from "./scaledSeconds";
 
 /**
  * Return seconds, a missing projection, or a refusal of an inconsistent time.
@@ -126,9 +127,9 @@ export function measurePhase(
       const at: number | null | undefined = inputs.reaction?.(length, movement);
       return typeof at !== "number" ? "service" : Math.max(0, at - film);
     }
+    case "scaled": return scaledSeconds(length, inputs.sizes?.[length.by]);
     case "aimed":
-    case "transport":
-    case "scaled": return "service";
+    case "transport": return "service";
     case "anticipation":
     case "between":
     case "choice":
