@@ -24,6 +24,7 @@ import type {
   IAutoMovieHumanSkeleton,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMoviePerformanceReader,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieResolveContactEvents,
@@ -856,7 +857,7 @@ function measureComposition(
     workload,
     seed,
     source,
-    (): IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError, null> => {
+    (): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError, null> => {
       const result = source.PlaygroundPerformance.prepare(composition);
       return result.success
         ? { ...result, value: result.value.performance }
@@ -871,19 +872,19 @@ function measureHuman(
   workload: string,
   seed: number,
   { engine, PlaygroundBodies }: Pick<IHumanSource, "engine" | "PlaygroundBodies">,
-  prepare: () => IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError, Motions.AutoMovieMotionHumanPerformance | null>,
+  prepare: () => IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError, IAutoMoviePerformanceReader | null>,
   inputHash: string = hash(JSON.stringify(composition)),
 ): IAutoMovieResult<null, IAutoMovieError> {
   const count = composition.performers.length;
   print("start", { workload, count, inputHash });
   const bodies = new Set(composition.performers.map(({ body }) => body));
   const fixture = measure(() => {
-    for (const body of bodies) PlaygroundBodies.get(body);
+    for (const body of bodies) PlaygroundBodies.source(body, body);
   });
   const cold = measure((): IAutoMovieResult<number, IAutoMovieError, null> => {
     const result: ReturnType<typeof prepare> = prepare();
     return result.success
-      ? { ...result, value: result.value.end }
+      ? { ...result, value: result.value.interval.end }
       : { ...result, value: null };
   });
   if (!cold.value.success) return cold.value;
@@ -892,72 +893,64 @@ function measureHuman(
   const warnings: readonly IAutoMovieError[] | undefined = warm.value.warnings?.length
     ? warm.value.warnings
     : undefined;
-  const performance: Motions.AutoMovieMotionHumanPerformance = warm.value.value;
-  assert.equal(performance.end, cold.value.value);
-  const bind = measure(() =>
-    composition.performers.map(({ subject }) =>
-      performance.preparePerformer(subject).prepareBones(bones),
-    ),
-  );
-  const times = frames(performance.end);
-  const sample = measureFrames((time) => {
-    for (const read of bind.value) read(time);
-  }, times);
-  const slots = bones.map((bone) => engine.geometry.AutoMovieGeometryBoneIndex[bone]);
-  const featured = workload === "contact" ||
-    workload === "office" ||
-    workload === "office-40";
-  const subjects = featured
-    ? composition.performers
-    : composition.performers.slice(0, 1);
-  const boundaries = subjects.flatMap(({ subject }) =>
-    performance.segments(subject).flatMap(
-      ({ entryTime, end, motion, offset }) => [
-        entryTime,
-        end,
-        ...(featured ? motion.events.map(({ time }) => offset + time) : []),
-      ],
-    ),
-  );
+  const performance: IAutoMoviePerformanceReader = warm.value.value;
+  assert.equal(performance.interval.end, cold.value.value);
+  const bind = measure(() => {
+    const ids = composition.performers.map(({ subject }) => subject);
+    const slots = bones.map((bone) => engine.geometry.AutoMovieGeometryBoneIndex[bone]);
+    return (filmSecond: number) => {
+      const result = performance.read({ filmSecond });
+      if (!result.success) throw new Error(JSON.stringify(result.errors));
+      const performers = result.value.performers;
+      assert.equal(performers.length, ids.length);
+      return performers.map((actor, index) => {
+        assert.equal(actor.id, ids[index]);
+        const pose = actor.bones;
+        assert.ok(pose);
+        return slots.map((slot) => {
+          assert(pose[slot], `Expected requested bone ${slot} at ${filmSecond}`);
+          return pose[slot];
+        });
+      });
+    };
+  });
+  const times = frames(performance.interval.end);
+  const sample = measureFrames(bind.value, times);
+  const featured = workload === "contact" || workload === "office" || workload === "office-40";
+  const boundaries = performance.actions
+    .filter(({ performer }) => featured || performer === composition.performers[0]!.subject)
+    .flatMap(({ entry, interval, events }) => [
+      entry, interval.end, ...(featured ? events.map(({ filmSecond }) => filmSecond) : []),
+    ]);
   const verify = measure(() =>
     verifySeekOrder(
-      (time) =>
-        hash(
-          evidenceJson(
-            bind.value.map((read) => {
-              const pose = read(time);
-              return slots.map((slot) => {
-                assert(pose[slot], `Expected requested bone ${slot} at ${time}`);
-                return pose[slot];
-              });
-            }),
-          ),
-        ),
-      performance.end,
+      (time) => hash(evidenceJson(bind.value(time))),
+      performance.interval.end,
       boundaries,
       seed,
       engine.geometry.AutoMovieGeometryMath.seededValue,
     ),
   );
-  const contact = featured
-    ? performance.frame({
-        people: subjects.map(({ subject }) => ({
-          subject,
-          pose: true,
-          posture: true,
-          contacts: true,
-        })),
-        props: (composition.objects ?? []).map(({ subject }) => ({
-          subject,
-          frame: true,
-          state: true,
-        })),
-      })
-    : undefined;
-  const fidelityHash = contact?.success === true
+  const fidelityHash = featured
     ? verifySeekOrder(
-        (time) => hash(evidenceJson(contact.value(time))),
-        performance.end,
+        (filmSecond) => {
+          const instant = { filmSecond };
+          const read = performance.read(instant);
+          if (!read.success) throw new Error(JSON.stringify(read.errors));
+          const props = (composition.objects ?? []).map(({ subject }) => {
+            const prop = performance.prop(subject, instant);
+            if (!prop.success) throw new Error(JSON.stringify(prop.errors));
+            return { subject, frame: prop.value };
+          });
+          return hash(evidenceJson({
+            frame: read.value,
+            props,
+            contacts: performance.contacts,
+            custody: performance.custody,
+            interactions: performance.interactions,
+          }));
+        },
+        performance.interval.end,
         boundaries,
         seed,
         engine.geometry.AutoMovieGeometryMath.seededValue,
@@ -971,7 +964,7 @@ function measureHuman(
     fidelityHash,
     fps,
     bones,
-    duration: performance.end,
+    duration: performance.interval.end,
     fixture: fixture.timing,
     firstPrepare: cold.timing,
     repeatPrepare: warm.timing,
@@ -1010,55 +1003,45 @@ function measureOfficeControl(
   const subject = "reader";
   const performers = [{ subject, body: "m1" }];
   const input = { seed: String(seed), performers, actions: 40, spanSeconds: 1 };
-  function stand(
-    context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"opening" | "middle">>> {
-    const posture = context.entry.posture;
-    return motions.AutoMovieMotionCompiler.human<"opening" | "middle">({
-      type: "human",
-      timing: motions.AutoMovieMotionHumanPhases.sequenceResult<"opening" | "middle">({
-        phases: [
-          { name: "opening", length: 0.5, fixed: true, event: false },
-          { name: "middle", length: 0.5, fixed: true, event: true },
-        ],
-      }),
-      base: { type: "input", operation: "poseKeys", index: 0 },
-      parts: [],
-      policy: {},
-    })(context, {
-      operands: [
-        motions.AutoMovieMotionHumanPose.root<"opening" | "middle" | "start" | "end">({
-          frame: "world",
-          keys: [
-            { time: "start", posture },
-            { time: "end", posture },
-          ],
-        }),
-      ],
-    });
+  const location = { file: "run.cts", line: 1000, column: 3 };
+  const compiler = new source.engine.Compiler();
+  try {
+    const prepare = () => {
+      let chain = motions.AutoMovieMotionHumanChain.subject(subject);
+      for (let i = 0; i < input.actions; ++i)
+        chain = chain.play({
+          id: "stand-" + i, name: "stand", location,
+          law: {
+            type: "human", timing: { type: "input" },
+            base: { type: "entered", props: {} }, parts: [], policy: {},
+          },
+          binding: {
+            timing: { phases: [
+              { name: "opening", length: 0.5, fixed: true, event: false },
+              { name: "middle", length: 0.5, fixed: true, event: true },
+            ] },
+          },
+        });
+      return compiler.motion.prepare({
+        type: "performance", id: "office-40", location,
+        performers: [{
+          id: subject, location, seed: input.seed,
+          source: {
+            type: "spawn", subject: PlaygroundBodies.source("m1", subject),
+            frame: { position: origin, rotation: source.engine.geometry.AutoMovieGeometryQuaternion.identity() },
+          },
+          profile: { proficiency: { type: "level", level: "trained" } },
+          actions: chain.actions,
+        }],
+      }, { keypoints: [subject] });
+    };
+    recordMeasurementRefusal(
+      "office-40",
+      measureHuman(input, "office-40", seed, source, prepare),
+    );
+  } finally {
+    compiler.close();
   }
-  const prepare = () => {
-    let chain = motions.AutoMovieMotionHumanChain.subject(subject);
-    for (let i = 0; i < input.actions; ++i)
-      chain = chain.play({ name: "stand", template: stand, params: {} });
-    return motions.AutoMovieMotionHumanPerformance.prepare({
-      seed: input.seed,
-      performers: [
-        {
-          subject,
-          body: PlaygroundBodies.get("m1").body,
-          at: origin,
-          yaw: 0,
-          proficiency: { type: "level", level: "trained" },
-        },
-      ],
-      composition: chain.node,
-    });
-  };
-  recordMeasurementRefusal(
-    "office-40",
-    measureHuman(input, "office-40", seed, source, prepare),
-  );
 }
 
 function isInstanceMesh(child: THREE.Object3D): child is THREE.InstancedMesh {
