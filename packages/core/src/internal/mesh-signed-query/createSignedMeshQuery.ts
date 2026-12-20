@@ -10,7 +10,8 @@ import type {
   IAutoMovieSignedMeshQueryOptions,
 } from "@automovie/interface";
 
-import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
+import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
+const boundMeshQueryPoint = SharedMeshQueryHierarchy.boundMeshQueryPoint;
 
 import type { IBest } from "./IBest";
 import type { IEdge } from "./IEdge";

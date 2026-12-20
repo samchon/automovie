@@ -10,7 +10,8 @@ import type {
 
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 
-import { validateExpressionJoints } from "./validateExpressionJoints";
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const validateExpressionJoints = SharedModelValidation.validateExpressionJoints;
 
 const LOOK_AT: IAutoMovieLookAt = {
   type: "bone",

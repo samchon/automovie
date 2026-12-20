@@ -5,7 +5,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 import { HEAD } from "./HEAD";
 import { NECK } from "./NECK";
 import { prepareShareOf } from "./prepareShareOf";

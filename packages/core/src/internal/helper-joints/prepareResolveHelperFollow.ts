@@ -20,7 +20,8 @@ import { clampHelperPose } from "./clampHelperPose";
 import { findLastHelperPose } from "./findLastHelperPose";
 import { findLastJointPose } from "./findLastJointPose";
 import { prepareCloseHelpers } from "./prepareCloseHelpers";
-import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
+import { AutoMovieGeometrySkeletonBonesOperations as SharedSkeletonBones } from "@automovie/geometry";
+const prepareHelperDriverWeights = SharedSkeletonBones.prepareHelperDriverWeights;
 import { shareOfFollowTerm } from "./shareOfFollowTerm";
 
 const CLINICAL_AXES = AutoMovieGeometryKinematicsOperations.CLINICAL_AXES;

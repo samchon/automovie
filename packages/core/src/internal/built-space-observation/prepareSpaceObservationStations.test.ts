@@ -14,9 +14,8 @@ import {
 import {
   canonicalOriginTransform,
 } from "../test/engine/canonicalOriginTransform";
-import {
-  prepareSpaceObservationStations,
-} from "./prepareSpaceObservationStations";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const prepareSpaceObservationStations = SharedBuiltSpaceObservation.prepareSpaceObservationStations;
 
 function wall(
   id: string,

@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSpaceSubtreeContainment } from "./prepareSpaceSubtreeContainment";
-import { requireBuiltSpace } from "./requireBuiltSpace";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const requireBuiltSpace = SharedBuiltSpaceObservation.requireBuiltSpace;
 
 /**
  * Prepare containment in a fixed logical space and its descendants; an

@@ -9,7 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { modelPartMatrices } from "./modelPartMatrices";
+import { AutoMovieGeometryProductionModelOperations as SharedProductionModel } from "@automovie/geometry";
+const modelPartMatrices = SharedProductionModel.modelPartMatrices;
 
 const identityMatrix4 = AutoMovieGeometryMatrix4.identity;
 const transformPoint = AutoMovieGeometryMatrix4.transformPoint;

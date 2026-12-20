@@ -23,7 +23,8 @@ import type {
 
 import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
 
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import { prepareJointReader } from "../pose-resolution/prepareJointReader";

@@ -15,7 +15,8 @@ import type {
   IAutoMovieSpace,
 } from "@automovie/interface";
 
-import { tessellateSpace } from "../primitive-meshing/tessellateSpace";
+import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
+const tessellateSpace = SharedPrimitiveMeshing.tessellateSpace;
 import { measureRenderModel } from "./measureRenderModel";
 import { prepareRenderModelCitations } from "./prepareRenderModelCitations";
 

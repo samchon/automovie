@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
+import { AutoMovieGeometryPlanarAreaOperations as SharedPlanarArea } from "@automovie/geometry";
+const clipPlanarPolygonEdge = SharedPlanarArea.clipPlanarPolygonEdge;
 import type { Point } from "./Point";
 
 const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;

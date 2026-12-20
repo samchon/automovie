@@ -16,7 +16,8 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
 import { growPlanting } from "../planting-growth/growPlanting";

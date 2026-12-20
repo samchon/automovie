@@ -21,7 +21,8 @@ import {
   type IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "../motion-chain/resolve-chain-effector-base-rotation/isDescendant";
 import { prepareFromPrepared } from "../motion-chain/resolve-chain-effector-base-rotation/prepareFromPrepared";

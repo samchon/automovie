@@ -17,7 +17,8 @@ import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
 import type { IPair } from "./IPair";
 import { declareOwnedClamp } from "./declareOwnedClamp";
 import { prepareConstraintPair } from "./prepareConstraintPair";
-import { readJointRomConstraint } from "./readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 const HUMANOID_JOINT_AXES = AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES;
 const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;

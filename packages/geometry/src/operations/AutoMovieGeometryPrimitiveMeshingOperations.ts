@@ -1,3 +1,6 @@
+import { vertexNormals as internalVertexNormals } from "../internal/primitive-meshing/vertexNormals";
+import { tessellateSurface as internalTessellateSurface } from "../internal/primitive-meshing/tessellateSurface";
+import { tessellateSpace as internalTessellateSpace } from "../internal/primitive-meshing/tessellateSpace";
 import { circleDirections as internalCircleDirections } from "../internal/primitive-meshing/circleDirections";
 import { realizeGeometry as internalRealizeGeometry } from "../internal/primitive-meshing/realizeGeometry";
 import { realizeGeometryResult as internalRealizeGeometryResult } from "../internal/primitive-meshing/realizeGeometryResult";
@@ -11,4 +14,7 @@ export namespace AutoMovieGeometryPrimitiveMeshingOperations {
   export const realizeGeometryResult = internalRealizeGeometryResult;
   export const tessellate = internalTessellate;
   export const tessellateToMesh = internalTessellateToMesh;
+  export const tessellateSpace = internalTessellateSpace;
+  export const tessellateSurface = internalTessellateSurface;
+  export const vertexNormals = internalVertexNormals;
 }

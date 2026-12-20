@@ -12,9 +12,10 @@ import type {
 
 import { isMaterialExtension } from "../internal/model-validation/isMaterialExtension";
 
-import { readImageFacts } from "../internal/model-validation/readImageFacts";
-import { validateModel as validateModelImplementation } from "../internal/model-validation/validateModel";
-import { validateProfileCapabilities as validateProfileCapabilitiesImplementation } from "../internal/model-validation/validateProfileCapabilities";
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const readImageFacts = SharedModelValidation.readImageFacts;
+const validateModelImplementation = SharedModelValidation.validateModel;
+const validateProfileCapabilitiesImplementation = SharedModelValidation.validateProfileCapabilities;
 import { validateTextureAssets as validateTextureAssetsImplementation } from "../internal/model-validation/validateTextureAssets";
 import { validateTextureScale as validateTextureScaleImplementation } from "../internal/model-validation/validateTextureScale";
 

@@ -11,7 +11,8 @@ import type {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
-import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
 
 import { appendNested } from "../validation-shared/appendNested";

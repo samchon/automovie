@@ -6,7 +6,8 @@ import type {
 
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
 
-import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
+import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
+const createMeshWindingQuery = SharedMeshInspection.createMeshWindingQuery;
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";
 import { bounds } from "./bounds";

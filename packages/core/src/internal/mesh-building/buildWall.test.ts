@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieWallOpening } from "@automovie/interface";
 
-import { appendMeshTopology } from "../shape-validation/appendMeshTopology";
+import { AutoMovieGeometryShapeValidationOperations as SharedShapeValidation } from "@automovie/geometry";
+const appendMeshTopology = SharedShapeValidation.appendMeshTopology;
 
 import { buildWall } from "./buildWall";
 

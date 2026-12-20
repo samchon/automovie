@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareConstraintClamp } from "./prepareConstraintClamp";
-import { readJointRomConstraint } from "./readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 export function prepareClampJointToSkeletonResolved(
   bone: IAutoMovieJointPose["bone"],

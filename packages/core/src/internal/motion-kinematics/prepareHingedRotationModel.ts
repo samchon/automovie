@@ -19,7 +19,8 @@ import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovi
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 import type { ISolution } from "../motion-distal-twist/ISolution";
 import { prepareSolveProjection } from "../motion-distal-twist/prepareSolveProjection";
 import { basisOf } from "../motion-frame/basisOf";

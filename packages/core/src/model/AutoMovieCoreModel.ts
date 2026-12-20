@@ -5,8 +5,9 @@ import {
   type IAutoMovieModelPartPoints,
 } from "@automovie/interface";
 
-import { modelGaits } from "../internal/model-parts/modelGaits";
-import { modelPartMatrices } from "../internal/model-parts/modelPartMatrices";
+import { AutoMovieGeometryProductionModelOperations as SharedProductionModel } from "@automovie/geometry";
+const modelGaits = SharedProductionModel.modelGaits;
+const modelPartMatrices = SharedProductionModel.modelPartMatrices;
 import { modelPartPoints } from "../internal/model-parts/modelPartPoints";
 
 /** Reads the motion repertoire and rest-frame geometry of an admitted model. */

@@ -2,7 +2,8 @@ import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geomet
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
+import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
+const boundMeshQueryPoint = SharedMeshQueryHierarchy.boundMeshQueryPoint;
 import { consider } from "./consider";
 import { createSignedMeshQueryVisit } from "./createSignedMeshQueryVisit";
 import type { IBest } from "./IBest";

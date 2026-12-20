@@ -8,7 +8,8 @@ import {
 } from "@automovie/interface";
 
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
-import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 
 import { reach } from "./reach";
 

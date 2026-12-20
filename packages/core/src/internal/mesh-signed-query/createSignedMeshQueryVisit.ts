@@ -1,6 +1,7 @@
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
-import { boundMeshQueryPoint } from "../mesh-query-hierarchy/boundMeshQueryPoint";
+import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
+const boundMeshQueryPoint = SharedMeshQueryHierarchy.boundMeshQueryPoint;
 import type { IBest } from "./IBest";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";

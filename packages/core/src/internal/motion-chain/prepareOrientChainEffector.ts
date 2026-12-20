@@ -19,7 +19,8 @@ import { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovie
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import type { ICaptured } from "./prepare-orient-chain-effector/ICaptured";
 import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "./prepare-orient-chain-effector/IOrientChainEffector";

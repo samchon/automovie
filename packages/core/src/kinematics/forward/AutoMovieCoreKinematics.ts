@@ -168,7 +168,8 @@ import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from ".
 import { prepareSwingConeBlend as prepareSwingConeBlendOwner } from "../../internal/joint-rom/prepareSwingConeBlend";
 
 import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
-import { readJointRomConstraint } from "../../internal/joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 import { restRelativeConstraint as convertRestRelativeConstraint } from "../../internal/joint-rom/restRelativeConstraint";
 
 import { indexSkeletonTopology as indexTopology } from "../../internal/kinematics/forward-kinematics/indexSkeletonTopology";

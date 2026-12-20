@@ -12,7 +12,8 @@ import type {
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 
-import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const validateSkeletonHelpers = SharedModelValidation.validateSkeletonHelpers;
 
 const HELPERS: readonly IAutoMovieHelperBone[] = HELPER_TEST_SKELETON.helpers!;
 

@@ -5,7 +5,8 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
-import { VISEMES } from "../dialogue-visemes/VISEMES";
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const VISEMES = SharedModelValidation.VISEMES;
 import { speakingVisemeShare } from "./speakingVisemeShare";
 
 /**

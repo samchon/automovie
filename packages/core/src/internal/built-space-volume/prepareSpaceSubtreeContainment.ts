@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { builtSpaceSubtree } from "./builtSpaceSubtree";
-import { prepareBuiltSpaceContainment } from "./prepareBuiltSpaceContainment";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const prepareBuiltSpaceContainment = SharedBuiltSpaceObservation.prepareBuiltSpaceContainment;
 
 /** Bind each descendant once, preserving declaration order and lazy geometry. */
 export function prepareSpaceSubtreeContainment(

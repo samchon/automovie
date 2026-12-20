@@ -7,8 +7,9 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
-import { tessellateSpace } from "./tessellateSpace";
-import { tessellateSurface } from "./tessellateSurface";
+import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
+const tessellateSpace = SharedPrimitiveMeshing.tessellateSpace;
+const tessellateSurface = SharedPrimitiveMeshing.tessellateSurface;
 
 const RULE: IAutoMovieHeightRule.IGraded = {
   kind: "graded",

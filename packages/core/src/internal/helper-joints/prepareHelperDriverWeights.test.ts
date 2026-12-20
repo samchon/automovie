@@ -10,7 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
-import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
+import { AutoMovieGeometrySkeletonBonesOperations as SharedSkeletonBones } from "@automovie/geometry";
+const prepareHelperDriverWeights = SharedSkeletonBones.prepareHelperDriverWeights;
 
 const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 

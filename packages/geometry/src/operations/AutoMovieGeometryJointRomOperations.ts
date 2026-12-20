@@ -1,3 +1,4 @@
+import { readJointRomConstraint as internalReadJointRomConstraint } from "../internal/joint-rom/readJointRomConstraint";
 import { clinicalToRig as internalClinicalToRig } from "../internal/joint-rom/clinicalToRig";
 import { gatedRange as internalGatedRange } from "../internal/joint-rom/gatedRange";
 import type { IRomGate as internalIRomGate } from "../internal/joint-rom/IRomGate";
@@ -35,4 +36,5 @@ export namespace AutoMovieGeometryJointRomOperations {
   export const ROM_TOLERANCE = internalROM_TOLERANCE;
   export const SWING_TWIST_EDGE = internalSWING_TWIST_EDGE;
   export const swingConeAngle = internalSwingConeAngle;
+  export const readJointRomConstraint = internalReadJointRomConstraint;
 }

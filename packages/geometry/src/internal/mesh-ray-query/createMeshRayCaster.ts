@@ -1,0 +1,24 @@
+import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import type {
+  IAutoMovieDetailedMeshRayCaster,
+  IAutoMovieMesh,
+} from "@automovie/interface";
+
+import { castRayHierarchy } from "./castRayHierarchy";
+
+const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
+const buildRayHierarchy = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy;
+
+export function createMeshRayCaster(
+  mesh: IAutoMovieMesh,
+  strategy: "indexed" | "linear" = "indexed",
+): IAutoMovieDetailedMeshRayCaster {
+  const indices: number[] = triangleIndicesOf(
+    mesh,
+    "Ray casting (complete triangle buffers)",
+  );
+  return castRayHierarchy(
+    buildRayHierarchy(mesh.positions, indices, strategy === "linear"),
+  );
+}

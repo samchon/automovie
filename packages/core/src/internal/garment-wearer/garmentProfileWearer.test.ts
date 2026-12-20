@@ -7,7 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
+import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
+const createMeshWindingQuery = SharedMeshInspection.createMeshWindingQuery;
 import { garmentProfileWearer } from "./garmentProfileWearer";
 
 const at = (x: number, y: number, z: number): IAutoMovieRigidTransform => ({

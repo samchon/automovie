@@ -7,8 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const validateTransformScalars = SharedModelValidation.validateTransformScalars;
 
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";
 import type { IValidatePreparedPose } from "./IValidatePreparedPose";

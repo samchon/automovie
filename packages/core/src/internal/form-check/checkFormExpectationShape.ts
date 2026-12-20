@@ -8,7 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
+import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
+const createMeshWindingQuery = SharedMeshInspection.createMeshWindingQuery;
 import { CHECK_FORM_EXPECTATION_AXES } from "./CHECK_FORM_EXPECTATION_AXES";
 import { ascending } from "./ascending";
 

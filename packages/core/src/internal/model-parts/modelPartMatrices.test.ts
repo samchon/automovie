@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSkeleton, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { modelPartMatrices } from "./modelPartMatrices";
+import { AutoMovieGeometryProductionModelOperations as SharedProductionModel } from "@automovie/geometry";
+const modelPartMatrices = SharedProductionModel.modelPartMatrices;
 
 const transformPoint = AutoMovieGeometryMatrix4.transformPoint;
 

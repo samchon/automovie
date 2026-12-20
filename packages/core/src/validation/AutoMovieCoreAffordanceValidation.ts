@@ -6,11 +6,12 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
-import { affordanceLeadingTravel as affordanceLeadingTravelImplementation } from "../internal/affordance-admission/affordanceLeadingTravel";
+const affordanceLeadingTravelImplementation = SharedModelValidation.affordanceLeadingTravel;
 
 import { prepareAffordanceFollowedTravel as prepareAffordanceFollowedTravelImplementation } from "../internal/affordance-admission/prepareAffordanceFollowedTravel";
 
-import { validateAffordance as validateAffordanceImplementation } from "../internal/affordance-admission/validateAffordance";
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const validateAffordanceImplementation = SharedModelValidation.validateAffordance;
 
 const affordanceFollowedTravelImplementation = AutoMovieGeometryAffordanceAdmissionOperations.affordanceFollowedTravel;
 const affordanceTravelRangeImplementation = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;

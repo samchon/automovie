@@ -3,7 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareBuiltSpaceContainment } from "./prepareBuiltSpaceContainment";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const prepareBuiltSpaceContainment = SharedBuiltSpaceObservation.prepareBuiltSpaceContainment;
 
 /**
  * Test a world point against one space's declared volume.

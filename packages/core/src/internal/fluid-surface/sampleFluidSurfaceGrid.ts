@@ -5,7 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { vertexNormals } from "../primitive-meshing/vertexNormals";
+import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
+const vertexNormals = SharedPrimitiveMeshing.vertexNormals;
 
 import type { IFluidSurfaceGrid } from "./IFluidSurfaceGrid";
 

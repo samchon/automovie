@@ -8,7 +8,8 @@ import type {
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
-import { GAZE_CHANNELS } from "./GAZE_CHANNELS";
+import { AutoMovieGeometryGazeAimOperations as SharedGazeAim } from "@automovie/geometry";
+const GAZE_CHANNELS = SharedGazeAim.GAZE_CHANNELS;
 import { GAZE_PRESETS } from "./GAZE_PRESETS";
 import type { IEyeChannels } from "./IEyeChannels";
 import type { IGazePreset } from "./IGazePreset";

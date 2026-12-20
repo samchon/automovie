@@ -31,7 +31,8 @@ import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovi
 import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
 
 import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import type { IChainRigJoint } from "./IChainRigJoint";
 import type { IPrepareChainRigConstantsHingeRangeReadResult } from "./IPrepareChainRigConstantsHingeRangeReadResult";

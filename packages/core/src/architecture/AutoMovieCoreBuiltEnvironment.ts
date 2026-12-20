@@ -3,7 +3,8 @@ import type {
   IAutoMovieSpaceObservationStation,
 } from "@automovie/interface";
 
-import { prepareSpaceObservationStations } from "../internal/built-space-observation/prepareSpaceObservationStations";
+import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
+const prepareSpaceObservationStations = SharedBuiltSpaceObservation.prepareSpaceObservationStations;
 
 /** Inspection station placement for the current renderer. */
 export namespace AutoMovieCoreBuiltEnvironment {

@@ -25,7 +25,8 @@ import { prepareResolveHumanoidSurfacePoint } from "../humanoid-surfaces/prepare
 import type { IClamp } from "../joint-rom/IClamp";
 
 import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";

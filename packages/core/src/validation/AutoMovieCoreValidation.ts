@@ -12,10 +12,12 @@ import {
 } from "@automovie/interface";
 
 import { validateDeclaredReferences as validateDeclaredReferencesImplementation } from "../internal/model-validation/validateDeclaredReferences";
-import { validateTransformScalars as validateTransformScalarsImplementation } from "../internal/model-validation/validateTransformScalars";
-import { validateUniqueValues as validateUniqueValuesImplementation } from "../internal/model-validation/validateUniqueValues";
+const validateTransformScalarsImplementation = SharedModelValidation.validateTransformScalars;
+import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+const validateUniqueValuesImplementation = SharedModelValidation.validateUniqueValues;
 import { validatePose } from "../internal/pose-admission/validatePose";
-import { validateColor as internalValidateColor } from "../internal/validation-diagnostics/validateColor";
+import { AutoMovieGeometryValidationDiagnosticsOperations as SharedValidationDiagnostics } from "@automovie/geometry";
+const internalValidateColor = SharedValidationDiagnostics.validateColor;
 import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";
 import { validateExpression } from "../internal/validation-shared/validateExpression";

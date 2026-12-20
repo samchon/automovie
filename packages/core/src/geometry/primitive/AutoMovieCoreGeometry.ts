@@ -96,7 +96,8 @@ import {
 import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
 import { ellipseSemiAxisRamanujan1 as ellipseSemiAxisRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipseSemiAxisRamanujan1";
 import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../../internal/feature-edges/featureEdgeDistance";
-import { measureFeatureEdges as measureFeatureEdgesImplementation } from "../../internal/feature-edges/measureFeatureEdges";
+import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
+const measureFeatureEdgesImplementation = SharedMeshInspection.measureFeatureEdges;
 import { prepareFeatureEdgeDistance as prepareFeatureEdgeDistanceImplementation } from "../../internal/feature-edges/prepareFeatureEdgeDistance";
 import { checkFormExpectation as checkFormExpectationImplementation } from "../../internal/form-check/checkFormExpectation";
 import { countAtLeast as countAtLeastImplementation } from "../../internal/form-check/countAtLeast";
@@ -119,15 +120,17 @@ import { assertDeformedTriangles as assertDeformedTrianglesImplementation } from
 import { createMeshDeformer as createMeshDeformerImplementation } from "../../internal/mesh-deformation/createMeshDeformer";
 import { countMeshComponents as countMeshComponentsImplementation } from "../../internal/mesh-inspection/countMeshComponents";
 
-import { measureMeshDefects as measureMeshDefectsImplementation } from "../../internal/mesh-inspection/measureMeshDefects";
+const measureMeshDefectsImplementation = SharedMeshInspection.measureMeshDefects;
 
-import { subjectBoxesOverlap as subjectBoxesOverlapImplementation } from "../../internal/mesh-measures/subjectBoxesOverlap";
-import { boundMeshQueryPoint as boundMeshQueryPointImplementation } from "../../internal/mesh-query-hierarchy/boundMeshQueryPoint";
+const subjectBoxesOverlapImplementation = SharedMeshInspection.subjectBoxesOverlap;
+import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
+const boundMeshQueryPointImplementation = SharedMeshQueryHierarchy.boundMeshQueryPoint;
 
 import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../../internal/mesh-ray-query/createMeshDepthSampler";
-import { createMeshRayCaster as createMeshRayCasterImplementation } from "../../internal/mesh-ray-query/createMeshRayCaster";
-import { createMeshRayRefitter as createMeshRayRefitterImplementation } from "../../internal/mesh-ray-query/createMeshRayRefitter";
-import { prepareBoxRay } from "../../internal/mesh-ray-query/prepareBoxRay";
+import { AutoMovieGeometryMeshRayQueryOperations as SharedMeshRayQuery } from "@automovie/geometry";
+const createMeshRayCasterImplementation = SharedMeshRayQuery.createMeshRayCaster;
+const createMeshRayRefitterImplementation = SharedMeshRayQuery.createMeshRayRefitter;
+const prepareBoxRay = SharedMeshRayQuery.prepareBoxRay;
 import { boundConvexSeparation as proveConvexSeparation } from "../../internal/mesh-separation/boundConvexSeparation";
 import { boundProjectionSeparation as proveProjectionSeparation } from "../../internal/mesh-separation/boundProjectionSeparation";
 import { boundTriangleAttachmentContact as proveTriangleAttachmentContact } from "../../internal/mesh-separation/boundTriangleAttachmentContact";
@@ -136,14 +139,15 @@ import { measureProjectionIntervals as readProjectionIntervals } from "../../int
 import { prepareMeshSeparationQuery as bindMeshSeparation } from "../../internal/mesh-separation/prepareMeshSeparationQuery";
 import { createSignedMeshQuery as createSignedMeshQueryImplementation } from "../../internal/mesh-signed-query/createSignedMeshQuery";
 
-import { createMeshWindingQuery as createMeshWindingQueryImplementation } from "../../internal/mesh-winding/createMeshWindingQuery";
+const createMeshWindingQueryImplementation = SharedMeshInspection.createMeshWindingQuery;
 import { measureModelContacts as measureModelContactsImplementation } from "../../internal/model-contacts/measureModelContacts";
 import { measureModelCrossings as measureModelCrossingsImplementation } from "../../internal/model-contacts/measureModelCrossings";
 import { separateMeshSequence as separateMeshSequenceImplementation } from "../../internal/model-contacts/separateMeshSequence";
 import { intersectConvexPolygons as intersectConvexPolygonsImplementation } from "../../internal/planar-intersection/intersectConvexPolygons";
 
-import { tessellateSpace as tessellateSpaceImplementation } from "../../internal/primitive-meshing/tessellateSpace";
-import { tessellateSurface as tessellateSurfaceImplementation } from "../../internal/primitive-meshing/tessellateSurface";
+import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
+const tessellateSpaceImplementation = SharedPrimitiveMeshing.tessellateSpace;
+const tessellateSurfaceImplementation = SharedPrimitiveMeshing.tessellateSurface;
 
 import { integrateRadialField as integrateRadialFieldImplementation } from "../../internal/radial-field/integrateRadialField";
 import { fitSubdivisionDomain as fitSubdivisionDomainImplementation } from "../../internal/subdivision-fitting/fitSubdivisionDomain";

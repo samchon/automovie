@@ -9,7 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
-import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
+const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import { plantingPrepareChainRigConstants } from "./plantingPrepareChainRigConstants";
 

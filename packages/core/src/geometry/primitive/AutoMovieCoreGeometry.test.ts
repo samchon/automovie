@@ -18,7 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { appendMeshTopology } from "../../internal/shape-validation/appendMeshTopology";
+import { AutoMovieGeometryShapeValidationOperations as SharedShapeValidation } from "@automovie/geometry";
+const appendMeshTopology = SharedShapeValidation.appendMeshTopology;
 import {
   createBicubicPlaneRecipe,
 } from "../../internal/test/engine/createBicubicPlaneRecipe";

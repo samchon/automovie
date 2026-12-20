@@ -1,5 +1,6 @@
 import { AutoMovieGeometryGazeAimOperations } from "@automovie/geometry";
-import { GAZE_CHANNELS } from "./GAZE_CHANNELS";
+import { AutoMovieGeometryGazeAimOperations as SharedGazeAim } from "@automovie/geometry";
+const GAZE_CHANNELS = SharedGazeAim.GAZE_CHANNELS;
 
 import type { IGazePreset } from "./IGazePreset";
 
