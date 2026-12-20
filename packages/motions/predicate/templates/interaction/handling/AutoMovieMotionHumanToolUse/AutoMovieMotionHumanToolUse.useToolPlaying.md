@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It names the tool-use template as one `useTool` play of a chain with the supplied parameters, carrying the template identity and params for later compiler preparation.
+The entered support carries the working hand. The tool, carry and repeated reach share the same prop and grip.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls no helper and returns the literal `{ name: "useTool", template: useTool, params }` playing record without computing anything.
+The author supplies the work frame, stroke geometry, count and cycle duration. The motion compiler resolves the grip, work contacts and return.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanToolUse.useToolPlaying: Motion template. It names the tool-use template as one `useTool` play of a chain with the supplied parameters, carrying the template identity and params for later compiler preparation. The feature cases `tool-hammer`, `tool-saw`, `tool-stir` and `tool-screwdriver` in `packages/motions/src/executable/cases/feature/toolFeatures.ts` play the work as the chain step `useToolPlaying` returns, after a stand and a pickup of the tool from the bench. They require the step's `contact1` through `contact4` events, with the tool's `face` meeting the work within the site tolerance at each, and the right hand gripping the tool at `contact1`. So the playing plays the tool-use template with its params.
+AutoMovieMotionHumanToolUse.test.ts exercises the left-handed saw, both endpoints, the three contacts and uninterrupted custody. The tool feature cases retain their contact and grip promises.

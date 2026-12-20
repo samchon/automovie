@@ -1,47 +1,38 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanUseTool,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanTool } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanTool";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-import { useHumanTool } from "../../../internal/tool-use/useHumanTool";
+type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
-/**
- * Working with a tool held in one hand.
- */
+/** Repeated work from the entered support with the working hand already occupied. */
 export namespace AutoMovieMotionHumanToolUse {
-  /**
-   * Hammer, saw, stir or turn a screwdriver from the entered support.
-   *
-   * The tool is the prop the hand already holds. Its face meets the work, works
-   * `count` cycles and returns, the grip closed throughout. An authored surface
-   * normal directs the tool into that surface, such as a screw in a ceiling.
-   *
-   * Events: `ready` as the cycles start, `contact<n>` in each cycle and
-   * `recover` as the last one ends.
-   *
-   * @param context The occurrence, with the tool, the work and the cycles bound.
-   * @returns The prepared tool work, or findings. `affordance` means no hand
-   *   holds the tool or a site is missing, and `reach` means the work lies
-   *   beyond the arm.
-   */
-  export function useTool(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return useHumanTool(context);
+  /** Keep the tool gripped from approach through recovery, including every contact. */
+  export function useTool(props: AutoMovieMotionHumanTool.ICycles): Play {
+    const { side, prop } = props;
+    const { clock, operation } = AutoMovieMotionHumanTool.cycles(props);
+    return {
+      name: "useTool",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
+        policy: { decisive: "ready" },
+      },
+      binding: {
+        timing: clock,
+        groups: {
+          work: [
+            AutoMovieMotionHumanCustody.tool({ prop, side, tip: "face", from: "grip" }),
+            AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" }),
+            operation,
+          ],
+        },
+      },
+    };
   }
 
-  /** Name {@link useTool} with its parameters as one play of a chain. */
-  export function useToolPlaying(
-    params: IAutoMovieMotionHumanUseTool.IParams,
-  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanUseTool.IParams> {
-    return { name: "useTool", template: useTool, params };
+  /** Place the same tool declaration on a performer's chain. */
+  export function useToolPlaying(props: AutoMovieMotionHumanTool.ICycles): Play {
+    return useTool(props);
   }
 }
