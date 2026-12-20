@@ -7,17 +7,20 @@ export interface IAutoMovieHumanConstructionInput extends IAutoMovieCompilerNode
   readonly type: "skin";
   readonly human: IAutoMovieCompilerUse<IAutoMovieHumanInput>;
   /**
-   * Construction chord tolerance in metres.
+   * Body tessellation chord tolerance in metres. Required for the default
+   * conic construction. Omit it for a cage, whose ports and rings determine
+   * its subdivision layout.
    *
    * @exclusiveMinimum 0
    */
-  readonly chord: number;
-  /** Optional per-face chord tolerances in metres. */
+  readonly chord?: number;
+  /** Per-face chord tolerances in metres for conic surfaces only. */
   readonly chords?: Readonly<Record<string, number>>;
-  /** Omission leaves tessellation to the chord tolerance. */
+  /** Optional conic display grids. Otherwise the chord tolerance controls sampling. */
   readonly grid?: Readonly<Record<string, IAutoMovieHumanConstructionInput.IGrid>>;
   /**
-   * Eye and mouth piece chord tolerance in metres.
+   * Eye and mouth piece chord tolerance in metres, independent of the body
+   * construction. Required for both conic and cage requests.
    *
    * @exclusiveMinimum 0
    */
@@ -25,7 +28,11 @@ export interface IAutoMovieHumanConstructionInput extends IAutoMovieCompilerNode
   /** Omitted overrides retain the piece tolerance. */
   readonly eyeGrid?: Readonly<Record<string, IAutoMovieConstructionRealization.IFaceGrid>>;
   readonly mouth?: IAutoMovieHumanConstructionInput.IMouth;
-  /** Omission retains the conic construction. Unsupported cage regions refuse. */
+  /**
+   * Defaults to conic. A cage rejects body chord and grid controls. Its
+   * subdivision layout makes no promise about a maximum surface chord error.
+   * Unsupported cage regions refuse.
+   */
   readonly construction?: "conic" | "cage";
   /** Contact demands the material chart and self-contact regions. */
   readonly detail: "draw" | "coordinates" | "contact";
