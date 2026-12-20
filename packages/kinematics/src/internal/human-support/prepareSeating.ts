@@ -50,7 +50,7 @@ export function prepareSeating(
     contacts.push({ ...prior, action, start, end: from });
     // Reverse the seated transition's knee-height forward lean (Janssen,
     // Bussmann and Stam 2002, Phys Ther 82:866, AutoMovieMotionHumanBase.sitDown).
-    if (from > start) pitch.push({ second: from, value: 35 * Q.DEG2RAD });
+    if (from > start) pitch.push({ second: from, value: 35 });
   } else {
     const list = part.props.contacts;
     const pelvis = list?.find((c) => c.effector.type === "pelvis");
@@ -75,11 +75,16 @@ export function prepareSeating(
       if (p === "entered" || !("joints" in p) || Object.keys(p.joints).length || p.yaw || p.roll ||
           typeof p.pitch !== "number" || !second || !(second > pitch.at(-1)!.second && second < to))
         return fail("service", "The seated posture needs an independent joint fit.");
-      pitch.push({ second, value: p.pitch * Q.DEG2RAD });
+      pitch.push({ second, value: p.pitch });
     }
   }
   if (!(start <= from && from < to && to <= end)) return fail("timing", "Invalid seat transition interval.");
-  pitch.push({ second: to, value: 0 });
+  const settle = !rising && pitch.length > 1
+    ? Math.min(end, ...row.instants.map((i) => i.filmSecond).filter((s) => s > to)) : to;
+  // Keep the centre forward until the seat takes the load. Releasing
+  // the lean before touchdown pulls the capture point behind the heels.
+  if (to < settle) pitch.push({ second: to, value: pitch.at(-1)!.value });
+  pitch.push({ second: settle, value: 0 });
   const rest = Sampling.prepareMinimumJerk();
   const angle = poseCurve(pitch, rest);
   const flex = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
@@ -121,17 +126,34 @@ export function prepareSeating(
   }
   const landed = [...final.values()];
   const delta = V.subtract(destination, origin);
-  const interpolate = V.prepareLerp(origin, destination);
+  // Rearward travel counters the forward lean while the vertical drop
+  // continues to touchdown. Minimize the squared departures from both
+  // timing profiles by taking their mean in the horizontal plane.
+  const retreat = !rising && pitch.length > 2 ? pitch[1]!.second : to;
+  const across = { x: delta.x, y: 0, z: delta.z };
+  // Esola et al. 1996, Spine 21:71, as in prepareTrunk. The pelvis
+  // supplies 64% of forward flexion, lumbar and thoracic joints the rest.
+  const spine = (["spine", "chest"] as const).flatMap((bone) => rig.parents.has(bone)
+    ? [{ joint: final.get(bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 },
+      share: bone === "spine" ? 0.28 : 0.08 }] : []);
+  const pelvic = 1 - spine.reduce((sum, item) => sum + item.share, 0);
   function at(second: number, left: boolean): ITravelPose {
     const u = Math.max(0, Math.min(1, (second - from) / (to - from)));
     const a = angle.at(second, left);
-    const rotation = Q.multiply(root.rotation, flex(a.value));
+    const rotation = Q.multiply(root.rotation, flex(a.value * pelvic));
     const arm = Q.rotateVector(rotation, socket!.position);
-    const position = V.subtract(interpolate(rest.share(u)), arm);
-    const angularVelocity = V.scale(axis, a.rate);
-    const velocity = V.subtract(V.scale(delta, rest.rate(u) / (to - from)), V.cross(angularVelocity, arm));
-    return { root: { position, rotation }, velocity, angularVelocity, limbs, joints: second >= to ? landed : joints };
+    const v = Math.max(0, Math.min(1, (second - from) / (retreat - from)));
+    const seat = V.addScaled(origin, delta, rest.share(u));
+    const position = V.subtract(V.addScaled(seat, across, (rest.share(v) - rest.share(u)) / 2), arm);
+    const angularVelocity = V.scale(axis, a.rate * pelvic * Q.DEG2RAD);
+    const rate = rest.rate(u) / (to - from);
+    const speed = V.addScaled(V.scale(delta, rate), across, (rest.rate(v) / (retreat - from) - rate) / 2);
+    const velocity = V.subtract(speed, V.cross(angularVelocity, arm));
+    const base = second >= to ? landed : joints;
+    return { root: { position, rotation }, velocity, angularVelocity, limbs, joints: a.value === 0 ? base :
+      [...base.filter((j) => j.bone !== "spine" && j.bone !== "chest"), ...spine.map(({ joint, share }) =>
+        ({ ...joint, flexion: (joint.flexion ?? 0) + share * a.value }))] };
   }
   return { success: true, value: { contacts, footfalls: [], at,
-    knots: [...new Set([...pitch.map((key) => key.second), end])] } };
+    knots: [...new Set([...pitch.map((key) => key.second), to, end])].sort((a, b) => a - b) } };
 }

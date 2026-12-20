@@ -31,7 +31,7 @@ export function seatStation(
   const surface = carrier !== undefined && name !== undefined ? station?.(carrier, name) : undefined;
   if (carrier !== undefined ? !surface : point !== undefined) return undefined;
   const position = at ?? surface?.position;
-  const rotation = yaw === undefined ? surface?.rotation : Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw * Q.DEG2RAD);
+  const rotation = yaw === undefined ? surface?.rotation : Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
   if (!position || !rotation || seat.pitch || seat.roll || rotation.x || rotation.z) return undefined;
   const socket = rigSite(rig, bones, "seat");
   const hip = bones[Index.leftUpperLeg], knee = bones[Index.leftLowerLeg];
