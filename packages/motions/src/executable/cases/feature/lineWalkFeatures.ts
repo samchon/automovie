@@ -26,19 +26,18 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
-          subject: "line",
+          id: "line",
+          location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 30, column: 11 },
           frame: {
             position: { x: 0, y: 0, z: 0 },
             rotation: AutoMovieGeometryQuaternion.identity(),
           },
           points: {},
-          shapes: [],
-          affordances: [],
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "walk",
-        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 41, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 40, column: 9 },
         ...AutoMovieMotionHumanBalanceWalk.lineWalk({
           type: "footwork",
           on: "line",

@@ -1,20 +1,18 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBench,
-  AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
 
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanFootOffset } from "../../../internal/jump/prepareHumanFootOffset";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
+import { requireValue } from "../capturePerformance";
 import { FamilyCaseKit } from "../FamilyCaseKit";
 import { ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -45,10 +43,10 @@ export function sportFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** A football hanging a radius ahead of the chest mark, as the header delivers it. */
-function hanging(): IAutoMovieMotionHumanProp {
-  return requireArchetypeFixture(
+function hanging() {
+  return requireValue(
     ballStrikeCaseBall((radius) => ({ ...TRAP, z: TRAP.z + radius })),
-  ).prop;
+  );
 }
 
 /**
@@ -63,7 +61,7 @@ function thighTrap(): IMotionFeatureCase {
     event,
     action,
   });
-  const ball = hanging();
+  const { prop: ball, shapes } = hanging();
   const upright = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} } as const;
   const raised = {
     ...upright,
@@ -71,20 +69,21 @@ function thighTrap(): IMotionFeatureCase {
   } as const;
   return {
     name: "sport-thigh-trap",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 74, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 72, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [ball],
+    solids: { [ball.id]: shapes },
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "chestTrap",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 80, column: 9 },
-        ...AutoMovieMotionHumanSport.chestTrap({ ball: ball.subject, point: TRAP, impact: 0.28, recovery: 0.035 }),
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 79, column: 9 },
+        ...AutoMovieMotionHumanSport.chestTrap({ ball: ball.id, point: TRAP, impact: 0.28, recovery: 0.035 }),
       })
       .play({
         id: "thighTrap",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 85, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 84, column: 9 },
         ...AutoMovieMotionHumanSport.thighTrap({
-          ball: ball.subject,
+          ball: ball.id,
           side: "right",
           share: 0.55,
           gather: { seconds: 0.025, posture: upright },
@@ -127,19 +126,20 @@ function chestTrap(): IMotionFeatureCase {
     event,
     action: "chestTrap",
   });
-  const ball = hanging();
-  const centre: IMotionFeaturePoint = { type: "site", prop: ball.subject, site: "grip" };
+  const { prop: ball, shapes } = hanging();
+  const centre: IMotionFeaturePoint = { type: "site", prop: ball.id, site: "grip" };
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: "sport-chest-trap",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 136, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 135, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [ball],
+    solids: { [ball.id]: shapes },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "chestTrap",
       location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 141, column: 7 },
-      ...AutoMovieMotionHumanSport.chestTrap({ ball: ball.subject, point: TRAP, impact: 0.28, recovery: 0.4 }),
+      ...AutoMovieMotionHumanSport.chestTrap({ ball: ball.id, point: TRAP, impact: 0.28, recovery: 0.4 }),
     }),
     promises: [
       { type: "order", instants: [at("prepare"), at("trap"), at("relax")] },
@@ -558,17 +558,20 @@ function kick(): IMotionFeatureCase {
     event,
     action: "kickBall",
   });
-  const ball = football();
+  const { prop: ball, shapes } = requireValue(
+    ballStrikeCaseBall((radius) => ({ x: -0.1, y: radius, z: 0.3 })),
+  );
   return {
     name: "sport-kick-ball",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 564, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 566, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [ball],
+    solids: { [ball.id]: shapes },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "kickBall",
-      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 569, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 572, column: 7 },
       ...AutoMovieMotionHumanSport.kickBall({
-        ball: ball.subject,
+        ball: ball.id,
         foot: "right",
         backswing: 0.2,
         followThrough: 0.2,
@@ -589,7 +592,7 @@ function kick(): IMotionFeatureCase {
       },
       {
         type: "travel",
-        point: { type: "site", prop: ball.subject, site: "grip" },
+        point: { type: "site", prop: ball.id, site: "grip" },
         from: { type: "film", bound: "start" },
         to: at("stroke"),
         measure: "distance",
@@ -597,7 +600,7 @@ function kick(): IMotionFeatureCase {
       },
       {
         type: "travel",
-        point: { type: "site", prop: ball.subject, site: "grip" },
+        point: { type: "site", prop: ball.id, site: "grip" },
         from: at("stroke"),
         to: { type: "film", bound: "end" },
         measure: "floor",
@@ -617,11 +620,11 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: `sport-keeper-dive-${side}`,
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 620, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 623, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "goalkeeperDive",
-      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 624, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 627, column: 7 },
       ...AutoMovieMotionHumanSport.goalkeeperDive({
         side,
         feet: "both",
@@ -652,14 +655,4 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
       },
     ],
   };
-}
-
-/** A football lying just ahead of the right foot. */
-function football(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop({
-    id: "football",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 661, column: 5 },
-    subject: AutoMovieArchetypeSphericalBall.create(),
-    frame: { position: { x: -0.1, y: 0, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
-  });
 }

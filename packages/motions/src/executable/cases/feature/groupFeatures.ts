@@ -1,5 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
@@ -59,9 +59,10 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
 const REACTIONS = ["cheer", "deject", "startle", "brace"] as const;
 
 /** The focus the four watch, ahead and above them, with a point to look at. */
-function focus(): IAutoMovieMotionHumanProp {
+function focus(): IAutoMovieMotionPerformance.IProp {
   return {
-    subject: "focus",
+    id: "focus",
+    location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 65, column: 5 },
     frame: {
       position: { x: 0, y: 1.4, z: 3.75 },
       rotation: AutoMovieGeometryQuaternion.identity(),

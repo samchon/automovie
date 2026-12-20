@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanToolWork,
-  IAutoMovieMotionHumanUseTool,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanTool } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanTool";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -28,12 +28,12 @@ function work(
   point: IAutoMovieVector3,
 ): IMotionFeatureCase {
   const stirring: boolean = tool === "stir";
-  const params: IAutoMovieMotionHumanUseTool.IParams = {
-    tool,
+  const params: AutoMovieMotionHumanTool.ICycles = {
+    tool, side: "right", count: 4,
     prop: "tool",
     on: stirring
-      ? { kind: "prop", subject: "pot", point: "inside" }
-      : { kind: "point", at: point, frame: "world" },
+      ? { type: "site", entity: "pot", site: "inside" }
+      : { type: "world", transform: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
   };
   const props: IAutoMovieMotionHumanProp[] = [toolCaseHeld(tool, BENCH)];
   if (stirring)
@@ -58,6 +58,7 @@ function work(
         ...AutoMovieMotionHumanHandling.pickUp({
           prop: "tool",
           handle: "grip",
+          hand: "right",
           use: {
             tip: "face",
             line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
@@ -66,7 +67,7 @@ function work(
       })
       .play({
         id: "useTool",
-        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 69, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 70, column: 9 },
         ...AutoMovieMotionHumanToolUse.useToolPlaying(params),
       }),
     promises: [
