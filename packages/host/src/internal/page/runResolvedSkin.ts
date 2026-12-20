@@ -1,0 +1,55 @@
+import type { IAutoMovieCompilerSkinRequest } from "@automovie/compiler";
+import type { IAutoMovieModelProducts } from "@automovie/interface";
+import { randomUUID } from "node:crypto";
+import { open, rm, type FileHandle } from "node:fs/promises";
+import * as path from "node:path";
+
+import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
+import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
+import { loadProductionEsbuild } from "./loadProductionEsbuild";
+import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
+
+/** Read exactly the reported object from the child before SDK verification. */
+export async function runResolvedSkin(
+  root: string,
+  preparation: IAutoMovieModelProducts.ISkinPreparation,
+  signal: AbortSignal,
+  timeoutMs: number,
+  stderr?: (chunk: string) => void,
+): ReturnType<IAutoMovieCompilerSkinRequest["run"]> {
+  const output: string = path.join(root, "node_modules", ".cache", "automovie", randomUUID());
+  let esbuild: ReturnType<typeof loadProductionEsbuild>;
+  try {
+    esbuild = loadProductionEsbuild(root);
+  } catch (error) {
+    return { type: "build", message: String(error) };
+  }
+  try {
+    const report: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+      root, entry: path.join(__dirname, "encodeResolvedSkin"),
+      spec: preparation, output, esbuild, timeoutMs, signal,
+      ...(stderr === undefined ? {} : { stderr }),
+    });
+    if (!report.success)
+      return {
+        type: report.type === "build" ? "build" : report.stage ?? "report",
+        message: report.message,
+      };
+    signal.throwIfAborted();
+    const file: FileHandle = await open(output, "r");
+    try {
+      const info = await file.stat();
+      if (!info.isFile() || info.size !== report.bytes || !acceptableHumanSkinArchiveSize(info.size))
+        return { type: "report", message: "Skin archive size does not match the bounded report." };
+      const archive: Uint8Array<ArrayBuffer> = new Uint8Array(info.size);
+      const read = await file.read(archive, 0, archive.length, 0);
+      if (read.bytesRead !== archive.length)
+        return { type: "report", message: "Incomplete skin archive." };
+      return { identity: report.identity, archive };
+    } finally {
+      await file.close();
+    }
+  } finally {
+    await rm(output, { force: true });
+  }
+}

@@ -176,6 +176,35 @@ describe("createHumanSkinCachePlugin", () => {
     );
   }
 
+  test("the SDK route refuses specimen entries and mismatched resolved identities without running a child", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      let runs: number = 0;
+      const server: IServer = await startServer(root, {
+        onPrepare: (): void => { ++runs; },
+      });
+      try {
+        const target: string = "/__automovie/skin/prepare";
+        const headers = writeHeaders(server.port);
+        const body: string = JSON.stringify({
+          preparation: { identity: IDENTITY, parameters: {}, skeleton: {}, construction: {} },
+        });
+        assert.equal((await server.request("POST", target, { body })).status, 403);
+        assert.equal((await server.request("POST", target, {
+          headers, body: prepareBody({}),
+        })).status, 400);
+        const refused: IReply = await server.request("POST", target, { headers, body });
+        assert.equal(refused.status, 422);
+        assert.equal(JSON.parse(refused.body.toString())[0].kind, "archive");
+        assert.equal(runs, 0);
+        assert.equal(fs.existsSync(storeFile(root)), false);
+        await server.stop();
+        assert.equal((await server.request("POST", target, { headers, body })).status, 503);
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
   function storeFile(root: string, hash: string = HASH, version: string = VERSION): string {
     return path.join(
       root,

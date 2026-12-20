@@ -9,4 +9,4 @@ export function acceptableHumanSkinArchiveSize(size: number): boolean {
 }
 
 /** The most bytes one prepared skin archive may hold. */
-const MAXIMUM_BYTES: number = 1024 * 1024 * 1024;
+export const MAXIMUM_BYTES: number = 1024 * 1024 * 1024;

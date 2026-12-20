@@ -113,11 +113,13 @@ async function run(
       const fail = (error: unknown): void => stop({
         success: false,
         type: "run",
+        stage: "spawn",
         message: `preparation process failed: ${messageOf(error)}`,
       });
       const timer: NodeJS.Timeout = setTimeout((): void => stop({
         success: false,
         type: "run",
+        stage: "timeout",
         message: `preparation budget of ${props.timeoutMs} ms expired`,
       }), props.timeoutMs);
       const listener: Disposable | undefined = props.signal === undefined
@@ -149,6 +151,7 @@ async function run(
             resolve({
               success: false,
               type: "run",
+              stage: "exit",
               message: `preparation exited with ${signal ?? code}`,
             });
           else resolve(report(stdout.join("")));

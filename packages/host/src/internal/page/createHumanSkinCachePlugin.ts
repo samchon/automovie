@@ -1,3 +1,5 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { IAutoMovieModelProducts } from "@automovie/interface";
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
@@ -22,7 +24,9 @@ import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
-import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
+import { createCompilerStorage } from "./createCompilerStorage";
+import { runResolvedSkin } from "./runResolvedSkin";
+import { MAXIMUM_BYTES, acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 import { humanSkinCacheFailureStatus } from "./humanSkinCacheFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { publishHumanSkinArchive } from "./publishHumanSkinArchive";
@@ -32,14 +36,9 @@ import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
 /**
  * Install the same loopback archive store for both Vite page hosts.
  *
- * GET and PUT serve and accept browser-prepared archives exactly as before.
- * POST `/prepare` moves cold preparation out of Chromium: the entry module is
- * bundled and executed in a Node child, its archive staged, verified against
- * the requested identity and published before the response. Any failure —
- * no usable entry, a crashed or timed-out child, a mismatched identity — is
- * a failure response, never a stored or partial archive, so the browser
- * falls back to its in-page preparation. Reuse across pages comes from the
- * host's memory store and from the disk store they share.
+ * The resolved SDK route accepts only verified preparations. The separate
+ * human-skin transport serves the restricted executable's specimen archives.
+ * Neither path retries a refusal through the other.
  */
 export function createHumanSkinCachePlugin(
   root: string,
@@ -48,6 +47,8 @@ export function createHumanSkinCachePlugin(
 ): IHumanSkinCachePlugin {
   const resolvedRoot: string = path.resolve(root);
   const host: string = `127.0.0.1:${port}`;
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(resolvedRoot);
+  let compiler: AutoMovieCompiler | undefined;
   const skinArchives = options?.skinArchives;
   const modulePath: string | undefined = options?.modulePath;
   const bundleCache: Map<string, string> | undefined =
@@ -91,6 +92,10 @@ export function createHumanSkinCachePlugin(
 
   function configure(server: IHumanSkinCacheServer): void {
     server.middlewares.use(
+      "/__automovie/skin/prepare",
+      (req: IncomingMessage, res: ServerResponse): void => admit(req, res, "resolved"),
+    );
+    server.middlewares.use(
       "/__automovie/human-skin/prepare",
       (req: IncomingMessage, res: ServerResponse): void => admit(req, res, true),
     );
@@ -104,7 +109,7 @@ export function createHumanSkinCachePlugin(
   function admit(
     req: IncomingMessage,
     res: ServerResponse,
-    prepare: boolean,
+    prepare: boolean | "resolved",
   ): void {
     res.setHeader("Cache-Control", "no-store");
     if (signal.aborted) {
@@ -112,7 +117,7 @@ export function createHumanSkinCachePlugin(
       res.end();
       return;
     }
-    const task: Promise<void> = (prepare ? servePrepare : serve)(req, res)
+    const task: Promise<void> = (prepare ? servePrepare(req, res, prepare === "resolved") : serve(req, res))
       .catch((error: unknown): void => {
         if (res.destroyed) return;
         if (res.headersSent) res.destroy();
@@ -132,6 +137,7 @@ export function createHumanSkinCachePlugin(
   async function close(): Promise<void> {
     // An interrupted client cannot cancel a shared run. Only the server owns it.
     shutdown.abort();
+    compiler?.close();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
     if (options?.bundleCache === undefined) bundleCache?.clear();
@@ -237,6 +243,7 @@ export function createHumanSkinCachePlugin(
   async function servePrepare(
     req: IncomingMessage,
     res: ServerResponse,
+    resolved: boolean,
   ): Promise<void> {
     if (
       req.headers.host !== host ||
@@ -277,6 +284,38 @@ export function createHumanSkinCachePlugin(
     if (typeof body !== "object" || Array.isArray(body))
       return refuse(res, 400, "the preparation request is not an object");
     const record: Record<string, unknown> = body as Record<string, unknown>;
+    if (resolved) {
+      signal.throwIfAborted();
+      if (
+        !isPreparation(record.preparation) ||
+        (record.replace !== undefined && typeof record.replace !== "boolean") ||
+        Object.keys(record).some((key: string): boolean => key !== "preparation" && key !== "replace")
+      )
+        return refuse(res, 400, "Expected a resolved compiler skin preparation.");
+      const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
+      const result: Awaited<ReturnType<AutoMovieCompiler["prepareSkin"]>> =
+        await session.prepareSkin({
+          preparation: record.preparation,
+          maximumBytes: MAXIMUM_BYTES,
+          replace: record.replace === true,
+          storage,
+          run: (preparation, cancellation) =>
+            runResolvedSkin(resolvedRoot, preparation, cancellation, timeoutMs, stderr),
+        });
+      signal.throwIfAborted();
+      if (!result.success) {
+        res.statusCode = result.errors[0]?.kind === "archive" ? 422 : 500;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify(result.errors));
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/octet-stream");
+      res.setHeader("Content-Length", result.value.archive.byteLength);
+      res.setHeader("X-AutoMovie-Identity", result.value.identity);
+      res.end(result.value.archive);
+      return;
+    }
     const version: unknown = record.version;
     const identity: unknown = record.identity;
     const entry: unknown = record.entry;
@@ -665,4 +704,16 @@ async function resolvePrepareEntry(
     dir = parent;
   }
   return fromRoot;
+}
+
+/** Check the wire envelope. The SDK checks the resolved content and identity. */
+function isPreparation(input: unknown): input is IAutoMovieModelProducts.ISkinPreparation {
+  if (typeof input !== "object" || !input || Array.isArray(input)) return false;
+  if (!("identity" in input) || typeof input.identity !== "string" ||
+    !AutoMovieGeometrySha256DigestPattern.test(input.identity)) return false;
+  for (const key of ["parameters", "skeleton", "construction"]) {
+    const field: unknown = Reflect.get(input, key);
+    if (!field || typeof field !== "object" || Array.isArray(field)) return false;
+  }
+  return true;
 }
