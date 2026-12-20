@@ -115,9 +115,9 @@ describe("prepareTakeTextiles", () => {
     const prepared = prepareTakeTextiles(built, [], []);
     assert.equal(prepared.success, false);
     assert.equal(prepared.errors.length, 3);
-    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.path === "missing-surface" && error.axis === "effects"));
-    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.path === "thin-cord" && error.axis === "soft.contact.thickness"));
-    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.path === "raw-textile" && error.axis === "soft"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "missing-surface" && error.path === "effects"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "thin-cord" && error.path === "soft.contact.thickness"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.location?.subject === "raw-textile" && error.path === "soft"));
   });
 
   test("reports missing cloth data during sampling instead of synthesizing a surface", () => {
