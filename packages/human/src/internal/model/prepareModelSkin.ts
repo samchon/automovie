@@ -18,6 +18,7 @@ import { humanFinding } from "./humanFinding";
 import { humanJawRegistration } from "./humanJawRegistration";
 import { humanResult } from "./humanResult";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { readHumanScope } from "./readHumanScope";
 
 /** Resolve the neutral form before transferring it to a preparation child. */
 export function prepareModelSkin(
@@ -40,8 +41,9 @@ export function prepareModelSkin(
     errors: [humanFinding(producer, "reference", [], "a registered skin", "Unknown skin declaration.")],
   };
   const local: readonly IAutoMovieCompilerOwner[] = [...scope, { type: "skin", id: skin.id }];
-  const human: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = context.member(
-    "human", subject.id, subject.type === "reference" ? subject.scope ?? local : local,
+  const human: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = readHumanScope(
+    local, subject.type === "reference" ? subject.scope : local,
+    (owners: readonly IAutoMovieCompilerOwner[]) => context.member("human", subject.id, owners),
   );
   if (!human) return {
     success: false, value: null,

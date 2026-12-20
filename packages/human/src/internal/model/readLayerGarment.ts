@@ -5,6 +5,8 @@ import type {
   IAutoMovieGarmentDeclaration,
 } from "@automovie/interface";
 
+import { readHumanScope } from "./readHumanScope";
+
 /** Resolve a layer's reference at its lexical owner, preserving missing reads. */
 export function readLayerGarment(
   context: IAutoMovieCompilerQueryContext,
@@ -14,7 +16,8 @@ export function readLayerGarment(
   const ref: typeof layer.garment = layer.garment;
   if (ref.type === "garment") return ref;
   const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieGarmentDeclaration> | undefined =
-    context.member("garment", ref.id, ref.scope ?? [...owners, { type: "layer", id: layer.id }]);
+    readHumanScope([...owners, { type: "layer", id: layer.id }], ref.scope,
+      (scope: readonly IAutoMovieCompilerOwner[]) => context.member("garment", ref.id, scope));
   if (!member) return undefined;
   return {
     type: "garment", id: member.id, name: member.field("name")!.value,
