@@ -9,7 +9,6 @@ import type { IAutoMovieWaterFeature } from "../../fluid/IAutoMovieWaterFeature"
 import type { IAutoMoviePropSpec } from "../../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieMotion } from "../../motion/schedule/IAutoMovieMotion";
-import type { IAutoMovieSpace } from "../../scene/IAutoMovieSpace";
 import type { IAutoMovieServiceNetwork } from "../../service/IAutoMovieServiceNetwork";
 import type { IAutoMoviePlantingCluster } from "../../soft/IAutoMoviePlantingCluster";
 import type { IAutoMoviePlantingDomain } from "../../soft/IAutoMoviePlantingDomain";
@@ -22,7 +21,6 @@ import type { IAutoMovieEffectRecipe } from "../scene/IAutoMovieEffectRecipe";
 import type { IAutoMovieWorldEffectZone } from "../scene/IAutoMovieWorldEffectZone";
 import type { IAutoMovieWorldLandmark } from "../scene/IAutoMovieWorldLandmark";
 import type { IAutoMovieWorldRoute } from "../scene/IAutoMovieWorldRoute";
-import type { IAutoMovieWorldSurface } from "../scene/IAutoMovieWorldSurface";
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
 import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
 
@@ -48,9 +46,6 @@ export interface IAutoMovieSubjectContribution {
 
   /** Static visible placements this subject adds to the staged set. */
   set?: readonly IAutoMovieStageSetPiece[];
-
-  /** Locomotion spaces this subject contributes for later deterministic merge. */
-  spaces?: readonly IAutoMovieSpace[];
 
   /** Structured buildings retained for spatial queries and evidence. */
   builtEnvironments?: readonly IAutoMovieBuiltEnvironment[];
@@ -114,9 +109,6 @@ export interface IAutoMovieSubjectContribution {
 
   /** Named points this subject contributes to the world. */
   landmarks?: readonly IAutoMovieWorldLandmark[];
-
-  /** Queryable surfaces this subject contributes to the world. */
-  surfaces?: readonly IAutoMovieWorldSurface[];
 
   /** Named routes this subject contributes to the world. */
   routes?: readonly IAutoMovieWorldRoute[];

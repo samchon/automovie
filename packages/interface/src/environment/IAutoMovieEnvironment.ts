@@ -11,9 +11,8 @@ import type { IAutoMovieSetPieceSupport } from "./IAutoMovieSetPieceSupport";
  * frames.
  */
 export interface IAutoMovieEnvironment {
-  /** The stage set and optional merged support space for the shot program. */
-  stage: Required<Pick<IAutoMovieStage, "set">> &
-    Pick<IAutoMovieStage, "space">;
+  /** Visible placements for this environment. */
+  stage: Required<Pick<IAutoMovieStage, "set" | "environmentId">>;
 
   /** Runtime records for compiling a shot here, including the prepared world. */
   runtime: IAutoMovieEnvironment.IRuntime;

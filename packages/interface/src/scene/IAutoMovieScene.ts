@@ -1,21 +1,12 @@
-import type { IAutoMovieStage } from "../authoring/IAutoMovieStage";
 import type { IAutoMovieCamera } from "./IAutoMovieCamera";
 import type { IAutoMovieFog } from "./IAutoMovieFog";
-import type { IAutoMovieLight } from "./IAutoMovieLight";
 import type { IAutoMovieMedium } from "./IAutoMovieMedium";
-import type { IAutoMovieSceneEnvironment } from "./IAutoMovieSceneEnvironment";
 import type { IAutoMovieSceneNode } from "./IAutoMovieSceneNode";
-import type { IAutoMovieSpace } from "./IAutoMovieSpace";
 
 /**
- * A scene: placed characters, cameras, and lights, the top-level container the
- * viewer plays and the renderer bakes frames from.
+ * A scene names one environment for all its performances.
  *
- * The scene is the composition layer above individual rigs. It says where
- * characters stand, which motion or pose they perform, and how the frame is lit
- * and framed. A structured building owns rooms and lowers the world transforms
- * of its visible elements here. Actors and props remain ordinary scene nodes in
- * that same frame.
+ * SDFormat World.cc:1235–1242 keeps named lights with the world.
  */
 export interface IAutoMovieScene {
   /** Stable id. */
@@ -30,28 +21,8 @@ export interface IAutoMovieScene {
   /** Cameras; the first is the default render viewpoint when unspecified. */
   cameras: IAutoMovieCamera[];
 
-  /** Scene lights. */
-  lights: IAutoMovieLight[];
-
-  /**
-   * Physical render environment. Omitted or null, the scene declares no image
-   * lighting, and its beauty pass draws on the delivery tone curve at exposure
-   * one with no shadow map.
-   */
-  environment?: IAutoMovieSceneEnvironment | null;
-
-  /**
-   * The scene's space: standable surfaces and walkability. Absent or `null`
-   * means no declared space, and the engine uses the scalar ground plane.
-   *
-   * Staging authors it ({@link IAutoMovieStage.space}); the low-level viewer
-   * builder tessellates each nondegenerate patch for structural passes. Its
-   * ordinary material writes no beauty colour or depth, because semantic
-   * support does not establish that an authored physical floor exists.
-   * Heightfield interiors are planar triangle approximations of the bilinear
-   * height law.
-   */
-  space?: IAutoMovieSpace | null;
+  /** Unresolved ground or lighting ownership is a reference error. */
+  readonly environmentId: string;
 
   /**
    * The scene's atmosphere: exponential distance fog ({@link IAutoMovieFog}),
