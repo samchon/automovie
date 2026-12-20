@@ -28,6 +28,7 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
+import { humanFootSite } from "./humanFootSite";
 import { materialSiteInput, materialSiteMesh, humanMaterialSite } from "./humanMaterialSite";
 import { humanHumanoid } from "./humanHumanoid";
 import { humanPolygonContacts } from "./humanPolygonContacts";
@@ -81,6 +82,12 @@ export function installHumanModel(
       humanRings(key.input),
   });
   type Surface = ReturnType<typeof materialSiteInput>;
+  const footSite = registry.register<
+    Parameters<typeof humanFootSite>[0], IAutoMovieModelProducts.IHumanoidSite, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.footSite", keying: "content",
+    execute: (_context, key) => humanFootSite(key.input),
+  });
   const siteMesh = registry.register<
     Surface, Extract<ReturnType<typeof materialSiteMesh>, { success: true }>["value"], IAutoMovieModelReader.Finding, "content"
   >({
@@ -320,11 +327,24 @@ export function installHumanModel(
             },
             humanoidSite: (): IProjection<"humanoidSite"> => {
               if (demand.type !== "humanoidSite" ||
-                  demand.site !== "sternum" && !/^(palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented sternum, hand or digit surface");
+                  demand.site !== "sternum" && !/^(heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                return unavailable("humanoidSite", "an oriented sternum, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
-              const observations = member.field("observations")?.value ?? [];
+              const plantar = /^(heel|ball|toe|sole)/.test(demand.site);
+              const side = demand.site.endsWith("Left") ? "left" : "right";
+              const names: readonly string[] = plantar
+                ? [side + "Foot", side + "HalluxDistal", ...(demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])]
+                : materialSiteInput(demand.site, []).names;
+              const rows = member.child("observations");
+              const observations: IAutoMovieHumanInput.IObservation[] = [];
+              for (let i = 0; rows; ++i) {
+                const row = rows.child(i);
+                if (!row) break;
+                if (names.includes(row.child("joint")!.value) && row.child("posture")!.value === "T")
+                  observations.push(row.value);
+              }
+              if (plantar) return footSite(context, { type: "content", input: { site: demand.site, observations } });
               return material(context, { type: "content", input: {
                 site: demand.site, surface: materialSiteInput(demand.site, observations),
               } });

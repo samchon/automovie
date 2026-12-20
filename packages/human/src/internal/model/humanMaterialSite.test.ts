@@ -42,6 +42,13 @@ test("one hand supplies distinct local palm, back and grip frames without drives
   assert.ok(Math.abs(grip.value.point.x + 0.1) < 1e-12);
   assert.ok(grip.value.point.y < -0.025);
   assert.ok(palm.value.point.y < 0 && back.value.point.y > 0);
+  assert.ok(palm.value.normal.y < 0 && palm.value.forward.x < 0);
+  assert.ok(!materialSiteMesh(materialSiteInput("palmRight", [
+    { ...observations[0]!, wristRadius: 0 }, ...observations.slice(1),
+  ])).success);
+  assert.ok(!materialSiteMesh(materialSiteInput("palmRight", [
+    { ...observations[0]!, source: " " }, ...observations.slice(1),
+  ])).success);
   for (const frame of [palm.value, back.value, grip.value]) {
     assert.ok(Math.abs(V.length(frame.forward) - 1) < 1e-12);
     assert.ok(Math.abs(V.dot(frame.forward, frame.normal)) < 1e-12);

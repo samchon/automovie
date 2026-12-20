@@ -119,15 +119,23 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const axis = unit(V.subtract(toward, origin));
-    if (site === "sternum") {
-      const sternum = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_LIST.find(
-        (row) => row.region === site,
-      )?.definition;
-      if (!sternum || sternum.station.type !== "station" || sternum.station.bone !== bone ||
-          sternum.station.toward !== "neck" || !mesh.indices)
-        throw new Error("Missing chest-to-neck sternum station or indexed surface.");
-      const start = V.prepareLerp(origin, toward)(sternum.station.share);
-      const direction = unit(sternum.direction);
+    if (site === "sternum" || site.startsWith("palm")) {
+      let start: Point;
+      let direction: Point;
+      if (!mesh.indices) throw new Error("Missing indexed material surface.");
+      if (site === "sternum") {
+        const sternum = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_LIST.find(
+          (row) => row.region === site,
+        )?.definition;
+        if (!sternum || sternum.station.type !== "station" || sternum.station.bone !== bone ||
+            sternum.station.toward !== "neck")
+          throw new Error("Missing chest-to-neck sternum station or indexed surface.");
+        start = V.prepareLerp(origin, toward)(sternum.station.share);
+        direction = unit(sternum.direction);
+      } else {
+        start = V.prepareLerp(origin, toward)(0.5);
+        direction = down;
+      }
       const hit = exit(start, direction);
       // The station defines the ray. The sloped facet defines the contact plane.
       const indices = mesh.indices;
@@ -137,7 +145,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       };
       const a = vertex(0);
       const normal = unit(V.cross(V.subtract(vertex(1), a), V.subtract(vertex(2), a)));
-      if (!(V.dot(normal, direction) > 0)) throw new Error("No outward sternum exit.");
+      if (!(V.dot(normal, direction) > 0)) throw new Error(`No outward exit for ${site}.`);
       return { success: true, value: {
         bone, point: V.subtract(hit.point, origin), normal, forward: tangent(axis, normal),
       } };
