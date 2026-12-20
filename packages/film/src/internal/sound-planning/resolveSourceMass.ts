@@ -1,13 +1,11 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
-  IAutoMovieCompiledShotSource,
   IAutoMovieVector3,
   type IAutoMovieConstraintError,
   type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
-import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 
 import type { ISoundMass } from "./ISoundMass";
 
@@ -37,12 +35,12 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * A subject table with no resolved member produces a coverage finding.
  */
 export function resolveSourceMass(
-  compiled: IAutoMovieCompiledShotSource,
+  compiled: { readonly shot: { readonly id: string } },
   subjects: readonly string[],
-  current: readonly (ISoundSubjectSample | undefined)[],
+  current: readonly (ISoundMass | undefined)[],
   path: string,
 ): IAutoMovieResult<ISoundMass, IAutoMovieConstraintError, null> {
-  const resolved: ISoundSubjectSample[] = current.filter(
+  const resolved: ISoundMass[] = current.filter(
     (source) => source !== undefined,
   );
   const count: number = resolved.reduce(
