@@ -7,6 +7,25 @@ import { planGltfAttribute } from "./planGltfAttribute";
 import { writeGltfStreams } from "./writeGltfStreams";
 
 describe("glTF scalar stream packing", (): void => {
+  test("packs each UV once for both tangent preparation and delivery", (): void => {
+    const buffer: IGltfBuffer = { length: 0, limit: 16, views: [], streams: [], accessors: [] };
+    let reads: number = 0;
+    const input: ArrayLike<number> = {
+      length: 2,
+      get 0(): number { ++reads; return 1 + 2 ** -24; },
+      get 1(): number { ++reads; return -0; },
+    };
+    assert.equal(planGltfAttribute(buffer, "TEXCOORD_0", input, 1, "uv"), 0);
+    const packed: ArrayLike<number> = buffer.streams[0]!.values;
+    assert.deepEqual(packed, Float32Array.of(1, -0));
+    assert.equal(planGltfAttribute(buffer, "TEXCOORD_0", packed, 1, "uv"), 1);
+    assert.equal(buffer.streams[1]!.values, packed);
+    const bytes: Uint8Array = new Uint8Array(buffer.length);
+    writeGltfStreams(bytes, buffer.streams);
+    assert.deepEqual([...bytes], [0, 0, 128, 63, 0, 0, 0, 128, 0, 0, 128, 63, 0, 0, 0, 128]);
+    assert.equal(reads, 2);
+  });
+
   test.each([4, 1])("writes little-endian components inside a BIN slice at byte %i", (start: number): void => {
     // The first 0.5 ulp tie narrows to 1. The next rounds up to the even
     // significand ending in binary 10. Only the destination slice is writable.
