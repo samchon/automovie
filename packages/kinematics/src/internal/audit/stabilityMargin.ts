@@ -6,6 +6,7 @@ import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { rigsOf } from "../performance/retainedRigs";
 import { capturePoint } from "./capturePoint";
 import { humanSignature } from "./humanSignature";
+import { sameFrame } from "./sameFrame";
 import { sameJointFrames } from "./sameJointFrames";
 import { worldJoints } from "./worldJoints";
 
@@ -42,8 +43,7 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
       const limit = reader.read({ filmSecond, side });
       if (!limit.success) return limit;
       const other = limit.value.performers.find((p) => p.id === subject);
-      if (!other || !V.equals(root.position, other.root.position) || !V.equals(root.rotation, other.root.rotation) ||
-          root.rotation.w !== other.root.rotation.w || !sameJointFrames(joints, worldJoints(other)))
+      if (!other || !sameFrame(root, other.root) || !sameJointFrames(joints, worldJoints(other)))
         return missing("A pose jumps inside the central difference window.");
     }
   }

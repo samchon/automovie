@@ -312,7 +312,7 @@ test("two complete soles bound a signed stability margin at a covered central ob
     site("heelLeft", 1, 0, -1), site("ballLeft", 1, 0, 0), site("toeLeft", 1, 0, 1),
     site("heelRight", -1, 0, -1), site("ballRight", -1, 0, 0), site("toeRight", -1, 0, 1)] });
   const channel = { type: "position", entity: "a", name: "root", frame: "world" } as const;
-  function tracked(x: number, tracks: IPlacedTrack[] = [], jumpLimb = false): Reader {
+  function tracked(x: number, tracks: IPlacedTrack[] = [], limit?: "limb" | "antipodal"): Reader {
     const plan = prepareRootTracks(soles(x), [{ entryId: "a", id: "hip", partId: "hips", anchored: false,
       material: null, frame, geometry: { kind: "sphere", radius: 0.125 },
       bounds: { min: { x: -0.125, y: -0.125, z: -0.125 }, max: { x: 0.125, y: 0.125, z: 0.125 } } }], tracks, interval);
@@ -320,7 +320,9 @@ test("two complete soles bound a signed stability margin at a covered central ob
       actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
     }, interval, (instant) => {
       const sample = plan.sample(instant);
-      const subject = jumpLimb && instant.side === "left" ? soles(2) : sample.subject;
+      const subject = instant.side !== "left" ? sample.subject :
+        limit === "limb" ? soles(2) : limit === "antipodal" ?
+          { ...sample.subject, root: { ...frame, rotation: { x: 0, y: 0, z: 0, w: -1 } } } : sample.subject;
       return { success: true, value: { filmSecond: instant.filmSecond, performers: [subject],
         shapes: sample.shapes, effects: [], flights: [], inHand: [], groupContacts: [] } };
     }, take(() => soles(x)));
@@ -331,7 +333,8 @@ test("two complete soles bound a signed stability margin at a covered central ob
   const motion = audit(still);
   const request = { subject: "a", at: { filmSecond: 0.5 }, halfStep: 1 / 240, pendulumHipHeights: 1.34 };
   assert.equal(motion.stabilityMargin(still, request).value, 1);
-  assert.ok(!motion.stabilityMargin(tracked(0, [], true), request).success);
+  assert.ok(!motion.stabilityMargin(tracked(0, [], "limb"), request).success);
+  assert.equal(motion.stabilityMargin(tracked(0, [], "antipodal"), request).value, 1);
   assert.equal(motion.stabilityMargin(tracked(2), request).value, -1);
   const moving = tracked(0, [{ performer: "a", action: "walk", start: 0, end: 1, stop: 1,
     command: { type: "curve", start: "start", end: "end", shape: "linear",
@@ -506,4 +509,3 @@ test("stationary suspension uses each displayed grip and its own load without a 
   const unresolved = audit(absent).audit(absent, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
 });
-
