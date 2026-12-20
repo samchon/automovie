@@ -19,6 +19,7 @@ import type { IAutoMovieMotionSustainedForce } from "./IAutoMovieMotionSustained
 import type { IAutoMovieMotionTextile } from "./IAutoMovieMotionTextile";
 import type { IAutoMovieMotionBinding } from "./command/IAutoMovieMotionBinding";
 import type { IAutoMovieMotionDefinition } from "./command/IAutoMovieMotionDefinition";
+import type { IAutoMovieMotionMovementMate } from "./command/movement/IAutoMovieMotionMovementMate";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./human/contact/IAutoMovieMotionHumanForceImpulseInput";
 import type { IAutoMovieMotionHumanCueTrack } from "./human/performance/IAutoMovieMotionHumanCueTrack";
 import type { IAutoMovieMotionHumanLayer } from "./human/templates/interaction/IAutoMovieMotionHumanLayer";
@@ -80,6 +81,14 @@ export namespace IAutoMovieMotionPerformance {
   > {
     /** Optional rest asset providing collision, mass, affordances and joint data. */
     readonly subject?: IAutoMovieMotionSpawn["subject"];
+    /**
+     * Stage this dependent prop on a carrier or wearer at entry.
+     *
+     * A socket's blade must identify this prop. Resolve the pair together
+     * before drawing or returning the blade. Refuse another simultaneous
+     * mount, hold or fixed root and any cyclic attachment.
+     */
+    readonly mate?: IAutoMovieMotionMovementMate["seat"];
     /** Omit for a prop without deformable material. */
     readonly soft?:
       | IAutoMovieMotionTextile
