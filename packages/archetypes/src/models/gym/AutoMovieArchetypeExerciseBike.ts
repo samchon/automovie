@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeExerciseBike {
    * - `saddle`: the saddle, sat astride, `+Z` the way the rider faces.
    * - `leftGrip`, `rightGrip`: the handlebar's ends, taken from above.
    * - `crank`: the crank's axle, out of the left side.
+   * - `leftSpindle`, `rightSpindle`: counter-rotate the pedal plates about the crank pins.
    * - `leftPedal`, `rightPedal`: the pedals, riding the crank.
    */
   export type Affordance =
@@ -53,7 +54,9 @@ export namespace AutoMovieArchetypeExerciseBike {
     | "rightGrip"
     | "crank"
     | "leftPedal"
-    | "rightPedal";
+    | "rightPedal"
+    | "leftSpindle"
+    | "rightSpindle";
 
   /**
    * The free dimensions, metres unless stated:
@@ -111,12 +114,4 @@ export namespace AutoMovieArchetypeExerciseBike {
     width: number;
   }
 
-  /** A pedal plate's size, the shape of `PEDAL`. */
-  export interface IPedal {
-    /** The pedal plate's width, metres. */
-    width: number;
-
-    /** The pedal plate's depth, metres. */
-    depth: number;
-  }
 }

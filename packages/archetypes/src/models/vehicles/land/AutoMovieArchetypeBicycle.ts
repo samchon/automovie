@@ -58,6 +58,7 @@ export namespace AutoMovieArchetypeBicycle {
    *   above.
    * - `crank`: the crank's axle, out of the left side; its travel turns both
    *   arms, positive pedalling forward from the left arm's top dead centre.
+   * - `leftSpindle`, `rightSpindle`: counter-rotate the pedal plates about the crank pins.
    * - `leftPedal`, `rightPedal`: the pedals, riding the crank and staying level.
    * - `frontSpin`, `rearSpin`: wheel travel about their axles, positive rolling
    *   forward.
@@ -70,7 +71,9 @@ export namespace AutoMovieArchetypeBicycle {
     | "frontSpin"
     | "rearSpin"
     | "leftPedal"
-    | "rightPedal";
+    | "rightPedal"
+    | "leftSpindle"
+    | "rightSpindle";
 
   /**
    * The free dimensions, metres unless stated:

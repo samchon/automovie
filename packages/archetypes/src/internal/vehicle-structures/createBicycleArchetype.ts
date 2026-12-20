@@ -316,6 +316,14 @@ export function createBicycleArchetype(
         radius: d.crank,
         carries: ["crank-left", "crank-right"],
       },
+      ...cranks.map(({ side }) => ({
+        id: `${side}Spindle` as const,
+        kind: "crank" as const,
+        at: { part: `pedal-${side}`, align: { y: "max" as const }, ...AXLE },
+        rides: "crank" as const,
+        follows: { type: "ratio" as const, id: "crank", ratio: -1 },
+        carries: [],
+      })),
       ...cranks.map(({ side, pedal }) => ({
         id: pedal,
         kind: "pedal" as const,
@@ -323,7 +331,7 @@ export function createBicycleArchetype(
         width: d.pedalWidth,
         depth: d.pedalDepth,
         carries: [`pedal-${side}`],
-        rides: "crank" as const,
+        rides: `${side}Spindle` as const,
       })),
     ],
     sites: [

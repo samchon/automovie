@@ -213,6 +213,17 @@ export function declareExerciseBike(
         radius: crank,
         carries: ["axle", "crank-left", "crank-right"],
       },
+      ...sides.map(({ side }): Joint => ({
+        id: `${side}Spindle`,
+        kind: "crank",
+        at: {
+          part: `pedal-${side}`, align: { y: "max" }, axes: "model",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        rides: "crank",
+        follows: { type: "ratio", id: "crank", ratio: -1 },
+        carries: [],
+      })),
       ...sides.map(
         ({
           side,
@@ -224,7 +235,7 @@ export function declareExerciseBike(
           width: pedalWidth,
           depth: pedalDepth,
           carries: [`pedal-${side}`],
-          rides: "crank",
+          rides: `${side}Spindle`,
         }),
       ),
     ],
