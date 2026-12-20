@@ -1,7 +1,11 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPunch,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 import type {
   AutoMovieMotionHumanGuard,
@@ -15,95 +19,246 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
-const WORKOUT_TEMPO = {
-  eccentricDuration: 1.0,
-  bottomPauseDuration: 0.2,
-  concentricDuration: 0.9,
-} as const;
+const SQUAT_RACK: IAutoMovieMotionHumanPose.IBodyShape["joints"] = {
+  leftUpperArm: [20, 60, 0],
+  rightUpperArm: [20, 60, 0],
+  leftLowerArm: [140, 0, 0],
+  rightLowerArm: [140, 0, 0],
+};
 
-const FAST_TEMPO = {
-  eccentricDuration: 0.5,
-  bottomPauseDuration: 0,
-  concentricDuration: 0.5,
-} as const;
+const GOBLET_RACK: IAutoMovieMotionHumanPose.IBodyShape["joints"] = {
+  leftUpperArm: [35, 5, 0],
+  rightUpperArm: [35, 5, 0],
+  leftLowerArm: [135, 0, 0],
+  rightLowerArm: [135, 0, 0],
+};
 
-const SQUAT_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 12,
+const BACK_SQUAT_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: SQUAT_RACK,
+};
+
+const BACK_SQUAT_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 35,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftUpperLeg: { flexion: 95 },
-    rightUpperLeg: { flexion: 95 },
-    leftLowerLeg: { flexion: 105 },
-    rightLowerLeg: { flexion: 105 },
+    neck: [-10, 0, 0],
+    leftUpperLeg: [120, 0, 0],
+    rightUpperLeg: [120, 0, 0],
+    leftLowerLeg: [115, 0, 0],
+    rightLowerLeg: [115, 0, 0],
+    leftFoot: [30, 0, 0],
+    rightFoot: [30, 0, 0],
+    ...SQUAT_RACK,
   },
 };
 
-const HINGE_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 45,
+const GOBLET_SQUAT_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: GOBLET_RACK,
+};
+
+const GOBLET_SQUAT_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 25,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftUpperLeg: { flexion: 50 },
-    rightUpperLeg: { flexion: 50 },
-    leftLowerLeg: { flexion: 25 },
-    rightLowerLeg: { flexion: 25 },
+    neck: [-10, 0, 0],
+    leftUpperLeg: [112, 0, 0],
+    rightUpperLeg: [112, 0, 0],
+    leftLowerLeg: [120, 0, 0],
+    rightLowerLeg: [120, 0, 0],
+    leftFoot: [33, 0, 0],
+    rightFoot: [33, 0, 0],
+    ...GOBLET_RACK,
+  },
+};
+
+const DEADLIFT_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 70,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    neck: [-25, 0, 0],
+    leftUpperLeg: [120, 0, 0],
+    rightUpperLeg: [120, 0, 0],
+    leftLowerLeg: [75, 0, 0],
+    rightLowerLeg: [75, 0, 0],
+    leftFoot: [25, 0, 0],
+    rightFoot: [25, 0, 0],
+    leftUpperArm: [70, 5, 0],
+    rightUpperArm: [70, 5, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
+  },
+};
+
+const RDL_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [0, 5, 0],
+    rightUpperArm: [0, 5, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
+  },
+};
+
+const RDL_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 60,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    neck: [-10, 0, 0],
+    leftUpperLeg: [70, 0, 0],
+    rightUpperLeg: [70, 0, 0],
+    leftLowerLeg: [15, 0, 0],
+    rightLowerLeg: [15, 0, 0],
+    leftFoot: [5, 0, 0],
+    rightFoot: [5, 0, 0],
+    leftUpperArm: [60, 0, 0],
+    rightUpperArm: [60, 0, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
+  },
+};
+
+const PRESS_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [70, 20, 0],
+    rightUpperArm: [70, 20, 0],
+    leftLowerArm: [140, 0, 0],
+    rightLowerArm: [140, 0, 0],
   },
 };
 
 const PRESS_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftUpperArm: { flexion: 170 },
-    rightUpperArm: { flexion: 170 },
-    leftLowerArm: { flexion: 5 },
-    rightLowerArm: { flexion: 5 },
+    leftUpperArm: [178, 0, 0],
+    rightUpperArm: [178, 0, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
+  },
+};
+
+const SWING_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 50,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    neck: [-20, 0, 0],
+    leftUpperLeg: [70, 0, 0],
+    rightUpperLeg: [70, 0, 0],
+    leftLowerLeg: [30, 0, 0],
+    rightLowerLeg: [30, 0, 0],
+    leftFoot: [10, 0, 0],
+    rightFoot: [10, 0, 0],
+    leftUpperArm: [25, 0, 0],
+    rightUpperArm: [25, 0, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
   },
 };
 
 const SWING_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 35,
+  pitch: -3,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftUpperArm: { flexion: 90 },
-    rightUpperArm: { flexion: 90 },
-    leftUpperLeg: { flexion: 40 },
-    rightUpperLeg: { flexion: 40 },
-    leftLowerLeg: { flexion: 30 },
-    rightLowerLeg: { flexion: 30 },
+    neck: [0, 0, 0],
+    leftUpperLeg: [-3, 0, 0],
+    rightUpperLeg: [-3, 0, 0],
+    leftLowerLeg: [0, 0, 0],
+    rightLowerLeg: [0, 0, 0],
+    leftFoot: [0, 0, 0],
+    rightFoot: [0, 0, 0],
+    leftUpperArm: [87, 0, 0],
+    rightUpperArm: [87, 0, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
   },
 };
 
 const CALF_RAISE_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftFoot: { flexion: -30 },
-    rightFoot: { flexion: -30 },
+    leftFoot: [-30, 0, 0],
+    rightFoot: [-30, 0, 0],
+    leftToes: [30, 0, 0],
+    rightToes: [30, 0, 0],
   },
 };
 
 const LEG_SWING_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
   joints: {
-    rightUpperLeg: { flexion: 55 },
-    rightLowerLeg: { flexion: 10 },
+    rightUpperLeg: [60, 0, 0],
+    rightLowerLeg: [5, 0, 0],
+  },
+};
+
+const ARM_CIRCLE_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [0, 5, 0],
+    rightUpperArm: [0, 5, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
   },
 };
 
 const ARM_CIRCLE_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftUpperArm: { flexion: 165, abduction: 20 },
-    rightUpperArm: { flexion: 165, abduction: 20 },
+    leftUpperArm: [175, 5, 0],
+    rightUpperArm: [175, 5, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
   },
 };
 
 const CHEST_STRETCH_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
   joints: {
-    leftUpperArm: { flexion: -30, abduction: 45 },
-    rightUpperArm: { flexion: -30, abduction: 45 },
-    leftLowerArm: { flexion: 20 },
-    rightLowerArm: { flexion: 20 },
+    chest: [-10, 0, 0],
+    leftUpperArm: [-15, 90, 0],
+    rightUpperArm: [-15, 90, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
   },
 };
 
 const TRICEPS_STRETCH_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
   joints: {
-    rightUpperArm: { flexion: 165 },
-    rightLowerArm: { flexion: 135 },
-    leftUpperArm: { flexion: 155 },
-    leftLowerArm: { flexion: 80 },
+    leftUpperArm: [150, 0, 0],
+    leftLowerArm: [100, 0, 0],
+    rightUpperArm: [170, 0, 0],
+    rightLowerArm: [140, 0, 0],
   },
 };
 
@@ -113,82 +268,189 @@ function standingWorkout(
   effort: IAutoMovieMotionHumanPose.IBodyShape,
   options: {
     side?: AutoMovieHumanSide;
+    rest?: IAutoMovieMotionHumanPose.IBodyShape | "entered";
     pause?: number;
-    tempo?: AutoMovieMotionHumanWorkout.IRepetition["tempo"];
-  } = {},
+    tempo: AutoMovieMotionHumanWorkout.IRepetition["tempo"];
+  },
 ): SceneBuild.Action {
   return act("workout", {
     kind,
     count,
-    tempo: options.tempo ?? WORKOUT_TEMPO,
-    pause: options.pause ?? 0.2,
+    tempo: options.tempo,
+    pause: options.pause ?? 0,
     effort,
-    rest: "entered",
+    rest: options.rest ?? "entered",
     ...(options.side === undefined ? {} : { side: options.side }),
   });
 }
 
-function splitHold(
+const BOTH_FEET: readonly IAutoMovieMotionHumanSupport.IContact[] = [
+  { part: "leftFoot", kind: "bear" },
+  { part: "rightFoot", kind: "bear" },
+];
+
+const STRETCH_STOOD: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  joints: {
+    leftUpperArm: [0, 5, 0],
+    rightUpperArm: [0, 5, 0],
+    leftLowerArm: [5, 0, 0],
+    rightLowerArm: [5, 0, 0],
+  },
+};
+
+const STRETCH_ASTRIDE: IAutoMovieMotionHumanPose.IBodyShape = {
+  upright: "chest",
+  within: 0.9,
+  joints: {
+    ...STRETCH_STOOD.joints,
+    leftLowerLeg: { flexion: 0 },
+    rightLowerLeg: { flexion: 0 },
+  },
+};
+
+const STRETCH_OVERHEAD_ARMS: IAutoMovieMotionHumanPose.IBodyShape["joints"] = {
+  leftUpperArm: [170, 0, 0],
+  rightUpperArm: [170, 0, 0],
+  leftLowerArm: [15, 0, 0],
+  rightLowerArm: [15, 0, 0],
+};
+
+function splitStretch(
+  kind: "warriorOne" | "warriorTwo" | "triangle" | "calf",
   hold: number,
-  posture: IAutoMovieMotionHumanPose.IBodyShape,
+  side: AutoMovieHumanSide = "right",
 ): SceneBuild.Action {
-  return act("martialArt", {
-    kind: "frontStance",
-    lead: "right",
-    target: {
-      type: "proportional",
-      of: { type: "site", site: "soleRight" },
-      axes: "heading",
-      z: { metres: 0.45 },
-    },
-    lift: 0.06,
-    shift: 0.35,
-    enter: 0.45,
-    ready: { posture },
-    hold,
-    exit: 0.45,
-    settle: 0.35,
-    hands: "flat",
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const moving: AutoMovieHumanSide = kind === "calf" ? side : other;
+  const planted: AutoMovieHumanSide = moving === "left" ? "right" : "left";
+  const movingPart: IAutoMovieMotionHumanSupport.Part =
+    moving === "left" ? "leftFoot" : "rightFoot";
+  const plantedPart: IAutoMovieMotionHumanSupport.Part =
+    planted === "left" ? "leftFoot" : "rightFoot";
+  const maxShare: IAutoMovieMotionHumanPose.IRangeShare = {
+    type: "jointRange",
+    share: 0.9,
+    toward: "maximum",
+  };
+  const minShare: IAutoMovieMotionHumanPose.IRangeShare = {
+    type: "jointRange",
+    share: 0.9,
+    toward: "minimum",
+  };
+  const open: IAutoMovieMotionHumanPose.IRangeShare =
+    side === "right" ? maxShare : minShare;
+  const away: IAutoMovieMotionHumanPose.IRangeShare =
+    side === "right" ? minShare : maxShare;
+  const lungeLegs: IAutoMovieMotionHumanPose.IBodyShape["joints"] = {
+    [`${side}LowerLeg`]: { flexion: 90 },
+    [`${side}Foot`]: { flexion: 0 },
+    [`${other}LowerLeg`]: { flexion: 0 },
+  };
+  const posture: IAutoMovieMotionHumanPose.IBodyShape =
+    kind === "warriorOne"
+      ? {
+          yaw: 0,
+          upright: "chest",
+          within: 0.9,
+          joints: { ...STRETCH_OVERHEAD_ARMS, ...lungeLegs },
+        }
+      : kind === "warriorTwo"
+        ? {
+            upright: "chest",
+            within: 0.9,
+            joints: {
+              leftUpperArm: [0, 90, 0],
+              rightUpperArm: [0, 90, 0],
+              leftLowerArm: [0, 0, 0],
+              rightLowerArm: [0, 0, 0],
+              ...lungeLegs,
+              [`${side}UpperLeg`]: { twist: maxShare },
+              spine: { twist: open },
+              chest: { twist: open },
+              neck: { twist: away },
+              head: { twist: away },
+            },
+          }
+        : kind === "triangle"
+          ? {
+              within: 0.9,
+              joints: {
+                leftUpperArm: [0, 90, 0],
+                rightUpperArm: [0, 90, 0],
+                leftLowerArm: [0, 0, 0],
+                rightLowerArm: [0, 0, 0],
+                [`${side}UpperLeg`]: { abduction: maxShare, twist: maxShare },
+                [`${side}LowerLeg`]: { flexion: 0 },
+                [`${other}LowerLeg`]: { flexion: 0 },
+                [`${other}Foot`]: { flexion: maxShare },
+                spine: { abduction: open, twist: open },
+                chest: { abduction: open, twist: open },
+                neck: { twist: open },
+                head: { twist: open },
+              },
+            }
+          : {
+              within: 0.9,
+              joints: {
+                ...STRETCH_STOOD.joints,
+                [`${side}LowerLeg`]: { flexion: 0 },
+                [`${side}Foot`]: { flexion: maxShare },
+                [`${other}Foot`]: { flexion: 0 },
+              },
+            };
+  const backTarget = {
+    kind: "point" as const,
+    at: { x: moving === "left" ? 0.12 : -0.12, y: 0, z: -0.75 },
+    frame: "performer" as const,
+  };
+  return act("support", {
+    stances: [
+      {
+        contacts: [
+          { part: plantedPart, kind: "bear" },
+          { part: movingPart, kind: "bear", target: backTarget, step: true, lift: 0.06 },
+        ],
+        duration: 0.8,
+        prefer: STRETCH_ASTRIDE,
+      },
+      {
+        contacts: [
+          { part: plantedPart, kind: "bear" },
+          { part: movingPart, kind: "bear" },
+        ],
+        duration: 0.7,
+        prefer: posture,
+      },
+      {
+        contacts: [
+          { part: plantedPart, kind: "bear" },
+          { part: movingPart, kind: "bear" },
+        ],
+        duration: hold,
+        prefer: posture,
+      },
+      {
+        contacts: [
+          { part: plantedPart, kind: "bear" },
+          { part: movingPart, kind: "bear" },
+        ],
+        duration: 0.7,
+        prefer: STRETCH_ASTRIDE,
+      },
+      {
+        contacts: [
+          { part: plantedPart, kind: "bear" },
+          { part: movingPart, kind: "bear", step: true, lift: 0.06 },
+        ],
+        duration: 0.8,
+        prefer: STRETCH_STOOD,
+      },
+    ],
+    ends: { kind: "standing" },
   });
 }
-
-const WARRIOR_ONE_POSE: IAutoMovieMotionHumanPose.IBodyShape = {
-  joints: {
-    rightUpperLeg: { flexion: 75 },
-    rightLowerLeg: { flexion: 80 },
-    leftUpperLeg: { flexion: -15 },
-    leftUpperArm: { flexion: 170 },
-    rightUpperArm: { flexion: 170 },
-  },
-};
-
-const WARRIOR_TWO_POSE: IAutoMovieMotionHumanPose.IBodyShape = {
-  joints: {
-    rightUpperLeg: { flexion: 75 },
-    rightLowerLeg: { flexion: 80 },
-    spine: { twist: -35 },
-    leftUpperArm: { abduction: 90 },
-    rightUpperArm: { abduction: 90 },
-  },
-};
-
-const TRIANGLE_POSE: IAutoMovieMotionHumanPose.IBodyShape = {
-  joints: {
-    spine: { abduction: 35, twist: -30 },
-    chest: { abduction: 25 },
-    leftUpperArm: { abduction: 90 },
-    rightUpperArm: { abduction: 90 },
-  },
-};
-
-const CALF_STRETCH_POSE: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 12,
-  joints: {
-    rightUpperLeg: { flexion: 35 },
-    rightLowerLeg: { flexion: 40 },
-    leftFoot: { flexion: 20 },
-  },
-};
 
 function treePose(hold: number): SceneBuild.Action {
   return act("drillDrill", {
@@ -202,13 +464,16 @@ function treePose(hold: number): SceneBuild.Action {
     release: 0.3,
     effort: {
       joints: {
-        rightUpperLeg: { flexion: 40, abduction: 50, twist: 50 },
-        rightLowerLeg: { flexion: 140 },
-        rightFoot: { flexion: -10 },
-        leftUpperArm: { flexion: 175, abduction: 5 },
-        rightUpperArm: { flexion: 175, abduction: 5 },
-        leftLowerArm: { flexion: 5 },
-        rightLowerArm: { flexion: 5 },
+        rightUpperLeg: {
+          flexion: 45,
+          abduction: { type: "jointRange", share: 0.9, toward: "maximum" },
+        },
+        rightLowerLeg: { flexion: 90 },
+        rightFoot: [0, 0, 0],
+        leftUpperArm: [20, 0, 0],
+        rightUpperArm: [20, 0, 0],
+        leftLowerArm: [110, 0, 0],
+        rightLowerArm: [110, 0, 0],
       },
     },
   });
@@ -220,17 +485,18 @@ function quadStretch(side: AutoMovieHumanSide, hold: number): SceneBuild.Action 
     side,
     count: 1,
     enter: 0.3,
-    reach: 1.2,
+    reach: 1.5,
     hold,
-    return: 1.2,
+    return: 1.5,
     release: 0.3,
     effort: {
       joints: {
-        [`${side}UpperLeg`]: { flexion: -5 },
-        [`${side}LowerLeg`]: { flexion: 135 },
-        [`${side}Foot`]: { flexion: -30 },
-        [`${side}UpperArm`]: { flexion: -30, abduction: 10 },
-        [`${side}LowerArm`]: { flexion: 30 },
+        [`${side}UpperLeg`]: {
+          flexion: { type: "jointRange", share: 0.9, toward: "minimum" },
+        },
+        [`${side}LowerLeg`]: [130, 0, 0],
+        [`${side}UpperArm`]: [-45, 0, 0],
+        [`${side}LowerArm`]: [45, 0, 0],
       },
     },
   });
@@ -243,16 +509,19 @@ function shoulderStretch(side: AutoMovieHumanSide, hold: number): SceneBuild.Act
     side,
     count: 1,
     enter: 0.3,
-    reach: 1.2,
+    reach: 1.5,
     hold,
-    return: 1.2,
+    return: 1.5,
     release: 0.3,
     effort: {
       joints: {
-        [`${side}UpperArm`]: { flexion: 90, abduction: -30 },
-        [`${side}LowerArm`]: { flexion: 5 },
-        [`${other}UpperArm`]: { flexion: 60 },
-        [`${other}LowerArm`]: { flexion: 100 },
+        [`${side}UpperArm`]: {
+          flexion: 90,
+          abduction: { type: "jointRange", share: 0.9, toward: "minimum" },
+        },
+        [`${side}LowerArm`]: [0, 0, 0],
+        [`${other}UpperArm`]: [45, 0, 0],
+        [`${other}LowerArm`]: [90, 0, 0],
       },
     },
   });
@@ -486,87 +755,169 @@ function boxingGuard(hold: number): SceneBuild.Action {
   });
 }
 
-function handBlow(
+function placeByHip(
+  side: AutoMovieHumanSide,
+  ahead: IAutoMovieMotionFrameTargetProportional.IDistance["shares"],
+  up?: IAutoMovieMotionFrameTargetProportional.IDistance["shares"],
+): IAutoMovieMotionFrameTarget {
+  const joint: IAutoMovieMotionFrameTarget = {
+    type: "link",
+    link: `${side}UpperLeg`,
+  };
+  return {
+    type: "proportional",
+    of: {
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
+      x: { from: joint },
+      y: { from: joint },
+      z: { from: joint },
+    },
+    ...(up === undefined ? {} : { y: { shares: up } }),
+    z: { shares: ahead },
+  };
+}
+
+function punchBlow(
+  technique: IAutoMovieMotionHumanPunch.Technique,
+  hand: "lead" | "rear",
   entity: string,
   site: string,
 ): AutoMovieMotionHumanStrike.IHandBlow {
+  const bend: IAutoMovieMotionHumanReach.IElbow =
+    technique === "hook"
+      ? { type: "forearmLevel" }
+      : technique === "uppercut"
+        ? { type: "preset", preset: "tucked" }
+        : { type: "strain" };
+  const through =
+    technique === "hook"
+      ? { x: hand === "lead" ? -1 : 1, y: -0.25, z: 0 }
+      : technique === "uppercut"
+        ? { x: 0, y: -0.4, z: 0.9 }
+        : { x: 0, y: -1, z: 0 };
   return {
     target: { type: "site", entity, site },
-    outcome: { type: "land" },
+    outcome: { type: "stop" },
     lead: "left",
     gloves: BOXING_GLOVES,
-    bend: { type: "preset", preset: "forward" },
-    speed: 6,
-    through: { x: 0, y: 0, z: 1 },
-    windup: {},
-    preparation: 0.15,
-    delivery: 0.18,
-    followSeconds: 0.08,
-    recovery: 0.25,
-    follow: 0.08,
+    bend,
+    speed: 5.5,
+    through,
+    windup: { bend },
+    preparation: 0.06,
+    delivery: 0.25,
+    followSeconds: 0.04,
+    recovery: 0.35,
+    follow: 0.04,
     body: { type: "entered", props: {} },
+    tracking: "corrected",
+    recourse: ["step"],
+    telegraph: technique === "straight" && hand === "lead" ? 0.4 : 0.6,
   };
 }
 
 function kickBlow(
+  technique: "round" | "push",
+  leg: "lead" | "rear",
   entity: string,
   site: string,
 ): AutoMovieMotionHumanStrike.IBlow {
+  const round: boolean = technique === "round";
+  const side: AutoMovieHumanSide = leg === "lead" ? "left" : "right";
+  const knee: IAutoMovieMotionFrameTarget = placeByHip(side, { thigh: 1 });
   return {
     target: { type: "site", entity, site },
-    outcome: { type: "land" },
+    outcome: { type: "stop" },
     lead: "left",
-    speed: 8,
-    through: { x: 0, y: 0, z: 1 },
-    windup: {},
-    preparation: 0.2,
-    delivery: 0.22,
-    followSeconds: 0.1,
-    recovery: 0.3,
-    follow: 0.1,
+    speed: round ? 10 : 8,
+    through: { x: 0, y: -1, z: 0 },
+    ...(round
+      ? {}
+      : {
+          impact: 0.8,
+          bend: {
+            type: "pole",
+            target: placeByHip(side, { thigh: 1 }, { thigh: 1 }),
+          },
+        }),
+    windup: {
+      target: placeByHip(side, { thigh: 1 }, { shank: round ? -0.7 : -1 }),
+      bend: { type: "pole", target: knee },
+    },
+    preparation: round ? 0.22 : 0.2,
+    delivery: round ? 0.11 : 0.13,
+    followSeconds: 0.05,
+    recovery: 0.65,
+    follow: 0.05,
     body: { type: "entered", props: {} },
+    telegraph: round ? 1 : 0.8,
   };
 }
 
-function jumpingJacks(count: number): SceneBuild.Action {
-  return act("workout", {
-    kind: "calfRaise",
-    count,
-    tempo: {
-      eccentricDuration: 0.3,
-      bottomPauseDuration: 0,
-      concentricDuration: 0.3,
-    },
-    pause: 0,
-    effort: {
-      joints: {
-        leftUpperArm: { abduction: 170 },
-        rightUpperArm: { abduction: 170 },
-        leftUpperLeg: { abduction: 15 },
-        rightUpperLeg: { abduction: 15 },
-      },
-    },
-    rest: "entered",
-  });
+/**
+ * Airborne jumping-jack hops (`count` of them): each 4 cm hop (`0.18` s
+ * flight) opens into `jumpingJackBout`'s overhead/abducted shape and lands
+ * smoothly. True two-hop wide-stance landing bounce awaits a retained
+ * `AutoMovieMotionHumanWorkout.exercise` `"jumpingJack"` template.
+ */
+function jumpingJacks(count: number): SceneBuild.Action[] {
+  const actions: SceneBuild.Action[] = [];
+  for (let i: number = 0; i < count; i++) {
+    actions.push(
+      act("salto", {
+        somersaults: 0,
+        apex: 0.04,
+        push: 0.15,
+        depth: 20,
+        shape: { both: { spread: 12, raise: 170, elbow: 10 } },
+      }),
+      act("land", { recover: 0.15, depth: 20 }),
+    );
+  }
+  return actions;
 }
 
+const DRILL_REST_ARMS: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: {
+    leftUpperArm: { abduction: 10 },
+    rightUpperArm: { abduction: 10 },
+    leftLowerArm: { flexion: 60 },
+    rightLowerArm: { flexion: 60 },
+  },
+};
+
 function highKneesDrill(count: number): SceneBuild.Action {
-  return act("drillDrill", {
-    kind: "kneeRaise",
-    side: "right",
-    count,
-    enter: 0.2,
-    reach: 0.6,
-    hold: 0,
-    return: 0.6,
-    release: 0.2,
-    effort: {
-      joints: {
-        rightUpperLeg: { flexion: 90 },
-        rightLowerLeg: { flexion: 90 },
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+  for (let i: number = 0; i < count; i++) {
+    const leg: AutoMovieHumanSide = i % 2 === 0 ? "right" : "left";
+    const stance: AutoMovieHumanSide = leg === "right" ? "left" : "right";
+    stances.push(
+      {
+        contacts: [{ part: stance === "left" ? "leftFoot" : "rightFoot", kind: "bear" }],
+        free: [leg === "left" ? "leftFoot" : "rightFoot"],
+        duration: 0.6,
+        prefer: {
+          joints: {
+            [`${leg}UpperLeg`]: { flexion: 90 },
+            [`${leg}LowerLeg`]: { flexion: 90 },
+            [`${leg}Foot`]: { flexion: -15 },
+            [`${leg}UpperArm`]: { flexion: -30, abduction: 10 },
+            [`${stance}UpperArm`]: { flexion: 45, abduction: 10 },
+            leftLowerArm: { flexion: 90 },
+            rightLowerArm: { flexion: 90 },
+          },
+        },
       },
-    },
-  });
+      {
+        contacts: BOTH_FEET,
+        duration: 0.6,
+        prefer: DRILL_REST_ARMS,
+      },
+    );
+  }
+  return act("support", { stances, ends: { kind: "standing" } });
 }
 
 /** The gym scenes composed from the workout rows and the gym archetypes of #3392. */
@@ -593,17 +944,37 @@ export const SCENES_GYM: readonly IScene[] = [
     "gym",
     [
       person("ada", "m2", -3, 0, 0, [
-        standingWorkout("backSquat", 3, SQUAT_EFFORT),
-        standingWorkout("overheadPress", 1, PRESS_EFFORT),
+        standingWorkout("backSquat", 3, BACK_SQUAT_EFFORT, {
+          rest: BACK_SQUAT_REST,
+          tempo: { eccentricDuration: 1.8, bottomPauseDuration: 0, concentricDuration: 1.2 },
+        }),
+        standingWorkout("overheadPress", 1, PRESS_EFFORT, {
+          rest: PRESS_REST,
+          tempo: { eccentricDuration: 1, bottomPauseDuration: 0, concentricDuration: 1 },
+        }),
       ]),
       person("bo", "f1", -1.8, 0, 0, [
-        standingWorkout("deadlift", 4, HINGE_EFFORT),
-        standingWorkout("romanianDeadlift", 1, HINGE_EFFORT),
+        standingWorkout("deadlift", 4, DEADLIFT_EFFORT, {
+          tempo: { eccentricDuration: 1.5, bottomPauseDuration: 0, concentricDuration: 1.2 },
+        }),
+        standingWorkout("romanianDeadlift", 1, RDL_EFFORT, {
+          rest: RDL_REST,
+          tempo: { eccentricDuration: 1.8, bottomPauseDuration: 0, concentricDuration: 1.2 },
+        }),
       ]),
       person("cy", "m1", -0.6, 0, 0, [
-        standingWorkout("kettlebellSwing", 5, SWING_EFFORT, { tempo: FAST_TEMPO, pause: 0.1 }),
-        standingWorkout("gobletSquat", 1, SQUAT_EFFORT),
-        standingWorkout("kettlebellSwing", 3, SWING_EFFORT, { tempo: FAST_TEMPO, pause: 0.1 }),
+        standingWorkout("kettlebellSwing", 5, SWING_EFFORT, {
+          rest: SWING_REST,
+          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
+        }),
+        standingWorkout("gobletSquat", 1, GOBLET_SQUAT_EFFORT, {
+          rest: GOBLET_SQUAT_REST,
+          tempo: { eccentricDuration: 1.8, bottomPauseDuration: 0, concentricDuration: 1.2 },
+        }),
+        standingWorkout("kettlebellSwing", 3, SWING_EFFORT, {
+          rest: SWING_REST,
+          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
+        }),
       ]),
       person("di", "f2", 0.6, 0, 0, [
         act("pullUp", {
@@ -651,7 +1022,9 @@ export const SCENES_GYM: readonly IScene[] = [
         // under the loads, on shortened steps.
         act("walk", { to: SceneBuild.to(3, 2), armSwing: 0, elbows: 8, stride: 0.85 }),
         act("walk", { to: SceneBuild.to(3, -1), armSwing: 0, elbows: 8, stride: 0.85 }),
-        standingWorkout("calfRaise", 2, CALF_RAISE_EFFORT, { tempo: FAST_TEMPO }),
+        standingWorkout("calfRaise", 2, CALF_RAISE_EFFORT, {
+          tempo: { eccentricDuration: 0.6, bottomPauseDuration: 0.3, concentricDuration: 0.8 },
+        }),
       ]),
     ],
     [
@@ -680,9 +1053,9 @@ export const SCENES_GYM: readonly IScene[] = [
     [
       person("tea", "f1", 0, 2.4, 180, [
         act("stand", { hold: 0.8 }),
-        splitHold(0.8, WARRIOR_ONE_POSE),
-        splitHold(0.8, WARRIOR_TWO_POSE),
-        splitHold(0.8, TRIANGLE_POSE),
+        splitStretch("warriorOne", 0.8),
+        splitStretch("warriorTwo", 0.8),
+        splitStretch("triangle", 0.8),
         treePose(1),
       ]),
       ...[-1.5, -0.5, 0.5, 1.5].map(
@@ -695,9 +1068,9 @@ export const SCENES_GYM: readonly IScene[] = [
             0,
             [
               act("stand", { hold: 1 }),
-              splitHold(0.8, WARRIOR_ONE_POSE),
-              splitHold(0.8, WARRIOR_TWO_POSE),
-              splitHold(0.8, TRIANGLE_POSE),
+              splitStretch("warriorOne", 0.8),
+              splitStretch("warriorTwo", 0.8),
+              splitStretch("triangle", 0.8),
               treePose(1),
             ],
             i % 2 === 0 ? "amateur" : "novice",
@@ -825,36 +1198,32 @@ export const SCENES_GYM: readonly IScene[] = [
       person("ka", "f1", 0, 0, 0, [
         quadStretch("left", 1.2),
         quadStretch("right", 1.2),
-        splitHold(1, CALF_STRETCH_POSE),
+        splitStretch("calf", 1),
         standingWorkout("legSwings", 2, LEG_SWING_EFFORT, {
           side: "right",
-          tempo: FAST_TEMPO,
-          pause: 0,
+          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
         }),
       ]),
       person("lo", "m1", 1.4, 1.4, 270, [
         standingWorkout("legSwings", 2, LEG_SWING_EFFORT, {
           side: "right",
-          tempo: FAST_TEMPO,
-          pause: 0,
+          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
         }),
         act("stand", { hold: 0.3 }),
         standingWorkout("chestStretch", 1, CHEST_STRETCH_EFFORT, {
-          tempo: { eccentricDuration: 0.8, bottomPauseDuration: 1, concentricDuration: 0.8 },
-          pause: 0,
+          tempo: { eccentricDuration: 1.5, bottomPauseDuration: 1, concentricDuration: 1.5 },
         }),
         overheadSideStretch("right", 1.2),
         standingWorkout("tricepsStretch", 1, TRICEPS_STRETCH_EFFORT, {
-          tempo: { eccentricDuration: 0.8, bottomPauseDuration: 1, concentricDuration: 0.8 },
-          pause: 0,
+          tempo: { eccentricDuration: 1.5, bottomPauseDuration: 1, concentricDuration: 1.5 },
         }),
       ]),
       person("mi", "f2", 0, 2.8, 180, [
         shoulderStretch("right", 1.2),
         shoulderStretch("left", 1.2),
         standingWorkout("armCircles", 2, ARM_CIRCLE_EFFORT, {
-          tempo: FAST_TEMPO,
-          pause: 0,
+          rest: ARM_CIRCLE_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
         }),
         act("stretch", {
           kind: "neckSide",
@@ -868,10 +1237,10 @@ export const SCENES_GYM: readonly IScene[] = [
       person("no", "m2", -1.4, 1.4, 90, [
         overheadSideStretch("right", 1.2),
         overheadSideStretch("left", 1.2),
-        splitHold(0.6, CALF_STRETCH_POSE),
+        splitStretch("calf", 0.6),
         standingWorkout("armCircles", 2, ARM_CIRCLE_EFFORT, {
-          tempo: FAST_TEMPO,
-          pause: 0,
+          rest: ARM_CIRCLE_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
         }),
       ]),
     ],
@@ -890,15 +1259,12 @@ export const SCENES_GYM: readonly IScene[] = [
     "boxing",
     [
       person("coa", "m2", 0, 1.0, 180, [
-        act("jab", handBlow("m2", "face")),
-        act("cross", handBlow("m2", "face")),
+        act("jab", punchBlow("straight", "lead", "m2", "face")),
+        act("cross", punchBlow("straight", "rear", "m2", "face")),
         boxingGuard(1),
-        act("kick", { technique: "push", leg: "lead", ...kickBlow("m2", "abdomen") }),
+        act("kick", { technique: "push", leg: "lead", ...kickBlow("push", "lead", "m2", "abdomen") }),
         boxingGuard(0.6),
-        // The jumping jacks keep the template's own tempo: a 4 cm hop's
-        // flights, each 0.3 s on the floor shared between the landing's sink
-        // and the next take-off's push.
-        jumpingJacks(4),
+        ...jumpingJacks(4),
         highKneesDrill(4),
       ]),
       ...[-40, 0, 40].map(
@@ -912,12 +1278,12 @@ export const SCENES_GYM: readonly IScene[] = [
             1 - radius * Math.cos((angle * Math.PI) / 180),
             yaw,
             [
-              act("jab", handBlow("coa", "face")),
-              act("cross", handBlow("coa", "face")),
-              act("leadHook", handBlow("coa", "jawRight")),
-              act("rearUppercut", handBlow("coa", "chin")),
-              act("roundKick", kickBlow("coa", "ribsLeft")),
-              jumpingJacks(4),
+              act("jab", punchBlow("straight", "lead", "coa", "face")),
+              act("cross", punchBlow("straight", "rear", "coa", "face")),
+              act("leadHook", punchBlow("hook", "lead", "coa", "jawRight")),
+              act("rearUppercut", punchBlow("uppercut", "rear", "coa", "chin")),
+              act("roundKick", kickBlow("round", "rear", "coa", "ribsLeft")),
+              ...jumpingJacks(4),
               highKneesDrill(4),
             ],
           );

@@ -1,7 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPartReachArm,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
   AutoMovieMotionHumanFloor,
@@ -65,95 +71,428 @@ const SPRINT_START: Omit<
   legLength: 0.9,
 };
 
-const DRILL_BALL_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.35, posture: UPRIGHT_POSE },
-    strokeStart: { seconds: 0.25, posture: UPRIGHT_POSE },
-    stroke: { seconds: 0.2, posture: UPRIGHT_POSE },
-    strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
-    relax: { seconds: 0.3, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.35,
-  arms: [],
+const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
+  type: "between",
+  a: { type: "place", name: "shoulder", side: "left" },
+  b: { type: "place", name: "shoulder", side: "right" },
+  axes: "root",
 };
 
-/** High knees in place, `count` drives on a running cadence. */
-function highKnees(count: number): SceneBuild.Action {
+function armLengths(
+  share: number,
+): IAutoMovieMotionFrameTargetProportional.IDistance {
+  return { shares: { upperArm: share, forearm: share } };
+}
+
+function palmGoal(
+  side: AutoMovieHumanSide,
+  place: IAutoMovieMotionFrameTarget,
+  normal: IAutoMovieVector3,
+  fingers: IAutoMovieVector3,
+): IAutoMovieMotionHumanEffectorGoal {
+  const out: 1 | -1 = side === "left" ? 1 : -1;
   return {
-    name: "drillDrill",
-    params: {
-      kind: "kneeRaise",
-      side: "right",
-      count,
-      enter: 0.2,
-      reach: 0.6,
-      hold: 0,
-      return: 0.6,
-      release: 0.2,
-      effort: {
-        joints: {
-          rightUpperLeg: { flexion: 90 },
-          rightLowerLeg: { flexion: 90 },
-        },
+    effector: { type: "hand", side, surface: "palm" },
+    target: {
+      type: "proportional",
+      of: place,
+      axes: "heading",
+      facing: {
+        y: { ...normal, x: out * normal.x },
+        z: { ...fingers, x: out * fingers.x },
+        exact: "y",
       },
     },
+    align: "frame",
+    track: "live",
   };
+}
+
+function dribbleGoal(
+  side: AutoMovieHumanSide,
+  pushed: number,
+): IAutoMovieMotionHumanEffectorGoal {
+  const out: 1 | -1 = side === "left" ? 1 : -1;
+  return palmGoal(
+    side,
+    {
+      type: "proportional",
+      of: { type: "root" },
+      x: { shares: { shoulderHalfWidth: 1.5 * out } },
+      y: { shares: { waistHeight: 1, upperArm: -pushed, forearm: -pushed } },
+      z: armLengths(0.25),
+    },
+    { x: 0, y: -1, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  );
+}
+
+const DRIBBLE_HIGH: IAutoMovieMotionHumanEffectorGoal = dribbleGoal("right", 0);
+
+const DRIBBLE_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
+    stroke: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
+    strokeEnd: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.5,
+  arms: [
+    {
+      side: "right",
+      elbow: { type: "preset", preset: "forward" },
+      shape: "flat",
+      recourse: [],
+      back: "end",
+      stages: [
+        { type: "goal", goal: DRIBBLE_HIGH, start: "ready", end: "strokeStart" },
+        { type: "goal", goal: dribbleGoal("right", 0.25), start: "stroke" },
+        { type: "goal", goal: DRIBBLE_HIGH, start: "strokeEnd", end: "relax" },
+      ],
+    },
+  ],
+};
+
+function throwInArm(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+  const out: 1 | -1 = side === "left" ? 1 : -1;
+  const rise: number = (30 * Math.PI) / 180;
+  const behind: IAutoMovieMotionFrameTargetProportional = {
+    type: "proportional",
+    of: { type: "link", link: "head" },
+    axes: "heading",
+    x: { metres: out * 0.11 },
+    y: { shares: { headRadius: 1 } },
+    z: armLengths(-0.15),
+  };
+  const release: IAutoMovieMotionFrameTarget = {
+    type: "extended",
+    of: {
+      ...behind,
+      facing: {
+        z: { x: 0, y: Math.sin(rise), z: Math.cos(rise) },
+        y: { x: 0, y: Math.cos(rise), z: -Math.sin(rise) },
+      },
+    },
+    limb: "arm",
+    side,
+    share: 0.9,
+  };
+  return {
+    side,
+    elbow: { type: "preset", preset: "raised" },
+    shape: "flat",
+    recourse: [],
+    back: "end",
+    stages: [
+      {
+        type: "goal",
+        goal: palmGoal(side, behind, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
+        start: "ready",
+        end: "strokeStart",
+      },
+      {
+        type: "goal",
+        goal: palmGoal(side, release, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
+        start: "stroke",
+        end: "relax",
+      },
+    ],
+  };
+}
+
+const THROW_IN_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.7, posture: { ...UPRIGHT_POSE, pitch: -10 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: -10 } },
+    stroke: { seconds: 0.35, posture: { ...UPRIGHT_POSE, pitch: 15 } },
+    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 15 } },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.5,
+  arms: [throwInArm("left"), throwInArm("right")],
+};
+
+function volleyDigArm(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+  const platform = (below: number): IAutoMovieMotionHumanEffectorGoal => {
+    const along: IAutoMovieVector3 = {
+      x: 0,
+      y: -Math.sin((below * Math.PI) / 180),
+      z: Math.cos((below * Math.PI) / 180),
+    };
+    return palmGoal(
+      side,
+      {
+        type: "proportional",
+        of: BASKETBALL_SHOULDER_FRAME,
+        y: armLengths(along.y),
+        z: armLengths(along.z),
+      },
+      { x: -1, y: 0, z: 0 },
+      along,
+    );
+  };
+  return {
+    side,
+    elbow: { type: "preset", preset: "forward" },
+    shape: "flat",
+    recourse: [],
+    back: "end",
+    stages: [
+      { type: "goal", goal: platform(40), start: "ready", end: "strokeStart" },
+      { type: "goal", goal: platform(30), start: "stroke", end: "relax" },
+    ],
+  };
+}
+
+const VOLLEY_DIG_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    stroke: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.5,
+  arms: [volleyDigArm("left"), volleyDigArm("right")],
+};
+
+function volleySetArm(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+  const out: 1 | -1 = side === "left" ? 1 : -1;
+  const setting = (
+    height: IAutoMovieMotionFrameTargetProportional.IDistance,
+  ): IAutoMovieMotionHumanEffectorGoal =>
+    palmGoal(
+      side,
+      {
+        type: "proportional",
+        of: { type: "root" },
+        x: { shares: { shoulderHalfWidth: 0.6 * out } },
+        y: height,
+        z: armLengths(0.1),
+      },
+      { x: -0.3, y: 0.7, z: 0.648 },
+      { x: 0.356, y: 0.712, z: -0.605 },
+    );
+  return {
+    side,
+    elbow: { type: "preset", preset: "raised" },
+    shape: "flat",
+    recourse: [],
+    back: "end",
+    stages: [
+      {
+        type: "goal",
+        goal: setting({ shares: { stature: 1 } }),
+        start: "ready",
+        end: "strokeStart",
+      },
+      {
+        type: "goal",
+        goal: setting({ shares: { shoulderHeight: 1, upperArm: 0.92, forearm: 0.92 } }),
+        start: "stroke",
+        end: "relax",
+      },
+    ],
+  };
+}
+
+const VOLLEY_SET_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
+    stroke: { seconds: 0.25, posture: UPRIGHT_POSE },
+    strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.5,
+  arms: [volleySetArm("left"), volleySetArm("right")],
+};
+
+const BOTH_FEET: readonly IAutoMovieMotionHumanSupport.IContact[] = [
+  { part: "leftFoot", kind: "bear" },
+  { part: "rightFoot", kind: "bear" },
+];
+
+const DRILL_REST_ARMS: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: {
+    leftUpperArm: { abduction: 10 },
+    rightUpperArm: { abduction: 10 },
+    leftLowerArm: { flexion: 60 },
+    rightLowerArm: { flexion: 60 },
+  },
+};
+
+function legDrill(
+  kind: "highKnees" | "buttKicks",
+  count: number,
+  upSeconds: number,
+  downSeconds: number,
+): SceneBuild.Action {
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+  for (let i: number = 0; i < count; i++) {
+    const leg: AutoMovieHumanSide = i % 2 === 0 ? "right" : "left";
+    const stance: AutoMovieHumanSide = leg === "right" ? "left" : "right";
+    const raised: IAutoMovieMotionHumanPose.IBodyShape = {
+      joints: {
+        [`${leg}UpperLeg`]: { flexion: kind === "highKnees" ? 90 : 10 },
+        [`${leg}LowerLeg`]: { flexion: kind === "highKnees" ? 90 : 130 },
+        [`${leg}Foot`]: { flexion: kind === "highKnees" ? -15 : -20 },
+        [`${leg}UpperArm`]: { flexion: -30, abduction: 10 },
+        [`${stance}UpperArm`]: { flexion: 45, abduction: 10 },
+        leftLowerArm: { flexion: 90 },
+        rightLowerArm: { flexion: 90 },
+      },
+    };
+    stances.push(
+      {
+        contacts: [{ part: stance === "left" ? "leftFoot" : "rightFoot", kind: "bear" }],
+        free: [leg === "left" ? "leftFoot" : "rightFoot"],
+        duration: upSeconds,
+        prefer: raised,
+      },
+      {
+        contacts: BOTH_FEET,
+        duration: downSeconds,
+        prefer: DRILL_REST_ARMS,
+      },
+    );
+  }
+  return {
+    name: "support",
+    params: { stances, ends: { kind: "standing" } },
+  };
+}
+
+/** High knees in place, `count` alternating drives on a running cadence. */
+function highKnees(count: number): SceneBuild.Action {
+  return legDrill("highKnees", count, 0.6, 0.6);
+}
+
+/** Alternating butt kicks (130 deg knee flexion, Novacheck 1998). */
+function buttKicks(count: number): SceneBuild.Action {
+  return legDrill("buttKicks", count, 0.3, 0.3);
 }
 
 /**
- * Jumping jacks, `count` of them, on the authored 0.3 s cadence with arms raised
- * overhead and feet pressing onto the balls.
+ * Airborne jumping-jack hops (`count` of them): each 4 cm hop (`0.18` s
+ * flight) opens into `jumpingJackBout`'s overhead/abducted shape and lands
+ * smoothly. True two-hop wide-stance landing bounce awaits a retained
+ * `AutoMovieMotionHumanWorkout.exercise` `"jumpingJack"` template.
  */
-function jumpingJack(count: number): SceneBuild.Action {
-  return {
-    name: "workout",
-    params: {
-      kind: "calfRaise",
-      count,
-      tempo: {
-        eccentricDuration: 0.3,
-        bottomPauseDuration: 0,
-        concentricDuration: 0.3,
-      },
-      pause: 0,
-      effort: {
-        joints: {
-          leftUpperArm: { abduction: 170 },
-          rightUpperArm: { abduction: 170 },
-          leftUpperLeg: { abduction: 15 },
-          rightUpperLeg: { abduction: 15 },
+function jumpingJack(count: number): SceneBuild.Action[] {
+  const actions: SceneBuild.Action[] = [];
+  for (let i: number = 0; i < count; i++) {
+    actions.push(
+      {
+        name: "salto",
+        params: {
+          somersaults: 0,
+          apex: 0.04,
+          push: 0.15,
+          depth: 20,
+          shape: { both: { spread: 12, raise: 170, elbow: 10 } },
         },
       },
-      rest: "entered",
+      { name: "land", params: { recover: 0.15, depth: 20 } },
+    );
+  }
+  return actions;
+}
+
+const LUNGE_STOOD: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: {
+    leftUpperArm: { abduction: 5 },
+    rightUpperArm: { abduction: 5 },
+    leftLowerArm: { flexion: 5 },
+    rightLowerArm: { flexion: 5 },
+  },
+};
+
+function lungePlanted(lead: AutoMovieHumanSide): IAutoMovieMotionHumanPose.IBodyShape {
+  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  return {
+    joints: {
+      ...LUNGE_STOOD.joints,
+      [`${lead}UpperLeg`]: { flexion: 30 },
+      [`${lead}LowerLeg`]: { flexion: 15 },
+      [`${trail}UpperLeg`]: { flexion: -20 },
+      [`${trail}LowerLeg`]: { flexion: 20 },
     },
   };
 }
 
-/** Two lunges on one side. */
-function lunge(side: "left" | "right"): SceneBuild.Action {
+function lungeBottom(lead: AutoMovieHumanSide): IAutoMovieMotionHumanPose.IBodyShape {
+  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   return {
-    name: "workout",
-    params: {
-      kind: "backSquat",
-      side,
-      count: 2,
-      tempo: {
-        eccentricDuration: 1,
-        bottomPauseDuration: 0,
-        concentricDuration: 0.8,
-      },
-      pause: 0,
-      effort: {
-        pitch: 10,
-        joints: {
-          leftUpperLeg: { flexion: side === "left" ? 90 : -15 },
-          rightUpperLeg: { flexion: side === "right" ? 90 : -15 },
-          leftLowerLeg: { flexion: 90 },
-          rightLowerLeg: { flexion: 90 },
-        },
-      },
-      rest: "entered",
+    joints: {
+      ...LUNGE_STOOD.joints,
+      [`${lead}UpperLeg`]: { flexion: 90 },
+      [`${lead}LowerLeg`]: { flexion: 90 },
+      [`${lead}Foot`]: { flexion: 0 },
+      [`${trail}UpperLeg`]: { flexion: 0 },
+      [`${trail}LowerLeg`]: { flexion: 90 },
     },
+  };
+}
+
+/** Two forward lunges on one side, stepping out, lowering, rising and stepping back. */
+function lunge(side: AutoMovieHumanSide): SceneBuild.Action {
+  const leadPart: IAutoMovieMotionHumanSupport.Part =
+    side === "left" ? "leftFoot" : "rightFoot";
+  const trailPart: IAutoMovieMotionHumanSupport.Part =
+    side === "left" ? "rightFoot" : "leftFoot";
+  const strideTarget = {
+    kind: "point" as const,
+    at: { x: side === "left" ? 0.12 : -0.12, y: 0, z: 0.72 },
+    frame: "performer" as const,
+  };
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+  for (let i: number = 0; i < 2; i++) {
+    stances.push(
+      {
+        contacts: [
+          { part: trailPart, kind: "bear" },
+          { part: leadPart, kind: "bear", target: strideTarget, step: true, lift: 0.06 },
+        ],
+        duration: 0.25,
+        prefer: lungePlanted(side),
+      },
+      {
+        contacts: [
+          { part: trailPart, kind: "bear" },
+          { part: leadPart, kind: "bear" },
+        ],
+        duration: 0.75,
+        prefer: lungeBottom(side),
+      },
+      {
+        contacts: [
+          { part: trailPart, kind: "bear" },
+          { part: leadPart, kind: "bear" },
+        ],
+        duration: 0.6,
+        prefer: lungePlanted(side),
+      },
+      {
+        contacts: [
+          { part: trailPart, kind: "bear" },
+          { part: leadPart, kind: "bear", step: true, lift: 0.06 },
+        ],
+        duration: 0.2,
+        prefer: LUNGE_STOOD,
+      },
+    );
+  }
+  return {
+    name: "support",
+    params: { stances, ends: { kind: "standing" } },
   };
 }
 
@@ -251,22 +590,7 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
   person("jo", "m1", -2.4, 0, 0, [
     { name: "run", params: { to: to(-2.4, 4), pace: "jog" } },
     { name: "run", params: { to: to(-2.4, 0.5), pace: "jog" } },
-    {
-      name: "workout",
-      params: {
-        kind: "legSwings",
-        side: "right",
-        count: 4,
-        tempo: {
-          eccentricDuration: 0.25,
-          bottomPauseDuration: 0,
-          concentricDuration: 0.25,
-        },
-        pause: 0,
-        effort: { joints: { rightLowerLeg: { flexion: 130 } } },
-        rest: "entered",
-      },
-    },
+    buttKicks(4),
     highKnees(4),
   ]),
   person("kim", "f1", -0.8, 1.5, 180, [
@@ -276,18 +600,25 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
         kind: "squat",
         side: "right",
         count: 3,
-        enter: 0.4,
-        reach: 1.0,
-        hold: 0.2,
-        return: 0.9,
-        release: 0.4,
+        enter: 0.3,
+        reach: 2.0,
+        hold: 0,
+        return: 1.0,
+        release: 0.3,
         effort: {
-          pitch: 12,
+          pitch: 40,
           joints: {
-            leftUpperLeg: { flexion: 95 },
-            rightUpperLeg: { flexion: 95 },
-            leftLowerLeg: { flexion: 105 },
-            rightLowerLeg: { flexion: 105 },
+            neck: { flexion: -20 },
+            leftUpperLeg: { flexion: 130 },
+            rightUpperLeg: { flexion: 130 },
+            leftLowerLeg: { flexion: 125 },
+            rightLowerLeg: { flexion: 125 },
+            leftFoot: { flexion: 35 },
+            rightFoot: { flexion: 35 },
+            leftUpperArm: { flexion: 130, abduction: 5 },
+            rightUpperArm: { flexion: 130, abduction: 5 },
+            leftLowerArm: { flexion: 5 },
+            rightLowerArm: { flexion: 5 },
           },
         },
       },
@@ -296,7 +627,7 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
     lunge("right"),
   ]),
   person("lou", "m2", 0.8, 1.5, 180, [
-    jumpingJack(4),
+    ...jumpingJack(4),
     { name: "stand", params: { hold: 0.4 } },
     {
       name: "aerialJump",
@@ -314,7 +645,7 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
     },
     { name: "land", params: { recover: 0.5 } },
     highKnees(3),
-    jumpingJack(3),
+    ...jumpingJack(3),
   ]),
   person("mo", "f2", 2.4, 1.5, 180, [
     {
@@ -324,17 +655,16 @@ const WARM_UP: SceneBuild.Composition = scene("warm-up", [
         side: "left",
         count: 1,
         enter: 0.3,
-        reach: 1.2,
+        reach: 1.5,
         hold: 1.5,
-        return: 1.2,
+        return: 1.5,
         release: 0.3,
         effort: {
           joints: {
-            leftUpperLeg: { flexion: -5 },
-            leftLowerLeg: { flexion: 135 },
-            leftFoot: { flexion: -30 },
-            leftUpperArm: { flexion: -30, abduction: 10 },
-            leftLowerArm: { flexion: 30 },
+            leftUpperLeg: { flexion: { type: "jointRange", share: 0.9, toward: "minimum" } },
+            leftLowerLeg: [130, 0, 0],
+            leftUpperArm: [-45, 0, 0],
+            leftLowerArm: [45, 0, 0],
           },
         },
       },
@@ -494,17 +824,17 @@ const DANCE_CIRCLE: SceneBuild.Composition = scene("dance-circle", [
 
 const COURT: SceneBuild.Composition = scene("court", [
   person("quin", "m2", -2.2, 0, 0, [
-    { name: "ballSport", params: { kind: "dribble", count: 8, ...DRILL_BALL_STROKE } },
-    { name: "ballSport", params: { kind: "throwIn", ...DRILL_BALL_STROKE } },
-    { name: "ballSport", params: { kind: "dribble", count: 8, ...DRILL_BALL_STROKE } },
-    { name: "ballSport", params: { kind: "throwIn", ...DRILL_BALL_STROKE } },
+    { name: "ballSport", params: { kind: "dribble", count: 8, ...DRIBBLE_STROKE } },
+    { name: "ballSport", params: { kind: "throwIn", ...THROW_IN_STROKE } },
+    { name: "ballSport", params: { kind: "dribble", count: 8, ...DRIBBLE_STROKE } },
+    { name: "ballSport", params: { kind: "throwIn", ...THROW_IN_STROKE } },
   ]),
   person("rae", "f1", -0.7, 0, 0, [
     ...[0, 1, 2, 3].flatMap((): SceneBuild.Action[] => [
-      { name: "ballSport", params: { kind: "set", ...DRILL_BALL_STROKE } },
-      { name: "ballSport", params: { kind: "dig", ...DRILL_BALL_STROKE } },
+      { name: "ballSport", params: { kind: "set", ...VOLLEY_SET_STROKE } },
+      { name: "ballSport", params: { kind: "dig", ...VOLLEY_DIG_STROKE } },
     ]),
-    { name: "ballSport", params: { kind: "set", ...DRILL_BALL_STROKE } },
+    { name: "ballSport", params: { kind: "set", ...VOLLEY_SET_STROKE } },
   ]),
   person("sol", "m1", 0.8, 0, 0, [
     {
