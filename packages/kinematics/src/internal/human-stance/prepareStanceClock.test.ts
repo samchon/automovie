@@ -336,6 +336,27 @@ test("a hand-braced transfer fits the swing apex without an authored posture the
   }
 });
 
+test("returning to the entered posture places the whole foot back at its entry after a heel support", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const part = { type: "support", props: { ends: "standing", contacts: [
+    { effector: { type: "foot", side: "left", point: "heel" }, end: "leave" },
+    { effector: { type: "foot", side: "left", point: "ball" }, start: "land", lift: 0.0625 },
+    { effector: { type: "foot", side: "right", point: "ball" } },
+    { effector: { type: "hand", side: "right" }, start: "leave", end: "land", target: {
+      type: "world", transform: { ...origin, position: { x: -0.25, y: 0.5, z: 0 } },
+    } },
+  ], keys: [{ time: "end", posture: "entered" }] } } as const;
+  const move: IHumanAction = { parts: [part], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "leave", filmSecond: 3 }, { name: "land", filmSecond: 5 },
+  ] } };
+  const body = bracedRig(() => {});
+  const track = prepareSupport(move, part, body, origin, [], []);
+  assert.ok(track.success, JSON.stringify(track.success ? [] : track.errors));
+  const foot = track.value.footfalls.find((f) => f.foot === "leftFoot")!;
+  assert.ok(vclose(foot.point, { x: 0.125, y: 0, z: 0 }, rounding));
+  assert.ok(vclose(track.value.at(6, true).root.position, origin.position, rounding));
+});
+
 test("a scramble bears on the measured knee after the same foot leaves and refuses absent or misplaced skin", () => {
   const knee = { part: "rightKnee", kind: "bear", target: "on" } as const;
   const support = [feet[0], ...hands];

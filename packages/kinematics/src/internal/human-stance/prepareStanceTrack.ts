@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
@@ -69,6 +70,8 @@ export function prepareStanceTrack(
   const keys = new Map<number, NonNullable<ReturnType<typeof supportPosture>>>();
   const rest = Sampling.prepareMinimumJerk();
   const apex = new Map<number, { from: IBearing; to: IBearing }[]>();
+  const departures = new Map<IBearing, IBearing>();
+  const launches = new Map<IBearing, NonNullable<IBearing["frame"]>>();
   const last = new Map<string, IBearing>();
   const shins = new Map<string, NonNullable<IStanceTask["shin"]>>();
   const floorKnees = new Map<IBearing, IStanceTask>();
@@ -85,6 +88,19 @@ export function prepareStanceTrack(
       const suffix = item.part === "leftFoot" ? "Left" : "Right";
       for (const name of ["heel" + suffix, "toe" + suffix])
         if (!rigSite(rig, bones, name)) return fail("reference", name, "Missing sole measurement.", i);
+      // An unplaced landing takes the first posture it carries. Resolve
+      // an entered posture before building either half of the swing.
+      if (item.start > start && !item.frame && row.entryBase === "standing") {
+        const key = props.keys?.find((key) => {
+          const t = times.get(key.time);
+          return t !== undefined && item.start <= t && t <= item.end;
+        });
+        if (key?.posture === "entered") {
+          const position = world(rigSite(rig, bones, item.site)!).position;
+          item.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
+          item.support = { kind: "ground", height: floor };
+        }
+      }
     }
     const previous = item.start === start ? input.entry.find((c) => c.part === item.part && c.region === item.region)
       : undefined;
@@ -116,6 +132,7 @@ export function prepareStanceTrack(
         return fail("timing", item.site, "The step has no representable apex.", i);
       const list = apex.get(instant) ?? [];
       list.push({ from, to: item });
+      if (from.site !== item.site) departures.set(from, item);
       apex.set(instant, list);
       events.add(instant);
     }
@@ -129,6 +146,34 @@ export function prepareStanceTrack(
     for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
     keys.set(second, posture);
     events.add(second);
+  }
+  // A floor palm that stays through an elevated toe support must be
+  // placed for the extended pose, before fitting the initial crouch.
+  // Project the straight shoulder-to-foot span onto the floor with the
+  // shoulder one arm above the palm. All four pins are checked by fit.
+  for (const hand of bearings) {
+    if (hand.frame || (hand.part !== "leftHand" && hand.part !== "rightHand")) continue;
+    const side = hand.part === "leftHand" ? "left" : "right";
+    const toe = bearings.find((b) => b.part === side + "Foot" && b.site.startsWith("toe") && b.frame &&
+      b.start > hand.start && b.frame.position.y > floor && b.end <= hand.end);
+    if (!toe?.frame || ![...keys.keys()].some((t) => toe.start <= t && t <= toe.end)) continue;
+    const shoulder = bones[Index[`${side}UpperArm` as const]];
+    const elbow = bones[Index[`${side}LowerArm` as const]];
+    const wrist = bones[Index[`${side}Hand` as const]];
+    const foot = rigSite(rig, bones, toe.site);
+    if (!shoulder || !elbow || !wrist || !foot) return fail("reference", hand.site, "Missing support chain.", hand.site);
+    const arm: number = V.distance(shoulder.worldPosition, elbow.worldPosition) +
+      V.distance(elbow.worldPosition, wrist.worldPosition);
+    const height: number = shoulder.worldPosition.y - foot.position.y;
+    const ratio: number = (floor + arm - toe.frame.position.y) / height;
+    if (!(height > 0 && Math.abs(ratio) <= 1)) continue;
+    const reach: number = height * Math.sqrt((1 - ratio) * (1 + ratio));
+    const position = V.add(toe.frame.position, Q.rotateVector(root.rotation, {
+      x: shoulder.worldPosition.x - foot.position.x, y: 0, z: reach,
+    }));
+    if (!Number.isFinite(V.length(position))) return fail("range", hand.site, "Unrepresentable floor reach.", hand.site);
+    hand.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
+    hand.support = { kind: "ground", height: floor };
   }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
@@ -154,7 +199,8 @@ export function prepareStanceTrack(
         to.frame = from.frame;
         to.support = from.support;
       }
-      const swing = supportSwing(from.frame, to.frame ?? from.frame, from.end, to.start, to.lift!, rest);
+      const launch = launches.get(from) ?? from.frame;
+      const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
       if (!swing) return fail("range", to.site, "The step cannot clear its endpoints.", second);
       const mid = from.end + (to.start - from.end) / 2;
       tasks.push({ bearing: to, target: swing(mid).frame, moving: true });
@@ -173,6 +219,13 @@ export function prepareStanceTrack(
         " in metres of position or equivalent normal displacement.", name);
     }
     for (const bearing of held) {
+      // Track one material point through the swing. When a heel
+      // releases and the ball lands, the ball starts ahead of the heel.
+      const landing = departures.get(bearing);
+      if (landing && bearing.end === second) {
+        const position = Rigid.preparePoint(solved.root)(rigSite(rig, solved.bones, landing.site)!.position);
+        launches.set(bearing, { position, rotation: Q.identity() });
+      }
       const shin = floorKnees.get(bearing)?.shin;
       if (shin && bearing.start === second) {
         const actual = Rigid.prepareCompose(solved.root)(shin.read(solved.bones));

@@ -46,7 +46,7 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (name) names.add(name);
         if (footprint && effector.type === "foot") {
           const suffix: string = effector.side === "left" ? "Left" : "Right";
-          names.add("heel" + suffix).add("toe" + suffix);
+          names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
         }
         if (target && "type" in target && target.type !== "seat") visit(target);
       }

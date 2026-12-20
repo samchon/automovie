@@ -117,8 +117,10 @@ export function prepareStanceFit(
             const side: string = bearing.part === "leftFoot" ? "Left" : "Right";
             // The heel and ball share the sole datum. The terminal toe
             // can sit above it. A raised toe supplies no bearing area.
-            for (const prefix of ["heel", "toe"]) {
-              const p = world(rigSite(rig, bones, prefix + side)!).position;
+            for (const prefix of ["heel", "ball", "toe"]) {
+              const socket = rigSite(rig, bones, prefix + side);
+              if (!socket) continue;
+              const p = world(socket).position;
               const gap = V.dot(V.subtract(p, goal), face);
               // A toe-tip bearing permits a raised heel. A sole bearing
               // still requires its heel on the supporting plane.
@@ -162,8 +164,9 @@ export function prepareStanceFit(
       const seeds: (readonly number[])[] = [];
       if (equilibrium) {
         // At full extension a knee has zero derivative along the leg.
-        // Seed the swing with the two links shortened by the vertical
-        // rise. The coupled fit still checks all pins and joint limits.
+        // Solve the sagittal triangle to the lifted socket. Removing
+        // its horizontal travel would seed a vertical lift even when
+        // the leg has to swing behind the hip.
         for (const task of tasks) {
           if (!task.moving || !task.target) continue;
           const side = task.bearing.part === "leftFoot" ? "left" : task.bearing.part === "rightFoot" ? "right" : null;
@@ -174,15 +177,19 @@ export function prepareStanceFit(
           if (!hip || !knee || !ankle) continue;
           const a: number = V.distance(hip.worldPosition, knee.worldPosition);
           const b: number = V.distance(knee.worldPosition, ankle.worldPosition);
-          const length: number = a + b - (task.target.position.y - floor);
+          const local = rigSite(rig, input.bones, task.bearing.site)!;
+          const shift = V.subtract(Rigid.prepareLocalPoint(root)(task.target.position), local.position);
+          const down: number = a + b - shift.y;
+          const length: number = Math.hypot(down, shift.z);
           if (!(a > 0 && b > 0 && Number.isFinite(a + b) && Math.abs(a - b) < length && length < a + b)) continue;
           const { lift, bend } = Triangle.prepareSolveTwoBoneIK(a, b)(length);
+          const flexion: number = lift + Math.atan2(shift.z, down) / Q.DEG2RAD;
           const seed: number[] = [...prior];
           for (const { bone, active, from } of model.links) {
             if (active[0] !== "flexion") continue;
-            if (bone === side + "UpperLeg") seed[from] = lift;
+            if (bone === side + "UpperLeg") seed[from] = flexion;
             if (bone === side + "LowerLeg") seed[from] = 180 - bend;
-            if (bone === side + "Foot") seed[from] = 180 - bend - lift;
+            if (bone === side + "Foot") seed[from] = 180 - bend - flexion;
           }
           seeds.push(model.project(seed));
         }
