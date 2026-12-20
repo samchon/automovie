@@ -1,3 +1,4 @@
+import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
@@ -104,7 +105,7 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: staffPromises(53, 7.25, false),
   },
   "stage-priming-wire": {
-    create: () => AutoMovieArchetypeStagePrimingWire.create({}, 1),
+    create: () => AutoMovieArchetypeStagePrimingWire.create({ location: { file: "src/executable/cases/stageToolCases.ts", line: 108, column: 19 },  ...TOOL_INPUTS.primingWire }, 1),
     promises: [
       {
         name: "the ring stands on the ground",

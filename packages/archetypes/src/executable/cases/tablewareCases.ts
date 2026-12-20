@@ -1,3 +1,4 @@
+import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
 import { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
@@ -95,11 +96,11 @@ const POT_SPAN: readonly IArchetypePromise[] = [
 /** The facts that make each kitchen and table utensil right. */
 export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-spoon": {
-    create: () => AutoMovieArchetypeSpoon.create(),
+    create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 99, column: 19 },  ...TOOL_INPUTS.spoon }, 1),
     promises: [
       ...HANDLED_LENGTH,
       {
-        name: "the default spoon is 15 cm long",
+        name: "the selected spoon is 15 cm long",
         read: { type: "extent", along: "y" },
         equals: 0.15,
         within: 1e-9,
@@ -108,11 +109,11 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-spoon-overlong-refused": {
-    create: () => AutoMovieArchetypeSpoon.create({ length: 1 }),
+    create: () => AutoMovieArchetypeSpoon.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 112, column: 19 },  ...TOOL_INPUTS.spoon, length: 1 }, 1),
     refused: true,
   },
   "tableware-fork": {
-    create: () => AutoMovieArchetypeFork.create(),
+    create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 116, column: 19 },  ...TOOL_INPUTS.fork }, 1),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -130,11 +131,11 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-fork-negative-grip-refused": {
-    create: () => AutoMovieArchetypeFork.create({ gripDiameter: -0.01 }),
+    create: () => AutoMovieArchetypeFork.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 134, column: 19 },  ...TOOL_INPUTS.fork, gripDiameter: -0.01 }, 1),
     refused: true,
   },
   "tableware-ladle": {
-    create: () => AutoMovieArchetypeLadle.create(),
+    create: () => AutoMovieArchetypeLadle.create({ location: { file: "src/executable/cases/tablewareCases.ts", line: 138, column: 19 },  ...TOOL_INPUTS.ladle }, 1),
     promises: [
       ...HANDLED_LENGTH,
       {

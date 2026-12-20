@@ -5,7 +5,7 @@ import { CUP_INPUTS, MUG_INPUTS, impactBottle } from "../cases/internal/DRINKWAR
 import { MOTORCYCLE_INPUTS } from "../cases/internal/MOTORCYCLE_INPUTS";
 import { SANITARY_INPUTS } from "../cases/internal/SANITARY_INPUTS";
 import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
-import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
+import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS"; import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
@@ -158,7 +158,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "tool",
           AutoMovieArchetypeTool.KINDS,
           (kind: AutoMovieArchetypeTool.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeTool.create({ kind }),
+            AutoMovieArchetypeTool.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 161, column: 13 },  ...TOOL_INPUTS[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "longTool",

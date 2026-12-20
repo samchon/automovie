@@ -1,3 +1,4 @@
+import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
@@ -106,7 +107,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-screwdriver": {
-    create: () => AutoMovieArchetypeScrewdriver.create(),
+    create: () => AutoMovieArchetypeScrewdriver.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 110, column: 19 },  ...TOOL_INPUTS.screwdriver }, 1),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -141,7 +142,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hand-saw": {
-    create: () => AutoMovieArchetypeHandSaw.create(),
+    create: () => AutoMovieArchetypeHandSaw.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 145, column: 19 },  ...TOOL_INPUTS.saw }, 1),
     promises: [
       tops("blade", "length"),
       spans("y", "blade", ["blade"]),
@@ -238,7 +239,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-forest-axe": {
-    create: () => AutoMovieArchetypeForestAxe.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 241, column: 19 },  pollInset: 0.02 }, 2),
+    create: () => AutoMovieArchetypeForestAxe.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 242, column: 19 },  pollInset: 0.02 }, 2),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -322,7 +323,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-tool-dispatch-hammer": {
-    create: () => AutoMovieArchetypeTool.create({ kind: "hammer" }, 1),
+    create: () => AutoMovieArchetypeTool.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 326, column: 19 },  ...TOOL_INPUTS.hammer }, 1),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-swaddled-infant": {

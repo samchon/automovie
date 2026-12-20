@@ -1,3 +1,4 @@
+import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
@@ -354,7 +355,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-standard-roundel": standard("roundel"),
   "textile-parade-banner": paradeBanner(),
   "textile-table-knife": {
-    create: () => AutoMovieArchetypeTableKnife.create(),
+    create: () => AutoMovieArchetypeTableKnife.create({ location: { file: "src/executable/cases/textileCases.ts", line: 358, column: 19 },  ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
     promises: [
       RESTING,
       measures("y", "length"),
