@@ -211,7 +211,7 @@ export function modelReader(
           if (!line) throw new RangeError(`Missing line ${request.line}`);
           return { type: "span", span: modelSpan(line, posed) };
         }
-        case "broken": return splitModel(record, posed, request.hit);
+        case "broken": return splitModel(record, posed, request.hit, request.scenes);
         case "cavity":
           if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
           return modelCavity(record, posed, resolved, request);

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCombinePhysicalMassProperties, IAutoMovieCompiledModel, IAutoMovieModelBrokenRequest,
-  IAutoMovieModelBrokenSample, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModel, IAutoMovieModelBrokenSample, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
@@ -16,13 +16,15 @@ import type { poseModel } from "./poseModel";
 
 export function splitModel(
   record: IModelRecord, posed: ReturnType<ReturnType<typeof poseModel>>, hit: IAutoMovieModelBrokenRequest["hit"],
+  scenes?: true,
 ): IAutoMovieModelBrokenSample {
   const { model } = record;
   const threshold = model.contact?.fracture;
   if (hit.energy < 0) throw new RangeError("Negative impact energy");
-  if (threshold === undefined || !model.fractures.length) return { type: "broken", split: null };
+  if (threshold === undefined) return { type: "broken", split: null };
   if (!(threshold > 0)) throw new RangeError("Invalid fracture energy");
   if (hit.energy < threshold) return { type: "broken", split: null };
+  if (!model.fractures.length) throw new RangeError("Missing fracture layout");
   const parts: Map<string, number> = new Map();
   const sites: Map<string, number> = new Map();
   const groups = Array.from({ length: model.fractures.length + 1 }, () => ({
@@ -60,7 +62,23 @@ export function splitModel(
   const measures: IAutoMovieCompiledModel.IMassProperties[] = [];
   const remainder = groups[0]!.parts.length ? piece(0) : null;
   const fragments = model.fractures.map(({ id }, i) => ({ id, model: piece(i + 1) }));
-  return { type: "broken", split: { remainder, fragments, ...modelImpact(measures, hit) } };
+  const split = { remainder, fragments, ...modelImpact(measures, hit) };
+  if (!scenes) return { type: "broken", split };
+  return { type: "broken", split, scenes: {
+    remainder: remainder && scene(remainder, null),
+    fragments: fragments.map(({ id, model }) => ({ id, scene: scene(model, id) })),
+  } };
+
+  function scene(piece: IAutoMovieCompiledModel, id: string | null): IAutoMovieModel {
+    const { mass, centerOfMass } = piece.properties!;
+    const { parts, materials, images, affordances, contact } = piece;
+    return {
+      id: JSON.stringify([model.id, id]), name: piece.name, origin: "generated",
+      parts, materials, images, affordances, skeleton: null, asset: null,
+      body: { ...record.scene.body, mass, centerOfMass, ...(contact && { contact }) },
+      ...(piece.acoustic && { acoustic: piece.acoustic }),
+    };
+  }
 
   function piece(index: number): IAutoMovieCompiledModel {
     const group = groups[index]!;
@@ -71,7 +89,7 @@ export function splitModel(
       first = add(first, scale(row.centerOfMass, row.mass));
     }
     if (!(mass > 0 && Number.isFinite(mass))) throw new RangeError("A loose piece requires measured mass");
-    const centerOfMass: IAutoMovieVector3 = scale(first, 1 / mass);
+    const centerOfMass: IAutoMovieVector3 = group.rows.length === 1 ? group.rows[0]!.centerOfMass : scale(first, 1 / mass);
     const tensor = preparePhysicalInertiaTensor(group.rows)(group.rows, centerOfMass);
     if (!tensor.every((row) => row.every(Number.isFinite))) throw new RangeError("Invalid fragment inertia");
     const properties = { mass, centerOfMass, inertia: {

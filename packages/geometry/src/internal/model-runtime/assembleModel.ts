@@ -43,6 +43,12 @@ export function assembleModel(
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const surfaces: Map<string, AutoMovieModelMaterial> = new Map();
   const physics = input.physics;
+  if (physics?.outcome?.fracture !== undefined) {
+    if (!(physics.outcome.fracture > 0 && Number.isFinite(physics.outcome.fracture)))
+      issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
+    if (!input.fragments.length)
+      issues.fail("model.assembly", "reference", ["fragments"], "A fracture energy needs declared fragments.");
+  }
   const images = [...input.images];
   const names = new Set([...input.joints, ...input.sites].map((entry) => entry.id));
   const mounts: ReturnType<typeof placeAssembly>[] = [];

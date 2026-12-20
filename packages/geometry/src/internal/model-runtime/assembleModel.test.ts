@@ -275,6 +275,35 @@ test("a posed fragment keeps its handle, mass and spin after an impossible inter
   assert.ok(split.angularVelocity.y < 0);
   assert.ok(!impact(80, 1000).success);
   assert.deepEqual(impact(80, 2), at);
+  assert.equal(at.value.scenes, undefined);
+  const capture = (energy: number) => reader.read({ type: "broken", scenes: true, state: { hinge: [90] },
+    hit: { energy, momentum: { x: 0, y: 0, z: 2 }, at: { x: 2, y: 0, z: 0 } } });
+  const intact = capture(79);
+  assert.ok(intact.success && intact.value.scenes === undefined);
+  const result = capture(80);
+  assert.ok(result.success && result.value.scenes?.remainder);
+  assert.deepEqual(result.value.split, split);
+  const { remainder, fragments } = result.value.scenes;
+  const { id, scene } = fragments[0]!;
+  assert.equal(id, "door");
+  assert.notEqual(scene.id, remainder.id);
+  assert.equal(remainder.body!.mass, 2);
+  assert.equal(scene.body!.mass, 12);
+  assert.deepEqual(scene.body!.centerOfMass, leaf.properties!.centerOfMass);
+  assert.deepEqual(scene.parts, leaf.parts);
+  assert.deepEqual(scene.materials, leaf.materials);
+  assert.deepEqual(scene.affordances, leaf.affordances);
+  assert.equal(scene.body!.contact?.fracture, undefined);
+  scene.parts.length = 0;
+  assert.deepEqual(impact(80, 2), at);
+});
+
+test("a declared breaking energy needs a fragment layout at assembly", (): void => {
+  const result = modelAttempt("model.assembly", () => compile({ ...panel,
+    physics: { mass: 14, material: "wood", outcome: { fracture: 80 } },
+  }));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["fragments"]);
 });
 
 test("an inclined cast stops at the first forward plane or sphere", (): void => {
