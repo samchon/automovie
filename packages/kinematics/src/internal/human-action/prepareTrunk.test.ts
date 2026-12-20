@@ -1,0 +1,84 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieBone,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IRig } from "../performance/retainedRigs";
+import type { IHumanAction } from "./IHumanAction";
+import { prepareHumanTracks } from "./prepareHumanTracks";
+
+function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], y: number, x = 0): IAutoMovieBone {
+  return { bone, parent, rest: { ...Transform.identity(), translation: { x, y, z: 0 } }, constraint: null };
+}
+const skeleton: IAutoMovieSkeleton = { id: "body", bones: [
+  bone("hips", null, 1), bone("spine", "hips", 0.1), bone("chest", "spine", 0.2),
+  bone("neck", "chest", 0.2), bone("head", "neck", 0.1),
+  bone("leftUpperLeg", "hips", -0.1, 0.1), bone("rightUpperLeg", "hips", -0.1, -0.1),
+  bone("leftLowerLeg", "leftUpperLeg", -0.4), bone("rightLowerLeg", "rightUpperLeg", -0.4),
+  bone("leftFoot", "leftLowerLeg", -0.4), bone("rightFoot", "rightLowerLeg", -0.4),
+] };
+const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+const rig: IRig = { human: true, skeleton, resolve: (pose) => K.indexResolvedBones(resolve(pose)),
+  sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])) };
+const actor: Reader.ISubject = {
+  id: "a", root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  motion: null, placement: null, frames: [], clinical: null,
+  bones: rig.resolve!({ skeleton: skeleton.id, root: null, joints: [] }),
+  polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+  surfaces: [], bindings: [],
+};
+function action(part: IHumanAction.Part, entry = 0): IHumanAction {
+  return { parts: [part], row: {
+    action: "move", performer: "a", program: "move", occurrence: { root: "move", path: [], iterations: [] },
+    role: null, overlay: null, entry, interval: { start: entry, end: entry + 3 },
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+    instants: ["start", "peak", "release", "end"].map((name, i) => ({ name, filmSecond: entry + i })),
+    events: [], decisive: 1,
+  } };
+}
+const span = { start: "start", end: "end", rise: 1, fall: 1 };
+
+test("hip-relative turns saturate the chest, preserve head facing and never accumulate", () => {
+  function turn(degrees: number): IHumanAction.Part {
+    return { type: "trunkTurn", props: { ...span, fall: 0, by: { type: "yaw", from: "hips", degrees }, righting: true } };
+  }
+  const bound = prepareHumanTracks(actor, rig, [action(turn(70)), action(turn(70), 3)]);
+  assert.ok(bound.success);
+  for (const t of [6, 0.5, 1, 3.5]) {
+    const posed = bound.value.at(t, true);
+    const yaw = t === 0.5 ? 35 : 70;
+    assert.ok(nclose(posed.bones![Index.chest]!.worldRotation.y, Math.sin(yaw * Math.PI / 360), 1e-12));
+    assert.ok(nclose(posed.bones![Index.head]!.worldRotation.y, 0, 1e-12));
+  }
+  assert.equal(prepareHumanTracks(actor, rig, [action(turn(81))]).success, false);
+});
+
+test("a standing shift and a knee crouch keep both ankles fixed throughout the descent", () => {
+  const parts: IHumanAction.Part[] = [
+    { type: "trunkLean", props: { ...span, toward: { type: "heading", azimuth: 180 }, angle: 15, shift: 0.08 } },
+    { type: "trunkCrouch", props: { ...span, depth: { type: "knee", degrees: 35 }, pitch: 20 } },
+  ];
+  for (const part of parts) {
+    const bound = prepareHumanTracks(actor, rig, [action(part)]);
+    assert.ok(bound.success);
+    for (const t of [1, 0.5, 2.25, 3]) {
+      const posed = bound.value.at(t, true);
+      const point = Rigid.preparePoint(posed.route?.root ?? posed.pose?.frame ?? actor.root);
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(point(posed.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+      if (t === 1) assert.ok(point(posed.bones![Index.hips]!.worldPosition).y < 1);
+    }
+  }
+});

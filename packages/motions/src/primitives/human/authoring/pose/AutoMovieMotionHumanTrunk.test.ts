@@ -1,3 +1,4 @@
+import { nclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
@@ -7,7 +8,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanTrunk as Trunk } from "../../../../index";
-import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts",
@@ -62,7 +63,7 @@ function admit(operation: IAutoMovieMotionHumanOperand<Instant>): IAutoMovieMoti
 }
 
 describe("AutoMovieMotionHumanTrunk", () => {
-  test("lean, bow, turn, crouch and head declare trunk operations that admit in programs and refuse unbound preparation as service", () => {
+  test("lean, bow, turn and crouch hold their peak over stationary feet and recover", () => {
     const lean = Trunk.lean<Instant>({ ...SPAN, toward: { type: "heading", azimuth: 0 }, angle: 15, share: "hips" });
     assert.equal(lean.type, "trunkLean");
     assert.equal(lean.props.angle, 15);
@@ -97,11 +98,40 @@ describe("AutoMovieMotionHumanTrunk", () => {
     });
     assert.equal(head.type, "trunkHead");
 
-    for (const op of [lean, bow, turn, crouch, head]) {
-      const performance = admit(op);
-      const prepared = motionSession().motion.prepare(performance);
-      assert.equal(prepared.success, false);
-      assert.ok(prepared.errors.some((error) => error.kind === "service"));
+    for (const op of [lean, bow, turn, crouch]) {
+      const prepared = motionSession().motion.prepare(admit(op), {
+        frames: ["hips", "chest", "head", "leftFoot", "rightFoot"].map((name) => ({
+          type: "joint", performer: "a", path: [name],
+        })),
+      });
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const at = (time: number) => readPerformance(prepared.value, time).performers[0]!.frames.map((f) => f.world);
+      const entry = at(0), peak = at(1.5);
+      // Rigid pose composition at metre scale should introduce only roundoff.
+      for (const time of [2.2, 1.5, 0.8, 3]) {
+        const frames = at(time);
+        for (const i of [3, 4]) assert.ok(vclose(frames[i]!.translation, entry[i]!.translation, 1e-12));
+      }
+      for (const [i, frame] of at(3).entries())
+        assert.ok(vclose(frame.translation, entry[i]!.translation, 1e-12));
+      if (op.type === "trunkTurn") {
+        assert.ok(nclose(peak[1]!.rotation.y, Math.sin(Math.PI / 12), 1e-12));
+        assert.ok(nclose(peak[2]!.rotation.y, entry[2]!.rotation.y, 1e-12));
+        assert.ok(nclose(at(3)[1]!.rotation.y, entry[1]!.rotation.y, 1e-12));
+      } else if (op.type === "trunkCrouch") {
+        assert.ok(peak[0]!.translation.y < entry[0]!.translation.y);
+      } else {
+        assert.ok(peak[1]!.translation.z > entry[1]!.translation.z);
+        if (op === bow) assert.ok(peak[0]!.translation.z < entry[0]!.translation.z);
+      }
     }
+    const unsupported = motionSession().motion.prepare(admit(head));
+    assert.equal(unsupported.success, false);
+    assert.ok(unsupported.errors.some((error) => error.kind === "service"));
+    const excessive = motionSession().motion.prepare(admit(Trunk.turn<Instant>({
+      ...SPAN, by: { type: "yaw", degrees: 100 },
+    })));
+    assert.equal(excessive.success, false);
+    assert.ok(excessive.errors.some((error) => error.kind === "range"));
   });
 });
