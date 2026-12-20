@@ -1,18 +1,13 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
-import { HALF } from "../model-laws/HALF";
-import { PRODUCT } from "../model-laws/PRODUCT";
-import { QUOTIENT } from "../model-laws/QUOTIENT";
-import { SUM } from "../model-laws/SUM";
 import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
@@ -27,32 +22,25 @@ import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
  * length.
  */
 export function declareCrossbow(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBow.Dimension>,
+  recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
 > {
-  const { length, depth, brace, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBow.Dimension, number>
-  >;
-  const top: number = BOW_CROSSBOW.fore;
-  const bow: number = AutoMovieCoreModelCompiler.derive(SUM, {
-    a: BOW_CROSSBOW.rest,
-    b: brace,
-  });
-  const middle: number = AutoMovieCoreModelCompiler.derive(HALF, { a: bow });
-  const turn: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 360, powers: { turns: 1 } }] },
-    { turns: BOW_CROSSBOW.turns },
-  );
-  const thickness: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: BOW_CROSSBOW.thickness,
-  });
-  const trigger: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: BOW_CROSSBOW.triggerDiameter,
-  });
-  const tip: number = AutoMovieCoreModelCompiler.derive(HALF, { a: length });
+  const length = { dimension: "length" } as const;
+  const depth = { dimension: "depth" } as const;
+  const brace = { dimension: "brace" } as const;
+  const mass = { dimension: "mass" } as const;
+  const triggerTravel = { dimension: "triggerTravel" } as const;
+  const top = BOW_CROSSBOW.fore;
+  const bow = { operator: "+", left: BOW_CROSSBOW.rest, right: brace } as const;
+  const middle = { operator: "*", left: 0.5, right: bow } as const;
+  const turn = 360 * BOW_CROSSBOW.turns;
+  const thickness = BOW_CROSSBOW.thickness / 2;
+  const trigger = BOW_CROSSBOW.triggerDiameter / 2;
+  const tip = { operator: "*", left: 0.5, right: length } as const;
   const iron = { color: "#55595f", surface: "steel" } as const;
   const stock = { color: "#7a5230", surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
@@ -70,9 +58,11 @@ export function declareCrossbow(
     along: { x: 0, y: 1, z: 0 },
   } as const;
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "bow",
     name: "crossbow",
-    dimensions,
+    draw: recipe,
     parts: [
       {
         id: "stock",
@@ -81,10 +71,7 @@ export function declareCrossbow(
           type: "box",
           width: depth,
           height: top,
-          depth: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-            a: BOW_CROSSBOW.stock,
-            b: BOW_CROSSBOW.nut,
-          }),
+          depth: BOW_CROSSBOW.stock - BOW_CROSSBOW.nut,
         },
       },
       {
@@ -98,7 +85,7 @@ export function declareCrossbow(
         },
       },
       ...limbs.map(
-        (limb): IAutoMovieModelElement => ({
+        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           ...iron,
           shape: {
@@ -112,10 +99,7 @@ export function declareCrossbow(
             to: {
               part: "nockingPoint",
               offset: {
-                x: AutoMovieCoreModelCompiler.derive(PRODUCT, {
-                  a: limb.side,
-                  b: tip,
-                }),
+                x: { operator: "*", left: limb.side, right: tip },
               },
             },
           },
@@ -196,14 +180,11 @@ export function declareCrossbow(
         follows: {
           type: "ratio",
           id: "crank",
-          ratio: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
-            a: BOW_CROSSBOW.travel,
-            b: turn,
-          }),
+          ratio: BOW_CROSSBOW.travel / turn,
         },
       },
       ...limbs.map(
-        (limb): IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance> => ({
+        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           kind: "hinge",
           at: {
@@ -228,13 +209,13 @@ export function declareCrossbow(
           offset: { y: -trigger },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
-        travel: BOW_CROSSBOW.release,
+        travel: triggerTravel,
         carries: ["trigger"],
         rides: null,
       },
     ],
     lines: limbs.map(
-      (limb): IAutoMovieModelLine => ({
+      (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
         color: "#e8e1cf",
         radius: BOW_STRING,

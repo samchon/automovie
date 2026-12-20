@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { BOW_BRACE } from "../../internal/stage-prop-geometry/BOW_BRACE";
@@ -32,8 +32,7 @@ export namespace AutoMovieArchetypeBow {
    * state is refused with `string` as its leader. `nock` rides the string,
    * where an arrow's nock sits and the drawing hand takes it; `rest` is the
    * stave's side at the grip, the `nockHeight` below the nocking point
-   * (Easton's half inch for a recurve, borrowed and provisional for the
-   * others), where the arrow's shaft lies. Its draw force at its stated draw
+   * (Easton for a recurve, supplied for the others), where the arrow's shaft lies. Its draw force at its stated draw
    * length is a dimension. A longbow's limbs and grip are wood, the approximations' wych
    * elm; it stands on its wooden lower tip, so its body's friction is wood's on
    * concrete. A horse bow is braced its read brace height clear of its grip, a
@@ -54,14 +53,13 @@ export namespace AutoMovieArchetypeBow {
    * @param params The kind, the model and a horse bow's draw weight, and any
    *   dimension the author fixes.
    * @param seed The seed that picks the model and the draw weight left free and
-   *   draws every dimension left free inside its band; absent, the first model,
-   *   the first draw weight and the middle of each band.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   *   draws dimensions left free inside a measured band.
+   * @returns The display model declaration and its joint and contact references.
    */
   export function create(
     params: AutoMovieArchetypeBow.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBow.Affordance,
     AutoMovieArchetypeBow.Dimension
   > {
@@ -74,7 +72,7 @@ export namespace AutoMovieArchetypeBow {
     get longbow(): (
       params: AutoMovieArchetypeStageHandBowProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageHandBowProp.Affordance,
       AutoMovieArchetypeStageHandBowProp.Dimension
     > {
@@ -83,7 +81,7 @@ export namespace AutoMovieArchetypeBow {
     get recurve(): (
       params: AutoMovieArchetypeStageHandBowProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageHandBowProp.Affordance,
       AutoMovieArchetypeStageHandBowProp.Dimension
     > {
@@ -92,16 +90,16 @@ export namespace AutoMovieArchetypeBow {
     get horseBow(): (
       params: AutoMovieArchetypeStageHandBowProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageHandBowProp.Affordance,
       AutoMovieArchetypeStageHandBowProp.Dimension
     > {
       return AutoMovieArchetypeStageHandBowProp.create;
     },
     get crossbow(): (
-      params?: AutoMovieArchetypeStageStockBowProp.IParams,
+      params: AutoMovieArchetypeStageStockBowProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageStockBowProp.Affordance,
       AutoMovieArchetypeStageStockBowProp.Dimension
     > {
@@ -197,6 +195,8 @@ export namespace AutoMovieArchetypeBow {
    *   longbow's follows its length by `BRACE`.
    * - `draw`: the force holding the string drawn the kind's `DRAW_LENGTH`,
    *   newtons. A record that shapes no part.
+   * - `riserLength`: rigid middle section of a recurve or horse bow.
+   * - `triggerTravel`: displacement of the moving stage trigger.
    * - `nockHeight`: a hand-drawn bow's nocking point above square to its rest.
    * - `mass`: kilograms.
    */
@@ -205,6 +205,8 @@ export namespace AutoMovieArchetypeBow {
     | "depth"
     | "brace"
     | "draw"
+    | "riserLength"
+    | "triggerTravel"
     | "nockHeight"
     | "mass";
 
@@ -301,6 +303,7 @@ export namespace AutoMovieArchetypeBow {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    readonly location: IAutoMovieCompilerLocation;
     /** Which bow. */
     kind: K;
 
@@ -337,9 +340,7 @@ export namespace AutoMovieArchetypeBow {
    * "turned round in a complete circle thirty times" for it, and `handle`, that
    * handle's 9 in (p. 134); `axle`, the cranequin's pin "about seven inches
    * behind the catch" (p. 134); `trigger` and `triggerDiameter`, the trigger's
-   * handle, "8¼ in. long and ⅜ in. diameter" (p. 98); `release`, the trigger's
-   * point going "⅛ in. ... into the notch in the nut" (p. 98), taken as its
-   * travel, provisional, since the handle's own travel is unread; `stirrup`,
+   * handle, "8¼ in. long and ⅜ in. diameter" (p. 98); `stirrup`,
    * its tread's width, the bow's 1⅝ in at its centre (p. 104); `thickness`, the
    * bow's "½ in." at its centre (p. 101), drawn as the bow's round section and
    * the stirrup's iron. The cranequin's axle direction and the stirrup's height
@@ -385,8 +386,6 @@ export namespace AutoMovieArchetypeBow {
     /** The trigger handle's diameter, metres. */
     triggerDiameter: number;
 
-    /** The trigger point's travel into the nut's notch, metres; provisional. */
-    release: number;
 
     /** The stirrup tread's width, metres. */
     stirrup: number;

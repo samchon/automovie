@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
 /**
  * Each kind's models whole, the default first: the longbow approximations'
  * mass and draw at 30 in (Aston and Spencer, pp. 25-26, 29), the recurves'
- * bow lengths (Hoyt, p. 5) and the horse bows' length and mass (Bogentandler,
+ * bow lengths and the matching 25 in riser (Hoyt, pp. 5, 15) and the horse bows' length and mass (Bogentandler,
  * the makers' figures); a bow length is taken as nock to nock.
  */
 export const BOW_MODELS: Readonly<{
@@ -34,8 +34,8 @@ export const BOW_MODELS: Readonly<{
     },
   },
   recurve: {
-    hoyt68: { length: 68 * AutoMovieArchetypeUnits.INCH },
-    hoyt70: { length: 70 * AutoMovieArchetypeUnits.INCH },
+    hoyt68: { riserLength: 25 * AutoMovieArchetypeUnits.INCH, length: 68 * AutoMovieArchetypeUnits.INCH },
+    hoyt70: { riserLength: 25 * AutoMovieArchetypeUnits.INCH, length: 70 * AutoMovieArchetypeUnits.INCH },
   },
   horseBow: {
     warrior: { length: 53 * AutoMovieArchetypeUnits.INCH, mass: 0.33 },

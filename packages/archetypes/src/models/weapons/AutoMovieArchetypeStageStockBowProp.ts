@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
@@ -13,12 +13,12 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    * @param params The scene identity and optional dimensions for the display
    *   silhouette.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The display model declaration and its joint and contact references.
    */
   export function create(
-    params: AutoMovieArchetypeStageStockBowProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageStockBowProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageStockBowProp.Affordance,
     AutoMovieArchetypeStageStockBowProp.Dimension
   > {
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "brace" | "depth" | "length" | "mass";
+  export type Dimension = AutoMovieArchetypeBow.Dimension;
 
   /**
    * The bows' shared affordance ids, documented on
@@ -69,6 +69,6 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    */
   export type IParams = Pick<
     AutoMovieArchetypeBow.IParams,
-    "id" | "length" | "depth" | "brace" | "mass"
+    "location" | "triggerTravel" | "id" | "length" | "depth" | "brace" | "mass"
   >;
 }
