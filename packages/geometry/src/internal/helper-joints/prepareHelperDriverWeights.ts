@@ -1,8 +1,3 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "../../operations/AutoMovieGeometryDenseLinearAlgebraOperations";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieHelperDriver,
@@ -14,15 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-const prepareDenseSolver = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseSolver;
-const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
-type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
-const prepareJointToQuaternionOnBasis = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis;
-const prepareSplitSwingTwist = AutoMovieGeometryRotationOperations.prepareSplitSwingTwist;
-const prepareSwingTwistProjection = AutoMovieGeometryRotationOperations.prepareSwingTwistProjection;
-const angle = AutoMovieGeometryQuaternion.angle;
-const identity = AutoMovieGeometryQuaternion.identity;
-const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
+import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import { prepareJointToQuaternionOnBasis } from "../kinematics/joint-rotation/prepareJointToQuaternionOnBasis";
+import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
+import { prepareSwingTwistProjection } from "../rotation/prepareSwingTwistProjection";
+import { DEG2RAD, angle, identity } from "../rotation/quaternion";
 
 /**
  * Prepare the example weights of a pose-space helper driver.
