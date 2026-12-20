@@ -323,7 +323,9 @@ export function bindKinematicReader(
         fingers.add(row.performer);
     if (fingers.size) {
       const wrists = fits;
-      const hand = prepareHandContacts(snapshot, context(wrists, prepareReader(wrists, true)));
+      const hand = prepareHandContacts(snapshot, {
+        ...context(wrists, prepareReader(wrists, true)), traceEntry: traceEntry(wrists),
+      });
       if (!hand.success) return hand;
       contacts.push(...hand.value.contacts);
       for (const part of hand.value.consumed) consumed.add(part);
