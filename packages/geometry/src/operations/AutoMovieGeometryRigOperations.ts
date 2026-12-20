@@ -19,6 +19,12 @@ import { prepareResolveLookAt as internalPrepareResolveLookAt } from "../interna
 import { prepareSwingConeBlend as internalPrepareSwingConeBlend } from "../internal/joint-rom/prepareSwingConeBlend";
 import { validatePose as internalValidatePose } from "../internal/rig/validatePose";
 import { visemeChannels as internalVisemeChannels } from "../internal/rig/visemeChannels";
+import { prepareResolveAttachment as internalPrepareResolveAttachment } from "../internal/kinematics/attachment/prepareResolveAttachment";
+import { prepareRigNeutralChildDirection as internalPrepareRigNeutralChildDirection } from "../internal/kinematics/forward-kinematics/prepareRigNeutralChildDirection";
+import { prepareSkeletonPoseResolution as internalPrepareSkeletonPoseResolution } from "../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
+import { prepareValidateJointRom as internalPrepareValidateJointRom } from "../internal/joint-rom/prepareValidateJointRom";
+import { preparedSkeletonRest as internalPreparedSkeletonRest } from "../internal/kinematics/forward-kinematics/preparedSkeletonRest";
+import { restRelativeConstraint as internalRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
 
 /** Prepare local rig calculations for independent skinning and motion readers. */
 export namespace AutoMovieGeometryRigOperations {
@@ -48,4 +54,11 @@ export namespace AutoMovieGeometryRigOperations {
   export const prepareSwingConeBlend = internalPrepareSwingConeBlend;
   export const validatePose = internalValidatePose;
   export const visemeChannels = internalVisemeChannels;
+  export const prepareResolveAttachment = internalPrepareResolveAttachment;
+  export const prepareRigNeutralChildDirection = internalPrepareRigNeutralChildDirection;
+  /** Capture joint conventions and topology once for repeated sparse or complete pose reads. */
+  export const prepareSkeletonPoseResolution = internalPrepareSkeletonPoseResolution;
+  export const prepareValidateJointRom = internalPrepareValidateJointRom;
+  export const preparedSkeletonRest = internalPreparedSkeletonRest;
+  export const restRelativeConstraint = internalRestRelativeConstraint;
 }

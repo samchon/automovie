@@ -1,4 +1,7 @@
-import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
+import {
+  AutoMovieGeometryChainFitOperations as Fit,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAttachment,
@@ -12,11 +15,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareResolveAttachment as prepareAttachmentReader } from "../../internal/kinematics/attachment/prepareResolveAttachment";
-import { prepareRigNeutralChildDirection as prepareOwnChildDirection } from "../../internal/kinematics/forward-kinematics/prepareRigNeutralChildDirection";
-import { prepareSkeletonPoseResolution as prepareRigReaders } from "../../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
-import { preparedSkeletonRest as readPreparedRest } from "../../internal/kinematics/forward-kinematics/preparedSkeletonRest";
-
 /** Prepared skeleton-pose readers and rigid bone attachments. */
 export namespace AutoMovieCoreSkeletonPose {
   /** Prepare reusable forward-kinematics readers for a fixed skeleton. */
@@ -26,7 +24,7 @@ export namespace AutoMovieCoreSkeletonPose {
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     topology: IAutoMovieSkeletonTopology | undefined = undefined,
   ): IAutoMovieSkeletonPoseResolution.IRig {
-    return prepareRigReaders(skeleton, jointAxes, restFrames, topology);
+    return Rig.prepareSkeletonPoseResolution(skeleton, jointAxes, restFrames, topology);
   }
 
   /**
@@ -54,7 +52,7 @@ export namespace AutoMovieCoreSkeletonPose {
   export function preparedSkeletonRest(
     rig: IAutoMovieSkeletonPoseResolution.IRig,
   ): IAutoMovieResolvedBone[] {
-    return readPreparedRest(rig);
+    return Rig.preparedSkeletonRest(rig);
   }
 
   /**
@@ -75,7 +73,7 @@ export namespace AutoMovieCoreSkeletonPose {
     joint: AutoMovieHumanoidBone,
     child: AutoMovieHumanoidBone,
   ): Fit.NeutralChildDirection | undefined {
-    return prepareOwnChildDirection(rig, joint, child);
+    return Rig.prepareRigNeutralChildDirection(rig, joint, child);
   }
 
   /**
@@ -100,7 +98,7 @@ export namespace AutoMovieCoreSkeletonPose {
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     prepared?: IAutoMovieSkeletonPoseResolution.IBoneDemand,
   ): (parentPose: IAutoMoviePose) => IAutoMovieTransform {
-    return prepareAttachmentReader(
+    return Rig.prepareResolveAttachment(
       parentSkeleton,
       attachment,
       jointAxes,

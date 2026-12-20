@@ -91,9 +91,7 @@ import { aimYawPitch as aimYawPitchOwner } from "../../internal/gaze-aim/aimYawP
 import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../../internal/gaze-aim/prepareGazeChainJoints";
 import { markRomOvershoot } from "../../internal/joint-rom/markRomOvershoot";
 
-import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
 const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
-import { restRelativeConstraint as convertRestRelativeConstraint } from "../../internal/joint-rom/restRelativeConstraint";
 
 const indexTopology = AutoMovieGeometryKinematicsOperations.indexSkeletonTopology;
 
@@ -1893,7 +1891,7 @@ export namespace AutoMovieCoreKinematics {
     clinical: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame,
   ): IAutoMovieJointConstraint {
-    return convertRestRelativeConstraint(clinical, frame);
+    return Rig.restRelativeConstraint(clinical, frame);
   }
 
   /**
@@ -1946,7 +1944,7 @@ export namespace AutoMovieCoreKinematics {
     path: string,
     collector: IAutoMovieViolationAppendSink,
   ) => void {
-    return prepareValidateJointRomOwner(bone, constraint, rig);
+    return Rig.prepareValidateJointRom(bone, constraint, rig);
   }
 
   /**

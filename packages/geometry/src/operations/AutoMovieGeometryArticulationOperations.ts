@@ -5,8 +5,11 @@ import { prepareResolveCenterOfMassMean as internalPrepareResolveCenterOfMassMea
 import { prepareResolveCenterOfMassPoint as internalPrepareResolveCenterOfMassPoint } from "../internal/center-of-mass/prepareResolveCenterOfMassPoint";
 import { prepareResolveCenterOfMassPlace as internalPrepareResolveCenterOfMassPlace } from "../internal/center-of-mass/prepareResolveCenterOfMassPlace";
 import { segmentIndices as internalSegmentIndices } from "../internal/center-of-mass/segmentIndices";
+import { isPhysicalProfilePairExcluded as internalIsPhysicalProfilePairExcluded } from "../internal/physical-profile/isPhysicalProfilePairExcluded";
+import { prepareMeasurePhysicalJointLimits as internalPrepareMeasurePhysicalJointLimits } from "../internal/physical-joint-targets/prepareMeasurePhysicalJointLimits";
+import { prepareSolvePhysicalArticulationTargets as internalPrepareSolvePhysicalArticulationTargets } from "../internal/physical-joint-targets/prepareSolvePhysicalArticulationTargets";
 
-/** Prepare rigid segment positions, mass centres and signed XZ support margins. */
+/** Prepare rigid joint fits, mass centres and signed XZ support margins. */
 export namespace AutoMovieGeometryArticulationOperations {
   export const prepareHullMargin = internalPrepareHullMargin;
   export const preparePosedSegmentBone = internalPreparePosedSegmentBone;
@@ -15,4 +18,11 @@ export namespace AutoMovieGeometryArticulationOperations {
   export const prepareResolveCenterOfMassPoint = internalPrepareResolveCenterOfMassPoint;
   export const prepareResolveCenterOfMassPlace = internalPrepareResolveCenterOfMassPlace;
   export const segmentIndices = internalSegmentIndices;
+  export const isPhysicalProfilePairExcluded = internalIsPhysicalProfilePairExcluded;
+  export const prepareMeasurePhysicalJointLimits = internalPrepareMeasurePhysicalJointLimits;
+  /**
+   * Fit world targets to a fixed joint forest without stepping a simulation.
+   * Inspect the remaining metre residual even when a fit succeeds.
+   */
+  export const prepareSolvePhysicalArticulationTargets = internalPrepareSolvePhysicalArticulationTargets;
 }

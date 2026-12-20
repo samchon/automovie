@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -8,7 +9,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { resolveCenterOfMassFromRig } from "./resolveCenterOfMassFromRig";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -60,7 +60,7 @@ const PROFILE: IAutoMoviePhysicalProfile = {
 
 describe("resolveCenterOfMassFromRig", (): void => {
   test("expresses segment centres in the prepared rig's composed rest frames", (): void => {
-    const model = resolveCenterOfMassFromRig(prepareSkeletonPoseResolution(SKELETON), PROFILE);
+    const model = resolveCenterOfMassFromRig(Rig.prepareSkeletonPoseResolution(SKELETON), PROFILE);
     assert.equal(model.mass, 5);
     const seg = model.segments[0]!;
     assert.equal(seg.bone, "spine");
@@ -72,7 +72,7 @@ describe("resolveCenterOfMassFromRig", (): void => {
 
   test("refuses a rig snapshot not prepared by the engine", (): void => {
     assert.throws(
-      (): unknown => resolveCenterOfMassFromRig({ ...prepareSkeletonPoseResolution(SKELETON) }, PROFILE),
+      (): unknown => resolveCenterOfMassFromRig({ ...Rig.prepareSkeletonPoseResolution(SKELETON) }, PROFILE),
       /engine-prepared/,
     );
   });

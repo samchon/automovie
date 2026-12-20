@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPhysicalJointChart } from "@automovie/geometry";
+import { AutoMovieGeometryArticulationOperations, AutoMovieGeometryPhysicalJointChart } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -7,8 +7,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieCoreArticulation } from "../dynamics/AutoMovieCoreArticulation";
 
 import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
 
@@ -59,7 +57,7 @@ describe("AutoMovieGeometryPhysicalJointChart.prepareCompose", (): void => {
 
     const compose = AutoMovieGeometryPhysicalJointChart.prepareCompose(order);
     const measure =
-      AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint);
+      AutoMovieGeometryArticulationOperations.prepareMeasurePhysicalJointLimits(joint);
 
     // 1. Inside the chart box, past it in the independent reading.
     const inside: IAutoMovieQuaternion = compose([1.2, 0.9, 0.4]);

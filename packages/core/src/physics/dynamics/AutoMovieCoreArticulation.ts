@@ -1,15 +1,13 @@
-import { prepareMeasurePhysicalJointLimits as measureLimits } from "../../internal/physical-joint-targets/prepareMeasurePhysicalJointLimits";
-import { prepareSolvePhysicalArticulationTargets as solveTargets } from "../../internal/physical-joint-targets/prepareSolvePhysicalArticulationTargets";
-import { isPhysicalProfilePairExcluded as excluded } from "../../internal/physical-profile/isPhysicalProfilePairExcluded";
+import { AutoMovieGeometryArticulationOperations as Articulation } from "@automovie/geometry";
 
 /** Joint limits, articulated poses and profile exclusions. */
 export namespace AutoMovieCoreArticulation {
   /** Measure excursions beyond the supplied joint limits. */
-  export const prepareMeasurePhysicalJointLimits = measureLimits;
+  export const prepareMeasurePhysicalJointLimits = Articulation.prepareMeasurePhysicalJointLimits;
 
   /** Bind the articulated fit used by the standing pose. */
-  export const prepareSolvePhysicalArticulationTargets = solveTargets;
+  export const prepareSolvePhysicalArticulationTargets = Articulation.prepareSolvePhysicalArticulationTargets;
 
   /** Check the profile's pair exclusions for the two given segments. */
-  export const isPhysicalProfilePairExcluded = excluded;
+  export const isPhysicalProfilePairExcluded = Articulation.isPhysicalProfilePairExcluded;
 }
