@@ -47,6 +47,8 @@ export function prepareProjections(
   data: Pick<Reader, "contacts" | "custody" | "interactions">,
   prepared: IRetainedProps | undefined,
   read: Reader["read"],
+  admitted: (instant: Reader.IInstant) => boolean,
+  selected?: ReadonlySet<string>,
   source?: Services,
   join?: number,
   terminal?: number,
@@ -117,10 +119,11 @@ export function prepareProjections(
     return socket ? direction(socket.position, Q.rotateVector(socket.rotation, { x: 0, y: 1, z: 0 })) : null;
   }
   const prop: Reader["prop"] = (id, instant, name) => {
-    const sample = read(instant);
-    if (!sample.success) return refuse(id, "prop", "instant", String(instant.filmSecond));
+    if (!admitted(instant)) return refuse(id, "prop", "instant", String(instant.filmSecond));
     const original = previous(instant);
     if (original) return original.prop(id, instant, name);
+    const sample = read(instant);
+    if (!sample.success) return refuse(id, "prop", "instant", String(instant.filmSecond));
     if (!declarations.has(id)) return refuse(id, "prop", "prop", id, [...declarations.keys()]);
     const frame = name === undefined
       ? frameOf(sample.value, instant, id)
@@ -137,6 +140,7 @@ export function prepareProjections(
     },
     prop,
     propPose(id, instant) {
+      if (!admitted(instant)) return refuse(id, "propPose", "instant", String(instant.filmSecond));
       const retained = previous(instant);
       if (retained) return retained.propPose(id, instant);
       const frame = prop(id, instant);
@@ -145,10 +149,11 @@ export function prepareProjections(
       return { success: true, value: { root: frame.value, links: {}, travels: {} } };
     },
     tether(prop, id, instant) {
-      const sample = read(instant);
-      if (!sample.success) return refuse(prop, "tether", "instant", String(instant.filmSecond));
+      if (!admitted(instant)) return refuse(prop, "tether", "instant", String(instant.filmSecond));
       const retained = previous(instant);
       if (retained) return retained.tether(prop, id, instant);
+      const sample = read(instant);
+      if (!sample.success) return refuse(prop, "tether", "instant", String(instant.filmSecond));
       const line = declarations.get(prop)?.tethers?.find((item) => item.id === id);
       if (!line) return refuse(prop, "tether", "tether", id);
       const from = site(sample.value, instant, prop, line.from);
@@ -166,28 +171,34 @@ export function prepareProjections(
       return span ? { success: true, value: span } : refuse(prop, "tether", "length", String(length));
     },
     bearing(performer, instant) {
+      if (!admitted(instant)) return refuse(performer, "bearing", "instant", String(instant.filmSecond));
+      if (selected && !selected.has(performer)) return refuse(performer, "bearing", "performer", performer);
+      const retained = previous(instant);
+      if (retained) return retained.bearing(performer, instant);
       const sample = read(instant);
       if (!sample.success || !sample.value.performers.some((row) => row.id === performer))
         return refuse(performer, "bearing", "performer", performer);
-      const retained = previous(instant);
-      if (retained) return retained.bearing(performer, instant);
+      const limit = instant.side === undefined && terminal === instant.filmSecond
+        ? { filmSecond: terminal, side: "left" as const } : instant;
       const load = data.contacts.filter((row) => row.performer === performer && row.kind !== "strike" &&
-        active(row.start, row.end, instant));
+        active(row.start, row.end, limit));
       function arm(side: "left" | "right"): boolean {
         return load.some(({ part }) => part === side + "Hand" || part === side + "UpperArm" ||
           part === side + "LowerArm") || props.some(({ held, id }) => held?.subject === performer &&
             held.side === side && !data.custody.some((row) => row.prop === id &&
-              row.interval.start <= instant.filmSecond && !active(row.interval.start, row.interval.end, instant)));
+              row.interval.start <= instant.filmSecond && !active(row.interval.start, row.interval.end, limit)));
       }
       return { success: true, value: { leftArm: arm("left"), rightArm: arm("right"),
         trunk: load.some(({ part }) => part === "chest" || part === "back" || part === "seat") } };
     },
     aim(performer, target, instant) {
+      if (!admitted(instant)) return refuse(performer, "aim", "instant", String(instant.filmSecond));
+      if (selected && !selected.has(performer)) return refuse(performer, "aim", "performer", performer);
+      const retained = previous(instant);
+      if (retained) return retained.aim(performer, target, instant);
       const sample = read(instant);
       const actor = sample.value?.performers.find((row) => row.id === performer);
       if (!sample.success || !actor) return refuse(performer, "aim", "performer", performer);
-      const retained = previous(instant);
-      if (retained) return retained.aim(performer, target, instant);
       if (target.kind === "prop") {
         const value = site(sample.value, instant, target.subject, target.point);
         return value ? { success: true, value } : refuse(performer, "aim", "point", target.point);
@@ -207,10 +218,12 @@ export function prepareProjections(
       return value ? { success: true, value } : refuse(performer, "aim", "normal", target.kind);
     },
     fracture(request, instant) {
-      const sample = read(instant);
-      if (!sample.success) return sample;
+      if (!admitted(instant)) return motionFailure("motion.fracture", "range", request.subject,
+        "a covered instant", "This impact lies outside playback.");
       const retained = previous(instant);
       if (retained) return retained.fracture(request, instant);
+      const sample = read(instant);
+      if (!sample.success) return sample;
       const hit = data.interactions.find((row) => row.id === request.hit &&
         row.target === request.subject && row.kind === "hit");
       if (!hit || instant.filmSecond < hit.filmSecond ||

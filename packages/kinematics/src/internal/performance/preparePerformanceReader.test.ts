@@ -105,3 +105,44 @@ test("a retained window resolves the requested cast by id at each instant", () =
     assert.notEqual(sample.value.performers[0], sample.value.performers[1]);
   }
 });
+
+test("window projections check sides before delegating and sample only once", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const frame = { position: origin, rotation: { ...origin, w: 1 } };
+  let calls = 0;
+  const history: number[] = [];
+  const source = preparePerformanceReader({
+    actions: [], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 2 }, ({ filmSecond }) => {
+    calls++;
+    return { success: true, value: {
+      filmSecond, performers: [], shapes: [], flights: [], effects: [], groupContacts: [], inHand: [],
+    } };
+  }, undefined, { declarations: [{ id: "box", frame, points: {} }], sites: new Map() });
+  source.soft = (_, instant) => ({ success: true, value: [instant.filmSecond] });
+  source.softRim = () => ({ success: true, value: [origin] });
+  source.softLoad = () => ({ success: true, value: origin });
+  source.garment = (request) => ({ success: true, value: { ...request, start: 0, end: 2,
+    sample(t) { history.push(t); return null; } } });
+  const selected = selectWindow(source, { interval: { start: 1, end: 2 } });
+  assert.ok(selected.success);
+  const reader = selected.value;
+  for (const instant of [
+    { filmSecond: 0 }, { filmSecond: 1, side: "left" }, { filmSecond: 2, side: "right" },
+  ] as const) {
+    assert.equal(reader.soft("box", instant).success, false);
+    assert.equal(reader.softRim("box", "rim", instant).success, false);
+    assert.equal(reader.softLoad("box", "a", "right", instant).success, false);
+    assert.equal(reader.propPose("box", instant).success, false);
+    assert.equal(reader.prop("box", instant).success, false);
+  }
+  assert.equal(calls, 0);
+  assert.ok(reader.prop("box", { filmSecond: 1 }).success);
+  assert.equal(calls, 1);
+  assert.ok(reader.soft("box", { filmSecond: 2, side: "left" }).success);
+  const garment = reader.garment({ subject: "box", item: "coat", material: "cotton", cut: "straight" });
+  assert.ok(garment.success);
+  assert.deepEqual([garment.value.start, garment.value.end], [1, 2]);
+  for (const t of [0, 1, 2, 3]) garment.value.sample(t);
+  assert.deepEqual(history, [1, 2]);
+});

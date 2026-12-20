@@ -42,7 +42,7 @@ export function selectWindow(
       }),
       shapes: ids ? result.value.shapes.filter((row) => selected.has(row.entryId)) : result.value.shapes,
     } };
-  }, reader);
+  }, reader, undefined, undefined, undefined, ids ? selected : undefined);
   if (retainedMotion in reader) Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });
   return { success: true, value: limited };
 }

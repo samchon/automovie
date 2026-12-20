@@ -21,17 +21,27 @@ export function preparePerformanceReader(
   props: IRetainedProps | undefined = domains ? retainedPropsOf(domains) : undefined,
   join?: number | "replay",
   rigs: Rigs | undefined = domains ? rigsOf(domains) : undefined,
+  selected?: ReadonlySet<string>,
 ): Reader {
   const { start, end } = interval;
+  function admitted({ filmSecond, side }: Reader.IInstant): boolean {
+    return filmSecond >= start && filmSecond <= end &&
+      !(filmSecond === start && side === "left") && !(filmSecond === end && side === "right");
+  }
   function read(instant: Reader.IInstant): ReturnType<Reader["read"]> {
-    const { filmSecond, side } = instant;
-    if (!(filmSecond >= start && filmSecond <= end) ||
-        (filmSecond === start && side === "left") || (filmSecond === end && side === "right"))
+    const { filmSecond } = instant;
+    if (!admitted(instant))
       return motionFailure("motion.read", "range", Number.isFinite(filmSecond) ? filmSecond : null,
         `an available side in [${start}, ${end}]`, "This instant lies outside the retained playback interval.");
     return sample(instant);
   }
-  function missing(prop: string): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
+  function missing(prop: string, instant: Reader.IInstant): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
+    if (!admitted(instant)) return { success: false, value: null, errors: [{
+      domain: "motion", kind: "parameter", severity: "error", performer: prop, act: "soft", instance: 1,
+      path: "", segments: ["instant"], sources: [], iterations: [], axis: "instant", value: String(instant.filmSecond),
+      feasible: null, expected: "an available one-sided instant", reason: "This material instant lies outside playback.",
+      fix: "Select a covered instant.",
+    }] };
     return { success: false, value: null, errors: [{
       domain: "motion", kind: "participant", severity: "error", performer: prop, act: "soft", instance: 1,
       path: "", segments: ["props"], sources: [], iterations: [], axis: "prop", value: prop, feasible: null,
@@ -45,7 +55,7 @@ export function preparePerformanceReader(
     interactions: data.interactions, simulations: data.simulations,
     events: data.events.filter((event) => event.filmSecond >= start && event.filmSecond < end),
     footfalls: (data.footfalls ?? []).filter((row) => row.filmSecond >= start && row.filmSecond < end),
-    ...prepareProjections(data, props, read, join === "replay" ? undefined : domains,
+    ...prepareProjections(data, props, read, admitted, selected, join === "replay" ? undefined : domains,
       join === "replay" ? undefined : join, end),
     read,
     batch(instants) {
@@ -61,12 +71,23 @@ export function preparePerformanceReader(
         return result;
       });
     },
-    garment: (request) => domains ? domains.garment(request)
-      : motionFailure("motion.garment", "reference", request.subject, "a retained garment history",
-        "This subject has no recorded cloth frames."),
-    soft: domains ? (prop, instant) => domains.soft(prop, instant) : missing,
-    softRim: domains ? (prop, rim, instant) => domains.softRim(prop, rim, instant) : missing,
-    softLoad: domains ? (prop, performer, side, instant) => domains.softLoad(prop, performer, side, instant) : missing,
+    garment(request) {
+      if (!domains) return motionFailure("motion.garment", "reference", request.subject,
+        "a retained garment history", "This subject has no recorded cloth frames.");
+      const history = domains.garment(request);
+      if (!history.success) return history;
+      const from = Math.max(start, history.value.start);
+      const to = Math.min(end, history.value.end);
+      if (from > to) return motionFailure("motion.garment", "range", request.subject,
+        "a garment in this window", "The garment has no frame in the selected interval.");
+      return { success: true, value: { ...history.value, start: from, end: to,
+        sample: (time) => time >= from && time <= to ? history.value.sample(time) : null } };
+    },
+    soft: (prop, instant) => domains && admitted(instant) ? domains.soft(prop, instant) : missing(prop, instant),
+    softRim: (prop, rim, instant) => domains && admitted(instant)
+      ? domains.softRim(prop, rim, instant) : missing(prop, instant),
+    softLoad: (prop, performer, side, instant) => domains && admitted(instant)
+      ? domains.softLoad(prop, performer, side, instant) : missing(prop, instant),
   };
   if (props) Object.defineProperty(reader, retainedProps, { value: props });
   if (rigs) Object.defineProperty(reader, retainedRigs, { value: rigs });
