@@ -18,18 +18,29 @@ import type {
   IAutoMovieEnvironmentWalkable,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieModel,
+  IAutoMovieMotionHumanObstacle,
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSetPieceSupport,
   IAutoMovieSpaceObservationStation,
+  IAutoMovieVector3,
   IAutoMovieWallMount,
   IAutoMovieWorldBounds,
 } from "..";
 
 /** Request independent spatial products from one stage. */
 export interface IAutoMovieCompilerEnvironment {
+  /** First impassable footprint along a floor segment. Null means the entire segment is clear. */
+  firstBlock(
+    request: IAutoMovieCompilerEnvironment.IPassage,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanObstacle.IBlock | null,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    null
+  >;
+
   /** Check placements without requiring a performance or edit. */
   compile(
     request: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
@@ -152,6 +163,19 @@ export interface IAutoMovieCompilerEnvironment {
 
 /** Structural keys retain occurrence identity independently of content. */
 export declare namespace IAutoMovieCompilerEnvironment {
+  /** Evaluate static world footprints and apertures in metres, independently of a scene. */
+  export interface IPassage {
+    readonly from: IAutoMovieVector3;
+    readonly to: IAutoMovieVector3;
+    readonly need: IAutoMovieMotionHumanObstacle.INeed;
+    readonly obstacles: readonly IAutoMovieCompilerEnvironment.IObstacle[];
+  }
+
+  /** A moving obstacle requires a resolved placement at the requested instant. */
+  export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
+    readonly motion?: never;
+  }
+
   /** A detached set of explicit transforms, with no further draws required. */
   export interface IInstances {
     readonly path: readonly [entry: string, ...owners: string[]];

@@ -1652,7 +1652,7 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionFrameTarget
       | IAutoMovieMotionFrameTargetProportional
       | IAutoMovieMotionTarget
-      | IAutoMovieMotionHumanBaseSupportSeat;
+      | IAutoMovieMotionHumanBaseSupportSeat<Instant>;
 
     /**
      * The instant whose posture decides how far ahead of or behind the target
