@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IRig } from "../performance/retainedRigs";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelPose } from "./ITravelPose";
 import { prepareTravelClock } from "./prepareTravelClock";
@@ -128,6 +129,38 @@ test("the mid-foot root stays inside both reach spheres and reports its displaye
   for (const axis of ["y", "z"] as const)
     assert.ok(nclose(pose.velocity[axis],
       (after.root.position[axis] - before.root.position[axis]) / 2e-6, 1e-9));
+});
+
+test("generated flat steps keep the unloaded ankle in range and transfer only after clearance", () => {
+  const planned = prepareTravelClock({
+    entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+    part: { type: "travel", props: {
+      start: "start", end: "end", arrivalFacing: "path",
+      target: { type: "world", transform: { ...entry, position: { ...entry.position, z: 4 } } },
+    } },
+  });
+  assert.ok(planned.success && planned.value.delayedLift);
+  let reads = 0;
+  const result = prepareTravelTrack(planned.value, rig(() => ++reads));
+  assert.ok(result.success);
+  for (const { side, leave, time } of planned.value.footfalls) {
+    const key = side === "left" ? "leftLeg" : "rightLeg";
+    const from = result.value.at(leave).limbs[key]!.point;
+    const to = result.value.at(time).limbs[key]!.point;
+    for (let i = 1; i < 100; ++i) {
+      const pose = result.value.at(leave + (time - leave) * i / 100);
+      const point = pose.limbs[key]!.point;
+      if (point.y - from.y <= FOOT_BEARING)
+        assert.ok(point.z === from.z || point.z === to.z);
+      const x = pose.root.position.z - point.z;
+      const y = pose.root.position.y + 0.9 - point.y;
+      const r = Math.hypot(x, y);
+      const shank = side === "left" ? 0.4 : 0.42;
+      const angle = Math.atan2(x, y) + Math.acos(Math.min(1, (r * r + shank * shank - 0.16) / (2 * r * shank)));
+      assert.ok(angle <= 20 * Math.PI / 180, String(angle));
+    }
+  }
+  assert.equal(reads, 1);
 });
 
 test("missing legs, excessive lift and a step beyond the legs' reach refuse before sampling", () => {

@@ -103,6 +103,8 @@ export function prepareComposition(
     const { target, steps } = route.props;
     const planned = prepareTravelClock({ entry: frame, part: route, measure: {
       hipHeight: steps ? undefined : measure("hipHeight"),
+      thigh: steps ? undefined : measure("thigh"),
+      shank: steps ? undefined : measure("shank"),
       stature: "kind" in target && target.kind === "point" && target.frame === "stature"
         ? measure("stature") : undefined,
     } });

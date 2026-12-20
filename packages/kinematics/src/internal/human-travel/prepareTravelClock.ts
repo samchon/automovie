@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { ITravelClock } from "./ITravelClock";
@@ -27,6 +29,27 @@ const FROUDE = {
 const LONGEST = Math.sin(28 * Math.PI / 180) + Math.sin(20 * Math.PI / 180);
 const LIFT = ((0.53 - 0.285) * (1 - Math.cos(20 * Math.PI / 180)) +
   (0.285 - 0.039) * (1 - Math.cos(Math.PI / 8))) / 0.53;
+
+const angle = Rom.ANKLE_DORSIFLEXION.unloaded * Math.PI / 180;
+const sine = Math.sin(angle), cosine = Math.cos(angle);
+
+// In the sagittal plane the straight stance leg has radius R. With the
+// trailing ankle lifted by the bearing height and its shin at the unloaded
+// limit, the hip also lies on the thigh circle centred on the bent knee.
+// The first intersection bounds half a flat-footed step.
+function flatStep(thigh: number, shank: number) {
+  const radius = thigh + shank;
+  const x = shank * sine, y = shank * cosine + FOOT_BEARING;
+  const projected = radius * shank + FOOT_BEARING * (y - FOOT_BEARING / 2);
+  const half = radius * Math.sin(Math.atan2(x, y) - Math.acos(projected / (radius * Math.hypot(x, y))));
+  const depth = Math.sqrt((radius - half) * (radius + half));
+  // Available lift at rear offset s is sqrt(R²-s²) minus knee height
+  // and sqrt(thigh²-(s-x)²). Its tangent at half bounds lift from below
+  // throughout the return to vertical. The closing foot advances only half
+  // as far as a passing foot. 4w²(1-w) <= w and peaks at 16/27.
+  const slope = half / depth - (half - x) / (depth - y);
+  return { length: 2 * half, lift: FOOT_BEARING + (16 / 27) * half * slope };
+}
 
 // IHMC 4d2cfccb, simplePlanners/TurnWalkTurnPlanner.java:144-153,
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
@@ -107,13 +130,25 @@ export function prepareTravelClock(
 
   let count: number;
   let steps = authored;
+  let delayedLift = false;
   if (steps) count = Math.ceil(distance / steps.length);
   else {
     const speed = Math.sqrt(fr! * Gravity.STANDARD * hip!);
     // Grieve & Gear (1966). Fit a whole number of steps inside the reach limit.
     const length = stride * hip! * Math.min(LONGEST, 1.2 * Math.sqrt(Math.sqrt(fr!)));
     count = Math.max(1, Math.round(distance / length), Math.ceil(distance / (stride * hip! * LONGEST)));
-    steps = { length, period: distance / count / speed, swing: 0.8, lift: hip! * LIFT, lead: "right" };
+    let lift = hip! * LIFT;
+    const { thigh, shank } = measure ?? {};
+    if (thigh !== undefined || shank !== undefined) {
+      const flat = flatStep(thigh!, shank!);
+      if (!(thigh && shank && thigh > 0 && shank > 0 && flat.length > 0 && flat.lift > FOOT_BEARING))
+        return motionFailure(owner, "reach", hip!, "measured legs with flat-foot clearance",
+          "The trailing ankle cannot clear the floor within its unloaded range.", ["props", "steps"]);
+      count = Math.max(count, Math.ceil(distance / flat.length));
+      lift = Math.min(lift, flat.lift);
+      delayedLift = true;
+    }
+    steps = { length, period: distance / count / speed, swing: 0.8, lift, lead: "right" };
   }
   const advance: number = distance / count;
   const seconds: number = (count + 1) * steps.period;
@@ -139,6 +174,6 @@ export function prepareTravelClock(
   }
   return { success: true, value: {
     entry: structuredClone(entry), exit: { position: V.copy(goal), rotation: Q.copy(entry.rotation) },
-    seconds, period: steps.period, lift: steps.lift, advance, footfalls,
+    seconds, period: steps.period, lift: steps.lift, advance, footfalls, ...(delayedLift && { delayedLift }),
   } };
 }

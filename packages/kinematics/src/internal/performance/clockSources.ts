@@ -59,7 +59,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       for (const name of ["stature", "footLength", "heel", "footBreadth"] as const) need(name);
     }
     if (part.type === "travel") {
-      if (!part.props.steps) need("hipHeight");
+      if (!part.props.steps) {
+        need("hipHeight");
+        need("legLength");
+      }
       const target = part.props.target;
       if ("kind" in target && target.kind === "point" && target.frame === "stature")
         need("stature");

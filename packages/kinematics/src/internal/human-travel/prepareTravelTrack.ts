@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { ITravelClock } from "./ITravelClock";
@@ -47,14 +48,21 @@ export function prepareTravelTrack(
   const footfalls: ITravelTrack["footfalls"][number][] = [];
   const movements: Vector[] = [];
   const slope: number = Math.max(left.slopeLimit, right.slopeLimit);
+  // Invert the vertical cubic once for the whole route. The flat foot
+  // translates only between the two exits from the bearing band.
+  const wait = clock.lift > FOOT_BEARING
+    ? 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / clock.lift) / 3) / 2 : 0;
+  const transfer = 1 - 2 * wait;
+  const rise = clock.lift - FOOT_BEARING;
   for (const [i, { side, point, time, leave }] of steps.entries()) {
     const from: Vector = i < 2 ? entry.position : steps[i - 2]!.point;
     const movement: Vector = V.subtract(point, from);
     // The peak slope of 3u² - 2u³ is 3/2. A half-swing doubles it.
-    const peak: number = 1.5 / (time - leave);
+    const peak: number = 1.5 / (time - leave) / transfer;
     const speed: number = peak * Math.hypot(movement.x, movement.z);
     if (!(speed > 0 && speed <= Number.MAX_VALUE &&
-        slope * (peak * advance) + 2 * peak * clock.lift <= Number.MAX_VALUE))
+        slope * (peak * advance) + (clock.delayedLift ? Math.max(6.75 * rise, FOOT_BEARING / wait) :
+          2 * clock.lift) * peak <= Number.MAX_VALUE))
       return motionFailure("motion.travel", "range", i, "representable ankle and pelvis speeds",
         "The step cannot be represented at this scale and period.", ["props", "steps"]);
     movements.push(movement);
@@ -77,11 +85,23 @@ export function prepareTravelTrack(
     const duration: number = time - leave;
     const flying: boolean = t > leave && t < time;
     const u: number = flying ? (t - leave) / duration : t >= time ? 1 : 0;
-    const weight: number = Unit.smoothstep(u);
-    const rate: number = 6 * u * (1 - u) / duration;
+    const w = Math.max(0, Math.min(1, (u - wait) / transfer));
+    const weight: number = Unit.smoothstep(w);
+    const rate: number = 6 * w * (1 - w) / duration / transfer;
     const v: number = 2 * Math.min(u, 1 - u);
-    const lift: number = clock.lift * Unit.smoothstep(v);
-    const liftRate: number = clock.lift * (12 * v * (1 - v) / duration) * (u < 0.5 ? 1 : -1);
+    let lift: number;
+    let liftRate: number;
+    if (clock.delayedLift && v < 2 * wait) {
+      const s = v / (2 * wait);
+      lift = FOOT_BEARING * Unit.smoothstep(s);
+      liftRate = FOOT_BEARING * 6 * s * (1 - s) / (duration * wait) * (u < 0.5 ? 1 : -1);
+    } else if (clock.delayedLift) {
+      lift = FOOT_BEARING + rise * 6.75 * weight * weight * (1 - weight);
+      liftRate = rise * 6.75 * weight * (2 - 3 * weight) * rate;
+    } else {
+      lift = clock.lift * Unit.smoothstep(v);
+      liftRate = clock.lift * (12 * v * (1 - v) / duration) * (u < 0.5 ? 1 : -1);
+    }
     const movement: Vector = movements[i]!;
     const moving: Vector = u === 1 ? point : V.addScaled(from, movement, weight);
 

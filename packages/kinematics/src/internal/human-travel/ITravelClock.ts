@@ -10,6 +10,8 @@ export interface ITravelClock {
   readonly seconds: number;
   readonly period: number;
   readonly lift: number;
+  /** Peak lift constrained by the measured unloaded ankle at trailing toe-off. */
+  readonly delayedLift?: boolean;
   readonly advance: number;
   // World route stations, before applying the rig's individual ankle offsets.
   readonly footfalls: readonly {
