@@ -7,7 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { contactPlay, type Operand, type Play, type Role, type Timing } from "./contactPlay";
+import { contactPlay } from "./contactPlay";
+
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Role = contactPlay.Role;
+type Timing = contactPlay.Timing;
 
 /** Contacts on the entered posture, including a deliberate miss in the target frame. */
 export namespace AutoMovieMotionHumanTouch {

@@ -15,7 +15,13 @@ import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/au
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
-import { contactPlay, contactSequence, type Operand, type Play, type Role, type Timing } from "../touch/contactPlay";
+import { contactPlay } from "../touch/contactPlay";
+
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Role = contactPlay.Role;
+type Timing = contactPlay.Timing;
+const { sequence: contactSequence } = contactPlay;
 
 type Actor = Omit<Role, "role">;
 type Pair = readonly [Play, Play];

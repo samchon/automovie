@@ -530,12 +530,10 @@ export namespace AutoMovieMotionHumanSport {
 
   /** Bind the planted beats, marked arm work and any outgoing ball to one clock. */
   export function ballSport(props: ITeam): Play {
-    switch (props.kind) {
-      case "chestPass": return { ...Court.chestPass(props), name: "ballSport" };
-      case "highHandContest": return { ...Court.highHandContest(props), name: "ballSport" };
-      case "ready": return { ...Court.ready(props), name: "ballSport" };
-      case "dribbleRelease": return { ...Court.dribble(props), name: "ballSport" };
-    }
+    if (props.kind === "chestPass") return { ...Court.chestPass(props), name: "ballSport" };
+    if (props.kind === "highHandContest") return { ...Court.highHandContest(props), name: "ballSport" };
+    if (props.kind === "ready") return { ...Court.ready(props), name: "ballSport" };
+    if (props.kind === "dribbleRelease") return { ...Court.dribble(props), name: "ballSport" };
     const { beats, recovery } = props;
     const stroke: IAutoMovieMotionHumanOperand<string>[] = props.arms.map((arm) => Reach.arm(arm));
     const releases = "prop" in props && props.prop !== undefined;

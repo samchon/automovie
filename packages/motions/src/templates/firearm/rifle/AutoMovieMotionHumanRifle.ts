@@ -15,7 +15,11 @@ import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { type Binding, opposite, type Play, rangedPlay, sight } from "../rangedPlay";
+import { rangedPlay } from "../rangedPlay";
+
+type Binding = rangedPlay.Binding;
+type Play = rangedPlay.Play;
+const { opposite, sight } = rangedPlay;
 
 /** Rifle drill with authored seconds and butt frames whose +Y follows the bore. */
 export namespace AutoMovieMotionHumanRifle {
@@ -184,7 +188,7 @@ export namespace AutoMovieMotionHumanRifle {
         AutoMovieMotionHumanCustody.prepareCarry({ prop: p.rifle, sides: [hand], start: "start", end: "end" }),
         {
           type: "holdsProp", side: support, prop: p.rifle,
-          then: AutoMovieMotionHumanCustody.prepareCarry({
+          operation: AutoMovieMotionHumanCustody.prepareCarry({
             prop: p.rifle, sides: [support], start: "start", end: "end",
           }),
           otherwise: AutoMovieMotionHumanGrip.on({

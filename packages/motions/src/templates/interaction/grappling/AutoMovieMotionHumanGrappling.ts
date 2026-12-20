@@ -6,7 +6,13 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { contactPlay, contactSequence, type Cast, type Operand, type Play, type Timing } from "../touch/contactPlay";
+import { contactPlay } from "../touch/contactPlay";
+
+type Cast = contactPlay.Cast;
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Timing = contactPlay.Timing;
+const { sequence: contactSequence } = contactPlay;
 
 /** A staged cue bears no weight. A clinch requires actual partner holds. */
 export namespace AutoMovieMotionHumanGrappling {

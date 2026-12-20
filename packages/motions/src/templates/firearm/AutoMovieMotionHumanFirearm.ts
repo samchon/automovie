@@ -9,7 +9,10 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
-import { freeArm, type Play, rangedPlay, sight } from "./rangedPlay";
+import { rangedPlay } from "./rangedPlay";
+
+type Play = rangedPlay.Play;
+const { freeArm, sight } = rangedPlay;
 
 /** One-handed pistol actions. State carriage at the front sight and time in seconds. */
 export namespace AutoMovieMotionHumanFirearm {

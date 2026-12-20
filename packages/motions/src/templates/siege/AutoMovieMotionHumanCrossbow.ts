@@ -10,8 +10,11 @@ import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custo
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { freeArm, opposite, type Play, rangedPlay, sight } from "../firearm/rangedPlay";
+import { rangedPlay } from "../firearm/rangedPlay";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
+
+type Play = rangedPlay.Play;
+const { freeArm, opposite, sight } = rangedPlay;
 
 /** Span, load and shoot a crossbow. Phase lengths are seconds. */
 export namespace AutoMovieMotionHumanCrossbow {
@@ -112,7 +115,7 @@ export namespace AutoMovieMotionHumanCrossbow {
   function steady(p: ISpanCranequin, side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
     return {
       type: "holdsProp", side, prop: p.crossbow,
-      then: AutoMovieMotionHumanCustody.prepareCarry({
+      operation: AutoMovieMotionHumanCustody.prepareCarry({
         prop: p.crossbow, sides: [side], start: "start", end: "end",
       }),
       ...(p.steady ? { otherwise: AutoMovieMotionHumanGrip.on({

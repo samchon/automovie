@@ -18,7 +18,10 @@ import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { freeArm, opposite, type Play, rangedPlay } from "../firearm/rangedPlay";
+import { rangedPlay } from "../firearm/rangedPlay";
+
+type Play = rangedPlay.Play;
+const { freeArm, opposite } = rangedPlay;
 
 /**
  * An archer drawing an arrow from the quiver, nocking it, drawing the bow and

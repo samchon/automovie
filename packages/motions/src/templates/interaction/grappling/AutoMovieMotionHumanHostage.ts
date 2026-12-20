@@ -5,7 +5,12 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { contactPlay, type Operand, type Play, type Role, type Timing } from "../touch/contactPlay";
+import { contactPlay } from "../touch/contactPlay";
+
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Role = contactPlay.Role;
+type Timing = contactPlay.Timing;
 
 /** Paired stage actions with explicit contact and custody boundaries. */
 export namespace AutoMovieMotionHumanHostage {

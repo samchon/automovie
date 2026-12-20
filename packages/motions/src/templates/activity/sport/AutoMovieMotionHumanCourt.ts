@@ -161,10 +161,10 @@ export namespace AutoMovieMotionHumanCourt {
         });
       }
       arms.push(
-        { type: "holdsProp", side, prop: props.prop, then: reach(true), otherwise: reach(false) },
+        { type: "holdsProp", side, prop: props.prop, operation: reach(true), otherwise: reach(false) },
         {
           type: "holdsProp", side, prop: props.prop,
-          then: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "stroke" }),
+          operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "stroke" }),
           otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
         },
       );
@@ -447,11 +447,11 @@ function shoot(
     actions.push(
       {
         type: "holdsProp", side, prop: props.prop,
-        then: arm(props.hands[side].held, true), otherwise: arm(props.hands[side].open, false),
+        operation: arm(props.hands[side].held, true), otherwise: arm(props.hands[side].open, false),
       },
       {
         type: "holdsProp", side, prop: props.prop,
-        then: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" }),
+        operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" }),
         otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
       },
     );
