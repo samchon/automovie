@@ -9,6 +9,7 @@ import type {
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import type { IPlacedTrack } from "./IPlacedTrack";
 import { placeAction } from "./placeAction";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
@@ -22,6 +23,7 @@ export function schedulePerformance(
   cues: readonly Reader.ICue[],
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const errors: Registry.IRelative<string>[] = [];
+  const tracks: IPlacedTrack[] = [];
   const active: Set<IPerformanceCall> = new Set();
   const done: Map<IPerformanceCall, readonly Reader.IAction[]> = new Map();
   const index: Map<string, Map<string, IPerformanceCall>> = new Map();
@@ -85,7 +87,7 @@ export function schedulePerformance(
     if (action.until?.type === "instant") lookup({ performer: action.until.performer, action: action.until.anchor });
     const prior: Reader.IAction[] = calls.flatMap((item) => done.get(item) ?? []);
     const placed: ReturnType<typeof placeAction> = placeAction(context, clock, call, start,
-      { actions: prior, cues, interactions: [] });
+      { actions: prior, cues, interactions: [] }, tracks);
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);
@@ -107,12 +109,26 @@ export function schedulePerformance(
     return rows;
   }
   const actions: Reader.IAction[] = calls.flatMap((call) => place(call));
+  tracks.sort((a, b) => a.start - b.start);
+  const writers: Map<string, IPlacedTrack> = new Map();
+  for (const item of tracks) {
+    const key = item.command.type === "hold" ? item.command.constant : item.command.keys;
+    const channels = key.type === "transform" ? ["position", "rotation"] : [key.type];
+    for (const channel of channels) {
+      const id: string = JSON.stringify([key.channel.entity, key.channel.name, channel]);
+      const writer = writers.get(id);
+      if (writer && writer.stop > item.start)
+        errors.push(motionFinding("motion.channel", "conflict", [], item.action, "a single active writer",
+          "Two actions write one quantity at the same time.", "Separate the action intervals."));
+      if (!writer || writer.stop < item.stop) writers.set(id, item);
+    }
+  }
   const end: number = actions.reduce((maximum, row) => Math.max(maximum, row.interval.end), 0);
   const events: Reader.IEvent[] = actions.flatMap((row) => row.events)
     .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
     .sort((a, b) => a.filmSecond - b.filmSecond);
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [],
-    calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+    tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }

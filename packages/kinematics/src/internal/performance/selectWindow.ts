@@ -6,6 +6,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { retainedMotion } from "./retainedMotion";
 
 /** Restrict retained playback without consulting a newer declaration. */
 export function selectWindow(
@@ -22,7 +23,7 @@ export function selectWindow(
   const missing: string | undefined = ids?.find((id) => !sample.value.performers.some((row) => row.id === id));
   if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
     "a retained performer", "The requested performer is not in this reader.");
-  return { success: true, value: preparePerformanceReader({
+  const limited: Reader = preparePerformanceReader({
     ...reader,
     actions: reader.actions.filter((row) => (!ids || ids.includes(row.performer)) &&
       row.interval.end >= interval.start && row.interval.start <= interval.end),
@@ -35,5 +36,7 @@ export function selectWindow(
       performers: result.value.performers.filter((row) => ids.includes(row.id)),
       shapes: result.value.shapes.filter((row) => ids.includes(row.entryId)),
     } };
-  }, reader) };
+  }, reader);
+  if (retainedMotion in reader) Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });
+  return { success: true, value: limited };
 }

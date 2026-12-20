@@ -55,7 +55,7 @@ export function installPerformance(
         const opening = source.read({ filmSecond: source.interval.start });
         if (!opening.success) return opening;
         return { success: true, value: {
-          interval: source.interval, calls: [], performers: opening.value.performers.map((row) => row.id),
+          interval: source.interval, calls: [], tracks: [], performers: opening.value.performers.map((row) => row.id),
           actions: source.actions, cues: source.cues, interactions: source.interactions, events: source.events,
         } };
       }

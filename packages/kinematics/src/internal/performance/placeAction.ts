@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionPlan,
+  IAutoMovieMotionTrack,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -13,6 +14,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { executeProgram } from "../program/executeProgram";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import type { IPlacedTrack } from "./IPlacedTrack";
 import { prepareComposition } from "./prepareComposition";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
@@ -23,6 +25,7 @@ export function placeAction(
   call: IPerformanceCall,
   start: number,
   prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
+  tracks: IPlacedTrack[] = [],
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -47,7 +50,10 @@ export function placeAction(
     });
     cursor = end;
   }
+  const sources: Map<IAutoMovieMotionTrack, IPlacedTrack["command"]> = new Map();
+  const pending: IPlacedTrack[] = [];
   const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
+    track: (track, command) => { sources.set(track, command); },
     evaluate(command, occurrence, input) {
       if (command.type !== "compose") return null;
       const human: ReturnType<typeof input> = input(command.input);
@@ -76,11 +82,21 @@ export function placeAction(
   if (errors.length) return { success: false, value: null, errors };
   if (!result.success) return motionFailure("motion.action", "parameter", action.id,
     result.errors[0]!.expected, result.errors[0]!.reason, result.errors[0]!.segments);
+  let finish: number = cursor;
   for (const output of result.value)
     if (output.type === "track") {
-      const span: number = output.value.end - output.value.start;
-      append(output.occurrence, cursor + span, [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: span }], []);
+      const command = sources.get(output.value);
+      const { start: opening, end } = output.value;
+      if (!command || opening < start) return motionFailure("motion.track", "timing", opening,
+        "a selected film track at or after action entry", "The track begins before this action.");
+      pending.push({ performer, action: action.id, start: opening, end, stop: end, command });
+      const span: number = end - opening;
+      cursor = opening;
+      append(output.occurrence, end, [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: span }], []);
+      finish = Math.max(finish, end);
     }
+  cursor = finish;
+  if (pending.length) rows.sort((a, b) => a.interval.end - b.interval.end);
   if (!rows.length) {
     if (!emitted.length) return motionFailure("motion.action", "service", action.id,
       "an action with a timed output", "No selected output has a playback interval.");
@@ -119,5 +135,8 @@ export function placeAction(
       };
     }
   }
+  const closing: number = rows[rows.length - 1]?.interval.end ?? start;
+  for (const item of pending) if (item.start <= closing)
+    tracks.push({ ...item, stop: Math.min(closing, item.end) });
   return { success: true, value: rows };
 }

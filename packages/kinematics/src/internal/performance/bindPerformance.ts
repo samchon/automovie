@@ -10,7 +10,9 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { MotionEnvelope } from "./MotionEnvelope";
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { prepareRootTracks } from "./prepareRootTracks";
 import { prepareSubject } from "./prepareSubject";
 import { retainedMotion } from "./retainedMotion";
 
@@ -72,18 +74,21 @@ export function bindPerformance(
     simulations.push({ window, duration });
   }
   const ids: Set<string> = new Set(performers.map((row) => row.id));
+  const plans = performers.map((row) => prepareRootTracks(row, shapes, timing.tracks, timing.interval));
   const reader: Reader = preparePerformanceReader({
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
     cues: timing.cues, interactions: timing.interactions,
     custody: [], contacts: [], simulations,
-  }, interval, ({ filmSecond }) => ({
-    success: true, value: {
-      filmSecond, performers: structuredClone(performers), shapes: structuredClone(shapes),
+  }, interval, (instant) => {
+    const rows = plans.map((plan) => plan.sample(instant));
+    return { success: true, value: {
+      filmSecond: instant.filmSecond, performers: structuredClone(rows.map((row) => row.subject)),
+      shapes: structuredClone(rows.flatMap((row) => row.shapes)),
       flights: [], inHand: [], effects: [],
-    },
-  }));
-  if (timing.actions.length === 0 && !snapshot.forces.length && !snapshot.props.length)
-    Object.defineProperty(reader, retainedMotion, { value: "held" });
+    } };
+  });
+  if (!snapshot.forces.length && !snapshot.props.length)
+    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans) });
   return { success: true, value: reader };
 }

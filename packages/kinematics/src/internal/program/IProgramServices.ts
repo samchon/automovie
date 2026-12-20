@@ -4,10 +4,15 @@ import type {
   IAutoMovieMotionCommand,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionOutput,
+  IAutoMovieMotionTrack,
 } from "@automovie/interface";
 
 /** Invocation-local access to prepared domain operations. */
 export interface IProgramServices {
+  track?(
+    track: IAutoMovieMotionTrack,
+    command: Extract<Context.IData<IAutoMovieMotionCommand>, { type: "curve" | "hold" }>,
+  ): void;
   evaluate(
     command: Extract<Context.IData<IAutoMovieMotionCommand>, { type: "compose" | "solve" | "agenda" }>,
     occurrence: IAutoMovieMotionOccurrence,

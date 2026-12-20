@@ -1,0 +1,63 @@
+import type {
+  IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { installAudit } from "../audit/installAudit";
+import type { IPlacedTrack } from "./IPlacedTrack";
+import { MotionEnvelope } from "./MotionEnvelope";
+import { preparePerformanceReader } from "./preparePerformanceReader";
+import { prepareRootTracks } from "./prepareRootTracks";
+import { retainedMotion } from "./retainedMotion";
+
+const interval = { start: 0, end: 0.1 };
+const vector = (x: number) => ({ x, y: 0, z: 0 });
+const frame = (x: number) => ({ position: vector(x), rotation: { ...vector(0), w: 1 } });
+const channel = { type: "position", entity: "a", name: "root", frame: "world" } as const;
+const track: IPlacedTrack = {
+  performer: "a", action: "cross", start: 0, end: 0.1, stop: 0.1,
+  command: { type: "curve", start: "start", end: "end", shape: "linear",
+    keys: { type: "position", channel, from: vector(0), to: vector(1) } },
+};
+
+function body(id: string, x: number, tracks: IPlacedTrack[]) {
+  const subject: Reader.ISubject = {
+    id, root: frame(x), placement: null, frames: [], velocity: vector(0), angularVelocity: vector(0),
+    clinical: null, motion: null, layers: [], travel: [], limbs: [], bindings: [], surfaces: [], coverage: null,
+  };
+  const shape: Shape = { id, entryId: id, partId: "solid", frame: frame(x), material: null,
+    geometry: { kind: "sphere", radius: 0.05 }, anchored: false, bounds: { min: vector(x), max: vector(x) } };
+  return prepareRootTracks(subject, [shape], tracks, interval);
+}
+
+test("a linear root reaches 10 m/s and crosses a blocker between clear endpoints", () => {
+  const plans = [body("a", 0, [track]), body("b", 0.5, [])];
+  const envelope = new MotionEnvelope(plans);
+  const bound = envelope.bound("a", interval);
+  assert.equal(bound?.maximumSpeed, 10);
+  assert.equal(plans[0]!.sample({ filmSecond: 0.05 }).subject.root.position.x, 0.5);
+  assert.equal(plans[0]!.sample({ filmSecond: 0.05 }).subject.velocity?.x, 10);
+  const reader = preparePerformanceReader({
+    actions: [], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+  }, interval, (instant) => {
+    const rows = plans.map((plan) => plan.sample(instant));
+    return { success: true, value: { ...instant, performers: rows.map((row) => row.subject),
+      shapes: rows.flatMap((row) => row.shapes), effects: [], inHand: [], flights: [] } };
+  });
+  Object.defineProperty(reader, retainedMotion, { value: envelope });
+  const assessment = installAudit({ prepare: () => ({ success: true, value: reader }) })
+    .inspect(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
+  assert.ok(assessment.success && assessment.value.verdict.type === "violation");
+  assert.equal(assessment.value.verdict.witness.filmTime, 0.05);
+});
+
+test("a held jump at closing keeps the incoming limit and the terminal pose distinct", () => {
+  const plan = body("a", 0, [track, { ...track, start: 0.1, action: "jump",
+    command: { type: "hold", start: "end", end: "end",
+      constant: { type: "position", channel, value: vector(3) } } }]);
+  assert.equal(plan.sample({ filmSecond: 0.1, side: "left" }).subject.root.position.x, 1);
+  assert.equal(plan.sample({ filmSecond: 0.1 }).subject.root.position.x, 3);
+  assert.equal(new MotionEnvelope([plan]).bound("a", interval)?.bounds.max.x, 3.05);
+});

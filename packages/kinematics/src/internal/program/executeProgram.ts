@@ -171,7 +171,10 @@ export function executeProgram(
         case "hold": {
           const value: IAutoMovieMotionTrack | null = prepareProgramTrack(command, seconds(command.start), seconds(command.end));
           if (!value) fail(command.id, "an ordered film interval", "temporal");
-          else outputs.push({ type: "track", occurrence, value });
+            else {
+              services.track?.(value, command);
+              outputs.push({ type: "track", occurrence, value });
+            }
           break;
         }
         case "call": append(invoke(command, 0, [])); break;

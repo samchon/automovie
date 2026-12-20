@@ -2,24 +2,15 @@ import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerVerdict as Verdict,
-  IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMoviePhysicalShape,
-  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearance } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { installPerformance } from "../performance/installPerformance";
-import { retainedMotion } from "../performance/retainedMotion";
+import { MotionEnvelope } from "../performance/MotionEnvelope";
+import { readPhysicalShape } from "../performance/readPhysicalShape";
 import { recordingSchedule } from "../playback/recordingSchedule";
-
-function physical(shape: Shape): IAutoMoviePhysicalShape | null {
-  if (shape.geometry.kind === "ground") return null;
-  const geometry = shape.geometry.kind === "hull" ? { ...shape.geometry, points: [...shape.geometry.points] } : shape.geometry;
-  return { ...geometry, id: shape.id, material: "",
-    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
-}
 
 function assess(reader: Reader, input: Reader.IInspection): ReturnType<Motion["inspect"]> {
   const { interval, pair, representation, clearance } = input;
@@ -32,7 +23,13 @@ function assess(reader: Reader, input: Reader.IInspection): ReturnType<Motion["i
   if (!opening.success) return opening;
   const sample = opening.value;
   const evidence: Reader.IEvidence[] = [];
-  const held: boolean = retainedMotion in reader && reader[retainedMotion] === "held";
+  const envelope = MotionEnvelope.of(reader);
+  const left = envelope?.bound(pair[0], interval);
+  const right = envelope?.bound(pair[1], interval);
+  const keys = new Set([start, end]);
+  for (const entry of left?.boundaries ?? []) keys.add(entry.filmSecond);
+  for (const entry of right?.boundaries ?? []) keys.add(entry.filmSecond);
+  const times = [...keys].sort((a, b) => a - b);
   const first = sample.shapes.filter((s) => s.entryId === pair[0]);
   const second = sample.shapes.filter((s) => s.entryId === pair[1]);
   if (!pair.every((id) => sample.performers.some((s) => s.id === id)))
@@ -44,68 +41,47 @@ function assess(reader: Reader, input: Reader.IInspection): ReturnType<Motion["i
       : "A subject has no retained physical shapes." };
   if (representation === "proxy" && (start < end || input.terminal))
     for (const a of first) for (const b of second) {
-      const x = physical(a);
-      const y = physical(b);
+      const x = readPhysicalShape(a);
+      const y = readPhysicalShape(b);
       const distance = x && y ? AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(x, y) : null;
-      const speed = held ? 0 : null;
       const check = (lo: number, hi: number, domain: Reader.IEvidence["domain"]): void => {
-        const result: Verdict = AutoMoviePhysicsClearance.certify(lo, hi, speed, speed, clearance, 0, (time) => {
-          if (distance === null) return null;
-          if (held || time === start) return distance(a.frame, b.frame);
-          if (time === end && !input.terminal) return null;
-          const row = reader.read({ filmSecond: time });
-          if (!row.success) return null;
-          const u = row.value.shapes.find((shape) => shape.id === a.id);
-          const v = row.value.shapes.find((shape) => shape.id === b.id);
-          if (!u || !v) return null;
-          const p = physical(u);
-          const q = physical(v);
-          return p && q ? AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(p, q)(u.frame, v.frame) : null;
-        });
+        const result: Verdict = AutoMoviePhysicsClearance.certify(lo, hi, left?.maximumSpeed ?? null,
+          right?.maximumSpeed ?? null, clearance, 0, (time) => {
+            if (distance === null || !left || !right) return null;
+            if (time === start) return distance(a.frame, b.frame);
+            const row = reader.read({ filmSecond: time, side: time === hi && lo < hi ? "left" : undefined });
+            if (!row.success) return null;
+            const u = row.value.shapes.find((shape) => shape.id === a.id);
+            const v = row.value.shapes.find((shape) => shape.id === b.id);
+            return u && v ? distance(u.frame, v.frame) : null;
+          });
         if (result.type !== "proof") {
           evidence.push({ shapes: [a.id, b.id], domain, verdict: result });
           if (verdict.type === "proof" || result.type === "violation") verdict = result;
         }
       };
-      if (start < end) check(start, end, interval);
+      for (let i: number = 1; i < times.length; i++) {
+        const lo = times[i - 1]!;
+        const hi = times[i]!;
+        check(lo, hi, { start: lo, end: hi });
+      }
       if (input.terminal) check(end, end, { filmSecond: end });
     }
   return { success: true, value: { ...input, verdict, evidence } };
 }
 
 export function installAudit(
-  performance: ReturnType<ReturnType<typeof installPerformance>>,
+  performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
 ): Pick<Motion, "boundWindow" | "inspect" | "audit"> {
   return {
     boundWindow(window) {
       const result = performance.prepare(window.performance, { performers: [window.performer],
         shapes: [window.performer], interval: window.interval });
       if (!result.success) return result;
-      const reader = result.value;
-      if (!reader || !(retainedMotion in reader) || reader[retainedMotion] !== "held")
-        return motionFailure("motion.bounds", "uncertain", window.performer, "a continuous swept enclosure",
-          "This motion has no retained enclosure.");
-      const { start, end } = window.interval;
-      const read = reader.read({ filmSecond: start });
-      if (!read.success) return read;
-      const shapes = read.value.shapes.filter((shape) => shape.entryId === window.performer);
-      if (!shapes.length) return motionFailure("motion.bounds", "reference", window.performer,
-        "retained subject shapes", "No physical extent is available.");
-      const bounds: IAutoMovieWorldBounds = structuredClone(shapes[0]!.bounds);
-      for (const shape of shapes) for (const axis of ["x", "y", "z"] as const) {
-        bounds.min[axis] = Math.min(bounds.min[axis], shape.bounds.min[axis]);
-        bounds.max[axis] = Math.max(bounds.max[axis], shape.bounds.max[axis]);
-      }
-      const ids: string[] = shapes.map((s) => s.id);
-      return { success: true, value: {
-        interval: window.interval, bounds, maximumSpeed: 0,
-        pieces: start === end ? [] : shapes.map((s) => ({ interval: window.interval, body: window.performer,
-          shape: s.id, bounds: s.bounds, maximumSpeed: 0 })),
-        boundaries: start === end ? [{ filmSecond: start, left: null, at: ids, right: null }] : [
-          { filmSecond: start, left: null, at: ids, right: ids },
-          { filmSecond: end, left: ids, at: ids, right: null },
-        ],
-      } };
+      const bound = MotionEnvelope.of(result.value)?.bound(window.performer, window.interval);
+      return bound ? { success: true, value: bound }
+        : motionFailure("motion.bounds", "uncertain", window.performer, "a continuous swept enclosure",
+            "This reader has no retained enclosure for the requested subject.");
     },
     inspect(source, input) {
       const result = performance.prepare(source, { performers: input.pair, shapes: input.pair,

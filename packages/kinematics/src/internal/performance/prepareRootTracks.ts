@@ -1,0 +1,118 @@
+import {
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMovieMotionTrack,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { prepareProgramTrack } from "../program/prepareProgramTrack";
+import type { IPlacedTrack } from "./IPlacedTrack";
+import { readPhysicalShape } from "./readPhysicalShape";
+
+const zero: Vector = { x: 0, y: 0, z: 0 };
+
+function spin(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): Vector {
+  const q = Q.multiply(b, Q.inverse(a));
+  const length = Math.hypot(q.x, q.y, q.z);
+  if (!length) return zero;
+  const turn = 2 * Math.atan2(length, Math.abs(q.w));
+  return V.scale(q, (q.w < 0 ? -turn : turn) / length);
+}
+
+function channel(item: IPlacedTrack) {
+  const { command, start, end } = item;
+  const track: IAutoMovieMotionTrack = prepareProgramTrack(command, start, end)!;
+  const delta = track.type === "position" ? V.subtract(track.at(end), track.at(start))
+    : track.type === "transform" ? V.subtract(track.at(end).position, track.at(start).position) : zero;
+  const angle = track.type === "rotation" ? spin(track.at(start), track.at(end))
+    : track.type === "transform" ? spin(track.at(start).rotation, track.at(end).rotation) : zero;
+  const jerk = command.type === "curve" && command.shape === "minimumJerk"
+    ? AutoMovieGeometryMotionSampling.prepareMinimumJerk() : null;
+  const duration = end - start;
+  const rate = (time: number): number => duration === 0 || command.type === "hold" ? 0 :
+    (jerk ? jerk.rate((time - start) / duration) : 1) / duration;
+  // The symmetric quintic velocity 30 u² (1-u)² peaks at u = 1/2.
+  const peak = duration === 0 || command.type === "hold" ? 0 : (jerk ? jerk.rate(0.5) : 1) / duration;
+  return { ...item, track, delta, angle, rate, speed: V.length(delta) * peak, spin: V.length(angle) * peak };
+}
+
+export function prepareRootTracks(
+  subject: Reader.ISubject,
+  shapes: readonly Shape[],
+  tracks: readonly IPlacedTrack[],
+  interval: Reader["interval"],
+) {
+  const rows = tracks.filter((row) => row.performer === subject.id).map(channel);
+  const local = Rigid.prepareRelative(subject.root);
+  const solids = shapes.filter((shape) => shape.entryId === subject.id).map((shape) => {
+    const physical = readPhysicalShape(shape);
+    return { shape, frame: local(shape.frame), bounds: physical ?
+      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(physical) : null };
+  });
+  const frames = subject.frames.map(({ world, ...frame }) => ({
+    frame, scale: world.scale, relative: local({ position: world.translation, rotation: world.rotation }),
+  }));
+  function pose(time: number, left: boolean) {
+    let position: Vector = subject.root.position;
+    let rotation: IAutoMovieQuaternion = subject.root.rotation;
+    let velocity: Vector = zero;
+    let angularVelocity: Vector = zero;
+    const travel: Reader.ITravel[] = [];
+    for (const row of rows) {
+      if (row.start > time || (row.start === time && left)) break;
+      const { track } = row;
+      const t = Math.min(time, row.stop);
+      const rate = time < row.stop || (left && time === row.stop) ? row.rate(t) : 0;
+      if (track.type === "transform" || track.type === "position") {
+        position = track.type === "transform" ? track.at(t).position : track.at(t);
+        velocity = V.scale(row.delta, rate);
+      }
+      if (track.type === "transform" || track.type === "rotation") {
+        rotation = track.type === "transform" ? track.at(t).rotation : track.at(t);
+        angularVelocity = V.scale(row.angle, rate);
+      }
+      if (track.type === "scalar" && (track.channel.unit === "metres" || track.channel.unit === "degrees")) {
+        const index = travel.findIndex((item) => item.joint === track.channel.name);
+        travel[index < 0 ? travel.length : index] = {
+          joint: track.channel.name, channel: track.channel.name,
+          unit: track.channel.unit === "metres" ? "m" : "deg",
+          value: track.at(t), rate: (track.at(track.end) - track.at(track.start)) * rate, driven: false,
+        };
+      }
+    }
+    return { root: { position, rotation }, velocity, angularVelocity, travel };
+  }
+  function sample({ filmSecond, side }: Reader.IInstant): { subject: Reader.ISubject; shapes: Shape[] } {
+    const state = pose(filmSecond, side === "left");
+    const world = Rigid.prepareCompose(state.root);
+    const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
+      rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ? pose(filmSecond, true) : null;
+    const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
+      Q.angle(other.root.rotation, state.root.rotation) !== 0);
+    const value: Reader.ISubject = {
+      ...subject, ...state,
+      velocity: discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
+      angularVelocity: discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
+        ? null : state.angularVelocity,
+      frames: frames.map(({ frame, relative, scale }) => {
+        const posed: Frame = world(relative);
+        return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
+      }),
+    };
+    return { subject: value, shapes: solids.map(({ shape, frame, bounds }) => {
+      const posed = world(frame);
+      return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
+    }) };
+  }
+  return { id: subject.id, sample, rows, pose };
+}
