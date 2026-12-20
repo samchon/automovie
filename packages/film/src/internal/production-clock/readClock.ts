@@ -7,9 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { filmFinding } from "../diagnostics/filmFinding";
+import { displayTime } from "../edit-clock/displayTime";
+import { exactSeconds } from "../edit-clock/exactSeconds";
+import { frameTime } from "../edit-clock/frameTime";
+import { subtractTime } from "../edit-clock/subtractTime";
 import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 import { clockInputs } from "./clockInputs";
 import { frameBoundaryTick } from "./frameBoundaryTick";
+import { numericRate } from "./numericRate";
 import { prepareFrameClock } from "./prepareFrameClock";
 import { scaleClockRatio } from "./scaleClockRatio";
 
@@ -45,7 +50,8 @@ export function readClock(): IAutoMovieFilmFrameClock {
     )] };
   }
   return {
-    rate(pair: readonly [number, number]): ReturnType<IAutoMovieFilmFrameClock["rate"]> {
+    rate(pair: number | readonly [number, number]): ReturnType<IAutoMovieFilmFrameClock["rate"]> {
+      if (typeof pair === "number") return numericRate(pair);
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] =
         clockInputs([["framesPerSecond", pair[0], 1, 0], ["framesPerSecond", pair[1], 1, 1]]);
       if (errors.length) return { success: false, value: null, errors };
@@ -82,20 +88,39 @@ export function readClock(): IAutoMovieFilmFrameClock {
       return result(errors, tick, "frame", frame, "The rounded boundary exceeds the safe tick range.",
         "Use a shorter duration or fewer destination ticks per second.");
     },
-    seconds(frame: number, rate: IAutoMovieProductionFrameRate): ReturnType<IAutoMovieFilmFrameClock["seconds"]> {
+    seconds(frame: number, rate: IAutoMovieProductionFrameRate, originFrame: number = 0,
+      openingSecond?: number): ReturnType<IAutoMovieFilmFrameClock["seconds"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = clockInputs([["frame", frame, 0]]);
+      if (openingSecond !== undefined && !(openingSecond >= 0 && Number.isFinite(openingSecond)))
+        errors.push(filmFinding("film.clock", "clock", ["openingSecond"], openingSecond,
+          "Finite nonnegative seconds", "This cut has no grid position.", "Supply the opening time in seconds."));
+      errors.push(...clockInputs([["originFrame", originFrame, 0]]));
+      if (Number.isSafeInteger(originFrame) && originFrame > frame)
+        errors.push(filmFinding("film.clock", "clock", ["originFrame"], originFrame,
+          "A frame no later than the requested frame", "The elapsed time is negative.", "Use the opening frame."));
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
       if (clock === null || errors.length) return { success: false, value: null, errors };
-      return { success: true, value: clock.seconds(frame)! };
+      if (frame === originFrame || openingSecond === undefined)
+        return { success: true, value: clock.seconds(frame - originFrame)! };
+      const seconds: number = displayTime(subtractTime(frameTime(frame, rate), exactSeconds(openingSecond)));
+      return result(errors, seconds > 0 ? seconds : null, "openingSecond", openingSecond,
+        "The opening cut reaches or exceeds this later frame.", "Choose a cut before this boundary.");
     },
-    frameCount(duration: number, rate: IAutoMovieProductionFrameRate): ReturnType<IAutoMovieFilmFrameClock["frameCount"]> {
+    frameCount(duration: number, rate: IAutoMovieProductionFrameRate,
+      rounding: "nearest" | "exact" = "nearest"): ReturnType<IAutoMovieFilmFrameClock["frameCount"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
       if (!(duration > 0 && duration <= Number.MAX_VALUE))
         errors.push(filmFinding("film.clock", "clock", ["durationSeconds"], duration,
           "A positive duration in seconds", "The encoded span has no positive duration.",
           "Supply the elapsed time of the output interval."));
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
-      return result(errors, clock?.frames(duration, "nearest") ?? null, "durationSeconds", duration,
+      const count: number | null = clock?.frames(duration, "nearest") ?? null;
+      if (rounding === "exact" && clock && count !== null &&
+        (clock.seconds(count) !== duration || clock.seconds(count - 1) === duration ||
+          clock.seconds(count + 1) === duration))
+        return result(errors, null, "durationSeconds", duration,
+          "Duration does not identify exactly one frame boundary.", "Use a unique displayed end boundary.");
+      return result(errors, count, "durationSeconds", duration,
         "The encoded count exceeds the safe frame range.", "Shorten the duration or lower the frame rate.");
     },
   };

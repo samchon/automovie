@@ -7,6 +7,18 @@ import { AutoMovieFilmFrameClock } from "./AutoMovieFilmFrameClock";
 const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
 const ntsc: IAutoMovieProductionFrameRate = { numerator: 30000, denominator: 1001 };
 
+test("distinguishes an encoder rate from a decimal rate and rebases off-grid cuts", (): void => {
+  assert.deepEqual(clock.rate(30000 / 1001).value, ntsc);
+  assert.deepEqual(clock.rate(29.97).value, { numerator: 2997, denominator: 100 });
+  assert.equal(clock.rate(0).success, false);
+  const rate: IAutoMovieProductionFrameRate = { numerator: 24000, denominator: 1001 };
+  assert.equal(clock.frameCount(9009 / 24000, rate, "exact").value, 9);
+  assert.equal(clock.frameCount(0.375, rate, "exact").success, false);
+  assert.equal(clock.seconds(3, rate, 3, 0.125).value, 0);
+  assert.equal(clock.seconds(4, rate, 3, 0.125).value, 1004 / 24000);
+  assert.equal(clock.seconds(4, rate, 3).value, 1001 / 24000);
+});
+
 test("keeps stream timestamps exact and rejects partial frames", (): void => {
   const rate: ReturnType<IAutoMovieFilmFrameClock["rate"]> = clock.rate([60000, 2002]);
   assert.ok(rate.success);
