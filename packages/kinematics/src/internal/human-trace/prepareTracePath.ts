@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
-  IAutoMovieMotionInterval as Interval,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
   IAutoMovieVector3 as Vector,
@@ -26,15 +25,15 @@ export function prepareTracePath(
   if (start === undefined || end === undefined || !(start >= row.entry && end > start && end < Infinity))
     return motionFailure("motion.trace", "timing", action, "a positive placed trace interval",
       "The trace has no ordered opening and closing instants.", [action, "start", "end"]);
-  let touch: Interval | undefined;
+  let touch: ITracePath["touch"];
   if (props.touch) {
     const from: number | undefined = clock.get(props.touch[0]);
     const to: number | undefined = clock.get(props.touch[1]);
     if (from === undefined || to === undefined || !(start <= from && from <= to && to <= end))
       return motionFailure("motion.trace", "timing", action, "ordered contact instants inside the trace",
         "The surface contact lies outside its stroke or has no placed instant.", [action, "touch"]);
-    touch = { start: from, end: to };
-  } else if (props.contact) touch = { start, end };
+    touch = [from, to];
+  } else if (props.contact) touch = [start, end];
 
   if (path.type !== "polyline")
     return motionFailure("motion.trace", "service", path.type, "a held polyline",
@@ -104,7 +103,7 @@ export function prepareTracePath(
   // Local height is affine between breaks. These extrema cover the full
   // closed contact interval, even when it cuts through two segments.
   if (touch) {
-    const { start: from, end: to } = touch;
+    const [from, to] = touch;
     if (at(from).y !== 0 || at(to).y !== 0 ||
         points.some((point, i) => from < keys[i]! && keys[i]! < to && point.y !== 0))
       return motionFailure("motion.trace", "contact", action, "a trace on the frame's XZ plane during touch",
