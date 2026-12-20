@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import type {
   IAutoMovieAffordance,
@@ -160,18 +160,21 @@ const knifeInputs = { gripDiameter: 0.0095 };
 /** Resolve the cut and the held knife from the same model during preparation. */
 function tableSetting(): IProfileHumanPlan {
   const { act } = SceneBuild;
-  const knifeAt = pose(-0.18, 1.05, 0.24);
+  // The stock blade extends along +Y with its cutting edge on +Z.
+  // Point the tip forward and the edge down through the stroke.
+  const knifeAt = {
+    position: { x: -0.18, y: 1.05, z: 0.24 },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+  };
   const knifeModel = ArchetypeRegistry.build("createTableKnife", knifeInputs);
-  const bladeFace = knifeModel.affordance("face").frame.translation;
+  const bladeFace = AutoMovieGeometryRigidTransform.preparePoint(knifeAt)(
+    knifeModel.affordance("face").frame.translation,
+  );
   const cut = act("cutWithKnifeAndFork", {
     knife: "knife", knifeSide: "right", blade: "face", fork: "fork", forkSide: "left",
     course: {
       type: "world",
-      transform: pose(
-        knifeAt.position.x + bladeFace.x,
-        knifeAt.position.y + bladeFace.y,
-        knifeAt.position.z + bladeFace.z,
-      ),
+      transform: { position: bladeFace, rotation: origin.rotation },
     },
     path: { type: "polyline", points: [origin.position, { x: 0, y: -0.008, z: 0.035 }] },
     seconds: 0.625,
