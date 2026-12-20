@@ -6,13 +6,10 @@ import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoM
 import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";
 import { LIGHT_LANTERN } from "./LIGHT_LANTERN";
 import { LIGHT_PENDANT } from "./LIGHT_PENDANT";
-import { LIGHT_POWER } from "./LIGHT_POWER";
 import { LIGHT_TABLE_LAMP } from "./LIGHT_TABLE_LAMP";
-import { LIGHT_TAPER } from "./LIGHT_TAPER";
-import { LIGHT_TORCH } from "./LIGHT_TORCH";
 
 /**
- * The band of each free dimension of a practical light, by kind, with the
+ * The band of each sourced dimension of a practical light, by kind, with the
  * sources they are read at.
  */
 export const LIGHT_BANDS: Readonly<
@@ -23,54 +20,8 @@ export const LIGHT_BANDS: Readonly<
     >
   >
 > = {
-  candle: {
-    length: AutoMovieArchetypeBand.metres(
-      0.25,
-      0.26,
-      LIGHT_TAPER,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.022,
-      0.022,
-      LIGHT_TAPER,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.0645,
-      0.0645,
-      LIGHT_TAPER,
-      true,
-    ),
-  },
-  fireTorch: {
-    length: AutoMovieArchetypeBand.metres(
-      16 * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
-      LIGHT_TORCH,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.03,
-      0.04,
-      LIGHT_POWER,
-      true,
-    ),
-    headDiameter: AutoMovieArchetypeBand.metres(
-      0.065,
-      0.065,
-      LIGHT_TORCH,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.205,
-      0.265,
-      LIGHT_TORCH,
-      true,
-    ),
-  },
+  candle: {},
+  fireTorch: {},
   pendant: {
     height: AutoMovieArchetypeBand.metres(
       11 * AutoMovieArchetypeUnits.INCH,
@@ -87,13 +38,6 @@ export const LIGHT_BANDS: Readonly<
       4 * AutoMovieArchetypeUnits.FOOT + 11 * AutoMovieArchetypeUnits.INCH,
       LIGHT_PENDANT,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.35,
-      1.37,
-      LIGHT_PENDANT,
-      true,
-    ),
   },
   tableLamp: {
     overall: AutoMovieArchetypeBand.metres(
@@ -105,13 +49,6 @@ export const LIGHT_BANDS: Readonly<
     base: AutoMovieArchetypeBand.metres(0.15, 0.15, LIGHT_TABLE_LAMP),
     height: AutoMovieArchetypeBand.metres(0.15, 0.15, LIGHT_TABLE_LAMP),
     shade: AutoMovieArchetypeBand.metres(0.19, 0.19, LIGHT_TABLE_LAMP),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.62 + 0.19,
-      0.62 + 0.19,
-      `${LIGHT_TABLE_LAMP}: the base's and the shade's net weights together`,
-      true,
-    ),
   },
   floorLamp: {
     overall: AutoMovieArchetypeBand.metres(

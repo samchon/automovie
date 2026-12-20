@@ -1,29 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
 import { drawLight } from "./drawLight";
 
 /** A taper candle standing on its base, its wick at the top. */
 export function createCandleArchetype(
-  params: AutoMovieArchetypeCandle.IParams = {},
+  params: AutoMovieArchetypeCandle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCandle.Affordance,
   AutoMovieArchetypeCandle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLight("candle", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeCandle.Dimension, number>
-  >;
-  const radius: number = 0.5 * diameter;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "light",
     name: "candle",
-    dimensions: dimensions.value,
+    draw: drawLight("candle", params, seed),
     parts: [
       {
         id: "shaft",
@@ -57,5 +54,5 @@ export function createCandleArchetype(
       },
     ],
     physics: { mass, material: "wax", acoustic: "soft" },
-  });
+  };
 }

@@ -2,7 +2,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 
-/** Common units for the saved practical-light measurement tables. */
+/** Common units for the practical-light measurement tables. */
 export const LIGHT_UNITS: Readonly<
   Record<AutoMovieArchetypeLight.Dimension, AutoMovieModelUnit>
 > = {
@@ -16,5 +16,7 @@ export const LIGHT_UNITS: Readonly<
   stem: "m",
   base: "m",
   bail: "m",
+  fount: "m",
+  wire: "m",
   mass: "kg",
 };

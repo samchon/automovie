@@ -240,15 +240,15 @@ The `AutoMovieArchetypeFireExtinguisher.create` builds a standing fire extinguis
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The body of `AutoMovieArchetypeFireTorch.create` forwards directly to `createFireTorchArchetype(params, seed)`; that producer declares the fire-torch family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
+The body of `AutoMovieArchetypeFireTorch.create` forwards directly to `createFireTorchArchetype(params, seed)`; that producer returns a pure `IAutoMovieModelDeclaration` with required authored `length`, `diameter`, `headDiameter` and `mass` limits, shaft and head struts, sites and physics for the model compiler to resolve.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeFireTorch.create` has no body work beyond `createFireTorchArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+The `AutoMovieArchetypeFireTorch.create` has no body work beyond `createFireTorchArchetype(params, seed)`; the producer path builds declaration data and ordinary authored arithmetic only, with no eager compiler draw, derive or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFireTorch.create` builds a hand-held fire torch with a burning head. `furnishingCases.ts` case "furnishing-fire-torch" checks that the torch spans its `length` upward and that its head spans its `headDiameter`. `AutoMovieArchetypeLight.test.ts` checks that the light selector's `fireTorch` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeFireTorch.create` declares a hand-held fire torch with a burning head above the gripped shaft. `AutoMovieArchetypeLight.test.ts` checks that the light selector's `fireTorch` kind builds the same body from seeds 1 and 7, that missing, nonpositive or oversize `headDiameter` inputs are refused, and that the grip spans the clear shaft below the burning head with the upward `light` socket at the head's top. `furnishingCases.ts` case "furnishing-fire-torch" checks overall length and head diameter once its caller supplies the authored inputs.
 
 # src/models/props/equipment/AutoMovieArchetypeGamingChip.ts#AutoMovieArchetypeGamingChip.create
 
@@ -352,15 +352,15 @@ The `AutoMovieArchetypeLaceUpShoe.create` builds a lace-up shoe resting on its s
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The body of `AutoMovieArchetypeLantern.create` forwards directly to `createLanternArchetype(params, seed)`; that producer declares the lantern family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
+The body of `AutoMovieArchetypeLantern.create` forwards directly to `createLanternArchetype(params, seed)`; that producer returns a pure `IAutoMovieModelDeclaration` combining the sourced Dietz bands with required authored `fount` and `wire` limits, lantern constraints, parts, sites and physics for the model compiler to resolve.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeLantern.create` has no body work beyond `createLanternArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+The `AutoMovieArchetypeLantern.create` has no body work beyond `createLanternArchetype(params, seed)`; the producer path builds declaration data and ordinary authored arithmetic only, with no provisional dimension table and no eager compiler draw, derive or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLantern.create` builds a hurricane lantern carried by its bail. `furnishingCases.ts` case "furnishing-hurricane-lantern" checks that the fount, globe and cap span its `overall` dimension upward and that the whole lantern with its bail spans its `bail` dimension. `AutoMovieArchetypeLight.test.ts` checks that the light selector's `lantern` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeLantern.create` declares a hurricane lantern carried by its raised bail. `lightingCases.ts` case "lighting-lantern" checks the 12 in cap, 16 in raised bail, 5 1/4 in fount, 5 1/2 by 2 13/16 in globe and 2 lb weight. `AutoMovieArchetypeLight.test.ts` checks that the light selector's `lantern` kind builds the same body from seeds 1 and 7, that missing, nonpositive or geometrically impossible `fount` and `wire` values are refused, and that changing `fount` and `wire` moves the burner height, globe base and bail grip aperture.
 
 # src/models/props/equipment/AutoMovieArchetypeLipstick.ts#AutoMovieArchetypeLipstick.create
 
@@ -618,15 +618,15 @@ The `AutoMovieArchetypeToothbrush.create` builds a toothbrush lying along z. `po
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The `AutoMovieArchetypeTorch.create` only returns `createTorchArchetype(params, seed)`; the producer path declares the torch family's dimensions, parts, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
+The `AutoMovieArchetypeTorch.create` only returns `createTorchArchetype(params, seed)`; the producer path returns a pure `IAutoMovieModelDeclaration` combining Maglite catalogue figures with required authored `headLength`, `switchOffset` and `switchTravel` limits, switch-on-barrel constraint, parts, button joint, sites and physics for the model compiler to resolve.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeTorch.create` reaches only `createTorchArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
+The implementation of `AutoMovieArchetypeTorch.create` reaches only `createTorchArchetype` and its cited catalogue data; it contains no estimated head or switch constants and no eager compiler draw, derive or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTorch.create` builds a Maglite D-cell torch of a read model. `lightingCases.ts` case "lighting-torch-two-cell" checks that the 2-Cell D LED is 254 mm long, weighs 674 g and has a 57 mm head. Case "lighting-torch-three-cell" checks that the 3-Cell D LED is 313 mm long, weighs 856 g and has the same 57 mm head.
+The `AutoMovieArchetypeTorch.create` declares a Maglite D-cell flashlight of a selected or seeded model. `lightingCases.ts` cases "lighting-torch-two-cell" and "lighting-torch-three-cell" check the 254 mm / 674 g and 313 mm / 856 g models with the 57 mm head. `AutoMovieArchetypeTorch.test.ts` checks barrel and head placement, power grip, upward lens and inward `+Z` switch for both models, response to authored `headLength`, `switchOffset` and `switchTravel`, and refusal of missing, nonpositive, out-of-range, catalogue-overridden and unseeded inputs.
 
 # src/models/props/equipment/AutoMovieArchetypeWalker.ts#AutoMovieArchetypeWalker.create
 

@@ -1,56 +1,80 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
-import { TORCH_HEAD } from "./TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "./TORCH_MODELS";
-import { TORCH_PRESS } from "./TORCH_PRESS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
 
 /** A Maglite-style flashlight standing on its tail, its lens at the top. */
 export function createTorchArchetype(
-  params: AutoMovieArchetypeTorch.IParams = {},
+  params: AutoMovieArchetypeTorch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTorch.Affordance,
   AutoMovieArchetypeTorch.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeTorch.Dimension,
-    { model: AutoMovieArchetypeTorch.Model }
-  >({
-    family: "torch",
-    units: TORCH_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      model: {
-        value: params.model,
-        options: {
-          twoCellD: { figures: TORCH_MODELS.twoCellD },
-          threeCellD: { figures: TORCH_MODELS.threeCellD },
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const headLength = { dimension: "headLength" } as const;
+  const switchOffset = { dimension: "switchOffset" } as const;
+  const switchTravel = { dimension: "switchTravel" } as const;
+  const barrel = { operator: "-", left: length, right: headLength } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const neck = { part: "barrel", align: { y: "max" } } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "torch",
+    name: "torch",
+    draw: {
+      family: "torch",
+      units: TORCH_UNITS,
+      seed,
+      fixed: params,
+      limits: {
+        headLength: {
+          required: true,
+          unit: "m",
+          minimum: 0,
+          maximum: "length",
+          open: "both",
+          source: "The head leaves a positive barrel length.",
+        },
+        switchOffset: {
+          required: true,
+          unit: "m",
+          minimum: 0,
+          maximum: "length",
+          open: "both",
+          source: "The switch sits along the barrel below the head.",
+        },
+        switchTravel: {
+          required: true,
+          unit: "m",
+          minimum: 0,
+          maximum: "diameter",
+          open: "both",
+          source: "Switch travel stays within the barrel diameter.",
+        },
+      },
+      constraints: [
+        {
+          terms: { length: 1, headLength: -1, switchOffset: -1 },
+          minimum: 0,
+          reason: "The switch lies on the barrel below the head.",
+        },
+      ],
+      choices: {
+        model: {
+          value: params.model,
+          options: {
+            twoCellD: { figures: TORCH_MODELS.twoCellD },
+            threeCellD: { figures: TORCH_MODELS.threeCellD },
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeTorch.Dimension, number>
-  >;
-  const barrel: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -TORCH_HEAD }] },
-    { length },
-  );
-  const radius: number = 0.5 * diameter;
-  const neck = { part: "barrel", align: { y: "max" } } as const;
-  return AutoMovieArchetype.compile<
-    AutoMovieArchetypeTorch.Affordance,
-    AutoMovieArchetypeTorch.Dimension
-  >({
-    id: params.id,
-    name: "torch",
-    dimensions: dimensions.value,
     parts: [
       {
         id: "barrel",
@@ -77,14 +101,15 @@ export function createTorchArchetype(
       {
         id: "switch",
         kind: "button",
-        // The switch sits 0.02 below the head, on the barrel's front.
         at: {
           part: "barrel",
           align: { y: "max", z: "max" },
-          offset: { y: -0.02 },
+          offset: {
+            y: { operator: "*", left: -1, right: switchOffset },
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: TORCH_PRESS,
+        travel: switchTravel,
         carries: [],
       },
     ],
@@ -109,5 +134,5 @@ export function createTorchArchetype(
       },
     ],
     physics: { mass, material: "aluminium" },
-  });
+  };
 }

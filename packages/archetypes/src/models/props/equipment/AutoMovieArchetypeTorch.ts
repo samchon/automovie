@@ -1,73 +1,94 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { TORCH_HEAD } from "../../../internal/practical-lighting/TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "../../../internal/practical-lighting/TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
-import { TORCH_PRESS } from "../../../internal/practical-lighting/TORCH_PRESS";
 import { TORCH_UNITS } from "../../../internal/practical-lighting/TORCH_UNITS";
 import { createTorchArchetype } from "../../../internal/practical-lighting/createTorchArchetype";
 
 /**
- * Constructs a handheld electric flashlight with lens and momentary switch
+ * Declares a handheld electric flashlight with lens and momentary switch
  * contacts.
  */
 export namespace AutoMovieArchetypeTorch {
   /**
-   * Build a Maglite-style flashlight standing on its tail along `+Y`.
+   * Declare a Maglite-style flashlight standing on its tail along `+Y`.
    *
    * The barrel grip faces `-Z`, the lens follows the upward beam axis, and the
-   * switch on the `+Z` side presses in by 0.002 metres.
+   * switch on the `+Z` side presses inward by `switchTravel` metres.
    *
-   * @param params Optional scene ID and complete Maglite model. The ID defaults
-   *   to `torch`. The model supplies all measured dimensions.
-   * @param seed Numeric seed for the model when omitted. Omit it for
-   *   `twoCellD`, 0.254 metres long and 0.674 kilograms.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, optional scene ID, explicit head length,
+   *   switch offset and switch travel, and Maglite model selection (or supply
+   *   a compiler `seed` to draw the model). The ID defaults to `torch`.
+   * @param seed Compiler seed for choosing the model when `params.model` is
+   *   omitted.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeTorch.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTorch.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
   > {
     return createTorchArchetype(params, seed);
   }
 
-  /** Shared head diameter for both models, 0.057 metres. */
+  /**
+   * Shared head diameter for both Maglite D-cell LED models, 0.057 metres.
+   *
+   * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
+   * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
+   */
   export const HEAD_DIAMETER: number = TORCH_HEAD_DIAMETER;
-
-  /** Estimated axial length of the wider head, 0.04 metres. */
-  export const HEAD: number = TORCH_HEAD;
-
-  /** Authored switch travel toward the barrel, 0.002 metres. */
-  export const PRESS: number = TORCH_PRESS;
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
   export type Affordance = "grip" | "lens" | "switch";
 
   /**
-   * Tail-to-lens length and barrel diameter in metres. Battery-inclusive mass
-   * is in kilograms.
+   * Tail-to-lens length, barrel diameter, head length, switch offset and
+   * switch travel in metres. Battery-inclusive mass is in kilograms.
    */
-  export type Dimension = "length" | "diameter" | "mass";
+  export type Dimension =
+    | "length"
+    | "diameter"
+    | "mass"
+    | "headLength"
+    | "switchOffset"
+    | "switchTravel";
 
-  /** Units used by both recorded flashlight models. */
+  /** Units used by the flashlight declaration. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TORCH_UNITS;
 
   /**
-   * Scene ID and model selection. The selected catalogue row supplies length,
-   * diameter and mass together. Explicit overrides of those measurements are
-   * inadmissible.
+   * Source location, optional scene ID, model selection and explicit head and
+   * switch dimensions. The selected catalogue row supplies length, diameter
+   * and mass together; explicit overrides of those measurements are refused.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Selects a Maglite D-cell model. Omit it and the seed for `twoCellD`. */
+  export interface IParams extends Partial<
+    Record<"length" | "diameter" | "mass", number>
+  > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Selects a Maglite D-cell model. Supply this or a compiler `seed`. */
     model?: Model;
 
     /** Scene object ID, defaulting to `torch`. */
     id?: string;
+
+    /** Axial length of the wider head in metres. */
+    headLength: number;
+
+    /** Distance from the head down the barrel to the switch in metres. */
+    switchOffset: number;
+
+    /** Inward button travel of the switch toward the barrel in metres. */
+    switchTravel: number;
   }
 
   /** Correlated length, barrel diameter and battery-inclusive mass of one model. */
@@ -78,7 +99,7 @@ export namespace AutoMovieArchetypeTorch {
 
   /**
    * Whole flashlight dimensions and masses with batteries. The models share the
-   * same barrel diameter. The 2-cell model is the seedless default.
+   * same barrel diameter.
    *
    * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
    * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight

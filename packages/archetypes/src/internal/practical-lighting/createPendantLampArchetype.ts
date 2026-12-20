@@ -1,30 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
 import { LIGHT_CORD } from "./LIGHT_CORD";
 import { drawLight } from "./drawLight";
 
 /** A shade hanging mouth down on its cord from a ceiling hook at the origin. */
 export function createPendantLampArchetype(
-  params: AutoMovieArchetypePendantLamp.IParams = {},
+  params: AutoMovieArchetypePendantLamp.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePendantLamp.Affordance,
   AutoMovieArchetypePendantLamp.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLight("pendant", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { cord, height, shade, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypePendantLamp.Dimension, number>
-  >;
+  const cord = { dimension: "cord" } as const;
+  const height = { dimension: "height" } as const;
+  const shade = { dimension: "shade" } as const;
+  const mass = { dimension: "mass" } as const;
   const end = { part: "cord", align: { y: "max" } } as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "light",
     name: "pendant",
-    dimensions: dimensions.value,
+    draw: drawLight("pendant", params, seed),
     parts: [
       {
         id: "cord",
@@ -32,17 +30,23 @@ export function createPendantLampArchetype(
           type: "strut",
           radius: LIGHT_CORD,
           from: { part: null },
-          to: { part: null, offset: { y: -cord } },
+          to: {
+            part: null,
+            offset: { y: { operator: "*", left: -1, right: cord } },
+          },
         },
         color: "#2c2f33",
-        density: 0.2,
       },
       {
         id: "shade",
         shape: {
           type: "strut",
-          radius: 0.5 * shade,
-          from: { ...end, axes: "model", offset: { y: -height } },
+          radius: { operator: "*", left: 0.5, right: shade },
+          from: {
+            ...end,
+            axes: "model",
+            offset: { y: { operator: "*", left: -1, right: height } },
+          },
           to: end,
         },
         color: "#d9d4c7",
@@ -75,5 +79,5 @@ export function createPendantLampArchetype(
       { id: "hook", kind: "hook", at: { part: null } },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

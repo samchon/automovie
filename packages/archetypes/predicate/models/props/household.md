@@ -20,13 +20,13 @@ The `AutoMovieArchetypeBook.create` builds a book whose front cover and leaf tur
 
 # src/models/props/household/AutoMovieArchetypeCandle.ts#AutoMovieArchetypeCandle.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createCandleArchetype` declares the candle family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createCandleArchetype` returns a pure `IAutoMovieModelDeclaration` with required authored `length`, `diameter` and `mass` limits, shaft strut, grip and light sites and wax physics for the model compiler to resolve.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeCandle.create` path through `createCandleArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeCandle.create` path through `createCandleArchetype` builds declaration data and ordinary authored arithmetic only, with no provisional band and no eager compiler draw or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCandle.create` builds a taper candle with its wick at the top. `householdCases.ts` case "household-candle" checks a default candle 25.5 cm tall, its wick socket at the top, and its grip halfway up the taper.
+The `AutoMovieArchetypeCandle.create` declares a taper candle with its wick socket at the top. `AutoMovieArchetypeLight.test.ts` checks that the `candle` kind matches `AutoMovieArchetypeLight.create` from seeds 1 and 7 and refuses missing or nonpositive `length`, `diameter` and `mass`. `householdCases.ts` case "household-candle" checks taper height, top wick socket and mid-taper grip once its caller supplies the authored inputs.
 
 # src/models/props/household/AutoMovieArchetypeChopsticks.ts#AutoMovieArchetypeChopsticks.create
 
@@ -120,73 +120,73 @@ The `AutoMovieArchetypeLadle.create` builds a ladle with a round bowl on its han
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createLightArchetype` replays the selected practical-light kind through its family declarations of dimensions, parts, connections, joints, fragments, sites, materials and mass properties over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createLightArchetype` dispatches by `kind` to the corresponding practical-light declaration producer, returning a pure `IAutoMovieModelDeclaration` for the model compiler to resolve.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.create` path through `createLightArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.create` path through `createLightArchetype` holds only kind dispatch, cited measurement tables and declaration data, with no eager compiler draw, derive or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.create` selects the light family by `kind`. `AutoMovieArchetypeLight.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `lightingCases.ts` cases "lighting-table-lamp" and "lighting-floor-lamp" check each lamp's height, base, shade and weight as IKEA gives them. Case "lighting-pendant" checks a 15 in shade hanging 4 ft 22 in under the hook (IKEA SKURUP). Case "lighting-lantern" checks a cap topping 12 in, a raised bail 16 in, a 5 1/4 in fount, a 5 1/2 by 2 13/16 in globe and a 2 lb weight.
+The `AutoMovieArchetypeLight.create` selects the light family by `kind`. `AutoMovieArchetypeLight.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, that every kind's sourced banded dimension at twice its maximum is refused naming it, that missing or nonpositive required inputs are refused independently, and that fire-torch, lantern, standing-lamp and pendant geometry and contacts hold. `lightingCases.ts` cases "lighting-table-lamp", "lighting-floor-lamp", "lighting-pendant" and "lighting-lantern" check each sourced IKEA and Dietz specimen.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.candle
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.candle` signature only types the candle producer factory; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.candle` signature types the candle declaration factory; it has no body and its target returns a pure `IAutoMovieModelDeclaration` for the model compiler.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.candle` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.candle` signature adds no call path and hides no calculation; its producer builds declaration data only.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.candle` names `AutoMovieArchetypeCandle.create` as the candle's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "candle" })` builds the same body as that producer from seeds 1 and 7 and refuses each candle band at twice its maximum. `householdCases.ts` case "household-candle" checks the producer's 25.5 cm default taper.
+The `AutoMovieArchetypeLight.IProducers.candle` names `AutoMovieArchetypeCandle.create` as the candle's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create` with `kind: "candle"` builds the same body as that producer from seeds 1 and 7 and refuses missing or nonpositive `length`, `diameter` and `mass`.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.fireTorch
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.fireTorch` signature only types the fire-torch producer factory; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.fireTorch` signature types the fire-torch declaration factory; it has no body and its target returns a pure `IAutoMovieModelDeclaration` for the model compiler.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.fireTorch` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.fireTorch` signature adds no call path and hides no calculation; its producer builds declaration data only.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.fireTorch` names `AutoMovieArchetypeFireTorch.create` as the fire torch's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "fireTorch" })` builds the same body as that producer from seeds 1 and 7. `furnishingCases.ts` case "furnishing-fire-torch" checks the producer's torch standing at height zero, spanning its length, with a head as wide as its `headDiameter`.
+The `AutoMovieArchetypeLight.IProducers.fireTorch` names `AutoMovieArchetypeFireTorch.create` as the fire torch's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create` with `kind: "fireTorch"` builds the same body as that producer from seeds 1 and 7, refuses missing, nonpositive or oversize `headDiameter` inputs, and keeps the grip clear below the burning head.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.pendant
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.pendant` signature only types the pendant-lamp producer factory; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.pendant` signature types the pendant-lamp declaration factory; it has no body and its target returns a pure `IAutoMovieModelDeclaration` for the model compiler.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.pendant` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.pendant` signature adds no call path and hides no calculation; its producer builds declaration data only.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.pendant` names `AutoMovieArchetypePendantLamp.create` as the pendant lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "pendant" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-pendant" checks the selected pendant's 15 in shade 4 ft 22 in under the hook (IKEA SKURUP).
+The `AutoMovieArchetypeLight.IProducers.pendant` names `AutoMovieArchetypePendantLamp.create` as the pendant lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create` with `kind: "pendant"` builds the same body as that producer from seeds 1 and 7, refuses out-of-band dimensions and missing or nonpositive `mass`, and points the light socket downward. `lightingCases.ts` case "lighting-pendant" checks the selected pendant's 15 in shade 4 ft 22 in under the hook (IKEA SKURUP).
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.tableLamp
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.tableLamp` signature only types the standing-lamp producer factory for table lamps; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.tableLamp` signature types the standing-lamp declaration factory for table lamps; it has no body and its target returns a pure `IAutoMovieModelDeclaration` for the model compiler.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.tableLamp` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.tableLamp` signature adds no call path and hides no calculation; its producer builds declaration data only.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.tableLamp` names `AutoMovieArchetypeStandingLamp.create` with `kind: "tableLamp"` as the table lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "tableLamp" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-table-lamp" checks the selected lamp's height, base, shade and weight as IKEA gives them.
+The `AutoMovieArchetypeLight.IProducers.tableLamp` names `AutoMovieArchetypeStandingLamp.create` with `kind: "tableLamp"` as the table lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create` with `kind: "tableLamp"` builds the same body as that producer from seeds 1 and 7, refuses missing or nonpositive `mass`, and applies authored total mass. `lightingCases.ts` case "lighting-table-lamp" checks the selected lamp's height, base, shade and mass.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.floorLamp
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.floorLamp` signature only types the standing-lamp producer factory for floor lamps; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.floorLamp` signature types the standing-lamp declaration factory for floor lamps; it has no body and its target returns a pure `IAutoMovieModelDeclaration` for the model compiler.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.floorLamp` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.floorLamp` signature adds no call path and hides no calculation; its producer builds declaration data only.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.floorLamp` names `AutoMovieArchetypeStandingLamp.create` with `kind: "floorLamp"` as the floor lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "floorLamp" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-floor-lamp" checks the selected lamp's height, base, shade and weight as IKEA gives them.
+The `AutoMovieArchetypeLight.IProducers.floorLamp` names `AutoMovieArchetypeStandingLamp.create` with `kind: "floorLamp"` as the floor lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create` with `kind: "floorLamp"` builds the same body as that producer from seeds 1 and 7 and preserves the sourced 0.49 kg RINGSTA shade mass. `lightingCases.ts` case "lighting-floor-lamp" checks the selected lamp's height, base, shade and weight as IKEA gives them.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.lantern
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.lantern` signature only types the lantern producer factory; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.lantern` signature types the lantern declaration factory; it has no body and its target returns a pure `IAutoMovieModelDeclaration` for the model compiler.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.lantern` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeLight.IProducers.lantern` signature adds no call path and hides no calculation; its producer builds declaration data only.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.lantern` names `AutoMovieArchetypeLantern.create` as the hurricane lantern's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "lantern" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-lantern" checks the selected lantern's 12 in cap, 16 in raised bail and 2 lb weight.
+The `AutoMovieArchetypeLight.IProducers.lantern` names `AutoMovieArchetypeLantern.create` as the hurricane lantern's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create` with `kind: "lantern"` builds the same body as that producer from seeds 1 and 7 and checks authored `fount` and `wire` geometry and refusals. `lightingCases.ts` case "lighting-lantern" checks the selected lantern's 12 in cap, 16 in raised bail and 2 lb weight.
 
 # src/models/props/household/AutoMovieArchetypeLighter.ts#AutoMovieArchetypeLighter.create
 
@@ -200,13 +200,13 @@ The `AutoMovieArchetypeLighter.create` builds a flint lighter thumbed at its whe
 
 # src/models/props/household/AutoMovieArchetypePendantLamp.ts#AutoMovieArchetypePendantLamp.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createPendantLampArchetype` declares the pendant-lamp family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createPendantLampArchetype` returns a pure `IAutoMovieModelDeclaration` combining the sourced IKEA SKURUP geometry bands with a required authored `mass` limit, cord and shade struts, ceiling hook, grip and downward light socket for the model compiler to resolve.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypePendantLamp.create` path through `createPendantLampArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypePendantLamp.create` path through `createPendantLampArchetype` builds declaration data and ordinary authored arithmetic only, with no unverified density ratio, no provisional mass band and no eager compiler draw or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePendantLamp.create` builds a shade hung on a cord from a ceiling hook. `furnishingCases.ts` case "furnishing-pendant-lamp" checks that the lamp's highest point is the hook and that the shade hangs at the cord's end.
+The `AutoMovieArchetypePendantLamp.create` declares a shade hung on a cord from a ceiling hook. `lightingCases.ts` case "lighting-pendant" checks the 15 in shade hanging 4 ft 22 in under the hook, and `AutoMovieArchetypeLight.test.ts` checks downward `light` orientation, kind-selector equality and refusal of missing or nonpositive `mass` and out-of-band dimensions.
 
 # src/models/props/household/AutoMovieArchetypePotteryWheel.ts#AutoMovieArchetypePotteryWheel.create
 
@@ -220,13 +220,13 @@ The `AutoMovieArchetypePotteryWheel.create` builds a potter's wheel turning clay
 
 # src/models/props/household/AutoMovieArchetypeServingTray.ts#AutoMovieArchetypeServingTray.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createServingTrayArchetype` declares the serving-tray family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createServingTrayArchetype` returns an `IAutoMovieModelDeclaration` directly using `drawTray` and `declareTrayWell`, requiring explicit mass and wall thickness; the model compiler computes geometry, connections, contacts and mass properties.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeServingTray.create` path through `createServingTrayArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `AutoMovieArchetypeServingTray.create` reaches only `createServingTrayArchetype`, `drawTray` and `declareTrayWell`, emitting plain declaration nodes and dimension arithmetic with no local draw, derive, compile calls or provisional mass or wall estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeServingTray.create` builds a flat serving tray. `carrierCases.ts` case "carrier-serving-tray" checks that, with no parameters, the tray rests at height zero and spans its width, height and depth along x, y and z.
+`AutoMovieArchetypeServingTray.create` declares a flat serving tray. `carrierCases.ts` case "carrier-serving-tray" checks that the tray rests at height zero and spans its width, height and depth along x, y and z. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing mass or infeasible wall thickness.
 
 # src/models/props/household/AutoMovieArchetypeSpoon.ts#AutoMovieArchetypeSpoon.create
 
@@ -240,23 +240,23 @@ The `AutoMovieArchetypeSpoon.create` builds a table spoon. `tablewareCases.ts` c
 
 # src/models/props/household/AutoMovieArchetypeStandingLamp.ts#AutoMovieArchetypeStandingLamp.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createStandingLampArchetype` declares the standing-lamp family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createStandingLampArchetype` returns a pure `IAutoMovieModelDeclaration` combining the sourced IKEA RINGSTA/SKAFTET bands (with required authored `mass` for `tableLamp` and sourced 0.49 kg shade mass for `floorLamp`), base, stem and shade struts, grip and light sites and physics for the model compiler to resolve.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeStandingLamp.create` path through `createStandingLampArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeStandingLamp.create` path through `createStandingLampArchetype` builds declaration data and ordinary authored arithmetic only, with no provisional table shade mass and no eager compiler draw or compile call.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStandingLamp.create` builds a table or floor lamp with its light at the top of the stem. `householdCases.ts` cases "household-table-lamp" and "household-floor-lamp" check that each lamp is as tall as its overall height and that the light socket is at the top of the stem.
+The `AutoMovieArchetypeStandingLamp.create` declares a table or floor lamp with its light socket at the top of the stem. `lightingCases.ts` cases "lighting-table-lamp" and "lighting-floor-lamp" check height, base, shade and mass, and `AutoMovieArchetypeLight.test.ts` checks kind-selector equality, refusal of out-of-band dimensions and missing or nonpositive table-lamp `mass`, authored table-lamp mass and the sourced 0.49 kg floor-lamp shade mass.
 
 # src/models/props/household/AutoMovieArchetypeTableware.ts#AutoMovieArchetypeTableware.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createTablewareArchetype` declares the tableware family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createTablewareArchetype` returns an `IAutoMovieModelDeclaration` directly with catalogued plate and platter figures and saucer bands; the model compiler computes geometry, connections, contacts and mass properties.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeTableware.create` path through `createTablewareArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `AutoMovieArchetypeTableware.create` reaches only `createTablewareArchetype` and its draw table, emitting plain declaration nodes and dimension arithmetic with no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTableware.create` builds a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height. Case "tabletop-platter" checks a default platter 27 cm long with its long side along X.
+`AutoMovieArchetypeTableware.create` declares a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height. Case "tabletop-platter" checks the 27 cm `serving27` platter with its long side along X.
 
 # src/models/props/household/AutoMovieArchetypeTissue.ts#AutoMovieArchetypeTissue.create
 
@@ -270,33 +270,33 @@ The `AutoMovieArchetypeTissue.create` builds a facial tissue sheet laid flat. `A
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createTrayArchetype` replays the selected tray kind through its family declarations of dimensions, parts, connections, sites, materials and mass properties over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createTrayArchetype` dispatches to `createServingTrayArchetype` or `createCarryBasketArchetype`, returning an `IAutoMovieModelDeclaration` directly; the model compiler computes geometry, connections, contacts and mass properties.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeTray.create` path through `createTrayArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `AutoMovieArchetypeTray.create` reaches only the declarative tray and basket builders with no local draw, derive, compile calls or hardcoded thickness, grip, clearance or mass estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm. Case "container-basket-handle" checks a basket's walls on the floor and its handle bar's underside at least NIOSH 94-110's 5 cm hand clearance over the rim, midway between the front and back walls.
+`AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind at seeds 1 and 7 compiles to the same measured body as its dedicated producer, and that missing or impossible mass, wall, grip or clearance values are refused. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm, and case "container-basket-handle" checks a RISATORP 42 basket's walls and NIOSH 94-110 hand clearance.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.tray
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.tray` signature only types the serving-tray producer factory; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `IProducers.tray` types the serving-tray declaration producer factory.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeTray.IProducers.tray` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `IProducers.tray` adds no call path and hides no calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.IProducers.tray` names `AutoMovieArchetypeServingTray.create` as the serving tray's producer. `AutoMovieArchetypeTray.test.ts` checks that `AutoMovieArchetypeTray.create({ kind: "tray" })` builds the same body as that producer from seeds 1 and 7. `containerCases.ts` case "container-tray-smula" checks the selected SMULA tray's 520 mm width.
+`AutoMovieArchetypeTray.IProducers.tray` names `AutoMovieArchetypeServingTray.create`. `AutoMovieArchetypeTray.test.ts` checks parity between `AutoMovieArchetypeTray.create` and `AutoMovieArchetypeServingTray.create` from seeds 1 and 7, and `containerCases.ts` case "container-tray-smula" checks SMULA's 520 mm width.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.basket
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary The `IProducers.basket` signature only types the tray-like basket producer factory; it has no body and its target declaration builds over the model compiler.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `IProducers.basket` types the carry-basket declaration producer factory.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeTray.IProducers.basket` signature adds no call path and hides no calculation; its producer reaches genuine model-compiler services only.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `IProducers.basket` adds no call path and hides no calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.IProducers.basket` names `AutoMovieArchetypeCarryBasket.create` as the carry basket's producer. `AutoMovieArchetypeTray.test.ts` checks that `AutoMovieArchetypeTray.create({ kind: "basket" })` builds the same body as that producer from seeds 1 and 7. `carrierCases.ts` case "carrier-basket-under-bar" checks the producer's walls spanning its depth and a hand passing between the rim and the carrying bar.
+`AutoMovieArchetypeTray.IProducers.basket` names `AutoMovieArchetypeCarryBasket.create`. `AutoMovieArchetypeTray.test.ts` checks parity between `AutoMovieArchetypeTray.create` and `AutoMovieArchetypeCarryBasket.create` from seeds 1 and 7, and `carrierCases.ts` case "carrier-basket-under-bar" checks the basket's walls and carrying bar clearance.
 
 # src/models/props/household/AutoMovieArchetypeUmbrella.ts#AutoMovieArchetypeUmbrella.create
 
