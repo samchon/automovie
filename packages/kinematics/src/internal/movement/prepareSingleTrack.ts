@@ -78,7 +78,7 @@ export function prepareSingleTrack(
     ratio = pair.sprocket / pair.chainring;
   }
 
-  // Rajamani, Vehicle Dynamics and Control (2006), ¡×2.2. Scale wheel
+  // Rajamani, Vehicle Dynamics and Control (2006), section 2.2. Scale wheel
   // distances by the radii around the rear axle's instantaneous centre.
   // Accumulate both wheels together. Only a varying curvature needs quadrature.
   function rates(k: number): [number, number] {
