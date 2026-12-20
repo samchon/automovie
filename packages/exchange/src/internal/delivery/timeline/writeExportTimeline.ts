@@ -34,11 +34,14 @@ export function writeExportTimeline(
     planOtioClips(props);
 
   const marked: Map<number, object[]> = new Map(
-    clips.map(({ entry }: IOtioClip): [number, object[]] => [entry, []]),
+    clips
+      .filter(({ kind }: IOtioClip): boolean => kind === "clip")
+      .map(({ entry }: IOtioClip): [number, object[]] => [entry, []]),
   );
   for (const [index, marker] of props.markers.entries()) {
     const clip: IOtioClip | undefined = clips.find(
-      ({ entry }: IOtioClip): boolean => entry === marker.entry,
+      ({ kind, entry }: IOtioClip): boolean =>
+        kind === "clip" && entry === marker.entry,
     );
     const [first, end]: [number, number] = [
       frameOf(marker.outputStartSeconds, frameRate),
@@ -79,7 +82,9 @@ export function writeExportTimeline(
         ...(clip.transition === null
           ? []
           : [transitionOf(clip.transition, frameRate)]),
-        clipOf(clip, kind === "Video" ? marked.get(clip.entry)! : []),
+        clip.kind === "gap"
+          ? gapOf(clip)
+          : clipOf(clip, kind === "Video" ? marked.get(clip.entry)! : []),
       ]),
       kind,
     };
@@ -142,19 +147,32 @@ function markerOf(
   };
 }
 
-/** Write a blend that starts where its clip does. */
+/** Write a blend around the cut before its clip. */
 function transitionOf(
-  { kind, frames }: IOtioClip.ITransition,
+  { kind, inFrames, outFrames }: IOtioClip.ITransition,
   rate: IAutoMovieProductionFrameRate,
 ): object {
   return {
     OTIO_SCHEMA: "Transition.1",
     metadata: { automovie: { kind } },
     name: kind,
-    in_offset: otioTime(0, rate),
-    out_offset: otioTime(frames, rate),
+    in_offset: otioTime(inFrames, rate),
+    out_offset: otioTime(outFrames, rate),
     transition_type:
       kind === "crossDissolve" ? "SMPTE_Dissolve" : "Custom_Transition",
+  };
+}
+
+/** Write one gap of whole output frames. */
+function gapOf(clip: IOtioClip): object {
+  return {
+    OTIO_SCHEMA: "Gap.1",
+    metadata: {},
+    name: clip.name,
+    source_range: otioRange(clip.range),
+    effects: [],
+    markers: [],
+    enabled: true,
   };
 }
 

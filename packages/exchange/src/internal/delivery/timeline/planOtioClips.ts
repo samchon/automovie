@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieDeliveredCutEntry,
+  IAutoMovieCompilerFilm,
   IAutoMovieExportTimeline,
   IAutoMovieProductionFrameRate,
-  IAutoMovieSequenceDisplay,
+  IAutoMovieTransition,
 } from "@automovie/interface";
 
 import type { IOtioClip } from "./IOtioClip";
@@ -14,50 +14,49 @@ const FRAME_ROUNDOFF: number = 1e-6;
  * Lay the cut's rows on whole frames and report every loss of doing so.
  *
  * Over the delivered film a clip reads the output frames its entry is live in.
- * Over per-shot takes a clip starts at the nearest media frame of its trim and
- * lasts until the next entry starts, so a dissolve reads the outgoing take
- * beyond its clip by the overlap. OpenTimelineIO's clip ranges exclude
+ * Over per-shot takes a clip starts at the nearest media frame of its central
+ * trim and lasts until the next entry starts, so a blend reads each adjacent
+ * take beyond its clip by its handle. OpenTimelineIO's clip ranges exclude
  * transition spans, as its time range tutorial defines.
  */
 export function planOtioClips(props: IAutoMovieExportTimeline): {
   clips: IOtioClip[];
   losses: IAutoMovieExportTimeline.ILoss[];
 } {
-  const { cut, sequence, media, frameRate }: IAutoMovieExportTimeline = props;
+  const { cut, media, frameRate }: IAutoMovieExportTimeline = props;
   const losses: IAutoMovieExportTimeline.ILoss[] = [];
-  if (media.type === "delivered")
-    return {
-      losses,
-      clips: cut
-        .filter(
-          ({ liveFrames }: IAutoMovieDeliveredCutEntry): boolean =>
-            liveFrames[0] < liveFrames[1],
-        )
-        .map((row: IAutoMovieDeliveredCutEntry): IOtioClip => {
-          const [first, end]: [number, number] = row.liveFrames;
-          return {
-            entry: row.entry,
-            name: `${row.entry}:${row.shot}`,
-            first,
-            end,
-            range: {
-              start: first,
-              startRate: frameRate,
-              duration: end - first,
-              durationRate: frameRate,
-            },
-            scalar: 1,
-            path: media.path,
-            available: {
-              start: 0,
-              startRate: frameRate,
-              duration: cut.at(-1)!.liveFrames[1],
-              durationRate: frameRate,
-            },
-            transition: null,
-          };
-        }),
-    };
+  if (media.type === "delivered") {
+    const duration: number = cut.at(-1)!.liveFrames[1];
+    const clips: IOtioClip[] = [];
+    for (const [index, row] of cut.entries()) {
+      const [first, end]: readonly [number, number] = row.liveFrames;
+      if (first >= end) continue;
+      const label: string = row.type === "play" ? row.play.shotId : row.entryId;
+      clips.push({
+        kind: "clip",
+        entry: index,
+        name: `${index}:${label}`,
+        first,
+        end,
+        range: {
+          start: first,
+          startRate: frameRate,
+          duration: end - first,
+          durationRate: frameRate,
+        },
+        scalar: 1,
+        path: media.path,
+        available: {
+          start: 0,
+          startRate: frameRate,
+          duration,
+          durationRate: frameRate,
+        },
+        transition: null,
+      });
+    }
+    return { clips, losses };
+  }
 
   function snap(
     seconds: number,
@@ -75,52 +74,101 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
     return frame;
   }
   const firsts: number[] = cut.map(
-    (row: IAutoMovieDeliveredCutEntry, index: number): number =>
+    (row: IAutoMovieCompilerFilm.ICutEntry, index: number): number =>
       snap(row.start, frameRate, `cut[${index}].start`),
   );
-  function tail(index: number): number {
-    const row: IAutoMovieDeliveredCutEntry = cut[index]!;
-    return snap(row.start + row.played, frameRate, `cut[${index}].played`);
-  }
+  const lastEnd: number = snap(
+    cut.at(-1)!.end,
+    frameRate,
+    `cut[${cut.length - 1}].end`,
+  );
   const clips: IOtioClip[] = cut.map(
-    (row: IAutoMovieDeliveredCutEntry, index: number): IOtioClip => {
+    (row: IAutoMovieCompilerFilm.ICutEntry, index: number): IOtioClip => {
+      const first: number = firsts[index]!;
+      const end: number = firsts[index + 1] ?? lastEnd;
+      if (row.type === "gap")
+        return {
+          kind: "gap",
+          entry: index,
+          name: `${index}:${row.entryId}`,
+          first,
+          end,
+          range: {
+            start: 0,
+            startRate: frameRate,
+            duration: end - first,
+            durationRate: frameRate,
+          },
+          scalar: 1,
+          path: null,
+          available: null,
+          transition: null,
+        };
+
       const path: string = `cut[${index}]`;
       const take: IAutoMovieExportTimeline.IShot | null =
-        media.shots[row.shot] ?? null;
-      const transition: IAutoMovieSequenceDisplay.IEntry["transition"] =
-        sequence.shots[index]!.transition;
+        media.shots[row.play.shotId] ?? null;
+      const previous: IAutoMovieCompilerFilm.ICutEntry | undefined =
+        cut[index - 1];
+      const incoming: Omit<IAutoMovieTransition, "location"> | null =
+        previous?.type === "play" ? previous.play.transition : null;
       if (take === null)
         losses.push({
           kind: "media",
           path,
-          reason: `Shot "${row.shot}" has no take, so its clip opens offline.`,
+          reason: `Shot "${row.play.shotId}" has no take, so its clip opens offline.`,
         });
-      if (transition?.kind === "fade")
+      if (incoming?.kind === "fade")
         losses.push({
           kind: "transition",
-          path: `sequence.shots[${index}].transition`,
+          path: `sequence.entries[${index - 1}].play.transition`,
           reason:
             "OpenTimelineIO names no dip through black, so the fade is a custom transition the recipient may draw as a cut.",
         });
       const rate: IAutoMovieProductionFrameRate = take?.frameRate ?? frameRate;
       const baked: number = take?.playbackRate ?? 1;
-      const end: number = firsts[index + 1] ?? tail(index);
+      const transition: IOtioClip.ITransition | null =
+        incoming === null
+          ? null
+          : {
+              kind: incoming.kind,
+              inFrames:
+                incoming.inOffset === 0
+                  ? 0
+                  : Math.max(
+                      0,
+                      first -
+                        snap(row.activeStart, frameRate, `${path}.activeStart`),
+                    ),
+              outFrames:
+                incoming.outOffset === 0
+                  ? 0
+                  : Math.max(
+                      0,
+                      snap(
+                        previous!.activeEnd,
+                        frameRate,
+                        `cut[${index - 1}].activeEnd`,
+                      ) - first,
+                    ),
+            };
       return {
+        kind: "clip",
         entry: index,
-        name: `${index}:${row.shot}`,
-        first: firsts[index]!,
+        name: `${index}:${row.play.shotId}`,
+        first,
         end,
         range: {
           start: snap(
-            (row.offset - (take?.start ?? 0)) / baked,
+            (row.play.central.start - (take?.start ?? 0)) / baked,
             rate,
-            `${path}.offset`,
+            `${path}.play.central.start`,
           ),
           startRate: rate,
-          duration: end - firsts[index]!,
+          duration: end - first,
           durationRate: frameRate,
         },
-        scalar: (row.playbackRate ?? 1) / baked,
+        scalar: row.play.playbackRate / baked,
         path: take?.path ?? null,
         available:
           take === null
@@ -134,31 +182,34 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
                 ),
                 durationRate: rate,
               },
-        transition:
-          transition === null
-            ? null
-            : {
-                kind: transition.kind,
-                frames: tail(index - 1) - firsts[index]!,
-              },
+        transition,
       };
     },
   );
 
-  // A clip reads its take until the following blend ends.
-  for (const [index, { range, scalar, available }] of clips.entries()) {
-    if (available === null) continue;
-    const read: number =
+  // Each clip reads its take across its central span plus both adjacent handles.
+  for (const [
+    index,
+    { kind, range, scalar, available, transition },
+  ] of clips.entries()) {
+    if (kind !== "clip" || available === null) continue;
+    const rateRatio: number =
+      (scalar * (range.startRate.numerator * frameRate.denominator)) /
+      (range.startRate.denominator * frameRate.numerator);
+    const readStart: number =
+      range.start - (transition?.inFrames ?? 0) * rateRatio;
+    const readEnd: number =
       range.start +
-      ((range.duration + (clips[index + 1]?.transition?.frames ?? 0)) *
-        scalar *
-        (range.startRate.numerator * frameRate.denominator)) /
-        (range.startRate.denominator * frameRate.numerator);
-    if (range.start < 0 || read > available.duration + FRAME_ROUNDOFF)
+      (range.duration + (clips[index + 1]?.transition?.outFrames ?? 0)) *
+        rateRatio;
+    if (
+      readStart < -FRAME_ROUNDOFF ||
+      readEnd > available.duration + FRAME_ROUNDOFF
+    )
       losses.push({
         kind: "handle",
         path: `cut[${index}]`,
-        reason: `The clip and its outgoing blend read media frames [${range.start}, ${read}) of a take holding ${available.duration}.`,
+        reason: `The clip and its adjacent blends read media frames [${readStart}, ${readEnd}) of a take holding ${available.duration}.`,
       });
   }
   return { clips, losses };

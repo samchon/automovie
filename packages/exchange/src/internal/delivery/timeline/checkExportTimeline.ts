@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieDeliveredCutEntry,
+  IAutoMovieCompilerFilm,
   IAutoMovieExportError,
   IAutoMovieExportTimeline,
   IAutoMovieProductionFrameRate,
   IAutoMovieSequenceDisplay,
+  IAutoMovieTransition,
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
@@ -74,43 +75,83 @@ export function checkExportTimeline(
         checkRate(shot.frameRate, `${at}.frameRate`);
       }
 
-  if (cut.length === 0 || cut.length !== sequence.shots.length)
+  if (cut.length === 0 || cut.length !== sequence.entries.length)
     errors.push(
       exportError(
         "binding",
         "cut",
         cut.length,
-        `${Math.max(1, sequence.shots.length)} rows`,
+        `${Math.max(1, sequence.entries.length)} rows`,
         "The delivered rows and the sequence describe different cuts.",
         "Pass the sequence the render drew.",
       ),
     );
   let next: number = 0;
   for (const [index, row] of cut.entries()) {
-    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = sequence.shots[index];
-    const before: IAutoMovieDeliveredCutEntry | undefined = cut[index - 1];
+    const entry: IAutoMovieSequenceDisplay.IEntry | undefined =
+      sequence.entries[index];
+    const before: IAutoMovieCompilerFilm.ICutEntry | undefined = cut[index - 1];
     if (entry === undefined) break;
-    const overlap: number = entry.transition?.duration ?? 0;
-    if (
-      row.entry !== index ||
-      row.shot !== entry.shot ||
-      (row.playbackRate ?? 1) !== (entry.playbackRate ?? 1) ||
+    const incoming: Omit<IAutoMovieTransition, "location"> | null =
+      before?.type === "play" ? before.play.transition : null;
+    const sameSpan: boolean =
+      row.type === entry.type &&
+      row.entryId === entry.entryId &&
+      close(row.start, entry.start) &&
+      close(row.end, entry.end) &&
+      close(row.activeStart, entry.activeStart) &&
+      close(row.activeEnd, entry.activeEnd) &&
+      row.start < row.end &&
       (before === undefined
-        ? entry.transition !== null
-        : Math.abs(before.start + before.played - row.start - overlap) >
-          SECOND_ROUNDOFF)
-    )
+        ? close(row.start, 0) && close(row.activeStart, row.start)
+        : close(before.end, row.start) &&
+          close(row.start - row.activeStart, incoming?.inOffset ?? 0) &&
+          close(before.activeEnd - before.end, incoming?.outOffset ?? 0));
+    const sameBody: boolean =
+      row.type === "gap" && entry.type === "gap"
+        ? row.frames === entry.frames &&
+          Number.isSafeInteger(row.frames) &&
+          row.frames > 0 &&
+          incoming === null &&
+          close(row.activeStart, row.start) &&
+          close(row.activeEnd, row.end)
+        : row.type === "play" && entry.type === "play"
+          ? row.play.shotId === entry.play.shotId &&
+            row.play.playbackRate === entry.play.playbackRate &&
+            Number.isFinite(row.play.playbackRate) &&
+            row.play.playbackRate > 0 &&
+            sameRange(row.play.central, entry.play.central) &&
+            sameRange(row.play.trim, entry.play.trim) &&
+            close(row.play.played, entry.play.played) &&
+            sameTransition(row.play.transition, entry.play.transition) &&
+            close(
+              row.activeEnd - row.end,
+              entry.play.transition?.outOffset ?? 0,
+            ) &&
+            (entry.play.transition === null ||
+              (sequence.entries[index + 1]?.type === "play" &&
+                entry.play.transition.inOffset >= 0 &&
+                entry.play.transition.outOffset >= 0 &&
+                entry.play.transition.inOffset +
+                  entry.play.transition.outOffset >
+                  0 &&
+                Number.isFinite(
+                  entry.play.transition.inOffset +
+                    entry.play.transition.outOffset,
+                )))
+          : false;
+    if (!sameSpan || !sameBody)
       errors.push(
         exportError(
           "binding",
           `cut[${index}]`,
-          row.shot,
+          row.type === "play" ? row.play.shotId : row.entryId,
           `entry ${index} of the admitted sequence`,
           "The delivered row does not play this sequence entry.",
           "Pass the admitted sequence and the rows its render reported.",
         ),
       );
-    const [first, end]: [number, number] = row.liveFrames;
+    const [first, end]: readonly [number, number] = row.liveFrames;
     if (first !== next || !Number.isSafeInteger(end) || end < first)
       errors.push(
         exportError(
@@ -125,4 +166,40 @@ export function checkExportTimeline(
     next = end;
   }
   return errors;
+}
+
+/** Whether two finite times agree within output roundoff. */
+function close(a: number, b: number): boolean {
+  return (
+    Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <= SECOND_ROUNDOFF
+  );
+}
+
+/** Whether two resolved source ranges agree within output roundoff. */
+function sameRange(
+  a: IAutoMovieSequenceDisplay.IRange,
+  b: IAutoMovieSequenceDisplay.IRange,
+): boolean {
+  return (
+    close(a.start, b.start) &&
+    close(a.end, b.end) &&
+    close(a.duration, b.duration)
+  );
+}
+
+/** Whether two outgoing transitions agree within output roundoff. */
+function sameTransition(
+  a: Omit<IAutoMovieTransition, "location"> | null,
+  b: Omit<IAutoMovieTransition, "location"> | null,
+): boolean {
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.kind === b.kind &&
+      close(a.inOffset, b.inOffset) &&
+      close(a.outOffset, b.outOffset))
+  );
 }

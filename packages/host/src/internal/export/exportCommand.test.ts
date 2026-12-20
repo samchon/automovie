@@ -10,7 +10,9 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportReport,
   IAutoMovieExportPrepared,
+  IAutoMovieExportTimeline,
   IAutoMovieResult,
+  IAutoMovieSequenceDisplayPlay,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -132,14 +134,34 @@ describe("export through the production executable", (): void => {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-timeline-"));
     try {
       // One 24-frame shot whose take is bound in cut.mjs and missing in lost.mjs.
-      const timeline: object = {
+      const entry: IAutoMovieSequenceDisplayPlay = {
+        type: "play",
+        entryId: "play-0",
+        start: 0,
+        end: 1,
+        activeStart: 0,
+        activeEnd: 1,
+        filler: null,
+        play: {
+          shotId: "a",
+          playbackRate: 1,
+          central: { start: 0, end: 1, duration: 1 },
+          trim: { start: 0, end: 1, duration: 1 },
+          played: 1,
+          transition: null,
+        },
+      };
+      const timeline: Omit<IAutoMovieExportTimeline, "media"> = {
         name: "Cut",
         schema: "0.18.1",
         frameRate: { numerator: 24, denominator: 1 },
-        cut: [{ entry: 0, shot: "a", start: 0, played: 1, offset: 0, liveFrames: [0, 24] }],
+        cut: [{ ...entry, liveFrames: [0, 24] }],
         sequence: {
-          id: "cut", name: null, fps: 24,
-          shots: [{ shot: "a", trim: null, transition: null }],
+          id: "cut",
+          name: null,
+          rate: { numerator: 24, denominator: 1 },
+          duration: 1,
+          entries: [entry],
         },
         markers: [],
       };
