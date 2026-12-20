@@ -1,9 +1,7 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
-import { TAP_SPOUT } from "../../../internal/plumbing-fixtures/TAP_SPOUT";
-import { TAP_TURN } from "../../../internal/plumbing-fixtures/TAP_TURN";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";
 import { createTapArchetype } from "../../../internal/plumbing-fixtures/createTapArchetype";
 
@@ -20,24 +18,19 @@ export namespace AutoMovieArchetypeTap {
    * is held under.
    *
    * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Draws within each free dimension's band.
+   * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTap.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTap.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
   > {
     return createTapArchetype(params, seed);
   }
 
-  /** The spout's diameter, metres: an estimate. */
-  export const SPOUT: number = TAP_SPOUT;
-
-  /** The lever's turn from cold to hot, degrees: an estimate. */
-  export const TURN: number = TAP_TURN;
 
   /**
    * The affordance ids:
@@ -66,9 +59,16 @@ export namespace AutoMovieArchetypeTap {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** The model's id, unique in a scene; `tap` when absent. */
     id?: string;
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    diameter: number;
+    spoutDiameter: number;
+    /** Cold-to-hot rotation in degrees. */
+    turn: number;
+    lever: { width: number; height: number; depth: number };
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<"height" | "outlet" | "reach", IAutoMovieModelBand>> =
     TAP_BANDS;
 }
