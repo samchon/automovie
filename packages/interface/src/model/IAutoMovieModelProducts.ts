@@ -23,7 +23,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
 } from "../human";
-import type { IAutoMoviePhysicalProfile } from "../physics";
+import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { AutoMovieHumanoidBone, AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
@@ -116,6 +116,8 @@ export interface IAutoMovieModelProducts {
   /** Evaluate the selected control against this pose, including related axes. */
   readonly control: IAutoMovieModelProducts.IControl;
   readonly kinematics: IAutoMovieHumanPoseProjection;
+  /** Complete neutral mass and collision geometry for motion audits without joint efforts. */
+  readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
   /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
@@ -174,6 +176,21 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /**
+   * Each physical carrier has measured geometry and an observed mass.
+   * Refuse incomplete coverage, duplicate or unknown carriers and conflicting
+   * totals. Record measurement sources and the uniform density assumption
+   * used for each carrier's local centre and inertia in provenance.
+   * Simulation requires the full profile.
+   */
+  export interface IHumanSegments extends Pick<
+    IAutoMoviePhysicalProfile,
+    "id" | "mass" | "centerOfMass" | "segments" | "collisionExclusions" | "provenance"
+  > {
+    /** Parent links for adjacent collision exclusions, with one root. */
+    readonly joints: readonly Pick<IAutoMoviePhysicalJoint, "parent" | "child">[];
+  }
+
   /** A rigid anatomical surface and its driving motion bone. */
   export interface IPolygonModule {
     readonly bone: AutoMovieHumanJointName;

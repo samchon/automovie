@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
 import type { IAutoMovieHumanParameters } from "./parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanSurveyPrior } from "./parameters/IAutoMovieHumanSurveyPrior";
@@ -19,6 +20,16 @@ export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
    * @exclusiveMinimum 0
    */
   readonly massKg?: number;
+  /**
+   * Same-person observations for the humanSegments product. Cover each
+   * physical rig carrier exactly once, including the articulated digits.
+   * Exclude descendants from parent masses. The sum must agree with the
+   * independently measured massKg or mass prior for this subject. A BMI
+   * estimate cannot establish this total. Never rescale the observations.
+   *
+   * @minItems 1
+   */
+  readonly segmentMasses?: readonly IAutoMovieHumanInput.ISegmentMass[];
   /** Omission requests observed measurements only. Refuse missing required data. */
   readonly prior?: IAutoMovieHumanSurveyPrior;
   /**
@@ -33,6 +44,19 @@ export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
 }
 
 export namespace IAutoMovieHumanInput {
+  /** Mass of one carrier, with uniform density within its registered solids. */
+  export interface ISegmentMass {
+    readonly bone: AutoMovieHumanoidBone;
+    /**
+     * Finite measured kilograms belonging to this carrier alone.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly massKg: number;
+    /** Nonblank reference identifying the subject and the measurement. */
+    readonly source: string;
+  }
+
   export interface IParameters extends Omit<IAutoMovieHumanParameters, "pose"> {
     readonly pose?: IAutoMovieHumanInput.IPose;
   }
