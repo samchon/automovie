@@ -26,6 +26,7 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import { entityVerdicts } from "./entityVerdicts";
 import { humanSignature } from "./humanSignature";
 import { installAudit } from "./installAudit";
+import { planBearings } from "./planBearings";
 
 const interval = { start: 0, end: 1 };
 const rate = { numerator: 2, denominator: 1 };
@@ -80,6 +81,18 @@ function take(
 function audit(reader: Reader) {
   return installAudit({ prepare: () => ({ success: true, value: reader }) });
 }
+
+test("waiting seated preserves the seat and both feet only through the next base start", () => {
+  const sitting: Reader.IAction = { ...action, exitBase: "seated", interval: { start: 0, end: 0.5 } };
+  const next: Reader.IAction = { ...action, action: "rise", entryBase: "seated", interval: { start: 0.75, end: 1 } };
+  const contacts: Reader.IContact[] = feet.map((c) => ({ ...c, end: 0.5 }));
+  contacts.push({ performer: "a", action: "stand", start: 0.25, end: 0.5, part: "seat",
+    kind: "seat", counterpart: null, support: { kind: "ground", frame } });
+  const read = planBearings(take(() => person(), contacts, [sitting, next]), [0, 0.5, 0.625, 0.75, 1]).tracks.get("a")!;
+  assert.deepEqual(read(0.625), contacts);
+  assert.deepEqual(read(1), []);
+  assert.ok(contacts.every((c) => c.end === 0.5));
+});
 
 const displayedYaw = Q.prepareAxisAngle({ ...origin, y: 1 });
 const displayedSkeleton: IAutoMovieSkeleton = { id: "test", bones: [
