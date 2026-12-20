@@ -55,8 +55,8 @@ export const SCENE_CHARIOT_DRIVE: IScene = SceneBuild.scene(
   "chariot-drive",
   [{
     ...SceneBuild.person("driver", "f1", 0, CHARIOT.z + DECK.z - 0.1, 0, [
-      SceneBuild.act("stand", { on: { prop: CHARIOT.subject }, hold: 1.5 }),
-      SceneBuild.act("ride", { carrier: CHARIOT.subject, duration: 4.5 }),
+      SceneBuild.act("stand", { on: { prop: CHARIOT.subject }, hold: 1.5, sway: 0 }),
+      SceneBuild.act("ride", { carrier: CHARIOT.subject, duration: 4.5, sway: 0 }),
     ]),
     y: DECK.y,
   }],
