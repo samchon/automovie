@@ -661,6 +661,30 @@ test("a trunk has distinct forward entry, final exit, nearest point and undomed 
   assert.ok(Math.abs(billet!.x - 0.5) < 1e-12 && Math.abs(billet!.y - Math.sqrt(3)) < 1e-12);
 });
 
+test("an opening supplies the grip centre, section perimeter and available limb length", (): void => {
+  const ring = (x: number, y: number) => [{ x, y }, { x: -x, y }, { x: -x, y: -y }, { x, y: -y }];
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "rim", shape: { type: "extrusion", outer: ring(3, 4), holes: [ring(2, 2)], depth: 0.5 } }],
+    sites: [{ id: "grip", kind: "handle",
+      at: { part: "rim", limb: { hole: 0, side: "x-min", face: "z-min" } } }],
+  });
+  const grip = record.model.affordances[0]!;
+  assert.deepEqual(grip.frame.translation, { x: -2.5, y: 0, z: -0.25 });
+  assert.equal(grip.length, 4);
+  assert.equal(grip.aperture, 3 / Math.PI);
+});
+
+test("clockwise path stations use the measured girth independently of chord count", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [], physics: null,
+    parts: [{ id: "chain", shape: { type: "path", radius: 0.01, closed: true, points: [{
+      center: { x: 0, y: 1 }, radii: { x: 2, perimeter: 4 * Math.PI }, from: 0, to: -360, segments: 5,
+    }] } }],
+    sites: [{ id: "pendant", kind: "hook", at: { part: "chain", station: { arc: 0, angle: 270 } } }],
+  });
+  assert.deepEqual(record.contacts[0]!.point, { x: 0, y: -1, z: 0 });
+  assert.ok(Math.abs(record.contacts[0]!.normal.y + 1) < 1e-12);
+});
+
 test("a seated stone shares its support, mass and ray exit at every diameter", (): void => {
   const rock = (diameter: number, seed: string) => compile({ ...panel, joints: [],
     parts: [{ id: "stone", shape: { type: "stone", seed, diameter } }],

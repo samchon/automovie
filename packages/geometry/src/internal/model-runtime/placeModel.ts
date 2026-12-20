@@ -30,7 +30,7 @@ export function placeModel(
 ): {
   input: IModelInput;
   placed: Map<string, IModelPlacement>;
-  anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform;
+  anchor: (a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void) => IAutoMovieTransform;
 } {
   const { model: input, frame: copy } = expandModel(source);
   const elements: Map<string, IAutoMovieModelElement> = new Map();
@@ -91,12 +91,12 @@ export function placeModel(
     // Keep local frames available to dependent anchors. Move each final frame once.
     for (const [name, item] of ordered)
       ordered.set(name, { ...item, frame: compose(transform, item.frame) });
-    return { input, placed: ordered, anchor: (a) => compose(transform, anchor(a)) };
+    return { input, placed: ordered, anchor: (a, measure) => compose(transform, anchor(a, measure)) };
   }
   return { input, placed: ordered, anchor };
 
-  function anchor(a: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(a, place, contact, (): Iterable<IModelPlacement> => placed.values(), copy);
+  function anchor(a: IAutoMovieModelAnchor, measure?: (length: number, aperture: number) => void): IAutoMovieTransform {
+    return modelAnchor(a, place, contact, (): Iterable<IModelPlacement> => placed.values(), copy, measure);
   }
 
   function contact(name: string): IAutoMovieTransform {
@@ -203,6 +203,8 @@ export function placeModel(
       case "plate": return { ...shape, from: end(shape.from), to: end(shape.to) };
       case "convex": return { ...shape, points: shape.points.map(point) };
       case "path": return { ...shape, points: shape.points.map((p) => "center" in p ? p : point(p)) };
+      case "net": return "corners" in shape ? shape
+        : { ...shape, outline: shape.outline.map((p) => "part" in p ? point(p) : p) };
       case "extrusion":
       case "sheet": {
         const ring = (items: readonly import("@automovie/interface").IAutoMovieModelOutlinePoint[]) =>

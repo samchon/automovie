@@ -73,6 +73,28 @@ test("primitive mass integrals follow the declared Y axis and positive cone base
     { x: 52 / 12, y: 40 / 12, z: 20 / 12 });
 });
 
+test("a string bed reaches the analytic ellipse and descends into both seats", (): void => {
+  const [form] = build({ type: "net", columns: 2, rows: 1, width: 0.02, depth: 0.01, lap: -0.02,
+    outline: [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 1 }, from: 0, to: 360, segments: 4 }],
+    seat: { length: 0.1, depth: 0.03 } });
+  assert.ok(form?.geometry.type === "mesh");
+  const { positions } = form.geometry.mesh;
+  const points = Array.from({ length: positions.length / 3 }, (_, i) =>
+    ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! }));
+  assert.equal(form.volume, 0);
+  assert.equal(form.solid, undefined);
+  assert.ok(Math.abs(Math.max(...points.map((p) => p.y)) - Math.sqrt(8 / 9)) < 1e-12);
+  for (const x of [-2, 2]) assert.ok(points.some((p) => p.x === x && Math.abs(p.z + 0.025) < 1e-12));
+  assert.equal(positions.length, (6 * 3 + 8) * 18);
+});
+
+test("net pitch bounds both opposite edges and includes the four edge strings", (): void => {
+  const [form] = build({ type: "net", pitch: 0.5, width: 0.01, depth: 0.02, lap: 0.03,
+    corners: [{ x: 0, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: 0, y: 1 }] });
+  assert.ok(form?.geometry.type === "mesh");
+  assert.equal(form.geometry.mesh.positions.length, (4 + 5) * 6 * 18);
+});
+
 test("a reversed station pair and a degenerate input triangle refuse construction", (): void => {
   for (const shape of [
     { type: "tube", segments: 6, stations: [{ y: 1, outer: 1 }, { y: 0, outer: 2 }] },

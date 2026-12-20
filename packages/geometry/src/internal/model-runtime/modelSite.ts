@@ -15,7 +15,12 @@ export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
 ): IAutoMovieAffordance {
   const { at, to, rides, extent, outline, cover, bears, length: span, width, depth, aperture, radius, ...spec } = site;
-  let frame: IAutoMovieTransform = layout.anchor(at);
+  let limbLength: number | undefined;
+  let limbAperture: number | undefined;
+  let frame: IAutoMovieTransform = layout.anchor(at, (length, aperture) => {
+    limbLength = length;
+    limbAperture = aperture;
+  });
   const part: string | null = modelPartName(at.part);
   const owner = rides !== undefined ? rides : part && owners.get(part);
   let distance: number | undefined;
@@ -32,6 +37,22 @@ export function modelSite(
   if (width !== undefined) result.width = size(width, "x");
   if (depth !== undefined) result.depth = size(depth, "z");
   if (aperture !== undefined) result.aperture = size(aperture, "z");
+  if (site.kind === "handle" || site.kind === "bar") {
+    if (limbLength !== undefined) result.length ??= limbLength;
+    if (limbAperture !== undefined && result.aperture === undefined) {
+      if (site.grip === "precision" || site.grip === "lateral")
+        throw new RangeError("Specify the aperture for a precision or lateral grip");
+      result.aperture = limbAperture;
+    }
+    const support = part === null ? undefined : layout.placed.get(part);
+    if (support?.element.shape.type === "torus" && result.length === undefined) {
+      const shape = support.element.shape;
+      const angle = shape.arc ? shape.arc.to - shape.arc.from : 360;
+      const turns = shape.winds?.turns ?? 1;
+      const half = angle * Math.PI / 360 * turns / support.forms.length;
+      result.length = 2 * shape.radius * (shape.radii === "face" ? Math.tan(half) : Math.sin(half));
+    }
+  }
   if (radius !== undefined) result.radius = size(radius, "z") / (typeof radius === "object" && "part" in radius ? 2 : 1);
   if (outline && outline !== "face") result.outline = [...outline];
   if (cover || bears) throw new RangeError(`Unresolved cover or strength at ${site.id}`);

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMesh, IAutoMovieMeshTopology, IAutoMovieModelOutlinePoint, IAutoMovieModelShape,
-  IAutoMovieProfilePoint, IAutoMovieVector3,
+  IAutoMovieMesh, IAutoMovieMeshTopology, IAutoMovieModelShape,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { revolveProfile } from "../form-geometry/revolveProfile";
@@ -14,7 +14,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
 import { FormFailure } from "./FormFailure";
 import { convexForm } from "./convexForm";
-import { ellipsePoints } from "./ellipsePoints";
+import { outlinePoints } from "./outlinePoints";
 
 export function meshForm(
   shape: Extract<IAutoMovieModelShape, { type: "sheet" | "sweep" | "mesh" | "revolution" }>,
@@ -24,7 +24,7 @@ export function meshForm(
   let mesh: IAutoMovieMesh;
   if (shape.type === "mesh") mesh = shape.mesh;
   else if (shape.type === "sheet") {
-    const region = triangulateRegion(ring(shape.outline), (shape.holes ?? []).map(ring), "sheet");
+    const region = triangulateRegion(outlinePoints(shape.outline), (shape.holes ?? []).map(outlinePoints), "sheet");
     if (!region.success) throw new FormFailure("model.sheet", region.errors);
     const p: number[] = [];
     const uv: number[] = [];
@@ -78,11 +78,4 @@ export function meshForm(
   }
   return { ...form, geometry: { type: "mesh", mesh } };
 
-  function ring(items: readonly IAutoMovieModelOutlinePoint[]): IAutoMovieProfilePoint[] {
-    return items.flatMap((p: IAutoMovieModelOutlinePoint): IAutoMovieProfilePoint[] => {
-      if ("center" in p) return ellipsePoints(p);
-      if ("x" in p) return [p];
-      throw new RangeError("Resolve the sheet anchor before triangulation");
-    });
-  }
 }

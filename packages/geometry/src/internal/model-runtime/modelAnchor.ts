@@ -13,11 +13,13 @@ import { of } from "../rigid-transforms/transform/of";
 import { multiply, prepareAxisAngle, prepareFromEuler, rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
+import { arcStation } from "./arcStation";
 import { barStation } from "./barStation";
 import { castModelAnchor } from "./castModelAnchor";
 import { courseShare } from "./courseShare";
 import type { expandModel } from "./expandModel";
 import { extrusionEdge } from "./extrusionEdge";
+import { extrusionLimb } from "./extrusionLimb";
 import { floorContact } from "./floorContact";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { modelPartName } from "./modelPartName";
@@ -32,6 +34,7 @@ export function modelAnchor(
   contact: (id: string) => IAutoMovieTransform,
   all: () => Iterable<IModelPlacement>,
   copy?: ReturnType<typeof expandModel>["frame"],
+  measure?: (length: number, aperture: number) => void,
 ): IAutoMovieTransform {
   const name: string | null = modelPartName(anchor.part);
   const placed: IModelPlacement | undefined = name === null ? undefined : part(name);
@@ -109,6 +112,16 @@ export function modelAnchor(
       }
     }
     if (!Number.isFinite(best)) throw new RangeError("A farthest point needs a support shape");
+  } else if (anchor.limb) {
+    if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
+      throw new RangeError("A limb requires the original extrusion");
+    const limb = extrusionLimb(placed.element.shape, anchor.limb);
+    measure?.(limb.length, limb.aperture);
+    frame = compose(placed.frame, limb.frame);
+  } else if (anchor.station && "arc" in anchor.station) {
+    if (placed?.element.shape.type !== "path" || feature !== undefined)
+      throw new RangeError("An arc station requires the original path");
+    frame = compose(placed.frame, arcStation(placed.element.shape, anchor.station));
   } else if (anchor.station && "edge" in anchor.station) {
     if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
       throw new RangeError("An edge station requires the original extrusion outline");
@@ -117,7 +130,7 @@ export function modelAnchor(
     frame = barStation(placed, anchor.station);
   } else if (anchor.touch) {
     frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most);
-  } else if (anchor.station || anchor.limb || anchor.stands)
+  } else if (anchor.station || anchor.stands)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
   const bar = placed?.element.shape;

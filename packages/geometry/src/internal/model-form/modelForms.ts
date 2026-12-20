@@ -12,6 +12,7 @@ import { linearForms } from "./linearForms";
 import { loftForms } from "./loftForms";
 import { masonryForms } from "./masonryForms";
 import { meshForm } from "./meshForm";
+import { netForm } from "./netForm";
 import { ovalForm } from "./ovalForm";
 import { primitiveForm } from "./primitiveForm";
 import { radialForms } from "./radialForms";
@@ -46,6 +47,7 @@ export function modelForms({ shape, physical }: {
       case "sweep": return { success: true, value: [meshForm(shape, physical)] };
       case "oval": return { success: true, value: [ovalForm(shape)] };
       case "stone": return { success: true, value: [stoneForm(shape)] };
+      case "net": return { success: true, value: [netForm(shape)] };
       case "bar":
       case "path":
       case "strut":
