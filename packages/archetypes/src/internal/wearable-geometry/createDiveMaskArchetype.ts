@@ -1,48 +1,72 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
-import { DIVE_MASK_BANDS } from "./DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
+
+type Dimension = AutoMovieArchetypeDiveMask.Dimension;
+
+function limit(
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit<Dimension> {
+  return {
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit,
+    source,
+  };
+}
 
 /** A diving mask over the eyes and nose, its lens on the origin. */
 export function createDiveMaskArchetype(
-  params: AutoMovieArchetypeDiveMask.IParams = {},
+  params: AutoMovieArchetypeDiveMask.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDiveMask.Affordance,
-  AutoMovieArchetypeDiveMask.Dimension
+  Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeDiveMask.Dimension>({
+  const width = { dimension: "width" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "diveMask",
+    name: "a diving mask",
+    draw: {
       family: "diveMask",
       units: DIVE_MASK_UNITS,
       seed,
       fixed: params,
-      bands: DIVE_MASK_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { width, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeDiveMask.Dimension, number>
-  >;
-  // The strap reaches 0.02 past the lens on each side.
-  const strap: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: 0.04 }] },
-    { width },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: "a diving mask",
-    dimensions: dimensions.value,
+      limits: {
+        width: limit("m", "Supply dive mask lens width in metres."),
+        height: limit("m", "Supply dive mask lens height in metres."),
+        mass: limit("kg", "Supply dive mask mass in kilograms."),
+      },
+    },
     parts: [
       {
         id: "lens",
-        shape: { type: "box", width, height, depth: 0.03 },
+        shape: {
+          type: "box",
+          width,
+          height: { dimension: "height" },
+          depth: 0.03,
+        },
         color: "#9fd3e8",
       },
       {
         id: "strap",
-        shape: { type: "box", width: strap, height: 0.02, depth: 0.01 },
+        shape: {
+          type: "box",
+          // The strap reaches 0.02 past the lens on each side.
+          width: { operator: "+", left: width, right: 0.04 },
+          height: 0.02,
+          depth: 0.01,
+        },
         color: "#1f2a36",
       },
     ],
@@ -68,6 +92,6 @@ export function createDiveMaskArchetype(
         at: { part: "lens", align: { y: "min" }, offset: { z: 0.01 } },
       },
     ],
-    physics: { mass, material: "rubber" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "rubber" },
+  };
 }

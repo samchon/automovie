@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { MEDAL_BANDS } from "../../../internal/wearable-geometry/MEDAL_BANDS";
 import { MEDAL_UNITS } from "../../../internal/wearable-geometry/MEDAL_UNITS";
 import { createMedalArchetype } from "../../../internal/wearable-geometry/createMedalArchetype";
@@ -20,9 +24,9 @@ export namespace AutoMovieArchetypeMedal {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeMedal.IParams | undefined = undefined,
+    params: AutoMovieArchetypeMedal.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMedal.Affordance,
     AutoMovieArchetypeMedal.Dimension
   > {
@@ -41,10 +45,13 @@ export namespace AutoMovieArchetypeMedal {
   > = MEDAL_UNITS;
 
   /**
-   * Optional scene ID and finite diameter, ribbon length or mass in their
-   * bands.
+   * Source location, optional scene ID and finite diameter, ribbon length or
+   * mass in their bands.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene object ID, defaulting to `medal`. */
     id?: string;
   }

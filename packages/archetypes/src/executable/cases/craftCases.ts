@@ -3,6 +3,7 @@ import { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/Au
 import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 
 /** One contact's place from the origin along one axis. */
 function placed(
@@ -54,10 +55,19 @@ function craft(
 
 /** Open stage footwear: the foot goes in from the top and rests on the heel. */
 function footwear(
-  params: AutoMovieArchetypeStageFootwear.IParams,
+  kind: AutoMovieArchetypeStageFootwear.Kind,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeStageFootwear.create(params),
+    create: () =>
+      AutoMovieArchetypeStageFootwear.create({
+        location: {
+          file: "src/executable/cases/craftCases.ts",
+          line: 61,
+          column: 7,
+        },
+        kind,
+        ...WEARABLE_INPUTS.stageFootwear,
+      }),
     promises: [
       {
         name: "the heel seat is the clear length behind the opening's toe end, 15 mm ahead of the heel wall as the facade states",
@@ -111,7 +121,15 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
   ),
   "craft-lace-up-shoe": {
-    create: () => AutoMovieArchetypeLaceUpShoe.create({ length: 0.27 }),
+    create: () =>
+      AutoMovieArchetypeLaceUpShoe.create({
+        location: {
+          file: "src/executable/cases/craftCases.ts",
+          line: 123,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.laceUpShoe,
+      }),
     promises: [
       {
         name: "the shoe rests on its sole",
@@ -134,6 +152,6 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       placed("laceRight", "x", { most: -0.005 }),
     ],
   },
-  "craft-stage-shoe": footwear({ kind: "shoe" }),
-  "craft-stage-sock": footwear({ kind: "sock" }),
+  "craft-stage-shoe": footwear("shoe"),
+  "craft-stage-sock": footwear("sock"),
 };

@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SCUBA_SET_BANDS } from "../../../internal/wearable-geometry/SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "../../../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../../../internal/wearable-geometry/createScubaSetArchetype";
 
@@ -18,9 +20,9 @@ export namespace AutoMovieArchetypeScubaSet {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeScubaSet.IParams | undefined = undefined,
+    params: AutoMovieArchetypeScubaSet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScubaSet.Affordance,
     AutoMovieArchetypeScubaSet.Dimension
   > {
@@ -44,18 +46,16 @@ export namespace AutoMovieArchetypeScubaSet {
   /** The cylinder's length and diameter, and the set's mass. */
   export type Dimension = "length" | "diameter" | "mass";
 
-  /** Scene identity and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, optional scene identity and required positive dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene subject id. */
     id?: string;
   }
 
   /** Units of each dimension. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = SCUBA_SET_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SCUBA_SET_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SCUBA_SET_UNITS;
 }

@@ -1,54 +1,63 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
+type Dimension = AutoMovieArchetypeMedal.Dimension;
+
 /** A round medal hanging from a ribbon whose top is the origin. */
 export function createMedalArchetype(
-  params: AutoMovieArchetypeMedal.IParams = {},
+  params: AutoMovieArchetypeMedal.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeMedal.Affordance,
-  AutoMovieArchetypeMedal.Dimension
-> {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeMedal.Dimension>({
+): IAutoMovieModelDeclaration<AutoMovieArchetypeMedal.Affordance, Dimension> {
+  const half: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "diameter" },
+  };
+  const negHalf: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: -0.5,
+    right: { dimension: "diameter" },
+  };
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "medal",
+    name: "medal",
+    draw: {
       family: "medal",
       units: MEDAL_UNITS,
       seed,
       fixed: params,
       bands: MEDAL_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { diameter, ribbon, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeMedal.Dimension, number>
-  >;
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: "medal",
-    dimensions: dimensions.value,
+    },
     parts: [
       {
         id: "ribbon",
-        shape: { type: "box", width: 0.035, height: ribbon, depth: 0.002 },
+        shape: {
+          type: "box",
+          width: 0.035,
+          height: { dimension: "ribbon" },
+          depth: 0.002,
+        },
         color: "#1f4fa3",
       },
       {
         id: "disc",
         shape: {
           type: "strut",
-          radius: 0.5 * diameter,
+          radius: half,
           from: {
             part: "ribbon",
             align: { y: "min" },
-            offset: { y: -0.5 * diameter, z: -0.004 },
+            offset: { y: negHalf, z: -0.004 },
           },
           to: {
             part: "ribbon",
             align: { y: "min" },
-            offset: { y: -0.5 * diameter, z: 0.004 },
+            offset: { y: negHalf, z: 0.004 },
           },
         },
         color: "#c9a227",
@@ -84,6 +93,6 @@ export function createMedalArchetype(
         },
       },
     ],
-    physics: { mass, material: "steel" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "steel" },
+  };
 }

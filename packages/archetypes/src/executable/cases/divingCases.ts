@@ -53,7 +53,15 @@ const ESTIMATE: string = "is a construction estimate no source states";
 /** The facts that make each piece of diving and riding gear right. */
 export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-dive-mask": {
-    create: () => AutoMovieArchetypeDiveMask.create(),
+    create: () =>
+      AutoMovieArchetypeDiveMask.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 57,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.diveMask,
+      }),
     promises: [
       spans("x", "width", ["lens"]),
       spans("y", "height"),
@@ -93,7 +101,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-swim-fin": {
-    create: () => AutoMovieArchetypeSwimFin.create(),
+    create: () =>
+      AutoMovieArchetypeSwimFin.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 105,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.swimFin,
+      }),
     promises: [
       spans("x", "width", ["blade"]),
       spans("z", "length", ["blade"]),
@@ -111,7 +127,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-scuba-set": {
-    create: () => AutoMovieArchetypeScubaSet.create(),
+    create: () =>
+      AutoMovieArchetypeScubaSet.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 131,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.scubaSet,
+      }),
     promises: [
       spans("y", "length", ["cylinder"]),
       spans("x", "diameter", ["cylinder"]),

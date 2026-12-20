@@ -123,7 +123,17 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-medal": {
-    create: () => AutoMovieArchetypeMedal.create(),
+    create: () =>
+      AutoMovieArchetypeMedal.create(
+        {
+          location: {
+            file: "src/executable/cases/personalCases.ts",
+            line: 127,
+            column: 7,
+          },
+        },
+        1,
+      ),
     promises: [
       spans("y", "ribbon", ["ribbon"]),
       spans("x", "diameter", ["disc"]),
