@@ -95,6 +95,11 @@ export function drawTray(
         maximum: 0,
         reason: "Basket carrying bar posts must leave a positive span.",
       },
+      {
+        terms: { grip: 0.5, clearance: -1 },
+        maximum: 0,
+        reason: "Basket carrying bar must clear the rim.",
+      },
     ],
     choices: {
       kind: {

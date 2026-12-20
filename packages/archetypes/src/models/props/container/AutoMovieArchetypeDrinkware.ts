@@ -1,8 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { DRINKWARE_BANDS } from "../../../internal/tableware-geometry/DRINKWARE_BANDS";
@@ -109,6 +109,9 @@ export namespace AutoMovieArchetypeDrinkware {
    * - `stemDiameter`: a wine glass's stem.
    * - `baseDiameter`: a wine glass's foot.
    * - `neckDiameter`: a bottle's neck at its finish.
+   * - `neckHeight`: a bottle's straight neck above its shoulder.
+   * - `wall`: bottom, side and wine-glass foot thickness.
+   * - `fullContents`: mass of a full liquid charge, kilograms.
    * - `mass`: the empty vessel, kilograms.
    * - `fill`: the share of the capacity filled, from zero to one.
    */
@@ -146,8 +149,9 @@ export namespace AutoMovieArchetypeDrinkware {
   > {
     /** Which vessel. */
     kind: K;
+    /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
-    /** Bottom and side wall thickness in metres. */
+    /** Bottom, side and wine-glass foot thickness in metres. */
     wall: number;
     /** Required for a filled vessel. Mass of a full charge in kilograms. */
     fullContents?: number;

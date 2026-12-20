@@ -1,12 +1,33 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelReader, IAutoMovieModelSiteRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelReader,
+  IAutoMovieModelSiteRequest,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
 import { test } from "vitest";
 
+import {
+  CUP_INPUTS,
+  MUG_INPUTS,
+  impactBottle,
+} from "../../../executable/cases/internal/DRINKWARE_INPUTS";
+import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import {
+  prepareStationery,
+  stationerySite,
+} from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "src/models/props/container/AutoMovieArchetypeDrinkware.test.ts",
+  line: 26,
+  column: 18,
+};
 
 function bottle(height: number) {
   return AutoMovieArchetypeDrinkware.create({ location: { file: "src/models/props/container/AutoMovieArchetypeDrinkware.test.ts", line: 12, column: 10 },
@@ -95,4 +116,158 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
   } finally {
     compiler.close();
   }
+});
+
+function close(actual: number, expected: number, label: string): void {
+  assert.ok(
+    Math.abs(actual - expected) <= 1e-9 * Math.max(1, Math.abs(expected)),
+    `${label}: ${actual} vs ${expected}`,
+  );
+}
+
+test("declares stemmed wine glasses, stock and specimen beer bottles, and mug handles", (): void => {
+  const wine = prepareStationery(
+    AutoMovieArchetypeDrinkware.create(
+      { location, kind: "wineGlass", wall: 0.002, mass: 0.19 },
+      1,
+    ),
+  );
+  close(archetypeExtent(wine.reader, "y").low, 0, "wineGlass resting");
+  close(
+    archetypeExtent(wine.reader, "y").size,
+    wine.model.dimensions.height!,
+    "wineGlass height",
+  );
+  close(
+    stationerySite(wine.model, "stem").length!,
+    wine.model.dimensions.stemLength! - 0.002,
+    "wineGlass stem clear of authored foot thickness",
+  );
+  close(
+    stationerySite(wine.model, "lip").frame.translation.y,
+    wine.model.dimensions.height!,
+    "wineGlass lip height",
+  );
+
+  const stock = prepareStationery(
+    AutoMovieArchetypeDrinkware.create({
+      location,
+      kind: "beerBottle",
+      model: "oi30416",
+      wall: 0.0025,
+      neckHeight: 0.06,
+    }),
+  );
+  close(archetypeExtent(stock.reader, "y").size, 0.2229, "oi30416 height");
+  close(stock.model.properties!.mass, 0.205, "oi30416 mass");
+  close(
+    stationerySite(stock.model, "mouth").frame.translation.y,
+    0.2229,
+    "oi30416 mouth height",
+  );
+
+  const specimen = prepareStationery(
+    AutoMovieArchetypeDrinkware.create({ location, ...impactBottle(1) }),
+  );
+  close(archetypeExtent(specimen.reader, "y").size, 0.246, "specimen height");
+  close(specimen.model.properties!.mass, 0.785, "full specimen mass");
+
+  const mug = prepareStationery(
+    AutoMovieArchetypeDrinkware.create({ location, ...MUG_INPUTS }),
+  );
+  const handle = stationerySite(mug.model, "handle");
+  close(handle.length!, MUG_INPUTS.handleLoop, "mug handle loop");
+  close(handle.aperture!, MUG_INPUTS.handleDiameter, "mug handle aperture");
+});
+
+test("refuses cross-kind, missing, and geometrically impossible drinkware inputs", (): void => {
+  const mugStem = archetypeFamilyCompiler.model.compile(
+    AutoMovieArchetypeDrinkware.create({
+      location,
+      ...MUG_INPUTS,
+      stemLength: 0.055,
+    }),
+  );
+  assert.ok(!mugStem.success, "mug refuses wineGlass stemLength");
+  assert.ok(
+    mugStem.errors.some(({ segments }) => segments.includes("stemLength")),
+    "mug refusal names stemLength",
+  );
+
+  const cupNeck = archetypeFamilyCompiler.model.compile(
+    AutoMovieArchetypeDrinkware.create({
+      location,
+      ...CUP_INPUTS,
+      neckDiameter: 0.026,
+    }),
+  );
+  assert.ok(!cupNeck.success, "cup refuses bottle neckDiameter");
+  assert.ok(
+    cupNeck.errors.some(({ segments }) => segments.includes("neckDiameter")),
+    "cup refusal names neckDiameter",
+  );
+
+  const missingCharge = archetypeFamilyCompiler.model.compile(
+    AutoMovieArchetypeDrinkware.create({
+      location,
+      ...MUG_INPUTS,
+      fill: 0.5,
+    }),
+  );
+  assert.ok(!missingCharge.success, "filled mug requires fullContents");
+  assert.ok(
+    missingCharge.errors.some(({ segments }) =>
+      segments.includes("fullContents"),
+    ),
+    "filled mug refusal names fullContents",
+  );
+
+  const missingMass = archetypeFamilyCompiler.model.compile(
+    AutoMovieArchetypeDrinkware.create({
+      location,
+      kind: "glass",
+      wall: 0.003,
+      height: 0.12,
+      diameter: 0.075,
+    }),
+  );
+  assert.ok(!missingMass.success, "glass requires mass");
+  assert.ok(
+    missingMass.errors.some(({ segments }) => segments.includes("mass")),
+    "glass refusal names mass",
+  );
+
+  assert.ok(
+    !archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeDrinkware.create({
+        location,
+        ...MUG_INPUTS,
+        handleLoop: 0.09,
+      }),
+    ).success,
+    "mug handle loop exceeding height",
+  );
+
+  assert.ok(
+    !archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeDrinkware.create(
+        { location, kind: "wineGlass", wall: 0.06, mass: 0.19 },
+        1,
+      ),
+    ).success,
+    "wineGlass wall thicker than stemLength",
+  );
+
+  assert.ok(
+    !archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeDrinkware.create({
+        location,
+        kind: "beerBottle",
+        model: "oi30416",
+        wall: 0.005,
+        neckHeight: 0.22,
+      }),
+    ).success,
+    "beerBottle neck and walls exceeding height",
+  );
 });

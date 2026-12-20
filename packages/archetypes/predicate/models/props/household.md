@@ -256,7 +256,7 @@ The `AutoMovieArchetypeStandingLamp.create` declares a table or floor lamp with 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTableware.create` declares a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height. Case "tabletop-platter" checks the 27 cm `serving27` platter with its long side along X.
+`AutoMovieArchetypeTableware.create` declares a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height, and case "tabletop-platter" checks the 27 cm `serving27` platter with its long side along X. `AutoMovieArchetypeTableware.test.ts` checks catalogued plate and platter variants, saucer dimensions, stacking/rim/underside sites, and refusals of conflicting catalogue overrides, cross-kind dimensions, out-of-band saucer values and unseeded plates.
 
 # src/models/props/household/AutoMovieArchetypeTissue.ts#AutoMovieArchetypeTissue.create
 

@@ -19,9 +19,10 @@ export namespace AutoMovieArchetypeTableware {
    * Build a level ceramic plate, platter or saucer with its base at model Y
    * zero.
    *
-   * Round forms use a 16-point stacking outline. A platter's rectangular
-   * outline has its long side along X. The model uses a level slab across the
-   * whole face, including the rim and centre.
+   * Round forms use a circular cylinder slab whose top face defines the
+   * stacking outline. A platter's rectangular outline has its long side along
+   * X. The model uses a level slab across the whole face, including the rim
+   * and centre.
    *
    * @param params Source location, shape, optional scene ID, applicable finite
    *   fixed values and a model where the shape uses catalogue figures.
@@ -49,9 +50,6 @@ export namespace AutoMovieArchetypeTableware {
 
   /** Admitted shapes in plate, platter and saucer gallery order. */
   export const KINDS: readonly Kind[] = ["plate", "platter", "saucer"];
-
-  /** Vertex count of the inscribed stacking outline for round forms. */
-  export const OUTLINE: number = 16;
 
   /**
    * The affordance ids. The piece rests on its underside at the origin:

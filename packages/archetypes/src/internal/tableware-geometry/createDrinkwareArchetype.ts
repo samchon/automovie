@@ -1,7 +1,9 @@
 import type {
   AutoMovieModelMaterial,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
   IAutoMovieModelLimit,
+  IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
@@ -12,20 +14,28 @@ import { DRINKWARE_NAMES } from "./DRINKWARE_NAMES";
 import { DRINKWARE_UNITS } from "./DRINKWARE_UNITS";
 
 type Dimension = AutoMovieArchetypeDrinkware.Dimension;
+type Kind = AutoMovieArchetypeDrinkware.Kind;
 type Declaration = IAutoMovieModelDeclaration<AutoMovieArchetypeDrinkware.Affordance, Dimension>;
 type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type IFittings = Pick<Declaration, "parts"> & Required<Pick<Declaration, "connections" | "sites">>;
 
-const LENGTH = {
+interface IChoices {
+  kind: Kind;
+  model?: AutoMovieArchetypeDrinkware.IKindModels["beerBottle"];
+}
+
+const LENGTH: IAutoMovieModelLimit<Dimension> = {
   unit: "m", minimum: 0, maximum: null, open: "minimum", required: true,
   source: "Positive vessel dimensions in metres.",
-} as const;
-const MASS = { ...LENGTH, unit: "kg", source: "Positive measured mass in kilograms." } as const;
+};
+const WALL_LIMIT: IAutoMovieModelLimit<Dimension> = {
+  ...LENGTH, maximum: "height", open: "both",
+  source: "Positive vessel wall thickness less than total height.",
+};
+const MASS: IAutoMovieModelLimit<Dimension> = {
+  ...LENGTH, unit: "kg", source: "Positive measured mass in kilograms.",
+};
 const NOTHING: IFittings = { parts: [], connections: [], sites: [] };
-
-/** A wine glass's foot thickness, metres. */
-const FOOT: number = 0.004;
-
 
 /** A grip round an upright cylinder, taken from its `-X` side. */
 const ROUND = {
@@ -58,22 +68,11 @@ export function createDrinkwareArchetype(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed?: number,
 ): Declaration {
-  const { kind, model, location, id, fracture, fill = 0, ...fixed } = params;
+  const { kind, location, id, fracture, fill = 0 } = params;
   const color = DRINKWARE_COLORS[kind];
   const bottle = kind === "beerBottle" || kind === "waterBottle" || kind === "wineBottle";
   const stemmed = kind === "wineGlass";
   const handled = kind === "mug" || kind === "cup";
-  const stock = kind === "beerBottle" && model !== "specimen";
-  const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-    wall: LENGTH,
-    ...(kind === "cup" || stock ? {} : { mass: MASS }),
-    ...(kind === "glass" || kind === "waterBottle" || kind === "wineBottle" || model === "specimen"
-      ? { height: LENGTH, diameter: LENGTH } : {}),
-    ...(bottle ? { neckHeight: { ...LENGTH, maximum: "height", open: "both" } } : {}),
-    ...(bottle && kind !== "beerBottle" ? { neckDiameter: LENGTH } : {}),
-    ...(handled ? { handleDiameter: LENGTH, handleOpening: LENGTH, handleLoop: LENGTH } : {}),
-    ...(fill === 0 && fixed.fullContents === undefined ? {} : { fullContents: MASS }),
-  };
   const height = { dimension: "height" } as const;
   const radius = { operator: "*", left: 0.5, right: { dimension: "diameter" } } as const;
   const neckRadius = { operator: "*", left: 0.5, right: { dimension: "neckDiameter" } } as const;
@@ -85,34 +84,14 @@ export function createDrinkwareArchetype(
   const body: Length = { operator: "-", left: rise, right: wall };
   const shoulder: Length = { operator: "-", left: body, right: wall };
   const fittings = bottle ? declareNeck(color, neckRadius, wall)
-    : stemmed ? declareStem(color)
+    : stemmed ? declareStem(color, wall)
     : handled ? declareHandle(color) : NOTHING;
-  const catalogue = DRINKWARE_MODELS.beerBottle!;
   return {
     type: "model",
     id: id ?? "drinkware",
     location,
     name: DRINKWARE_NAMES[kind],
-    draw: {
-      family: "drinkware",
-      units: DRINKWARE_UNITS,
-      seed,
-      fixed: { ...fixed, fill },
-      bands: DRINKWARE_BANDS[kind],
-      limits,
-      ...(stock ? { choices: { model: { value: model, options: {
-        oi30416: { figures: catalogue.oi30416 },
-        oi30242: { figures: catalogue.oi30242 },
-        oi30001: { figures: catalogue.oi30001 },
-        berlinSE330: { figures: catalogue.berlinSE330 },
-      } } } } : {}),
-      constraints: [
-        ...(handled ? [{
-          terms: { handleLoop: 1, handleDiameter: 2, height: -1 },
-          maximum: 0, reason: "Both handle mounts must fit on the body.",
-        }] : []),
-      ],
-    },
+    draw: drawDrinkware(params, seed),
     parts: [
       { id: "bottom", shape: { type: "cylinder", radius, height: wall }, color },
       {
@@ -234,8 +213,8 @@ function declareHandle(color: string): IFittings {
 }
 
 /** A wine glass's foot and the stem pinched between it and the bowl. */
-function declareStem(color: string): IFittings {
-  const stem = { operator: "-", left: { dimension: "stemLength" }, right: FOOT } as const;
+function declareStem(color: string, wall: Length): IFittings {
+  const stem = { operator: "-", left: { dimension: "stemLength" }, right: wall } as const;
   return {
     parts: [
       {
@@ -243,7 +222,7 @@ function declareStem(color: string): IFittings {
         shape: {
           type: "cylinder",
           radius: { operator: "*", left: 0.5, right: { dimension: "baseDiameter" } },
-          height: FOOT,
+          height: wall,
         },
         color,
       },
@@ -315,6 +294,161 @@ function declareNeck(color: string, outer: Length, wall: Length): IFittings {
         kind: "socket",
         direction: "along",
         at: { part: "neck", align: { y: "max" } },
+      },
+    ],
+  };
+}
+
+/** Resolve kind-scoped bands, limits, stock bottle models and fit constraints. */
+function drawDrinkware(
+  params: AutoMovieArchetypeDrinkware.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<Dimension, IChoices> {
+  const {
+    kind,
+    model,
+    id: _id,
+    location: _location,
+    fracture: _fracture,
+    fill = 0,
+    ...fixed
+  } = params;
+  const catalogue = DRINKWARE_MODELS.beerBottle!;
+  const fullContentsLimit: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> =
+    fill === 0 && fixed.fullContents === undefined ? {} : { fullContents: MASS };
+  const neckHeight: IAutoMovieModelLimit<Dimension> = {
+    ...LENGTH,
+    maximum: "height",
+    open: "both",
+  };
+  const options: Readonly<Record<Kind, IAutoMovieModelOption<Dimension>>> = {
+    mug: {
+      bands: DRINKWARE_BANDS.mug,
+      limits: {
+        wall: WALL_LIMIT,
+        mass: MASS,
+        handleDiameter: LENGTH,
+        handleOpening: LENGTH,
+        handleLoop: LENGTH,
+        ...fullContentsLimit,
+      },
+    },
+    cup: {
+      bands: DRINKWARE_BANDS.cup,
+      limits: {
+        wall: WALL_LIMIT,
+        handleDiameter: LENGTH,
+        handleOpening: LENGTH,
+        handleLoop: LENGTH,
+        ...fullContentsLimit,
+      },
+    },
+    glass: {
+      bands: DRINKWARE_BANDS.glass,
+      limits: {
+        wall: WALL_LIMIT,
+        mass: MASS,
+        height: LENGTH,
+        diameter: LENGTH,
+        ...fullContentsLimit,
+      },
+    },
+    wineGlass: {
+      bands: DRINKWARE_BANDS.wineGlass,
+      limits: {
+        wall: WALL_LIMIT,
+        mass: MASS,
+        ...fullContentsLimit,
+      },
+    },
+    beerBottle: {
+      bands: DRINKWARE_BANDS.beerBottle,
+      limits: {
+        wall: WALL_LIMIT,
+        neckHeight,
+        ...fullContentsLimit,
+      },
+      choices: {
+        model: {
+          value: model,
+          options: {
+            specimen: {
+              limits: { height: LENGTH, diameter: LENGTH, mass: MASS },
+            },
+            oi30416: { figures: catalogue.oi30416 },
+            oi30242: { figures: catalogue.oi30242 },
+            oi30001: { figures: catalogue.oi30001 },
+            berlinSE330: { figures: catalogue.berlinSE330 },
+          },
+        },
+      },
+    },
+    waterBottle: {
+      bands: DRINKWARE_BANDS.waterBottle,
+      limits: {
+        wall: WALL_LIMIT,
+        mass: MASS,
+        height: LENGTH,
+        diameter: LENGTH,
+        neckDiameter: LENGTH,
+        neckHeight,
+        ...fullContentsLimit,
+      },
+    },
+    wineBottle: {
+      bands: DRINKWARE_BANDS.wineBottle,
+      limits: {
+        wall: WALL_LIMIT,
+        mass: MASS,
+        height: LENGTH,
+        diameter: LENGTH,
+        neckDiameter: LENGTH,
+        neckHeight,
+        ...fullContentsLimit,
+      },
+    },
+  };
+  return {
+    family: "drinkware",
+    units: DRINKWARE_UNITS,
+    seed,
+    fixed: { ...fixed, fill },
+    choices: {
+      kind: {
+        value: kind,
+        options,
+      },
+    },
+    constraints: [
+      {
+        terms: { wall: 2, diameter: -1 },
+        maximum: 0,
+        reason: "Vessel walls must fit inside the body diameter.",
+      },
+      {
+        terms: { wall: 2, neckDiameter: -1 },
+        maximum: 0,
+        reason: "Bottle neck walls must fit inside the neck diameter.",
+      },
+      {
+        terms: { neckHeight: 1, wall: 2, height: -1 },
+        maximum: 0,
+        reason: "Bottle neck and wall thickness must fit inside the total height.",
+      },
+      {
+        terms: { wall: 1, stemLength: -1 },
+        maximum: 0,
+        reason: "Wine glass foot thickness must fit inside the stem length.",
+      },
+      {
+        terms: { stemLength: 1, wall: 1, height: -1 },
+        maximum: 0,
+        reason: "Wine glass stem and bowl floor must fit inside the total height.",
+      },
+      {
+        terms: { handleLoop: 1, handleDiameter: 2, height: -1 },
+        maximum: 0,
+        reason: "Both handle mounts must fit on the body.",
       },
     ],
   };

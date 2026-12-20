@@ -102,4 +102,37 @@ test("refuses missing or impossible tray and basket measurements", (): void => {
     ).success,
     "basket grip wider than depth",
   );
+  assert.ok(
+    !compiler.model.compile(
+      AutoMovieArchetypeCarryBasket.create(
+        {
+          location,
+          model: "risatorp25",
+          mass: 0.55,
+          wall: 0.012,
+          grip: 0.04,
+          clearance: 0.01,
+        },
+        1,
+      ),
+    ).success,
+    "basket carrying bar intersecting rim",
+  );
+  const crossKind = compiler.model.compile(
+    AutoMovieArchetypeTray.create(
+      {
+        location,
+        kind: "tray",
+        model: "smorling",
+        ...TABLETOP_INPUTS.tray,
+        grip: 0.025,
+      },
+      1,
+    ),
+  );
+  assert.ok(!crossKind.success, "tray rejects basket-only grip");
+  assert.ok(
+    crossKind.errors.some(({ segments }) => segments.includes("grip")),
+    "tray cross-kind refusal names grip",
+  );
 });

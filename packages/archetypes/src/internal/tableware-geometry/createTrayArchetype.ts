@@ -12,7 +12,8 @@ export function createTrayArchetype(
   AutoMovieArchetypeTray.Affordance,
   AutoMovieArchetypeTray.Dimension
 > {
-  return params.kind === "basket"
-    ? createCarryBasketArchetype(params, seed)
-    : createServingTrayArchetype(params, seed);
+  const { kind, ...rest } = params;
+  return kind === "basket"
+    ? createCarryBasketArchetype(rest, seed)
+    : createServingTrayArchetype(rest, seed);
 }
