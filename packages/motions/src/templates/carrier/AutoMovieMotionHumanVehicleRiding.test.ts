@@ -145,7 +145,7 @@ test("a stopped mount separates floor departure, peg contact and the seated dwel
     flanks: { left: "tankL", right: "tankR" },
     leave: 0.2, transfer: 0.5, dwell: 0.3, lift: 0.1,
   });
-  const part = mount.binding.operands?.mount;
+  const part = mount.binding?.operands?.mount;
   assert.ok(part?.type === "support" && part.props.contacts);
   assert.deepEqual(part.props.contacts.map((c) => [c.start, c.end, c.target, c.lift]), [
     [undefined, undefined, SITE("bike", "seat"), undefined],
@@ -157,4 +157,3 @@ test("a stopped mount separates floor departure, peg contact and the seated dwel
     ["land", undefined, SITE("bike", "tankR"), undefined],
   ]);
 });
-
