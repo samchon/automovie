@@ -78,7 +78,7 @@ export namespace playMovement {
 
   export function supplied(id: string, model: IAutoMovieModel): IAutoMovieSuppliedModel {
     const { id: _modelId, ...payload } = model;
-    return { type: "supplied-model", id, location, model: payload };
+    return { type: "supplied-model", id, location, source: { type: "asset", model: payload } };
   }
 
   /** The prepared plans of every displayed rig, a named source's first. */

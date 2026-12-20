@@ -26,7 +26,6 @@ import { playMovement } from "./playMovement";
 /**
  * Move a quadruped archetype along a trajectory by the legged law
  * (`AutoMovieMotionLegged.move`) over the supplied animal.
- * (`AutoMovieCoreEntity.fromModel`), as the playground's ride reader.
  *
  * The compiler plans the trajectory and the
  * table of the animal's kind times its footfalls at its withers height, hip

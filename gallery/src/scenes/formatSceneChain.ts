@@ -32,7 +32,7 @@ export function formatSceneChain(
   const seats: Map<string, ISeatSource> = new Map();
   const bindings: Set<string> = new Set([
     "bodies", "errors", "warnings", "readResult", "readMate", "unavailable", "cues", "scene", "props", "garments", "input", "value",
-    "prepared", "performance", "archetypes", "Object", "undefined", "seconds",
+    "prepared", "performance", "AutoMovieCompiler", "compiler", "archetypes", "Object", "undefined", "seconds",
     "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
     "AutoMovieGeometryQuaternion", "AutoMovieGeometryRigidTransform", "AutoMovieGeometryTransform", "AutoMovieGeometryVector3",
@@ -109,16 +109,16 @@ export function formatSceneChain(
   const mates: boolean = fits || objects.some((o) =>
     o.sheath !== undefined || (o.worn !== undefined && "hip" in o.worn && o.worn.hip !== undefined));
   if (mates) {
-    imports.add("AutoMovieMotionCompiler");
     body.push(
       "function readMate(movement: IAutoMovieMotionMovement): IAutoMovieMotionMoved | null {",
-      "  const program = readResult(AutoMovieMotionCompiler.compile({ roots: [{",
-      '    name: "mate", parameters: [{ type: "movement", name: "movement" }],',
-      '    commands: [{ type: "solve", source: "seat", law: { type: "movement", movement: "movement" } }],',
-      "    outputs: [0],",
-      "  }] }));",
+      '  const location = { file: "scene.ts", line: 1, column: 1 };',
+      "  const program = readResult(compiler.motion.program({",
+      '    type: "program", id: "mate", location, parameters: [{ type: "movement", name: "movement" }],',
+      '    commands: [{ type: "solve", id: "seat", location, source: "seat", law: { type: "movement", movement: "movement" } }],',
+      '    outputs: ["seat"],',
+      "  }));",
       "  if (program === null) return null;",
-      '  const output = readResult(program.bind([{ type: "movement", name: "movement", generation: 1, value: movement }]))?.[0];',
+      '  const output = readResult(program.bind([{ type: "movement", name: "movement", value: movement }]))?.[0];',
       '  return output?.type === "movement" ? readResult(output.value) : null;',
       "}",
       "",
@@ -499,10 +499,11 @@ ${parts.map(({ subject, act }) =>
   );
 
   const header: string[] = [
+    ...(mates ? ['import type { AutoMovieCompiler } from "@automovie/compiler";'] : []),
     `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length + garments.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${mates ? ", IAutoMovieMotionMoved" : ""}${mates || trajectories.size !== 0 ? ", IAutoMovieMotionMovement" : ""}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory"} } from "@automovie/interface";`,
     `import { ${[...imports].sort(AutoMovieGeometryText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
     ...(fitsWornRegion
-      ? ['import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/core";']
+      ? ['import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";']
       : []),
     ...(objects.length === 0
       ? []
@@ -511,6 +512,7 @@ ${parts.map(({ subject, act }) =>
     ...Array.from(templates, ([name, template]) =>
       `declare const ${template}: IAutoMovieMotionHumanTemplate; // ${JSON.stringify(name)}`,
     ),
+    ...(mates ? ["declare const compiler: AutoMovieCompiler;"] : []),
     ...requiredParts,
     ...(templates.size === 0 && requiredParts.length === 0 ? [] : [""]),
   ];

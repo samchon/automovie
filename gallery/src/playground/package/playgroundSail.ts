@@ -1,4 +1,4 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
+import { playMovement } from "./playMovement";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionCourseSail,
@@ -29,7 +29,7 @@ export function playgroundSail(
       "Place a stock sailing hull that declares beam, length and mass.",
     );
   const mass: number = model.properties.mass;
-  const run = { entity: AutoMovieCoreEntity.fromModel(model), placement, start: 0 };
+  const run = { model: playMovement.reference(law.subject), placement, start: 0 };
   function hull(
     sailed: Extract<Sailing, ISailTurnName>["params"]["before"],
   ): IAutoMovieMotionCourseSail.IHull {

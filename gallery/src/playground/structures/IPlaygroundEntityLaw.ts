@@ -2,7 +2,6 @@ import type {
   AutoMovieQuadrupedLink,
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionCourseSail,
-  IAutoMovieMotionLegged,
   IAutoMovieMotionProp,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
@@ -11,6 +10,7 @@ import type {
 import type {
   AutoMovieMotionAircraft,
   AutoMovieMotionBird,
+  AutoMovieMotionLegged,
   AutoMovieMotionMachine,
   AutoMovieMotionInvertebrate,
   AutoMovieMotionProp,
@@ -26,16 +26,16 @@ export type IPlaygroundEntityLaw = {
   [Name in keyof ILawInputs]: IEntityLaw<Name>;
 }[keyof ILawInputs];
 
-type Placed<Input> = Omit<Input, "entity" | "placement">;
+type Placed<Input> = Omit<Input, "model" | "entity" | "placement">;
 
 /** The SDK arguments the gallery does not derive from the staged model. */
 interface ILawInputs {
-  "AutoMovieMotionAircraft.flight": Placed<AutoMovieMotionAircraft.IFlight<string>>;
-  "AutoMovieMotionAircraft.along": Omit<AutoMovieMotionAircraft.IAlong<string>, "entity" | "plan"> & ITrajectoryInputs;
-  "AutoMovieMotionBird.flight": Placed<AutoMovieMotionBird.IFlight<string>>;
-  "AutoMovieMotionBird.bindWings": Placed<AutoMovieMotionBird.IBindWings<string>> & IBirdCourse;
-  "AutoMovieMotionBird.walk": Omit<AutoMovieMotionBird.IWalk<string>, "entity" | "body" | "reference" | "trajectory"> & ITrajectoryInputs;
-  "AutoMovieMotionRotorcraft.autorotate": Placed<AutoMovieMotionRotorcraft.IAutorotation<string>>;
+  "AutoMovieMotionAircraft.flight": Placed<AutoMovieMotionAircraft.IFlight>;
+  "AutoMovieMotionAircraft.along": Placed<AutoMovieMotionAircraft.IAlong>;
+  "AutoMovieMotionBird.flight": Placed<AutoMovieMotionBird.IFlight>;
+  "AutoMovieMotionBird.bindWings": Placed<AutoMovieMotionBird.IBindWings> & IBirdCourse;
+  "AutoMovieMotionBird.walk": Omit<AutoMovieMotionBird.IWalk, "model" | "body" | "reference" | "trajectory"> & ITrajectoryInputs;
+  "AutoMovieMotionRotorcraft.autorotate": Placed<AutoMovieMotionRotorcraft.IAutorotation>;
   "AutoMovieMotionFish.bodyTailPose": IFishTail;
   "AutoMovieMotionSnake.serpentinePose": ISnakePose;
   "AutoMovieMotionProp.articulate": Placed<IAutoMovieMotionProp.IArticulateProps>;
@@ -46,27 +46,27 @@ interface ILawInputs {
   "AutoMovieMotionProp.slide": IPropMotion<AutoMovieMotionProp.ISlide>;
   "AutoMovieMotionProp.spinDown": IPropMotion<Omit<AutoMovieMotionProp.ISpinDown, "mass" | "radius" | "thickness">>;
   "AutoMovieMotionProp.flutter": IPropMotion<AutoMovieMotionProp.IFlutter>;
-  "AutoMovieMotionProp.flutterInWind": Placed<AutoMovieMotionProp.IWindFlutter<string>>;
+  "AutoMovieMotionProp.flutterInWind": Placed<AutoMovieMotionProp.IWindFlutter>;
   "AutoMovieMotionMachine.stroke": Placed<AutoMovieMotionMachine.IStroke<string>>;
   "AutoMovieMotionRail.tram": ITram;
   "AutoMovieMotionSail.steady": ISailStudy & ISailHold;
   "AutoMovieMotionSail.turn": IAutoMovieMotionCourseSail.ITurn & ISailTurn;
   "AutoMovieMotionSail.plane": Omit<Placed<AutoMovieMotionSail.IPlane>, "mass" | "beam" | "start" | "end"> & ISailPlane;
-  "AutoMovieMotionSpacecraft.launch": Placed<AutoMovieMotionSpacecraft.ILaunch<string>>;
-  "AutoMovieMotionSpacecraft.land": Placed<AutoMovieMotionSpacecraft.ILanding<string>>;
-  "AutoMovieMotionSpacecraft.slew": Placed<AutoMovieMotionSpacecraft.ISlew<string>>;
-  "AutoMovieMotionSpacecraft.dock": Placed<AutoMovieMotionSpacecraft.IDock<string>>;
-  "AutoMovieMotionSpacecraft.orbit": Placed<AutoMovieMotionSpacecraft.IOrbit<string>>;
-  "AutoMovieMotionSpacecraft.orbitFromState": Placed<AutoMovieMotionSpacecraft.IStateOrbit<string>>;
+  "AutoMovieMotionSpacecraft.launch": Placed<AutoMovieMotionSpacecraft.ILaunch>;
+  "AutoMovieMotionSpacecraft.land": Placed<AutoMovieMotionSpacecraft.ILanding>;
+  "AutoMovieMotionSpacecraft.slew": Placed<AutoMovieMotionSpacecraft.ISlew>;
+  "AutoMovieMotionSpacecraft.dock": Placed<AutoMovieMotionSpacecraft.IDock>;
+  "AutoMovieMotionSpacecraft.orbit": Placed<AutoMovieMotionSpacecraft.IOrbit>;
+  "AutoMovieMotionSpacecraft.orbitFromState": Placed<AutoMovieMotionSpacecraft.IStateOrbit>;
   "AutoMovieMotionVehicle.drift": ISlipStudy;
   "AutoMovieMotionVehicle.skid": Omit<ISlipStudy, "slide"> & ISkidStudy;
   "AutoMovieMotionVehicle.handbrakeTurn": ISlipStudy;
   "AutoMovieMotionInvertebrate.insectWings": IInsectHover;
-  "AutoMovieMotionLegged.pose": Omit<IAutoMovieMotionLegged.IPose<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
-  "AutoMovieMotionQuadruped.sit": Omit<AutoMovieMotionQuadruped.ITransition<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
-  "AutoMovieMotionQuadruped.stand": Omit<AutoMovieMotionQuadruped.ITransition<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
-  "AutoMovieMotionQuadruped.attend": Omit<AutoMovieMotionQuadruped.IAttend<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
-  "AutoMovieMotionQuadruped.shake": Omit<AutoMovieMotionQuadruped.IShake<string, string, AutoMovieQuadrupedLink>, "entity" | "table" | "body">;
+  "AutoMovieMotionLegged.pose": Omit<AutoMovieMotionLegged.IPose<string, string, AutoMovieQuadrupedLink>, "model" | "table">;
+  "AutoMovieMotionQuadruped.sit": Omit<AutoMovieMotionQuadruped.ITransition<string, string, AutoMovieQuadrupedLink>, "model" | "table">;
+  "AutoMovieMotionQuadruped.stand": Omit<AutoMovieMotionQuadruped.ITransition<string, string, AutoMovieQuadrupedLink>, "model" | "table">;
+  "AutoMovieMotionQuadruped.attend": Omit<AutoMovieMotionQuadruped.IAttend<string, string, AutoMovieQuadrupedLink>, "model" | "table">;
+  "AutoMovieMotionQuadruped.shake": Omit<AutoMovieMotionQuadruped.IShake<string, string, AutoMovieQuadrupedLink>, "model" | "table">;
 }
 
 interface ISlipStudy {
@@ -74,7 +74,7 @@ interface ISlipStudy {
   slide: Omit<IAutoMovieMotionVehicleDrive.ISlip, "handbrake">;
 }
 
-interface ISailStudy extends Omit<AutoMovieMotionSail.ISail, "entity" | "placement" | "hull" | "boom" | "start" | "end"> {
+interface ISailStudy extends Omit<AutoMovieMotionSail.ISail, "model" | "entity" | "placement" | "hull" | "boom" | "start" | "end"> {
   hull: Omit<IAutoMovieMotionCourseSail.IHull, "mass" | "length" | "beam">;
   payload: number;
 }

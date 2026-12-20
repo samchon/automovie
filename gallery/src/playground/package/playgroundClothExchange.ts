@@ -66,8 +66,9 @@ export function playgroundClothExchange(
       "Use a stock rigid capsule fixture.",
     );
   const { height, radius } = tip.geometry.shape;
-  const prop: IAutoMovieEntity = {
-    ...modelEntity,
+  const { id: _id, ...rig } = modelEntity;
+  const prop: Omit<IAutoMovieEntity, "id"> = {
+    ...rig,
     bodies: [{
       ...body,
       shapes: [{
@@ -119,18 +120,25 @@ export function playgroundClothExchange(
     }));
   const attempt = PlaygroundConstraintRefusal.located(
     playMovement(AutoMovieMotionCloth.capsuleExchange({
-      domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
+      domain, start: 0, prop: playMovement.reference(capsule.subject), velocity, from: playgroundEntityLaw.placement(capsule),
       pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
-    })),
+    }), {
+      roots: [{
+        type: "supplied-model", id: capsule.subject, location: playMovement.location,
+        source: { type: "rig", entity: prop },
+      }],
+    }),
     cloth.subject,
   );
   if (!attempt.success) return { ...attempt, value: null };
   const { bodies: [struck], cloth: fabricAt } = attempt.value;
+  if (struck?.entity === undefined || fabricAt === undefined)
+    throw new Error("The capsule exchange lost its rigid or cloth response.");
   const surface = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(domain);
   const value: IClothExchange = {
-    prop: playgroundEntityLaw.bind(model, { ...struck!, entity: prop }),
+    prop: playgroundEntityLaw.bind(model, { ...struck, entity: struck.entity }),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {
-      const { positions, step } = fabricAt!(seconds);
+      const { positions, step } = fabricAt(seconds);
       return { subject: cloth.subject, status: "solved", surface: surface({ positions: [...positions], step }) };
     },
   };

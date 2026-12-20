@@ -757,7 +757,7 @@ export namespace ArchetypeRegistry {
   const TRAJECTORY_EXPRESSIONS: Readonly<Record<string, string>> = {
     createCar: "AutoMovieMotionVehicle.drive",
     createChariot: "AutoMovieMotionVehicle.drive",
-    createTransitBus: "AutoMovieCoreMotionTrajectoryPlanner.plan",
+    createTransitBus: "compiler.motion.program",
     createBicycle: "AutoMovieMotionVehicle.drive",
     createMotorcycle: "AutoMovieMotionVehicle.drive",
     createDoubleScull: "AutoMovieMotionVehicle.drive",
@@ -765,8 +765,8 @@ export namespace ArchetypeRegistry {
     createPony: "AutoMovieMotionLegged.move",
     createDog: "AutoMovieMotionLegged.move",
     createOx: "AutoMovieMotionLegged.move",
-    createCart: "AutoMovieCoreMotionTrajectoryPlanner.plan",
-    createCarriage: "AutoMovieCoreMotionTrajectoryPlanner.plan",
+    createCart: "compiler.motion.program",
+    createCarriage: "compiler.motion.program",
   };
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
