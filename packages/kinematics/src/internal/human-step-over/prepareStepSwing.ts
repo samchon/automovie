@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanAnkleDorsiflexion } from "@automovie/human";
@@ -36,7 +37,7 @@ interface ISwing {
   readonly lift: number;
   readonly speed: number;
   readonly spin: number;
-  readonly toeRadius: number;
+  readonly toeRadius: number | null;
   readonly forward: ReturnType<typeof poseCurve>;
   readonly rise: ReturnType<typeof poseCurve>;
   readonly rotation: (fraction: number) => Frame["rotation"];
@@ -119,13 +120,19 @@ export function prepareStepSwing(
   if (!(vertical > leg.minimum && distance <= upper + lower))
     return motionFailure(owner, "reach", high, "a clearance within the folded leg span",
       "The hip cannot accommodate the raised sole.", ["props", "obstacle"]);
-  const cosine: number = (lower ** 2 + distance ** 2 - upper ** 2) / (2 * lower * distance);
-  const lean: number = Math.acos(Math.max(-1, Math.min(1, cosine))) - Math.atan2(fore, vertical);
+  // Reverse the links to measure the angle at the ankle.
+  const atAnkle: number = Triangle.prepareSolveTwoBoneIK(lower, upper)(distance).lift;
+  const lean: number = atAnkle * Q.DEG2RAD - Math.atan2(fore, vertical);
   const pitch: number = Math.min(Math.atan2(front, depth),
     Math.max(0, lean - AutoMovieHumanAnkleDorsiflexion.unloaded * Q.DEG2RAD));
   const turn: ReturnType<typeof Q.prepareAxisAngle> = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const rest: Frame["rotation"] = ankle.worldRotation;
+  const flat: Frame["rotation"] = Q.multiply(clock.entry.rotation, rest);
+  const raised: Frame["rotation"] = Q.multiply(clock.entry.rotation, Q.multiply(turn(pitch / Q.DEG2RAD), rest));
   function rotation(fraction: number): Frame["rotation"] {
-    return Q.multiply(clock.entry.rotation, Q.multiply(turn(pitch * fraction / Q.DEG2RAD), ankle!.worldRotation));
+    if (fraction === 0) return flat;
+    if (fraction === 1) return raised;
+    return Q.multiply(clock.entry.rotation, Q.multiply(turn(pitch * fraction / Q.DEG2RAD), rest));
   }
 
   const forward: ReturnType<typeof poseCurve> = poseCurve([
@@ -150,6 +157,6 @@ export function prepareStepSwing(
   return { success: true, value: {
     leg, window, forward, rise, rotation, landing, contact, speed, spin, lift,
     limits: limits.map((point) => ({ contact: point, bound: tolerance })),
-    toeRadius: toes ? V.distance(origin, toes.worldPosition) : 0, knots: [leave, up, down, touch],
+    toeRadius: toes ? V.distance(origin, toes.worldPosition) : null, knots: [leave, up, down, touch],
   } };
 }

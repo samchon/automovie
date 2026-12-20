@@ -122,7 +122,9 @@ export function prepareStepTrack(
     if (!side) return null;
     const swing: Swing = side === clock.lead ? lead : trail;
     if (end <= swing.window.leave || start >= swing.window.touch) return 0;
-    const lever: number = radius + (bone.endsWith("Toes") ? swing.toeRadius : 0);
+    const offset: number | null = bone.endsWith("Toes") ? swing.toeRadius : 0;
+    if (offset === null) return null;
+    const lever: number = radius + offset;
     const bound: number = swing.speed + lever * swing.spin;
     return bound <= Number.MAX_VALUE ? bound : null;
   };

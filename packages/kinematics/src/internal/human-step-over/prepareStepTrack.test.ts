@@ -135,6 +135,40 @@ test("a cut preserves the placed stride and never moves the second landing earli
   assert.equal(reads, 3);
 });
 
+test("a displayed toe violation survives reduction and tied minima keep their first instant", () => {
+  const { row, step } = crossing("left");
+  const samples: number[] = [];
+  const reader = preparePerformanceReader({
+    actions: [row], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, row.interval, ({ filmSecond }) => {
+    samples.push(filmSecond);
+    const leading = filmSecond < 5;
+    const suffix = leading ? "Left" : "Right";
+    const landed = filmSecond === (leading ? 4.875 : 5.75);
+    const frames: Reader.IFrame[] = ["heel", "ball", "toe"].map((site): Reader.IFrame => ({
+      type: "site", performer: "a", path: [site + suffix],
+      world: { ...Transform.identity(), translation: {
+        x: 2, y: landed ? 1 : site === "toe" ? 1.05 : 1.25, z: landed ? 2.5 : 2.65,
+      } },
+    }));
+    const actor: Reader.ISubject = {
+      id: "a", root: entry, frames, motion: null, placement: null, clinical: null, polygon: null,
+      bones: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [],
+      surfaces: [], bindings: [], coverage: null,
+    };
+    return { success: true, value: { filmSecond, performers: [actor], shapes: [], flights: [],
+      inHand: [], effects: [], groupContacts: [] } };
+  });
+  const result = observeStepOver(reader, "a", row, step, { numerator: 4, denominator: 1 });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  assert.equal(samples.length, 8);
+  assert.ok(nclose(samples[1]!, 4.25 + 0.625 / 3, rounding));
+  assert.ok(nclose(result.value.lead.toe.clearance!.value, -0.05, rounding));
+  assert.ok(nclose(result.value.lead.toe.clearance!.filmSecond, 4.25, rounding));
+  assert.ok(nclose(result.value.trail.heel.clearance!.filmSecond, 5, rounding));
+  assert.ok(nclose(result.value.trail.ball.beyond, 0.095, rounding));
+});
+
 for (const lead of ["left", "right"] as const)
   test(`the fitted ${lead} lead and trailing sole clear the kerb and finish grounded`, () => {
     const rig = body(() => {});
