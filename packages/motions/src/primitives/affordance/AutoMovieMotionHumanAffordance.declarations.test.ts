@@ -1,0 +1,67 @@
+import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { motionSession } from "../../internal/test/motions/humanPerformance";
+import { movementRig } from "../../internal/test/motions/movementRig";
+import { AutoMovieMotionHumanChain } from "../human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanAffordance } from "./AutoMovieMotionHumanAffordance";
+
+test("the same moving door site controls the reach and grip", () => {
+  const compiler = motionSession();
+  const door = AutoMovieArchetypeDoor.create({
+    id: "door",
+    location: { file: "AutoMovieMotionHumanAffordance.declarations.test.ts", line: 12, column: 16 },
+  }, 1);
+  const reader = compiler.model.prepare(door, { tables: ["site"], sites: ["pull"] });
+  if (!reader.success) assert.fail(JSON.stringify(reader.errors));
+  function pull(angle: number) {
+    if (!reader.success) assert.fail(JSON.stringify(reader.errors));
+    const result = reader.value.read({
+      type: "site", id: "pull", state: { hinge: [angle] },
+      placement: {
+        translation: { x: 0, y: 0, z: 0.4 },
+        rotation: movementRig.ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 },
+      },
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value.frame.translation;
+  }
+  assert.notDeepEqual(pull(0), pull(45));
+  const [action] = AutoMovieMotionHumanChain.subject("a").play({
+    ...AutoMovieMotionHumanAffordance.openDoor({
+      door: "door", handle: "pull", duration: 2.5, hand: "right",
+    }),
+    id: "open", location: door.location,
+  }).actions;
+  assert.ok(action?.program.type === "program");
+  const program = compiler.motion.program(action.program);
+  if (!program.success) assert.fail(JSON.stringify(program.errors));
+  const [actor] = action.bindings;
+  assert.ok(actor?.type === "human");
+  const handle = actor.binding?.operands?.handle;
+  assert.ok(handle?.type === "gripOn");
+  assert.equal(handle.props.take, false);
+  assert.equal(handle.props.time, "held");
+  assert.deepEqual(handle.props.target, { type: "site", entity: "door", site: "pull" });
+  assert.deepEqual(actor.binding?.timing?.phases[0]?.length, {
+    type: "aimed",
+    reach: { type: "effector", limb: "rightArm", side: "right", target: handle.props.target },
+    target: { type: "grip", target: handle.props.target, side: "right" },
+  });
+});
+
+test("an inserted tip either comes back in custody or is placed at depth", () => {
+  for (const withdraw of [true, false]) {
+    const play = AutoMovieMotionHumanAffordance.operate({
+      type: "insert", prop: "pin", tip: "tip", depth: 0.04, side: "right",
+      socket: { type: "site", entity: "block", site: "socket" }, withdraw,
+    });
+    const parts = play.binding?.groups?.operation;
+    assert.deepEqual(parts?.map((part) => part.type),
+      withdraw ? ["reachArm", "custodyCarry"] : ["custodyPlace"]);
+    const stroke = play.binding?.timing?.phases[1]?.length;
+    assert.ok(typeof stroke === "object" && stroke.type === "operation");
+    assert.equal(stroke.end, withdraw ? undefined : "home1");
+  }
+});
