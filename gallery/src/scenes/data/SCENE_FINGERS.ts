@@ -134,11 +134,11 @@ export const SCENE_FINGERS: IScene = scene(
     ]),
   ],
   [
-    object("typing-counter", "createTable", "bar", -3, 0.68, 180, 0, BAR_PARAMS),
+    { ...object("typing-counter", "createTable", "bar", -3, 0.68, 180, 0, BAR_PARAMS), fixed: true },
     object("keyboard", "createDesktopKeyboard", undefined, -3, 0.36, 180, BAR_TOP, { margin: 0.01 }),
-    object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180, 0, PIANO_PARAMS),
-    object("piano-seat", "createSeat", "dining", -1, -0.18, 0, 0, { mass: 5 }),
-    object("guitar-seat", "createSeat", "dining", 1, -0.18, 0, 0, { mass: 5 }),
+    { ...object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180, 0, PIANO_PARAMS), fixed: true },
+    { ...object("piano-seat", "createSeat", "dining", -1, -0.18, 0, 0, { mass: 5 }), fixed: true },
+    { ...object("guitar-seat", "createSeat", "dining", 1, -0.18, 0, 0, { mass: 5 }), fixed: true },
     {
       ...object("guitar", "createGuitar", undefined, 1, 0, 0, 0, {
         bodyLength: 0.5, bodyWidth: 0.39, bodyDepth: 0.12, neckThickness: 0.022, mass: 2.1,
@@ -149,7 +149,7 @@ export const SCENE_FINGERS: IScene = scene(
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       },
     },
-    object("writing-counter", "createTable", "bar", 3, 0.68, 180, 0, BAR_PARAMS),
+    { ...object("writing-counter", "createTable", "bar", 3, 0.68, 180, 0, BAR_PARAMS), fixed: true },
     object("paper", "createPaper", "sheet", 2.93, 0.39, 0, BAR_TOP, {
       width: 0.21, length: 0.29, thickness: 0.0002, mass: 0.005,
     }),
