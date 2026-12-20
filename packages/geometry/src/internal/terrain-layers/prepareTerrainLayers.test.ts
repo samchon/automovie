@@ -61,4 +61,6 @@ test("snapshot reads never revisit input bounds or a rejected edit", () => {
   }
   assert.equal(reads, 3);
   assert.throws(() => prepareTerrainLayers([base, base]), RangeError);
+  for (const invalid of [{ minX: -Infinity }, { maxX: Infinity }, { minZ: -Infinity }, { maxZ: Infinity }])
+    assert.throws(() => prepareTerrainLayers([{ ...base, ...invalid }]), RangeError);
 });

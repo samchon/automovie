@@ -17,6 +17,8 @@ export function prepareTerrainLayers(
       !Number.isSafeInteger(entry.layer) ||
       !Number.isSafeInteger(entry.priority) ||
       (entry.surface !== null && !Number.isSafeInteger(entry.surface)) ||
+      !Number.isFinite(entry.minX) || !Number.isFinite(entry.maxX) ||
+      !Number.isFinite(entry.minZ) || !Number.isFinite(entry.maxZ) ||
       !(entry.minX < entry.maxX && entry.minZ < entry.maxZ)
     )
       throw new RangeError(`Invalid terrain layer at index ${ordered.length}`);
