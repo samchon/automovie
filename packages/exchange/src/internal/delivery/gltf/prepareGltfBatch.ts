@@ -20,6 +20,7 @@ import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
 import { staticResources } from "./staticResources";
 import type { IGltfShot } from "./IGltfShot";
+import { indexGltfAnimation } from "./indexGltfAnimation";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 
 /**
@@ -403,8 +404,10 @@ export function prepareGltfBatch(
     }
     for (const [index, observation] of result.value.influences.entries())
       evaluation.influences[index]!.evidence.push(observation);
+    if (!evaluation.clips.length) return;
+    const animation = indexGltfAnimation(result.value.expected.channels, result.value.outcomes);
     for (const run of evaluation.clips) {
-      const error: IAutoMovieExportError | null = run(result.value);
+      const error: IAutoMovieExportError | null = run(animation);
       if (error) {
         errors.push(error);
         return;
