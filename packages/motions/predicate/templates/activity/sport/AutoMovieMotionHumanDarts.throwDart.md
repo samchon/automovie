@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanDarts.ts#AutoMovieMotionHumanDarts.throwDart
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdArm keys in the entry frame meet the dart launch and opening hand at release. The compiler receives the board site and flight duration. An authored blend permits a cut to standing from relax.
 
-Composes the authored prepare, deliver, release, follow and recover throw with arm joint keys, dart launch toward the board and opening hand; the compiler solves the arm path, release and dart flight.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Writes literal phase durations from the authored seconds, joint key declarations from the three supplied angle sets and a target launch from board and flight values plus flat hand shape, without computing the throw.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanDarts.throwDart binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
