@@ -127,12 +127,14 @@ export namespace PlaygroundPerformance {
       const probe = playgroundObjectInstants.held(scene, checked);
       if (probe === null) break;
       const held = once(probe, oceans, undefined, true);
-      if (!held.success && !held.value) return held;
+      if (!held.success && !held.value) return {
+        ...held, errors: [...errors, ...held.errors], warnings: [...warnings, ...(held.warnings ?? [])],
+      };
       const placed = playgroundObjectInstants.placed(scene, held.value!.performance, checked.blocked);
       scene = placed.value.composition;
       warnings.push(...(placed.warnings ?? []));
       if (placed.success) break;
-      if (placed.value.resolved === 0) {
+      if (!placed.value.awaitingAction || placed.value.resolved === 0) {
         errors.push(...placed.errors);
         break;
       }

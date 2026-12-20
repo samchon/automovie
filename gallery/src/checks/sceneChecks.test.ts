@@ -227,10 +227,13 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
       assert.deepEqual(cause?.value, unavailable);
     }
     const film = prepared.value.performance;
-    const released = readPerformance.prop(film, "released");
-    const held = readPerformance.prop(film, "held");
-    assert(released(2).position.z > released(0).position.z + 0.5);
-    assert.deepEqual(held(2), held(0));
+    const start = readPerformance.sample(film, 0).performers;
+    const later = readPerformance.sample(film, 2).performers;
+    const released = later.find(({ id }) => id === "released");
+    const held = later.find(({ id }) => id === "held");
+    assert(released && held);
+    assert(released.root.position.z > start.find(({ id }) => id === "released")!.root.position.z + 0.5);
+    assert.deepEqual(held.root, start.find(({ id }) => id === "held")!.root);
     assert.deepEqual(readPerformance.actions(film, "observer", false).map(({ action }) => action), ["still"]);
     assert.throws(() => readPerformance.instant(film, "held:trajectory", "depart"));
   }
@@ -299,11 +302,12 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
   const depart = readPerformance.instant(film, "car:trajectory", "depart");
   const door = readPerformance.instant(film, opened.of, opened.event);
   assert(nclose(door - depart, 0.25, 1e-9));
-  assert(readPerformance.prop(film, "car")(2).position.z > 0.5);
-  const state = readPerformance.state(film, "car");
-  assert.equal(state(0).driverDoor, 0);
-  assert.equal(state(door).driverDoor, 25);
-  assert.equal(state(3).driverDoor, 25);
+  assert(readPerformance.subject(film, "car", 2).root.position.z > 0.5);
+  const angle = (time: number) =>
+    readPerformance.subject(film, "car", time).travel.find(({ joint }) => joint === "driverDoor")?.value;
+  assert.equal(angle(0), 0);
+  assert.equal(angle(door), 25);
+  assert.equal(angle(3), 25);
 });
 
 test("two vehicles cannot create each other's departure cues", (): void => {
@@ -327,14 +331,20 @@ test("two vehicles cannot create each other's departure cues", (): void => {
   });
   assert(!prepared.success && prepared.value !== null);
   const film = prepared.value.performance;
+  assert.equal(film.interval.end, 0.5);
+  const start = readPerformance.sample(film, 0).performers;
+  const end = readPerformance.sample(film, film.interval.end).performers;
+  const beyond = film.read({ filmSecond: 2 });
+  assert(!beyond.success);
   for (const { car, cue } of links) {
     const cause: IAutoMovieError | undefined = prepared.errors.find(
       (finding: IAutoMovieError): boolean => finding.domain === "constraint" && finding.location?.subject === car,
     );
     assert.equal(cause?.path, "object.cue");
     assert(cause?.reason.includes("east:trajectory") && cause.reason.includes("west:trajectory"));
-    const ride = readPerformance.prop(film, car);
-    assert.deepEqual(ride(2), ride(0));
+    const ride = end.find(({ id }) => id === car);
+    assert(ride);
+    assert.deepEqual(ride.root, start.find(({ id }) => id === car)!.root);
     assert.throws(() => readPerformance.instant(film, `${car}:trajectory`, "depart"));
     assert.throws(() => readPerformance.instant(film, cue, "start"));
   }
