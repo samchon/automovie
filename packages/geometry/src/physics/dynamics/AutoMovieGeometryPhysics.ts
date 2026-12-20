@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { modelSolidCore as core } from "../../internal/model-runtime/modelSolidCore";
 import { preparePhysicalShapeBounds as bounds } from "../../internal/physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeBoundsLowest as lowest } from "../../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
 import { combineMassProperties as combine } from "../../internal/physical-mass-properties/combineMassProperties";
@@ -36,6 +37,9 @@ export namespace AutoMovieGeometryPhysics {
 
   /** Bind convex distance bounds at a clearance floor. */
   export const preparePhysicalShapeGjk = gjk;
+
+  /** Apply an optional parent transform and retain the convex core and rounding radius for GJK. */
+  export const modelSolidCore = core;
 
   /** Combine masses, centres and principal tensors in one frame. */
   export const combineMassProperties = combine;
