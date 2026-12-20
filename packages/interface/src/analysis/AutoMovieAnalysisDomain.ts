@@ -1,10 +1,6 @@
 /**
- * Every analysis domain a run may answer for; the list is closed so rollups
- * never silently drop an unknown domain.
- *
- * A domain with no adapter is answered by an `unsupported` run. Reports roll up
- * in the order of `AutoMovieCoreAnalysisDomains`, not this union's member
- * order.
+ * The domain an analysis run answers for. A domain with no adapter yields an
+ * `unsupported` run.
  */
 export type AutoMovieAnalysisDomain =
   | "daylight"
