@@ -85,7 +85,15 @@ test("held support transfers keep the sole's entered orientation through the mov
     side: "right", time: "load", target: { type: "site", entity: "aid", site: "grip" },
   } }] };
   let calls: number = 0;
-  const result = prepareSupport(move, part, rig(() => ++calls), root, [], []);
+  const source: IRig = rig(() => ++calls);
+  const sites = new Map(source.sites);
+  // A half turn about Z from trigonometric FK has a residual cosine,
+  // and the metre-scale subtraction can leave a sub-ulp floor gap.
+  sites.set("soleLeft", { bone: "leftFoot", frame: {
+    rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(180),
+    position: { x: 0, y: -0.125 + Number.EPSILON, z: 0 },
+  } });
+  const result = prepareSupport(move, part, { ...source, sites }, root, [], []);
   assert.ok(result.success);
   const count: number = calls;
   for (const second of [6, 3.5, 3.25, 3.75, 3.5]) {
@@ -96,6 +104,8 @@ test("held support transfers keep the sole's entered orientation through the mov
   }
   assert.equal(calls, count);
   assert.ok(!prepareSupport(action(part), part, rig(), root, [], []).success);
+  sites.set("soleLeft", { bone: "leftFoot", frame: root });
+  assert.ok(!prepareSupport(move, part, { ...source, sites }, root, [], []).success);
 });
 
 const step = {

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanBase as Base,
@@ -58,15 +57,5 @@ export function prepareBracedSteps(
   if (previous.size !== 2 || [...previous.values()].some((c) => c.end !== undefined))
     return refuse("Both feet must finish planted.");
   steps.sort((a, b) => times.get(a.time)! - times.get(b.time)!);
-  return prepareFootwork({ ...input, station(target) {
-    const placed = input.station(target);
-    if (!placed || !("type" in target) || target.type === "seat") return placed;
-    let base = target;
-    while (base.type === "offset" || base.type === "turn") base = base.of;
-    if (base.type !== "site" || (base.entity ?? row.performer) !== row.performer) return placed;
-    // A sole names the surface beneath it. Opposing material normals
-    // differ by a half turn about the shared forward axis.
-    const { position, rotation } = placed.frame;
-    return { ...placed, frame: { position, rotation: Q.multiply(rotation, { x: 0, y: 0, z: 1, w: 0 }) } };
-  } }, { start: "start", end: "end", steps, lift });
+  return prepareFootwork(input, { start: "start", end: "end", steps, lift });
 }

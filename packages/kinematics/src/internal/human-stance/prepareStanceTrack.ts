@@ -148,9 +148,13 @@ export function prepareStanceTrack(
     const tasks = held.map(task);
     for (const { from, to } of apex.get(second) ?? []) {
       if (!from.frame) return fail("support", from.site, "Missing step departure.", second);
-      to.frame ??= from.frame;
-      to.support ??= from.support;
-      const swing = supportSwing(from.frame, to.frame, from.end, to.start, to.lift!, rest);
+      // A different material site lands where its new posture meets
+      // the floor. The old sole pin cannot also locate a toe or heel.
+      if (to.site === from.site && !to.frame) {
+        to.frame = from.frame;
+        to.support = from.support;
+      }
+      const swing = supportSwing(from.frame, to.frame ?? from.frame, from.end, to.start, to.lift!, rest);
       if (!swing) return fail("range", to.site, "The step cannot clear its endpoints.", second);
       const mid = from.end + (to.start - from.end) / 2;
       tasks.push({ bearing: to, target: swing(mid).frame, moving: true });

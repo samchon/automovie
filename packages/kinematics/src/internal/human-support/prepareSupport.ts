@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -48,6 +49,7 @@ export function prepareSupport(
   const rigs = new Map([[id, rig]]);
   const world = Rigid.prepareCompose(root);
   const coupled = part.type === "support" && coupledStance(part.props);
+  const braced = part.type === "support" && part.props.contacts?.some((c) => c.effector.type === "held");
   let shared: { entity: string; name?: string; frame: Frame } | undefined;
   function surface(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (shared && shared.entity === entity && shared.name === name)
@@ -71,6 +73,21 @@ export function prepareSupport(
       return { success: true, value: placement };
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;
     const frame = entity === id ? (local ? world(local) : undefined) : station?.(entity, name);
+    if (braced && local && frame && (name === "soleLeft" || name === "soleRight")) {
+      // A planted sole names the ground beneath it. Construct that plane
+      // before applying the declared turn and offset, so rounding in the
+      // entered FK cannot turn a level step into a slope or a stair.
+      const normal = Q.rotateVector(frame.rotation, { x: 0, y: -1, z: 0 });
+      const forward = Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 });
+      if (!(Math.abs(frame.position.y - root.position.y) <= Film.FILM_REFINEMENT &&
+          normal.y >= Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD)))
+        return motionFailure("motion.support", "reference", name, "a level entered sole",
+          "The referenced sole does not bear on the entry plane.");
+      return { success: true, value: {
+        position: { ...frame.position, y: root.position.y },
+        rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)),
+      } };
+    }
     if (entity === platform && name === undefined) placement = frame;
     return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
       name ?? entity, "a fixed contact frame", "The support has no retained stationary placement.");
@@ -114,7 +131,7 @@ export function prepareSupport(
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
-    : part.props.contacts?.some((c) => c.effector.type === "held")
+    : braced
       ? prepareBracedSteps(input, part.props, action.parts)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
   if (!result.success) return result;
