@@ -35,10 +35,21 @@ test("the route retains each waypoint and the stair clock splits at the last lan
   assert.deepEqual(climb.props.steps, steps);
 });
 
-test("palms stay on the ledge until both feet can take the weight", () => {
+test("palms stay on the ledge until both feet can take the weight, and right foot and knee never overlap", () => {
   const on = { kind: "prop", subject: "ledge", point: "top" } as const;
-  const up = Terrain.scramble({ on, durations: [1, 1, 1, 1, 1, 1], bears: [0.5, 0.5], lift: 0.12 });
-  const down = Terrain.slideOff({ on, inset: -0.5, durations: [1, 1, 1], bear: 0.5 });
+  const insets = { palms: 0.7, knee: 0.25, feet: 0.15 };
+  const up = Terrain.scramble({
+    on,
+    durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
+    lift: 0.12,
+    insets,
+  });
+  const down = Terrain.slideOff({
+    on,
+    insets: { seat: -0.5, palms: -0.25 },
+    durations: [1, 1, 1],
+    bear: 0.5,
+  });
   const rest = Terrain.support({ on, stances: [{ contacts: [{ part: "seat", kind: "bear", target: "on" }] }] });
   for (const action of [up, down, rest]) {
     const support = action.binding?.operands?.terrain;
@@ -46,16 +57,33 @@ test("palms stay on the ledge until both feet can take the weight", () => {
     assert.equal(support.props.on, on);
     if (action === rest) continue;
     const stances = support.props.stances;
-    const release = action === up ? 4 : 2;
+    const release = action === up ? 6 : 2;
     assert.deepEqual(stances[release - 1]?.contacts.map((c) => c.part),
       ["leftHand", "rightHand", "leftFoot", "rightFoot"]);
     assert.deepEqual(stances[release]?.contacts.map((c) => c.part), ["leftFoot", "rightFoot"]);
     if (action === up) {
-      assert.equal(stances[1]?.bear, 0.5);
-      assert.equal(stances[2]?.contacts[3]?.lift, 0.12);
-      assert.equal(stances[3]?.bear, 0.5);
+      assert.deepEqual(
+        stances.map((s) => s.event),
+        ["palms", "rightFootFree", "knee", "step", "rightKneeFree", "feet", "handsFree", "stance3"],
+      );
+      assert.deepEqual(stances[1]?.free, ["rightFoot"]);
+      assert.ok(!stances[1]?.contacts.some((c) => c.part === "rightFoot" || c.part === "rightKnee"));
+      assert.ok(stances[2]?.contacts.some((c) => c.part === "rightKnee" && c.inset === insets.knee));
+      assert.equal(stances[3]?.contacts[3]?.lift, 0.12);
+      assert.equal(stances[3]?.contacts[3]?.inset, insets.feet);
+      assert.deepEqual(stances[4]?.free, ["rightKnee"]);
+      assert.ok(!stances[4]?.contacts.some((c) => c.part === "rightFoot" || c.part === "rightKnee"));
+      assert.ok(stances[5]?.contacts.some((c) => c.part === "rightFoot" && c.inset === insets.feet));
+      assert.ok(stances[0]?.contacts.filter((c) => c.part === "leftHand" || c.part === "rightHand")
+        .every((c) => c.inset === insets.palms));
+      assert.deepEqual(stances[6]?.free, ["leftHand", "rightHand"]);
     } else {
+      assert.equal(stances[0]?.contacts[0]?.inset, -0.5);
+      assert.equal(stances[0]?.contacts[1]?.inset, -0.25);
+      assert.equal(stances[0]?.contacts[2]?.inset, -0.25);
       assert.equal(stances[1]?.bear, 0.5);
+      assert.equal(stances[1]?.contacts[0]?.inset, -0.25);
+      assert.equal(stances[1]?.contacts[1]?.inset, -0.25);
     }
   }
 });

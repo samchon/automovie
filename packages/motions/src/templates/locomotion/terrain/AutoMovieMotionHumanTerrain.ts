@@ -47,29 +47,44 @@ export namespace AutoMovieMotionHumanTerrain {
 
   export interface IScramble extends IAutoMovieMotionHumanSupport.IRow {
     on: IAutoMovieMotionTarget;
-    /** Positive seconds to each successive support. */
-    durations: readonly [number, number, number, number, number, number];
-    /** Seconds from the start of the knee and second-foot transfers until the new contact bears. */
-    bears: readonly [knee: number, feet: number];
+    /** Positive seconds to each successive support, including the two free-limb lifts. */
+    durations: readonly [
+      number, number, number, number,
+      number, number, number, number,
+    ];
     /** Positive metres above the higher endpoint for the left foot's step onto the ledge. */
     lift: number;
+    /**
+     * Longitudinal offsets onto the ledge in forearm-and-hand lengths so palms,
+     * knee and feet occupy distinct stations along the heading.
+     */
+    insets: {
+      readonly palms: number;
+      readonly knee: number;
+      readonly feet: number;
+    };
   }
 
-  /** Plant both palms, bring the right knee and left foot up, then rise clear. */
-  export function scramble({ durations, bears, lift, ...p }: IScramble): Play {
-    const palms: Contact[] = [top("leftHand"), top("rightHand")];
-    const knee = top("rightKnee");
-    const left = top("leftFoot");
-    const feet = [left, top("rightFoot")];
+  /** Plant both palms, free the right foot for the knee, step up, free the knee for the right foot, then rise clear. */
+  export function scramble({ durations, lift, insets, ...p }: IScramble): Play {
+    const palms: Contact[] = [
+      { ...top("leftHand"), inset: insets.palms },
+      { ...top("rightHand"), inset: insets.palms },
+    ];
+    const knee: Contact = { ...top("rightKnee"), inset: insets.knee };
+    const left: Contact = { ...top("leftFoot"), inset: insets.feet };
+    const feet: Contact[] = [left, { ...top("rightFoot"), inset: insets.feet }];
     return stancePlay("scramble", Base.support({
       ...p, ends: { kind: "standing" },
       stances: [
         { contacts: [...floor, ...palms], duration: durations[0], event: "palms" },
-        { contacts: [floor[0], ...palms, knee], duration: durations[1], bear: bears[0], event: "knee" },
-        { contacts: [...palms, knee, { ...left, lift }], duration: durations[2], event: "step" },
-        { contacts: [...palms, ...feet], duration: durations[3], bear: bears[1], event: "feet" },
-        { contacts: feet, free: ["leftHand", "rightHand"], duration: durations[4], event: "handsFree" },
-        { contacts: feet, duration: durations[5], event: "stance3" },
+        { contacts: [floor[0], ...palms], free: ["rightFoot"], duration: durations[1], event: "rightFootFree" },
+        { contacts: [floor[0], ...palms, knee], duration: durations[2], event: "knee" },
+        { contacts: [...palms, knee, { ...left, lift }], duration: durations[3], event: "step" },
+        { contacts: [...palms, left], free: ["rightKnee"], duration: durations[4], event: "rightKneeFree" },
+        { contacts: [...palms, ...feet], duration: durations[5], event: "feet" },
+        { contacts: feet, free: ["leftHand", "rightHand"], duration: durations[6], event: "handsFree" },
+        { contacts: feet, duration: durations[7], event: "stance3" },
       ],
     }));
   }
@@ -80,17 +95,23 @@ export namespace AutoMovieMotionHumanTerrain {
     durations: readonly [number, number, number];
     /** Seconds from the start of the landing transfer until both feet bear before releasing the seat. */
     bear: number;
-    /** Signed seat and palm offset in forearm-and-hand lengths. */
-    inset: number;
+    /**
+     * Independent signed longitudinal offsets in forearm-and-hand lengths so
+     * the seat and palms span a non-collinear support triangle on the ledge.
+     */
+    insets: {
+      readonly seat: number;
+      readonly palms: number;
+    };
   }
 
   /** Retain both hands on the ledge until both soles bear on the floor. */
-  export function slideOff({ durations, bear, inset, ...p }: ISlideOff): Play {
-    const palms = [top("leftHand"), top("rightHand")].map((contact) => ({ ...contact, inset }));
+  export function slideOff({ durations, bear, insets, ...p }: ISlideOff): Play {
+    const palms = [top("leftHand"), top("rightHand")].map((contact) => ({ ...contact, inset: insets.palms }));
     return stancePlay("slideOff", Base.support({
       ...p, ends: { kind: "standing" },
       stances: [
-        { contacts: [{ ...top("seat"), inset }, ...palms], duration: durations[0], event: "braced" },
+        { contacts: [{ ...top("seat"), inset: insets.seat }, ...palms], duration: durations[0], event: "braced" },
         { contacts: [...palms, ...floor], duration: durations[1], bear, event: "landed" },
         { contacts: floor, duration: durations[2], event: "standing" },
       ],
