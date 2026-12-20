@@ -1,0 +1,40 @@
+import type { IAutoMovieGarmentDeclaration, IAutoMovieVector2 } from "@automovie/interface";
+
+import { cutAmount } from "./cutAmount";
+
+export function cutCoordinates(
+  values: ReadonlyMap<string, number>,
+  landmarks: ReadonlyMap<string, IAutoMovieVector2>,
+): {
+  point: (p: IAutoMovieGarmentDeclaration.Point) => IAutoMovieVector2;
+  read: (c: IAutoMovieGarmentDeclaration.Coordinate) => number;
+} {
+  return { point, read };
+
+  function point(p: IAutoMovieGarmentDeclaration.Point): IAutoMovieVector2 {
+    if (typeof p !== "string") return { x: read(p.x), y: read(p.y) };
+    const result: IAutoMovieVector2 | undefined = landmarks.get(p);
+    if (!result) throw new RangeError(`Missing point ${p}`);
+    return result;
+  }
+
+  function read(c: IAutoMovieGarmentDeclaration.Coordinate): number {
+    if (typeof c === "number") return c;
+    let total: number = c.at;
+    for (const [name, share] of Object.entries(c.plus ?? {}))
+      total += share * cutAmount(values, name);
+    for (const term of c.of ?? []) {
+      const a: IAutoMovieVector2 = point(term.from);
+      const b: IAutoMovieVector2 = point(term.to);
+      const x: number = b.x - a.x;
+      const y: number = b.y - a.y;
+      if (term.measure === "angle" && !x && !y)
+        throw new RangeError("Coincident points have no direction");
+      total += term.times * (term.measure === "distance" ? Math.hypot(x, y)
+        : term.measure === "angle" ? (y === 0 && x < 0 ? 180 : Math.atan2(y, x) * 180 / Math.PI)
+        : term.measure === "x" ? x : y);
+    }
+    if (!Number.isFinite(total)) throw new RangeError("Unrepresentable coordinate");
+    return total;
+  }
+}

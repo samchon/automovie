@@ -1,0 +1,128 @@
+import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentEdge } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ICutInput } from "./ICutInput";
+import { cutGarment } from "./cutGarment";
+import { cutParameter } from "./cutParameter";
+
+function rectangle(id: string): IAutoMovieGarmentDeclaration.IPiece {
+  return {
+    id, grain: { x: 0, y: 1 },
+    runs: [
+      { id: "base", from: { x: 0, y: 0 }, allowance: 0.1, opening: "hem" },
+      { id: "right", from: { x: 2, y: 0 }, allowance: 0.1, opening: "right" },
+      { id: "top", from: { x: 2, y: 1 }, allowance: 0.1, opening: "waist" },
+      { id: "left", from: { x: 0, y: 1 }, allowance: 0.1, opening: "left" },
+    ],
+  };
+}
+
+const base: ICutInput["garment"] = {
+  name: "panel", density: 3, pieces: [rectangle("front")], seams: [],
+};
+
+test("cut offsets, mirrored dart mass, material seam and open rim agree", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces: [{ ...rectangle("front"), mirror: true,
+      darts: [{ run: "top", at: 0.5, intake: 0.5, depth: 0.5 }],
+      placement: { translation: { x: 1, y: 2, z: 3 }, pivot: { x: 2, y: 1 } },
+    }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { outlines, pattern, placements, topology } = result.value;
+  assert.equal(outlines[0]!.grossArea, 2);
+  assert.ok(Math.abs(outlines[0]!.cutArea - 2.2 * 1.2) < 1e-12);
+  assert.equal(placements.front!.pivot.x, -2);
+  assert.deepEqual(pattern.panels[0]!.darts, [
+    { edge: "top", from: 0.625, to: 0.875, apex: { x: -1.5, y: 0.5 } },
+  ]);
+  assert.ok(topology);
+  assert.equal(topology.rims.length, 1);
+  assert.equal(topology.rims[0]!.particles.length, 5);
+  assert.equal(topology.seams.length, 1);
+  const { a, b } = topology.seams[0]!;
+  assert.notEqual(a[0], b[0]);
+  assert.equal(topology.particles[a[0]!], topology.particles[b[0]!]);
+  assert.equal(topology.masses.reduce((x: number, y: number): number => x + y, 0), 3 * (2 - 0.125));
+});
+
+test("match a copied notch across opposite edges and subdivide shared particles", (): void => {
+  const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map(
+    (id: string): IAutoMovieGarmentDeclaration.IPiece => {
+      const p: IAutoMovieGarmentDeclaration.IPiece = rectangle(id);
+      return { ...p, runs: p.runs.map((run: IAutoMovieGarmentDeclaration.IRun): IAutoMovieGarmentDeclaration.IRun => {
+        if (run.id !== (id === "a" ? "right" : "left")) return run;
+        return { id: run.id, from: run.from, allowance: 0.1,
+          ...(id === "a" ? { notches: [{ id: "match", at: 0.25 }] } : {}) };
+      }) };
+    },
+  );
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, pieces, spacing: 0.5, seams: [{
+      id: "join", mark: true,
+      a: [{ panel: "a", edge: "right", from: 0, to: 1 }],
+      b: [{ panel: "b", edge: "left", from: 1, to: 0 }],
+    }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { topology, pattern } = result.value;
+  assert.ok(topology);
+  const edge: IAutoMovieGarmentEdge = pattern.panels[1]!.edges[3]!;
+  assert.deepEqual(edge.notches, [{ id: "match", at: 0.75 }]);
+  const seam = topology.seams[0]!;
+  assert.deepEqual(seam.notches, [null, "match", null, null]);
+  for (const [i, a] of seam.a.entries())
+    assert.equal(topology.particles[a], topology.particles[seam.b[i]!]);
+  assert.equal(topology.rims.length, 1);
+  assert.ok(Math.abs(topology.masses.reduce((x: number, y: number): number => x + y, 0) - 12) < 1e-12);
+});
+
+test("measured section and height drive a coupled length fitting", (): void => {
+  const x: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { width: 1 } };
+  const y: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { length: 1 } };
+  const result: ReturnType<typeof cutGarment> = cutGarment({
+    sections: { waist: { center: { x: 3, y: 1, z: 4 }, frontLeft: 0.25, frontRight: 0.25, backLeft: 0.25, backRight: 0.25 } },
+    garment: { ...base, density: null, figures: [
+      { id: "arc", value: { type: "section", section: "waist", arc: "frontLeft" } },
+      { id: "level", value: { type: "section-height", section: "waist" } },
+    ], unknowns: [{ id: "width", below: 2 }, { id: "length", below: 2 }],
+    solve: [{ unknowns: ["width", "length"], lengths: [
+      { runs: [{ piece: "p", run: "base" }], equals: "arc" },
+      { runs: [{ piece: "p", run: "right" }], equals: "level" },
+    ] }],
+    pieces: [{ id: "p", grain: { x: 1, y: 0 }, runs: [
+      { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
+      { id: "right", from: { x, y: 0 }, allowance: 0 },
+      { id: "top", from: { x, y }, allowance: 0 },
+      { id: "left", from: { x: 0, y }, allowance: 0 },
+    ] }] },
+  });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.value.solution.width, 0.25);
+  assert.equal(result.value.solution.length, 1);
+  assert.equal(result.value.topology, null);
+});
+
+test("a minimum cannot hide overflow, a pole or an unavailable section", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, figures: [
+      { id: "a", value: { type: "least", values: [{ type: "product", values: [Number.MAX_VALUE, 2] }, 1] } },
+      { id: "b", value: { type: "leastBy", values: [{ value: 1, by: 1 }, { value: 2, by: { type: "tan", degrees: 90 } }] } },
+      { id: "c", value: { type: "section-height", section: "missing" } },
+      { id: "d", value: "c" },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments), [
+    ["figures", 0, "value", "values", 0],
+    ["figures", 1, "value", "values", 1, "by"],
+    ["figures", 2, "value", "section"],
+  ]);
+});
+
+test("a quadratic station uses arc length and refuses two crossings", (): void => {
+  const control = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }];
+  assert.equal(cutParameter(control, "fraction", 0.25), 0.5);
+  assert.equal(cutParameter([{ x: 1, y: 0 }, { x: -1, y: 1 }, { x: 1, y: 2 }], "x", 0.25), undefined);
+});
