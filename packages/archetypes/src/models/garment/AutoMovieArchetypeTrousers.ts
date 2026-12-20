@@ -11,8 +11,7 @@ import { declareTrousers } from "../../internal/garment-trousers/declareTrousers
 export namespace AutoMovieArchetypeTrousers {
   /**
    * Arcs from centre front or centre back to the side, one per body
-   * quadrant. `AutoMovieHumanGarmentWearer.section` measures skin arcs in
-   * this form.
+   * quadrant. Give a section name instead to size the cut on a wearer.
    */
   export interface IQuarters {
     readonly frontLeft: number;
@@ -32,7 +31,7 @@ export namespace AutoMovieArchetypeTrousers {
     /** Distance below the waist. */
     readonly drop: number;
     /** Skin arcs at this level. */
-    readonly arcs: IQuarters;
+    readonly arcs: string | IQuarters;
     /** Signed addition to each arc. */
     readonly ease: IQuarters;
   }
@@ -85,11 +84,11 @@ export namespace AutoMovieArchetypeTrousers {
      */
     readonly density?: number;
     /** Skin arcs at the supported waist. */
-    readonly waist: IQuarters;
+    readonly waist: string | IQuarters;
     /** Signed addition to each sewn waist arc. */
     readonly waistEase: IQuarters;
     /** Skin arcs at the full seat. */
-    readonly seat: IQuarters;
+    readonly seat: string | IQuarters;
     /** Signed addition to each seat arc. */
     readonly seatEase: IQuarters;
     /**

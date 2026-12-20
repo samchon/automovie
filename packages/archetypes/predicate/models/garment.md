@@ -20,7 +20,7 @@ The public function passes the blocks in input order. It returns the piece speci
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration describes sleeve cap unknowns, seams, closures and limits. The public function performs no fit.
+Named trunk sections select each quarter separately. The declaration describes sleeve cap unknowns, seams, closures and limits. The public function performs no fit.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -48,7 +48,7 @@ The declaration records the quarters, dart conditions, curves and allowances. Th
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The function accepts measured waist and hip sections in a common frame and supplies the style separately.
+Named sections supply four arc references and a vertical centre reference. The compiler resolves the waist, hip and profile heights in one wearer frame. A standalone draft can specify its own measurements.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -76,7 +76,7 @@ The public function passes through the declared waist, seat, seam and passage co
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration places the chosen lower layer before the upper one and carries support and coverage requirements. It receives no skin vertices.
+A named girth is a sum of the four section arcs. The declaration places the chosen lower layer before the upper one and carries support and coverage requirements. It receives no skin vertices.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

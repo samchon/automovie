@@ -1,6 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 
 /**
@@ -14,24 +15,27 @@ export function briefsFigures(
   const { scale, rise, gusset, split, back } = UMBRA_BLOCK;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return [
+    { id: "measures.waist", value: sectionGirth(measures.waist) },
+    { id: "measures.hips", value: sectionGirth(measures.hips) },
+    { id: "measures.seat", value: sectionGirth(measures.seat) },
     { id: "crossSeam", value: crossSeam },
     // 97-98.
-    { id: "middle", value: { product: [scale.y, crossSeam, 0.5] } },
+    { id: "middle", value: { type: "product", values: [scale.y, crossSeam, 0.5] } },
     // 79-92 and 127-136.
-    { id: "seat", value: { product: [measures.seat, 0.25, scale.x] } },
-    { id: "hips", value: { product: [measures.hips, 0.25, scale.x] } },
-    { id: "leg", value: { product: [waistToSeat, scale.y] } },
+    { id: "seat", value: { type: "product", values: ["measures.seat", 0.25, scale.x] } },
+    { id: "hips", value: { type: "product", values: ["measures.hips", 0.25, scale.x] } },
+    { id: "leg", value: { type: "product", values: [waistToSeat, scale.y] } },
     {
       id: "band",
       value: {
-        product: [
+        type: "product", values: [
           {
-            sum: [
+            type: "sum", values: [
               waistToSeat,
               {
-                product: [
+                type: "product", values: [
                   -1,
-                  { sum: [waistToSeat, { product: [-1, waistToHips] }] },
+                  { type: "sum", values: [waistToSeat, { type: "product", values: [-1, waistToHips] }] },
                   rise,
                 ],
               },
@@ -44,31 +48,31 @@ export function briefsFigures(
     {
       id: "width",
       value: {
-        sum: [
+        type: "sum", values: [
           "seat",
-          { product: [{ sum: ["hips", { product: [-1, "seat"] }] }, rise] },
+          { type: "product", values: [{ type: "sum", values: ["hips", { type: "product", values: [-1, "seat"] }] }, rise] },
         ],
       },
     },
     // 103-113.
-    { id: "narrow", value: { product: [crossSeamFront, scale.y] } },
+    { id: "narrow", value: { type: "product", values: [crossSeamFront, scale.y] } },
     {
       id: "gussetHalf",
-      value: { product: [crossSeam, 0.5, gusset, scale.x] },
+      value: { type: "product", values: [crossSeam, 0.5, gusset, scale.x] },
     },
     // 157-161.
     {
       id: "splitDepth",
       value: {
-        sum: [
+        type: "sum", values: [
           "narrow",
           {
-            product: [
+            type: "product", values: [
               {
-                sum: [
-                  { product: [2, "middle"] },
-                  { product: [-1, "leg"] },
-                  { product: [-1, "narrow"] },
+                type: "sum", values: [
+                  { type: "product", values: [2, "middle"] },
+                  { type: "product", values: [-1, "leg"] },
+                  { type: "product", values: [-1, "narrow"] },
                 ],
               },
               split,
@@ -80,21 +84,21 @@ export function briefsFigures(
     // The back's levels, from the far end of the sheet.
     {
       id: "backBand",
-      value: { sum: [{ product: [2, "middle"] }, { product: [-1, "band"] }] },
+      value: { type: "sum", values: [{ type: "product", values: [2, "middle"] }, { type: "product", values: [-1, "band"] }] },
     },
     {
       id: "backLeg",
-      value: { sum: [{ product: [2, "middle"] }, { product: [-1, "leg"] }] },
+      value: { type: "sum", values: [{ type: "product", values: [2, "middle"] }, { type: "product", values: [-1, "leg"] }] },
     },
     // 295-298.
     {
       id: "full",
       value: {
-        sum: [
+        type: "sum", values: [
           "middle",
           {
-            product: [
-              { sum: ["middle", { product: [-1, "leg"] }] },
+            type: "product", values: [
+              { type: "sum", values: ["middle", { type: "product", values: [-1, "leg"] }] },
               back.full.y,
             ],
           },

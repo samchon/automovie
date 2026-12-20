@@ -1,11 +1,18 @@
-import assert from "node:assert/strict";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieGarmentFabric,
-  IAutoMovieGarmentWearer,
+  IAutoMovieCompilerFinding,
+  IAutoMovieDressingSurface,
+  IAutoMovieGarmentStretchSet,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypePattern } from "./AutoMovieArchetypePattern";
 import { AutoMovieArchetypeUnderwear } from "./AutoMovieArchetypeUnderwear";
 
 const FABRIC: IAutoMovieGarmentFabric = {
@@ -20,7 +27,7 @@ const FABRIC: IAutoMovieGarmentFabric = {
 };
 
 /** A neutral cylindrical trunk with the limb landmarks underwear reads. */
-function wearer(): IAutoMovieGarmentWearer {
+function wearer(): IAutoMovieDressingSurface {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let row = 0; row <= 120; ++row)
@@ -37,6 +44,7 @@ function wearer(): IAutoMovieGarmentWearer {
       indices.push(a, b, a + 32, b, b + 32, a + 32);
     }
   return {
+    type: "surface",
     positions: Float64Array.from(positions),
     indices: Uint32Array.from(indices),
     joints: {
@@ -85,53 +93,114 @@ const BOTH: IAutoMovieHumanUnderwear = {
   color: "#124155",
 };
 
+function layers(
+  skin: IAutoMovieDressingSurface,
+  params: AutoMovieArchetypeUnderwear.IParams,
+  choice: IAutoMovieHumanUnderwear,
+): IAutoMovieResult<
+  IAutoMovieModelProducts["layers"],
+  IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+  null
+> {
+  const set: IAutoMovieGarmentStretchSet =
+    AutoMovieArchetypeUnderwear.draft(params, choice);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    return compiler.model.product(
+      {
+        type: "dressing",
+        id: "sports",
+        wearer: skin,
+        layers: set.layers.map(({ name, garment, support, color }) => ({
+          id: name,
+          garment,
+          color,
+          ...support,
+        })),
+        coverage: set.coverage,
+      },
+      { type: "layers" },
+    );
+  } finally {
+    compiler.close();
+  }
+}
 describe("AutoMovieArchetypeUnderwear", (): void => {
+  test("cuts the named waist arc of the selected dressing", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const added = compiler.add({
+        type: "dressing",
+        id: "stand",
+        wearer: wearer(),
+        layers: [],
+      });
+      assert.ok(added.success, JSON.stringify(added));
+      const dressing = { target: "dressing", id: "stand" } as const;
+      const waist = compiler.model.product(dressing, { type: "section", name: "waist" });
+      assert.ok(waist.success, JSON.stringify(waist));
+      const block = AutoMovieArchetypePattern.draft([{
+        id: "quarter",
+        waist: { type: "section", section: "waist", arc: "frontLeft" },
+        ease: 0,
+        hem: 0.3,
+        length: 0.5,
+        allowance: 0,
+        grain: { x: 0, y: 1 },
+      }]);
+      const cut = compiler.model.product(block, { type: "cut", dressing });
+      assert.ok(cut.success, JSON.stringify(cut));
+      assert.equal(cut.value.solution["quarter.width"], waist.value.frontLeft);
+    } finally {
+      compiler.close();
+    }
+  });
   test("omits a garment chosen as none, leaving no layer to cover its region", (): void => {
-    const skin: IAutoMovieGarmentWearer = wearer();
-    const bare = AutoMovieArchetypeUnderwear.preparePose(
+    const skin: IAutoMovieDressingSurface = wearer();
+    const bare = layers(
       skin,
       PARAMS,
       { top: "none", bottom: "none", color: "#124155" },
     );
     assert.ok(bare.success, JSON.stringify(bare));
-    assert.equal(bare.value.layers.length, 0);
+    assert.equal(bare.value.length, 0);
   });
 
   test("refuses negative stretch and clearance below half the fabric thickness", (): void => {
-    const skin: IAutoMovieGarmentWearer = wearer();
+    const skin: IAutoMovieDressingSurface = wearer();
     for (const [change, field] of [
       [{ stretch: -0.1 }, "stretch"],
       [{ clearance: 0 }, "clearance"],
     ] satisfies [Partial<AutoMovieArchetypeUnderwear.IParams["support"]>, string][]) {
-      const fit = AutoMovieArchetypeUnderwear.preparePose(
+      const fit = layers(
         skin,
         { ...PARAMS, support: { ...PARAMS.support, ...change } },
         BOTH,
       );
       assert.ok(!fit.success, field);
       assert.ok(
-        fit.errors.some((error) => error.axis === field),
+        fit.errors.some((error) => error.path === field),
         `${field}: ${JSON.stringify(fit.errors)}`,
       );
     }
   });
 
   test("refuses an invalid underwear colour by its layer path", (): void => {
-    const skin: IAutoMovieGarmentWearer = wearer();
-    const fit = AutoMovieArchetypeUnderwear.preparePose(skin, PARAMS, {
+    const skin: IAutoMovieDressingSurface = wearer();
+    const fit = layers(skin, PARAMS, {
       ...BOTH,
       color: "not-a-colour",
     });
     assert.ok(!fit.success);
     assert.ok(
-      fit.errors.some((error) => error.axis === "layers[0].color"),
+      fit.errors.some((error) => error.path === "layers[0].color"),
       JSON.stringify(fit.errors),
     );
   });
 
   test("refuses impossible measures with their public fields", (): void => {
-    const skin: IAutoMovieGarmentWearer = wearer();
-    const bad = AutoMovieArchetypeUnderwear.preparePose(
+    const skin: IAutoMovieDressingSurface = wearer();
+    const bad = layers(
       skin,
       {
         ...PARAMS,

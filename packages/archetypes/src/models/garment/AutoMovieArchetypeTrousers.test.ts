@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
@@ -48,27 +49,27 @@ const params: AutoMovieArchetypeTrousers.IParams = {
 
 describe("AutoMovieArchetypeTrousers", (): void => {
   it("cuts a pair from a wearer's measures", (): void => {
-    assert.equal(AutoMovieArchetypeTrousers.draft(params).success, true);
+    assert.equal(cutGarment(AutoMovieArchetypeTrousers.draft(params)).success, true);
   });
 
   it("cuts the same pair whichever leg is longer, one quarter changed apart", (): void => {
     const longer = { ...leg, inseam: 0.78 };
     assert.equal(
-      AutoMovieArchetypeTrousers.draft({ ...params, left: longer }).success,
+      cutGarment(AutoMovieArchetypeTrousers.draft({ ...params, left: longer })).success,
       true,
     );
     assert.equal(
-      AutoMovieArchetypeTrousers.draft({ ...params, right: longer }).success,
+      cutGarment(AutoMovieArchetypeTrousers.draft({ ...params, right: longer })).success,
       true,
     );
   });
 
   it("refuses a leg whose inseam is shorter than the rise below the fork", (): void => {
     assert.equal(
-      AutoMovieArchetypeTrousers.draft({
+      cutGarment(AutoMovieArchetypeTrousers.draft({
         ...params,
         left: { ...leg, inseam: -0.1 },
-      }).success,
+      })).success,
       false,
     );
   });
@@ -89,20 +90,20 @@ describe("AutoMovieArchetypeTrousers", (): void => {
   });
 
   it("refuses a dart below the full seat with the depth it was given", (): void => {
-    const cut = AutoMovieArchetypeTrousers.draft({
+    const cut = cutGarment(AutoMovieArchetypeTrousers.draft({
       ...params,
       darts: [{ quarter: "backLeft", intake: 0.02, depth: 0.2, centre: 0.08 }],
-    });
+    }));
     assert.ok(!cut.success);
     assert.deepEqual(
-      cut.errors.map((error) => [error.axis, error.value]),
+      cut.errors.map((error) => [error.path, error.value]),
       [["darts[0].depth", 0.2]],
     );
   });
 
   it("refuses a seat ease that takes the seat narrower than the waist", (): void => {
     assert.equal(
-      AutoMovieArchetypeTrousers.draft({ ...params, seatEase: even(-0.2) })
+      cutGarment(AutoMovieArchetypeTrousers.draft({ ...params, seatEase: even(-0.2) }))
         .success,
       false,
     );

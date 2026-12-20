@@ -10,8 +10,7 @@ import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 export namespace AutoMovieArchetypeShirt {
   /**
    * Arcs from centre front or centre back to the side, one per body
-   * quadrant. `AutoMovieHumanGarmentWearer.section` measures skin arcs in
-   * this form.
+   * quadrant. Give a section name instead to size the cut on a wearer.
    */
   export interface IQuarters {
     readonly frontLeft: number;
@@ -25,7 +24,7 @@ export namespace AutoMovieArchetypeShirt {
     /** Distance below the armhole base. */
     readonly drop: number;
     /** Skin arcs at this level. */
-    readonly arcs: IQuarters;
+    readonly arcs: string | IQuarters;
     /** Signed addition to each arc. */
     readonly ease: IQuarters;
   }
@@ -69,11 +68,11 @@ export namespace AutoMovieArchetypeShirt {
     readonly left: ISide;
     readonly right?: ISide;
     /** Skin arcs at the chest, level with the armhole base. */
-    readonly chest: IQuarters;
+    readonly chest: string | IQuarters;
     /** Signed addition to each chest arc. */
     readonly chestEase: IQuarters;
     /** Skin arcs at the level of the hem. */
-    readonly hip: IQuarters;
+    readonly hip: string | IQuarters;
     /** Signed addition to each hem arc. */
     readonly hipEase: IQuarters;
     /**

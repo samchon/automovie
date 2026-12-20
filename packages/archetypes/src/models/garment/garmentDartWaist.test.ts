@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
@@ -68,7 +69,7 @@ const SLACK: number = 2e-3;
 describe("the waist beside a dart", (): void => {
   for (const centre of [0.06, 0.08])
     it(`keeps the eased waist and the stated intake of trousers with the dart at ${centre}`, (): void => {
-      const cut = AutoMovieArchetypeTrousers.draft({
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft({
         waist: even(WAIST),
         waistEase: even(0),
         seat: even(0.23),
@@ -90,7 +91,7 @@ describe("the waist beside a dart", (): void => {
         })),
         allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
         segments: 12,
-      } as AutoMovieArchetypeTrousers.IParams);
+      }));
       assert.ok(cut.success, JSON.stringify(cut));
       for (const panel of ["leftBack", "rightBack"]) {
         const mouth: number = length(edge(cut.value, panel, "mouth").points);
@@ -119,7 +120,7 @@ describe("the waist beside a dart", (): void => {
 
   it("keeps the eased waist of each skirt quarter beside its dart", (): void => {
     const quarter = { waist: WAIST, hip: 0.24, centre: 0.07, depth: 0.09 };
-    const cut = AutoMovieArchetypeSkirt.draft({
+    const cut = cutGarment(AutoMovieArchetypeSkirt.draft({
       frontLeft: quarter,
       frontRight: quarter,
       backLeft: quarter,
@@ -132,7 +133,7 @@ describe("the waist beside a dart", (): void => {
       density: 0.22658,
       spacing: 0.06,
       allowances: { seam: 0.01, hem: 0.03, waist: 0.01 },
-    });
+    }));
     assert.ok(cut.success, JSON.stringify(cut));
     for (const panel of ["front", "back"])
       for (const side of ["left", "right"]) {

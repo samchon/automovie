@@ -9,8 +9,9 @@ import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sectionArc } from "../garment-pattern/sectionArc";
+import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { combine } from "../model-laws/combine";
 import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
 import { shirtArmhole } from "./shirtArmhole";
 import { shirtCap } from "./shirtCap";
@@ -39,6 +40,8 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
  */
 export function declareShirt(params: Shirt.IParams): IAutoMovieGarmentDeclaration {
   return {
+    type: "garment",
+    id: "shirt",
     name: "shirt",
     density: params.density,
     spacing: params.spacing,
@@ -142,16 +145,16 @@ function figures(
   params: Shirt.IParams,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop, band } = params;
-  const below = (length: number, share: number, part: number) => ({
-    sum: [length, { product: [-share, part] }],
+  const below = (length: number, share: number, part: number): IAutoMovieGarmentDeclaration.Formula => ({
+    type: "sum", values: [length, { type: "product", values: [-share, part] }],
   });
   return [
-    { id: "hemLevel", value: { product: [-1, torso] } },
+    { id: "hemLevel", value: { type: "product", values: [-1, torso] } },
     { id: "underarm", value: below(torso, 1, depth) },
     { id: "pitchLevel", value: below(torso, 1 / 2, depth) },
     { id: "upperLevel", value: below(torso, 1 / 4, depth) },
     // `base.mjs` 181-183, a fifth of half the armhole's depth.
-    { id: "tipLength", value: { product: [depth, 1 / 2 / 5] } },
+    { id: "tipLength", value: { type: "product", values: [depth, 1 / 2 / 5] } },
     { id: "front.neck", value: below(torso, 1, frontDrop) },
     { id: "back.neck", value: below(torso, 1, backDrop) },
     {
@@ -161,42 +164,42 @@ function figures(
     {
       id: "deeper",
       value: {
-        product: [
-          { sum: GARMENT_QUARTERS.map((name) => params.chest[name]) },
+        type: "product", values: [
+          { type: "sum", values: GARMENT_QUARTERS.map((name) => sectionArc(params.chest, name)) },
           BRIAN_BLOCK.deeper,
         ],
       },
     },
-    ...SIDES.flatMap((side) => {
+    ...SIDES.flatMap((side): IAutoMovieGarmentDeclaration.IFigure[] => {
       const s: Shirt.ISide = params[side] ?? params.left;
       return [
         ...shirtWidths(params, side),
         {
           id: `${side}.sleeveX`,
-          value: { product: [side === "left" ? 1 : -1, s.shoulder] },
+          value: { type: "product", values: [side === "left" ? 1 : -1, s.shoulder] },
         },
         // The roll of the sleeve's pieces, along the arm from hanging down.
         {
           id: `${side}.roll`,
           value: {
-            product: [
+            type: "product", values: [
               side === "left" ? 1 : -1,
               below(90, 1, s.lowered ?? 0),
             ],
           },
         },
-        { id: `${side}.pitch`, value: { product: [s.shoulder, BRIAN_BLOCK.pitch] } },
-        { id: `${side}.girth`, value: { sum: [s.arm, s.ease] } },
+        { id: `${side}.pitch`, value: { type: "product", values: [s.shoulder, BRIAN_BLOCK.pitch] } },
+        { id: `${side}.girth`, value: { type: "sum", values: [s.arm, s.ease] } },
         {
           id: `${side}.capStart`,
-          value: { product: [`${side}.girth`, BRIAN_BLOCK.cap.height] },
+          value: { type: "product", values: [`${side}.girth`, BRIAN_BLOCK.cap.height] },
         },
         // The cuff takes the rest of the sleeve's length.
         { id: `${side}.sleeveLength`, value: below(s.length, 1, band) },
-        { id: `${side}.cuffHalf`, value: { product: [s.cuff, 1 / 2] } },
+        { id: `${side}.cuffHalf`, value: { type: "product", values: [s.cuff, 1 / 2] } },
         {
           id: `${side}.cuffTop`,
-          value: { sum: [s.length, GARMENT_STAND.cuff] },
+          value: { type: "sum", values: [s.length, GARMENT_STAND.cuff] },
         },
       ];
     }),
@@ -251,7 +254,7 @@ function pieces(
   const out: number = side === "left" ? 1 : -1;
   const trunk = (face: Face, gap: number) => ({
     translation: {
-      x: combine([out, gap]),
+      x: out * gap,
       y: figure("hemLevel"),
       z: GARMENT_STAND.bodice[face],
     },
@@ -332,7 +335,7 @@ function pieces(
           // The facing stands between the front and the middle.
           placement: trunk(
             face,
-            combine([isFront ? 2 : 1, GARMENT_STAND.middle]),
+            (isFront ? 2 : 1) * GARMENT_STAND.middle,
           ),
           points: [
             ...collar.points,
@@ -459,7 +462,6 @@ function pieces(
 
 function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
   const { torso, depth, halfNeck, placket, stations } = params;
-  const arcs = { above: 0, reason: "a skin arc is positive" };
   const eases = { reason: "an ease is a finite length" };
   const cuts = { minimum: 0, reason: "a cut line lies outside its stitch line" };
   return [
@@ -511,9 +513,9 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       reason: "the facing is narrower than half the neck",
     },
     ...garmentLimits("allowance", params.allowance, ["seam", "neck", "hem", "cuff"], cuts),
-    ...garmentLimits("chest", params.chest, GARMENT_QUARTERS, arcs),
+    ...sectionLimits("chest", params.chest),
     ...garmentLimits("chestEase", params.chestEase, GARMENT_QUARTERS, eases),
-    ...garmentLimits("hip", params.hip, GARMENT_QUARTERS, arcs),
+    ...sectionLimits("hip", params.hip),
     ...garmentLimits("hipEase", params.hipEase, GARMENT_QUARTERS, eases),
     ...params.levels.flatMap((level, i) => [
       {
@@ -523,7 +525,7 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
         below: "underarm",
         reason: "each level lies below the last, between the armhole and the hem",
       },
-      ...garmentLimits(`levels[${i}].arcs`, level.arcs, GARMENT_QUARTERS, arcs),
+      ...sectionLimits(`levels[${i}].arcs`, level.arcs),
       ...garmentLimits(`levels[${i}].ease`, level.ease, GARMENT_QUARTERS, eases),
     ]),
     ...stations.map((y, i) => ({

@@ -22,16 +22,19 @@ export function declareBlocks(
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
 ): IAutoMovieGarmentDeclaration {
   return {
+    type: "garment",
+    id: "blocks",
     name: "blocks",
     density: null,
     seams: [],
-    figures: blocks.flatMap(({ id, hem, waist, ease, dart }) => [
+    figures: blocks.flatMap(({ id, hem, waist, ease, dart }): IAutoMovieGarmentDeclaration.IFigure[] => [
+      { id: `${id}.waist`, value: waist },
       { id: `${id}.hem`, value: hem },
-      { id: `${id}.easeFloor`, value: { product: [-1, waist] } },
+      { id: `${id}.easeFloor`, value: { type: "product", values: [-1, `${id}.waist`] } },
       {
         id: `${id}.width`,
         value: {
-          sum: [waist, ease, ...(dart === undefined ? [] : [dart.intake])],
+          type: "sum", values: [`${id}.waist`, ease, ...(dart === undefined ? [] : [dart.intake])],
         },
       },
     ]),
@@ -72,7 +75,15 @@ export function declareBlocks(
       };
     }),
     limits: blocks.flatMap((block) => [
-      ...garmentLimits(block.id, block, ["waist", "hem", "length"], {
+      {
+        path: `${block.id}.waist`,
+        value: typeof block.waist === "number"
+          ? block.waist
+          : share(`${block.id}.waist`, 1),
+        above: 0,
+        reason: "a block has a positive waist arc",
+      },
+      ...garmentLimits(block.id, block, ["hem", "length"], {
         above: 0,
         reason: "a block has a positive measure",
       }),

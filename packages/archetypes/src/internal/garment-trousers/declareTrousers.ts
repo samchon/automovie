@@ -7,8 +7,8 @@ import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garmen
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { combine } from "../model-laws/combine";
 import { trouserFigures } from "./trouserFigures";
 import { trouserPoints } from "./trouserPoints";
 
@@ -53,6 +53,8 @@ export function declareTrousers(
   const { rise, depth, band } = params;
   const centre = ["rise", "crotch"];
   return {
+    type: "garment",
+    id: "trousers",
     name: "trousers",
     density: params.density ?? 1,
     spacing: params.spacing,
@@ -241,7 +243,7 @@ function piece(
     placement: {
       pivot: top("fork"),
       translation: {
-        x: combine([side === "left" ? 1 : -1, GARMENT_STAND.middle]),
+        x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
         y: { at: 0, plus: { rise: -1 } },
         z: GARMENT_STAND.bottoms[face],
       },
@@ -451,9 +453,9 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
     ...(params.spacing === undefined
       ? []
       : [{ path: "spacing", value: params.spacing, ...positive }]),
-    ...garmentLimits("waist", params.waist, GARMENT_QUARTERS, positive),
+    ...sectionLimits("waist", params.waist),
     ...garmentLimits("waistEase", params.waistEase, GARMENT_QUARTERS, eases),
-    ...garmentLimits("seat", params.seat, GARMENT_QUARTERS, positive),
+    ...sectionLimits("seat", params.seat),
     ...garmentLimits("seatEase", params.seatEase, GARMENT_QUARTERS, eases),
     ...GARMENT_QUARTERS.flatMap((name) => {
       const id: string = QUARTER[name];
@@ -490,7 +492,7 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
         below: params.depth,
         reason: "each level lies below the last and above the full seat",
       },
-      ...garmentLimits(`levels[${i}].arcs`, level.arcs, GARMENT_QUARTERS, positive),
+      ...sectionLimits(`levels[${i}].arcs`, level.arcs),
       ...garmentLimits(`levels[${i}].ease`, level.ease, GARMENT_QUARTERS, eases),
     ]),
     ...params.darts.flatMap((dart, i) => [

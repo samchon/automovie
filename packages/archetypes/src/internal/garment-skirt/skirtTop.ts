@@ -33,29 +33,29 @@ export function skirtTop(
     // 118, 128-133 and 243-245, the hip's depth taken with the back's rise.
     {
       id: id("excess"),
-      value: { sum: [id("hipArc"), { product: [-1, id("waistArc")] }] },
+      value: { type: "sum", values: [id("hipArc"), { type: "product", values: [-1, id("waistArc")] }] },
     },
     {
       id: id("lean"),
       value: {
-        product: [{ tan: inclination }, "hipDrop", SKIRT_EXTENT[face]],
+        type: "product", values: [{ type: "tan", value: inclination }, "hipDrop", SKIRT_EXTENT[face]],
       },
     },
-    { id: id("run"), value: { least: [id("lean"), id("excess")] } },
+    { id: id("run"), value: { type: "least", values: [id("lean"), id("excess")] } },
     {
       id: id("intake"),
-      value: { sum: [id("excess"), { product: [-1, id("run")] }] },
+      value: { type: "sum", values: [id("excess"), { type: "product", values: [-1, id("run")] }] },
     },
     // 124-125, the caller stating the depth under the front's waist.
-    { id: id("depth"), value: { sum: [quarter.depth, `${face}.rise`] } },
+    { id: id("depth"), value: { type: "sum", values: [quarter.depth, `${face}.rise`] } },
     // 120, the body's girth shared among the four quarters.
     {
       id: id("low"),
       value: {
-        sum: [id("hipArc"), { product: ["girth", { sum: [flare, -1] }, 0.25] }],
+        type: "sum", values: [id("hipArc"), { type: "product", values: ["girth", { type: "sum", values: [flare, -1] }, 0.25] }],
       },
     },
     // 136, the left side lower by what the right side is higher.
-    { id: id("tilt"), value: { product: [{ tan: lowAngle }, id("low")] } },
+    { id: id("tilt"), value: { type: "product", values: [{ type: "tan", value: lowAngle }, id("low")] } },
   ];
 }

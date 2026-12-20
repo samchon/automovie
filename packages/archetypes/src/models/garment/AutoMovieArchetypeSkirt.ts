@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeSkirt {
 
   /** Minimum signed ease in metres relative to each observed skin arc. */
   export interface IStation {
-    readonly section: IAutoMovieGarmentSection;
+    readonly section: string | IAutoMovieGarmentSection;
     readonly ease: Omit<IAutoMovieGarmentSection, "center">;
   }
 
@@ -118,14 +118,14 @@ export namespace AutoMovieArchetypeSkirt {
    * Declare a skirt for two level sections of one wearer in the same frame. The
    * measured split is kept even when the left and right totals differ.
    *
-   * @param waist The wearer's skin arcs at the waist.
-   * @param hip The skin arcs at the hip.
+   * @param waist Waist section name or independent drafting measurements.
+   * @param hip Hip section name or independent drafting measurements.
    * @param style The signed ease, darts and length of the skirt.
    * @returns The panel declarations with the measured quarters and style.
    */
   export function fromSections(
-    waist: IAutoMovieGarmentSection,
-    hip: IAutoMovieGarmentSection,
+    waist: string | IAutoMovieGarmentSection,
+    hip: string | IAutoMovieGarmentSection,
     style: IStyle,
   ): IAutoMovieGarmentDeclaration {
     return declareSkirtFromSections(waist, hip, style);

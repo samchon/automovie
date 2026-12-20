@@ -2,9 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { AutoMovieArchetypePattern } from "./AutoMovieArchetypePattern";
 
-const BLOCK: AutoMovieArchetypePattern.IBlock = {
+const BLOCK: AutoMovieArchetypePattern.IBlock & Record<"waist", number> = {
   id: "front",
   waist: 0.336,
   ease: 0.008,
@@ -17,7 +18,7 @@ const BLOCK: AutoMovieArchetypePattern.IBlock = {
 
 describe("AutoMovieArchetypePattern", (): void => {
   test("cuts one block's eased waist, dart intake, hem, length and gross area", (): void => {
-    const result = AutoMovieArchetypePattern.draft([BLOCK]);
+    const result = cutGarment(AutoMovieArchetypePattern.draft([BLOCK]));
     assert.ok(result.success, JSON.stringify(result));
     const cut = result.value;
     assert.equal(cut.pattern.panels.length, 1);
@@ -32,9 +33,9 @@ describe("AutoMovieArchetypePattern", (): void => {
 
   test("adds the cut allowance outside the stitch line", (): void => {
     const width: number = BLOCK.waist + BLOCK.ease;
-    const cut = AutoMovieArchetypePattern.draft([
+    const cut = cutGarment(AutoMovieArchetypePattern.draft([
       { ...BLOCK, hem: width, dart: undefined, allowance: 0.01 },
-    ]);
+    ]));
     assert.ok(cut.success, JSON.stringify(cut));
     const expectedWidth: number = width + 2 * 0.01;
     const expectedHeight: number = BLOCK.length + 2 * 0.01;
@@ -42,10 +43,19 @@ describe("AutoMovieArchetypePattern", (): void => {
     assert.ok(cut.value.outlines[0]!.cutArea > cut.value.outlines[0]!.grossArea);
   });
 
+  test("refuses a referenced waist without its wearer", (): void => {
+    const cut = cutGarment(AutoMovieArchetypePattern.draft([
+      { ...BLOCK, waist: { type: "section", section: "waist", arc: "frontLeft" } },
+    ]));
+    assert.ok(!cut.success);
+    assert.equal(cut.value, null);
+    assert.ok(cut.errors.length > 0);
+  });
+
   test("reproduces the same cut for the same blocks", (): void => {
     assert.deepEqual(
-      AutoMovieArchetypePattern.draft([BLOCK]),
-      AutoMovieArchetypePattern.draft([BLOCK]),
+      cutGarment(AutoMovieArchetypePattern.draft([BLOCK])),
+      cutGarment(AutoMovieArchetypePattern.draft([BLOCK])),
     );
   });
 
@@ -58,7 +68,7 @@ describe("AutoMovieArchetypePattern", (): void => {
       [{ dart: { intake: 0, depth: 0.1 } }, "front.dart.intake"],
       [{ dart: { intake: 0.02, depth: 0.6 } }, "front.dart.depth"],
     ] satisfies [Partial<AutoMovieArchetypePattern.IBlock>, string][]) {
-      const result = AutoMovieArchetypePattern.draft([{ ...BLOCK, ...change }]);
+      const result = cutGarment(AutoMovieArchetypePattern.draft([{ ...BLOCK, ...change }]));
       assert.ok(!result.success, field);
       assert.ok(
         result.errors.some((error) => error.path.includes(field)),

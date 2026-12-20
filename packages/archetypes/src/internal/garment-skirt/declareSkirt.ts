@@ -74,6 +74,8 @@ export function declareSkirt(
     positive,
   });
   return {
+    type: "garment",
+    id: "skirt",
     name: "skirt",
     density,
     spacing,
@@ -81,7 +83,7 @@ export function declareSkirt(
       { id: "hipDrop", value: hipDrop },
       ...figures,
       ...FACES.flatMap((face) =>
-        SIDES.flatMap((side) => {
+        SIDES.flatMap((side): IAutoMovieGarmentDeclaration.IFigure[] => {
           const id: string = `${face}.${side}`;
           return [
             { id: `${id}.hipArc`, value: quarters[face][side].hip },
@@ -89,12 +91,12 @@ export function declareSkirt(
             {
               id: `${id}.hipOverWaist`,
               value: {
-                sum: [`${id}.hipArc`, { product: [-1, `${id}.waistArc`] }],
+                type: "sum", values: [`${id}.hipArc`, { type: "product", values: [-1, `${id}.waistArc`] }],
               },
             },
             {
               id: `${id}.belowWaist`,
-              value: { product: [-1, `${id}.waistArc`] },
+              value: { type: "product", values: [-1, `${id}.waistArc`] },
             },
           ];
         }),
@@ -103,16 +105,16 @@ export function declareSkirt(
       {
         id: "girth",
         value: {
-          sum: FACES.flatMap((face) =>
+          type: "sum", values: FACES.flatMap((face) =>
             SIDES.map((side) => `${face}.${side}.hipArc`),
           ),
         },
       },
-      { id: "raise", value: { product: ["hipDrop", PENELOPE_RAISE] } },
+      { id: "raise", value: { type: "product", values: ["hipDrop", PENELOPE_RAISE] } },
       // Height of each face's waist over the front's.
-      ...FACES.map((face) => ({
+      ...FACES.map((face): IAutoMovieGarmentDeclaration.IFigure => ({
         id: `${face}.rise`,
-        value: { product: ["hipDrop", { sum: [SKIRT_EXTENT[face], -1] }] },
+        value: { type: "product", values: ["hipDrop", { type: "sum", values: [SKIRT_EXTENT[face], -1] }] },
       })),
       ...FACES.flatMap((face) =>
         SIDES.flatMap((side) =>

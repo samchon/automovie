@@ -7,6 +7,8 @@ import type {
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sectionArc } from "../garment-pattern/sectionArc";
+import { sectionLimits } from "../garment-pattern/sectionLimits";
 import type { ISkirtQuarter } from "./ISkirtQuarter";
 import { declareSkirt } from "./declareSkirt";
 
@@ -27,8 +29,8 @@ const PANELS = [
  * `8a8de5a271` (MIT, Joost De Cock) has the wider of two sections govern.
  */
 export function declareSkirtFromSections(
-  waist: IAutoMovieGarmentSection,
-  hip: IAutoMovieGarmentSection,
+  waist: string | IAutoMovieGarmentSection,
+  hip: string | IAutoMovieGarmentSection,
   style: Skirt.IStyle,
 ): IAutoMovieGarmentDeclaration {
   const hipDrop: Formula = below(waist, hip);
@@ -43,12 +45,12 @@ export function declareSkirtFromSections(
     return {
       centre,
       depth,
-      waist: { sum: [waist[name], waistEase] },
+      waist: { type: "sum", values: [sectionArc(waist, name), waistEase] },
       hip: {
-        most: [
-          { sum: [hip[name], hipEase] },
-          ...profile.map(({ section, ease }) => ({
-            sum: [section[name], ease[name]],
+        type: "most", values: [
+          { type: "sum", values: [sectionArc(hip, name), hipEase] },
+          ...profile.map(({ section, ease }): Formula => ({
+            type: "sum", values: [sectionArc(section, name), ease[name]],
           })),
         ],
       },
@@ -68,22 +70,22 @@ export function declareSkirtFromSections(
       {
         id: `${id}.between`,
         value: {
-          least: [
+          type: "least", values: [
             `${id}.drop`,
-            { sum: ["hipDrop", { product: [-1, `${id}.drop`] }] },
+            { type: "sum", values: ["hipDrop", { type: "product", values: [-1, `${id}.drop`] }] },
           ],
         },
       },
       ...GARMENT_QUARTERS.map(
         (name): Figure => ({
           id: `${id}.${name}`,
-          value: { sum: [section[name], ease[name]] },
+          value: { type: "sum", values: [sectionArc(section, name), ease[name]] },
         }),
       ),
       ...PANELS.map(
         ({ piece, quarters: own }): Figure => ({
           id: `${id}.${piece}`,
-          value: { sum: own.map((name) => `${id}.${name}`) },
+          value: { type: "sum", values: own.map((name) => `${id}.${name}`) },
         }),
       ),
     ],
@@ -91,14 +93,8 @@ export function declareSkirtFromSections(
   return declareSkirt(
     { ...style, hipDrop, ...quarters },
     [
-      ...garmentLimits("waist", waist, GARMENT_QUARTERS, {
-        above: 0,
-        reason: "a skin arc is positive",
-      }),
-      ...garmentLimits("hip", hip, GARMENT_QUARTERS, {
-        above: 0,
-        reason: "a skin arc is positive",
-      }),
+      ...sectionLimits("waist", waist),
+      ...sectionLimits("hip", hip),
       ...GARMENT_QUARTERS.flatMap((name) =>
         garmentLimits(name, style[name], ["waistEase", "hipEase"], {
           reason: "an ease is a finite length",
@@ -112,13 +108,8 @@ export function declareSkirtFromSections(
           maximum: style.length,
           reason: "a controlling section lies below the waist, down to the hem",
         },
+        ...sectionLimits(`${path}.section`, section),
         ...GARMENT_QUARTERS.flatMap((name): IAutoMovieGarmentLimit[] => [
-          {
-            path: `${path}.section.${name}`,
-            value: section[name],
-            above: 0,
-            reason: "a skin arc is positive",
-          },
           {
             path: `${path}.ease.${name}`,
             value: { at: 0, plus: { [`${id}.${name}`]: 1 } },
@@ -152,8 +143,15 @@ export function declareSkirtFromSections(
 
 /** How far a section lies below the waist's. */
 function below(
-  waist: IAutoMovieGarmentSection,
-  section: IAutoMovieGarmentSection,
+  waist: string | IAutoMovieGarmentSection,
+  section: string | IAutoMovieGarmentSection,
 ): Formula {
-  return { sum: [waist.center.y, { product: [-1, section.center.y] }] };
+  const height = (source: string | IAutoMovieGarmentSection): Formula =>
+    typeof source === "string"
+      ? { type: "section-height", section: source }
+      : source.center.y;
+  return {
+    type: "sum",
+    values: [height(waist), { type: "product", values: [-1, height(section)] }],
+  };
 }

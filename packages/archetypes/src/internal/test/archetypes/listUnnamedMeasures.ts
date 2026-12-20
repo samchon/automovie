@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import { cutGarment } from "./cutGarment";
 
 /**
  * Make each number of the measures no number in turn, and list every one whose
@@ -9,14 +8,12 @@ import type {
  */
 export function listUnnamedMeasures<Params>(
   params: Params,
-  draft: (
-    changed: Params,
-  ) => IAutoMovieResult<unknown, IAutoMovieArchetypeError, null>,
+  draft: (changed: Params) => IAutoMovieGarmentDeclaration,
 ): string[] {
   return numbers(params, "").flatMap(({ path, value }): string[] => {
-    const cut = draft(value as Params);
+    const cut = cutGarment(draft(value as Params));
     if (cut.success) return [`${path}: accepted`];
-    const names: string[] = cut.errors.map((error) => error.axis);
+    const names: string[] = cut.errors.map((error) => error.path);
     return names.includes(path) &&
       !names.some((name) => name.startsWith("figures"))
       ? []

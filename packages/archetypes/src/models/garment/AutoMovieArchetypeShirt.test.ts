@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
@@ -48,22 +49,22 @@ function params(
 
 describe("AutoMovieArchetypeShirt", (): void => {
   it("cuts a shirt from a body's measures", (): void => {
-    const cut = AutoMovieArchetypeShirt.draft(params());
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft(params()));
     assert.ok(cut.success, JSON.stringify(cut));
   });
 
   it("cuts a larger shirt for a larger chest", (): void => {
-    const small = AutoMovieArchetypeShirt.draft(params());
-    const large = AutoMovieArchetypeShirt.draft(
+    const small = cutGarment(AutoMovieArchetypeShirt.draft(params()));
+    const large = cutGarment(AutoMovieArchetypeShirt.draft(
       params({ chest: quarters(1.2 / 4), hip: quarters(1.12 / 4) }),
-    );
+    ));
     assert.ok(small.success && large.success);
     assert.notDeepEqual(small.value, large.value);
   });
 
   it("repeats the same cut for the same measures", (): void => {
-    const first = AutoMovieArchetypeShirt.draft(params());
-    const again = AutoMovieArchetypeShirt.draft(params());
+    const first = cutGarment(AutoMovieArchetypeShirt.draft(params()));
+    const again = cutGarment(AutoMovieArchetypeShirt.draft(params()));
     assert.deepEqual(first, again);
   });
 
@@ -92,7 +93,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
       ["a single segment", { segments: 1 }],
     ];
     for (const [name, change] of refused) {
-      const cut = AutoMovieArchetypeShirt.draft(params(change));
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft(params(change)));
       assert.ok(!cut.success, name);
     }
   });

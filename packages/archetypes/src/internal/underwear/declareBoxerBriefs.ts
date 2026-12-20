@@ -1,6 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
@@ -26,6 +27,8 @@ export function declareBoxerBriefs(
 ): IAutoMovieGarmentDeclaration {
   const { measures } = params;
   return {
+    type: "garment",
+    id: "boxerBriefs",
     name: "boxerBriefs",
     density: params.support.fabric.density,
     spacing: params.spacing,
@@ -129,14 +132,16 @@ function figures(
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { scale, leg, rise, inset, tusk } = BRUCE_BLOCK;
   return [
+    { id: "measures.hips", value: sectionGirth(measures.hips) },
+    { id: "measures.upperLeg", value: measures.upperLeg },
     {
       id: "hipLevel",
-      value: { product: [-1, measures.waistToHips] },
+      value: { type: "product", values: [-1, measures.waistToHips] },
     },
     {
       id: "height",
       value: {
-        sum: [
+        type: "sum", values: [
           measures.waistToUpperLeg,
           "hipLevel",
         ],
@@ -144,20 +149,20 @@ function figures(
     },
     {
       id: "gusset",
-      value: { product: [measures.hips, BRUCE_BLOCK.gusset] },
+      value: { type: "product", values: ["measures.hips", BRUCE_BLOCK.gusset] },
     },
     // The girths the pieces share out.
-    { id: "girth", value: { product: [measures.hips, scale.hips] } },
-    { id: "thigh", value: { product: [measures.upperLeg, scale.leg] } },
-    { id: "legBack", value: { product: ["thigh", leg.back] } },
-    { id: "legSide", value: { product: ["thigh", leg.side] } },
+    { id: "girth", value: { type: "product", values: ["measures.hips", scale.hips] } },
+    { id: "thigh", value: { type: "product", values: ["measures.upperLeg", scale.leg] } },
+    { id: "legBack", value: { type: "product", values: ["thigh", leg.back] } },
+    { id: "legSide", value: { type: "product", values: ["thigh", leg.side] } },
     {
       id: "tipMost",
-      value: { product: ["gusset", 1 + scale.hips / 2] },
+      value: { type: "product", values: ["gusset", 1 + scale.hips / 2] },
     },
-    { id: "tipShort", value: { product: [-1, "gusset", tusk] } },
-    { id: "tuskLeast", value: { product: [-1, "height"] } },
-    { id: "tuskMost", value: { product: ["height", (1 + rise) * inset] } },
+    { id: "tipShort", value: { type: "product", values: [-1, "gusset", tusk] } },
+    { id: "tuskLeast", value: { type: "product", values: [-1, "height"] } },
+    { id: "tuskMost", value: { type: "product", values: ["height", (1 + rise) * inset] } },
   ];
 }
 

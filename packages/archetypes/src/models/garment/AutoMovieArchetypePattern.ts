@@ -1,5 +1,6 @@
 import type {
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSectionMeasure,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -16,7 +17,7 @@ export namespace AutoMovieArchetypePattern {
     readonly id: string;
 
     /** Body arc before ease. */
-    readonly waist: number;
+    readonly waist: number | IAutoMovieGarmentSectionMeasure;
 
     /** Signed addition to the sewn waist. */
     readonly ease: number;

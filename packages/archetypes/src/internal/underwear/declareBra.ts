@@ -1,6 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -35,6 +36,8 @@ const ORIGIN = { x: 0, y: 0 };
 export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
   const { hpsToWaistBack } = params.measures;
   return {
+    type: "garment",
+    id: "bra",
     name: "bra",
     density: params.support.fabric.density,
     spacing: params.spacing,
@@ -165,6 +168,9 @@ function figures(
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
   return [
+    { id: "measures.chest", value: sectionGirth(measures.chest) },
+    { id: "measures.waist", value: sectionGirth(measures.waist) },
+    { id: "measures.neck", value: measures.neck },
     { id: "slopeAngle", value: measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope },
     // The pieces are placed by it: the high point of the shoulder above the waist.
     { id: "waistBack", value: hpsToWaistBack },
@@ -173,9 +179,9 @@ function figures(
     {
       id: "underarm",
       value: {
-        sum: [
+        type: "sum", values: [
           hpsToWaistBack,
-          { product: [-1, waistToArmpit, BIBI_BLOCK.underarm] },
+          { type: "product", values: [-1, waistToArmpit, BIBI_BLOCK.underarm] },
         ],
       },
     },
@@ -183,20 +189,20 @@ function figures(
     {
       id: "bandTop",
       value: {
-        most: ["bustLevel", { product: ["underarm", BIBI_BLOCK.hem] }],
+        type: "most", values: ["bustLevel", { type: "product", values: ["underarm", BIBI_BLOCK.hem] }],
       },
     },
     // 64 and 98.
     {
       id: "underbust",
       value: {
-        sum: [
+        type: "sum", values: [
           hpsToWaistBack,
           {
-            product: [
+            type: "product", values: [
               -1,
               measures.waistToUnderbust ??
-                { product: [hpsToWaistBack, BIBI_BLOCK.underbust] },
+                { type: "product", values: [hpsToWaistBack, BIBI_BLOCK.underbust] },
             ],
           },
         ],
@@ -206,8 +212,8 @@ function figures(
     {
       id: "band",
       value: {
-        product: [
-          { sum: [hpsToWaistBack, waistToHips] },
+        type: "product", values: [
+          { type: "sum", values: [hpsToWaistBack, waistToHips] },
           BIBI_BLOCK.band.height,
         ],
       },
@@ -215,21 +221,21 @@ function figures(
     // `brian/src/base.mjs` 82-93.
     {
       id: "shoulder",
-      value: { product: [measures.shoulderToShoulder, 0.5] },
+      value: { type: "product", values: [measures.shoulderToShoulder, 0.5] },
     },
-    { id: "high", value: { product: [measures.neck, 1 / BIBI_BLOCK.collar] } },
-    { id: "pitch", value: { product: ["shoulder", BIBI_BLOCK.pitch] } },
+    { id: "high", value: { type: "product", values: ["measures.neck", 1 / BIBI_BLOCK.collar] } },
+    { id: "pitch", value: { type: "product", values: ["shoulder", BIBI_BLOCK.pitch] } },
     // 42-53 and 88-95.
     {
       id: "chestWidth",
-      value: { product: [measures.chest, BIBI_BLOCK.girth.chest, 0.25] },
+      value: { type: "product", values: ["measures.chest", BIBI_BLOCK.girth.chest, 0.25] },
     },
     {
       id: "waistWidth",
       value: {
-        most: [
-          { product: [measures.waist, BIBI_BLOCK.girth.waist, 0.25] },
-          { product: ["chestWidth", BIBI_BLOCK.waist] },
+        type: "most", values: [
+          { type: "product", values: ["measures.waist", BIBI_BLOCK.girth.waist, 0.25] },
+          { type: "product", values: ["chestWidth", BIBI_BLOCK.waist] },
         ],
       },
     },
@@ -238,9 +244,9 @@ function figures(
     {
       id: "bustDrop",
       value: {
-        most: [
-          { product: [hpsToBust, 0.2] },
-          { sum: [hpsToBust, { product: [-1, "underarm"] }] },
+        type: "most", values: [
+          { type: "product", values: [hpsToBust, 0.2] },
+          { type: "sum", values: [hpsToBust, { type: "product", values: [-1, "underarm"] }] },
         ],
       },
     },
@@ -248,8 +254,8 @@ function figures(
     {
       id: "waistRise",
       value: {
-        product: [
-          { sum: [hpsToWaistBack, { product: [-1, "underarm"] }] },
+        type: "product", values: [
+          { type: "sum", values: [hpsToWaistBack, { type: "product", values: [-1, "underarm"] }] },
           0.2,
         ],
       },
@@ -258,11 +264,11 @@ function figures(
     {
       id: "hemHandle",
       value: {
-        sum: [
-          { product: [-1, "underbust"] },
+        type: "sum", values: [
+          { type: "product", values: [-1, "underbust"] },
           {
-            product: [
-              { sum: ["underbust", { product: [-1, hpsToBust] }] },
+            type: "product", values: [
+              { type: "sum", values: ["underbust", { type: "product", values: [-1, hpsToBust] }] },
               0.5,
             ],
           },
@@ -273,12 +279,12 @@ function figures(
     {
       id: "underarmIn",
       value: {
-        sum: [
+        type: "sum", values: [
           "chestWidth",
           {
-            product: [
+            type: "product", values: [
               -1,
-              { sum: ["chestWidth", { product: [-1, "pitch"] }] },
+              { type: "sum", values: ["chestWidth", { type: "product", values: [-1, "pitch"] }] },
               0.75,
             ],
           },
