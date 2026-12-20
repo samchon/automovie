@@ -18,6 +18,7 @@ export function preparePairs(
   first: IBodyGeometry,
   second: IBodyGeometry | null,
   selected?: ReadonlySet<string>,
+  rigidSelection = false,
 ) {
   const left = carriers(first);
   const segments = second ? carriers(second) : left;
@@ -81,7 +82,8 @@ export function preparePairs(
     sweep(boxes, (i, j) => {
       const a = places[i]!, b = places[j]!;
       if (!a.other && b.other === !!second && (second ||
-          ((active.has(a.bone) || active.has(b.bone)) && !excluded.get(a.bone)!.has(b.bone))))
+          ((rigidSelection ? active.has(a.bone) !== active.has(b.bone) :
+            active.has(a.bone) || active.has(b.bone)) && !excluded.get(a.bone)!.has(b.bone))))
         candidates.push(i * places.length + j);
     });
     // Restore the authored segment order before reducing equally deep pairs.

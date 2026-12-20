@@ -44,6 +44,7 @@ import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
 import { gripSites } from "../human-action/gripSites";
+import { standingArms } from "../human-action/standingArms";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -205,6 +206,10 @@ export function prepareSubject(
   if (human) for (const frame of requests)
     if (frame.type === "display-site" && terminal.test(frame.path[0])) names.add(frame.path[0]);
   const first = human && ownActions.find(({ row }) => row.overlay === null);
+  const resting = !pose && first?.row.entryBase === "standing" && first.parts.some((part) =>
+    part.type === "stand" || part.type === "standingEntry" || part.type === "enteredStanding" ||
+    part.type === "trunkCrouch" || (part.type === "support" && part.props.ends === "seated"));
+  let standingBody: IAutoMovieModelProducts.IHumanSegments | undefined;
   if (first?.row.entryBase === "standing" && first.parts.some((part) =>
     part.type === "entered" || part.type === "standingEntry" || part.type === "enteredStanding" ||
     (part.type === "stand" && !part.props.on && !part.props.sway && !part.props.side)))
@@ -256,9 +261,18 @@ export function prepareSubject(
     }
     if (skeleton) {
       const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-      const base = motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+      let standing: ReturnType<typeof standingArms>;
+      if (human && resting) {
+        const body = request.model.product(human, { type: "humanSegments" });
+        if (!body.success) return body;
+        standingBody = body.value;
+        standing = standingArms(skeleton.id, resolve, standingBody);
+        if (!standing) return motionFailure("motion.stand", "contact", id,
+          "relaxed arms clear of the trunk", "The standing body has no clear arm posture.");
+      }
+      const base = motion?.pose ?? standing?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
       if (human && !motion && !clinical) motion = { expression: null, pose: base };
-      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection) : resolve(base);
+      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection) : standing?.posed ?? resolve(base);
       bones = K.indexResolvedBones(posed);
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
@@ -345,12 +359,14 @@ export function prepareSubject(
     retained = { ...retained, attributes: row.profile?.attributes, measures,
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
-  const floor = ownActions.some((action) => action.tumble || action.parts.some((part) => part.type === "lieDown"));
+  const floor = ownActions.some((action) => action.parts.some((part) => part.type === "tumble" || part.type === "lieDown"));
   if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
       retained = { ...retained, profile: profile.value, segments: profile.value };
+    } else if (standingBody) {
+      retained = mass ? { ...retained, segments: standingBody } : { ...retained, geometry: standingBody };
     } else if (mass) {
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;

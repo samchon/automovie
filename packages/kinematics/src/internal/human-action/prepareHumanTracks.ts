@@ -486,7 +486,14 @@ function bind(
     const current = walking?.track.at(walking.knots.get(time) ?? time - walking.start);
     const route = !walking && !pose ? supported : walking && current && (second > walking.stop || (second === walking.stop && !left))
       ? { ...current, velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } } : current;
-    if (walking && route) for (const joint of route.joints) joints.set(joint.bone, joint);
+    if (walking && route) for (const joint of route.joints) {
+      // Gait supplies a sagittal swing. Unspecified lateral travel keeps
+      // the measured hanging arm instead of reverting to the skin bind.
+      const upper = joint.bone === "leftUpperArm" || joint.bone === "rightUpperArm";
+      const entry = upper && joint.abduction === null ? joints.get(joint.bone) ??
+        subject.motion?.pose.joints.find((item) => item.bone === joint.bone) : undefined;
+      joints.set(joint.bone, entry ? { ...joint, abduction: entry.abduction, twist: joint.twist ?? entry.twist } : joint);
+    }
     let motion = subject.motion;
     let bones = subject.bones;
     if ((joints.size || pose) && rig?.skeleton && rig.resolve) {
