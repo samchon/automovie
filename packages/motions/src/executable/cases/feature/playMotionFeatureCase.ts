@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { HumanPopulation } from "../../population/HumanPopulation";
+import { featureSites } from "./prepareMotionFeaturePoint";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /** Resolve the survey subject once for both placement and capture products. */
@@ -50,5 +51,8 @@ export function playMotionFeatureCase(
       };
     }),
   };
-  return compiler.motion.prepare(source, { shapes: ids, keypoints: ids, polygon: ids });
+  if (!ids.length) throw new Error("A feature requires a performer.");
+  return compiler.motion.prepare(source, {
+    shapes: ids, keypoints: ids, polygon: ids, frames: featureSites(feature.promises, ids[0]!),
+  });
 }

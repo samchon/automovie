@@ -1,41 +1,28 @@
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
-} from "@automovie/interface";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-/**
- * The film second of a case's instant, or why the film has none.
- *
- * @param film The played film.
- * @param instant The instant.
- * @returns Film seconds, or a sentence that names the missing event.
- */
+/** Resolve a published event on the film clock, including overlay actions. */
 export function readMotionFeatureInstant(
-  film: Pick<
-    IAutoMovieMotionHumanPerformance.IView,
-    "end" | "overlays" | "performers" | "segments"
-  >,
+  film: IAutoMoviePerformanceReader,
   instant: IMotionFeatureCase.Instant,
+  first?: string,
 ): number | string {
   if (typeof instant !== "string" && instant.type === "film")
-    return instant.bound === "start" ? 0 : film.end;
-  const named: IMotionFeatureCase.IEvent =
-    typeof instant === "string"
-      ? { type: "event", subject: film.performers[0]!.subject, event: instant }
-      : instant;
-  const played: readonly IAutoMovieMotionHumanSegment[] = [
-    ...film.segments(named.subject),
-    ...film.overlays(named.subject),
-  ];
-  for (const segment of played) {
-    if (named.action !== undefined && segment.name !== named.action) continue;
-    const found: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
-      (event: IAutoMovieMotionEvent): boolean => event.name === named.event,
-    );
-    if (found !== undefined) return segment.offset + found.time;
+    return film.interval[instant.bound];
+  if (typeof instant === "string" && first === undefined) {
+    const opening = film.read({ filmSecond: film.interval.start });
+    if (!opening.success) return JSON.stringify(opening.errors);
+    first = opening.value.performers[0]?.id;
+    if (first === undefined) return "the film has no first performer";
+  }
+  const named: IMotionFeatureCase.IEvent = typeof instant === "string"
+    ? { type: "event", subject: first!, event: instant } : instant;
+  for (const action of film.actions) {
+    if (action.performer !== named.subject || (named.action !== undefined && action.action !== named.action))
+      continue;
+    const event = action.events.find((row) => row.name === named.event);
+    if (event !== undefined) return event.filmSecond;
   }
   return `${named.subject}${named.action === undefined ? "" : `.${named.action}`} publishes no event "${named.event}"`;
 }

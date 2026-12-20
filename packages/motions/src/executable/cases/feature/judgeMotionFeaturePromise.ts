@@ -1,364 +1,134 @@
-import {
-  AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieResult,
-  IAutoMovieMotionError,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { FamilyCaseKit } from "../FamilyCaseKit";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { listMotionFeatureTimes } from "./listMotionFeatureTimes";
-import type { MotionFeaturePlace } from "./MotionFeaturePlace";
 import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
 
-/**
- * Judge one promise on the displayed film.
- *
- * Everything is read from what the film shows or from the contacts it places. A
- * promise whose event, person or site the film lacks fails and says so.
- *
- * @param film The played film.
- * @param promise The promise; a refusal is judged before there is a film.
- * @returns The verdict, with the worst reading and its second.
- */
+/** Judge the case's own bounds on retained observations at its promised instants. */
 export function judgeMotionFeaturePromise(
-  film: IAutoMovieMotionHumanPerformance.IView,
+  motion: Motion,
+  film: Reader,
   promise: Exclude<IMotionFeaturePromise, IMotionFeaturePromise.IRefuse>,
+  cast?: readonly string[],
 ): IMotionCaptureCase.IVerdict {
-  switch (promise.type) {
-    case "order":
-      return judgeOrder(film, promise);
-    case "last":
-      return judgeLast(film, promise);
-    case "meet":
-      return judgeMeet(film, promise);
-    case "travel":
-      return judgeTravel(film, promise);
-    case "aim":
-      return judgeAim(film, promise);
-    case "apart": {
-      const name: string = `apart ${JSON.stringify([promise.a, promise.b])}`;
-      const gap: (t: number) => number | string = prepareGap(film, promise);
-      return judgeRange(name, "m", promise, listMotionFeatureTimes(film, promise.during), gap);
-    }
-    case "bend": {
-      const subject: string = promise.subject ?? film.performers[0]!.subject;
-      const axis: 0 | 1 | 2 =
-        promise.axis === "flexion" ? 0 : promise.axis === "abduction" ? 1 : 2;
-      const label: string = `${subject} ${promise.bone} ${promise.axis}`;
-      const since: number | string | undefined =
-        promise.since === undefined
-          ? undefined
-          : readMotionFeatureInstant(film, promise.since);
-      if (typeof since === "string")
-        return { name: label, passed: false, detail: since };
-      const base: number =
-        since === undefined
-          ? 0
-          : FamilyCaseKit.angle(film, subject, since, promise.bone, axis);
-      return judgeRange(
-        since === undefined ? label : `${label} since ${show(promise.since!)}`,
-        "deg",
-        promise,
-        listMotionFeatureTimes(film, promise.during),
-        (t: number): number =>
-          FamilyCaseKit.angle(film, subject, t, promise.bone, axis) - base,
-      );
-    }
-    case "height":
-      return judgeHeight(film, promise);
-    case "contact":
-      return judgeContact(film, promise);
-    case "end": {
-      const subject: string = promise.subject ?? film.performers[0]!.subject;
-      const last: IAutoMovieMotionHumanSegment | undefined =
-        film.segments(subject).at(-1);
-      // An action that never moves its support states no end: the body ends
-      // on the base it was entered on.
-      const base: string =
-        last === undefined
-          ? "no action"
-          : (last.motion.ends?.kind ?? last.context.entry.base.kind);
-      return {
-        name: `${subject} ends ${promise.base}`,
-        passed: base === promise.base,
-        detail: base,
-      };
-    }
+  const name = JSON.stringify(promise);
+  function fail(detail: string): IMotionCaptureCase.IVerdict {
+    return { name, passed: false, detail };
   }
-}
-
-function judgeOrder(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.IOrder,
-): IMotionCaptureCase.IVerdict {
-  const name: string = `order ${promise.instants.map(show).join(", ")}`;
-  const times: number[] = [];
-  for (const instant of promise.instants) {
-    const time: number | string = readMotionFeatureInstant(film, instant);
-    if (typeof time === "string") return { name, passed: false, detail: time };
-    times.push(time);
+  if (!cast) {
+    const opening = film.read({ filmSecond: film.interval.start });
+    if (!opening.success) return fail(JSON.stringify(opening.errors));
+    cast = opening.value.performers.map((actor) => actor.id);
   }
-  return {
-    name,
-    passed:
-      times.length > 1 &&
-      times.every((time: number, i: number): boolean => i === 0 || times[i - 1]! <= time),
-    detail: `${times.map((time: number): string => time.toFixed(3)).join(", ")} s`,
-  };
-}
-
-function judgeLast(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.ILast,
-): IMotionCaptureCase.IVerdict {
-  const name: string = `seconds from ${show(promise.from)} to ${show(promise.to)}`;
-  const from: number | string = readMotionFeatureInstant(film, promise.from);
-  const to: number | string = readMotionFeatureInstant(film, promise.to);
-  if (typeof from === "string") return { name, passed: false, detail: from };
-  if (typeof to === "string") return { name, passed: false, detail: to };
-  return judgeRange(name, "s", promise, [to], (): number => to - from);
-}
-
-function judgeMeet(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.IMeet,
-): IMotionCaptureCase.IVerdict {
-  const name: string = `meet ${JSON.stringify([promise.a, promise.b])}`;
-  const times: readonly number[] | string = listMotionFeatureTimes(
-    film,
-    promise.during,
-  );
-  const near: IMotionCaptureCase.IVerdict = judgeRange(
-    name,
-    "m",
-    { maximum: promise.within ?? AutoMovieCoreFilmTolerance.SITE },
-    times,
-    prepareGap(film, promise),
-  );
-  if (promise.flat !== true || !near.passed) return near;
-  const a: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
-    film,
-    promise.a,
-  );
-  const b: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
-    film,
-    promise.b,
-  );
-  return judgeRange(
-    `${name} flat`,
-    "deg",
-    { maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE },
-    times,
-    (t: number): number | string => {
-      const one: MotionFeaturePlace = a(t);
-      const two: MotionFeaturePlace = b(t);
-      if (typeof one === "string") return one;
-      if (typeof two === "string") return two;
-      if (one.normal === undefined || two.normal === undefined)
-        return "a point without a surface lies flat on nothing";
-      return (
-        (AutoMovieGeometryVector3.angleBetween(
-          one.normal,
-          AutoMovieGeometryVector3.scale(two.normal, -1),
-        ) *
-          180) /
-        Math.PI
-      );
-    },
-  );
-}
-
-function judgeTravel(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.ITravel,
-): IMotionCaptureCase.IVerdict {
-  const name: string = `travel ${JSON.stringify(promise.point)} from ${show(promise.from)} to ${show(promise.to)}`;
-  const from: number | string = readMotionFeatureInstant(film, promise.from);
-  const to: number | string = readMotionFeatureInstant(film, promise.to);
-  if (typeof from === "string") return { name, passed: false, detail: from };
-  if (typeof to === "string") return { name, passed: false, detail: to };
-  const read: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
-    film,
-    promise.point,
-  );
-  const start: MotionFeaturePlace = read(from);
-  const end: MotionFeaturePlace = read(to);
-  if (typeof start === "string") return { name, passed: false, detail: start };
-  if (typeof end === "string") return { name, passed: false, detail: end };
-  const measure: "distance" | "floor" | "height" = promise.measure ?? "distance";
-  return judgeRange(name, "m", promise, [to], (): number =>
-    measure === "height"
-      ? end.point.y - start.point.y
-      : measure === "floor"
-        ? AutoMovieGeometryVector3.horizontalDistance(start.point, end.point)
-        : AutoMovieGeometryVector3.distance(start.point, end.point),
-  );
-}
-
-function judgeAim(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.IAim,
-): IMotionCaptureCase.IVerdict {
-  const person: IAutoMovieMotionHumanPerformer | undefined = find(
-    film,
-    promise.subject,
-  );
-  const name: string = `${promise.subject ?? person?.subject} ${promise.bone} faces ${JSON.stringify(promise.at)}`;
-  if (person === undefined)
-    return { name, passed: false, detail: `nobody is named "${promise.subject}"` };
-  const bones: ReturnType<typeof film.bones> = film.bones(person.subject);
-  const joint: number = AutoMovieGeometryBoneIndex[promise.bone];
-  const target: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
-    film,
-    promise.at,
-  );
-  return judgeRange(
-    name,
-    "deg",
-    promise,
-    listMotionFeatureTimes(film, promise.during),
-    (t: number): number | string => {
-      const bone: ReturnType<typeof bones>[number] = bones(t)[joint];
-      if (bone === undefined) return `the body has no bone "${promise.bone}"`;
-      const place: MotionFeaturePlace = target(t);
-      if (typeof place === "string") return place;
-      const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-        bone.worldRotation,
-        { x: 0, y: 0, z: 1 },
-      );
-      return (
-        (AutoMovieGeometryVector3.angleBetween(
-          forward,
-          AutoMovieGeometryVector3.subtract(place.point, bone.worldPosition),
-        ) *
-          180) /
-        Math.PI
-      );
-    },
-  );
-}
-
-function judgeHeight(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.IHeight,
-): IMotionCaptureCase.IVerdict {
-  const person: IAutoMovieMotionHumanPerformer | undefined = find(
-    film,
-    promise.subject,
-  );
-  const name: string = `${promise.subject ?? person?.subject} height of ${promise.bones.join(", ")}`;
-  if (person === undefined)
-    return { name, passed: false, detail: `nobody is named "${promise.subject}"` };
-  const bones: ReadonlySet<string> = new Set<AutoMovieHumanoidBone>(
-    promise.bones,
-  );
-  return judgeRange(
-    name,
-    "m",
-    promise,
-    listMotionFeatureTimes(film, promise.during),
-    FamilyCaseKit.prepareLowest(film, person.body, person.subject, (bone) =>
-      bones.has(bone),
-    ),
-    true,
-  );
-}
-
-function judgeContact(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: IMotionFeaturePromise.IContact,
-): IMotionCaptureCase.IVerdict {
-  const subject: string = promise.subject ?? film.performers[0]!.subject;
-  const name: string = `${subject} ${promise.part} ${promise.kind ?? "contact"}${
-    promise.with === undefined ? "" : ` on ${promise.with}`
-  } ${promise.open ? "open" : "absent"}`;
-  const times: readonly number[] | string = listMotionFeatureTimes(
-    film,
-    promise.during,
-  );
-  if (typeof times === "string") return { name, passed: false, detail: times };
-  const reader: IAutoMovieResult<
-    IAutoMovieMotionHumanPerformance.IDisplayReader,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPerformance.IDisplayReader | null
-  > = film.frame({ people: [{ subject, contacts: true }] });
-  if (!reader.success)
-    return {
-      name,
-      passed: false,
-      detail: formatHumanRefusal(reader.errors[0]!),
+  const first = cast[0];
+  if (first === undefined) return fail("the film has no first performer");
+  const subject = "subject" in promise ? promise.subject ?? first : first;
+  if (!cast.includes(subject)) return fail(`nobody is named "${subject}"`);
+  const instant = (at: IMotionFeatureCase.Instant) => readMotionFeatureInstant(film, at, first);
+  function compare(
+    a: Motion.ComparisonFrame, b: Motion.ComparisonFrame,
+    measure: Motion.IFrameComparison["measure"], from?: number,
+  ): (filmSecond: number) => number | string {
+    return (filmSecond) => {
+      const result = motion.compareFrames(film, {
+        first: a, second: b, measure, at: { filmSecond },
+        ...(from === undefined ? {} : { firstAt: { filmSecond: from } }),
+      });
+      return result.success ? result.value.value : JSON.stringify(result.errors);
     };
-  const windows: readonly IAutoMovieMotionHumanPerformance.IPlacedContact[] =
-    reader.value.contacts.filter(
-      ({ subject: who, contact }): boolean =>
-        who === subject &&
-        contact.part === promise.part &&
-        (promise.kind === undefined || contact.kind === promise.kind) &&
-        (promise.with === undefined || bearsOn(contact, promise.with)),
-    );
-  // A closed window covers an instant at either of its ends.
-  const wrong: number | undefined = times.find(
-    (t: number): boolean =>
-      windows.some(({ start, end }): boolean => start <= t && t <= end) !==
-      promise.open,
-  );
-  return {
-    name,
-    passed: wrong === undefined,
-    detail:
-      wrong === undefined
-        ? `at ${times.length} readings`
-        : `${promise.open ? "absent" : "open"} at ${wrong.toFixed(3)} s`,
-  };
-}
-
-/** Whether a contact's support is this prop or person. */
-function bearsOn(
-  contact: IAutoMovieMotionHumanPreparedContact,
-  subject: string,
-): boolean {
-  return (
-    contact.support.kind !== "ground" && contact.support.subject === subject
-  );
-}
-
-/** The metres between a promise's two points at a film second. */
-function prepareGap(
-  film: IAutoMovieMotionHumanPerformance.IView,
-  promise: Pick<IMotionFeaturePromise.IMeet, "a" | "b" | "on">,
-): (t: number) => number | string {
-  const a: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
-    film,
-    promise.a,
-  );
-  const b: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
-    film,
-    promise.b,
-  );
-  return (t: number): number | string => {
-    const one: MotionFeaturePlace = a(t);
-    const two: MotionFeaturePlace = b(t);
-    if (typeof one === "string") return one;
-    if (typeof two === "string") return two;
-    return promise.on === "floor"
-      ? AutoMovieGeometryVector3.horizontalDistance(one.point, two.point)
-      : AutoMovieGeometryVector3.distance(one.point, two.point);
-  };
+  }
+  if (promise.type === "order") {
+    const times: number[] = [];
+    for (const event of promise.instants) {
+      const time = instant(event);
+      if (typeof time === "string") return fail(time);
+      times.push(time);
+    }
+    return {
+      name, passed: times.length > 1 && times.every((time, i) => i === 0 || times[i - 1]! <= time),
+      detail: `${times.map((time) => time.toFixed(3)).join(", ")} s`,
+    };
+  }
+  if (promise.type === "last" || promise.type === "travel") {
+    const from = instant(promise.from);
+    const to = instant(promise.to);
+    if (typeof from === "string") return fail(from);
+    if (typeof to === "string") return fail(to);
+    if (promise.type === "last") return judgeRange(name, "s", promise, [to], () => to - from);
+    const point = prepareMotionFeaturePoint(promise.point, first);
+    const measure = promise.measure === "height" ? "rise"
+      : promise.measure === "floor" ? "horizontal" : "distance";
+    return judgeRange(name, "m", promise, [to], compare(point, point, measure, from));
+  }
+  if (promise.type === "end") {
+    const last = film.actions.findLast((action) => action.performer === subject && action.overlay === null);
+    if (!last) return fail("no action");
+    const base = last.exitBase;
+    if (base === null) return fail("missing support state");
+    return { name, passed: base === promise.base, detail: base };
+  }
+  const times = listMotionFeatureTimes(film, promise.during, first);
+  if (typeof times === "string") return fail(times);
+  switch (promise.type) {
+    case "meet":
+    case "apart": {
+      const a = prepareMotionFeaturePoint(promise.a, first);
+      const b = prepareMotionFeaturePoint(promise.b, first);
+      const gap = compare(a, b, promise.on === "floor" ? "horizontal" : "distance");
+      if (promise.type === "apart") return judgeRange(name, "m", promise, times, gap);
+      const near = judgeRange(name, "m", { maximum: promise.within ?? Tolerance.FILM_SITE }, times, gap);
+      return !near.passed || !promise.flat ? near
+        : judgeRange(name, "deg", { maximum: Tolerance.FILM_SITE_ATTITUDE }, times, compare(a, b, "opposition"));
+    }
+    case "aim":
+      return judgeRange(name, "deg", promise, times, compare(
+        { type: "joint", performer: subject, path: [promise.bone] },
+        prepareMotionFeaturePoint(promise.at, first), "aim",
+      ));
+    case "height":
+      return judgeRange(name, "m", promise, times, (filmSecond) => {
+        const result = motion.boneExtent(film, {
+          subject, bones: promise.bones, at: { filmSecond }, along: { x: 0, y: 1, z: 0 },
+        });
+        return result.success ? result.value.min : JSON.stringify(result.errors);
+      }, true);
+    case "bend": {
+      const angle = (filmSecond: number): number | string => {
+        const result = film.read({ filmSecond });
+        if (!result.success) return JSON.stringify(result.errors);
+        const actor = result.value.performers.find((row) => row.id === subject);
+        const joint = actor?.motion?.pose.joints.find((row) => row.bone === promise.bone);
+        return joint?.[promise.axis] ?? `missing ${promise.bone} ${promise.axis} at ${filmSecond} s`;
+      };
+      if (promise.since === undefined) return judgeRange(name, "deg", promise, times, angle);
+      const since = instant(promise.since);
+      if (typeof since === "string") return fail(since);
+      const base = angle(since);
+      if (typeof base === "string") return fail(base);
+      return judgeRange(name, "deg", promise, times, (time) => {
+        const current = angle(time);
+        return typeof current === "string" ? current : current - base;
+      });
+    }
+    case "contact": {
+      const windows = film.contacts.filter((row) =>
+        row.performer === subject && row.part === promise.part &&
+        (promise.kind === undefined || row.kind === promise.kind) &&
+        (promise.with === undefined ||
+          (row.support.kind !== "ground" && row.support.subject === promise.with)));
+      const wrong = times.find((time) =>
+        windows.some(({ start, end }) => start <= time && time <= end) !== promise.open);
+      return wrong === undefined ? { name, passed: true, detail: `at ${times.length} readings` }
+        : fail(`${promise.open ? "absent" : "open"} at ${wrong.toFixed(3)} s`);
+    }
+  }
 }
 
 /** Judge every reading against its range and show the one farthest out of it. */
@@ -379,6 +149,7 @@ function judgeRange(
   for (const time of times) {
     const value: number | string = read(time);
     if (typeof value === "string") return { name, passed: false, detail: value };
+    if (!Number.isFinite(value)) return { name, passed: false, detail: "nonfinite observation" };
     const past: number = Math.max(
       minimum === undefined ? -Infinity : minimum - value,
       maximum === undefined ? -Infinity : value - maximum,
@@ -401,21 +172,4 @@ function judgeRange(
       maximum === undefined ? "" : `at most ${maximum}`
     } ${unit})`,
   };
-}
-
-function find(
-  film: Pick<IAutoMovieMotionHumanPerformance.IView, "performers">,
-  subject: string | undefined,
-): IAutoMovieMotionHumanPerformer | undefined {
-  return subject === undefined
-    ? film.performers[0]
-    : film.performers.find((person): boolean => person.subject === subject);
-}
-
-function show(instant: IMotionFeatureCase.Instant): string {
-  return typeof instant === "string"
-    ? instant
-    : instant.type === "film"
-      ? `film ${instant.bound}`
-      : `${instant.subject}.${instant.event}`;
 }

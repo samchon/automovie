@@ -1,4 +1,3 @@
-import { captureTimes } from "../captureTimes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerMotion,
@@ -8,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
+import { captureTimes } from "../captureTimes";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
@@ -32,11 +32,12 @@ export function checkMotionFeatureCase(
         verdicts: [judgeRefusal(refusal, played.success ? [] : played.errors)],
       };
     const reader = requireValue(played);
+    const cast = performers.map(({ subject }) => subject);
     const audit = compiler.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
     const report = audit.success ? audit.value : undefined;
     return {
       name,
-      times: captureTimes(reader.interval, 0.25, listNamed(reader, promises)),
+      times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
       performers: performers.map(({ subject: id }, index) => {
         const body = bodies[index]!;
         const bones = requireValue(compiler.model.product(body, { type: "polygonBind" }));
@@ -62,7 +63,7 @@ export function checkMotionFeatureCase(
           detail: JSON.stringify(audit.success ? audit.value : audit.errors),
         },
         ...promises.flatMap((promise) => promise.type === "refuse" ? []
-          : [judgeMotionFeaturePromise(compiler.motion, reader, promise)]),
+          : [judgeMotionFeaturePromise(compiler.motion, reader, promise, cast)]),
       ],
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     };
@@ -100,10 +101,11 @@ function judgeRefusal(
 function listNamed(
   film: IAutoMoviePerformanceReader,
   promises: readonly IMotionFeaturePromise[],
+  first: string,
 ): [number, string][] {
   const named: Map<number, string> = new Map();
   function add(instant: IMotionFeatureCase.Instant): void {
-    const time: number | string = readMotionFeatureInstant(film, instant);
+    const time: number | string = readMotionFeatureInstant(film, instant, first);
     if (typeof time === "string") return;
     const label: string =
       typeof instant === "string"
