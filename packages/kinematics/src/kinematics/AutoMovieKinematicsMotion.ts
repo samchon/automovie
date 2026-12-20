@@ -30,11 +30,12 @@ export namespace AutoMovieKinematicsMotion {
     const bindProgram = installProgram(registry, clock);
     const bindPerformance = installPerformance(registry, clock);
     return (request) => {
-      const performance = bindPerformance(request);
+      const { diagnostic, ...performance } = bindPerformance(request);
       return {
         inspection: AutoMoviePhysicsInspection,
         ...bindProgram(request),
         ...performance,
+        prepare: diagnostic,
         ...installRecording(request, performance.prepare),
         ...installAudit(performance),
         judge(source, condition) {

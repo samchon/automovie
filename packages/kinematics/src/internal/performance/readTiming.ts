@@ -27,7 +27,7 @@ export function readTiming(
   if (!root) return motionFailure("motion.schedule", "reference", selection.id,
     "a visible performance", "No performance exists at this selection.");
   const cues: ReturnType<typeof prepareCueTracks> = prepareCueTracks(root.field("cues")?.value);
-  if (!cues.success) return cues;
+  if (!cues.success) return { ...cues, value: null };
   const owners: IAutoMovieCompilerOwner[] = [...(selection.scope ?? []), { type: "performance", id: selection.id }];
   const performers: string[] = [];
   const calls: IPerformanceCall[] = [];

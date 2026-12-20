@@ -13,6 +13,8 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { bindPerformance } from "./bindPerformance";
+import { prepareCueTracks } from "./prepareCueTracks";
+import { preparePerformanceReader } from "./preparePerformanceReader";
 import { prepareSnapshot } from "./prepareSnapshot";
 import { readTiming } from "./readTiming";
 import type { registerPhaseClock } from "./registerPhaseClock";
@@ -24,6 +26,7 @@ type Timing = IAutoMovieResult<IPerformanceTiming, IAutoMovieCompilerFinding, IP
 type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" |
   "playbackWindow" | "shapeWindow"> & {
     prepare(source: Reader.ISource, demand?: Reader.IRequest): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
+    diagnostic: Motion["prepare"];
   };
 
 function select(source: string | Performance | Selection): Selection {
@@ -74,6 +77,20 @@ export function installPerformance(
     }
     return {
       prepare,
+      diagnostic(source, demand) {
+        const result = prepare(source, demand);
+        if (result.success || !result.errors.some((e) => e.producer === "motion.cues") ||
+            (typeof source !== "string" && "read" in source)) return result;
+        const selection = select(source);
+        const prefix = request.run({ selection,
+          local: typeof source !== "string" && "type" in source ? source : undefined },
+          (context) => prepareCueTracks(context.member("performance", selection.id, selection.scope)?.field("cues")?.value));
+        if (!prefix.value?.length) return result;
+        return { ...result, value: preparePerformanceReader({
+          cues: prefix.value, events: [], actions: [], contacts: [], interactions: [], simulations: [], custody: [],
+        }, { start: 0, end: 0 }, () => motionFailure("motion.cues", "timing", null,
+          "a complete cue track", "Partial cue information cannot be played.")) };
+      },
       playbackWindow: (window) => prepare(window.performance, windowDemand(window, false)),
       shapeWindow: (window) => prepare(window.performance, windowDemand(window, true)),
       extent(source, performer) {

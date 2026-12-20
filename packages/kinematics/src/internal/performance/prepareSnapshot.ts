@@ -39,12 +39,6 @@ export function prepareSnapshot(
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");
   const props = root.field("props")?.value ?? [];
-  const names: Set<string> = new Set(timing.value.performers);
-  for (const [index, prop] of props.entries()) {
-    if (names.has(prop.id)) return motionFailure("motion.prepare", "duplicate", prop.id,
-      "a unique prop name", "A prop or performer already has this name.", ["props", index, "id"]);
-    names.add(prop.id);
-  }
   return { success: true, value: {
     selection, timing: timing.value, performers,
     environment: performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,

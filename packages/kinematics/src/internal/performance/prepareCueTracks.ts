@@ -10,7 +10,7 @@ import { motionFinding } from "../motion/motionFinding";
 
 export function prepareCueTracks(
   tracks: Context.IData<Performance["cues"]>,
-): IAutoMovieResult<readonly Reader.ICue[], Registry.IRelative<string>, null> {
+): IAutoMovieResult<readonly Reader.ICue[], Registry.IRelative<string>, readonly Reader.ICue[] | null> {
   const cues: Reader.ICue[] = [];
   const errors: Registry.IRelative<string>[] = [];
   for (const [track, source] of Object.entries(tracks ?? {})) {
@@ -29,9 +29,35 @@ export function prepareCueTracks(
       for (const cue of source) add(cue.name, cue.time);
       continue;
     }
+    function reject(segments: (string | number)[], value: string | number | null, reason: string): void {
+      errors.push(motionFinding("motion.cues", "timing", ["cues", track, ...segments], value,
+        "ordered finite cues", reason, "Check the track timing and names."));
+    }
     switch (source.type) {
+      case "sectionWave": {
+        const { wave } = source;
+        if (wave.distances !== undefined && (!(wave.speed > 0) || !Number.isFinite(wave.speed))) {
+          reject(["wave", "speed"], wave.speed, "The wave must move forward.");
+          break;
+        }
+        const name = wave.distances === undefined ? "times" : "distances";
+        const list = wave.distances ?? wave.times;
+        if (!list.length) reject(["wave", name], null, "A wave needs at least one section.");
+        for (const [i, value] of list.entries()) {
+          if (!(value >= 0 && Number.isFinite(value) && (!i || value >= list[i - 1]!))) {
+            reject(["wave", name, i], value, "A section cannot precede its predecessor.");
+            break;
+          }
+          add("section", wave.distances === undefined ? value : wave.start + value / wave.speed);
+        }
+        break;
+      }
       case "beats": {
         const { start = 0, bpm, count, meter = 4 } = source.beats;
+        if (count + Math.ceil(count / meter) >= 2 ** 32) {
+          reject(["beats", "count"], count, "The grid has more cues than an array can hold.");
+          break;
+        }
         if (!(Number.isSafeInteger(count) && count > 0 && bpm > 0 && Number.isFinite(bpm) &&
             Number.isSafeInteger(meter) && meter > 0 && count + Math.ceil(count / meter) < 2 ** 32 &&
             Number.isFinite(start + 60 * (count - 1) / bpm))) {
@@ -41,35 +67,59 @@ export function prepareCueTracks(
         }
         for (let i: number = 0; i < count; i++) {
           const time: number = start + 60 * i / bpm;
-          add("beat", time);
           if (i % meter === 0) add("downbeat", time);
+          add("beat", time);
         }
         break;
       }
       case "instants":
-        for (const row of source.source.instants)
+        for (const row of [...source.source.instants].sort((a, b) => a.time - b.time))
           if (!source.names || source.names.includes(row.label)) add(row.label, row.time);
         break;
       case "dialogue": {
         const rows: [string, number][] = [];
         const ids: Set<string> = new Set();
-        for (const line of source.lines) {
+        lines: for (const [i, line] of source.lines.entries()) {
           const marks: Set<string> = new Set();
+          if (!(line.end >= line.start && Number.isFinite(line.start) && Number.isFinite(line.end))) {
+            reject(["lines", i, "end"], line.end, "A dialogue line requires an ordered interval.");
+            break;
+          }
           if (line.id !== undefined) {
-            if (ids.has(line.id) || line.id.includes("/"))
-              errors.push(motionFinding("motion.cues", "duplicate", ["cues", track], line.id,
-                "a unique line id without slashes", "Line references are ambiguous.", "Rename the line."));
+            if (ids.has(line.id) || line.id.includes("/") || !line.id.length) {
+              reject(["lines", i, "id"], line.id, "A line needs a unique name without slashes.");
+              break;
+            }
             ids.add(line.id);
           }
+          for (const [j, mark] of (line.marks ?? []).entries()) {
+            const path = ["lines", i, "marks", j];
+            if (!line.id) {
+              reject(path, mark.name, "A named mark requires a named line.");
+              break lines;
+            }
+            if (marks.has(mark.name) || !mark.name || mark.name.includes("/")) {
+              reject([...path, "name"], mark.name, "A mark must be unique within its line.");
+              break lines;
+            }
+            if (!(mark.time >= line.start && mark.time <= line.end)) {
+              reject([...path, "time"], mark.time, "A mark must lie within its line.");
+              break lines;
+            }
+            marks.add(mark.name);
+          }
+          for (const key of ["accents", "phrases"] as const)
+            for (const [j, value] of (line[key] ?? []).entries())
+              if (!(value >= line.start && value <= line.end)) {
+                reject(["lines", i, key, j], value, "The event lies outside its line.");
+                break lines;
+              }
           function named(name: string, at: number): void {
             rows.push([name, at]);
             if (line.id !== undefined) rows.push([line.id + "/" + name, at]);
           }
           named("lineStart", line.start);
           for (const mark of line.marks ?? []) {
-            if (marks.has(mark.name)) errors.push(motionFinding("motion.cues", "duplicate",
-              ["cues", track], mark.name, "a unique mark", "This mark is ambiguous.", "Rename the mark."));
-            marks.add(mark.name);
             if (line.id !== undefined) rows.push([line.id + "/mark/" + mark.name, mark.time]);
           }
           for (const accent of line.accents ?? []) named("accent", accent);
@@ -81,7 +131,13 @@ export function prepareCueTracks(
       }
       case "orders": {
         const rows: [string, number][] = [];
-        for (const order of source.orders) {
+        let previous: number = -Infinity;
+        for (const [i, order] of [...source.orders.entries()].sort((a, b) => a[1].time - b[1].time)) {
+          if (order.caution !== undefined && !(order.caution > 0 && order.time - order.caution >= previous)) {
+            reject(["orders", i, "caution"], order.caution, "A positive caution must follow the preceding order.");
+            break;
+          }
+          previous = order.time;
           if (order.caution !== undefined) rows.push([order.word + "Caution", order.time - order.caution]);
           rows.push([order.word, order.time]);
         }
@@ -94,5 +150,5 @@ export function prepareCueTracks(
           "Supply the timed event stream."));
     }
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: cues };
+  return errors.length ? { success: false, value: cues.length ? cues : null, errors } : { success: true, value: cues };
 }
