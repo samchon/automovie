@@ -1,3 +1,5 @@
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
 import type {
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
@@ -88,6 +90,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * @multipleOf 1
      */
     readonly stations: number;
+    /** Equipment repeated at each station. */
+    readonly bench: Omit<AutoMovieArchetypeBench.IParams, "location">;
+    readonly dumbbell: Omit<AutoMovieArchetypeDumbbell.IParams, "location">;
   }
 
   /** The room layout and the number of cooks the work aisle serves. */

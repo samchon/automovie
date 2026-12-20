@@ -25,8 +25,8 @@ export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const bench: IAutoMovieModelDeclaration = createBenchArchetype({ location, kind: "flat" }, seed);
-  const dumbbell: IAutoMovieModelDeclaration = createDumbbellArchetype({ location }, seed);
+  const bench: IAutoMovieModelDeclaration = createBenchArchetype({ ...params.bench, location }, seed);
+  const dumbbell: IAutoMovieModelDeclaration = createDumbbellArchetype({ ...params.dumbbell, location }, seed);
   return declareFurnishing(params,
     [],
     [

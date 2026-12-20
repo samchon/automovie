@@ -2,10 +2,6 @@ import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@au
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
-import { BENCH_INSET } from "../../internal/load-models/BENCH_INSET";
-import { BENCH_LEG } from "../../internal/load-models/BENCH_LEG";
-import { BENCH_PAD } from "../../internal/load-models/BENCH_PAD";
-import { BENCH_SEAT } from "../../internal/load-models/BENCH_SEAT";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
 
@@ -22,8 +18,8 @@ export namespace AutoMovieArchetypeBench {
    * hip thrust) with the body out along `+X`.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Draws any unfixed IPF width and height.
+   * @returns A bench declaration.
    */
   export function create(
     params: AutoMovieArchetypeBench.IParams,
@@ -41,23 +37,6 @@ export namespace AutoMovieArchetypeBench {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["flat"];
 
-  /** The pad's thickness, metres. An estimate, not read at a source. */
-  export const PAD: number = BENCH_PAD;
-
-  /** A leg's radius, metres. An estimate, not read at a source. */
-  export const LEG: number = BENCH_LEG;
-
-  /**
-   * How far the legs stand in from the pad's ends, metres. An estimate, not
-   * read at a source.
-   */
-  export const INSET: number = BENCH_INSET;
-
-  /**
-   * The depth of the top's end a sitter takes, metres. An estimate, not read at
-   * a source.
-   */
-  export const SEAT: number = BENCH_SEAT;
 
   /**
    * The affordance ids:
@@ -76,7 +55,7 @@ export namespace AutoMovieArchetypeBench {
    * - `height`: from the floor to the top of the pad.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "width" | "height" | "mass";
+  export type Dimension = "length" | "width" | "height" | "mass" | "leg" | "pad" | "inset" | "seat";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -86,6 +65,13 @@ export namespace AutoMovieArchetypeBench {
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
+    length: number;
+    mass: number;
+    /** Leg radius, pad thickness, end setback of each leg axis and usable seat depth in metres. */
+    leg: number;
+    pad: number;
+    inset: number;
+    seat: number;
     /** Which bench; `flat` when absent. */
     kind?: Kind;
 

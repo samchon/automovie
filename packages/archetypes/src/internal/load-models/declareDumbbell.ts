@@ -6,12 +6,11 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
-import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 
 /**
  * A short handle with a head at each end.
  *
- * Each head is a cylinder `DUMBBELL_SQUAT` radii thick, never thinner than the
+ * Each head is a cylinder `squat` radii thick, never thinner than the
  * handle, whose radius the compiler solves so that the two heads and the handle
  * weigh the stated mass: the handle is weighed first, in steel, and the heads
  * share the rest.
@@ -61,7 +60,7 @@ export function declareDumbbell(
               density: AutoMovieArchetypeDensity.STEEL,
               minimum: slim,
             },
-            length: { radii: DUMBBELL_SQUAT },
+            length: { radii: { dimension: "squat" } },
             // The head stands on the handle's end and runs away from its middle.
             from: { part: "handle", align: { y: side > 0 ? "max" : "min" } },
             to: {

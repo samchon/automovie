@@ -6,10 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { BENCH_INSET } from "./BENCH_INSET";
-import { BENCH_LEG } from "./BENCH_LEG";
-import { BENCH_PAD } from "./BENCH_PAD";
-import { BENCH_SEAT } from "./BENCH_SEAT";
 
 /** A padded top on four legs. */
 export function declareBench(
@@ -23,6 +19,10 @@ export function declareBench(
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
+  const leg = { dimension: "leg" } as const;
+  const pad = { dimension: "pad" } as const;
+  const inset = { dimension: "inset" } as const;
+  const seat = { dimension: "seat" } as const;
   const corners = [
     { name: "left-front", x: 1, z: 1 },
     { name: "left-back", x: 1, z: -1 },
@@ -39,25 +39,25 @@ export function declareBench(
       {
         id: "pad",
         color: "#2c2f33",
-        shape: { type: "box", width, height: BENCH_PAD, depth: length },
+        shape: { type: "box", width, height: pad, depth: length },
       },
       ...corners.map(({ name, x, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
         // Under the pad's corner, inset from its two edges, and down to the floor.
-        const under: IAutoMovieModelAnchor = {
+        const under: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeBench.Dimension> = {
           part: "pad",
           align: {
             x: x > 0 ? "max" : "min",
             y: "min",
             z: z > 0 ? "max" : "min",
           },
-          offset: { x: -x * BENCH_LEG, z: -z * BENCH_INSET },
+          offset: { x: { operator: "*", left: -x, right: leg }, z: { operator: "*", left: -z, right: inset } },
         };
         return {
           id: `leg-${name}`,
           color: "#b8bcc2",
           shape: {
             type: "strut",
-            radius: BENCH_LEG,
+            radius: leg,
             from: {
               part: null,
               cast: {
@@ -91,9 +91,9 @@ export function declareBench(
         at: {
           part: "pad",
           align: { y: "max", z: "max" },
-          offset: { z: -BENCH_SEAT / 2 },
+          offset: { z: { operator: "*", left: -0.5, right: seat } },
         },
-        depth: BENCH_SEAT,
+        depth: seat,
         width,
       },
       {
