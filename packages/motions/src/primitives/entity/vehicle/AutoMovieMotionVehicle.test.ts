@@ -34,7 +34,7 @@ function chairOn(
   spin?: (index: number) => string,
 ): IChairRide {
   const source: IAutoMovieModelDeclaration =
-    AutoMovieArchetypeWheelchair.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 37, column: 5 }, kind: "selfPropelled" });
+    AutoMovieArchetypeWheelchair.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 37, column: 5 }, kind: "selfPropelled" }, 1);
   const gear: IAutoMovieModelDeclaration["runningGear"] = source.runningGear;
   assert.ok(gear?.type === "differential");
   const chair: IMovementModel = movementModel(spin === undefined ? source : {
