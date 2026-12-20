@@ -77,6 +77,64 @@ test("a drawn rail retains unequal span boundaries and carries its bank into dis
   ] }));
 });
 
+test("an elastic strut binds its tip, hand, line and child joint to the measured links", (): void => {
+  const bend = { id: "bend", part: "pole", about: { x: 1, y: 0, z: 0 }, length: 4,
+    shortest: 0.6, longest: 0.5, halvings: 2 };
+  const pole: IModelInput = { ...panel, bends: [bend], connections: [],
+    parts: [{ id: "pole", shape: { type: "strut", radius: 0.02,
+      from: { part: null }, to: { part: null, offset: { y: 5 } } } }],
+    sites: [
+      { id: "tip", kind: "surface", at: { part: "pole", align: { y: "min" } }, materialPart: "pole" },
+      { id: "hand", kind: "handle", at: { part: "pole", offset: { y: 1 } }, materialPart: "pole" },
+      { id: "cut", kind: "surface", at: { part: { path: ["pole"], feature: 2 }, align: { y: "max" } } },
+    ],
+    joints: [{ id: "catch", kind: "hinge", carries: [], at: { part: "pole", offset: { y: -1 } } }],
+  };
+  const record = compile(pole);
+  const ids = record.model.parts.map((p) => p.id);
+  assert.equal(ids.length, 4);
+  assert.deepEqual(record.joints.map((j) => [j.id, j.parent]), [
+    ["bend3", null], ["bend2", "bend3"], ["bend1", "bend2"], ["catch", "bend2"],
+  ]);
+  assert.deepEqual(modelProduct(record, { type: "fixedParts" }), [ids[3]]);
+  assert.ok(Math.abs(record.model.properties!.centerOfMass.y - 2.5) < 1e-12);
+  const hand = record.model.affordances.find((a) => a.id === "hand")!;
+  assert.equal(hand.materialPart, ids[3]);
+  assert.equal(hand.rides, undefined);
+  const cut = record.model.affordances.find((a) => a.id === "cut")!;
+  assert.equal(cut.frame.translation.y, 3);
+  assert.equal(cut.rides, "bend3");
+  const reader = modelReader(record, { tables: ["pose"], sites: [] });
+  const [min, max] = reader.joints[0]!.axes[0]!.range!;
+  assert.ok(max > 0 && min === -max);
+  assert.ok(!reader.read({ type: "pose", state: { bend1: [max + 1] } }).success);
+  const result = reader.read({ type: "pose", state: { bend1: [max / 2] } });
+  assert.ok(result.success);
+  const tip = result.value.affordances.find((a) => a.id === "tip")!;
+  assert.equal(tip.materialPart, ids[0]);
+  assert.ok(Math.abs(tip.frame.translation.z + Math.sin(max * Math.PI / 360)) < 1e-12);
+  assert.deepEqual(result.value.parts[3], record.model.parts[3]);
+  const wired = compile({ ...pole, physics: null, lines: [{
+    id: "tie", radius: 0.002,
+    from: { part: "pole", align: { y: "min" } }, to: { part: "pole", offset: { y: 1 } },
+  }] });
+  const { from, to } = wired.model.spans[0]!;
+  assert.ok(from.type === "part" && from.part === ids[0]);
+  assert.ok(to.type === "part" && to.part === ids[3]);
+  for (const invalid of [{ length: 6 }, { about: { x: 0, y: 1, z: 0 } }, { shortest: 0 }])
+    assert.throws(() => compile({ ...pole, bends: [{ ...bend, ...invalid }] }));
+  assert.throws(() => compile({ ...pole, joints: [{ ...pole.joints[0]!, id: "bend2" }] }));
+});
+
+test("a farthest point follows the model axis across a quarter-turned shaft", (): void => {
+  const record = compile({ ...panel, connections: [], joints: [],
+    parts: [{ id: "shaft", shape: { type: "strut", radius: 0.01,
+      from: { part: null }, to: { part: null, offset: { x: 3 } } } }],
+    sites: [{ id: "end", kind: "surface", at: { part: "shaft", farthest: { x: 1, y: 0, z: 0 } } }],
+  });
+  assert.ok(Math.abs(record.contacts[0]!.point.x - 3) < 1e-12);
+});
+
 test("a coil consumes only the rope left by the lead and the first loop", (): void => {
   const ring = { type: "torus", radius: 1, tube: 0.02, segments: 4 } as const;
   const coil = (length: number): IModelRecord => compile({ ...panel, joints: [], sites: [], connections: [],
@@ -87,6 +145,7 @@ test("a coil consumes only the rope left by the lead and the first loop", (): vo
   const required = 3 + 12 * Math.SQRT2;
   assert.equal(coil(required + 1e-12).model.parts.length, 13);
   assert.throws(() => coil(required - 1e-12));
+  assert.throws(() => coil(Infinity));
 });
 
 test("a strut connection verifies both ends without replacing its measured span", (): void => {

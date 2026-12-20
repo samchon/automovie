@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelElement, IAutoMovieModelJoint,
+  IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection, IAutoMovieModelElement, IAutoMovieModelJoint,
   IAutoMovieModelPoint, IAutoMovieModelShape, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,6 +16,7 @@ import { add } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
 import { ModelIssues } from "./ModelIssues";
+import { bendModel } from "./bendModel";
 import { checkModelClosure } from "./checkModelClosure";
 import { expandModel } from "./expandModel";
 import { floorChains } from "./floorChains";
@@ -74,6 +75,16 @@ export function placeModel(
       }
       contacts.set(value.id, value);
     }
+  }
+  const bends: Map<string, IAutoMovieModelBend> = new Map();
+  for (const [i, bend] of (input.bends ?? []).entries()) {
+    const shape = elements.get(bend.part)?.shape;
+    if (shape?.type !== "strut" || typeof shape.radius !== "number" || shape.round || shape.vanish)
+      issues.fail("model.bend", "reference", ["bends", i, "part"],
+        "A bend requires a straight, flat-ended strut with a stated radius.", bend.part);
+    if (bends.has(bend.part))
+      issues.fail("model.bend", "duplicate", ["bends", i, "part"], "Only one bend can own the bar.", bend.part);
+    bends.set(bend.part, bend);
   }
   floorChains(elements);
   const moving = movingParts(elements, connections);
@@ -190,7 +201,9 @@ export function placeModel(
       shape = bar;
     }
     const forms: readonly IModelForm[] = nested ? nestedForms(nested) : build(shape, !!input.physics && !element.drawn, index);
+    const bend = bends.get(name);
     const item: IModelPlacement = {
+      ...(bend && { bend: bendModel(bend, forms[0]!) }),
       ...(nested && { nested }),
       element: shape === element.shape ? element : { ...element, shape }, forms, frame: identity(),
     };

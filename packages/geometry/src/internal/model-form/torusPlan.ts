@@ -10,7 +10,8 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
   const degrees = arc ? arc.to - arc.from : 360;
   const turns = winds?.turns ?? 1;
   if (!(radius > tube && tube > 0 && degrees > 0 && degrees <= 360) ||
-    (winds && degrees !== 360) || (sides !== undefined && (round || sides < 3)))
+    (winds && (degrees !== 360 || !Number.isFinite(winds.length) || !(winds.length > 0))) ||
+    (sides !== undefined && (round || !Number.isSafeInteger(sides) || sides < 3)))
     throw new RangeError("A coil takes whole circles and a round or polygonal bar");
   const angle = degrees * (Math.PI / 180);
   // For a tangent polygon the corresponding corner error is r(sec(step / 2) - 1).
@@ -21,6 +22,9 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
     Math.floor(angle / (multiple * Math.PI)) + 1);
   if (!(count > 0 && Number.isSafeInteger(count) && turns >= 1 && Number.isSafeInteger(turns) &&
     count * turns <= 0xffffffff && degrees / count < 180)) throw new RangeError("Invalid ring resolution or turns");
+  // Two n-gon caps and n quadrilaterals emit 4n - 4 flat triangles with three XYZ corners each.
+  if (sides !== undefined && count * turns * (4 * sides - 4) * 9 > 0xffffffff)
+    throw new RangeError("The coil exceeds mesh coordinate capacity");
   const half = angle / (2 * count);
   const chord = 2 * radius * (shape.radii === "face" ? Math.tan(half) : Math.sin(half));
   const length = count * turns * chord;

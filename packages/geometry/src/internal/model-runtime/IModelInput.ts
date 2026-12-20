@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelConnection,
+  IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection,
   IAutoMovieModelDeclaration, IAutoMovieModelElement, IAutoMovieModelEntity,
   IAutoMovieModelFragment, IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics,
   IAutoMovieModelRepeat, IAutoMovieModelSite, IAutoMovieModelVehicle, IAutoMovieTransform,
@@ -19,6 +19,7 @@ export interface IModelInput extends IModelDraw {
   readonly connections: readonly IAutoMovieModelConnection[];
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly repeats?: readonly IAutoMovieModelRepeat[];
+  readonly bends?: readonly IAutoMovieModelBend[];
   readonly sites: readonly IAutoMovieModelSite[];
   readonly lines: readonly IAutoMovieModelLine[];
   readonly materials: readonly IAutoMovieMaterial[];

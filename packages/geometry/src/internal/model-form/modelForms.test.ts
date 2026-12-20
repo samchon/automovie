@@ -80,6 +80,14 @@ test("a refined hoop uses the first quarter-turn split meeting the chord error",
   assert.ok(1 - Math.cos(Math.PI / (count - 4)) > 0.001);
 });
 
+test("coil preflight accounts for the flat triangles of every polygonal turn", (): void => {
+  const shape = { type: "torus", radius: 1, tube: 0.02, segments: 4096, sides: 1024,
+    winds: { turns: 32, length: 400 } } as const;
+  const failed = modelForms({ shape, physical: true });
+  assert.ok(!failed.success);
+  assert.match(failed.errors[0]!.reason, /capacity/);
+});
+
 test("a string bed reaches the analytic ellipse and descends into both seats", (): void => {
   const [form] = build({ type: "net", columns: 2, rows: 1, width: 0.02, depth: 0.01, lap: -0.02,
     outline: [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 1 }, from: 0, to: 360, segments: 4 }],

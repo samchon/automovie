@@ -10,7 +10,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
-import { multiply, prepareAxisAngle, prepareFromEuler, rotateVector } from "../rotation/quaternion";
+import { inverse, multiply, prepareAxisAngle, prepareFromEuler, rotateVector } from "../rotation/quaternion";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { add, cross, dot, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
@@ -88,13 +88,15 @@ export function modelAnchor(
   } else if (anchor.nearest) {
     frame = modelSurfaceFrame(forms, frame, resolve(anchor.nearest).translation);
   } else if (anchor.farthest) {
+    const direction = rotateVector(inverse(frame.rotation), anchor.farthest);
+    if (!(dot(direction, direction) > 0)) throw new RangeError("A farthest point needs a nonzero direction");
     let best: number = -Infinity;
     for (const form of forms) {
       if (!form.solid) continue;
       const point: IAutoMovieVector3 = preparePhysicalShapeSupport(form.solid)({
         position: form.frame.translation, rotation: form.frame.rotation,
-      }, anchor.farthest);
-      const distance: number = dot(point, anchor.farthest);
+      }, direction);
+      const distance: number = dot(point, direction);
       if (distance > best) {
         best = distance;
         Object.assign(base, point);
@@ -130,7 +132,8 @@ export function modelAnchor(
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
   const bar = placed?.element.shape;
-  if (placed && bar && (bar.type === "oval" || (bar.type === "strut" && !bar.length && !bar.rim)) &&
+  if (placed && bar && (!placed.bend || feature === undefined) &&
+    (bar.type === "oval" || (bar.type === "strut" && !bar.length && !bar.rim)) &&
     anchor.align && !base.x && !base.z && (anchor.align.y === "min" || anchor.align.y === "max")) {
     // Do not introduce a gap by reconstructing an exact shared endpoint through the bar's rotation.
     const end = anchor.align.y === "min" ? bar.from : bar.to;

@@ -8,6 +8,7 @@ import { inverse, rotateVector } from "../rotation/quaternion";
 import { cross, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
+import { bendIndex } from "./bendIndex";
 import { invertFrame } from "./invertFrame";
 import { jointBeam } from "./jointBeam";
 import { modelCouplings } from "./modelCouplings";
@@ -51,6 +52,40 @@ export function modelJoints(
       owners.set(name, joint.id);
     }
   }
+  if (input.bends?.length) {
+    const reserved = new Set([...inputs.keys(), ...input.sites.map((site) => site.id)]);
+    const piecesByBar = new Map<string, string[]>();
+    for (const piece of pieces) {
+      if (!layout.placed.get(piece.element.id)?.bend) continue;
+      let ids = piecesByBar.get(piece.element.id);
+      if (!ids) piecesByBar.set(piece.element.id, ids = []);
+      ids.push(piece.part.id);
+    }
+    for (const { part } of input.bends) {
+      if (owners.has(part)) throw new RangeError(`The fixed end of ${part} cannot ride another joint`);
+      const placed = layout.placed.get(part)!;
+      const { forms, spec, pivot, height, step, travel } = placed.bend!;
+      const bar = compose(placed.frame, placed.forms[0]!.frame);
+      const ids = piecesByBar.get(part)!;
+      let parent: string | null = null;
+      for (let i: number = forms.length - 1; i > 0; --i) {
+        const id: string = spec.id + i;
+        if (reserved.has(id)) throw new RangeError(`Duplicate bend hinge ${id}`);
+        reserved.add(id);
+        const frame = compose(bar, { ...pivot, translation: { x: 0, y: i * step - height / 2, z: 0 } });
+        const rest = parent === null ? frame : compose(invertFrame(frames.get(parent)!), frame);
+        const parts = [ids[i - 1]!];
+        owners.set(parts[0]!, id);
+        frames.set(id, frame);
+        joints.push({ id, kind: "hinge", parent, rest, parts, axes: [
+          { channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [-travel, travel] },
+        ] });
+        affordances.push({ id, kind: "hinge", frame, parts, extent: null, travel, reverse: travel,
+          ...(parent !== null && { rides: parent }) });
+        parent = id;
+      }
+    }
+  }
   for (const joint of input.joints) visit(joint.id);
   if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances);
   return { joints, affordances, owners, frames };
@@ -62,9 +97,14 @@ export function modelJoints(
     if (!joint || active.has(id)) throw new RangeError(`Missing or cyclic joint ${id}`);
     active.add(id);
     const part: string | null = modelPartName(joint.at.part);
-    const parent: string | null = joint.rides !== undefined ? joint.rides : (part && owners.get(part)) ?? null;
-    const mount: IAutoMovieTransform | undefined = parent === null ? undefined : visit(parent);
     const frame: IAutoMovieTransform = layout.anchor(joint.at);
+    const bar = part === null ? undefined : layout.placed.get(part);
+    let parent: string | null = joint.rides !== undefined ? joint.rides : (part && owners.get(part)) ?? null;
+    if (joint.rides === undefined && bar?.bend) {
+      const index = bendIndex(bar, joint.at.part, frame.translation);
+      parent = index < bar.bend.forms.length - 1 ? bar.bend.spec.id + (index + 1) : null;
+    }
+    const mount: IAutoMovieTransform | undefined = parent === null ? undefined : visit(parent);
     const rest: IAutoMovieTransform = mount ? compose(invertFrame(mount), frame) : frame;
     const parts: string[] = pieces.filter((piece: IModelPiece): boolean => owners.get(piece.element.id) === id)
       .map((piece: IModelPiece): string => piece.part.id);

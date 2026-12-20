@@ -22,6 +22,7 @@ export function modelPartForms(
   }
   if (feature === undefined) return placed.forms;
   const i = typeof feature === "number" ? feature : placed.element.features?.[feature];
-  if (i === undefined || !placed.forms[i]) throw new RangeError(`No feature ${feature} on ${name}`);
-  return [placed.forms[i]!];
+  const features = placed.bend?.forms ?? placed.forms;
+  if (i === undefined || !features[i]) throw new RangeError(`No feature ${feature} on ${name}`);
+  return [features[i]!];
 }

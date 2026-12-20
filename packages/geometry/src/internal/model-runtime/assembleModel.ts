@@ -16,6 +16,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
+import { bendIndex } from "./bendIndex";
 import { invertFrame } from "./invertFrame";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
@@ -61,7 +62,8 @@ export function assembleModel(
   const names = new Set([...input.joints, ...input.sites].map((entry) => entry.id));
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
-    const { element, forms, frame, nested } = placement;
+    const { element, frame, nested, bend } = placement;
+    const forms = bend?.forms ?? placement.forms;
     if (nested) {
       mounts.push(placeAssembly(placement, nested,
         { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, physical: !!physics }));
@@ -89,7 +91,7 @@ export function assembleModel(
       if (surface !== undefined) surfaces.set(id, surface);
       const feature: IAutoMovieModelProducts.IFeature = {
         partId: id, frame: transform, cells: cells.has(id) ? [index] : [],
-        source: forms.length > 1 || element.shape.type === "strap" || element.shape.type === "drape"
+        source: forms.length > 1 || bend || element.shape.type === "strap" || element.shape.type === "drape"
           ? { path: [name], feature: index } : { path: [name] },
       };
       features.push(feature);
@@ -113,6 +115,7 @@ export function assembleModel(
     }
   }
   const assembly = modelJoints(input, layout, pieces);
+  for (const joint of assembly.joints) names.add(joint.id);
   const { joints, affordances, owners } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
   for (const mount of mounts) mount(assembly, contacts);
@@ -121,8 +124,10 @@ export function assembleModel(
     let part: string | null;
     try {
       value = modelSite(site, layout, owners);
-      const carrier = support(site.at.part);
+      const carrier = support(site.at.part, value.frame.translation);
       part = carrier?.part.id ?? null;
+      if (carrier && site.materialPart === carrier.element.id && layout.placed.get(carrier.element.id)?.bend)
+        value.materialPart = carrier.part.id;
       if (site.rides === undefined && carrier) {
         const rides = owners.get(carrier.part.id) ?? owners.get(carrier.element.id);
         if (rides) value.rides = rides;
@@ -228,7 +233,7 @@ export function assembleModel(
   return { key: digest({ content, rig, joints, features, solids, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
-  function support(reference: IAutoMovieModelLine.IEnd["part"]): IModelPiece | null {
+  function support(reference: IAutoMovieModelLine.IEnd["part"], point: IAutoMovieVector3): IModelPiece | null {
     const name = modelPartName(reference);
     if (name === null) return null;
     const path = typeof reference === "object" && reference ? reference.path : [name];
@@ -236,6 +241,8 @@ export function assembleModel(
     const key = JSON.stringify(feature === undefined ? path : [path, feature]);
     const group = byPath.get(key) ?? (feature === 0 ? byPath.get(JSON.stringify(path)) : undefined);
     if (!group?.length) throw new RangeError(`Missing model support ${key}`);
+    const placed = layout.placed.get(name);
+    if (placed?.bend && feature === undefined) return group[bendIndex(placed, reference, point)]!;
     const owner = owners.get(group[0]!.part.id) ?? owners.get(name);
     if (group.some(({ part }) => (owners.get(part.id) ?? owners.get(name)) !== owner))
       throw new RangeError(`Select one moving carrier on ${name}`);
@@ -247,7 +254,7 @@ export function assembleModel(
       ...(end.overhang === undefined ? {} : { overhang: end.overhang }) };
     if (end.overhang !== undefined) throw new RangeError("A line overhang requires a named contact");
     const at: IAutoMovieVector3 = layout.anchor(end).translation;
-    const piece = support(end.part);
+    const piece = support(end.part, at);
     if (!piece) return { type: "part", part: null, at };
     const local: IAutoMovieTransform = invertFrame(piece.frame);
     return { type: "part", part: piece.part.id,

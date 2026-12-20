@@ -1,6 +1,6 @@
 import type {
   AutoMovieModelUnit, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
-  IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelDeclaration,
+  IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection, IAutoMovieModelDeclaration,
   IAutoMovieModelDraw, IAutoMovieModelElement, IAutoMovieModelEntity, IAutoMovieModelFragment,
   IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelRepeat, IAutoMovieModelSite,
   IAutoMovieModelVehicle, IAutoMovieTransform,
@@ -31,13 +31,9 @@ export function bindModel(
   const gear = member.field("runningGear")?.value;
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
-  for (const field of ["attachment", "bends"] as const) {
-    if (field === "attachment" && mount) continue;
-    const value = member.field(field)?.value;
-    if (value && (!Array.isArray(value) || value.length))
-      issues.errors.push(familyFinding("model.bind", "unsupported", [field], null,
-        "No resolved construction for this input.", "Supply the resolved geometry."));
-  }
+  if (!mount && member.field("attachment")?.value)
+    issues.errors.push(familyFinding("model.bind", "unsupported", ["attachment"], null,
+      "The assembly supplies its own placement.", "Mount the attached model independently."));
   return {
     // With no draw only independent forms are visited. Failed inputs never reach assembly.
     ...(draw ?? { dimensions: {}, provenance: { models: {}, units: {}, bands: {}, figures: {} } }),
@@ -46,6 +42,7 @@ export function bindModel(
     parts: list<IAutoMovieModelElement>("parts", member.field("parts")!.value),
     partIndices,
     repeats: list<IAutoMovieModelRepeat>("repeats", member.field("repeats")?.value),
+    bends: list<IAutoMovieModelBend>("bends", member.field("bends")?.value),
     sites: list<IAutoMovieModelSite>("sites", member.field("sites")?.value),
     joints: list<IAutoMovieModelJoint>("joints", member.field("joints")?.value),
     connections: list<IAutoMovieModelConnection>("connections", member.field("connections")?.value),
