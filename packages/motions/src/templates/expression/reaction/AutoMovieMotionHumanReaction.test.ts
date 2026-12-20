@@ -1,657 +1,265 @@
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import assert from "node:assert/strict";
-import { AutoMovieArchetypeSword } from "@automovie/archetypes";
-
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanImpulse,
-  IAutoMovieMotionHumanKnockdown,
-  IAutoMovieMotionHumanPerturb,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionTargetPerson,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanFencing,
-  AutoMovieMotionHumanFloor,
-  AutoMovieMotionHumanGrappling,
-  AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanReaction,
-  AutoMovieMotionHumanStrike,
-  AutoMovieMotionHumanTouch,
-  AutoMovieMotionVariationCompiler,
-} from "../../../index";
-import { prepareHumanColliderMinima } from "../../../internal/collider-placement/bounds/prepareHumanColliderMinima";
-import { humanMotionDrives } from "../../../internal/held-stroke/humanMotionDrives";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import {
-  motionActionContext,
-} from "../../../internal/test/motions/motionActionContext";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
-import { syntheticHumanPlan } from "../../../internal/test/motions/synthetic/syntheticHumanPlan";
-import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
+import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { F_SMALL } from "../../../internal/test/people/F_SMALL";
+import type { IMotionHumanPerson } from "../../../internal/test/people/IMotionHumanPerson";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { M_TALL } from "../../../internal/test/people/M_TALL";
+import { AutoMovieMotionHumanReaction as Reaction } from "./AutoMovieMotionHumanReaction";
 
-// Cases only read this prepared body. Each action owns its context and plan.
-const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts",
+  line: 33,
+  column: 10,
+};
 
-/**
- * Place the knockdown's floor contact at the authored seating event.
- */
-test("records both feet and the seat's witness at the knockdown landing", async () => {
-  const body: IAutoMovieMotionHumanBody = await BODY;
-  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.knockdown(
-    motionActionContext<IAutoMovieMotionHumanKnockdown.IParams>(body, { hold: 1 }),
-  ));
-  const seated: number | undefined = plan.events.find(({ name }) => name === "seated")?.time;
-  const down: number | undefined = plan.events.find(({ name }) => name === "down")?.time;
-  assert.ok(seated !== undefined && down !== undefined);
+interface IStaging {
+  body?: IMotionHumanPerson;
+  forces?: IAutoMovieMotionPerformance["forces"];
+  frames?: IAutoMoviePerformanceReader.IRequest["frames"];
+  props?: IAutoMovieMotionPerformance["props"];
+}
 
-  const seat: IAutoMovieMotionHumanPreparedContact | undefined = plan.contacts.find(
-    ({ part, kind }): boolean => part === "seat" && kind === "seat",
-  );
-  assert.ok(seat?.material);
-  assert.equal(seat.support.kind, "ground");
-  assert.ok(nclose(seat.start * plan.end, seated, 1e-9));
-  assert.ok(nclose(seat.end * plan.end, seated, 1e-9));
-  for (const part of ["leftFoot", "rightFoot"] as const) {
-    const foot: IAutoMovieMotionHumanPreparedContact | undefined = plan.contacts.find(
-      (contact): boolean => contact.part === part && contact.kind === "pivot",
-    );
-    assert.ok(foot);
-    assert.equal(foot.start, 0);
-    assert.ok(nclose(foot.end * plan.end, seated, 1e-9));
+function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
+  const { body = M_AVERAGE, props, forces, frames } = staging;
+  return motionSession().motion.prepare({
+    type: "performance", id: "reaction", location,
+    ...(props === undefined ? {} : { props }),
+    ...(forces === undefined ? {} : { forces }),
+    performers: [{
+      ...humanPerformer(location, "a", [play]),
+      source: {
+        type: "spawn", frame: movementRig.ORIGIN,
+        subject: { type: "human", id: "body", location, parameters: body.params },
+      },
+    }],
+  }, frames === undefined ? {} : { frames });
+}
+
+function perform(play: Reaction.IPlay, staging?: IStaging): IAutoMoviePerformanceReader {
+  const result = prepare(play, staging);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+function cue(reader: IAutoMoviePerformanceReader, name: string): number {
+  const event = reader.actions[0]!.events.find((item) => item.name === name);
+  assert.ok(event, name);
+  return event.filmSecond;
+}
+
+function joint(name: string): IAutoMoviePerformanceReader.IFrameRequest {
+  return { type: "joint", performer: "a", path: [name] };
+}
+
+function site(name: string): IAutoMoviePerformanceReader.IFrameRequest {
+  return { type: "site", performer: "a", path: [name] };
+}
+
+function positions(reader: IAutoMoviePerformanceReader, time: number) {
+  return readPerformance(reader, time).performers[0]!.frames.map((frame) => frame.world.translation);
+}
+
+test.each([F_SMALL, M_AVERAGE, M_TALL])("seat and feet meet the floor before the back lands, body %#", (body) => {
+  const reader = perform(Reaction.knockdown({ seated: 0.45, roll: 0.65, hold: 1 }), {
+    body, frames: [site("seat"), site("heelLeft"), site("heelRight")],
+  });
+  const seated = cue(reader, "seated");
+  const down = cue(reader, "down");
+  assert.ok(nclose(seated, 0.45) && nclose(down, 1.1));
+  assert.equal(cue(reader, "stroke"), seated);
+  assert.equal(cue(reader, "relax"), down);
+  assert.equal(reader.actions[0]!.decisive, seated);
+  assert.equal(reader.actions[0]!.exitBase, "lying");
+  assert.ok(nclose(reader.interval.end, down + 1, 1e-9));
+  const seat = reader.contacts.find((item) => item.part === "seat" && item.kind === "seat");
+  assert.ok(seat?.material && seat.support.kind === "ground");
+  assert.ok(nclose(seat.start, seated, 1e-9) && nclose(seat.end, seated, 1e-9));
+  for (const foot of ["leftFoot", "rightFoot"])
+    assert.ok(reader.contacts.some((item) => item.part === foot && item.kind === "pivot" &&
+      item.start === 0 && nclose(item.end, seated, 1e-9)));
+  const landing = positions(reader, seated);
+  assert.equal(landing.length, 3);
+  for (const point of landing) assert.ok(Math.abs(point.y) <= 0.01);
+});
+
+test("the capture window starts at the disturbance and refuses an uncaught impulse", () => {
+  const recover = (z: number, seconds: number) =>
+    Reaction.balanceRecovery({ impulse: { x: 0, y: 0, z }, wait: 0.2, recover: seconds });
+  const reader = perform(recover(5, 2.8));
+  assert.equal(cue(reader, "disturbed"), 0.2);
+  assert.equal(reader.actions[0]!.decisive, 0.2);
+  assert.equal(reader.interval.end, 3);
+  assert.equal(reader.contacts.filter((item) => item.kind === "plant").length, 2);
+  const rejected = prepare(recover(1500, 2.8));
+  assert.ok(!rejected.success && rejected.value);
+  assert.equal(rejected.value.interval.end, 0.2);
+  assert.equal(rejected.value.events.length, 0);
+  const finding = rejected.errors[0]!;
+  assert.ok("feasible" in finding && finding.feasible?.kind === "range");
+  const limit = finding.feasible.maximum;
+  assert.ok(limit !== null && limit !== undefined);
+  const capture = perform(recover(0.7 * limit, 2.8));
+  const first = cue(capture, "capture1");
+  assert.ok(first > 0.2 && first < 3);
+  const interrupted = prepare(recover(0.7 * limit, first - 0.2 - 1e-6));
+  assert.ok(!interrupted.success && interrupted.value);
+  assert.equal(interrupted.value.events.length, 0);
+  assert.equal(interrupted.errors[0]!.kind, "parameter");
+});
+
+test("perturbation answers a real impulse and refuses an incompatible outcome", () => {
+  function pushed(z: number): IStaging {
+    return { forces: [{
+      kind: "impulse", subject: "a", at: "sternum", time: 0, impulse: { x: 0, y: 0, z },
+    }] };
   }
-  assert.equal(plan.ends?.kind, "lying");
-  assert.ok(nclose(plan.end, down + 1, 1e-9));
+  const reader = perform(Reaction.perturb({}), pushed(20));
+  assert.ok(reader.interval.end > 0);
+  assert.equal(reader.contacts.filter((item) => item.kind === "plant").length, 2);
+  const settled = prepare(Reaction.perturb({}), pushed(0.1));
+  assert.ok(!settled.success && settled.errors[0]!.kind === "parameter");
+  for (const outcome of ["step", "fall"] as const) {
+    const result = prepare(Reaction.perturb({ outcome }), pushed(20));
+    assert.ok(!result.success && result.value === null);
+    const finding = result.errors[0]!;
+    assert.equal(finding.kind, "parameter");
+    assert.match(finding.path, /outcome/);
+    if (outcome === "fall") assert.ok("feasible" in finding && finding.feasible?.kind === "range");
+  }
 });
 
-/**
- * Display a knockdown for the small and tall sweep bodies. Read the lowest
- * seat collider and each foot separately at the published seating second.
- */
-test.each(["f-small", "m-tall"] as const)(
-  "%s reaches the floor with the seat and both feet at the knockdown landing",
-  async (size: "f-small" | "m-tall") => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(size);
-    const prepared = AutoMovieMotionHumanPerformance.prepare({
-      seed: "reaction",
-      performers: [
-        {
-          subject: "a",
-          body,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { type: "level", level: "trained" },
-        },
-      ],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "knockdown",
-        template: AutoMovieMotionHumanReaction.knockdown,
-        params: {},
-      }).node,
-    });
-    assert.ok(
-      prepared.success,
-      prepared.success ? undefined : prepared.errors
-        .map((error) => formatHumanRefusal(error))
-        .join("\n"),
-    );
-    const performance: AutoMovieMotionHumanPerformance = prepared.value;
-    const segment: IAutoMovieMotionHumanSegment | undefined =
-      performance.segments("a").find(({ name }) => name === "knockdown");
-    assert.ok(segment);
-    const seated: number | undefined = segment.motion.events
-      .find(({ name }) => name === "seated")?.time;
-    assert.ok(seated !== undefined);
-
-    const minimum: ReturnType<typeof prepareHumanColliderMinima> =
-      prepareHumanColliderMinima(body, [
-        ["hips", "leftUpperLeg", "rightUpperLeg"],
-        ["leftLowerLeg", "leftFoot", "leftToes"],
-        ["rightLowerLeg", "rightFoot", "rightToes"],
-      ]);
-    const heights: readonly number[] =
-      minimum(performance.bones("a")(segment.offset + seated));
-    const regions: readonly string[] = ["seat", "left foot", "right foot"];
-    for (const [index, region] of regions.entries()) {
-      const height: number = heights[index]!;
-      assert.ok(
-        Math.abs(height) <= 0.01,
-        `${size} ${region} is ${(height * 1000).toFixed(1)} mm from the floor at seated`,
-      );
-    }
-  },
-);
-
-/**
- * Start the capture response at the scheduled disturbance cue.
- *
- * Scenarios:
- *
- * 1. A small disturbance keeps both entry contacts without adding a footfall.
- * 2. An admitted recovery step lands one step period after the cue.
- * 3. A disturbance outside capture reach and a recovery cut short refuse.
- */
-describe("sport balance recovery plan", () => {
-  test("Start the capture response at the scheduled disturbance cue", async () => {
-    const body: IAutoMovieMotionHumanBody = await BODY;
-    const params: AutoMovieMotionHumanReaction.IBalanceRecovery = {
-      impulse: { x: 0, y: 0, z: 5 },
-      wait: 0.2,
-      recover: 2.8,
-    };
-    const context = motionActionContext(body, params, { offset: 7 });
-    const absorbed: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(context));
-    assert.deepEqual(absorbed.events.map(({ name }): string => name), ["disturbed"], "absorbed disturbance has no recovery footfall");
-    assert.ok(nclose(absorbed.events[0]!.time, 0.2) &&
-        nclose(absorbed.end, 3) &&
-        absorbed.decisive === "disturbed" &&
-        absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length === 2, "the cue and stance keep their authored action timing");
-
-    const refused = AutoMovieMotionHumanReaction.balanceRecovery(
-      motionActionContext(body, { ...params, impulse: { x: 0, y: 0, z: 1500 } }),
-    );
-    assert.ok(!refused.success && refused.value !== null);
-    assert.equal(refused.value.end, params.wait);
-    assert.deepEqual(refused.value.events, []);
-    const beyond = refused.errors[0];
-    if (beyond?.kind !== "base" || beyond.axis !== "impulse" || beyond.feasible?.kind !== "range")
-      throw new Error("Expected the capture limit on the impulse");
-    const stepping: AutoMovieMotionHumanReaction.IBalanceRecovery = {
-      ...params,
-      impulse: { x: 0, y: 0, z: 0.7 * beyond.feasible.maximum! },
-    };
-    const recovered: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(
-        motionActionContext(body, stepping),
-      ));
-    const period: number = requireMotionValue(AutoMovieMotionVariationCompiler.compile({
-      type: "default",
-      props: { key: "step.period" },
-    })(context)).value as number;
-    assert.ok(nclose(
-        recovered.events.find(({ name }): boolean => name === "capture1")!.time,
-        0.2 + period,
-      ), "the first capture is on the disturbance clock");
-    const interrupted = AutoMovieMotionHumanReaction.balanceRecovery(
-      motionActionContext(body, { ...stepping, recover: period - 1e-6 }),
-    );
-    assert.ok(!interrupted.success && interrupted.value !== null);
-    assert.deepEqual(interrupted.value.events, []);
-    const tooShort = interrupted.errors[0];
-    assert.deepEqual([tooShort?.kind, tooShort?.axis], ["parameter", "time"], "short recovery");
-  });
+test("stagger and shove land after tipping and catch the reported limit", () => {
+  for (const action of [Reaction.stagger, Reaction.shoved]) {
+    const reader = perform(action({ speed: 0.8 }));
+    const tipped = cue(reader, "tipped");
+    const caught = cue(reader, "caught");
+    assert.ok(tipped > 0 && tipped < caught && caught < reader.interval.end);
+    assert.equal(cue(reader, "stroke"), caught);
+    assert.equal(cue(reader, "relax"), caught);
+    assert.equal(reader.actions[0]!.decisive, caught);
+    assert.ok(reader.contacts.some(({ kind, start, end }) =>
+      kind === "plant" && start === 0 && end < reader.interval.end));
+    const rejected = prepare(action({ speed: 6 }));
+    assert.ok(!rejected.success);
+    const finding = rejected.errors[0]!;
+    assert.equal(finding.kind, "parameter");
+    assert.ok("feasible" in finding && finding.feasible?.kind === "range" && finding.feasible.unit === "m/s");
+    const limit = finding.feasible.maximum;
+    assert.ok(limit !== null && limit !== undefined && limit > 0.8 && limit < 6);
+    assert.ok(cue(perform(action({ speed: limit })), "caught") > 0);
+  }
 });
 
-/**
- * Answer the impulses that land on the body at the start.
- *
- * Scenarios:
- *
- * 1. A push from behind that the body settles from as it lands leaves the
- *    answer no length, so its one phase is refused on `phases`, not on a
- *    range of the push.
- * 2. A 20 N s push from behind, landing at the start, is answered over a
- *    positive length with both planted feet keeping their two plants, and
- *    asking it for a step refuses `parameter` on the declared `outcome`: the
- *    feet absorb it.
- * 3. Asking that push for a fall refuses `parameter` on the declared
- *    `outcome` of the answer's timing operation, with the impulse range that
- *    falls.
- */
-describe("reaction perturbation plan", () => {
-  test("A push is absorbed over the planted feet, and an outcome it cannot produce refuses", async () => {
-    const body: IAutoMovieMotionHumanBody = await BODY;
-    const pushed = (z: number, params: IAutoMovieMotionHumanPerturb.IParams) => {
-      const push: IAutoMovieMotionHumanImpulse = {
-        kind: "impulse",
-        subject: "a",
-        at: { type: "region", region: "sternum" },
-        time: 0,
-        impulse: { x: 0, y: 0, z },
-      };
-      return {
-        ...motionActionContext(body, params),
-        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
-          start <= push.time && push.time < end ? [push] : [],
-      };
-    };
-    const settled = readMotionFinding(AutoMovieMotionHumanReaction.perturb(pushed(0.1, {})));
-    assert.deepStrictEqual(
-      [settled?.kind, settled?.axis, settled?.feasible ?? null],
-      ["parameter", "phases", null],
-      "a push settled as it lands leaves the answer no length",
-    );
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanReaction.perturb(pushed(20, {})),
-    );
-    assert.ok(absorbed.end > 0, `the answer lasts ${absorbed.end} s`);
-    assert.equal(
-      absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length,
-      2,
-      "both feet keep their plants",
-    );
-    const stepped = readMotionFinding(
-      AutoMovieMotionHumanReaction.perturb(pushed(20, { outcome: "step" })),
-    );
-    assert.deepStrictEqual(
-      [stepped?.kind, stepped?.axis],
-      ["parameter", "phases[0].length.operation.props.outcome"],
-      "the planted feet absorb the push without a step",
-    );
-    const refused = AutoMovieMotionHumanReaction.perturb(pushed(20, { outcome: "fall" }));
-    assert.ok(!refused.success && refused.value === null);
-    const refusal = refused.errors[0];
-    assert.deepStrictEqual(
-      [refusal?.kind, refusal?.axis, refusal?.feasible?.kind],
-      ["parameter", "phases[0].length.operation.props.outcome", "range"],
-      "a fall the push cannot produce",
-    );
+test.each(["left", "right"] as const)("sliding the %s heel leaves the other foot planted", (side) => {
+  const reader = perform(Reaction.slipOnIce({ side, travel: 0.3, slip: 0.3, recover: 1, lean: 15 }), {
+    frames: [site("heelLeft"), site("heelRight")],
   });
+  const start = positions(reader, cue(reader, "slipped"));
+  const caught = positions(reader, cue(reader, "caught"));
+  assert.ok(nclose(cue(reader, "recovered"), 1.3));
+  for (const [index, foot] of (["left", "right"] as const).entries())
+    assert.ok(nclose(caught[index]!.z - start[index]!.z, foot === side ? 0.3 : 0,
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE));
 });
 
-/**
- * Flinch on the startle's clock.
- *
- * Scenarios:
- *
- * 1. A flinch decides at `stroke`, its peak, after `strokeStart` at the start;
- *    `relax` opens at the peak and the act ends after it.
- * 2. Intensity sizes the flinch but not its clock: half and full intensity
- *    keep the same events and end.
- * 3. A hand holding a sword keeps its grip: only the free hand covers the
- *    face, while both hands cover when neither holds anything.
- * 4. Being borne off may cut the flinch at any time.
- */
-describe("AutoMovieMotionHumanReaction.flinch", () => {
-  test("Flinch on the startle's clock", async () => {
-    const body: IAutoMovieMotionHumanBody = await BODY;
-    // The startle comes from a mark on a prop before the face.
-    const source: IAutoMovieMotionHumanProp = {
-      subject: "source",
-      frame: { position: { x: 0, y: 0, z: 0.6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      points: {
-        mark: {
-          point: { x: 0, y: 0.9 * body.measure.stature, z: 0 },
-          normal: { x: 0, y: 0, z: -1 },
-        },
-      },
-    };
-    const at = { kind: "prop", subject: "source", point: "mark" } as const;
-    const context = motionActionContext(body, { target: at, intensity: 1 }, { props: [source] });
-    const full: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.flinch(context));
-    const time = (motion: IAutoMovieMotionHumanPrepared, name: string): number =>
-      motion.events.find((event) => event.name === name)!.time;
-    assert.equal(full.decisive, "stroke");
-    assert.ok(nclose(time(full, "strokeStart"), 0), `strokeStart at ${time(full, "strokeStart")} s`);
-    assert.ok(time(full, "stroke") > 0, `the peak at ${time(full, "stroke")} s`);
-    assert.ok(nclose(time(full, "relax"), time(full, "stroke")), "the return opens at the peak");
-    assert.ok(full.end > time(full, "relax"), `the act ends at ${full.end} s`);
-    const half: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.flinch({
-      ...context,
-      params: { target: at, intensity: 0.5 },
-    }));
-    assert.deepEqual(
-      half.events.map(({ name, time }) => [name, time]),
-      full.events.map(({ name, time }) => [name, time]),
-    );
-    assert.ok(nclose(half.end, full.end));
-
-    // A hand holding a sword keeps its grip: only the free hand covers.
-    const sword: IAutoMovieMotionHumanProp = {
-      subject: "sword",
-      frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      points: {},
-    };
-    const armed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.flinch(
-      motionActionContext(body, { target: at, intensity: 1 }, {
-        props: [source, sword],
-        holds: { right: "sword" },
-      }),
-    ));
-    assert.ok(humanMotionDrives(armed, "left") && humanMotionDrives(full, "left"), "the free hand covers");
-    assert.ok(humanMotionDrives(full, "right"), "a free right hand covers too");
-    assert.ok(!humanMotionDrives(armed, "right"), "the sword hand keeps its grip");
-    assert.deepEqual(full.interrupts.borne?.[0]?.window, { start: 0, end: 1 }, "being borne off cuts the flinch at any time");
-  });
+test("the chest follows a grab and gives way in the opposite direction for a push", () => {
+  const staging = { lean: 15, shift: 0.08, rise: 0.8, hold: 0.6, recover: 0.8 };
+  for (const action of [Reaction.grabbed, Reaction.leanBack]) {
+    const reader = perform(action(staging), { frames: [joint("chest")] });
+    const entry = positions(reader, 0)[0]!.z;
+    const peak = positions(reader, cue(reader, "stroke"))[0]!.z;
+    assert.ok(action === Reaction.grabbed ? peak > entry + 0.01 : peak < entry - 0.01);
+    assert.ok(nclose(cue(reader, "relax"), 1.4));
+    assert.ok(nclose(positions(reader, reader.interval.end)[0]!.z, entry));
+  }
 });
 
-/** `a`'s entry before `b`, who stands 0.45 m ahead facing it. */
-async function facing<P extends object>(
-  params: P,
-): Promise<IAutoMovieMotionHumanActionContext<P>> {
-  const body: IAutoMovieMotionHumanBody = await BODY;
-  const partner = motionActionContext(body, {}, {
-    subject: "b",
-    at: { x: 0, y: 0, z: 0.45 },
-    yaw: 180,
-  });
-  return motionActionContext(body, params, {
-    seed: "reaction-rows",
-    partners: [
-      {
-        subject: "b",
-        body,
-        plan: syntheticHumanPlan({ duration: 4, posture: partner.entry.posture }),
-      },
-    ],
-  });
-}
+test("a duck lowers the hips and rises while a dive ends prone", () => {
+  const duck = perform(Reaction.duck({
+    depth: { type: "knee", degrees: 35 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,
+  }), { frames: [joint("hips")] });
+  assert.ok(cue(duck, "descend") < cue(duck, "lowest") && cue(duck, "lowest") < cue(duck, "ascend"));
+  assert.ok(positions(duck, cue(duck, "lowest"))[0]!.y < positions(duck, 0)[0]!.y);
+  assert.equal(duck.actions[0]!.exitBase, "standing");
+  const dive = perform(Reaction.diveForCover({ stage: 1.2, hold: 1, from: "standing" }));
+  assert.ok(cue(dive, "kneeContact") < cue(dive, "handsDown") && cue(dive, "handsDown") < cue(dive, "prone"));
+  assert.equal(dive.actions[0]!.exitBase, "lying");
+});
 
-/** The plan's data a row and its base command must share. */
-function shape(motion: IAutoMovieMotionHumanPrepared): unknown {
-  return {
-    end: motion.end,
-    decisive: motion.decisive,
-    events: motion.events.map(({ name, time }) => [name, time]),
-    contacts: motion.contacts.map(({ kind, part, start, end }) => [kind, part, start, end]),
+test("a right dodge brings both feet across after the lead lands", () => {
+  const reader = perform(Reaction.dodge({ length: 0.3, leadSeconds: 0.4, followSeconds: 0.4 }), {
+    frames: [site("soleLeft"), site("soleRight")],
+  });
+  const start = positions(reader, 0);
+  const lead = positions(reader, cue(reader, "follow"));
+  const end = positions(reader, reader.interval.end);
+  assert.equal(start.length, 2);
+  const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  assert.ok(nclose(lead[0]!.x, start[0]!.x, tolerance));
+  assert.ok(nclose(lead[1]!.x, start[1]!.x - 0.3, tolerance));
+  for (const [index, foot] of end.entries())
+    assert.ok(nclose(foot.x, start[index]!.x - 0.3, tolerance));
+});
+
+test("a slap from the left turns the face to the right and restores it", () => {
+  const reader = perform(Reaction.slapped({
+    target: { kind: "point", frame: "world", at: { x: 1, y: 1.6, z: 0 } },
+    yaw: 6, roll: 5, rise: 0.8, hold: 0.6, recover: 0.8,
+  }), { frames: [site("nose"), joint("head")] });
+  function facing(time: number): number {
+    const points = positions(reader, time);
+    return points[0]!.x - points[1]!.x;
+  }
+  assert.ok(facing(cue(reader, "stroke")) < facing(0));
+  assert.ok(nclose(facing(reader.interval.end), facing(0)));
+});
+
+test("the startle covers with free hands and retains a weapon on the same clock", () => {
+  // Isolate the hip and arm response with neutral neck flexion.
+  const pose: Reaction.IStartle = {
+    target: { kind: "point", frame: "world", at: { x: 0, y: 1.6, z: 1 } },
+    lean: 15, shift: 0.08, duck: 0,
+    left: {
+      effector: { type: "hand", side: "left", surface: "fist" },
+      target: { type: "site", site: "cheekLeft" },
+    },
+    right: {
+      effector: { type: "hand", side: "right", surface: "fist" },
+      target: { type: "site", site: "cheekRight" },
+    },
   };
-}
-
-/** `b`'s region. */
-function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTargetPerson {
-  return { kind: "person", subject: "b", region };
-}
-
-/**
- * A trunk give with no contact named leans along the performer's heading: a
- * pull carries the chest forward, ahead of where it entered, and a push back
- * behind it, at the held peak (`stroke`). The performer enters facing `+Z`.
- */
-test("a targetless trunk give carries the chest forward toward and back away", async () => {
-  const body: IAutoMovieMotionHumanBody = await BODY;
-  const display = motionActionContext.prepareDisplay(body);
-  const chest = (way: "away" | "toward"): { entered: number; held: number } => {
-    const context = motionActionContext(body, { part: "trunk" as const, way }, { seed: "trunk-give-way" });
-    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.give(context));
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-    const z = (t: number): number =>
-      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition.z;
-    const stroke: number | undefined = plan.events.find(({ name }) => name === "stroke")?.time;
-    assert.ok(stroke !== undefined, `the ${way} give names its held peak`);
-    return { entered: z(0), held: z(stroke) };
-  };
-  const toward = chest("toward");
-  assert.ok(toward.held > toward.entered + 0.01, `toward: the chest at ${toward.held} m from ${toward.entered} m`);
-  const away = chest("away");
-  assert.ok(away.held < away.entered - 0.01, `away: the chest at ${away.held} m from ${away.entered} m`);
-});
-
-/**
- * The stage fight's reactions and evasions are rows of the give, the touch,
- * the flinch, the guard step, the crouch and the lie-down.
- *
- * Scenarios:
- *
- * 1. `slapped` gives the head away from the hand. `grabbed` leads the trunk
- *    toward it. `leanBack` gives the trunk away from it.
- * 2. `grab` squeezes both palms on the attacker's forearms.
- * 3. `startle` is the flinch at full intensity whatever intensity is asked of
- *    the manner, and a targetless flinch uses the same clock.
- * 4. `dodge` is one guard step to the right.
- * 5. `duck` is the partial crouch held 0.3 s, and `diveForCover` the prone
- *    lie-down held 3 s.
- * 6. `shoved` is the stagger away from the hand at 0.8 m/s.
- */
-describe("AutoMovieMotionHumanReaction rows", () => {
-  test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch, the guard step, the crouch, the lie-down and the stagger", async () => {
-    const hand = await facing({ target: on("palmRight") });
-    const gives = [
-      ["slapped", AutoMovieMotionHumanReaction.slapped, "head", "away"],
-      ["grabbed", AutoMovieMotionHumanReaction.grabbed, "trunk", "toward"],
-      ["leanBack", AutoMovieMotionHumanReaction.leanBack, "trunk", "away"],
-    ] as const;
-    for (const [name, row, part, way] of gives)
-      assert.deepEqual(
-        shape(requireMotionValue(row(hand))),
-        shape(requireMotionValue(AutoMovieMotionHumanReaction.give({ ...hand, params: { ...hand.params, part, way } }))),
-        name,
-      );
-
-    const lean = await facing({ target: on("palmRight"), intensity: 0.5 });
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.leanBack(lean))),
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.give({
-        ...lean,
-        params: { ...lean.params, part: "trunk", way: "away" },
-      }))),
-      "a half-strength lean keeps the trunk reaction clock and contacts",
-    );
-
-    const arms = await facing({ target: on("forearmLeft"), other: on("forearmRight") });
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanGrappling.grab(arms))),
-      shape(
-        requireMotionValue(AutoMovieMotionHumanTouch.touch({
-          ...arms,
-          params: { ...arms.params, effector: "palm", kind: "squeeze", count: 1 },
-        })),
-      ),
-      "two-handed grab",
-    );
-
-    const threat = await facing({ target: on("handBackRight"), manner: { intensity: 0.5 } });
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.startle(threat))),
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch({ ...threat, params: { ...threat.params, intensity: 1 } }))),
-      "startle",
-    );
-    const pain = await facing({ intensity: 0.5 });
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch({ ...pain, params: { manner: { intensity: 0.5 } } }))),
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.flinch(pain))),
-      "a targetless flinch accepts intensity through the manner or directly",
-    );
-
-    const step: Parameters<typeof AutoMovieMotionHumanReaction.dodge>[0] = await facing({ length: 0.3 });
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.dodge(step))),
-      shape(
-        requireMotionValue(AutoMovieMotionHumanStrike.step({
-          ...step,
-          params: { length: 0.3, direction: "right", steps: 1 },
-        })),
-      ),
-      "dodge",
-    );
-
-    const still = await facing({});
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.duck(still))),
-      shape(
-        requireMotionValue(AutoMovieMotionHumanEveryday.crouch({
-          ...still,
-          params: { depth: "partial", hold: 0.3 },
-        })),
-      ),
-      "duck",
-    );
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.diveForCover(still))),
-      shape(
-        requireMotionValue(AutoMovieMotionHumanFloor.lieDown({
-          ...still,
-          params: { kind: "prone", hold: 3 },
-        })),
-      ),
-      "diveForCover",
-    );
-
-    assert.deepEqual(
-      shape(requireMotionValue(AutoMovieMotionHumanReaction.shoved(hand))),
-      shape(
-        requireMotionValue(AutoMovieMotionHumanReaction.stagger({
-          ...hand,
-          params: { ...hand.params, speed: 0.8 },
-        })),
-      ),
-      "shoved",
-    );
+  const frames = [joint("leftHand"), joint("rightHand"), joint("chest")];
+  const full = perform(Reaction.startle(pose), { frames });
+  const half = perform(Reaction.flinch({ ...pose, intensity: 0.5 }), { frames });
+  const armed = perform(Reaction.flinch(pose), {
+    frames,
+    props: [{
+      id: "sword", location, frame: movementRig.ORIGIN,
+      points: { grip: { point: movementRig.ORIGIN.position, normal: { x: 0, y: 1, z: 0 } } },
+      held: { subject: "a", side: "right", site: "grip" },
+    }],
   });
-});
-
-/**
- * Catch a stated push with recovery steps.
- *
- * Scenarios:
- *
- * 1. A 0.8 m/s push from the partner's hand ahead is caught inside the action:
- *    `caught` lies after `tipped` and before the end, and a foot's plant breaks
- *    for a step.
- * 2. A 6 m/s push is refused `parameter` on the declared step outcome of the
- *    answer's timing operation, with the range of push speeds in m/s that
- *    steps catch; its maximum, the fastest caught push, lies between the two
- *    pushes, and a push at that speed is caught.
- */
-describe("AutoMovieMotionHumanReaction.stagger", () => {
-  test("Catch a stated push with recovery steps, and refuse one no steps catch", async () => {
-    const pushed = await facing({ target: on("palmRight"), speed: 0.8 });
-    const caught: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanReaction.stagger(pushed));
-    const time = (name: string): number | undefined =>
-      caught.events.find((event) => event.name === name)?.time;
-    const tipped: number | undefined = time("tipped");
-    const landed: number | undefined = time("caught");
-    assert.ok(
-      tipped !== undefined && landed !== undefined && 0 < tipped && tipped < landed && landed < caught.end,
-      `tipped ${tipped} s, then caught ${landed} s, inside ${caught.end} s`,
-    );
-    assert.ok(
-      caught.contacts.some((window: IAutoMovieMotionHumanPreparedContact): boolean => window.kind === "plant" && window.start === 0 && window.end < 1),
-      "a foot planted from the start lifts for a recovery step",
-    );
-
-    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
-      AutoMovieMotionHumanReaction.stagger({
-        ...pushed,
-        params: { ...pushed.params, speed: 6 },
-      }),
-    );
-    assert.deepStrictEqual(
-      [refusal?.kind, refusal?.axis, refusal?.feasible?.kind, refusal?.feasible?.kind === "range" ? refusal.feasible.unit : undefined],
-      ["parameter", "phases[0].length.operation.props.outcome", "range", "m/s"],
-      "a 6 m/s push no steps catch is refused on the declared step with the push speeds they catch",
-    );
-    assert.ok(refusal?.feasible?.kind === "range");
-    const fastest: number = refusal.feasible.maximum!;
-    assert.ok(fastest > 0.8 && fastest < 6, `the fastest caught push ${fastest} m/s lies between the caught and the refused one`);
-    assert.ok(
-      requireMotionValue(AutoMovieMotionHumanReaction.stagger({
-        ...pushed,
-        params: { ...pushed.params, speed: fastest },
-      })).events.some((event: IAutoMovieMotionHumanPrepared["events"][number]): boolean => event.name === "caught"),
-      "a push at the reported bound is caught",
-    );
-  });
-});
-
-describe("combat guard preservation across reactions", () => {
-  test("guard -> balanceRecovery and guard -> perturb absorb keep raised weapon arms without attention-pose regression", async () => {
-    const body: IAutoMovieMotionHumanBody = await BODY;
-    const sword: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-      "sword",
-      requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "armingSword" })),
-      { at: { x: -0.25, y: 0.9, z: 0.2 }, yaw: 0, fixed: false },
-    );
-    const display = motionActionContext.prepareDisplay(body);
-    const guardCtx = motionActionContext(body, { blade: "sword", guard: "high" as const, duration: 0.8 }, {
-      props: [sword],
-      holds: { right: sword.subject },
-      carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-    });
-    const guardPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.guard(guardCtx));
-    const guardRead = AutoMovieMotionHumanEvaluator.prepareRead(body, guardPlan);
-    const guardPosture = guardRead(guardPlan.end, [], undefined, guardCtx.entry.posture);
-    const guardPose = display(guardPosture).pose;
-
-    // 1. Reaction.balanceRecovery from raised guard retains sword hand height and allows counter cuts from disturbed.
-    const balanceCtx = motionActionContext(
-      body,
-      { impulse: { x: 0, y: 0, z: 5 }, wait: 0.15, recover: 0.6 },
-      {
-        posture: guardPosture,
-        pose: guardPose,
-        props: [sword],
-        holds: { right: sword.subject },
-        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      },
-    );
-    const balanced: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(balanceCtx));
-    assert.ok(balanced.interrupts.any !== undefined, "balanceRecovery permits counter-attack cuts after disturbed");
-    const readBalance = AutoMovieMotionHumanEvaluator.prepareRead(body, balanced);
-    for (const t of [0, 0.25, balanced.end]) {
-      const bones = display(readBalance(t, [], undefined, guardPosture)).bones;
-      const handY: number = bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y;
-      const shoulderY: number = bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.y;
-      assert.ok(
-        handY > shoulderY + 0.1,
-        `balanceRecovery at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,
-      );
-    }
-
-    // 2. Reaction.perturb (absorb) from raised guard keeps displayed arm angles instead of dropping to neutral.
-    // A 20 N s push the guard absorbs over a positive length.
-    const perturbCtx = (z: number) => {
-      const push: IAutoMovieMotionHumanImpulse = {
-        kind: "impulse",
-        subject: "a",
-        at: { type: "region", region: "sternum" },
-        time: 0,
-        impulse: { x: 0, y: 0, z },
-      };
-      return {
-        ...motionActionContext(body, {}, {
-          posture: guardPosture,
-          pose: guardPose,
-          props: [sword],
-          holds: { right: sword.subject },
-          carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-        }),
-        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
-          start <= push.time && push.time < end ? [push] : [],
-      };
-    };
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanReaction.perturb(perturbCtx(20)),
-    );
-    assert.ok(absorbed.end > 0, `the absorb lasts ${absorbed.end} s`);
-    const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
-    for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
-      const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;
-      const handY: number = bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition.y;
-      const shoulderY: number = bones[AutoMovieGeometryBoneIndex.rightUpperArm]!.worldPosition.y;
-      assert.ok(
-        handY > shoulderY + 0.1,
-        `perturb absorb at t=${t.toFixed(2)} s kept guard hand raised (${handY.toFixed(3)} m vs shoulder ${shoulderY.toFixed(3)} m)`,
-      );
-    }
-
-    // 3. Reaction.flinch exposes counter-attack cut window from stroke while keeping grip.
-    const flinched: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanReaction.flinch(motionActionContext(body, { intensity: 0.7 }, {
-        posture: guardPosture,
-        pose: guardPose,
-        props: [sword],
-        holds: { right: sword.subject },
-        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      })),
-    );
-    assert.ok(
-      flinched.interrupts.any?.some((rule) => rule.keep?.includes("grip")),
-      "flinch allows counter-actions from stroke while keeping weapon grip",
-    );
-  });
+  for (const reader of [full, half, armed]) {
+    assert.equal(cue(reader, "strokeStart"), 0);
+    assert.equal(cue(reader, "stroke"), 0.2);
+    assert.equal(cue(reader, "relax"), 0.2);
+    assert.equal(reader.actions[0]!.decisive, 0.2);
+    assert.ok(nclose(reader.interval.end, 0.6));
+    const peak = positions(reader, 0.2);
+    assert.ok(peak[0]!.y > peak[2]!.y);
+    assert.equal(peak[1]!.y > peak[2]!.y, reader !== armed);
+  }
+  assert.ok(positions(full, 0.2)[2]!.z < positions(half, 0.2)[2]!.z);
+  assert.ok(armed.custody.some(({ prop, site, interval }) =>
+    prop === "sword" && site === "gripRight" && interval.start === 0 && nclose(interval.end, 0.6)));
 });

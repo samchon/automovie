@@ -1,744 +1,396 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFlinch,
-  IAutoMovieMotionHumanGive,
-  IAutoMovieMotionHumanKnockdown,
-  IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPartAnswerForce,
-  IAutoMovieMotionHumanPartLookTilt,
   IAutoMovieMotionHumanPerturb,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStagger,
-  IAutoMovieResult,
+  IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BALANCE_RECOVERY } from "../../../internal/human-reaction/balance/BALANCE_RECOVERY";
-import { PERTURB } from "../../../internal/human-reaction/balance/PERTURB";
-import { SLIP_ON_ICE } from "../../../internal/human-reaction/balance/SLIP_ON_ICE";
-import { KNOCKDOWN } from "../../../internal/human-reaction/balance/knockdown/KNOCKDOWN";
-import { ROLLED } from "../../../internal/human-reaction/balance/knockdown/ROLLED";
-import { SEATED } from "../../../internal/human-reaction/balance/knockdown/SEATED";
-import { STAGGER } from "../../../internal/human-reaction/balance/stagger/STAGGER";
-import type { StaggerPhase } from "../../../internal/human-reaction/balance/stagger/StaggerPhase";
-import type { ContactResponsePhase } from "../../../internal/human-reaction/contact-response/ContactResponsePhase";
-import { DUCK as FLINCH_DUCK } from "../../../internal/human-reaction/contact-response/flinch/DUCK";
-import { LEAN as FLINCH_LEAN } from "../../../internal/human-reaction/contact-response/flinch/LEAN";
-import { RETURN as FLINCH_RETURN } from "../../../internal/human-reaction/contact-response/flinch/RETURN";
-import { RISE as FLINCH_RISE } from "../../../internal/human-reaction/contact-response/flinch/RISE";
-import { SHIFT as FLINCH_SHIFT } from "../../../internal/human-reaction/contact-response/flinch/SHIFT";
-import { FLINCH } from "../../../internal/human-reaction/contact-response/flinch/FLINCH";
-import { declareFlinchCover } from "../../../internal/human-reaction/contact-response/flinch/declareFlinchCover";
-import { GIVE } from "../../../internal/human-reaction/contact-response/give/GIVE";
-import { HOLD as GIVE_HOLD } from "../../../internal/human-reaction/contact-response/give/HOLD";
-import { LEAN as GIVE_LEAN } from "../../../internal/human-reaction/contact-response/give/LEAN";
-import { RETURN as GIVE_RETURN } from "../../../internal/human-reaction/contact-response/give/RETURN";
-import { RISE as GIVE_RISE } from "../../../internal/human-reaction/contact-response/give/RISE";
-import { SHIFT as GIVE_SHIFT } from "../../../internal/human-reaction/contact-response/give/SHIFT";
-import { TILT as GIVE_TILT } from "../../../internal/human-reaction/contact-response/give/TILT";
-import { TURN as GIVE_TURN } from "../../../internal/human-reaction/contact-response/give/TURN";
 import { AutoMovieMotionHumanForce } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanStrike } from "../../activity/striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
-/**
- * Reactions of a body that is struck, pushed, grabbed or threatened.
- *
- * - `flinch` and `startle` shrink from a threat, `give` yields at a contact.
- * - `stagger`, `perturb` and `balanceRecovery` answer a push on the feet, and
- *   `slipOnIce` a lost foothold.
- * - `knockdown` takes the body to the floor.
- * - `duck`, `dodge` and `diveForCover` get out of the way.
- *
- * Reactions on the feet keep the arms and the grips the performer entered with.
- * Sync a reaction's start to the contact it answers. To counter without waiting
- * for the recovery, cut from its decisive event.
- */
+/** Staged responses to threats and physical responses to loads. */
 export namespace AutoMovieMotionHumanReaction {
-  /** A startle's inputs: the threat; the startle is always at full size. */
-  export type IStartle = Omit<IAutoMovieMotionHumanFlinch.IParams, "intensity">;
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
-  /** A standing performer reacting to an authored loss of balance. */
+  function response(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    body: IAutoMovieMotionHumanOperand,
+    policy: IPlay["law"]["policy"],
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: body.type, name: "body" },
+        parts: [], policy,
+      },
+      binding: { timing, operands: { body } },
+    };
+  }
+
+  function gesture(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    layers: readonly IAutoMovieMotionHumanOperand[],
+    policy: IPlay["law"]["policy"],
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered(),
+        parts: [{ type: "inputs", name: "layers", over: ["base"] }],
+        policy,
+      },
+      binding: { timing, groups: { layers } },
+    };
+  }
+
+  /** Seconds to seat contact, from seat to back, and resting on the back. */
+  export interface IKnockdown {
+    seated: number;
+    roll: number;
+    hold: number;
+  }
+
+  /** Buckle onto the seat and roll supine on the same floor. */
+  export function knockdown({ seated, roll, hold }: IKnockdown): IPlay {
+    return response("knockdown", {
+      phases: [
+        { name: "falling", length: seated, fixed: true, event: false },
+        { name: "seated", length: roll, fixed: true },
+        { name: "down", length: hold, fixed: true, still: true },
+      ],
+      names: { seated: "stroke", down: "relax" },
+    }, AutoMovieMotionHumanBase.lieDown({
+      start: "start",
+      route: [{ posture: "sit", time: "seated" }, { posture: "supine", time: "down" }],
+    }), { decisive: "seated" });
+  }
+
   export interface IBalanceRecovery {
-    /** The disturbance in world newton-seconds. */
+    /** World impulse in newton-seconds. */
     impulse: IAutoMovieVector3;
-
-    /** Seconds on the entry footing before the disturbance. */
+    /** Seconds before and after the disturbance. */
     wait: number;
-
-    /** Seconds after the disturbance for any capture steps and the hold. */
     recover: number;
   }
 
-  /** One released heel followed by a supported recovery on level ground. */
+  /** Let the body absorb the disturbance or take capture steps. */
+  export function balanceRecovery({ wait, recover, impulse }: IBalanceRecovery): IPlay {
+    const play = response("balanceRecovery", {
+      phases: [
+        { name: "wait", length: wait, fixed: true, event: false },
+        { name: "disturbed", length: recover, fixed: true },
+      ],
+    }, AutoMovieMotionHumanStep.capture({ time: "disturbed", end: "end", impulse }),
+    {
+      decisive: "disturbed",
+      interrupts: { any: [{
+        window: { start: "disturbed", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"],
+      }] },
+    });
+    return {
+      ...play,
+      law: { ...play.law, onBaseFailure: { events: "none", policy: "omit" } },
+    };
+  }
+
   export interface IIceSlip {
-    /** The heel that slides forward. The other foot keeps its ground plant. */
     side: AutoMovieHumanSide;
-    /** Heel travel along the entered heading, in metres. */
+    /** Heel travel in metres along the entered heading. */
     travel: number;
-    /** Seconds from loss of traction to the heel's new plant. */
+    /** Seconds sliding and righting the trunk. */
     slip: number;
-    /** Seconds to return upright over the two new plants. */
     recover: number;
-    /**
-     * Peak backward lean, in positive degrees.
-     *
-     * @exclusiveMinimum 0
-     */
+    /** Backward lean in degrees at the new plant. */
     lean: number;
   }
 
-  /**
-   * Lose traction at one heel on level ground and recover over both feet.
-   *
-   * The heel bears while it slides forward and the trunk leans back until the
-   * heel is planted again. The other foot stays planted.
-   *
-   * Events: `slipped` (decisive), `caught` and `recovered`.
-   *
-   * @param context The entered standing performer and the slip's staging.
-   * @returns The prepared slip, or findings for the entry, the travel or the
-   *   leg's reach.
-   * @mechanics delegated
-   */
-  export function slipOnIce(
-    context: IAutoMovieMotionHumanActionContext<IIceSlip>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { side, travel, slip, recover, lean }: IIceSlip = context.params;
-    return SLIP_ON_ICE(context, {
-      timing: {
-        phases: [
-          { name: "slipped", length: slip, fixed: true },
-          { name: "caught", length: recover, fixed: true },
-        ],
-        names: { end: "recovered" },
+  /** Slide one bearing heel while keeping the opposite foot planted. */
+  export function slipOnIce({ side, travel, slip, recover, lean }: IIceSlip): IPlay {
+    return {
+      name: "slipOnIce",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "footSlide", name: "heel" },
+        parts: [{ type: "input", operation: "trunkLean", name: "lean", over: ["base"] }],
+        policy: { decisive: "slipped" },
       },
-      operands: [
-        {
-          type: "trunkLean",
-          props: {
-            start: "slipped",
-            end: "recovered",
+      binding: {
+        timing: {
+          phases: [
+            { name: "slipped", length: slip, fixed: true },
+            { name: "caught", length: recover, fixed: true },
+          ],
+          names: { end: "recovered" },
+        },
+        operands: {
+          heel: { type: "footSlide", props: {
+            side, start: "slipped", end: "caught", part: "heel",
+            along: { x: 0, y: 0, z: travel },
+          } },
+          lean: { type: "trunkLean", props: {
+            start: "slipped", end: "recovered",
             rise: { start: "slipped", end: "caught" },
             fall: { start: "caught", end: "recovered" },
-            toward: { type: "heading", azimuth: 180 },
-            angle: lean,
-            share: "spine",
-          },
+            toward: { type: "heading", azimuth: 180 }, angle: lean, share: "spine",
+          } },
         },
-        {
-          type: "footSlide",
-          props: {
-            side,
-            start: "slipped",
-            end: "caught",
-            along: { x: 0, y: 0, z: travel },
-            part: "heel",
-          },
-        },
-      ],
-    });
-  }
-
-  /**
-   * Regain balance on the feet after a bump or a sudden movement underfoot.
-   *
-   * The body sways over its footing or steps, as the impulse needs. The authored
-   * seconds stay as given.
-   *
-   * Events: `disturbed` (decisive) and each recovery step's landing.
-   *
-   * @param context The performer, the impulse and the two staging intervals.
-   * @returns The prepared response, or findings for the entry or the impulse.
-   * @mechanics delegated
-   */
-  export function balanceRecovery(
-    context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { impulse, wait, recover }: IBalanceRecovery = context.params;
-    return BALANCE_RECOVERY(context, {
-      timing: {
-        phases: [
-          { name: "wait", length: wait, fixed: true, event: false },
-          { name: "disturbed", length: recover, fixed: true },
-        ],
-      },
-      operands: [
-        AutoMovieMotionHumanStep.capture<"disturbed" | "end">({
-          impulse,
-          time: "disturbed",
-          end: "end",
-        }),
-      ],
-    });
-  }
-
-  /**
-   * Flinch from a threat and come back.
-   *
-   * The trunk leans and the hips shift away from the `target` (straight back
-   * when absent), the neck ducks, and each free hand closes into a fist before
-   * the face. A hand that holds a prop keeps its grip. The rise takes the
-   * startle's 0.2 s (Brown et al. 1991), which no manner stretches.
-   *
-   * Events: `strokeStart`, `stroke` at the peak (decisive) and `relax`.
-   *
-   * @param context The occurrence, with the threat, the `intensity` (the
-   *   manner's, or 1, when absent) and the manner.
-   * @returns The prepared flinch.
-   * @mechanics delegated
-   */
-  export function flinch(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { target, manner }: IAutoMovieMotionHumanFlinch.IParams =
-      context.params;
-    const intensity: number = context.params.intensity ?? manner?.intensity ?? 1;
-    const window: {
-      start: "start";
-      end: "end";
-      rise: { start: "start"; end: ContactResponsePhase };
-      fall: { start: ContactResponsePhase; end: "end" };
-    } = {
-      start: "start",
-      end: "end",
-      rise: { start: "start", end: "stroke" },
-      fall: { start: "relax", end: "end" },
-    };
-    return FLINCH(context, {
-      timing: {
-        manner,
-        phases: [
-          {
-            name: "strokeStart",
-            length: { type: "range", range: FLINCH_RISE },
-            fixed: true,
-          },
-          { name: "stroke", length: 0 },
-          { name: "relax", length: { type: "range", range: FLINCH_RETURN } },
-        ],
-      },
-      operands: [
-        {
-          type: "trunkLean",
-          props: {
-            ...window,
-            toward:
-              target === undefined
-                ? { type: "heading", azimuth: 180 }
-                : {
-                    type: "target",
-                    target: AutoMovieMotionHumanFrame.of({ target }),
-                    away: true,
-                  },
-            angle: { type: "range", range: FLINCH_LEAN, share: intensity },
-            share: "hips",
-            shift: { shares: { stature: intensity }, factor: FLINCH_SHIFT },
-          },
-        },
-        {
-          type: "add",
-          props: {
-            ...window,
-            angles: {
-              neck: [
-                {
-                  type: "jointRange",
-                  share: { type: "range", range: FLINCH_DUCK, share: intensity },
-                },
-                0,
-                0,
-              ],
-            },
-          },
-        },
-      ],
-      groups: [[declareFlinchCover("left"), declareFlinchCover("right")]],
-    });
-  }
-
-  /**
-   * Go down backward as the legs give way: onto the seat, then the back.
-   *
-   * The body buckles rather than dives (the stepping failures of Maki and
-   * McIlroy 1997). The way down keeps its physical time at every manner. The
-   * body then lies for `hold` seconds, 1 when absent.
-   *
-   * Events: `seated` (also `stroke`, decisive) and `down` (also `relax`).
-   *
-   * @param context The occurrence, with the `hold` and the manner.
-   * @returns The prepared fall, or findings for the floor it lands on.
-   * @mechanics delegated
-   */
-  export function knockdown(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { hold = 1, manner }: IAutoMovieMotionHumanKnockdown.IParams =
-      context.params;
-    return KNOCKDOWN(context, {
-      timing: {
-        manner,
-        phases: [
-          {
-            name: "falling",
-            length: { type: "range", range: SEATED },
-            fixed: true,
-            event: false,
-          },
-          {
-            name: "seated",
-            length: { type: "range", range: ROLLED },
-            fixed: true,
-          },
-          { name: "down", length: hold, still: true },
-        ],
-        names: { seated: "stroke", down: "relax" },
-      },
-      operands: [
-        {
-          type: "lieDown",
-          props: {
-            start: "start",
-            route: [
-              { posture: "sit", time: "seated" },
-              { posture: "supine", time: "down" },
-            ],
-          },
-        },
-      ],
-    });
-  }
-
-  /**
-   * Answer the forces on the body as it enters, or the acceleration of the
-   * support it stands on.
-   *
-   * The body sways, steps or falls, as the forces decide or as `outcome` asks.
-   * `resist`, `yield` and `thrown` answer a partner's grip.
-   *
-   * @param context The occurrence, with its forces, the outcome and the manner.
-   * @returns The prepared answer. An outcome that the forces cannot produce
-   *   reports the range that could.
-   * @mechanics delegated
-   */
-  export function perturb(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      outcome = "auto",
-      partner,
-      fulcrum,
-      on,
-      manner,
-    }: IAutoMovieMotionHumanPerturb.IParams = context.params;
-    const operation: IAutoMovieMotionHumanPartAnswerForce<
-      "answer" | "start" | "end"
-    > = {
-      type: "answerForce",
-      props: {
-        start: "start",
-        end: "end",
-        outcome:
-          outcome === "auto"
-            ? undefined
-            : outcome === "yield" || outcome === "thrown"
-              ? "drawn"
-              : outcome,
-        over:
-          outcome === "thrown" && partner !== undefined && fulcrum !== undefined
-            ? { by: partner, fulcrum, on }
-            : undefined,
       },
     };
-    return PERTURB(context, {
-      timing: {
-        manner,
-        phases: [
-          {
-            name: "answer",
-            length: { type: "operation", operation },
-            event: false,
-          },
-        ],
-      },
-      operands: [operation],
-    });
   }
 
-  /**
-   * Catch a push with recovery steps.
-   *
-   * The body leaves its stance at `speed`, away from `target` (a place ahead
-   * when absent), takes the fewest steps that catch it and comes upright. The
-   * manner's tempo scales only the righting after the first landing.
-   *
-   * Events: `tipped` in the first swing, and `caught` (also `stroke` and
-   * `relax`, decisive) at its landing.
-   *
-   * @param context The occurrence, with the push's source, its speed and the
-   *   manner.
-   * @returns The prepared recovery. A push no steps catch reports the fastest
-   *   one they would.
-   * @mechanics delegated
-   */
-  export function stagger(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { target, speed, manner }: IAutoMovieMotionHumanStagger.IParams =
-      context.params;
-    const operation: IAutoMovieMotionHumanPartAnswerForce<
-      StaggerPhase | "start" | "end"
-    > = AutoMovieMotionHumanForce.respond<StaggerPhase | "start" | "end">({
-      start: "start",
-      end: "end",
-      outcome: "step",
-      push: {
-        speed,
-        from:
-          target === undefined
-            ? undefined
-            : AutoMovieMotionHumanFrame.of({ target }),
-      },
-    });
-    return STAGGER(context, {
-      timing: {
-        manner,
-        phases: [
-          {
-            name: "pushed",
-            length: { type: "operation", operation, end: "tipped" },
-            fixed: true,
-            event: false,
-          },
-          {
-            name: "tipped",
-            length: {
-              type: "operation",
-              operation,
-              start: "tipped",
-              end: "caught",
-            },
-            fixed: true,
-          },
-          { name: "caught", length: 0 },
-          { name: "stroke", length: 0 },
-          {
-            name: "relax",
-            length: { type: "operation", operation, start: "caught" },
-          },
-        ],
-      },
-      operands: [operation],
-    });
+  /** A throw names the partner and the fulcrum the body rolls over. */
+  export type IPerturb =
+    | Omit<IAutoMovieMotionHumanPerturb.IParams, "outcome" | "partner" | "fulcrum" | "on"> & {
+        outcome?: Exclude<IAutoMovieMotionHumanPerturb.IParams["outcome"], "thrown">;
+      }
+    | IAutoMovieMotionHumanPerturb.IParams & {
+        outcome: "thrown";
+        partner: string;
+        fulcrum: NonNullable<IAutoMovieMotionHumanPerturb.IParams["fulcrum"]>;
+      };
+
+  /** Answer the actual load and let the response determine its duration. */
+  export function perturb(props: IPerturb): IPlay {
+    const { manner, outcome } = props;
+    return response("perturb", {
+      ...(manner === undefined ? {} : { manner }),
+      phases: [{
+        name: "answer", event: false,
+        length: { type: "operation", operation: { type: "input", name: "body" } },
+      }],
+    }, outcome === "thrown"
+      ? AutoMovieMotionHumanForce.pivot({
+          start: "start", end: "end", by: props.partner, fulcrum: props.fulcrum,
+          ...(props.on === undefined ? {} : { on: props.on }),
+        })
+      : AutoMovieMotionHumanForce.respond({
+          start: "start", end: "end",
+          ...(outcome === undefined || outcome === "auto" ? {} : {
+            outcome: outcome === "yield" ? "drawn" : outcome,
+          }),
+        }), {});
   }
 
-  /**
-   * Be shoved by the hand at `target` and step out of it.
-   *
-   * It is a `stagger` at 0.8 m/s (provisional, missing: a measured stage
-   * shove's push speed).
-   *
-   * @param context The occurrence, with the shoving hand as `target`.
-   * @returns The prepared recovery.
-   * @mechanics delegated
-   */
-  export function shoved(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["shoved"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return stagger({
-      ...context,
-      params: { ...context.params, speed: 0.8 },
-    });
+  /** Catch a push at the stated speed. The first landing closes the swing. */
+  export function stagger({ target, speed, manner }: IAutoMovieMotionHumanStagger.IParams): IPlay {
+    const operation = { type: "input", name: "body" } as const;
+    return response("stagger", {
+      ...(manner === undefined ? {} : { manner }),
+      phases: [
+        { name: "pushed", fixed: true, event: false,
+          length: { type: "operation", operation, end: "tipped" } },
+        { name: "tipped", fixed: true,
+          length: { type: "operation", operation, start: "tipped", end: "caught" } },
+        { name: "caught", length: { type: "operation", operation, start: "caught" } },
+      ],
+      names: { caught: ["stroke", "relax"] },
+    }, AutoMovieMotionHumanForce.respond({
+      start: "start", end: "end", outcome: "step",
+      push: { speed, ...(target === undefined ? {} : { from: AutoMovieMotionHumanFrame.of({ target }) }) },
+    }), { decisive: "caught" });
   }
 
-  /**
-   * Give way at a contact with the feet kept, and come back.
-   *
-   * The head turns and tilts, or the trunk leans and shifts, away from the
-   * contact (a slap, a push) or toward it (a pull). `intensity` scales the size
-   * and not the time.
-   *
-   * Events: `strokeStart` (decisive), `stroke` at the peak and `relax`.
-   *
-   * @param context The occurrence, with the contact's source, the part, the way
-   *   and the intensity.
-   * @returns The prepared give.
-   * @mechanics delegated
-   */
-  export function give(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      part = "head",
-      way = "away",
-      intensity = 1,
-    }: IAutoMovieMotionHumanGive.IParams = context.params;
-    const away: boolean = way === "away";
-    const target: IAutoMovieMotionFrameTarget | undefined =
-      context.params.target === undefined
-        ? undefined
-        : AutoMovieMotionHumanFrame.of({ target: context.params.target });
-    const window: {
-      start: "start";
-      end: "end";
-      rise: { start: "start"; end: ContactResponsePhase };
-      fall: { start: ContactResponsePhase; end: "end" };
-    } = {
-      start: "start",
-      end: "end",
-      rise: { start: "start", end: "stroke" },
-      fall: { start: "relax", end: "end" },
-    };
-    const turn = (
-      toward: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanPartLookTilt<ContactResponsePhase | "start" | "end"> => ({
-      type: "lookTilt",
-      props: {
-        ...window,
-        roll: { type: "range", range: GIVE_TILT, share: intensity },
-        yaw: { type: "range", range: GIVE_TURN, share: intensity },
-        toward,
-      },
-    });
-    const operation: IAutoMovieMotionHumanOperand<
-      ContactResponsePhase | "start" | "end"
-    > =
-      part === "trunk"
-        ? {
-            type: "trunkLean",
-            props: {
-              ...window,
-              toward:
-                target === undefined
-                  ? { type: "heading", azimuth: away ? 180 : 0 }
-                  : { type: "target", target, away },
-              angle: { type: "range", range: GIVE_LEAN, share: intensity },
-              share: "hips",
-              shift: { shares: { stature: intensity }, factor: GIVE_SHIFT },
-            },
-          }
-        : target === undefined
-          ? turn("left")
-          : {
-              type: "sided",
-              by: { type: "toward", target, ...(away ? { other: true } : {}) },
-              left: turn("left"),
-              right: turn("right"),
-            };
-    return GIVE(context, {
-      timing: {
-        phases: [
-          { name: "strokeStart", length: { type: "range", range: GIVE_RISE } },
-          {
-            name: "stroke",
-            length: { type: "range", range: GIVE_HOLD },
-            still: true,
-          },
-          { name: "relax", length: { type: "range", range: GIVE_RETURN } },
-        ],
-      },
-      groups: [[operation]],
-    });
+  /** The staging supplies the speed imparted by the shoving hand. */
+  export function shoved(props: IAutoMovieMotionHumanStagger.IParams): IPlay {
+    return { ...stagger(props), name: "shoved" };
   }
 
-  /**
-   * Sell a slap: `give` with the head, away from the striking hand.
-   *
-   * @param context The occurrence, with the striking hand as `target`.
-   * @returns The prepared reaction.
-   * @mechanics delegated
-   */
-  export function slapped(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["slapped"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return give({
-      ...context,
-      params: { ...context.params, part: "head", way: "away" },
-    });
+  /** Drop under the threat and return to standing. */
+  export function duck(props: Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]): IPlay {
+    return { ...AutoMovieMotionHumanEveryday.crouch(props), name: "duck" };
   }
 
-  /**
-   * Be grabbed: `give` with the trunk, toward the grabbing hand.
-   *
-   * @param context The occurrence, with the grabbing hand as `target`.
-   * @returns The prepared reaction.
-   * @mechanics delegated
-   */
-  export function grabbed(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["grabbed"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return give({
-      ...context,
-      params: { ...context.params, part: "trunk", way: "toward" },
-    });
-  }
-
-  /**
-   * Lean out of a threat's line with the feet kept: `give` with the trunk, away.
-   *
-   * @param context The occurrence, with the threat as `target`.
-   * @returns The prepared lean.
-   * @mechanics delegated
-   */
-  export function leanBack(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["leanBack"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return give({
-      ...context,
-      params: { ...context.params, part: "trunk", way: "away" },
-    });
-  }
-
-  /**
-   * Startle at a threat: `flinch` at the reflex's own size, which no manner
-   * shrinks (Brown et al. 1991).
-   *
-   * @param context The occurrence, with the threat as `target`.
-   * @returns The prepared startle.
-   * @mechanics delegated
-   */
-  export function startle(
-    context: IAutoMovieMotionHumanActionContext<IStartle>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return flinch({
-      ...context,
-      params: { ...context.params, intensity: 1 },
-    });
-  }
-
-  /**
-   * Duck under a threat: a partial crouch held 0.3 s (provisional).
-   *
-   * Events: the crouch's `descend`, `lowest` and `ascend`.
-   *
-   * @param context The occurrence, with the crouch's heels, balance and manner.
-   * @returns The prepared duck.
-   * @mechanics delegated
-   */
-  export function duck(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["duck"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return AutoMovieMotionHumanEveryday.crouch({
-      ...context,
-      params: { ...context.params, depth: "partial", hold: 0.3 },
-    });
-  }
-
-  /**
-   * Dive for cover onto the floor, face down, and stay three seconds
-   * (provisional).
-   *
-   * Events: those of `AutoMovieMotionHumanFloor.lieDown` to `prone`.
-   *
-   * @param context The occurrence, with the lie-down's position and manner.
-   * @returns The prepared dive.
-   * @mechanics delegated
-   */
+  /** Lower through the hands onto the front and remain there. */
   export function diveForCover(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["diveForCover"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return AutoMovieMotionHumanFloor.lieDown({
-      ...context,
-      params: { ...context.params, kind: "prone", hold: 3 },
+    props: AutoMovieMotionHumanFloor.ITransfer & { from: "standing" | "low" },
+  ): IPlay {
+    return { ...AutoMovieMotionHumanFloor.lieDown({ ...props, kind: "prone" }), name: "diveForCover" };
+  }
+
+  export interface IDodge {
+    /** Rightward travel in metres. */
+    length: number;
+    /** Seconds to land the near foot, then to restore the stance. */
+    leadSeconds: number;
+    followSeconds: number;
+    /** Stance turn in degrees toward the left. */
+    turn?: number;
+  }
+
+  /** Step right once without replacing the entered upper-body guard. */
+  export function dodge({ length, leadSeconds, followSeconds, turn }: IDodge): IPlay {
+    return response("dodge", {
+      phases: [
+        { name: "lead", length: leadSeconds, fixed: true, event: false },
+        { name: "follow", length: followSeconds, fixed: true },
+      ],
+    }, AutoMovieMotionHumanStep.shuffle({
+      travel: { type: "stance", direction: "right", length },
+      start: "start", end: "follow",
+      follow: { type: "step", start: "follow", end: "end" },
+      ...(turn === undefined ? {} : { turn }),
+    }), { decisive: "step1" });
+  }
+
+  export interface IStartle {
+    target?: IAutoMovieMotionTarget;
+    /** Trunk lean and neck flexion in degrees at the peak. */
+    lean: number;
+    duck: number;
+    /** Hip displacement in metres away from the threat. */
+    shift: number;
+    /** Authored fist goals in front of the face. Occupied hands keep their grips. */
+    left: IAutoMovieMotionHumanEffectorGoal;
+    right: IAutoMovieMotionHumanEffectorGoal;
+  }
+
+  export interface IFlinch extends IStartle {
+    /** Fraction of the stated peak angles and shift. */
+    intensity?: number;
+  }
+
+  /** Reach the protective peak at 0.2 seconds and return by 0.6 seconds. */
+  export function flinch(props: IFlinch): IPlay {
+    const { target, lean, shift, duck, intensity = 1 } = props;
+    const window = {
+      start: "start", end: "end",
+      rise: { start: "start", end: "stroke" },
+      fall: { start: "relax", end: "end" },
+    };
+    const interrupt = {
+      kind: "inertialize", entry: 0, window: { start: 0, end: 1 }, keep: ["grip"],
+    } as const;
+    return gesture("flinch", {
+      phases: [
+        { name: "strokeStart", length: 0.2, fixed: true },
+        { name: "stroke", length: 0, fixed: true },
+        { name: "relax", length: 0.4, fixed: true },
+      ],
+    }, [
+      { type: "trunkLean", props: {
+        ...window, share: "hips", angle: lean * intensity, shift: shift * intensity,
+        toward: target === undefined
+          ? { type: "heading", azimuth: 180 }
+          : { type: "target", target: AutoMovieMotionHumanFrame.of({ target }), away: true },
+      } },
+      { type: "add", props: { ...window, angles: { neck: [duck * intensity, 0, 0] } } },
+      cover("left", props.left),
+      cover("right", props.right),
+    ], {
+      decisive: "stroke",
+      interrupts: {
+        any: [{ ...interrupt, window: { start: "stroke", end: 1 } }],
+        borne: [interrupt], stagger: [interrupt], knockdown: [interrupt],
+      },
     });
   }
 
-  /**
-   * Dodge out of a threat's line: one guard step to the right.
-   *
-   * Events: those of `AutoMovieMotionHumanStrike.step`.
-   *
-   * @param context The occurrence, with the step's length, turn and guard.
-   * @returns The prepared step.
-   * @mechanics delegated
-   */
-  export function dodge(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["dodge"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return AutoMovieMotionHumanStrike.step({
-      ...context,
-      params: { ...context.params, direction: "right", steps: 1 },
-    });
+  function cover(side: AutoMovieHumanSide, goal: IAutoMovieMotionHumanEffectorGoal): IAutoMovieMotionHumanOperand {
+    return {
+      type: "freeHand", side,
+      operation: AutoMovieMotionHumanReach.arm({
+        side, shape: "fist", back: "end",
+        stages: [{ type: "goal", goal, start: "stroke", end: "relax" }],
+      }),
+    };
+  }
+
+  /** Use the full authored protective pose. */
+  export function startle(props: IStartle): IPlay {
+    return { ...flinch({ ...props, intensity: 1 }), name: "startle" };
+  }
+
+  export interface IContact {
+    target?: IAutoMovieMotionTarget;
+    /** Seconds to reach the peak, hold and return. */
+    rise: number;
+    hold: number;
+    recover: number;
+    /** Fraction of the staged angles and displacement. */
+    intensity?: number;
+  }
+
+  export interface IHead extends IContact {
+    /** Degrees of head turn and tilt. */
+    yaw: number;
+    roll: number;
+  }
+
+  export interface ITrunk extends IContact {
+    /** Trunk lean in degrees. */
+    lean: number;
+    /** Hip travel in metres. */
+    shift: number;
+  }
+
+  export type IGive = (IHead & { part: "head" } | ITrunk & { part: "trunk" }) & {
+    way: "away" | "toward";
+  };
+
+  /** Yield on the entered support and keep both arms in their entered roles. */
+  export function give(props: IGive): IPlay {
+    const { rise, hold, recover, intensity = 1 } = props;
+    const target = props.target === undefined ? undefined : AutoMovieMotionHumanFrame.of({ target: props.target });
+    const away: boolean = props.way === "away";
+    const window = {
+      start: "start", end: "end",
+      rise: { start: "start", end: "stroke" },
+      fall: { start: "relax", end: "end" },
+    };
+    const layer: IAutoMovieMotionHumanOperand = props.part === "trunk"
+      ? { type: "trunkLean", props: {
+          ...window, share: "hips", angle: props.lean * intensity, shift: props.shift * intensity,
+          toward: target === undefined
+            ? { type: "heading", azimuth: away ? 180 : 0 }
+            : { type: "target", target, away },
+        } }
+      : target === undefined
+        ? turn(props, "left")
+        : {
+            type: "sided", by: { type: "toward", target, ...(away ? { other: true } : {}) },
+            left: turn(props, "left"), right: turn(props, "right"),
+          };
+    return gesture("give", {
+      phases: [
+        { name: "strokeStart", length: rise, fixed: true },
+        { name: "stroke", length: hold, fixed: true, still: true },
+        { name: "relax", length: recover, fixed: true },
+      ],
+    }, [layer], { decisive: "strokeStart" });
+
+    function turn(head: IHead, toward: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+      return { type: "lookTilt", props: {
+        ...window, toward, yaw: head.yaw * intensity, roll: head.roll * intensity,
+      } };
+    }
+  }
+
+  /** Turn the head away from the passing hand. */
+  export function slapped(props: IHead): IPlay {
+    return { ...give({ ...props, part: "head", way: "away" }), name: "slapped" };
+  }
+
+  /** Follow the grabbing hand with the trunk. */
+  export function grabbed(props: ITrunk): IPlay {
+    return { ...give({ ...props, part: "trunk", way: "toward" }), name: "grabbed" };
+  }
+
+  /** Move the trunk away from the incoming hand. */
+  export function leanBack(props: ITrunk): IPlay {
+    return { ...give({ ...props, part: "trunk", way: "away" }), name: "leanBack" };
   }
 }
