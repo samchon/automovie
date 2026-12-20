@@ -20,12 +20,21 @@ import { environmentReader } from "./environmentReader";
 import { firstBlock } from "./firstBlock";
 import { stepCount } from "./stepCount";
 import { terrainDrawing } from "./terrainDrawing";
+import { supportProbes } from "./supportProbes";
 import { walkableRegions } from "./walkableRegions";
 
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
   return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
     (data: unknown): string => "sha256:" + createHash("sha256").update(serialize(data)).digest("hex"));
 }
+
+test("support probes include small patches and exclude a footprint wholly inside a hole", (): void => {
+  const square = (a: number, b: number) => [{ x: a, y: 0, z: a }, { x: b, y: 0, z: a },
+    { x: b, y: 0, z: b }, { x: a, y: 0, z: b }];
+  const box = { min: { x: -5, y: 0, z: -5 }, max: { x: 5, y: 1, z: 5 } };
+  assert.deepEqual(supportProbes(box, square(3, 4), []), square(3, 4));
+  assert.deepEqual(supportProbes(box, square(-8, 8), [square(-6, 6)]), []);
+});
 
 test("a planting count selects a stable prefix of separated points inside its disk", (): void => {
   const disk = { type: "disk", center: { x: 0, z: 0 }, radius: 5 } as const;

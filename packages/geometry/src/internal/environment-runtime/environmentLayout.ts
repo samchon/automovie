@@ -24,6 +24,7 @@ import { environmentLights } from "./environmentLights";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
 import { environmentPassage } from "./environmentPassage";
+import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { terrainPatches } from "./terrainPatches";
@@ -74,6 +75,7 @@ export function environmentLayout(
   }
   const errors = [...new Set([...entries.keys()].map((id) => failures.get(id)).filter((e): e is Error => !!e))];
   if (errors.length) throw new AggregateError(errors.flatMap((e) => e instanceof AggregateError ? e.errors : [e]));
+  if (state.props.length) environmentProps(state);
   environmentLights(source, state);
   return { ...state, layout: { ...state.layout, key: digest({
     id: source.id, scope, placements: placements.map(({ model, ...rest }) => ({ ...rest, model: model?.key })),
@@ -302,9 +304,10 @@ export function environmentLayout(
       for (const [index, shape] of shapes.entries())
         state.collisions.push(environmentShape(id, part, index, frame, shape, fixed.includes(part),
           model.publication.model.surfaces[part] ?? model.publication.model.material));
-    state.drawings.push({ placement: id, model: model.scene });
+    const scene = prop ? { ...model.scene, id } : model.scene;
+    state.drawings.push({ placement: id, model: scene });
     if (prop) {
-      const spec: IAutoMoviePropSpec = { ...prop, node: id, model: model.scene };
+      const spec: IAutoMoviePropSpec = { ...prop, node: id, model: scene };
       state.props.push(spec);
     }
   }
