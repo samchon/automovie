@@ -1,142 +1,159 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
+  IAutoMovieCompilerNode,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPutDownWorld,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanWalkParams,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareHumanBottleOpening,
-} from "../../../internal/container-opening/prepareHumanBottleOpening";
-import {
-  prepareHumanJarOpening,
-} from "../../../internal/container-opening/prepareHumanJarOpening";
-import { prepareHumanMop } from "../../../internal/floor-cleaning/prepareHumanMop";
-import { prepareHumanSweep } from "../../../internal/floor-cleaning/prepareHumanSweep";
-import { prepareHumanVacuum } from "../../../internal/floor-cleaning/prepareHumanVacuum";
-import {
-  prepareHumanChopstickPinch,
-} from "../../../internal/utensil-actions/prepareHumanChopstickPinch";
-import {
-  prepareHumanCutWithKnifeAndFork,
-} from "../../../internal/utensil-actions/prepareHumanCutWithKnifeAndFork";
-import { prepareHumanScoop } from "../../../internal/utensil-actions/prepareHumanScoop";
-import { prepareHumanSnip } from "../../../internal/utensil-actions/prepareHumanSnip";
-import { playHumanWheelService } from "../../../internal/workshop-actions/playHumanWheelService";
-import { prepareHumanCrankJack } from "../../../internal/workshop-actions/prepareHumanCrankJack";
-import { prepareHumanDrill } from "../../../internal/workshop-actions/prepareHumanDrill";
-import { prepareHumanFastenerTurn } from "../../../internal/workshop-actions/prepareHumanFastenerTurn";
-import { prepareHumanWheelReseat } from "../../../internal/workshop-actions/prepareHumanWheelReseat";
-import {
-  prepareHumanWrenchTurn,
-} from "../../../internal/workshop-actions/prepareHumanWrenchTurn";
-import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanHandling } from "../../interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanGait } from "../../locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanEveryday } from "../tasks/AutoMovieMotionHumanEveryday";
 
-/** Action templates for utensils, cleaning implements and workshop tools. */
+/** Work performed with held utensils or at a fixture. */
 export namespace AutoMovieMotionHumanUtensilTasks {
-  /**
-   * Mate a held wrench to a driven fastener, turn it and withdraw.
-   *
-   * At `engaged` the wrench's working frame coincides with the fastener's.
-   * The fastener reaches its new angle at `turned`. The hand keeps the
-   * wrench through `returned`.
-   *
-   * @param context The mating sites, entered hand and authored turn.
-   * @returns The prepared turn, decisive at `turned`, or the retained preparation and its findings.
-   * Reports custody, travel, timing or reach refusals.
-   * @mechanics delegated
-   */
-  export function turnFastener(
-    context: IAutoMovieMotionHumanActionContext<IFastenerTurn>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanFastenerTurn(context);
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  function action(
+    name: string,
+    decisive: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    work: readonly IAutoMovieMotionHumanOperand[],
+    interrupts?: NonNullable<IPlay["law"]["policy"]>["interrupts"],
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: { decisive, ...(interrupts === undefined ? {} : { interrupts }) },
+      },
+      binding: { timing, groups: { work } },
+    };
   }
 
-  /** Name {@link turnFastener} with its parameters as one play of a chain. */
-  export function turnFastenerPlaying(
-    params: IFastenerTurn,
-  ): IAutoMovieMotionHumanPlaying<IFastenerTurn> {
-    return { name: "turnFastener", template: turnFastener, params };
+  function stroke(p: IWheelStroke): IAutoMovieMotionHumanPhases.ISequence<string, string> {
+    return {
+      phases: [
+        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+        { name: "engaged", length: p.strokeSeconds, fixed: true },
+        { name: "turned", length: p.returnSeconds, fixed: true },
+      ],
+      names: { end: "returned" },
+    };
   }
 
-  /**
-   * Take a jack's handle, move it through a stroke, then open the hand.
-   *
-   * The handle drives its hinge from `engaged` to `turned`. Any follower
-   * lift and attached load move with the jack's own declared mechanism.
-   *
-   * @param context The jack handle, free hand, timing and signed travel.
-   * @returns The stroke, decisive at `turned`, or the available preparation and its findings.
-   * Reports hand, hinge, travel, timing and reach refusals.
-   * @mechanics delegated
-   */
-  export function crankJack(
-    context: IAutoMovieMotionHumanActionContext<IJackCrank>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCrankJack(context);
+  /** Mate the wrench to the fastener, drive its joint and withdraw. */
+  export function turnFastener(p: IFastenerTurn): IPlay {
+    return action("turnFastener", "turned", stroke(p), [
+      AutoMovieMotionHumanGrip.driveTool({
+        target: p.fastener, tool: { prop: p.wrench.entity, site: p.wrench.site },
+        side: p.side, angle: p.angle, clearance: p.clearance,
+        time: "engaged", holdEnd: "turned", end: "returned",
+      }),
+    ]);
   }
 
-  /**
-   * Withdraw and refit a wheel with both hands at its opposed grip sites.
-   *
-   * Enter with the lead hand on the seated wheel. The other hand takes its
-   * site at `supported`. The wheel moves out along the hub's axle to `removed`
-   * and stays between the hands until they return it. At `mounted` the hub
-   * takes custody and both hands open.
-   *
-   * @param context The two mating sockets, support site, axial clearance and timing.
-   * @returns The removal and installation, decisive at `mounted`, or the
-   *   available preparation and its custody, layout, reach or timing findings.
-   * @mechanics delegated
-   */
-  export function reseatWheel(
-    context: IAutoMovieMotionHumanActionContext<IWheelReseat>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanWheelReseat(context);
+  /** Drive the jack handle around its own hinge before letting go. */
+  export function crankJack(p: IJackCrank): IPlay {
+    return action("crankJack", "turned", stroke(p), [
+      AutoMovieMotionHumanGrip.drive({
+        target: p.handle, effector: { type: "hand", side: p.side, surface: "grip" },
+        mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
+        time: "engaged", holdEnd: "turned", release: "turned", end: "returned",
+      }),
+    ]);
   }
 
-  /**
-   * Append a kneeling wheel-service sequence to a performer's action chain.
-   *
-   * Stage the seated wheel and fastener on the hub and the wrench at its
-   * set-down location. The sequence loosens the fastener, raises the jack,
-   * withdraws and reseats the same wheel, lowers the jack and tightens the
-   * fastener. Give both arrivals when the jack needs a different kneeling
-   * position. The composition supplies the placements and stroke lengths.
-   *
-   * @param chain The mechanic's chain, entered beside the service assembly.
-   * @param props The staged components, hand, kneel and authored courses.
-   * @returns The chain with the service actions appended in order.
-   * @mechanics delegated
-   */
+  /** Withdraw along the hub's outward axis and return both grips to the mount. */
+  export function reseatWheel(p: IWheelReseat): IPlay {
+    const away: IAutoMovieMotionFrameTarget = {
+      type: "proportional", of: p.hub, axes: "of", y: { metres: p.clearance },
+    };
+    return action("reseatWheel", "mounted", {
+      phases: [
+        { name: "brace", length: p.braceSeconds, fixed: true, event: false },
+        { name: "supported", length: p.extractSeconds, fixed: true },
+        { name: "removed", length: p.holdSeconds, fixed: true },
+        { name: "install", length: p.installSeconds, fixed: true, event: false },
+        { name: "mounted", length: p.releaseSeconds, fixed: true },
+      ],
+      names: { end: "handsClear" },
+    }, [
+      AutoMovieMotionHumanCustody.place({
+        prop: p.wheel.entity, side: p.lead, via: p.wheel.site,
+        target: { type: "mount", entity: p.hub.entity, site: p.hub.site },
+        setback: p.clearance, freedom: { type: "fixed" },
+        support: {
+          side: p.lead === "left" ? "right" : "left", site: p.support,
+          freedom: { type: "fixed" }, start: "supported", end: "mounted",
+        },
+        stages: [{
+          type: "goal", start: "removed", end: "install",
+          goal: {
+            effector: { type: "held", prop: p.wheel.entity, site: p.wheel.site },
+            target: away, align: "frame", freedom: { type: "fixed" },
+          },
+        }],
+        start: "supported", time: "mounted", end: "handsClear",
+      }),
+    ]);
+  }
+
+  type Kneel = Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "rise">;
+
+  /** Append the service in order. Each trip starts with its own rise from kneeling. */
   export function serviceWheel(
-    chain: AutoMovieMotionHumanChain,
-    props: IWheelService,
-  ): AutoMovieMotionHumanChain {
-    return playHumanWheelService(chain, props);
+    chain: AutoMovieMotionHumanChainCore,
+    p: IWheelService,
+  ): AutoMovieMotionHumanChainCore {
+    const { wrench, hand, wheel, stations } = p;
+    const take: IPlay = AutoMovieMotionHumanHandling.pickUp({
+      prop: wrench.site.entity, handle: wrench.grip, hand, lift: wrench.lift,
+    });
+    const rest: IPlay = AutoMovieMotionHumanHandling.putDown({
+      ...wrench.rest, type: "world", prop: wrench.site.entity, hand,
+    });
+    function append(track: AutoMovieMotionHumanChainCore, id: string, play: IPlay): AutoMovieMotionHumanChainCore {
+      return track.play({ ...play, id: p.id + "." + id, location: p.location });
+    }
+    function visit(track: AutoMovieMotionHumanChainCore, id: string, station: IStation, kneel: Kneel): AutoMovieMotionHumanChainCore {
+      const up = append(track, id + ".rise", AutoMovieMotionHumanFloor.getUp(station.rise));
+      const there = append(up, id + ".walk", AutoMovieMotionHumanGait.walk(station.walk));
+      return append(there, id + ".kneel", AutoMovieMotionHumanEveryday.kneel({ ...kneel, rise: false }));
+    }
+    function jack(track: AutoMovieMotionHumanChainCore, id: string, turn: IWheelStroke): AutoMovieMotionHumanChainCore {
+      const atJack = stations ? visit(track, id + ".jack", stations.jack, stations.jack.kneel) : track;
+      const cranked = append(atJack, id, crankJack({ ...turn, handle: p.jack, side: hand }));
+      return stations ? visit(cranked, id + ".wheel", stations.wheel, p.kneel) : cranked;
+    }
+    const seated = append(chain, "kneel", AutoMovieMotionHumanEveryday.kneel({ ...p.kneel, rise: false }));
+    const loosened = append(append(seated, "take", take), "loosen", turnFastener({
+      ...p.loosen, wrench: wrench.site, fastener: p.fastener, side: hand,
+    }));
+    const raised = jack(append(loosened, "rest", rest), "raise", p.raise);
+    const held = append(raised, "wheel", AutoMovieMotionHumanHandling.takeFromCarrier({
+      prop: wheel.wheel.entity, handle: wheel.grip, hand: wheel.lead, lift: 0,
+    }));
+    const lowered = jack(append(held, "reseat", reseatWheel(wheel)), "lower", p.lower);
+    const tightened = append(append(lowered, "retake", take), "tighten", turnFastener({
+      ...p.tighten, wrench: wrench.site, fastener: p.fastener, side: hand,
+    }));
+    return append(tightened, "store", rest);
   }
 
   /** One authored reach, rotation and return for the tool or crank. */
@@ -228,7 +245,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   }
 
   /** Props and courses for a complete wheel-service chain. */
-  export interface IWheelService {
+  export interface IWheelService extends IAutoMovieCompilerNode {
     /** The wrench's mating site and pickup grip. */
     wrench: IWheelServiceWrench;
     /** The fastener's hinge-mounted contact. */
@@ -236,7 +253,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     /** The handle that works the jack. */
     jack: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** Staged kneeling base, retained for the work. */
-    kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
+    kneel: Kneel;
     /** Authored arrivals when the jack and wheel need separate kneeling stations. */
     stations?: IWheelServiceStations;
     /** The work hand for the wrench and jack. */
@@ -253,104 +270,88 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     tighten: IWheelStroke & IWheelServiceClearance;
   }
 
-  /**
-   * Open and close scissors already held with the blades closed.
-   *
-   * Stage the thumb on the ring that rides the opening hinge. The blades
-   * reach the declared opening at `opened`, begin closing at `closing` and
-   * meet at `snipped`. The wrist stays in its entry pose. Stage the material
-   * between the blades before entry. The act leaves both the grip and the
-   * closed state ready for another snip.
-   *
-   * @param context The scissors, holding hand, moving ring and phase lengths.
-   * @returns The prepared motion, decisive at `snipped`.
-   * @throws {Error} If the scissors are unheld, the
-   *   ring does not ride a joint with travel, or the timing or digit fit fails.
-   * @mechanics delegated
-   */
-  export function snip(
-    context: IAutoMovieMotionHumanActionContext<ISnip>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanSnip(context);
+  function carry(prop: string, side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+    return AutoMovieMotionHumanCustody.prepareCarry({
+      prop, sides: [side], start: "start", end: "end",
+    });
   }
 
-  /**
-   * Pinch and reopen a pair of hinged chopsticks in the entry grip.
-   *
-   * The site under the index pad rides the moving upper stick. Its declared
-   * hinge travel brings the tips together at `pinched`. They stay together
-   * until `opening` and return to their opening at entry by `end`. The lower
-   * stick stays in the grip. Stage the tips around the object before entry.
-   *
-   * @param context The held pair, finger site and phase lengths.
-   * @returns The prepared pinch, decisive at `pinched`.
-   * @throws {Error} If the pair is unheld, the site
-   *   does not ride a joint with travel, or the timing or digit fit fails.
-   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6938489/
-   * @mechanics delegated
-   */
-  export function pinchChopsticks(
-    context: IAutoMovieMotionHumanActionContext<IPinchChopsticks>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanChopstickPinch(context);
+  /** Open the scissors by the thumb ring, dwell and close the blades. */
+  export function snip(p: ISnip): IPlay {
+    return action("snip", "snipped", {
+      phases: [
+        { name: "opening", length: p.openSeconds, fixed: true, event: false },
+        { name: "opened", length: p.dwellSeconds, fixed: true },
+        { name: "closing", length: p.closeSeconds, fixed: true },
+      ],
+      names: { end: "snipped" },
+    }, [
+      carry(p.scissors, p.side),
+      AutoMovieMotionHumanHand.driveHeld({
+        prop: p.scissors, side: p.side, by: { digit: "thumb", site: p.thumbRing },
+        start: "start", time: "opened", holdEnd: "closing", end: "snipped",
+      }),
+    ]);
   }
 
-  /**
-   * Cut with an entered knife grip while the other hand steadies a fork.
-   *
-   * Stage the fork tines in the food and the blade site at the path's first
-   * point. The fork stays in its entry pose. The knife keeps its entry
-   * attitude relative to the course and traces the authored blade path from
-   * `cutStart` to `cutEnd`. Give the path in metres in the course frame.
-   * The scene supplies the food and any separation at `cutEnd`.
-   *
-   * @param context The held utensils, blade site, course and stroke seconds.
-   * @returns The stroke, decisive at `cutEnd`, or the available preparation and its findings.
-   * Reports absent custody, an invalid
-   *   course or duration, a missing blade site or an unreachable blade key.
-   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3932548/
-   * @mechanics delegated
-   */
-  export function cutWithKnifeAndFork(
-    context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCutWithKnifeAndFork(context);
+  /** Close the upper stick with the index pad and return to the entered opening. */
+  export function pinchChopsticks(p: IPinchChopsticks): IPlay {
+    return action("pinchChopsticks", "pinched", {
+      phases: [
+        { name: "pinch", length: p.pinchSeconds, fixed: true, event: false },
+        { name: "pinched", length: p.dwellSeconds, fixed: true },
+        { name: "opening", length: p.openSeconds, fixed: true },
+      ],
+    }, [
+      carry(p.chopsticks, p.side),
+      AutoMovieMotionHumanHand.driveHeld({
+        prop: p.chopsticks, side: p.side, by: { digit: "index", site: p.indexSite },
+        start: "start", time: "pinched", holdEnd: "opening", end: "end",
+      }),
+    ]);
   }
 
-  /**
-   * Scoop and lift with a spoon held at entry.
-   *
-   * Give the spoon's entry, loading and lifted poses in the dish's frame.
-   * The utensil keeps its entry grip. Give `food` to mount a portion on the
-   * spoon at `scooped`, then bring its bowl to the mouth with `Face.handToFace`.
-   * Put the portion at the spoon's receiving site in the loading pose.
-   * Its cut to the face task opens when the lift is complete.
-   *
-   * @param context The held spoon, course frame, poses and phase lengths.
-   * @returns The prepared scoop, decisive at `scooped`.
-   * @throws {Error} If the named hand lacks custody or the clock or reach refuses the course.
-   * @mechanics delegated
-   */
-  export function scoop(
-    context: IAutoMovieMotionHumanActionContext<IScoop>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanScoop(context);
+  /** Trace the blade through the food while the other hand steadies the fork. */
+  export function cutWithKnifeAndFork(p: ICutWithKnifeAndFork): IPlay {
+    return action("cutWithKnifeAndFork", "cutEnd", {
+      phases: [{ name: "cutStart", length: p.seconds, fixed: true }],
+      names: { end: "cutEnd" },
+    }, [
+      carry(p.fork, p.forkSide),
+      carry(p.knife, p.knifeSide),
+      AutoMovieMotionHumanTrace.tool({
+        effector: { type: "held", prop: p.knife, site: p.blade },
+        frame: p.course, path: p.path, start: "cutStart", end: "cutEnd",
+      }),
+    ]);
+  }
+
+  /** Mount a staged portion at the loaded pose before lifting the spoon. */
+  export function scoop(p: IScoop): IPlay {
+    const work: IAutoMovieMotionHumanOperand[] = [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.spoon, lead: p.side, frame: p.frame,
+        path: [
+          { time: "start", pose: p.ready },
+          { time: "scooped", pose: p.loaded },
+          { time: "lifted", pose: p.lifted },
+        ],
+      }),
+    ];
+    if (p.food !== undefined)
+      work.push(AutoMovieMotionHumanCustody.transfer({
+        prop: p.food.prop, to: { type: "mount", entity: p.spoon, site: p.food.point },
+        time: "scooped",
+      }));
+    return action("scoop", "scooped", {
+      phases: [
+        { name: "scoop", length: p.scoopSeconds, fixed: true, event: false },
+        { name: "scooped", length: p.liftSeconds, fixed: true },
+      ],
+      names: { end: "lifted" },
+    }, work, {
+      handToFace: [{ window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
+    });
   }
 
   /** One scoop and lift of a held spoon. */
@@ -391,179 +392,120 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     liftSeconds: number;
   }
 
-  /**
-   * Sweep a held broom through one working stroke and recovery.
-   *
-   * Enter with both hands at the shaft sites. Give the broom poses with the
-   * bristles at the floor from entry to `swept`, then at the desired return
-   * pose at `recovered`. The hands follow one rigid course on the entered
-   * supports. Author bristle clearance, direction and stroke length in the
-   * poses.
-   *
-   * @param context The shaft grips, fixed frame, poses and phase lengths.
-   * @returns The broom stroke, decisive at `swept`, or the available
-   *   preparation and its timing, course, custody or grip findings.
-   * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
-   * @mechanics delegated
-   */
-  export function sweep(
-    context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanSweep(context);
+  function floorStroke(
+    name: string,
+    turn: string,
+    p: IMop | IVacuum,
+  ): IPlay {
+    const approach = "approachSeconds" in p ? p.approachSeconds : undefined;
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    if (approach !== undefined)
+      phases.push({ name: "approach", length: approach, fixed: true, event: false });
+    phases.push(
+      { name: "stroke", length: p.strokeSeconds, fixed: true },
+      { name: turn, length: p.recoverSeconds, fixed: true },
+    );
+    const close = approach === undefined ? {} : { start: "stroke" };
+    return action(name, turn, { phases, names: { end: "recovered" } }, [
+      AutoMovieMotionHumanCustody.share({
+        prop: p.tool, frame: p.frame,
+        ...(approach === undefined ? {} : { approach: "together" }),
+        holders: "grip" in p
+          ? [{ side: p.side, site: p.grip }]
+          : [
+              { side: "left", site: p.leftGrip, ...close },
+              { side: "right", site: p.rightGrip, ...close },
+            ],
+        path: [
+          { time: "stroke", pose: p.ready },
+          { time: turn, pose: p.far },
+          { time: "recovered", pose: p.recovered },
+        ],
+      }),
+    ]);
   }
 
-  /**
-   * Push and pull a mop with both hands on the shaft.
-   *
-   * Place the pad on the floor at the three authored poses. The mop reaches
-   * the far pose at `pushed` and the return pose at `recovered`. Its fixed
-   * frame and the two times determine the course. Stage the poses around the
-   * entered stance. With `approachSeconds`, start empty-handed and reach for
-   * the stationary shaft. Both grips close at `stroke` and stay through
-   * recovery. Omit the reach for subsequent passes with the same grips.
-   *
-   * @param context The shaft grips, fixed frame, poses and phase lengths.
-   * @returns The push and pull, decisive at `pushed`, or the available
-   *   preparation and its timing, course, custody or grip findings.
-   * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
-   * @mechanics delegated
-   */
-  export function mop(
-    context: IAutoMovieMotionHumanActionContext<IMop>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanMop(context);
+  /** Sweep to the far pose and recover with both shaft grips maintained. */
+  export function sweep(p: ITwoHandFloorStroke): IPlay {
+    return floorStroke("sweep", "swept", p);
   }
 
-  /**
-   * Push and draw back a rigid vacuum head with its handle already held.
-   *
-   * Give the head's forward limit at `forward` and its return pose at
-   * `recovered`. Stage the head on the floor throughout. The hand follows
-   * one rigid course on the entry supports. The scene supplies suction and
-   * any independent movement of a hose or canister.
-   *
-   * @param context The handle grip, fixed frame, poses and phase lengths.
-   * @returns The vacuum pass, decisive at `forward`, or the available
-   *   preparation and its timing, course, custody or grip findings.
-   * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
-   * @mechanics delegated
-   */
-  export function vacuum(
-    context: IAutoMovieMotionHumanActionContext<IVacuum>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanVacuum(context);
+  /** Take both grips at the start of the push when a reach is supplied. */
+  export function mop(p: IMop): IPlay {
+    return floorStroke("mop", "pushed", p);
   }
 
-  /**
-   * Turn a separate jar lid and lift it off while holding the jar body still.
-   *
-   * Enter holding the lid and jar in opposite hands. Give the final engaged
-   * pose at `loosened` and the clear pose at `opened`, in the fixed course
-   * frame. The caller stages the poses for the closure's thread and seal.
-   * Both grips remain after the lift.
-   *
-   * @param context The lid and jar grips, fixed course and phase lengths.
-   * @returns The prepared turn and lift, decisive at `opened`.
-   * @throws {Error} For absent custody, invalid
-   *   timing or frame, or an unreachable lid key.
-   * @see https://pubmed.ncbi.nlm.nih.gov/28027044/
-   * @mechanics delegated
-   */
-  export function openJar(
-    context: IAutoMovieMotionHumanActionContext<IOpenJar>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanJarOpening(context);
+  /** Push and return a vacuum by its entered handle grip. */
+  export function vacuum(p: IVacuum): IPlay {
+    return floorStroke("vacuum", "forward", p);
   }
 
-  /**
-   * Turn a separate screw cap and lift it off a bottle held in the other hand.
-   *
-   * Enter holding the cap at the bottle neck. Give the final engaged pose at
-   * `loosened` and the clear pose at `opened`, in the fixed course frame.
-   * The caller stages thread travel and any tamper seal outcome.
-   *
-   * @param context The cap and bottle grips, fixed course and phase lengths.
-   * @returns The prepared turn and lift, decisive at `opened`.
-   * @throws {Error} For absent custody, invalid
-   *   timing or frame, or an unreachable cap key.
-   * @see https://pubmed.ncbi.nlm.nih.gov/21452681/
-   * @mechanics delegated
-   */
-  export function openBottle(
-    context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanBottleOpening(context);
+  function open(name: string, container: string, closure: string, p: IClosureCourse): IPlay {
+    return action(name, "opened", {
+      phases: [
+        { name: "turn", length: p.turnSeconds, fixed: true, event: false },
+        { name: "loosened", length: p.liftSeconds, fixed: true },
+      ],
+      names: { end: "opened" },
+    }, [
+      carry(container, p.steady),
+      AutoMovieMotionHumanCustody.move({
+        prop: closure, lead: p.side, frame: p.frame,
+        path: [
+          { time: "loosened", pose: p.loosened },
+          { time: "opened", pose: p.lifted },
+        ],
+      }),
+    ]);
   }
 
-  /**
-   * Turn a held wrench once from its engaged entry pose.
-   *
-   * Stage its jaws on the fastener at entry. Give ordered wrench poses in a
-   * fixed frame on the fastener axis, keeping the socket on-axis at each key.
-   * `turned` names the final pose and the grip remains closed. The scene
-   * supplies any corresponding fastener turn.
-   *
-   * @param context The entered grip, frame, via pose and throw.
-   * @returns The prepared wrench throw, decisive at `turned`.
-   * @throws {Error} For absent custody, invalid
-   *   timing or frame, or an unreachable wrench key.
-   * @see https://www.ccohs.ca/oshanswers/safety_haz/hand_tools/wrenches.html
-   * @mechanics delegated
-   */
-  export function wrenchTurn(
-    context: IAutoMovieMotionHumanActionContext<IWrenchTurn>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanWrenchTurn(context);
+  /** Keep the jar steady while turning and lifting its lid. */
+  export function openJar(p: IOpenJar): IPlay {
+    return open("openJar", p.jar, p.lid, p);
   }
 
-  /**
-   * Press a drill trigger, feed the bit, withdraw it and release the trigger.
-   *
-   * Enter with the drill aligned and the bit at `ready`. The index reaches
-   * full trigger travel at `feed`. The held bit reaches `depth` at `fed`
-   * and returns to `ready` at `withdrawn`, when trigger release begins.
-   * Author both points on the bit axis in the work frame. The scene supplies
-   * spindle rotation and the response of the workpiece.
-   *
-   * @param context The held drill, trigger and bit sites, course and times.
-   * @returns The drill cycle, decisive at `fed`, or the available preparation and its findings.
-   * Reports absent custody, a missing
-   *   bit or driven trigger site, invalid timing, or an infeasible fit.
-   * @see https://www.bosch-professional.com/binary/manualsmedia/o479476v21_160992A9WR_202408.pdf#page=12
-   * @mechanics delegated
-   */
-  export function drill(
-    context: IAutoMovieMotionHumanActionContext<IDrill>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanDrill(context);
+  /** Keep the bottle steady while turning and lifting its cap. */
+  export function openBottle(p: IOpenBottle): IPlay {
+    return open("openBottle", p.bottle, p.cap, p);
+  }
+
+  /** Follow a wrench throw without driving a separate fastener. */
+  export function wrenchTurn(p: IWrenchTurn): IPlay {
+    return action("wrenchTurn", "turned", {
+      phases: [
+        { name: "turn", length: p.firstSeconds, fixed: true, event: false },
+        { name: "via", length: p.finishSeconds, fixed: true },
+      ],
+      names: { end: "turned" },
+    }, [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.wrench, lead: p.side, frame: p.frame,
+        path: [{ time: "via", pose: p.via }, { time: "turned", pose: p.turned }],
+      }),
+    ]);
+  }
+
+  /** Hold the trigger down while the bit feeds to depth and withdraws. */
+  export function drill(p: IDrill): IPlay {
+    return action("drill", "fed", {
+      phases: [
+        { name: "squeeze", length: p.squeezeSeconds, fixed: true, event: false },
+        { name: "feed", length: p.feedSeconds, fixed: true },
+        { name: "fed", length: p.withdrawSeconds, fixed: true },
+        { name: "withdrawn", length: p.releaseSeconds, fixed: true },
+      ],
+    }, [
+      carry(p.drill, p.side),
+      AutoMovieMotionHumanHand.driveHeld({
+        prop: p.drill, side: p.side, by: { digit: "index", site: p.trigger },
+        start: "start", time: "feed", holdEnd: "withdrawn", end: "end",
+      }),
+      AutoMovieMotionHumanTrace.tool({
+        effector: { type: "held", prop: p.drill, site: p.bit },
+        frame: p.work, path: { type: "polyline", points: [p.ready, p.depth, p.ready] },
+        start: "feed", end: "withdrawn", times: ["feed", "fed", "withdrawn"],
+      }),
+    ]);
   }
 
   /** A scissor cycle starting from the closed position. */
@@ -803,6 +745,8 @@ export namespace AutoMovieMotionHumanUtensilTasks {
 
   /** The held wrench, its bite site and its storage place. */
   interface IWheelServiceWrench {
+    /** Vertical pick-up travel in metres at the storage location. */
+    lift: number;
     site: IAutoMovieMotionFrameTargetSite & { entity: string };
     grip: string;
     rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">;
@@ -813,13 +757,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     /** Walk and kneel where the placed jack handle is reachable. */
     jack: IJackServiceStation;
     /** The walk back to the wheel station, where the entry kneel is repeated. */
-    wheel: IAutoMovieMotionHumanWalkParams;
+    wheel: IStation;
   }
 
   /** The approach action and kneeling support at the jack. */
-  interface IJackServiceStation {
+  interface IStation {
+    rise: Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0];
     walk: IAutoMovieMotionHumanWalkParams;
-    kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
+  }
+
+  interface IJackServiceStation extends IStation {
+    kneel: Kneel;
   }
 
   /** The grip used while reseating a fastener. */

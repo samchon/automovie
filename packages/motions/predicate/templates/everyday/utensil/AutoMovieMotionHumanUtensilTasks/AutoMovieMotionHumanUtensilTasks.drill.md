@@ -6,7 +6,7 @@ Motion template. It composes a held drill's carry, index trigger drive and bit t
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/workshop-actions/prepareHumanDrill.ts#prepareHumanDrill`, which only emits literal custody carry, hand-drive and reach-arm trace declarations from the authored trigger, bit, work frame and points, binding them to the precompiled `DRILL` template. The Motion compiler solves the trigger digit, bit path and drill pose.
+The bit reaches the depth key at the feed boundary. The index pad holds the trigger through withdrawal.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

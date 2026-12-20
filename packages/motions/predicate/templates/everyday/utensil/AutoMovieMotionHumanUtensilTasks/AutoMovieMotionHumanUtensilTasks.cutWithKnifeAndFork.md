@@ -6,7 +6,7 @@ Motion template. It composes a stationary fork carried by one hand with a knife 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/utensil-actions/prepareHumanCutWithKnifeAndFork.ts#prepareHumanCutWithKnifeAndFork`, which only emits literal fork/knife custody carries and the traceAlong path operand from the authored course, path and sides, bound to the precompiled `CUT_WITH_KNIFE_AND_FORK` template. The Motion compiler solves the knife path, fork hold and timing.
+Both hands keep custody. The compiler traces the knife’s blade site in the authored course frame.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

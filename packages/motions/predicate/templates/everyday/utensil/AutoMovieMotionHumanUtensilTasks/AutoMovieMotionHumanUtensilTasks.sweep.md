@@ -6,7 +6,7 @@ Motion template. It composes a two-handed broom's shared world course—one `cus
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/floor-cleaning/prepareHumanSweep.ts#prepareHumanSweep`, which forwards the two grip sites and family/event names to `prepareHumanCleaningStroke`; that helper builds literal custodyShare holders, path poses, phase lengths and repeat-grip cuts on the precompiled `CLEANING_STROKE` template. The Motion compiler solves the broom, hands and arms.
+Both hands share one broom path from the ready pose through the sweep and recovery.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

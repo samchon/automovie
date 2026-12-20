@@ -6,7 +6,7 @@ Motion template. It composes one hand steadying a jar with a custody carry while
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/container-opening/prepareHumanJarOpening.ts#prepareHumanJarOpening`, which delegates to `prepareHumanHeldClosure` to emit literal vessel carry, closure move path and phase declarations from the authored course and binds them to the precompiled `HELD_CLOSURE` template. The Motion compiler solves both hands, the lid and the jar.
+The jar remains in the steady hand while the other hand follows the lid poses.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

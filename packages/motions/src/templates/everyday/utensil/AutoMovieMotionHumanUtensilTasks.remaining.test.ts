@@ -1,114 +1,91 @@
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanUtensilTasks } from "./AutoMovieMotionHumanUtensilTasks";
-import { humanTemplateFixture } from "../../../internal/test/motions/humanTemplateFixture";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanUtensilTasks as Tasks } from "./AutoMovieMotionHumanUtensilTasks";
 
-const SITE = (entity: string, site: string) => ({ type: "site" as const, entity, site });
-const STROKE = {
-  angle: 30,
-  approachSeconds: 0.2,
-  strokeSeconds: 0.3,
-  returnSeconds: 0.2,
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.remaining.test.ts",
+  line: 36, column: 18,
+};
+const stroke: Tasks.IWheelStroke = {
+  angle: 30, approachSeconds: 0.2, strokeSeconds: 0.3, returnSeconds: 0.2,
+};
+const wheel: Tasks.IWheelReseat = {
+  hub: { type: "site", entity: "hub", site: "seat" },
+  wheel: { type: "site", entity: "wheel", site: "grip" },
+  lead: "right", support: "support", clearance: 0.05,
+  braceSeconds: 0.2, extractSeconds: 0.3, holdSeconds: 0.1,
+  installSeconds: 0.3, releaseSeconds: 0.2,
+};
+const turn: Tasks.IFastenerTurn = {
+  ...stroke, side: "right", clearance: 0.01,
+  fastener: { type: "site", entity: "nut", site: "hex" },
+  wrench: { type: "site", entity: "wrench", site: "grip" },
+};
+const crank: Tasks.IJackCrank = {
+  ...stroke, side: "right",
+  handle: { type: "site", entity: "jack", site: "handle" },
 };
 
-/** turnFastenerPlaying names turnFastener with its own parameters for a chain. */
-test("utensil turnFastenerPlaying names the turn fastener play and keeps its parameters", (): void => {
-  const params = {
-    ...STROKE,
-    fastener: SITE("nut", "hex"),
-    wrench: SITE("wrench", "grip"),
-    side: "right" as const,
-    clearance: 0.01,
-  };
-  const playing = AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying(params as never);
-  assert.equal(playing.name, "turnFastener");
-  assert.equal(playing.template, AutoMovieMotionHumanUtensilTasks.turnFastener);
-  assert.equal(playing.params, params as never);
+function refuseUnstaged(play: Tasks.IPlay, missing: readonly string[]): void {
+  const result = motionSession().motion.prepare({
+    type: "performance", id: "workshop", location,
+    performers: [humanPerformer(location, "a", [play])],
+  }, {});
+  assert.equal(result.success, false);
+  assert.ok(result.errors.some((finding) =>
+    finding.path.length > 0 && missing.some((prop) => JSON.stringify(finding).includes(prop)),
+  ), JSON.stringify(result.errors));
+}
+
+test("the crank needs a staged jack handle", () => {
+  refuseUnstaged(Tasks.crankJack(crank), ["jack"]);
 });
 
-/** serviceWheel appends the loosening, jack, wheel, and tightening sequence in order. */
-test("utensil serviceWheel appends the complete wheel service sequence to a chain", (): void => {
+test("reseating needs the wheel and its hub", () => {
+  refuseUnstaged(Tasks.reseatWheel(wheel), ["wheel", "hub"]);
+});
+
+test("the fastener turn requires both mating sites", () => {
+  const play = Tasks.turnFastener(turn);
+  assert.equal(play.name, "turnFastener");
+  refuseUnstaged(play, ["wrench", "nut"]);
+});
+
+test("wheel service brackets removal with jack strokes and returns the wrench each time", () => {
   const chain = AutoMovieMotionHumanChain.subject("a");
-  const wrench = { site: SITE("wrench", "mating"), grip: "grip", rest: {} };
-  const wheel = {
-    hub: SITE("hub", "seat"),
-    wheel: SITE("wheel", "grip"),
-    lead: "right" as const,
-    support: "support",
-    grip: "grip",
-    clearance: 0.05,
-    braceSeconds: 0.2,
-    extractSeconds: 0.3,
-    holdSeconds: 0.1,
-    installSeconds: 0.3,
-    releaseSeconds: 0.2,
-  };
-  const props = {
-    wrench,
-    fastener: SITE("nut", "hex"),
-    jack: SITE("jack", "handle"),
-    kneel: {},
-    hand: "right",
-    wheel,
-    loosen: { ...STROKE, clearance: 0.01 },
-    raise: STROKE,
-    lower: STROKE,
-    tighten: { ...STROKE, clearance: 0.01 },
-  };
-  const serviced = AutoMovieMotionHumanUtensilTasks.serviceWheel(chain, props as never);
+  const serviced = Tasks.serviceWheel(chain, {
+    id: "service", location,
+    wrench: {
+      site: { type: "site", entity: "wrench", site: "mating" },
+      grip: "grip", lift: 0.1, rest: { to: { x: -0.2, y: 0.9, z: 0.4 } },
+    },
+    fastener: turn.fastener, jack: crank.handle, hand: "right",
+    kneel: {
+      kind: "one", knee: "right", hold: 0.5, step: 0.5, lower: 0.5, settle: 0.5,
+      posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+    },
+    wheel: { ...wheel, grip: "grip" },
+    loosen: { ...stroke, clearance: 0.01 }, raise: stroke,
+    lower: { ...stroke, angle: -stroke.angle },
+    tighten: { ...stroke, angle: -stroke.angle, clearance: 0.01 },
+  });
   assert.notEqual(serviced, chain);
-  assert.ok(JSON.stringify(serviced.node).length > JSON.stringify(chain.node).length);
-});
-
-/** crankJack refuses a crank whose jack handle is not staged. */
-test("utensil crankJack refuses a missing staged jack handle", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const result = AutoMovieMotionHumanUtensilTasks.crankJack(
-    fixture.context({ ...STROKE, handle: SITE("jack", "handle"), side: "right" } as never),
-  );
-  assert.ok(!result.success);
-  const finding = readMotionFinding(result);
-  assert.ok(finding.path.length > 0);
-});
-
-/** reseatWheel refuses a wheel and hub that are not staged. */
-test("utensil reseatWheel refuses an unstaged wheel and hub", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const result = AutoMovieMotionHumanUtensilTasks.reseatWheel(
-    fixture.context({
-      hub: SITE("hub", "seat"),
-      wheel: SITE("wheel", "grip"),
-      lead: "right",
-      support: "support",
-      clearance: 0.05,
-      braceSeconds: 0.2,
-      extractSeconds: 0.3,
-      holdSeconds: 0.1,
-      installSeconds: 0.3,
-      releaseSeconds: 0.2,
-    } as never),
-  );
-  assert.ok(!result.success);
-  const finding = readMotionFinding(result);
-  assert.ok(finding.path.length > 0);
-});
-
-/** turnFastener refuses a wrench and fastener that are not staged. */
-test("utensil turnFastener refuses an unstaged wrench and fastener", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const result = AutoMovieMotionHumanUtensilTasks.turnFastener(
-    fixture.context({
-      ...STROKE,
-      fastener: SITE("nut", "hex"),
-      wrench: SITE("wrench", "grip"),
-      side: "right",
-      clearance: 0.01,
-    } as never),
-  );
-  assert.ok(!result.success);
-  const finding = readMotionFinding(result);
-  assert.ok(finding.path.length > 0);
+  assert.deepEqual(chain.actions, []);
+  assert.deepEqual(serviced.actions.map(({ program }) => {
+    assert.equal(program.type, "program");
+    return program.id;
+  }), [
+    "kneel", "pickUp", "turnFastener", "putDown", "crankJack", "takeFromCarrier",
+    "reseatWheel", "crankJack", "pickUp", "turnFastener", "putDown",
+  ]);
+  const result = motionSession().motion.prepare({
+    type: "performance", id: "service", location,
+    performers: [{ ...humanPerformer(location, "a", []), actions: serviced.actions }],
+  }, {});
+  assert.equal(result.success, false);
+  assert.ok(result.errors.some((finding) => finding.path.length > 0));
 });
