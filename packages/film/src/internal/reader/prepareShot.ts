@@ -16,6 +16,7 @@ import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
 import { refuse } from "../diagnostics/refuse";
 import { displayTime } from "../edit-clock/displayTime";
+import { flameFindings } from "../lighting/flameFindings";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { candidates } from "./candidates";
@@ -95,11 +96,15 @@ export function prepareShot(
     lighting = sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
   }
   if (display && shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
+  const flames: ReturnType<typeof flameFindings> = display && shot.flames?.length
+    ? flameFindings(shot.flames, draws, lighting, end - start) : [];
   const surfaces: ReturnType<typeof practicalMaterials> = practicalMaterials(display ? shot : {}, draws, end - start);
-  if (!surfaces.success) return surfaces;
-  const materials: NonNullable<typeof surfaces.value> = surfaces.value;
   const graphics: ReturnType<typeof surfaceGraphics> = surfaceGraphics(display ? shot : {}, draws, end - start);
-  if (!graphics.success) return graphics;
+  if (flames.length || !surfaces.success || !graphics.success)
+    return { success: false, value: null, errors: [
+      ...flames, ...(surfaces.success ? [] : surfaces.errors), ...(graphics.success ? [] : graphics.errors),
+    ] };
+  const materials: NonNullable<typeof surfaces.value> = surfaces.value;
   const pictures: NonNullable<typeof graphics.value> = graphics.value;
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
     physical && stage ? request.environment.collisionWorld(stage) : null;

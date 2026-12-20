@@ -6,12 +6,9 @@ import { refuse } from "../diagnostics/refuse";
 import { surfaceKey } from "./surfaceKey";
 
 export function practicalMaterials(
-  shot: Pick<IBinding["shot"], "practicalSurfaces" | "flames">,
+  shot: Pick<IBinding["shot"], "practicalSurfaces">,
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[], duration: number,
 ): IFilmResult<(second: number, side?: AutoMovieCompilerSide) => IAutoMovieFilmView.ISurface[]> {
-  if (shot.flames?.length)
-    return refuse("film.flame", "service", ["flames", 0], shot.flames[0]!.id, "A supported flame emission law",
-      "The seeded emitter mesh and area law is unavailable.", "Use a resolved practical light or material track.");
   const tracks: NonNullable<typeof shot.practicalSurfaces> = shot.practicalSurfaces ?? [];
   const targets: Map<string, Set<string>> = new Map();
   for (const [i, track] of tracks.entries()) {
