@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerResult, IAutoMovieCompilerScope } from "../compiler";
+import type { IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 import type { AutoMovieEnvironmentFindingKind } from "./AutoMovieEnvironmentFindingKind";
@@ -23,7 +23,7 @@ import type { IAutoMovieEnvironmentDeclaration } from "./declaration/IAutoMovieE
 export interface IAutoMovieEnvironmentQueries {
   /** E6 checked placements without motion or film. Drake geometry_state.cc:435–468. */
   readonly compile: IAutoMovieEnvironmentQueries.IRead<
-    string | IAutoMovieEnvironmentDeclaration,
+    string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
     IAutoMovieCompiledEnvironment
   >;
 
@@ -104,11 +104,7 @@ export interface IAutoMovieEnvironmentQueries {
 /** Structural keys retain occurrence identity independently of content. */
 export namespace IAutoMovieEnvironmentQueries {
   /** A retained compilation is never looked up again by its authored id. */
-  export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieEnvironmentQueries.IScoped;
-
-  export interface IScoped extends IAutoMovieCompilerScope {
-    readonly environmentId: string;
-  }
+  export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieCompilerSelection<"environment">;
 
   /** A requested anchor, mechanism or ride in the environment. */
   export interface INamed {

@@ -3,9 +3,6 @@
  * the address and verifies bytes. Only the compiler can adopt a stored object.
  */
 export interface IAutoMovieCompilerStorage {
-  /** Read the host's current loaded bundle identities synchronously at entry and adoption. */
-  identity(entry: string): IAutoMovieCompilerStorage.IIdentity;
-
   /** Null means absent. Reject the promise for an I/O failure. */
   read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null>;
 

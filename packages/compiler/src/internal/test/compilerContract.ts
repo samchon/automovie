@@ -28,7 +28,8 @@ declare const transfer: IAutoMovieFilmDeliveryPlan.IRequest;
 declare const decoded: readonly IAutoMovieFilmDeliveryPlan.IChannel[];
 declare const storage: IAutoMovieCompilerStorage;
 
-const compiler = new AutoMovieCompiler();
+declare const identity: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
+const compiler = new AutoMovieCompiler({ identity });
 const skeleton = compiler.model.product(human, { type: "skeleton" });
 if (skeleton.success) skeleton.value satisfies IAutoMovieHumanSharedSkeleton;
 compiler.model.product(human, { type: "sites" });
@@ -68,7 +69,10 @@ if (layout.success) compiler.environment.anchor({
 compiler.edit({ add: [program, performance], update: [door] });
 const archived = compiler.archive({ type: "performance", id: performance.id }, storage);
 archived.then(result => {
-  if (result.success) result.value satisfies "restored" | "rebuilt";
+  if (result.success) {
+    result.value.type satisfies "restored" | "rebuilt";
+    result.value.address satisfies string;
+  }
   else result.value satisfies null;
 });
 const pin = compiler.pin();
@@ -100,6 +104,37 @@ if (!stale.success && stale.errors.some(error => error.kind === "stale"))
   stale.value satisfies null;
 if (before.success) before.value.read({ filmSecond: 0 });
 const location = { file: "starter.ts", line: 1, column: 1 };
+const east = { type: "scene", id: "east", name: null, performance: { ...performance, environment: stage }, location } as const;
+const west = { ...east, id: "west" };
+compiler.add(east);
+compiler.add(west);
+const selected = {
+  target: "performance", scope: [{ type: "scene", id: "east" }], id: performance.id,
+} as const;
+compiler.motion.extent(selected);
+compiler.motion.audit(selected, { numerator: 30, denominator: 1 });
+compiler.motion.record(selected, [{ numerator: 30, denominator: 1 }]);
+compiler.environment.compile({
+  target: "environment", id: stage.id,
+  scope: [...selected.scope, { type: "performance", id: selected.id }],
+});
+const releasedRate = pin.film.clock.rate([24, 1]);
+if (!releasedRate.success)
+  releasedRate.errors.some(error => error.kind === "stale");
+const nested = compiler.motion.prepare(selected);
+compiler.update({ ...east, performance: { ...performance, performers: [] } });
+compiler.motion.extent(selected);
+if (nested.success) compiler.motion.extent(nested.value);
+compiler.remove("scene", east.id);
+const missing = compiler.motion.extent(selected);
+if (!missing.success)
+  missing.errors.map(error => error.sources);
+const otherUse = compiler.motion.prepare({
+  ...performance, location: { ...location, file: "other.ts" },
+});
+if (!otherUse.success) otherUse.errors.map(error => error.sources);
+// @ts-expect-error A performance selection cannot bind to an environment.
+compiler.environment.compile(selected);
 const film = compiler.film.prepare({
   type: "sequence",
   id: "starter",

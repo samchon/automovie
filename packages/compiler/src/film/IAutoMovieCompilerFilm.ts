@@ -75,7 +75,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly production: IAutoMovieProductionReader;
     readonly entryId: string;
   }
-  type IResult<Value> = IAutoMovieCompilerResult<Value, AutoMovieFilmFindingKind | "stale">;
+  type IResult<Value> = IAutoMovieCompilerResult<Value, AutoMovieFilmFindingKind>;
 
   interface IGrid {
     readonly rate: IAutoMovieProductionFrameRate;

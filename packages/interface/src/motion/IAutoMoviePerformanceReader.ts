@@ -1,4 +1,4 @@
-import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerResult } from "../compiler";
+import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
 import type { IAutoMovieCompilerVerdict } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
@@ -31,7 +31,11 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
 
 export namespace IAutoMoviePerformanceReader {
   /** A reader selects its retained source, including one-shot declarations. */
-  export type ISource = string | IAutoMovieMotionPerformance | IAutoMoviePerformanceReader;
+  export type ISource =
+    | string
+    | IAutoMovieCompilerSelection<"performance">
+    | IAutoMovieMotionPerformance
+    | IAutoMoviePerformanceReader;
 
   export interface IAction {
     readonly performer: string;

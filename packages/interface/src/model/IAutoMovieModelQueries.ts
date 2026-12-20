@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCompilerResult,
-  IAutoMovieCompilerScope,
+  IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
 } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
@@ -40,19 +40,13 @@ export namespace IAutoMovieModelQueries {
 
   /** Typed selection or one-shot declaration. */
   export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
-    | IKey<Tag>
+    | IAutoMovieCompilerSelection<Tag>
     | Extract<IAutoMovieDeclaration, { type: Tag }>;
-
-  /** An explicit selection is distinct from a local declaration. */
-  export interface IKey<Tag extends IAutoMovieDeclaration["type"]> extends IAutoMovieCompilerScope {
-    readonly target: Tag;
-    readonly id: string;
-  }
 
   /** Additional inputs required by the state or material being measured. */
   export interface IArguments {
     readonly section: { readonly name: string };
-    readonly cut: { readonly dressing?: IKey<"dressing"> };
+    readonly cut: { readonly dressing?: IAutoMovieCompilerSelection<"dressing"> };
     readonly surface: { readonly part: string };
     readonly friction: { readonly part: string; readonly against: AutoMovieModelMaterial };
     /** Axis through a point in model metres, with a unit direction. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
+import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 
 /** Injected into domain installers. It grants no access to sessions or edits. */
@@ -7,21 +8,47 @@ export interface IAutoMovieCompilerRegistry {
    * Return a tracked call bound to this definition. Reject name collisions
    * and foreign or expired contexts before executing any domain code.
    */
-  register<Key, Value, Kind extends string>(
-    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind>,
+  register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
   ): (
     context: IAutoMovieCompilerQueryContext,
-    key: Key,
+    key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, { type: Mode }>,
   ) => IAutoMovieCompilerRegistry.IResult<Value, Kind>;
 }
 
 export namespace IAutoMovieCompilerRegistry {
+  /**
+   * Content requests never carry a call site. Occurrence requests retain
+   * the full lexical and repeat identity. Reject a mismatch with the
+   * registered definition before invoking the service.
+   */
+  export type IKey<Key> =
+    | { readonly type: "content"; readonly input: Key }
+    | { readonly type: "occurrence"; readonly input: Key; readonly occurrence: IOccurrence };
+
+  export interface IOccurrence {
+    readonly owners: readonly IAutoMovieCompilerOwner[];
+    readonly calls: readonly string[];
+    readonly iterations: readonly number[];
+  }
+
   /**
    * Only a path relative to the evaluated node may enter a shared memo.
    * The outer request supplies the current use's rendered path, source chain,
    * iteration choices and film witness, including for nested causes.
    */
   export interface IRelative<Kind extends string> extends IAutoMovieCompilerFinding<Kind> {
+    /** Resolve offending inputs from segments at publication. Cache measurements only. */
+    readonly value: null | boolean | string | number | readonly number[];
+    /**
+     * Hops from the parent's occurrence, including each independently
+     * nested cause. Follow references in the request's own source map.
+     * A repeat ordinal here is local to that hop, never its caller's.
+     */
+    readonly via?: readonly {
+      readonly segments: readonly (string | number)[];
+      readonly iteration?: number;
+    }[];
     readonly path: "";
     readonly sources: readonly [];
     readonly iterations: readonly [];
@@ -36,20 +63,23 @@ export namespace IAutoMovieCompilerRegistry {
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
    * tests/accumulated_backdate.rs lines 39–83.
    */
-  export interface IDefinition<Key, Value, Kind extends string> {
+  export interface IDefinition<Key, Value, Kind extends string, Mode extends "content" | "occurrence"> {
     readonly name: string;
     /** Placement keys include enclosing calls and each repeat ordinal. */
-    readonly keying: "content" | "occurrence";
+    readonly keying: Mode;
     /**
      * Report each retained owner and its full allocation size. Views report
      * their backing buffer separately. The database counts shared owners once
      * until eviction or release of the last memo retaining them.
      */
     readonly allocations: (value: Value, retain: (owner: object, bytes: number) => void) => void;
-    /** Shared findings are relative. Attach current sources at each use. */
+    /**
+     * Attach current sources at each use. Reject retained request handles
+     * transitively, including in successful values and diagnostic payloads.
+     */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
-      key: Key,
+      key: Extract<IKey<Key>, { type: Mode }>,
     ) => IResult<Value, Kind>;
   }
 }

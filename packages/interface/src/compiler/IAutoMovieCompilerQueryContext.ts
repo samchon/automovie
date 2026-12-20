@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocation } from "./IAutoMovieCompilerLocation";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
@@ -20,7 +21,7 @@ export interface IAutoMovieCompilerQueryContext {
     scope?: readonly IAutoMovieCompilerOwner[],
   ): readonly IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, { type: Type }>>[];
 
-  /** Make an external observation invalidate the current memo on the next edit. */
+  /** Make external observations request-local, even without an intervening edit. */
   untracked(): void;
 
   /** Record a non-memoized service invocation without changing the query key. */
@@ -37,7 +38,11 @@ export namespace IAutoMovieCompilerQueryContext {
     : Value extends readonly unknown[]
       ? { readonly [Index in keyof Value]: IData<Value[Index]> }
       : Value extends object
-        ? { readonly [Name in keyof Value as Exclude<Name, "location">]: IData<Value[Name]> }
+        ? {
+            readonly [Name in keyof Value as Name extends "location"
+              ? Value[Name] extends IAutoMovieCompilerLocation ? never : Name
+              : Name]: IData<Value[Name]>;
+          }
         : Value;
 
   /** A projection bound to a declaration and the revision of this request. */
@@ -45,6 +50,19 @@ export namespace IAutoMovieCompilerQueryContext {
     readonly id: string;
     /** Absent fields return undefined. A present undefined retains its wrapper. */
     field<Name extends Exclude<keyof Node, "location">>(name: Name): IField<Node[Name]> | undefined;
+    /**
+     * Follow a literal child path without subscribing to intermediate arrays.
+     * A named lookup observes the selected id or its absence. A positional
+     * lookup observes that slot. Only reading value observes the full subtree.
+     */
+    child<Name extends Exclude<keyof Node, "location">>(name: Name): IProjection<NonNullable<Node[Name]>> | undefined;
+  }
+
+  export interface IProjection<Value> extends IField<Value> {
+    child<Name extends Exclude<keyof Value, "location">>(name: Name): IProjection<NonNullable<Value[Name]>> | undefined;
+    /** Refuse duplicate ids. A missing id remains a tracked negative dependency. */
+    named(id: Value extends readonly { id: string }[] ? string : never):
+      Value extends readonly (infer Element)[] ? IProjection<Element> | undefined : never;
   }
 
   export interface IField<Value> {

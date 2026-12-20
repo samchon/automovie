@@ -1,6 +1,8 @@
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerResult,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerScope,
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentQueries,
   IAutoMovieModelQueries,
@@ -55,7 +57,8 @@ export declare class AutoMovieCompiler {
   pin(): AutoMovieCompiler.IPin;
 
   /**
-   * Warm a retained skin or performance from verified storage. Rebuild an
+   * Require an identity provider for persistence. Read it at entry and again
+   * at adoption. Warm a retained skin or performance from storage. Rebuild an
    * absent or corrupt private object. Storage never changes the active entry.
    * After all I/O, compare both bundle digests, runtime, session and pinned
    * source and adopt in one synchronous turn without invoking user code
@@ -65,14 +68,21 @@ export declare class AutoMovieCompiler {
   archive(
     target: AutoMovieCompiler.IArchive,
     storage: IAutoMovieCompilerStorage,
-  ): Promise<IAutoMovieCompilerResult<"restored" | "rebuilt", AutoMovieCompilerFindingKind | "stale" | "storage">>;
+  ): Promise<IAutoMovieCompilerResult<AutoMovieCompiler.IAdoption, AutoMovieCompilerFindingKind | "stale" | "storage">>;
 
   /** Release database storage. Already prepared readers retain their data. */
   close(): void;
 }
 
 export declare namespace AutoMovieCompiler {
-  interface IArchive {
+  interface IAdoption {
+    readonly type: "restored" | "rebuilt";
+    /** Immutable address of the verified bytes adopted by this entry. */
+    readonly address: string;
+    readonly size: number;
+  }
+
+  interface IArchive extends IAutoMovieCompilerScope {
     readonly type: "skin" | "performance";
     readonly id: string;
   }
@@ -86,6 +96,13 @@ export declare namespace AutoMovieCompiler {
      * @multipleOf 1
      */
     readonly capacity?: number;
+    /**
+     * Hosts supporting live reload supply the currently loaded bundle identity.
+     * On change, retire bindings and memo eligibility before the next edit,
+     * pin or read. Old pins refuse. Existing readers keep their owned data.
+     * Omission means the loaded SDK is fixed for this instance's lifetime.
+     */
+    readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: (event: IExecution) => void;
   }
@@ -94,6 +111,10 @@ export declare namespace AutoMovieCompiler {
     readonly type: "execute" | "reuse" | "verify" | "evict" | "service";
     readonly name: string;
     readonly entry: string;
+    /** Only placement-sensitive operations have an occurrence. */
+    readonly occurrence?: IAutoMovieCompilerRegistry.IOccurrence;
+    /** Accepted edit count within this entry, for comparing work traces. */
+    readonly revision: number;
   }
 
   /** False means the accepted forest was unchanged and no revision advanced. */

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerResult,
+  IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionInterval,
@@ -14,7 +15,9 @@ import type {
 /** Kinematics independent of a scene, camera or edit. */
 export interface IAutoMovieCompilerMotion {
   /** A supplied program is local to the call. A string resolves a submitted id. */
-  program(program: string | IAutoMovieMotionDefinition): IAutoMovieCompilerResult<IAutoMovieMotionPlan>;
+  program(
+    program: string | IAutoMovieMotionDefinition | IAutoMovieCompilerSelection<"program">,
+  ): IAutoMovieCompilerResult<IAutoMovieMotionPlan>;
   /** Film interval of one performer or the whole performance when omitted. */
   extent(
     performance: IAutoMoviePerformanceReader.ISource,
