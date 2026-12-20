@@ -11,12 +11,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
@@ -30,6 +32,7 @@ export function prepareComposition(
   request: Omit<IPhaseRequest, "sequence">,
   placed: boolean = false,
   entry?: () => IAutoMovieRigidTransform | undefined,
+  shared?: { call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
 ): IAutoMovieResult<{ readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
   const { timing, base, parts, policy } = command.law;
@@ -53,7 +56,11 @@ export function prepareComposition(
     if (!planned.success) return planned;
     travel = planned.value;
   }
-  const phases: ReturnType<typeof clock> = clock(context, { type: "content", input: {
+  const phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
+    ? shared ? shared.agree(shared.call, command, input, request)
+      : motionFailure("motion.phase", "reference", input.performer,
+        "a placed role group", "The agreement has no partner context.")
+    : clock(context, { type: "content", input: {
     ...request,
     sequence: !lengths && !travel ? sequence : { ...sequence, phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)

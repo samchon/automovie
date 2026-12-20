@@ -11,6 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
@@ -33,6 +34,8 @@ export function placeAction(
   tracks: IPlacedTrack[] = [],
   entities: IPerformanceTiming.IEntity[] = [],
   humans: IHumanAction[] = [],
+  agree?: ReturnType<typeof prepareAgreement>,
+  previous: readonly IHumanAction[] = humans,
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -63,7 +66,7 @@ export function placeAction(
   const movements = new Map<IAutoMovieMotionMovementOutput, IEntityClock>();
   const placed = new Map<IAutoMovieMotionOccurrence, Omit<IHumanAction, "row">>();
   function travelEntry() {
-    const preceding = humans.filter(({ row }) => row.performer === performer && !row.overlay &&
+    const preceding = previous.filter(({ row }) => row.performer === performer && !row.overlay &&
       row.interval.end <= cursor).sort((a, b) => b.row.interval.end - a.row.interval.end);
     for (const previous of preceding) {
       if (previous.travel) return previous.row.entry + ((previous.travelOffset ?? 0) + previous.travel.seconds)
@@ -103,7 +106,7 @@ export function placeAction(
       }
       const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
         context, clock, command, human, occurrence,
-        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
+        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry, agree && { call, agree },
       );
       if (!prepared.success) {
         errors.push(...prepared.errors);

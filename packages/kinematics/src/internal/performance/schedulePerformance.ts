@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
@@ -61,6 +62,43 @@ export function schedulePerformance(
       ? lookup({ performer: at.performer, action: at.anchor }) : [];
     return resolveInstant({ actions, cues, interactions: [] }, at);
   }
+  const starts = new Map<IPerformanceCall, number>();
+  function startOf(call: IPerformanceCall): number | null {
+    const known = starts.get(call);
+    if (known !== undefined) return known;
+    if (active.has(call) || done.has(call)) return null;
+    const { action, performer } = call;
+    const parent = action.overlay === undefined ? previous.get(call) : index.get(performer)?.get(action.overlay);
+    if (!parent && action.overlay !== undefined) return null;
+    const chain = parent ? place(parent) : [];
+    if (parent && !chain.length) return null;
+    const opening = !chain.length ? 0 : action.overlay === undefined
+      ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
+    const time = action.at === undefined ? opening : when(action.at);
+    if (time === null || !Number.isFinite(time) || time < opening) return null;
+    starts.set(call, time);
+    return time;
+  }
+  // Resolve a peer's wait only when its selected phase is evaluated. A
+  // duration-only phase has no dependency on unrelated prior action rows.
+  const measure: typeof clock = (ctx, { input }) => {
+    const prior = new Set<Reader.IAction>();
+    const beats = new Set<string>();
+    function visit(length: typeof input.sequence.phases[number]["length"]): void {
+      if (typeof length === "number") return;
+      if (length.type === "until") for (const row of lookup(length.against)) prior.add(row);
+      else if (length.type === "beat" && length.source.type !== "tempo")
+        beats.add(JSON.stringify([length.source.entity, length.source.event ?? "beat"]));
+      else if (length.type === "longest") length.of.forEach(visit);
+      else if (length.type === "entered") visit(length.otherwise);
+    }
+    for (const phase of input.sequence.phases) visit(phase.length);
+    return clock(ctx, { type: "content", input: {
+      ...input, prior: [...prior], cues: beats.size
+        ? cues.filter((cue) => beats.has(JSON.stringify([cue.track, cue.event]))) : [],
+    } });
+  };
+  const agree = prepareAgreement(context, measure, calls, startOf);
   function place(call: IPerformanceCall): readonly Reader.IAction[] {
     const cached: readonly Reader.IAction[] | undefined = done.get(call);
     if (cached) return cached;
@@ -84,13 +122,18 @@ export function schedulePerformance(
       action.overlay === undefined ? "at" : "overlay", parent.action.id);
     const opening: number = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
-    const start: number | null = action.at === undefined ? opening : when(action.at);
+    const start: number | null = starts.get(call) ?? (action.at === undefined ? opening : when(action.at));
     if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
-    if (action.until?.type === "instant") lookup({ performer: action.until.performer, action: action.until.anchor });
-    const prior: Reader.IAction[] = calls.flatMap((item) => done.get(item) ?? []);
-    const placed: ReturnType<typeof placeAction> = placeAction(context, clock, call, start,
-      { actions: prior, cues, interactions: [] }, tracks, entities, humans);
+    starts.set(call, start);
+    const cut = action.until?.type === "instant"
+      ? lookup({ performer: action.until.performer, action: action.until.anchor }) : [];
+    const prior = cut === chain ? chain : [...chain, ...cut];
+    const pendingTracks: IPlacedTrack[] = [];
+    const pendingEntities: IPerformanceTiming.IEntity[] = [];
+    const pendingHumans: IHumanAction[] = [];
+    const placed: ReturnType<typeof placeAction> = placeAction(context, measure, call, start,
+      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans);
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);
@@ -107,6 +150,10 @@ export function schedulePerformance(
     }
     if (action.interruptedBy)
       return refuse("service", "Both actions must admit the requested cut.", "interruptedBy");
+    if (done.has(call)) return [];
+    tracks.push(...pendingTracks);
+    entities.push(...pendingEntities);
+    humans.push(...pendingHumans);
     active.delete(call);
     done.set(call, rows);
     return rows;
