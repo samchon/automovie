@@ -5,9 +5,6 @@
  * src/animation/runtime/sampling_job.cc lines 427–451.
  */
 export interface IAutoMovieCompilerReader<Request, Sample, Cursor = undefined> {
-  /** Database revision whose tables this reader retains. */
-  readonly revision: number;
-
   /** Evaluate on the family's clock. The caller owns the cursor. */
   read(request: Request, ...cursor: [Cursor] extends [undefined] ? [] : [Cursor]): Sample;
 

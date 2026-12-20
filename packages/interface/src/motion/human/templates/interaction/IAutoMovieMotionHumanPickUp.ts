@@ -12,14 +12,6 @@ import type { IAutoMovieMotionHumanGraspUse } from "../../hand/IAutoMovieMotionH
  * sets it down or hands it over.
  */
 export namespace IAutoMovieMotionHumanPickUp {
-  /**
-   * A place along a grip's band: the share of the band's length from its end
-   * against the grip's wrapped axis (0) to its end along it (1), the middle
-   * 0.5, so a long bar is taken where the act needs it (a vaulter's top hand on
-   * the shaft).
-   */
-  export type Along = number;
-
   /** Parameters. */
   export interface IParams {
     /** The prop's subject id. */
@@ -29,18 +21,20 @@ export namespace IAutoMovieMotionHumanPickUp {
     handle: string;
 
     /**
-     * Where along the grip's band the hand takes it
-     * (`IAutoMovieMotionHumanPickUp.Along`); the band's middle when absent.
+     * Fraction along the grip band in the wrapped axis direction.
+     * Omission requests the midpoint.
+     *
+     * @minimum 0
+     * @maximum 1
      */
-    along?: IAutoMovieMotionHumanPickUp.Along;
+    along?: number;
 
     /** The grasping hand; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
-     * How far the prop rises after the grasp, metres; 0.1 when absent, about a
-     * hand's breadth clear of the support. State 0 to take the grip in place, as a
-     * second hand does on a prop the other hand holds.
+     * Rise in metres after grasping. Zero requests a grip in place.
+     * Omission requests clearance of the support without a prescribed rise.
      *
      * @minimum 0
      */

@@ -6,7 +6,4 @@ export interface IAutoMovieCompiledEnvironment
   extends IAutoMovieEnvironment, IAutoMovieCompilerScope {
   /** Content identity of the checked layout. Products are requested independently. */
   readonly key: string;
-
-  /** Source revision retained by prepared readers after a refused edit. */
-  readonly revision: number;
 }
