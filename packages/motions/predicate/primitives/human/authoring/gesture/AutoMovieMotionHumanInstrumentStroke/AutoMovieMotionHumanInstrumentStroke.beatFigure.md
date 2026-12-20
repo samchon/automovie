@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the timed baton operation and clock declared by src/internal/conducting/declareHumanBeatFigure.ts#declareHumanBeatFigure from authored ictuses, bars and beat source; the Motion compiler traces the tip on its beats.
+The beat clock and both holder-dependent traces share the same named beats. The bars, tempo, lead, hand frames and rebound dimensions are authored.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanInstrumentStroke.beatFigure forwards to declareHumanBeatFigure. It builds beat phases, trace paths and rebound data from the provisional HUMAN_BEAT_FIGURE_HALF and HUMAN_BEAT_FIGURE_RISE constants and the caller's ictus coordinates, without solving motion.
+The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

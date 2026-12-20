@@ -7,8 +7,6 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { HUMAN_TRACE_AMPLITUDE } from "../../../../internal/trace-timing/HUMAN_TRACE_AMPLITUDE";
-
 /**
  * Declares a hand surface or a held tool's point moved along a path: writing,
  * wiping, a bow on a string, a baton, a swipe on a screen.
@@ -36,15 +34,11 @@ export namespace AutoMovieMotionHumanTrace {
     return { type: "traceSwipe", props };
   }
 
-  /**
-   * How much a traced path's size differs from pass to pass and from person to
-   * person: nominal 1 at every skill, with a coefficient of variation of 10 %
-   * for a novice and 5 % for an elite on the `path` axis.
-   *
-   * @returns A fresh copy of the range.
-   */
-  export function amplitude(): IAutoMovieMotionHumanVariation.IRange {
-    return structuredClone(HUMAN_TRACE_AMPLITUDE);
+  /** Apply the authored amplitude range to the path axis without sharing mutable data. */
+  export function amplitude(
+    range: Omit<IAutoMovieMotionHumanVariation.IRange, "axis">,
+  ): IAutoMovieMotionHumanVariation.IRange {
+    return { ...structuredClone(range), axis: "path" };
   }
 
   /**

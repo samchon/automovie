@@ -251,13 +251,18 @@ describe("AutoMovieMotionHumanTrace", () => {
   });
 
   test("amplitude returns a fresh nominal trace range with its path scatter", (): void => {
-    const first = AutoMovieMotionHumanTrace.amplitude();
+    const range: Parameters<typeof AutoMovieMotionHumanTrace.amplitude>[0] = {
+      key: "test.amplitude", novice: 1, elite: 1, unit: "",
+      source: { type: "provisional", missing: "Synthetic range used only to test copy isolation" },
+      scatter: [0.1, 0.05],
+    };
+    const first = AutoMovieMotionHumanTrace.amplitude(range);
     assert.equal(first.novice, 1);
     assert.equal(first.elite, 1);
     assert.equal(first.axis, "path");
     assert.deepEqual(first.scatter, [0.1, 0.05]);
     first.novice = 0.5;
-    const second = AutoMovieMotionHumanTrace.amplitude();
+    const second = AutoMovieMotionHumanTrace.amplitude(range);
     assert.equal(second.novice, 1);
     assert.notEqual(first, second);
   });

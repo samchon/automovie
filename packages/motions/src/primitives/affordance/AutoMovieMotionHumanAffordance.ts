@@ -19,8 +19,8 @@ export namespace AutoMovieMotionHumanAffordance {
   export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
   /** Take the named handle and follow its carrier without acquiring the door. */
-  export function openDoor(props: IAutoMovieMotionHumanTravelLeaf.IParams): IPlay {
-    const { door, handle, duration, hand: side = "right" } = props;
+  export function openDoor(props: Required<IAutoMovieMotionHumanTravelLeaf.IParams>): IPlay {
+    const { door, handle, duration, hand: side } = props;
     const target: IAutoMovieMotionFrameTarget = { type: "site", entity: door, site: handle };
     return {
       name: "openDoor",

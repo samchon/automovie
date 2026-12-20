@@ -102,6 +102,7 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
         declare: () => [
           AutoMovieMotionHumanCustody.prepareCarry({ prop: "bow", sides: ["right"], start: "start", end: "end" }),
           AutoMovieMotionHumanInstrumentStroke.bowHair({
+            hand: "right",
             bow: "bow",
             string: { type: "site", entity: "violin", site: "string1" },
             tilt: 0,
