@@ -1,5 +1,5 @@
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
-import type { IAutoMovieCompilerResult } from "./IAutoMovieCompilerResult";
 
 /** Injected into domain installers. It grants no access to sessions or edits. */
 export interface IAutoMovieCompilerRegistry {
@@ -9,10 +9,28 @@ export interface IAutoMovieCompilerRegistry {
    */
   register<Key, Value, Kind extends string>(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind>,
-  ): (context: IAutoMovieCompilerQueryContext, key: Key) => IAutoMovieCompilerResult<Value, Kind>;
+  ): (
+    context: IAutoMovieCompilerQueryContext,
+    key: Key,
+  ) => IAutoMovieCompilerRegistry.IResult<Value, Kind>;
 }
 
 export namespace IAutoMovieCompilerRegistry {
+  /**
+   * Only a path relative to the evaluated node may enter a shared memo.
+   * The outer request supplies the current use's rendered path, source chain,
+   * iteration choices and film witness, including for nested causes.
+   */
+  export interface IRelative<Kind extends string> extends IAutoMovieCompilerFinding<Kind> {
+    readonly path: "";
+    readonly sources: readonly [];
+    readonly iterations: readonly [];
+    readonly causes?: readonly IRelative<string>[];
+    readonly location?: never;
+  }
+
+  export type IResult<Value, Kind extends string> = IAutoMovieResult<Value, IRelative<Kind>, null>;
+
   /**
    * Backdate equal values separately from diagnostic provenance.
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
@@ -32,6 +50,6 @@ export namespace IAutoMovieCompilerRegistry {
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
       key: Key,
-    ) => IAutoMovieCompilerResult<Value, Kind>;
+    ) => IResult<Value, Kind>;
   }
 }

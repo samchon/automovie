@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
+import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 import type { IAutoMovieCompilerFilm } from "./film";
 import type { IDatabase } from "./internal/database/IDatabase";
 import type { IAutoMovieCompilerMotion } from "./motion";
@@ -53,11 +54,26 @@ export declare class AutoMovieCompiler {
   /** Retain this source across edits. Release after multi-request work. */
   pin(): AutoMovieCompiler.IPin;
 
+  /**
+   * Warm a retained skin or performance from verified storage. Rebuild an
+   * absent or corrupt private object. Refuse a stale source before publishing.
+   * User-authored take files always go through film admission.
+   */
+  archive(
+    target: AutoMovieCompiler.IArchive,
+    storage: IAutoMovieCompilerStorage,
+  ): Promise<IAutoMovieCompilerResult<"restored" | "published", AutoMovieCompilerFindingKind | "stale" | "storage">>;
+
   /** Release database storage. Already prepared readers retain their data. */
   close(): void;
 }
 
 export declare namespace AutoMovieCompiler {
+  interface IArchive {
+    readonly type: "skin" | "performance";
+    readonly id: string;
+  }
+
   /** Omit options for ordinary in-memory use. */
   interface IOptions {
     /**

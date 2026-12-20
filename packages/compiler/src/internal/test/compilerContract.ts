@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCompiler } from "../../index";
+import type { IAutoMovieCompilerStorage } from "../../index";
 
 /** No-emit consumer example. The test program checks this file without running it. */
 declare const door: IAutoMovieModelDeclaration;
@@ -25,6 +26,7 @@ declare const performance: IAutoMovieMotionPerformance;
 declare const shot: IAutoMovieShot;
 declare const transfer: IAutoMovieFilmDeliveryPlan.IRequest;
 declare const decoded: readonly IAutoMovieFilmDeliveryPlan.IChannel[];
+declare const storage: IAutoMovieCompilerStorage;
 
 const compiler = new AutoMovieCompiler();
 const skeleton = compiler.model.product(human, { type: "skeleton" });
@@ -64,6 +66,8 @@ if (layout.success) compiler.environment.anchor({
   path: ["east/door", "hinge"],
 });
 compiler.edit({ add: [program, performance], update: [door] });
+const archived = await compiler.archive({ type: "performance", id: performance.id }, storage);
+if (archived.success) archived.value satisfies "restored" | "published";
 const pin = compiler.pin();
 const before = pin.motion.prepare(performance.id);
 const local = compiler.motion.prepare(performance, {
