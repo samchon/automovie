@@ -1,0 +1,39 @@
+import type {
+  IAutoMovieConvexSpaceCell, IAutoMovieHalfSpacePlane, IAutoMovieProfilePoint, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { planarCross } from "../planar-intersection/planarCross";
+import { triangulateRegion } from "../planar-region/triangulateRegion";
+
+/** Preserve a convex room as one cell so its internal diagonals never become inspection walls. */
+export function roomCells(
+  id: string, rings: IAutoMovieVector3[][], height: number,
+): IAutoMovieConvexSpaceCell[] {
+  const plan = (ring: IAutoMovieVector3[]): IAutoMovieProfilePoint[] => ring.map(({ x, z }) => ({ x, y: z }));
+  const region = triangulateRegion(plan(rings[0]!), rings.slice(1).map(plan), id);
+  if (!region.success) throw new RangeError(region.errors[0]!.reason);
+  const { points, triangles } = region.value;
+  const floor: number = rings[0]![0]!.y;
+  if (rings.length === 1 && points.every((p, i) =>
+    planarCross(p, points[(i + 1) % points.length]!, points[(i + 2) % points.length]!) >= 0))
+    return [cell(points, 0)];
+  const cells: IAutoMovieConvexSpaceCell[] = [];
+  for (let i: number = 0; i < triangles.length; i += 3)
+    cells.push(cell([points[triangles[i]!]!, points[triangles[i + 1]!]!, points[triangles[i + 2]!]!], i / 3));
+  return cells;
+
+  function cell(loop: readonly IAutoMovieProfilePoint[], index: number): IAutoMovieConvexSpaceCell {
+    const planes: IAutoMovieHalfSpacePlane[] = [
+      { normal: { x: 0, y: -1, z: 0 }, offset: -floor },
+      { normal: { x: 0, y: 1, z: 0 }, offset: floor + height },
+    ];
+    for (const [i, p] of loop.entries()) {
+      const q = loop[(i + 1) % loop.length]!;
+      const norm: number = Math.hypot(q.x - p.x, q.y - p.y);
+      const x: number = (q.y - p.y) / norm;
+      const z: number = (p.x - q.x) / norm;
+      planes.push({ normal: { x, y: 0, z }, offset: x * p.x + z * p.y });
+    }
+    return { id: id + "/" + index, planes };
+  }
+}

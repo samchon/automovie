@@ -15,6 +15,8 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
+import { environmentBuilding } from "./environmentBuilding";
+import { environmentOutline } from "./environmentOutline";
 import { environmentLights } from "./environmentLights";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
@@ -23,7 +25,8 @@ import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { terrainPatches } from "./terrainPatches";
 
-// SDFormat FrameSemantics.cc:1745-1783. Resolve dependencies first, then
+// SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
+// Resolve dependencies first, then
 // project in declaration order. Keep literal path tuples for every lookup.
 export function environmentLayout(
   { source, scope, models }: IEnvironmentInput, digest: (value: unknown) => string,
@@ -32,6 +35,8 @@ export function environmentLayout(
   type Path = IAutoMovieEnvironmentAnchor["path"];
   const entries: Map<string, IAutoMovieEnvironmentEntry> = new Map();
   const pending: Set<string> = new Set();
+  const failures = new Map<string, Error>();
+  const emitters = new Map<string, () => void>();
   const frames: Map<string, Frame> = new Map();
   const names: Map<string, IAutoMovieEnvironmentAnchor[]> = new Map();
   const prepared: Map<string, ReturnType<typeof terrainPatches>> = new Map();
@@ -43,14 +48,42 @@ export function environmentLayout(
     portals: [], links: [], buildings: [], mounts: [], clearances: [],
   };
   const root: Frame = source.frame ?? environmentFrame();
-  const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place };
+  const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place, sites,
+    rooms: new Map(), landings: new Map(), footprints: new Map() };
   check(root);
   for (const data of source.entries) {
-    if (!data.id || entries.has(data.id)) throw new RangeError(`Duplicate environment entry ${data.id}`);
+    if (!data.id || entries.has(data.id)) {
+      failures.set(data.id, new EnvironmentFault(["entries", data.id], "Missing or duplicate entry id"));
+      continue;
+    }
     entries.set(data.id, detachModelData<IAutoMovieEnvironmentEntry>(data));
   }
-  for (const id of entries.keys()) resolve(id);
+  for (const id of entries.keys()) {
+    try { resolve(id); }
+    catch (error) { if (!(error instanceof Error)) throw error; }
+  }
   for (const [id, entry] of entries) {
+    if (failures.has(id)) continue;
+    try { emit(id, entry); }
+    catch (error) { failures.set(id, located(id, error)); }
+  }
+  const errors = [...new Set([...entries.keys()].map((id) => failures.get(id)).filter((e): e is Error => !!e))];
+  if (errors.length) throw new AggregateError(errors.flatMap((e) => e instanceof AggregateError ? e.errors : [e]));
+  environmentLights(source, state);
+  return { ...state, layout: { ...state.layout, key: digest({
+    id: source.id, scope, placements: placements.map(({ model, ...rest }) => ({ ...rest, model: model?.key })),
+    spaces, anchors: state.anchors, collisions: state.collisions, lights: state.lights, sets: state.sets,
+    portals: state.portals, links: state.links, fixtures: state.fixtures, tracks: state.tracks,
+    instances: state.instances, props: state.props, mounts: state.mounts, buildings: state.buildings,
+  }) } };
+
+  function located(id: string, error: unknown): Error {
+    if (!(error instanceof Error)) throw error;
+    return error instanceof EnvironmentFault || error instanceof AggregateError ? error :
+      new EnvironmentFault(["entries", id, "content"], error.message);
+  }
+
+  function emit(id: string, entry: IAutoMovieEnvironmentEntry): void {
     const path: Path = [id];
     const frame: Frame = anchor(path);
     const owner: string = qualify(path);
@@ -60,7 +93,9 @@ export function environmentLayout(
         const model = lookup(id, body.model);
         place(path, frame, model, body.prop);
         if (body.space) {
-          const spaceId: string = owner + "/" + body.space.id;
+          const spaceId: string = qualify([id, body.space.id]);
+          if (body.space.walkable.some((key) => !body.space!.surfaces.some((s) => s.id === key)))
+            throw new RangeError("Unresolved walkable surface");
           const patches = body.space.surfaces.map((surface) =>
             environmentPatch(owner, spaceId, surface, frame, body.space!.walkable.includes(surface.id)));
           space(spaceId, [id, body.space.id], patches);
@@ -82,17 +117,12 @@ export function environmentLayout(
         break;
       }
       case "passage": environmentPassage(builder, id, body); break;
+      case "building": emitters.get(id)!(); break;
       case "light": break;
       default: throw new RangeError(`Unresolved ${body.type} in ${id}`);
     }
     state.anchors.push(...names.get(id)!);
   }
-  environmentLights(source, state);
-  return { ...state, layout: { ...state.layout, key: digest({
-    id: source.id, scope, placements: placements.map(({ model, ...rest }) => ({ ...rest, model: model?.key })),
-    spaces, anchors: state.anchors, collisions: state.collisions, lights: state.lights, sets: state.sets,
-    portals: state.portals, links: state.links, fixtures: state.fixtures, tracks: state.tracks,
-  }) } };
 
   function qualify(path: Path): string {
     return [source.id, ...path].map((s: string): string => s.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
@@ -111,9 +141,15 @@ export function environmentLayout(
   }
 
   function anchor(path: Path): Frame {
+    const failed = failures.get(path[0]);
+    if (failed) throw failed;
     if (!frames.has(JSON.stringify(path))) resolve(path[0]);
     const found = frames.get(JSON.stringify(path));
-    if (!found) throw new RangeError(`Unknown anchor ${JSON.stringify(path)}`);
+    if (!found) {
+      const caller = [...pending].at(-1)!;
+      throw new EnvironmentFault(["entries", caller, "place", "on"], "Unknown anchor " + JSON.stringify(path),
+        { kind: "alternatives", values: (names.get(path[0]) ?? []).map((a) => a.path.join("/")) });
+    }
     return found;
   }
 
@@ -126,12 +162,23 @@ export function environmentLayout(
   }
 
   function resolve(id: string): void {
-    if (pending.has(id)) throw new RangeError(`Cyclic placement at ${id}`);
+    if (failures.has(id)) throw failures.get(id);
+    if (pending.has(id)) throw new EnvironmentFault(["entries", [...pending].at(-1)!, "place", "on"],
+      "Entries wait for each other: " + [...pending, id].join(" -> "));
     if (names.has(id)) return;
     const entry = entries.get(id);
     if (!entry) throw new RangeError(`Missing entry ${id}`);
     pending.add(id);
     names.set(id, []);
+    try { draft(id, entry); }
+    catch (error) {
+      const failure = located(id, error);
+      failures.set(id, failure);
+      throw failure;
+    } finally { pending.delete(id); }
+  }
+
+  function draft(id: string, entry: IAutoMovieEnvironmentEntry): void {
     const body = entry.content;
     const local: Map<string, Frame> = new Map();
     if (body.type === "passage") {
@@ -141,21 +188,14 @@ export function environmentLayout(
       publish([id], environmentFrame(start.position, angle * 180 / Math.PI));
       publish([id, "from"], start);
       publish([id, "to"], end);
-      pending.delete(id);
       return;
     }
     if (body.type === "object") {
       const model = lookup(id, body.model);
-      const joints: Map<string, Frame> = new Map();
-      for (const joint of model.joints) {
-        const own: Frame = { position: joint.rest.translation, rotation: joint.rest.rotation };
-        const value: Frame = joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own;
-        joints.set(joint.id, value);
-        local.set(joint.id, value);
-      }
-      for (const a of model.scene.affordances ?? []) local.set(a.id, { position: a.frame.translation, rotation: a.frame.rotation });
+      for (const [key, value] of modelSites(model)) local.set(key, value);
       for (const [key, value] of Object.entries(body.anchors ?? {})) {
-        check(value);
+        try { check(value); }
+        catch { throw new EnvironmentFault(["entries", id, "content", "anchors", key], "Expected a unit rotation"); }
         local.set(key, value);
       }
     }
@@ -173,12 +213,29 @@ export function environmentLayout(
     publish([id], frame);
     const world = prepareCompose(frame);
     for (const [name, value] of local) publish([id, name], world(value));
+    if (body.type === "building") emitters.set(id, environmentBuilding(builder, id, body, frame));
+    if (body.type === "mass") builder.footprints.set(id, [environmentOutline(body.outline, frame).boundary]);
     if (body.type === "terrain") {
       const terrain = terrainPatches(qualify([id]), id, body, frame, source.seed, anchor);
       prepared.set(id, terrain);
       for (const item of terrain.anchors) publish(item.path, item.frame);
     }
-    pending.delete(id);
+  }
+
+  function modelSites(model: IEnvironmentInput.IModel): Map<string, Frame> {
+    const joints = new Map<string, Frame>();
+    for (const joint of model.joints) {
+      const own: Frame = { position: joint.rest.translation, rotation: joint.rest.rotation };
+      joints.set(joint.id, joint.parent ? prepareCompose(joints.get(joint.parent)!)(own) : own);
+    }
+    for (const site of model.scene.affordances ?? [])
+      joints.set(site.id, { position: site.frame.translation, rotation: site.frame.rotation });
+    return joints;
+  }
+
+  function sites(path: Path, frame: Frame, model: IEnvironmentInput.IModel): void {
+    const world = prepareCompose(frame);
+    for (const [name, value] of modelSites(model)) publish([...path, name], world(value));
   }
 
   function space(id: string, path: Path, patches: IEnvironmentState.IPatch[]): void {
@@ -192,10 +249,10 @@ export function environmentLayout(
 
   function place(
     path: Path, frame: Frame, model: IEnvironmentInput.IModel, prop?: IAutoMovieEnvironmentObject["prop"],
-    iterations: readonly number[] = [],
+    iterations: readonly number[] = [], moving: boolean = false,
   ): void {
     const id: string = qualify(path);
-    const anchored: boolean = !prop;
+    const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
     const bounds: IAutoMovieWorldBounds | null = model.scene.parts.length

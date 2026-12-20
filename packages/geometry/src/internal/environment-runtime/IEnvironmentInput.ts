@@ -16,5 +16,6 @@ export namespace IEnvironmentInput {
     readonly fixed: IAutoMovieModelProducts["fixedParts"];
     readonly joints: IAutoMovieModelProducts["joints"];
     readonly solids: IAutoMovieModelProducts["solids"];
+    readonly poses?: ReadonlyMap<string, IModel>;
   }
 }

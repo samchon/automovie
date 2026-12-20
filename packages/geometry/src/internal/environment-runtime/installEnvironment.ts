@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { prepareSpaceObservationStations } from "../built-space-observation/prepareSpaceObservationStations";
 import { finiteInputs } from "../family/finiteInputs";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -84,7 +85,14 @@ export function installEnvironment(
       }),
       stations: ({ environment, spaceId }) => read(environment, (state) => {
         layer(state, spaceId);
-        return [];
+        const space = state.layout.spaces.find((item) => item.id === spaceId)!;
+        const building = state.buildings.find((item) => item.id === spaceId.split("/")[0] + "/" + spaceId.split("/")[1]);
+        if (!building) return [];
+        const room: string = space.path.slice(1).join("/");
+        if (!building.spaces.some((item) => item.id === room)) return [];
+        return prepareSpaceObservationStations(building, room, {
+          obstacles: state.layout.placements.flatMap((p) => p.bounds && p.entryId !== space.path[0] ? [p.bounds] : []),
+        });
       }),
       walkable: ({ environment, spaceId, agent }) => read(environment, (state) => {
         layer(state, spaceId);

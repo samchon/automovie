@@ -100,8 +100,7 @@ export function environmentPassage(
       if (span + SURFACE_EDGE_TOLERANCE < width || head.y - land.position.y < (headroom ?? 0))
         fail([side], "Passage does not fit its opening");
     }
-    const room = state.portals.find((p) => p.id === key + "/from");
-    return { id: owner + "/" + side, spaceId: room?.spaceId ?? owner,
+    return { id: owner + "/" + side, spaceId: builder.landings.get(key) ?? owner,
       kind: "landing", frame: { ...frame, position: land.position }, width, height: headroom ?? null };
   }
 

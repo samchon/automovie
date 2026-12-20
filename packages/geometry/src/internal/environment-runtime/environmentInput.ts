@@ -7,6 +7,7 @@ import type {
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import { environmentPose } from "./environmentPose";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 
 export function environmentInput(
@@ -80,15 +81,48 @@ export function environmentInput(
       }
       const scene = model.product(publication.value, { type: "scene" });
       const fixed = model.product(publication.value, { type: "fixedParts" });
-      const joints = model.product(publication.value, { type: "joints" });
+      const joints = body.type === "terrain" ? { success: true as const, value: [] }
+        : model.product(publication.value, { type: "joints" });
       const solids = model.product(publication.value, { type: "solids" });
       if (!scene.success || !fixed.success || !joints.success || !solids.success) {
         for (const result of [scene, fixed, joints, solids])
           if (!result.success) for (const e of result.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
         continue;
       }
-      models.set(key, { publication: publication.value, scene: scene.value, fixed: fixed.value,
-        joints: joints.value, solids: solids.value });
+      const base: IEnvironmentInput.IModel = { publication: publication.value, scene: scene.value, fixed: fixed.value,
+        joints: joints.value, solids: solids.value };
+      const poses = new Map<string, IEnvironmentInput.IModel>();
+      const drives = new Map<string, Record<string, readonly number[]>>();
+      if (body.type === "building") {
+        for (const level of body.levels) for (const opening of level.openings ?? []) {
+          const fill = opening.fill;
+          if (fill.type !== "model" || fill.model.id !== ref.id || !fill.values) continue;
+          drives.set(level.id + "/" + opening.id, Object.fromEntries(Object.entries(fill.values).map(([k,v]) => [k, [v]])));
+        }
+      } else if (body.type === "lift" && body.rest.doors === "open") {
+        for (const [part, actuator] of [["cab", body.car], ["doors", body.doors]] as const) {
+          if (actuator.model.id !== ref.id || !actuator.joints?.length) continue;
+          const values: Record<string, readonly number[]> = {};
+          for (const joint of base.joints) {
+            if (!actuator.joints.includes(joint.id)) continue;
+            const range = joint.axes[0]?.range;
+            if (range) values[joint.id] = [Math.abs(range[0]) > Math.abs(range[1]) ? range[0] : range[1]];
+          }
+          drives.set(part, values);
+        }
+      }
+      if (drives.size) {
+        const reader = model.prepare(publication.value, { tables: ["pose"], sites: [] });
+        if (!reader.success) {
+          for (const e of reader.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
+        } else for (const [name, state] of drives) {
+          const result = reader.value.read({ type: "pose", state });
+          if (!result.success) {
+            for (const e of result.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
+          } else poses.set(name, environmentPose(base, result.value));
+        }
+      }
+      models.set(key, poses.size ? { ...base, poses } : base);
     }
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: { source, scope, models } };

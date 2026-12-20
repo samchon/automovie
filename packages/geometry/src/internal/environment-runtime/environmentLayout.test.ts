@@ -10,6 +10,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { environmentFrame } from "./environmentFrame";
+import { environmentAttempt } from "./environmentAttempt";
 import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
@@ -22,6 +23,47 @@ function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentSt
   return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
     (data: unknown): string => "sha256:" + createHash("sha256").update(serialize(data)).digest("hex"));
 }
+
+test("a shared wall has a real aperture and a flight joins only the declared storeys", (): void => {
+  const hall = { id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } } as const;
+  const state = layout([{ type: "place", id: "house", content: { type: "building",
+    wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff", material: "stone" },
+    levels: [{ id: "low", height: 2.8, rooms: [hall,
+      { id: "den", outline: { type: "rectangle", x: 6, z: 1, width: 3, depth: 2 } }],
+      openings: [{ id: "door", kind: "passage", wall: { from: "hall", to: "den" },
+        fill: { type: "void", width: 1, height: 2 } }] },
+      { id: "high", height: 3, rooms: [hall] }],
+    stairs: [{ id: "rise", from: { level: "low", room: "hall" }, to: { level: "high", room: "hall" },
+      width: 1, run: { type: "between", from: { x: 1, z: 1 }, to: { x: 5, z: 1 } }, steps: { count: 16 } }],
+  } }]);
+  const within = collisionIndex(state.collisions);
+  const cut = { x: 6, y: 1, z: 2 };
+  const lintel = { ...cut, y: 2.5 };
+  assert.equal(within({ min: cut, max: cut }).length, 0);
+  assert.equal(within({ min: lintel, max: lintel }).length, 1);
+  assert.deepEqual(state.buildings[0]!.connectors.map((link) => [link.from, link.to]),
+    [["low/hall", "low/den"], ["low/hall", "high/hall"]]);
+  assert.equal(state.links[2]!.sections.length, 16);
+  assert.equal(state.links[2]!.length, 7);
+  const spaceId = "yard/house/high/hall";
+  const sample = environmentGround(state.patches, new Set([spaceId]));
+  assert.equal(sample({ spaceId, x: 2, z: 1 }), null);
+  assert.equal(sample({ spaceId, x: 2, z: 3 })?.material, "stone");
+});
+
+test("a placement cycle appears once alongside an independent bad dimension", (): void => {
+  const block = { type: "mass", finish: { color: "#ffffff" }, height: -1,
+    outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } as const;
+  const result = environmentAttempt("environment.layout", () => layout([
+    { id: "a", type: "place", place: { on: ["b"] }, content: block },
+    { id: "b", type: "place", place: { on: ["a"] }, content: block },
+    { id: "c", type: "place", content: block },
+  ]));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments), [
+    ["entries", "b", "place", "on"], ["entries", "c", "content", "height"],
+  ]);
+});
 
 const entries: IEnvironmentInput["source"]["entries"] = [
   { type: "place", id: "block", place: { on: ["a/b", "amenities", "spot"] }, content: {
