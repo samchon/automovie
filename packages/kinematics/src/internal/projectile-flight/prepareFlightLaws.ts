@@ -20,8 +20,8 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
     readonly plane: Plane;
   }
   // A received impact keeps the identity of the producing invocation.
-  const launches: Map<Flight, Launch> = new Map();
-  const contacts: Map<Impact, IContact> = new Map();
+  const launches: WeakMap<Flight, Launch> = new WeakMap();
+  const contacts: WeakMap<Impact, IContact> = new WeakMap();
   return (command, occurrence, input, slot) => {
     if (command.type !== "solve") return null;
     const { law } = command;
@@ -38,7 +38,7 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
     }
     switch (law.type) {
       case "flightLaunch": {
-        const binding = input(law.launch);
+        const binding: ReturnType<typeof input> = input(law.launch);
         if (binding?.type !== "flightLaunch" || !("name" in binding)) return null;
         const launch: Launch = binding.value;
         const arc: Flight | null = prepareArc(launch);
@@ -49,11 +49,11 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
         return { type: law.type, occurrence, value: { success: true, value: arc } };
       }
       case "flightImpact": {
-        const source = slot(law.flight);
+        const source: ReturnType<typeof slot> = slot(law.flight);
         if (source?.type !== "flightLaunch") return null;
         if (!source.value.success) return { type: law.type, occurrence, value: source.value };
         const launch: Launch | undefined = launches.get(source.value.value);
-        const binding = input(law.plane);
+        const binding: ReturnType<typeof input> = input(law.plane);
         if (!launch || binding?.type !== "flightPlane") return null;
         const hit: Impact | null | string = planeImpact(launch, source.value.value, binding.value);
         if (typeof hit === "string")
@@ -62,16 +62,18 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
         return { type: law.type, occurrence, value: { success: true, value: hit } };
       }
       case "flightContinuation": {
-        const source = slot(law.impact);
+        const source: ReturnType<typeof slot> = slot(law.impact);
         if (source?.type !== "flightImpact") return null;
         if (!source.value.success) return { type: law.type, occurrence, value: source.value };
         const hit: Impact | null = source.value.value;
         if (!hit) return { type: law.type, occurrence, value: { success: true, value: null } };
         const contact: IContact | undefined = contacts.get(hit);
-        const binding = input(law.bounce);
+        const binding: ReturnType<typeof input> = input(law.bounce);
         if (!contact || binding?.type !== "flightBounce") return null;
         const { plane, launch } = contact;
-        const response = sphereResponse(hit, plane.velocity, launch.radius, binding.value, { x: 0, y: 0, z: 0 });
+        const response: ReturnType<typeof sphereResponse> = sphereResponse(
+          hit, plane.velocity, launch.radius, binding.value, { x: 0, y: 0, z: 0 },
+        );
         if (!response) return { type: law.type, occurrence, value: refuse("bounce",
           "A bounce needs approaching contact and admissible restitution, friction and inertia.", binding.value) };
         const { after } = response;

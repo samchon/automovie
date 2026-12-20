@@ -136,3 +136,11 @@ test("an initially stationary support needs neither restitution nor an impact re
   assert.equal(result.value.interactions.length, 1);
   assert.ok(vclose(result.value.read({ filmSecond: 6 }).position, point, 0));
 });
+
+test("a vertical elastic series beyond array capacity refuses before expanding the returns", () => {
+  const { floor, reads } = court();
+  const result = prepareTrajectory(launch, body(1), release, 2 ** 34, floor);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.kind, "range");
+  assert.equal(reads(), 2);
+});

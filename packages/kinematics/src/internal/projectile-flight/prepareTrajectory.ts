@@ -132,10 +132,18 @@ export function prepareTrajectory(
     }
     // Each vertical return takes 2v/g, then restitution scales the next
     // duration. An infinite series cannot produce a finite interaction list.
-    if (velocity.x === 0 && velocity.z === 0 && restitution < 1 &&
-        2 * velocity.y / Gravity.STANDARD <= (end - start) * (1 - restitution))
-      return motionFailure("motion.flight", "service", prop, "a finite sequence of isolated impacts",
-        "The normal returns accumulate within playback without a settling law.");
+    if (velocity.x === 0 && velocity.z === 0) {
+      const period: number = 2 * (velocity.y / Gravity.STANDARD);
+      const remaining: number = end - start;
+      if (restitution < 1 && period <= remaining * (1 - restitution))
+        return motionFailure("motion.flight", "service", prop, "a finite sequence of isolated impacts",
+          "The normal returns accumulate within playback without a settling law.");
+      // All subsequent periods are at most this one. Count only returns
+      // before the terminal instant, using the ECMAScript array length limit.
+      if (Math.ceil(remaining / period) - 1 + interactions.length >= 2 ** 32)
+        return motionFailure("motion.flight", "range", prop, "a representable interaction list",
+          "The vertical returns exceed the maximum array length.");
+    }
   }
   return { success: true, value: {
     interactions,

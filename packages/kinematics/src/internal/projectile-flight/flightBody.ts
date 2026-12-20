@@ -2,7 +2,10 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRequest,
+  IAutoMovieModelProducts,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -14,7 +17,10 @@ export function flightBody(
   id: string,
   request?: Pick<IAutoMovieCompilerRequest, "model">,
 ): IAutoMovieResult<IFlightBody, IAutoMovieCompilerFinding, null> {
-  const prop = props.find((item) => item.id === id);
+  type Product<K extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
+    IAutoMovieModelProducts[K], IAutoMovieCompilerFinding, null
+  >;
+  const prop: IPerformanceSnapshot["props"][number] | undefined = props.find((item) => item.id === id);
   if (!prop) return motionFailure("motion.flight", "reference", id, "a declared released prop",
     "No prop owns the release.");
   if (prop.soft || prop.softSpan || prop.tethers?.length || prop.tracks?.length)
@@ -28,18 +34,18 @@ export function flightBody(
     ? { target: subject.target, id: subject.id, scope: subject.scope }
     : { target: subject.type, id: subject.id, scope: [...(selection.scope ?? []),
       { type: "performance", id: selection.id }, { type: "prop", id }] };
-  const result = request.model.product(model, { type: "body" });
+  const result: Product<"body"> = request.model.product(model, { type: "body" });
   if (!result.success) return result;
-  const body = result.value;
+  const body: IAutoMovieModelProducts["body"] = result.value;
   if (body?.drag && body.drag.area > 0 && body.drag.coefficient > 0)
     return motionFailure("motion.flight", "service", id, "a drag-free body",
       "A body with quadratic air resistance requires a drag trajectory.");
-  const solids = request.model.product(model, { type: "solids" });
+  const solids: Product<"solids"> = request.model.product(model, { type: "solids" });
   if (!solids.success) return solids;
-  const shapes = Object.values(solids.value).flat();
-  const shape = shapes[0];
+  const shapes: IAutoMoviePhysicalShape[] = Object.values(solids.value).flat();
+  const shape: IAutoMoviePhysicalShape | undefined = shapes[0];
   if (shapes.length !== 1 || shape?.kind !== "sphere") return { success: true, value: { body } };
-  const centre = shape.transform.position;
+  const centre: IAutoMovieVector3 = shape.transform.position;
   if (!(shape.radius > 0 && shape.radius <= Number.MAX_VALUE))
     return motionFailure("motion.flight", "range", id, "a finite positive collision radius",
       "The released sphere has no representable extent.");
@@ -53,7 +59,9 @@ export function flightBody(
       // Newton f895949fd4a4 newton/_src/geometry/inertia.py:169-205,
       // newton/tests/test_inertia.py:109-133. A solid sphere has the same
       // moment about every diameter. Read the model's own compiled tensor.
-      const moment = request.model.product(model, { type: "moment", point: centre, direction: { x: 1, y: 0, z: 0 } });
+      const moment: Product<"moment"> = request.model.product(model, {
+        type: "moment", point: centre, direction: { x: 1, y: 0, z: 0 },
+      });
       if (!moment.success) return moment;
       if (!body || !(body.mass > 0)) return motionFailure("motion.flight", "reference", id,
         "positive sphere mass", "The contact inertia has no mass basis.");
@@ -62,7 +70,9 @@ export function flightBody(
     friction(surface) {
       if (surface.material === null) return motionFailure("motion.flight", "reference", surface.id,
         "a measured surface material", "The contact pair has no finish.");
-      const pair = request.model.product(model, { type: "friction", part: null, against: surface.material });
+      const pair: Product<"friction"> = request.model.product(model, {
+        type: "friction", part: null, against: surface.material,
+      });
       return pair.success ? { success: true, value: pair.value.kinetic } : pair;
     },
   } };
