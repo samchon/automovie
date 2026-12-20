@@ -107,6 +107,22 @@ test("sew a held tube around a post and preserve its rest placement on display",
     const draw = new Float32Array(positions.length);
     assert.ok(fit.value.update(stand.positions, [draw]).success);
     assert.deepEqual(draw, Float32Array.from(positions));
+    // A quarter turn only permutes coordinates and changes signs, so
+    // Float32 rounding commutes with this motion, including on both seams.
+    function turn(xyz: ArrayLike<number>): Float64Array {
+      return Float64Array.from(xyz, (value, i) =>
+        i % 3 === 0 ? -xyz[i + 2]! : i % 3 === 2 ? xyz[i - 2]! : value);
+    }
+    const rotated = turn(stand.positions);
+    const expected = Float32Array.from(turn(positions));
+    for (let i = 0; i < 2; ++i) {
+      draw.fill(NaN);
+      const report = fit.value.update(rotated, [draw]);
+      assert.ok(report.success, JSON.stringify(report));
+      assert.deepEqual(draw, expected);
+    }
+    assert.ok(fit.value.update(stand.positions, [draw]).success);
+    assert.deepEqual(draw, Float32Array.from(positions));
   } finally {
     compiler.close();
   }

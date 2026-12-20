@@ -87,10 +87,16 @@ export function bindGarmentPoint(
     return weight * middle / Math.PI;
   });
   const total: number = weights.reduce((sum, weight) => sum + weight, 0);
-  return faces.flatMap(({ rows, weights: foot, rise }, i): IGarmentBind[] => {
-    const influence: number = weights[i]! / total;
-    return influence >= EPSILON ? [{ rows, influence, weights: foot, rise }] : [];
-  });
+  if (!(total > 0 && Number.isFinite(total))) return null;
+  // Renormalize the retained fan. Otherwise discarding a weak face
+  // scales even a rigidly translated or rotated cloth toward the origin.
+  let retained = 0;
+  for (const weight of weights) if (weight / total >= EPSILON) retained += weight;
+  if (!(retained > 0)) return null;
+  return faces.flatMap(({ rows, weights: foot, rise }, i): IGarmentBind[] =>
+    weights[i]! / total >= EPSILON
+      ? [{ rows, influence: weights[i]! / retained, weights: foot, rise }]
+      : []);
 }
 
 /** Read one face in its own plane, with the corner at the origin. */
