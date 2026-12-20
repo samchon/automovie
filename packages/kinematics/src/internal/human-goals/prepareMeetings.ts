@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
   AutoMovieGeometryViolationCollector,
 } from "@automovie/geometry";
@@ -13,6 +14,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
+import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
 
@@ -22,6 +24,7 @@ export function prepareMeetings(
 ): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
   const pairs = new Map<string, Map<string, Frame>>();
   const frames = new Map<number, Map<Meeting, Frame>>();
+  const turns = new Map<string, Frame["rotation"]>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type !== "reachArm") continue;
     for (const [i, stage] of part.props.stages.entries()) {
@@ -107,12 +110,32 @@ export function prepareMeetings(
       pair.set(role, frame);
       pairs.set(key, pair);
       // A repeated declaration may reach a different place on each occurrence.
-      at.set(target, role === first.name ? frame : {
-        position: frame.position,
-        // A clasp reverses both the normal and the direction of the fingers.
-        rotation: Q.multiply(frame.rotation, meeting.kind === "handshake"
-          ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 }),
-      });
+      const aligned = role === first.name ? frame.rotation : Q.multiply(frame.rotation,
+        meeting.kind === "handshake" ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 });
+      // Split the thumb root's angle to the palm transverse axis between
+      // the two hands. Their centres and opposed surface normals stay fixed.
+      let turn: Frame["rotation"] | undefined;
+      if (meeting.kind === "handshake" && parts.some((p) => p.type === "handClose" &&
+          p.props.side === actor.side && p.props.start === stage.start &&
+          p.props.target.entity === (actor === first ? second : first).subject &&
+          p.props.target.site === handSite(p.props.side))) {
+        const id = actor.side + actor.subject;
+        turn = turns.get(id);
+        if (!turn) {
+          const rig = context.rigs.get(actor.subject);
+          const palm = rig?.sites.get(handSite(actor.side));
+          const base = rig?.skeleton?.bones.find((bone) => bone.bone === `${actor.side}ThumbMetacarpal`);
+          turn = Q.identity();
+          if (palm && base && base.parent === palm.bone) {
+            const { x, z } = Rigid.prepareRelative(palm.frame)({
+              position: base.rest.translation, rotation: palm.frame.rotation,
+            }).position;
+            if (x !== 0) turn = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(Math.atan(z / x) * 0.5 / Q.DEG2RAD);
+          }
+          turns.set(id, turn);
+        }
+      }
+      at.set(target, { position: frame.position, rotation: turn ? Q.multiply(aligned, turn) : aligned });
     }
   }
   for (const [key, pair] of pairs)

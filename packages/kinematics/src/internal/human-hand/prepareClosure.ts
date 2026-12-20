@@ -115,7 +115,9 @@ export function prepareClosure(
           "The aperture exceeds a joint limit.", [action, side, "approach", record.bone]);
     }
     if (grip === "hook" && digit === "Thumb") continue;
-    const fit = curlPowerDigit(skeleton.id, links, wrist, distance, Film.FILM_REFINEMENT_ANGLE);
+    const oppose = digit === "Thumb" && rig !== undefined && id !== performer &&
+      target.site === (side === "left" ? "palmLeft" : "palmRight") && !part.approach && !open?.shape;
+    const fit = curlPowerDigit(skeleton.id, links, wrist, distance, Film.FILM_REFINEMENT_ANGLE, oppose);
     if (!fit) return motionFailure("motion.hand", "range", digit, "admissible flexion",
       "No representable closure within this chain's range.", [action, side, digit]);
     nearest = Math.min(nearest, fit.gap);

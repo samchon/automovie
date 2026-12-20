@@ -22,10 +22,28 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import { prepareHandContacts } from "../human-hand/prepareHandContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IRig } from "../performance/retainedRigs";
+import { bindPowerDigits } from "./bindPowerDigits";
+import { curlPowerDigit } from "./curlPowerDigit";
 import { powerGrip } from "./powerGrip";
 
 type Side = Motion.IPowerGripRequest["side"];
 const origin = { x: 0, y: 0, z: 0 };
+test("opposing thumbs retain their basal extension and measure even an embedded root", () => {
+  for (const side of ["left", "right"] as const) {
+    const rig = hand(side);
+    const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((bone) =>
+      bone.bone === `${side}ThumbMetacarpal` ? { ...bone, constraint: null } : bone) };
+    const bound = bindPowerDigits(skeleton, rig.geometry!.segments, side);
+    assert.ok(bound.success);
+    let reads = 0;
+    const fit = curlPowerDigit(skeleton.id, bound.value.get("Thumb")!,
+      { position: origin, rotation: Q.identity() }, () => { ++reads; return 0; }, 1, true);
+    assert.ok(fit);
+    assert.ok(fit.joints[0]!.flexion < 0 && fit.joints[0]!.abduction > 0);
+    assert.equal(fit.gap, -0.01);
+    assert.equal(reads, 2 + 1 + 3);
+  }
+});
 const forward = { x: 0, y: 0, z: 1 };
 const request: Motion.IPowerGripRequest = {
   subject: "hand", side: "right", centre: origin, radius: 0.02,

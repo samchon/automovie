@@ -30,6 +30,7 @@ export function curlPowerDigit(
   wrist: Frame,
   distance: Physics.SegmentDistance,
   step: number,
+  oppose = false,
 ): Pick<Motion.IPowerDigit, "joints" | "gap"> | null {
   const chain: IAutoMovieSkeleton = {
     id,
@@ -65,6 +66,15 @@ export function curlPowerDigit(
 
   for (const [i, link] of links.entries()) {
     const joint = joints[i]!;
+    // A partner's palm occupies the flat thumb path. Open the basal
+    // joint across the web and curl the two remaining phalanges from
+    // that pose. The final distance still measures the entire thumb.
+    if (oppose && i === 0) {
+      const limits = Rom.readJointRomConstraint(link.record.bone, link.record.constraint);
+      joints[i] = link.clamp({ ...joint,
+        flexion: limits?.flexion?.min ?? 0, abduction: limits?.abduction?.max ?? 0 });
+      continue;
+    }
     const limit: number = link.maximum;
     reach = 0;
     let open: number = read(i, true);
@@ -112,8 +122,8 @@ export function curlPowerDigit(
   if (!(Math.abs(gap) < Infinity)) return null;
   return {
     gap,
-    joints: joints.map(({ bone, flexion }, i) => ({
-      bone, flexion: flexion!, abduction: 0, twist: 0, maximum: links[i]!.maximum,
+    joints: joints.map(({ bone, flexion, abduction, twist }, i) => ({
+      bone, flexion: flexion!, abduction: abduction!, twist: twist!, maximum: links[i]!.maximum,
     })),
   };
 }

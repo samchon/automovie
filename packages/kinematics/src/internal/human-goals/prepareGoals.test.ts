@@ -1,5 +1,5 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type {
   IAutoMovieHumanLimbGoal as Goal,
   IAutoMovieMotionFrameTarget as Target,
@@ -276,6 +276,37 @@ test("clasped palms pump together in world up and stay opposed through release",
   }
   assert.ok(!prepare(pump("first"), pump("second", -0.08)).success);
   assert.ok(!prepare(pump("first"), pump("second", 0.08, 1)).success);
+
+  // A diagonal thumb base gives each palm half a 45 degree turn. The
+  // frame is read only at binding, even for a million pump repetitions.
+  let reads = 0;
+  const measured: IRig = { ...body, skeleton: { id: "hand", bones: [{
+    bone: "rightThumbMetacarpal", parent: "rightHand", constraint: null,
+    get rest() {
+      ++reads;
+      return Transform.of({ ...palm, x: -0.02, z: -0.02 }, rotation);
+    },
+  }] } };
+  function close(role: keyof typeof frames) {
+    const a = pump(role, 0.08, 1048576);
+    return action(a.row.performer, ...a.parts, { type: "handClose", props: {
+      side: "right", start: "meet", end: "next",
+      target: { type: "site", site: "palmRight", entity: role === "first" ? "b" : "a" },
+    } });
+  }
+  const placed = prepareGoals(snapshot(close("first"), close("second")), props,
+    new Map([["a", measured], ["b", measured]]), [actor("a"), actor("b")], (id) => actor(id));
+  assert.ok(placed.success);
+  const turned = Q.rotateVector(Q.prepareAxisAngle(normal)(22.5), forward);
+  for (const t of [3, 1, 1.5, 1]) {
+    const a = read(placed.value.arms[0]!, t);
+    const b = read(placed.value.arms[1]!, t);
+    assert.ok(vclose(Q.rotateVector(a.rotation!, forward), turned, precision));
+    assert.ok(vclose(Q.rotateVector(b.rotation!, forward), { ...turned, z: -turned.z }, precision));
+    assert.ok(vclose(a.point, { ...zero, y: -palm.y }, precision));
+    assert.ok(vclose(b.point, palm, precision));
+  }
+  assert.equal(reads, 2);
 });
 
 test("a stationary world palm frees only the unconstrained approach and departure", () => {
