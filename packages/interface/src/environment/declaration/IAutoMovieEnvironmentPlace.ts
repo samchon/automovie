@@ -9,10 +9,9 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  */
 export interface IAutoMovieEnvironmentPlace {
   /**
-   * Anchor of another entry, such as `house/ground/kitchen`, or the entry's id
-   * for its own frame. The environment's frame when absent.
+   * Entry id followed by local anchor segments. Omit for the environment frame.
    */
-  on?: string;
+  on?: readonly [entry: string, ...anchors: string[]];
 
   /** Shift along the axes of `on`, metres; none when absent. */
   offset?: IAutoMovieVector3;
@@ -25,5 +24,5 @@ export interface IAutoMovieEnvironmentPlace {
    * stop; the content's origin when absent. Only content whose shape reads no
    * other entry takes it, because the anchor must be known before the place.
    */
-  by?: string;
+  by?: readonly [string, ...string[]];
 }

@@ -3,6 +3,7 @@ export type * from "./IAutoMovieEnvironmentBuilding";
 export type * from "./IAutoMovieEnvironmentContent";
 export type * from "./IAutoMovieEnvironmentDeclaration";
 export type * from "./IAutoMovieEnvironmentDisk";
+export type * from "./IAutoMovieEnvironmentEmitter";
 export type * from "./IAutoMovieEnvironmentEntry";
 export type * from "./IAutoMovieEnvironmentEntryPassage";
 export type * from "./IAutoMovieEnvironmentEntryPlaced";

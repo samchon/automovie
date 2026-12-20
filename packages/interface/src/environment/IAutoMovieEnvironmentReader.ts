@@ -21,7 +21,7 @@ export namespace IAutoMovieEnvironmentReader {
   /** Empty lists request no anchors or ground layers respectively. */
   export interface IRequest {
     /** Ordered distinct anchor paths to intern. */
-    readonly anchors: readonly string[];
+    readonly anchors: readonly IAutoMovieEnvironmentAnchor["path"][];
 
     /** Layer ids for finite world XZ reads. An unprepared layer refuses. */
     readonly spaces: readonly string[];

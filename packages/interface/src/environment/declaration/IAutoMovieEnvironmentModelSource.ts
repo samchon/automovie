@@ -1,7 +1,7 @@
-import type { IAutoMovieEnvironmentModelSourceCompiled } from "./IAutoMovieEnvironmentModelSourceCompiled";
-import type { IAutoMovieEnvironmentModelSourceDeclared } from "./IAutoMovieEnvironmentModelSourceDeclared";
+import type { IAutoMovieCompilerUse } from "../../compiler";
+import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../../model";
 
-/** The model an environment places: a declaration, or a finished model. */
-export type IAutoMovieEnvironmentModelSource =
-  | IAutoMovieEnvironmentModelSourceDeclared
-  | IAutoMovieEnvironmentModelSourceCompiled;
+/** A placement owns its own frame even when two entries share a model. */
+export type IAutoMovieEnvironmentModelSource = IAutoMovieCompilerUse<
+  IAutoMovieModelDeclaration | IAutoMovieSuppliedModel
+>;

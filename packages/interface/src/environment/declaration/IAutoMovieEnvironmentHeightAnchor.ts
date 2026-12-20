@@ -3,6 +3,6 @@ export interface IAutoMovieEnvironmentHeightAnchor {
   /** Discriminator. */
   type: "anchor";
 
-  /** The anchor, such as `house/ground/front-door`. */
-  anchor: string;
+  /** The owning entry and its nested anchor ids. */
+  anchor: readonly [entry: string, ...anchors: string[]];
 }

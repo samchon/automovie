@@ -1,4 +1,6 @@
+import type { IAutoMovieCompilerNode } from "../../compiler";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieEnvironmentLightSet } from "../IAutoMovieEnvironmentLightSet";
 import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
 
 /**
@@ -6,16 +8,14 @@ import type { IAutoMovieEnvironmentEntry } from "./IAutoMovieEnvironmentEntry";
  * compiler computes frames, walls, floors, ground, models and anchors from it.
  *
  * Lengths are metres, angles are degrees, `+Y` is up, and a plan is seen on the
- * `XZ` plane. Ids carry no slash, because a slash joins them into anchor names:
- * `house/ground/kitchen` is the anchor `ground/kitchen` of the entry `house`.
+ * `XZ` plane. Each identifier is one literal segment, even with slashes.
  */
-export interface IAutoMovieEnvironmentDeclaration {
-  /** Id that prefixes every published name. It alone may be a path with slashes. */
-  id: string;
+export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode {
+  readonly type: "environment";
 
   /**
-   * Seed of the noise and planting; 0 when absent. Every entry draws its own
-   * stream from its name, so an edit to one entry changes no other.
+   * Seed of the noise and planting. Unseeded random requests refuse.
+   * The compiler derives streams from entry identities in their owner scopes.
    */
   seed?: number;
 
@@ -27,4 +27,17 @@ export interface IAutoMovieEnvironmentDeclaration {
    * nothing about dependency: an entry can stand on a later one.
    */
   entries: readonly IAutoMovieEnvironmentEntry[];
+
+  /** Omitted or empty means there are no named light selections. */
+  readonly lightSets?: readonly IAutoMovieEnvironmentDeclaration.ILightSet[];
+}
+
+export namespace IAutoMovieEnvironmentDeclaration {
+  /** A light set selects placed emitters without duplicating their definitions. */
+  export interface ILightSet extends IAutoMovieCompilerNode {
+    /** Distinct entry ids in display order. Empty selects only image lighting. */
+    readonly entries: readonly string[];
+    /** Null disables image lighting and background. */
+    readonly image: IAutoMovieEnvironmentLightSet.IImage | null;
+  }
 }

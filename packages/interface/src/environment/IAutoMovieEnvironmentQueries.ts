@@ -108,7 +108,7 @@ export namespace IAutoMovieEnvironmentQueries {
   /** A requested anchor, mechanism or ride in the environment. */
   export interface INamed extends IKey {
     /** Scoped occurrence path. */
-    readonly id: string;
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
   }
 
   /** World point in an identified layer. */
