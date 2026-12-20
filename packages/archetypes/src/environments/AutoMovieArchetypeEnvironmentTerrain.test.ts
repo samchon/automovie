@@ -90,10 +90,10 @@ function compile(recipe: IAutoMovieTerrainRecipe, seed: number = 5): IAutoMovieC
 }
 
 function refuse(recipe: IAutoMovieTerrainRecipe): readonly IAutoMovieError[] {
-  const declared = AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 93, column: 20 },recipe);
+  const declared = AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 93, column: 20 }, recipe, 5);
 
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 95, column: 18 },
-    id: "yard",
+    id: "yard", seed: 5,
     entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: declared }],
   });
   assert.ok(!result.success, "the parcel refuses");
@@ -316,7 +316,7 @@ describe("a wood of real trees on a terrain parcel", (): void => {
     assert.deepEqual(plants(compile(content(3))), all.slice(0, 3));
     const [error] = refuse(content(all.length + 1));
     assert.ok(error !== undefined && "feasible" in error);
-    assert.equal((error.feasible as { maximum: number }).maximum, all.length);
+    assert.deepEqual(error.feasible, { kind: "range", minimum: 1, maximum: all.length, whole: true, unit: "" });
   });
 });
 
