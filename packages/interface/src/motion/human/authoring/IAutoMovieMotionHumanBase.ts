@@ -34,6 +34,7 @@ import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanSupport } from "../support/IAutoMovieMotionHumanSupport";
 import type { IAutoMovieMotionHumanExerciseKey } from "../templates/activity/IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanSwim } from "../templates/activity/IAutoMovieMotionHumanSwim";
+import type { IAutoMovieMotionHumanBikeTransfer } from "../templates/carrier/IAutoMovieMotionHumanBikeTransfer";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type {
   IAutoMovieMotionHumanEffectorFoot,
@@ -303,6 +304,25 @@ export namespace IAutoMovieMotionHumanBase {
      * A `seat` rider's soles rest at `feet` when provided.
      */
     posture: "seat" | "astride" | "stand" | "hang";
+
+      /** A transfer between the floor and a stopped seat. Absent during continuous riding. */
+      transfer?: {
+        /** Direction of the support change. */
+        mode: "mount" | "dismount";
+        /** Boundary line in world metres with heading in degrees about +Y. */
+        line: IAutoMovieMotionHumanBikeTransfer.ILine;
+        /** Last foot on the floor when mounting, first when dismounting. */
+        pivot: AutoMovieHumanSide;
+        /** Instant the first foot arrives and the second leaves. */
+        switchAt: Instant;
+        /**
+         * Sole clearance above the higher endpoint in metres.
+         * @exclusiveMinimum 0
+         */
+        lift: number;
+        /** Grounded destination in world metres and heading degrees for dismount only. */
+        stance?: IAutoMovieMotionHumanBikeTransfer.ILine;
+      };
 
     /**
      * The share of the inverted-pendulum balance angle `atan(a_h / g)` the

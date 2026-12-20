@@ -20,6 +20,7 @@ interface ISpan {
   readonly start: number;
   readonly end: number;
   readonly at: RideRoot;
+  readonly mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"];
 }
 
 export function prepareRide(
@@ -82,10 +83,12 @@ export function prepareRide(
             "The rider did not transfer this foot onto the carrier.", [performer, row.action, side]);
       }
     const first: number = contacts.length;
-    const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed);
+    const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed,
+      previous?.end === start ? previous.mounted : undefined);
     if (!result.success) return result;
     active.set(performer, [...inherited.filter((item) => item.end > start), ...contacts.slice(first)]);
-    list.push({ start, end, at: result.value });
+    list.push({ start, end, at: result.value,
+      mounted: trip?.type === "ride" && trip.props.transfer?.mode === "mount" ? trip.props : undefined });
     spans.set(performer, list);
   }
   const terminal: number = context.terminal;

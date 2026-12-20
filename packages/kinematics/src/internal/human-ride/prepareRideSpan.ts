@@ -24,6 +24,7 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { rigSite } from "../performance/retainedRigs";
 import type { RideRoot } from "./RideRoot";
 import type { RideState } from "./RideState";
+import { prepareBikeTransfer } from "./prepareBikeTransfer";
 import { rideFoot } from "./rideFoot";
 import { rideMeets } from "./rideMeets";
 import { rideStation } from "./rideStation";
@@ -40,6 +41,7 @@ export function prepareRideSpan(
   contacts: Reader.IContact[],
   goals: IGoalTrack[],
   consumed: Set<IHumanAction.Part>,
+  mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"],
 ): Result<RideRoot, Finding, null> {
   const { performer, action, interval: { start, end } } = row;
   const fail = (kind: string, field: string, reason: string) =>
@@ -49,10 +51,23 @@ export function prepareRideSpan(
     item.type === "ride" || item.type === "stand");
   const part = bases[0];
   if (!part || bases.length !== 1) return fail("conflict", "base", "Two parts control the ride.");
+  if (part.type === "ride" && part.props.transfer) {
+    if (part.props.posture !== "seat" || part.props.average || part.props.share !== 0 ||
+        part.props.attitude || riders.has(part.props.site.entity ?? ""))
+      return fail("conflict", "transfer", "A stopped transfer needs an independent, upright seat.");
+    const result = prepareBikeTransfer(snapshot, context, row, owner, part, contacts, goals);
+    if (result.success) consumed.add(part);
+    return result;
+  }
   const props = part.type === "ride" ? part.props : undefined;
   const posture = props?.posture ?? "stand";
   const feet = props?.feet;
   const standing: boolean = posture === "stand";
+  if (mounted && (!feet || posture !== "seat" || props?.site.type !== "site" ||
+      mounted.site.type !== "site" || props.site.entity !== mounted.site.entity || props.site.site !== mounted.site.site ||
+      (["left", "right"] as const).some((side) => mounted.feet?.[side].entity !== feet[side].entity ||
+        mounted.feet?.[side].site !== feet[side].site)))
+    return fail("contact", "feet", "The ride must retain the saddle and both pedals used to mount.");
   if (posture === "hang") return fail("service", "posture", "Suspension needs a grip-supported body solve.");
   // At spawn a named seat and both stretchers establish the crew's
   // placement. A continuation must already have reached all three sites.
@@ -166,7 +181,8 @@ export function prepareRideSpan(
     const name: string = supportSite({ type: "foot", side, point: plant?.props.point })!;
     const result = rideFoot(context, row, owner, rig, side, name, target,
       target ? { kind: "prop", subject: target.entity!, point: target.site } : standing ? support : previous!.support,
-      initialSeat && target ? "seated" : target ? posture === "astride" ? "rigid" : "live" : standing ? "plane" : "ground",
+      (initialSeat || mounted) && target
+        ? "seated" : target ? posture === "astride" ? "rigid" : "live" : standing ? "plane" : "ground",
       contacts, goals, checks, standing ? initial.root : undefined);
     if (!result.success) return result;
   }

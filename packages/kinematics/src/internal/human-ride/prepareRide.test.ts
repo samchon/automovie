@@ -18,6 +18,7 @@ import { test } from "vitest";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IDrives } from "../human-drive/IDrives";
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareMovementClock } from "../movement/prepareMovementClock";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareRide, rideSites } from "./prepareRide";
@@ -124,6 +125,41 @@ function context(move?: (name: string, t: number, local: Frame) => Frame): IGoal
   };
 }
 
+test("a stopped transfer checks both sole projections once before arbitrary seeks", () => {
+  const source = context();
+  let reads = 0;
+  const fixed: IGoalContext = { ...source, base(id, time) {
+    if (id === "a") return source.base(id, time);
+    ++reads;
+    return { ...source.base(id, { filmSecond: 1 })!, velocity: zero };
+  } };
+  function crossing(mode: "mount" | "dismount", x: number): IHumanAction {
+    const transfer = { mode, pivot: "left" as const, switchAt: "switch", line: { x, z: 0, heading: 90 },
+      lift: 0.08, ...(mode === "dismount" && { stance: { x: 0, z: 0, heading: 0 } }) };
+    const item = action({ type: "ride", props: { ...seated.props, feet: rests, transfer } });
+    return { ...item, row: { ...item.row, entryBase: mode === "mount" ? "standing" : "seated",
+      instants: [...item.row.instants, { name: "switch", filmSecond: 2 }] } };
+  }
+  for (const mode of ["mount", "dismount"] as const) {
+    const valid = snapshot(crossing(mode, mode === "mount" ? -0.5 : 0.5));
+    assert.ok(!prepareRide(valid, source).success);
+    const split = prepareRide(snapshot(crossing(mode, 0)), fixed);
+    assert.ok(!split.success && split.errors[0]?.segments.at(-1) === "line");
+    const result = prepareRide(valid, fixed);
+    assert.ok(result.success, JSON.stringify(result));
+    const count = reads;
+    const at = result.value.roots.get("a")!;
+    for (let i = 0; i <= 128; ++i) {
+      const instant = { filmSecond: 3 - i / 64 };
+      assert.ok(at(instant).success);
+      for (const goal of result.value.arms) assert.ok(goal.at(instant, rider()).success);
+    }
+    assert.equal(reads, count);
+    assert.equal(result.value.contacts.length, 2);
+    assert.equal(result.value.contacts.find((item) => item.part === "leftFoot")?.support.kind, "ground");
+  }
+});
+
 function prior(part: Reader.IContact["part"], point: string): Reader.IContact {
   return { performer: "a", action: "mount", part, kind: part.endsWith("Foot") ? "plant" : "bear",
     start: 0, end: 1, counterpart: null, support: { kind: "prop", subject: "bike", point } };
@@ -217,7 +253,16 @@ test("a ball plant reads the moving pedal, independent of the carried saddle", (
     track: "live", start: "start", end: "end", fall: 0,
   } };
   const ride: IHumanAction = { ...action(seated), parts: [seated, plant] };
-  const result = prepareRide(snapshot(ride), context((name, t, local) => name === "pedal"
+  const clock = prepareMovementClock({ type: "vehicle",
+    model: { type: "reference", target: "supplied-model", id: "rig" },
+    guide: { type: "trajectory", trajectory: { kind: "timed", samples: [
+      { time: 1, x: 0, z: 0 }, { time: 2, x: 0, z: 1 }, { time: 3, x: 0, z: 2 },
+    ] } } });
+  assert.ok(clock);
+  const trip = snapshot(ride);
+  const result = prepareRide({ ...trip, timing: { ...trip.timing,
+    entities: [{ performer: "bike", action: "roll", clock, stop: 3 }] } },
+    context((name, t, local) => name === "pedal"
     ? { ...local, position: { ...local.position, y: t / 4 } } : local));
   assert.ok(result.success);
   assert.deepEqual(rideSites([ride], "bike"), ["seat", "pedal"]);
@@ -230,6 +275,7 @@ test("a ball plant reads the moving pedal, independent of the carried saddle", (
     const actual = Rigid.preparePoint({ position: foot.value.point, rotation: foot.value.rotation })(foot.value.contact);
     assert.ok(vclose(actual, { x: 0.25, y: (filmSecond - 1) / 4, z: filmSecond - 0.75 }, tolerance));
     assert.equal(sample.value.root.position.y, 0);
+    assert.equal(sample.value.velocity, null);
   }
 });
 

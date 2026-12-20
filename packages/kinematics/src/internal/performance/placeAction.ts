@@ -277,7 +277,7 @@ export function placeAction(
     // At spawn the named seat and both footrests on one carrier define
     // the entered support. The ride still admits the measured contacts.
     const ride = parts[0];
-    if (!entry && index === 0 && row.overlay === null && ride?.type === "ride" &&
+    if (!entry && index === 0 && row.overlay === null && ride?.type === "ride" && !ride.props.transfer &&
         ride.props.posture === "seat" && ride.props.site.type === "site" &&
         ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
         ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
@@ -293,6 +293,14 @@ export function placeAction(
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "ride" && primary.props.transfer) {
+      const mount = primary.props.transfer.mode === "mount";
+      if (base !== (mount ? "standing" : "seated") || row.overlay !== null ||
+          row.interval.end !== human.row.instants.find((item) => item.name === "end")?.filmSecond)
+        return motionFailure("motion.ride", "base", row.action, "an uninterrupted change of support",
+          "Mount from standing and dismount from the seat.", ["props", "transfer"]);
+      exit = mount ? "seated" : "standing";
+    }
     if (primary?.type === "lieDown")
       for (const stage of primary.props.route)
         if (internal.instants.some((item) => item.name === stage.time && item.filmSecond <= row.interval.end))
