@@ -4,8 +4,8 @@ import type { IAutoMovieQuaternion, IAutoMovieResolvedCamera, IAutoMovieVector3 
 import type { IPlacement } from "./IPlacement";
 import { aimRotation } from "./aimRotation";
 
-// Godot 7c97c297793c camera_3d.cpp:410–431,565–588. The vertical
-// size gives one distance only when the measured sites share a depth.
+// Godot 7c97c297793c scene/3d/camera_3d.cpp:410–431 and
+// tests/scene/test_camera_3d.cpp:345–367 give the ray through the target.
 export function fitSingle(
   input: NonNullable<IPlacement["group"]>,
   goal: NonNullable<NonNullable<IPlacement["group"]>["single"]>,
@@ -33,29 +33,60 @@ export function fitSingle(
   const axis: IAutoMovieVector3 = ray.x === 0 && ray.y === 0 ? bearing :
     AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
   if (![axis.x, axis.y, axis.z].every(Number.isFinite)) return null;
+  function sameDepth(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+    return a === b || AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+      [axis.x, a.x], [axis.y, a.y], [axis.z, a.z],
+      [-axis.x, b.x], [-axis.y, b.y], [-axis.z, b.z],
+    ]) === 0;
+  }
+
+  // Gaffer 1ed7cca1bb0f src/GafferScene/FramingConstraint.cpp:265–332,503–562.
+  // The authored edges define two planes. Translate each to its limiting
+  // joint, then intersect them without changing the lens or clip distances.
+  const height: number = p.top - p.bottom;
+  const upper: number = (p.top - top * height) / p.near;
+  const lower: number = (p.top - bottom * height) / p.near;
+  const centre: number = ray.x / p.near;
+  if (!(upper > lower)) return null;
+  const offsets: number[] = [];
+  const depths: number[] = [];
   let left: number = 0;
   let right: number = 0;
   let high: number = 0;
   let low: number = 0;
-  for (const site of points) {
+  for (const [i, site] of points.entries()) {
     if (![site.x, site.y, site.z].every(Number.isFinite)) return null;
-    if (site !== base && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
-      [axis.x, site.x], [axis.y, site.y], [axis.z, site.z],
-      [-axis.x, base.x], [-axis.y, base.y], [-axis.z, base.z],
-    ]) !== 0) return null;
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(inverse,
       AutoMovieGeometryVector3.subtract(site, base));
-    left = Math.min(left, local.x);
-    right = Math.max(right, local.x);
-    low = Math.min(low, local.y);
-    high = Math.max(high, local.y);
+    const z: number = sameDepth(site, base) ? 0 : local.z;
+    const offset: number = local.x + centre * z;
+    if (!Number.isFinite(offset)) return null;
+    offsets.push(offset);
+    depths.push(z);
+    if (offset < offsets[left]! || (offset === offsets[left] && z > depths[left]!)) left = i;
+    if (offset > offsets[right]! || (offset === offsets[right] && z > depths[right]!)) right = i;
+    low = Math.min(low, local.y + lower * z);
+    high = Math.max(high, local.y + upper * z);
   }
-  const scale: number = (high - low) / ((bottom - top) * (p.top - p.bottom));
-  const depth: number = p.near * scale;
-  if (!(depth >= p.near && depth <= p.far)) return null;
+  const depth: number = (high - low) / (upper - lower);
+  // Gaffer python/GafferSceneTest/FramingConstraintTest.py:250–352.
+  // Equal lateral margins in metres need not center the picture. Require
+  // co-depth horizontal supports and check closer sites against their rays.
+  if (!sameDepth(points[left]!, points[right]!)) return null;
+  const mid: number = offsets[left]! / 2 + offsets[right]! / 2;
+  const half: number = offsets[right]! / 2 - offsets[left]! / 2;
+  const support: number = depth - depths[left]!;
+  if (!(support >= p.near && support <= p.far)) return null;
+  for (const [i, z] of depths.entries()) {
+    const distance: number = depth - z;
+    if (!(distance >= p.near && distance <= p.far)) return null;
+    if (distance < support && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+      [Math.abs(offsets[i]! - mid), support], [-half, distance],
+    ]) === 1) return null;
+  }
   const local: IAutoMovieVector3 = {
-    x: left / 2 + right / 2 - ray.x * scale,
-    y: low / 2 + high / 2 - ray.y * scale,
+    x: mid - centre * depth,
+    y: high - upper * depth,
     z: depth,
   };
   const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(base,
