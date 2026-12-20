@@ -31,6 +31,9 @@ export function preparePropSites(
   }
   const declarations = [...props];
   const participants = new Map<string, Prop>();
+  const closures = new Set<string>();
+  for (const { parts } of snapshot.timing.humans ?? []) for (const part of parts)
+    if (part.type === "handClose" && part.props.target.entity) closures.add(part.props.target.entity);
   const sites = new Map<string, Map<string, Frame>>();
   const apertures = new Map<string, { width: number; height: number }>();
   for (const [index, prop] of props.entries()) {
@@ -50,7 +53,10 @@ export function preparePropSites(
         { type: "performance", id: selection.id }, { type: "prop", id }] };
     const available = request.model.product(model, { type: "affordances" });
     if (!available.success) return available;
+    const solids = closures.has(id) ? request.model.product(model, { type: "solids" }) : undefined;
+    if (solids && !solids.success) return solids;
     participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
+      ...(solids && { shapes: Object.values(solids.value).flat() }),
       affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
     const frames = new Map<string, Frame>();
     for (const item of available.value) {
@@ -85,5 +91,7 @@ export function preparePropSites(
     for (const item of staged.carrier.affordances!)
       if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
   }
-  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants } };
+  const cuffs = [...participants.values()].some((p) => p.affordances?.some((a) => a.kind === "circular-aperture"))
+    ? new Map() : undefined;
+  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants, cuffs } };
 }
