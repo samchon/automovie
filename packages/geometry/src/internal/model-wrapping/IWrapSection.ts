@@ -1,7 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 export interface IWrapSection {
+  readonly plane: IAutoMovieTransform;
   readonly ring: readonly IAutoMovieVector3[];
+  readonly normals: readonly IAutoMovieVector3[];
   readonly center: IAutoMovieVector3;
   readonly slab: readonly IAutoMovieVector3[];
   readonly toward: IAutoMovieVector3;

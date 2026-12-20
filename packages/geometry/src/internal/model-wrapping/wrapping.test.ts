@@ -1,0 +1,185 @@
+import { nclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieModelShape, IAutoMovieModelShapeDrape, IAutoMovieModelShapeStrap,
+  IAutoMovieTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { measureHullDistance2D } from "../convex-hull/hullQueries/measureHullDistance2D";
+import { modelForms } from "../model-form/modelForms";
+import type { IModelInput } from "../model-runtime/IModelInput";
+import { modelAttempt } from "../model-runtime/modelAttempt";
+import { placeModel } from "../model-runtime/placeModel";
+import { rotateVector } from "../rotation/quaternion";
+import { boxCorners } from "../vectors/vector3";
+
+// As in MuJoCo da8449a12f4c test/engine/engine_util_misc_test.cc:349-410,
+// construct endpoints from known contacts and check both windings. The
+// square section allows exact metre coordinates before frame rotations.
+const corners: IAutoMovieVector3[] = boxCorners({ x: -1, y: -1, z: -1 }, { x: 1, y: 1, z: 1 });
+const block: IAutoMovieModelShape = { type: "convex", points: corners };
+const strap: IAutoMovieModelShapeStrap = {
+  type: "strap", round: "support", plane: { part: null }, toward: { x: 0, y: 0, z: 1 },
+  radius: 0.125, gap: 0.125, segments: 4,
+  from: { part: null, offset: { x: -0.75, y: 3 } },
+  to: { part: null, offset: { x: 0.75, y: -2 } },
+};
+const pad: IAutoMovieModelShapeDrape = {
+  type: "drape", round: "support", plane: { part: null }, out: { x: 0, y: 0, z: 1 },
+  toward: { x: 1, y: 0, z: 0 }, length: 3, width: 1, thickness: 0.25, segments: 6,
+};
+
+function layout(
+  shape: IAutoMovieModelShapeStrap | IAutoMovieModelShapeDrape,
+  support: IAutoMovieModelShape = block,
+): ReturnType<typeof modelAttempt<ReturnType<typeof placeModel>>> {
+  const input: IModelInput = {
+    id: "fit", name: "fit", family: "fit", dimensions: {}, stands: false, physics: null,
+    provenance: { models: {}, bands: {}, figures: {}, units: {} },
+    parts: [{ id: "wrap", shape }, { id: "support", shape: support }],
+    connections: [], joints: [], sites: [], lines: [], images: [], materials: [], fragments: [],
+  };
+  return modelAttempt("model.assembly", (issues) => placeModel(input, (form, physical, index) =>
+    issues.take(modelForms({ shape: form, physical }), ["parts", index, "shape"]), issues));
+}
+
+function placed(
+  shape: IAutoMovieModelShapeStrap | IAutoMovieModelShapeDrape,
+  support?: IAutoMovieModelShape,
+): ReturnType<typeof placeModel> {
+  const result = layout(shape, support);
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  return result.value;
+}
+
+function end(
+  model: ReturnType<typeof placeModel>, feature: number, y: "min" | "max",
+): IAutoMovieVector3 {
+  return model.anchor({ part: { path: ["wrap"], feature }, align: { y } }).translation;
+}
+
+test("interior anchors reach the nearest offset face and adjacent centrelines meet", (): void => {
+  for (const sign of [-1, 1]) {
+    const model = placed({ ...strap, toward: { x: 0, y: 0, z: sign } });
+    const contacts: IAutoMovieVector3[] = [
+      { x: -1.25, y: 0, z: 0 }, { x: -1.25, y: 0, z: sign * 1.25 },
+      { x: 0, y: 0, z: sign * 1.25 }, { x: 1.25, y: 0, z: sign * 1.25 },
+      { x: 1.25, y: 0, z: 0 },
+    ];
+    for (let i: number = 0; i < 4; ++i) {
+      assert.ok(vclose(end(model, i, "min"), contacts[i]!, 1e-12));
+      assert.ok(vclose(end(model, i, "max"), contacts[i + 1]!, 1e-12));
+    }
+    assert.throws(() => end(model, 4, "min"), /feature/);
+  }
+});
+
+test("a free run leaves at the last tangent, with clearance across every whole segment", (): void => {
+  const leather: IAutoMovieModelShapeStrap = {
+    ...strap, segments: 6, from: { part: null, offset: { x: -2 } },
+    to: { part: null, offset: { x: 2 } },
+  };
+  const loose = placed({ ...leather, loose: true });
+  const fastened = placed(leather);
+  assert.ok(vclose(end(fastened, 5, "max"), { x: 2, y: 0, z: 0 }, 1e-12));
+  assert.ok(vclose(end(loose, 5, "max"), { x: 1.25, y: 0, z: 1.25 }, 1e-12));
+  const square: IAutoMovieVector3[] = [corners[0]!, corners[4]!, corners[5]!, corners[1]!];
+  for (const model of [loose, fastened]) {
+    let previous: IAutoMovieVector3 = { x: -2, y: 0, z: 0 };
+    for (let i: number = 0; i < 6; ++i) {
+      const a: IAutoMovieVector3 = end(model, i, "min");
+      const b: IAutoMovieVector3 = end(model, i, "max");
+      assert.ok(vclose(previous, a, 1e-12));
+      assert.ok(measureHullDistance2D([a, b], square) >= 0.25 - 1e-12);
+      previous = b;
+    }
+  }
+});
+
+test("the side distinguishes a straight span and a major wrap without retaining other reads", (): void => {
+  const span: IAutoMovieModelShapeStrap = {
+    ...strap, segments: 6, from: { part: null, offset: { x: -0.5, z: 2 } },
+    to: { part: null, offset: { x: 0.5, z: 2 } },
+  };
+  const short = placed(span);
+  const long = placed({ ...span, toward: { x: 0, y: 0, z: -1 } });
+  assert.ok(end(long, 2, "max").z <= -1.25 + 1e-12);
+  assert.ok(!layout({ ...span, loose: true }).success);
+  for (const model of [short, placed(span)])
+    assert.ok(vclose(end(model, 2, "max"), { x: 0, y: 0, z: 2 }, 1e-12));
+});
+
+test("a free strap straight along a face ends at its far edge", (): void => {
+  const model = placed({
+    ...strap, loose: true, segments: 1,
+    from: { part: null, offset: { x: -2, z: 1.25 } },
+    to: { part: null, offset: { x: 2, z: 1.25 } },
+  });
+  assert.ok(vclose(end(model, 0, "max"), { x: 1.25, y: 0, z: 1.25 }, 1e-12));
+});
+
+test("mirrored pad features expose the load face at the middle station", (): void => {
+  for (const sign of [-1, 1]) {
+    const model = placed({ ...pad, toward: { x: sign, y: 0, z: 0 } });
+    const load: IAutoMovieTransform = model.anchor({
+      part: { path: ["wrap"], feature: 3 }, align: { x: "min", y: "max" },
+    });
+    assert.ok(vclose(load.translation, { x: sign * 1.25, y: 0, z: 0.5 }, 1e-12));
+    assert.ok(vclose(rotateVector(load.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: -1 }, 1e-12));
+    assert.ok(vclose(rotateVector(load.rotation, { x: 0, y: 1, z: 0 }), { x: sign, y: 0, z: 0 }, 1e-12));
+  }
+});
+
+test("a sloping flank supports the pad across its full width", (): void => {
+  const support: IAutoMovieModelShape = {
+    type: "convex", points: corners.map(({ x, y, z }) => ({ x, y, z: z + y })),
+  };
+  const model = placed({ ...pad, length: 1, segments: 1 }, support);
+  const inner: IAutoMovieVector3 = end(model, 0, "min");
+  assert.ok(vclose(inner, { x: 0.5, y: 0, z: 1.5 }, 1e-12));
+});
+
+test("a transverse cut follows a translated oval with domed ends", (): void => {
+  const model = placed({
+    ...pad, plane: { part: null, offset: { z: 3 }, facing: { out: { x: 0, y: 0, z: 1 } } },
+    out: { x: 0, y: 1, z: 0 }, length: 1,
+  }, {
+    type: "oval", across: 1, along: 1, sides: 32, latitudes: 4, start: 1, end: 1,
+    from: { part: null, offset: { x: 2, z: 1 } }, to: { part: null, offset: { x: 2, z: 4 } },
+  });
+  const inner: IAutoMovieVector3 = end(model, 3, "min");
+  assert.ok(inner.x > 2 && inner.y > 0 && nclose(inner.z, 3, 1e-12));
+  assert.ok(Math.hypot(inner.x - 2, inner.y) >= Math.cos(Math.PI / 32) - 1e-12);
+});
+
+test("a cut refuses missing support, degenerate stations and invalid dimensions independently", (): void => {
+  const invalid: (IAutoMovieModelShapeStrap | IAutoMovieModelShapeDrape)[] = [
+    { ...strap, round: "missing" }, { ...strap, round: "wrap" }, { ...strap, gap: -1 },
+    { ...strap, radius: 0 }, { ...strap, segments: 0 }, { ...strap, segments: 3.5 },
+    { ...strap, toward: { x: 0, y: 1, z: 0 } }, { ...strap, to: strap.from },
+    { ...pad, plane: { part: null, offset: { y: 2 } } }, { ...pad, toward: pad.out },
+    { ...pad, length: 9 }, { ...pad, width: 0 }, { ...pad, thickness: 0 },
+    { ...pad, length: Number.MIN_VALUE }, { ...pad, length: 8, segments: 1 },
+  ];
+  for (const shape of invalid) {
+    const result = layout(shape);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments.slice(0, 2), ["parts", 0]);
+  }
+  assert.ok(!layout(pad, { type: "sphere", radius: 1 }).success);
+  assert.ok(!layout(strap, { type: "tube", segments: 4,
+    stations: [{ y: -1, outer: 2, inner: 1 }, { y: 1, outer: 2, inner: 1 }],
+  }).success);
+});
+
+test("the last addressable station fits the course limit and larger requests refuse before expansion", (): void => {
+  for (const shape of [strap, pad]) {
+    for (const segments of [10001, 0xfffffffe])
+      assert.ok(!layout({ ...shape, segments }).success);
+    const model = placed({ ...shape, segments: 10000 });
+    const last: IAutoMovieVector3 = end(model, 9999, "max");
+    if (shape.type === "strap") assert.ok(vclose(last, { x: 1.25, y: 0, z: 0 }, 1e-12));
+    else assert.ok(nclose(last.x, 1.25, 1e-12));
+  }
+});
