@@ -9,6 +9,7 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
   let view: DataView = new DataView(bytes.buffer);
   let offset: number = 0;
   let payload: number = 0;
+  let unordered: boolean = false;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
 
@@ -106,8 +107,10 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     } else if (item instanceof Map) {
       tag(9);
       length(item.size);
-      const ordered: unknown[] = [...item.keys()].sort(compareKeys);
+      const keys: unknown[] = [...item.keys()];
+      const ordered: unknown[] = keys.slice().sort(compareKeys);
       for (const [index, key] of ordered.entries()) {
+        if (!Object.is(key, keys[index])) unordered = true;
         if (index && compareKeys(ordered[index - 1], key) === 0)
           throw new TypeError("Duplicate structural map key");
         write(key);
@@ -128,5 +131,5 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     active.delete(item);
   }
   write(value);
-  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload };
+  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload, unordered };
 }

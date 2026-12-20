@@ -1,10 +1,11 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { digest } from "../content";
+import { digest, encode, type IEncoding, orderMaps } from "../content";
 import type { IFrame } from "./IFrame";
 import type { IIntern } from "./IIntern";
 import type { IMemo } from "./IMemo";
@@ -43,11 +44,18 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const frame: IFrame = request.frame;
     const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
       ? store.values.get(key.input) : undefined;
-    const input: string = argument ? (argument.inputDigest ??= digest(key.input)) : digest(key.input);
+    let input: string;
+    let ordered: IAutoMovieCompilerRegistry.IKey<unknown> = key;
+    if (argument) input = argument.inputDigest ??= digest(key.input);
+    else {
+      const encoded: IEncoding = encode(key.input, store.handles);
+      input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
+      if (encoded.unordered) ordered = orderMaps(key);
+    }
     const content: string = digest([query.name, key.type, input, key.occurrence]);
     const local: string = digest([request.namespace, content]);
     const id: string = store.memos.has(content) ? content : local;
-    const memo: IMemo = evaluate(request, id, query, key, true, content);
+    const memo: IMemo = evaluate(request, id, query, ordered, true, content);
     if (!request.stack.size && !memo.untracked)
       store.capture?.set(local, memo.value!.result);
     frame.reads.push({ type: "query", id: memo.id });

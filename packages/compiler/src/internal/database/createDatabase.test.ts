@@ -164,6 +164,49 @@ test("guards compare incremental, fresh, scoped and uncached results and count s
   }, (n) => n, []), /incremental/);
 });
 
+test("iterate map keys canonically in operations, published values and equivalent hits", (): void => {
+  const db: IDatabase = createDatabase();
+  let executions: number = 0;
+  const call = db.register<Map<number, string>, readonly Map<number, string>[], never, "content">({
+    keying: "content", name: "map",
+    execute(_ctx, key) {
+      ++executions;
+      assert.deepEqual([...key.input.keys()], [2, 10]);
+      return { success: true, value: [new Map([...key.input].reverse())] };
+    },
+  });
+  const input: Map<number, string> = new Map([[10, "ten"], [2, "two"]]);
+  for (const map of [input, new Map([...input].reverse())]) {
+    const result: ReturnType<typeof call> = read(db, (ctx) => call(ctx, { type: "content", input: map }));
+    assert.ok(result.success);
+    assert.deepEqual([...result.value[0].keys()], [2, 10]);
+    result.value[0].clear();
+  }
+  assert.equal(executions, 1);
+  assert.deepEqual([...input.keys()], [10, 2]);
+});
+
+test("placement keys distinguish owners, calls and repeat ordinals", (): void => {
+  const db: IDatabase = createDatabase();
+  let executions: number = 0;
+  const fetch = db.register<string, string, never, "occurrence">({
+    name: "place", keying: "occurrence",
+    execute(_ctx, key) {
+      ++executions;
+      return { success: true, value: key.input };
+    },
+  });
+  for (const owner of ["left", "right"])
+    for (const call of ["a", "b"])
+      for (const iteration of [0, 1, 1])
+        assert.equal(read(db, (ctx) => fetch(ctx, {
+          type: "occurrence", input: "same",
+          occurrence: { owners: [{ type: "shot", id: owner }], calls: [call], iterations: [iteration] },
+        })).value, "same");
+  assert.equal(executions, 8);
+  assert.equal(db.store.interned.size, 1);
+});
+
 test("untracked reads cannot be reused by parents across requests", () => {
   const db: IDatabase = createDatabase();
   let serial: number = 0;
