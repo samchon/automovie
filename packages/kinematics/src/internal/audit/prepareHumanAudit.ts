@@ -23,6 +23,7 @@ import { prepareContinuity } from "./prepareContinuity";
 import { preparePairs } from "./preparePairs";
 import { prepareRange } from "./prepareRange";
 import { readSupport } from "./readSupport";
+import { sameJointFrames } from "./sameJointFrames";
 
 export function prepareHumanAudit(reader: Reader, id: string, full: boolean, interval: Reader["interval"]) {
   const rig = rigsOf(reader)?.get(id);
@@ -42,6 +43,14 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
   const faults: Human.IFinding[] = [];
   const samples: number[] = [];
   let firstCenter: Vector | null = null;
+  let priorFeet: Reader.IContact[] = [];
+  let previousLoads: Reader.IContact[] = [];
+  const airborne = rig?.airborne ?? [];
+  const bearingWindows = contacts.filter((c) => c.kind === "grip"
+    ? (c.load ?? 0) > 0 && (c.support.kind === "ground" ||
+      (c.support.kind === "prop" && c.support.carries === false &&
+        !c.support.followDisplayedHand && c.support.materialParticle === undefined))
+    : c.kind !== "strike" && c.load !== 0);
   let priorTime: number | undefined;
   let previous: Vector | null = null;
   let previousSupports: NonNullable<ReturnType<typeof readSupport>>[] = [];
@@ -88,8 +97,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
     const time = sample.filmSecond;
     const signature = humanSignature(row, rig);
     const center = signature.centre();
-    const active = contacts.filter((c) => c.start <= time && time <= c.end);
-    const bearing = active.filter((c) => c.load !== 0 && c.kind !== "grip" && c.kind !== "strike");
+    const bearing = bearingWindows.filter((c) => c.start <= time && time <= c.end);
     const feet = bearing.filter((c) => c.part === "leftFoot" || c.part === "rightFoot");
     const solved = reader.simulations.some(({ window }) => window.start <= time && time <= window.end &&
       window.released?.includes(id));
@@ -114,25 +122,35 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
         unresolved("afloat", time, "The sole height has no independently supported bearing threshold.");
       if (slip > 0) unresolved("loose", time, "No measured plant speed limit is available.");
     }
-    const double = !solved && new Set(feet.map((c) => c.part)).size === 2 && feet.length === bearing.length;
-    if (double) {
-      if (!center || supports.length !== feet.length || !supports.every((s) => s.patch.length))
-        unresolved("balance", time, "The mass profile or a bearing patch is missing.");
-      else if (previous && priorTime !== undefined) {
-        // Pinocchio b4a22836 unittest/com.cpp:239-252. Sampled secants only.
-        const velocity = V.scale(V.subtract(center, previous), 1 / (time - priorTime));
-        if (firstCenter) capture(priorTime, firstCenter, velocity, previousSupports);
-        capture(time, center, velocity, supports);
-      } else firstCenter = center;
-    } else if (!solved && !bearing.length && !actions.some((a) => a.interval.start <= time &&
-      time <= a.interval.end && a.entryBase === a.exitBase &&
-      (a.entryBase === "airborne" || a.entryBase === "immersed" || a.entryBase === "hanging")))
-      unresolved("balance", time, "The performance has no resolved bearing contacts.");
-    if (firstCenter && priorTime !== undefined) {
-      if (!double || !center || !previous) unresolved("balance", priorTime, "No neighbouring mass observation.");
+    // Grip loads participate in statics only. At a contact handoff the
+    // inclusive windows can overlap, so never extend a secant across it.
+    if (!solved && bearing.some((c) => c.kind === "grip") && supports.length !== bearing.length)
+      unresolved("statics", time, "A loaded grip lacks a displayed material frame.");
+    const double = !solved && feet.length === 2 && bearing.length === 2 && feet[0]!.part !== feet[1]!.part;
+    const covered = double && center && supports.length === feet.length;
+    const adjacent = covered && previous && priorTime !== undefined && time > priorTime &&
+      priorFeet.length === feet.length && feet.every((foot, i) => foot === priorFeet[i]) &&
+      !airborne.some((span) => span.start < time && span.end > priorTime!) &&
+      !bearingWindows.some((c) => c.start > priorTime! && c.end < time);
+    if (firstCenter && !adjacent) {
+      unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
       firstCenter = null;
     }
-    previous = center;
+    if (double && !covered)
+      unresolved("balance", time, "The mass profile or a bearing patch is missing.");
+    else if (adjacent && previous && center && priorTime !== undefined) {
+      // Pinocchio b4a22836 unittest/com.cpp:239-252. Sampled secants only.
+      const velocity = V.scale(V.subtract(center, previous), 1 / (time - priorTime));
+      if (firstCenter) capture(priorTime, firstCenter, velocity, previousSupports);
+      capture(time, center, velocity, supports);
+      firstCenter = null;
+    } else if (covered) firstCenter = center;
+    else if (!solved && !bearing.length && !airborne.some((span) => span.start <= time && time <= span.end) &&
+        !actions.some((a) => a.interval.start <= time && time <= a.interval.end &&
+          a.entryBase === a.exitBase && (a.entryBase === "airborne" || a.entryBase === "immersed")))
+      unresolved("balance", time, "The performance has no resolved bearing contacts.");
+    priorFeet = covered ? feet : [];
+    previous = covered ? center : null;
     priorTime = time;
     previousSupports = supports;
     if (!full) return signature;
@@ -155,6 +173,10 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
           !feet.some((c) => c.part === name))
         unresolved("skate", time, "No supported skating speed threshold is available.");
     }
+    const loaded = !solved && bearing.length > 0 && bearing.every((c) => c.load !== undefined);
+    const stationary = loaded && previousJoints && previousLoads.length === bearing.length &&
+      bearing.every((c, i) => c === previousLoads[i]) && sameJointFrames(previousJoints, signature.joints);
+    previousLoads = bearing;
     previousJoints = signature.joints;
     const overlap = self?.(signature.joints);
     if (!overlap) unresolved("tangle", time, "Self-contact requires posed physical segments.");
@@ -168,7 +190,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
       if ((joint.bone === "leftFoot" || joint.bone === "rightFoot") &&
           !feet.some((c) => c.part === joint.bone) && joint.flexion !== null)
         record("unloaded", time, joint.bone, joint.flexion, AutoMovieHumanAnkleDorsiflexion.unloaded + tolerance);
-    if (bearing.length && bearing.every((c) => c.load !== undefined) && !solved) {
+    if (stationary) {
       if (!center || !rig?.stature || supports.length !== bearing.length)
         unresolved("statics", time, "Load-weighted statics require body mass, contact points and measured stature.");
       else if (row.velocity === null || row.angularVelocity === null)
@@ -178,7 +200,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
         let sum: Vector = { x: 0, y: 0, z: 0 };
         for (const [i, c] of bearing.entries()) {
           const support = supports[i]!;
-          const point = c.material ? Rigid.preparePoint(support.frame)(c.material.point) : support.point;
+          const point = c.kind !== "grip" && c.material ? Rigid.preparePoint(support.frame)(c.material.point) : support.point;
           if (!point) {
             unresolved("statics", time, "A load has no material point.");
             break;

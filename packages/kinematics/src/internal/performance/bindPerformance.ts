@@ -122,6 +122,7 @@ export function bindPerformance(
     const rig = rigs.get(row.id);
     const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station);
     if (!animation.success) return animation;
+    if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
     plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value));
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;

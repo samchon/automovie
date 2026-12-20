@@ -18,6 +18,7 @@ import type { IBodyGeometry } from "./IBodyGeometry";
 export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
+  readonly airborne?: readonly Reader.IAction["interval"][];
   readonly steps?: readonly { action: Reader.IAction; clock: IStepClock }[];
   readonly measures?: ReadonlyMap<keyof IAutoMovieBodyMeasure, number>;
   readonly stature?: number;

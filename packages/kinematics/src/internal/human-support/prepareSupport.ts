@@ -91,6 +91,7 @@ export function prepareSupport(
     contacts: track.contacts.filter((c) => c.start <= interval.end)
       .map((c) => c.end <= interval.end ? c : { ...c, end: interval.end }),
     footfalls: track.footfalls.filter((f) => f.filmSecond <= interval.end),
+    airborne: track.airborne,
     footSpeed: track.footSpeed,
     knots: [...new Set([interval.start, ...track.knots.filter((t) => t <= interval.end), interval.end])]
       .sort((a, b) => a - b),

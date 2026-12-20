@@ -6,6 +6,8 @@ import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { rigsOf } from "../performance/retainedRigs";
 import { capturePoint } from "./capturePoint";
 import { humanSignature } from "./humanSignature";
+import { sameJointFrames } from "./sameJointFrames";
+import { worldJoints } from "./worldJoints";
 
 export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at, halfStep, pendulumHipHeights }) => {
   const t = at.filmSecond;
@@ -19,6 +21,8 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
     "measured hip height, posed masses and both complete soles", reason);
   const rig = rigsOf(reader)?.get(subject);
   if (!rig?.hipHeight || !(rig.hipHeight > 0)) return missing("No measured neutral hip height.");
+  if (rig.airborne?.some((span) => span.start < end && start < span.end))
+    return missing("The central difference crosses an unsupported flight.");
   // A centred difference uses position continuity. Inspect both limits of
   // each retained cut, including cuts that fall between the three samples.
   const bound = MotionEnvelope.of(reader)?.bound(subject, { start, end });
@@ -32,13 +36,14 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
     if (!observed) return missing("No observed pose at a motion boundary.");
     if (filmSecond === start || filmSecond === t || filmSecond === end) atBoundary.set(filmSecond, observed);
     const root = observed.root;
+    const joints = worldJoints(observed);
     for (const side of ["left", "right"] as const) {
       if (side === "left" ? filmSecond === start : filmSecond === end) continue;
       const limit = reader.read({ filmSecond, side });
       if (!limit.success) return limit;
-      const other = limit.value.performers.find((p) => p.id === subject)?.root;
-      if (!other || !V.equals(root.position, other.position) || !V.equals(root.rotation, other.rotation) ||
-          root.rotation.w !== other.rotation.w)
+      const other = limit.value.performers.find((p) => p.id === subject);
+      if (!other || !V.equals(root.position, other.root.position) || !V.equals(root.rotation, other.root.rotation) ||
+          root.rotation.w !== other.root.rotation.w || !sameJointFrames(joints, worldJoints(other)))
         return missing("A pose jumps inside the central difference window.");
     }
   }

@@ -111,13 +111,21 @@ export function prepareBar(
   const bones = held?.value.bones ?? rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
   const arms = barArms(rig, grips, bones, root);
   if (!arms) return fail("reference", "The bar needs two articulated arms.");
-  if (held) contacts.push(...held.value.contacts);
+  const share = (side: string) => hands.find((c) => c.effector.type === "hand" && c.effector.side === side)?.load?.share;
+  if (held) {
+    for (const contact of held.value.contacts) {
+      const load = share(contact.part === "leftHand" ? "left" : "right");
+      if (load !== undefined && load !== contact.load)
+        return fail("service", "Changing an entered grip load requires a transfer law.");
+      contacts.push(contact);
+    }
+  }
   else {
     const feet = barFeet(row, rig, bones, root, start, grip, prior, contacts, footfalls);
     if (!feet.success) return feet;
     if (cut >= grip) for (const { side, subject, point } of grips) contacts.push({
       performer, action: row.action, start: grip, end: Math.min(cut, release),
-      part: `${side}Hand`, kind: "grip", counterpart: subject, load: 1 / grips.length,
+      part: `${side}Hand`, kind: "grip", counterpart: subject, load: share(side) ?? 1 / grips.length,
       support: { kind: "prop", subject, point, carries: false },
     });
   }

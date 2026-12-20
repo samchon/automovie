@@ -380,6 +380,9 @@ function bind(
       apply(hold.action, hold.limb, hold.goal);
     return { pose, bones, motion, route, limbs, errors };
   }
-  return { at, contacts, footfalls, footSpeed, animated: supports.length + tracks.length + holds.length + walk.length > 0,
+  const airborne = supports.flatMap(({ row, track }) => (track.airborne ?? [])
+    .filter(({ start }) => start < row.interval.end)
+    .map(({ start, end }) => ({ start, end: Math.min(end, row.interval.end) })));
+  return { at, contacts, footfalls, footSpeed, airborne, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates } : null };
 }

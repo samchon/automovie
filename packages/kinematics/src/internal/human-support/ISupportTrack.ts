@@ -3,6 +3,8 @@ import type { AutoMovieHumanoidBone, IAutoMoviePerformanceReader as Reader } fro
 import type { ITravelPose } from "../human-travel/ITravelPose";
 
 export interface ISupportTrack {
+  /** Validated ballistic intervals in film seconds, before clipping to playback. */
+  readonly airborne?: readonly Reader.IAction["interval"][];
   readonly contacts: readonly Reader.IContact[];
   readonly footfalls: readonly Reader.IFootfall[];
   readonly knots: readonly number[];

@@ -28,7 +28,7 @@ export function barWindows(
   if (end === undefined || !(start <= cut && cut <= end && start < end && end - start <= Number.MAX_VALUE))
     return fail("timing", "The action needs a positive duration and a valid played interval.");
   if (props.stances || props.flights?.length || props.selfContacts?.length || props.balance !== "free" ||
-      row.overlay !== null || props.contacts.some((c) => c.load || c.friction !== undefined ||
+      row.overlay !== null || props.contacts.some((c) => (c.load && c.effector.type !== "hand") || c.friction !== undefined ||
         c.strideFor !== undefined || c.lift !== undefined))
     return fail("service", "A separate support, transfer, load or balance constraint needs a coupled fit.");
   const hands = props.contacts.filter((c) => c.effector.type === "hand");
@@ -42,6 +42,15 @@ export function barWindows(
   if (grip === undefined || release === undefined || !(start <= grip && grip < release && release <= end) ||
       begins(hands[1]!) !== grip || ends(hands[1]!) !== release)
     return fail("timing", "The grip windows must coincide on the action clock.");
+  const weighted = hands.filter((c) => c.load);
+  if (weighted.length) {
+    if (weighted.length !== hands.length || weighted.some(({ load }) =>
+      (load!.start !== undefined && times.get(load!.start) !== grip) ||
+      (load!.end !== undefined && times.get(load!.end) !== release)))
+      return fail("service", "A changing or partially specified load needs a transfer law.");
+    if (weighted.some(({ load }) => !(load!.share > 0 && load!.share < 1)))
+      return fail("range", "Each grip needs a finite, positive fraction below one.");
+  }
   const feet = new Set<string>();
   for (const c of props.contacts) {
     if (c.effector.type === "hand") continue;

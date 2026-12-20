@@ -37,6 +37,8 @@ export function readSupport(
   let point: Vector | undefined;
   let anchor: string = part;
   if (contact.region) point = signature.site(contact.region)?.position;
+  else if (contact.kind === "grip" && (part === "leftHand" || part === "rightHand"))
+    point = signature.site(part === "leftHand" ? "gripLeft" : "gripRight")?.position;
   else if (part === "leftFoot" || part === "rightFoot") {
     if (socket === undefined || typeof socket === "string" || socket.type === "named") {
       const choice = soleContact(signature, side, typeof socket === "string" ? socket : socket?.name, local);

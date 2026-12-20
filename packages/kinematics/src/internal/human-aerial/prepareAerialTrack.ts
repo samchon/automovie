@@ -167,6 +167,7 @@ export function prepareAerialTrack(
       velocity: sample.velocity, angularVelocity: pose?.angularVelocity ?? zero, joints: pose?.joints ?? [], limbs };
   }
   return { success: true, value: {
+    airborne: flight ? [{ start: release, end: touch }] : undefined,
     at, contacts, footfalls, footSpeed, knots: [...knots].filter((t) => t <= cut).sort((a, b) => a - b),
   } };
 }

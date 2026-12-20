@@ -346,5 +346,5 @@ export function prepareBearings(
   const ordered = [...knots].sort((a, b) => a - b);
   const footSpeed = !trunk.length && flights.length
     ? supportFootSpeed(input, ordered, flights, bearings, body, path) : undefined;
-  return { success: true, value: { contacts, footfalls, knots: ordered, footSpeed, at } };
+  return { success: true, value: { contacts, footfalls, knots: ordered, airborne: flights, footSpeed, at } };
 }

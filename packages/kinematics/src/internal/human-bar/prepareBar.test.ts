@@ -188,3 +188,16 @@ test("refuse absent, coincident or unreachable grips and out-of-range shoulder e
   const low = prepareBar(action, part, body, root, [], [], () => ({ ...bar, position: { ...bar.position, y: 2 } }));
   assert.ok(!low.success && low.errors.some((e) => e.kind === "support"));
 });
+test("a mount publishes the authored load on each grip and refuses a partial split", () => {
+  const { action, part, contacts } = exercise(false);
+  const hands = contacts.filter((c) => c.kind === "grip");
+  hands[0]!.load = { share: 0.25 };
+  assert.ok(!prepareBar(action, part, rig(), root, [], [], station).success);
+  hands[1]!.load = { share: 0.75 };
+  const result = prepareBar(action, part, rig(), root, [], [], station);
+  assert.ok(result.success);
+  const grips = result.value.contacts.filter((c) => c.kind === "grip");
+  assert.equal(grips.find((c) => c.part === "leftHand")?.load, 0.25);
+  assert.equal(grips.find((c) => c.part === "rightHand")?.load, 0.75);
+});
+

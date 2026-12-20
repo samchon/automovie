@@ -56,6 +56,7 @@ function take(
   at: (t: number) => Reader.ISubject,
   contacts: Reader.IContact[] = feet,
   actions: Reader.IAction[] = [action],
+  airborne: Reader["interval"][] = [],
 ): Reader {
   return preparePerformanceReader({
     actions, events: [], cues: [], contacts, simulations: [], interactions: [], custody: [],
@@ -63,7 +64,7 @@ function take(
     filmSecond, performers: [at(filmSecond)], shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
   } }), undefined, { declarations: [{ id: "glass",
     points: { rim: { point: origin, normal: { ...origin, y: -1 } } }, frame: { ...frame, position: { ...origin, y: 1 } } }],
-    sites: new Map() }, undefined, new Map([["a", { human: true, hipHeight: 1, parents: new Map(), sites: new Map(), profile }]]));
+    sites: new Map() }, undefined, new Map([["a", { human: true, hipHeight: 1, stature: 2, airborne, parents: new Map(), sites: new Map(), profile }]]));
 }
 function audit(reader: Reader) {
   return installAudit({ prepare: () => ({ success: true, value: reader }) });
@@ -311,7 +312,7 @@ test("two complete soles bound a signed stability margin at a covered central ob
     site("heelLeft", 1, 0, -1), site("ballLeft", 1, 0, 0), site("toeLeft", 1, 0, 1),
     site("heelRight", -1, 0, -1), site("ballRight", -1, 0, 0), site("toeRight", -1, 0, 1)] });
   const channel = { type: "position", entity: "a", name: "root", frame: "world" } as const;
-  function tracked(x: number, tracks: IPlacedTrack[] = []): Reader {
+  function tracked(x: number, tracks: IPlacedTrack[] = [], jumpLimb = false): Reader {
     const plan = prepareRootTracks(soles(x), [{ entryId: "a", id: "hip", partId: "hips", anchored: false,
       material: null, frame, geometry: { kind: "sphere", radius: 0.125 },
       bounds: { min: { x: -0.125, y: -0.125, z: -0.125 }, max: { x: 0.125, y: 0.125, z: 0.125 } } }], tracks, interval);
@@ -319,7 +320,8 @@ test("two complete soles bound a signed stability margin at a covered central ob
       actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
     }, interval, (instant) => {
       const sample = plan.sample(instant);
-      return { success: true, value: { filmSecond: instant.filmSecond, performers: [sample.subject],
+      const subject = jumpLimb && instant.side === "left" ? soles(2) : sample.subject;
+      return { success: true, value: { filmSecond: instant.filmSecond, performers: [subject],
         shapes: sample.shapes, effects: [], flights: [], inHand: [], groupContacts: [] } };
     }, take(() => soles(x)));
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope([plan]) });
@@ -329,6 +331,7 @@ test("two complete soles bound a signed stability margin at a covered central ob
   const motion = audit(still);
   const request = { subject: "a", at: { filmSecond: 0.5 }, halfStep: 1 / 240, pendulumHipHeights: 1.34 };
   assert.equal(motion.stabilityMargin(still, request).value, 1);
+  assert.ok(!motion.stabilityMargin(tracked(0, [], true), request).success);
   assert.equal(motion.stabilityMargin(tracked(2), request).value, -1);
   const moving = tracked(0, [{ performer: "a", action: "walk", start: 0, end: 1, stop: 1,
     command: { type: "curve", start: "start", end: "end", shape: "linear",
@@ -470,5 +473,37 @@ test("speed uses adjacent samples, timestamps the later sample and refuses incom
   const missing = { type: "site", performer: "a", path: ["fistLeft"] } as const;
   assert.equal(motion.peakSpeed(reader, { at, frames: [...frames, missing] }).success, false);
   assert.equal(motion.distancePeaks(reader, { at, pairs: [{ first: frames[0], second: missing }], above: 0 }).success, false);
+});
+test("the capture secant restarts after a flight with no extrapolation across the gap", () => {
+  const plants = feet.flatMap((foot) => [{ ...foot, end: 0.25 }, { ...foot, start: 0.75 }]);
+  const actor = (t: number) => person(t === 0.5 ? 10 : 0);
+  const grid = { numerator: 4, denominator: 1 };
+  const reader = take(actor, plants, [action], [{ start: 0.25, end: 0.75 }]);
+  const result = audit(reader).audit(reader, grid);
+  assert.ok(result.success);
+  assert.equal(result.value[0]?.verdict.type, "sampled");
+  assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.75, 1]);
+  const unknown = take(actor, plants);
+  const gap = audit(unknown).audit(unknown, grid);
+  assert.ok(gap.success && gap.value[0]?.verdict.type === "undecided");
+});
+
+test("stationary suspension uses each displayed grip and its own load without a floor polygon", () => {
+  const grips: Reader.IContact[] = (["leftHand", "rightHand"] as const).map((part, i) => ({
+    performer: "a", action: "stand", kind: "grip", part, counterpart: null, start: 0, end: 1,
+    load: i ? 0.75 : 0.25, support: { kind: "ground", frame },
+  }));
+  const held = (x: number) => take(() => ({ ...person(x),
+    frames: [...person(x).frames, site("gripLeft", -1, 2, 0), site("gripRight", 1, 2, 0)] }), grips);
+  const centered = held(0.5);
+  const result = audit(centered).humanVerdicts(centered, rate);
+  assert.ok(result.success && !result.value.errors?.some((e) => e.axis === "balance" || e.axis === "statics"));
+  assert.ok(!result.value.findings.some((f) => f.check === "statics"));
+  const offset = held(0);
+  const report = audit(offset).humanVerdicts(offset, rate);
+  assert.ok(report.success && report.value.findings.some((f) => f.check === "statics" && f.value === 0.5));
+  const absent = take(() => person(), grips.map(({ load, ...contact }) => contact));
+  const unresolved = audit(absent).audit(absent, rate);
+  assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
 });
 
