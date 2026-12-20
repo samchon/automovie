@@ -25,6 +25,7 @@ import type {
 } from "../human";
 import type { IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { AutoMovieHumanoidBone, AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
@@ -107,6 +108,8 @@ export interface IAutoMovieModelProducts {
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
   /** Bind anatomical modules to a canonical motion rig without requiring a physical profile. */
   readonly humanoid: IAutoMovieModelProducts.IHumanoid;
+  /** Resolve one measured material frame without a drive profile. */
+  readonly humanoidSite: IAutoMovieModelProducts.IHumanoidSite;
   readonly jointTable: IAutoMovieHumanJointTable;
   /** Evaluate the selected control against this pose, including related axes. */
   readonly control: IAutoMovieModelProducts.IControl;
@@ -177,6 +180,12 @@ export namespace IAutoMovieModelProducts {
     readonly positions: readonly number[];
     /** Outward triangles in the same basis, three zero-based indices per face. */
     readonly indices: readonly number[];
+  }
+
+  /** Oriented material site in the carrying bone's rest frame. */
+  export interface IHumanoidSite extends IAutoMovieHumanoidSurfaces.IFrame {
+    /** Unit tangent along local +Z with the outward normal along local +Y. */
+    readonly forward: IAutoMovieVector3;
   }
 
   /** Canonical T-pose with one carrier for each retained anatomical joint. */

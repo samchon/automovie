@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanPoseChannel,
+  AutoMovieHumanoidRegion,
+  AutoMovieHumanoidSocket,
   AutoMovieModelMaterial,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSelection,
@@ -103,6 +105,7 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IArguments {
     readonly control: IAutoMovieCompilerModel.IControl;
     readonly kinematics: IAutoMovieCompilerModel.IKinematics;
+    readonly humanoidSite: IAutoMovieCompilerModel.IHumanoidSite;
     readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
     readonly dressed: IAutoMovieCompilerModel.IDressed;
     readonly section: IAutoMovieCompilerModel.ISection;
@@ -118,6 +121,12 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IControl {
     readonly path: AutoMovieHumanPoseChannel;
     readonly pose: IAutoMovieHumanInput.IPose;
+  }
+
+  /** Select one material frame from the measured side of the body. */
+  export interface IHumanoidSite {
+    /** Shared names select the oriented socket. Refuse missing measurements. */
+    readonly site: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion;
   }
 
   /** Pose the measured modules on the canonical rig. */
@@ -200,7 +209,7 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "anthropometry" | "measure" | "skeleton" | "humanoid" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
+    Name extends "anthropometry" | "measure" | "skeleton" | "humanoid" | "humanoidSite" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation"
         ? IAutoMovieCompilerModel.IInput<"skin">

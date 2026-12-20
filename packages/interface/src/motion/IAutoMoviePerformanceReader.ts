@@ -250,9 +250,14 @@ export namespace IAutoMoviePerformanceReader {
     readonly placement: IAutoMovieMotionPlacement | null;
     /** Requested part, site and joint transformations in request order. */
     readonly frames: readonly IAutoMoviePerformanceReader.IFrame[];
-    /** Reachable humanoid bones for a keypoint request, null without that projection. */
+    /** Model-local bones for a keypoint request. The joint frames above include world placement. */
     readonly bones: IAutoMovieResolvedBones | null;
-    /** Human-space placements in polygonBind order, null unless requested. */
+    /**
+     * World placements in polygonBind order, null unless requested.
+     *
+     * The Human basis is +X forward, +Y up and +Z left. Apply only the
+     * basis conversion at the parent. Spawn and pose root are included.
+     */
     readonly polygon: readonly IAutoMovieHumanBonePlacement[] | null;
     /** Local to world, in metres. */
     readonly root: IAutoMovieRigidTransform;
