@@ -26,7 +26,7 @@ export interface IAutoMovieMotionHumanEach {
    * A missing or refused prerequisite skips even the live group lookup.
    * Only available after the fixed parts.
    */
-  readonly over?: readonly number[];
+  readonly over?: readonly string[];
 
   /**
    * Normally evaluate after the fixed parts on the final context. Before

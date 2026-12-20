@@ -16,10 +16,11 @@ import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovement
 import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovementVehicle";
 
 /**
- * The movement of something other than a person, as plain data. A movement
- * that starts from another names it, and one object named twice is one movement.
+ * Inline movements are independent occurrences even when authored with
+ * the same object. Reuse a placed result explicitly by performer and action.
  */
 export type IAutoMovieMotionMovement =
+  | IAutoMovieMotionMovement.IOccurrence
   | IAutoMovieMotionMovementClothClosure
   | IAutoMovieMotionMovementClothDressing
   | IAutoMovieMotionMovementClothFollow
@@ -36,3 +37,14 @@ export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovementRigid
   | IAutoMovieMotionMovementSurface
   | IAutoMovieMotionMovementVehicle;
+
+export namespace IAutoMovieMotionMovement {
+  /** The placed track or a named action on it. Cycles and ambiguity refuse. */
+  export interface IOccurrence {
+    readonly type: "occurrence";
+    readonly performer: string;
+    readonly action?: string;
+    /** Require a specific output when an action publishes multiple movements. */
+    readonly output?: string;
+  }
+}

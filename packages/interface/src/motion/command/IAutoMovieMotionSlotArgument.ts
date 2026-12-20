@@ -10,7 +10,7 @@ export interface IAutoMovieMotionSlotArgument {
   /** Bind an earlier result of the same kind. */
   readonly type: "slot";
 
-  /** Id of an earlier scalar, leggedMove or ackermannDrive in the caller. */
+  /** An earlier scalar or result accepted by the child's receive operation. */
   readonly slot: string;
 
   /** Matching local parameter name in the called scope. */

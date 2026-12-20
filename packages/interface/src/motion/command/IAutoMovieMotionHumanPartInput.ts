@@ -47,7 +47,7 @@ export interface IAutoMovieMotionHumanPartInput {
    * Require all listed earlier outcomes to succeed before resolving any
    * layer or live operand. This guard leaves the context unchanged.
    */
-  readonly requires?: readonly number[];
+  readonly requires?: readonly string[];
 
   /**
    * Earlier part slots to layer beneath this operation, in application order.
@@ -56,5 +56,5 @@ export interface IAutoMovieMotionHumanPartInput {
    * A refused or suppressed prerequisite skips this input and its aliases
    * without reading the operand or duplicating the earlier finding.
    */
-  readonly over?: readonly number[];
+  readonly over?: readonly string[];
 }

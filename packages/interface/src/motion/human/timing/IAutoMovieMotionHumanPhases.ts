@@ -123,7 +123,7 @@ export namespace IAutoMovieMotionHumanPhases {
     /** Read the length from the action's parameters. */
     type: "parameter";
 
-    /** The parameter's name; its value is a number of seconds, 0 or more. */
+    /** Name of a seconds parameter on the duration clock in this role's program. */
     name: string;
   }
 

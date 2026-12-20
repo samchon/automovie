@@ -1,5 +1,4 @@
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanBody } from "../../human/body/IAutoMovieMotionHumanBody";
 
 /**
  * A piece worn on the body part it covers, such as a helmet, a cuirass or a
@@ -20,7 +19,7 @@ export interface IAutoMovieMotionMateSegment {
   readonly type: "segment";
 
   /** The wearer. */
-  readonly body: Pick<IAutoMovieMotionHumanBody, "profile">;
+  readonly wearer: string;
 
   /** The bone the piece rides. */
   readonly bone: AutoMovieHumanoidBone;

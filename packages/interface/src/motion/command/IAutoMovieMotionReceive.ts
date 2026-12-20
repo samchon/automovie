@@ -14,5 +14,5 @@ export interface IAutoMovieMotionReceive {
   readonly input: string;
 
   /** Native result kind, including the law's refusal policy. */
-  readonly kind: "leggedMove" | "ackermannDrive";
+  readonly kind: "leggedMove" | "ackermannDrive" | "flightImpact";
 }

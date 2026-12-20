@@ -11,8 +11,8 @@
  * @example
  *   // The scene chooses whether the free hand steadies the prop.
  *   const parts = [
- *     { type: "input", operation: "gripOn", index: 0 },
- *     { type: "inputs", index: 0, over: [0, 1] },
+ *     { type: "input", operation: "gripOn", index: 0, as: "grip" },
+ *     { type: "inputs", index: 0, over: ["base", "grip"] },
  *   ];
  */
 export interface IAutoMovieMotionHumanPartInputs {
@@ -32,7 +32,7 @@ export interface IAutoMovieMotionHumanPartInputs {
    * Earlier part slots to layer beneath each of the operations. Omission keeps
    * the action's own context.
    */
-  readonly over?: readonly number[];
+  readonly over?: readonly string[];
 
   /**
    * Whether each operation also lies over the ones before it in the group, as

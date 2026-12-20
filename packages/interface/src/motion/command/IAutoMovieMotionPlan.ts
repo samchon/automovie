@@ -1,4 +1,5 @@
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMoviePerformanceReader } from "../IAutoMoviePerformanceReader";
 import type { IAutoMovieMotionBinding } from "./IAutoMovieMotionBinding";
 import type { IAutoMovieMotionEmitOutput } from "./IAutoMovieMotionEmitOutput";
 import type { IAutoMovieMotionOutput } from "./IAutoMovieMotionOutput";
@@ -14,7 +15,9 @@ export interface IAutoMovieMotionPlan {
    * Resolve all declared outputs and mandatory effects in authored order.
    *
    * @param inputs Named values and references for this placement.
-   * @param onEvent Called once per reached event in execution order, even
+   * @param options Select the placement context for performer and entity
+   *   references. Without it only self-contained operations can bind.
+   *   The observer runs once per reached event in execution order, even
    *   when selecting a scalar port. A later refusal leaves prior deliveries
    *   intact. The callback receives no receiver. A throw exits immediately
    *   without committing this binding. A successful nested bind remains valid.
@@ -28,6 +31,9 @@ export interface IAutoMovieMotionPlan {
    */
   bind(
     inputs: readonly IAutoMovieMotionBinding[],
-    onEvent?: (event: IAutoMovieMotionEmitOutput) => void,
+    options?: {
+      readonly performance?: IAutoMoviePerformanceReader.ISource;
+      readonly onEvent?: (event: IAutoMovieMotionEmitOutput) => void;
+    },
   ): IAutoMovieResult<readonly IAutoMovieMotionOutput[], IAutoMovieMotionProgramError, readonly IAutoMovieMotionOutput[] | null>;
 }

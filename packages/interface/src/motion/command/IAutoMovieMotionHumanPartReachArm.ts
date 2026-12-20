@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanPartPrepared } from "./IAutoMovieMotionHumanPartPrepared";
 
 /** Prepare a staged arm trajectory and its supporting body motion on the active clock. */
 export interface IAutoMovieMotionHumanPartReachArm<
@@ -8,5 +9,8 @@ export interface IAutoMovieMotionHumanPartReachArm<
   readonly type: "reachArm";
 
   /** Live targets, optional body recourse and stages resolved only after the input guards. */
-  readonly props: Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases">;
+  readonly props: Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases" | "beneath"> & {
+    /** Earlier slot on this clock, or an earlier command's admitted part. */
+    readonly beneath?: string | IAutoMovieMotionHumanPartPrepared;
+  };
 }
