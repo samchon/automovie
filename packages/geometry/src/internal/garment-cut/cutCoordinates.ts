@@ -21,8 +21,8 @@ export function cutCoordinates(
   function read(c: IAutoMovieGarmentDeclaration.Coordinate): number {
     if (typeof c === "number") return c;
     let total: number = c.at;
-    for (const [name, share] of Object.entries(c.plus ?? {}))
-      total += share * cutAmount(values, name);
+    for (const name of Object.keys(c.plus ?? {}).sort())
+      total += c.plus![name]! * cutAmount(values, name);
     for (const term of c.of ?? []) {
       const a: IAutoMovieVector2 = point(term.from);
       const b: IAutoMovieVector2 = point(term.to);

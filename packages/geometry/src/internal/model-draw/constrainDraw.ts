@@ -14,7 +14,8 @@ export function constrainDraw(
     if (!coefficient) continue;
     let low: number = 0;
     let high: number = 0;
-    for (const [other, factor] of Object.entries(row.terms)) {
+    for (const other of Object.keys(row.terms).sort()) {
+      const factor: number | undefined = row.terms[other];
       if (other === name || !factor) continue;
       const fixed: number | undefined = selected.get(other);
       const a: number = factor * (fixed ?? active.get(other)!.minimum);

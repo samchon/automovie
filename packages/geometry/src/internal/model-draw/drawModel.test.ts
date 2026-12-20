@@ -26,10 +26,18 @@ test("each dimension owns a stream and fixed siblings restrict a coupled band", 
   assert.deepEqual(forced.value.dimensions, { width: 3, height: 1, sum: 4 });
 });
 
+test("cold draws are independent of option and dimension record insertion order", (): void => {
+  const a: IAutoMovieModelDraw = { ...box, seed: 11, choices: { kind: { options: { a: {}, b: {} } } },
+    constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }] };
+  const b: IAutoMovieModelDraw = { ...a, units: { sum: "m", height: "m", width: "m" },
+    choices: { kind: { options: { b: {}, a: {} } } } };
+  assert.deepEqual(drawModel(a), drawModel(b));
+});
+
 test("a draw reports both fixed range errors, missing seeds and incompatible units", (): void => {
   const invalid: ReturnType<typeof drawModel> = drawModel({ ...box, fixed: { width: 0, height: 4 } });
   assert.ok(!invalid.success);
-  assert.deepEqual(invalid.errors.slice(0, 2).map((e) => e.segments), [["fixed", "width"], ["fixed", "height"]]);
+  assert.deepEqual(invalid.errors.slice(0, 2).map((e) => e.segments), [["fixed", "height"], ["fixed", "width"]]);
   assert.ok(!drawModel(box).success);
   assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
 });

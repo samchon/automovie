@@ -27,14 +27,14 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   const values: Map<string, number> = new Map();
   const figures: Map<string, string> = new Map();
   const bands: Map<string, IAutoMovieModelBand> = new Map();
-  const raw = new Map(Object.entries(draw.bands ?? {}));
-  const laws = new Map(Object.entries(draw.laws ?? {}));
+  const raw = new Map(Object.entries(draw.bands ?? {}).sort(compare));
+  const laws = new Map(Object.entries(draw.laws ?? {}).sort(compare));
   const narrows: Map<string, IAutoMovieModelBand[]> = new Map();
   const visiting: Set<string> = new Set();
   if (draw.seed !== undefined && !Number.isSafeInteger(draw.seed))
     refuse(["seed"], "The seed must be a safe integer.");
   select(draw.choices ?? {});
-  for (const [name, unit] of Object.entries(draw.units)) {
+  for (const [name, unit] of Object.entries(draw.units).sort(compare)) {
     const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(name);
     const limit: IAutoMovieModelLimit | undefined = draw.limits?.[name];
     const fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, name) ? draw.fixed?.[name] : undefined;
@@ -109,7 +109,7 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   }
   for (const row of rows) {
     let total: number = 0;
-    for (const [name, factor] of Object.entries(row.terms))
+    for (const [name, factor] of Object.entries(row.terms).sort(compare))
       if (factor) total += factor * values.get(name)!;
     if (!(Number.isFinite(total) && total >= (row.minimum ?? -Infinity) && total <= (row.maximum ?? Infinity)))
       refuse(["constraints", draw.constraints!.indexOf(row)], row.reason);
@@ -160,8 +160,8 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   }
 
   function select(choices: Readonly<Record<string, IAutoMovieModelChoice>>): void {
-    for (const [axis, choice] of Object.entries(choices)) {
-      const keys: string[] = Object.keys(choice.options);
+    for (const [axis, choice] of Object.entries(choices).sort(compare)) {
+      const keys: string[] = Object.keys(choice.options).sort();
       if (!keys.length || options.has(axis) || (choice.value === undefined && draw.seed === undefined)) {
         refuse(["choices", axis], "Give a unique axis, options and a choice or seed.");
         continue;
@@ -173,15 +173,15 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
         continue;
       }
       options.set(axis, name);
-      for (const [key, value] of Object.entries(option.figures ?? {})) {
+      for (const [key, value] of Object.entries(option.figures ?? {}).sort(compare)) {
         if (value === undefined) continue;
         if (values.has(key) || !Object.hasOwn(draw.units, key)) refuse(["choices", axis], `Conflicting figure ${key}`);
         values.set(key, value);
         figures.set(key, name);
       }
-      for (const [key, band] of Object.entries(option.bands ?? {})) if (band) raw.set(key, band);
-      for (const [key, law] of Object.entries(option.laws ?? {})) if (law) laws.set(key, law);
-      for (const [key, band] of Object.entries(option.narrows ?? {}))
+      for (const [key, band] of Object.entries(option.bands ?? {}).sort(compare)) if (band) raw.set(key, band);
+      for (const [key, law] of Object.entries(option.laws ?? {}).sort(compare)) if (law) laws.set(key, law);
+      for (const [key, band] of Object.entries(option.narrows ?? {}).sort(compare))
         if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
       select(option.choices ?? {});
     }
@@ -198,5 +198,10 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   function refuse(path: (string | number)[], reason: string): void {
     errors.push(familyFinding("model.draw", "range", path, null, reason,
       `Correct the named measurement or option in ${draw.family}.`));
+  }
+
+  // Record order is immaterial to compiler content identity.
+  function compare(a: readonly [string, unknown], b: readonly [string, unknown]): number {
+    return a[0] < b[0] ? -1 : a[0] === b[0] ? 0 : 1;
   }
 }
