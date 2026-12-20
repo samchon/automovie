@@ -135,8 +135,15 @@ export function prepareReach(
     const u = share(fraction);
     return { position: V.prepareLerp(a.position, b.position)(u), rotation: Q.prepareSlerp(a.rotation, b.rotation)(u) };
   }
+  const target = opening.type === "goal" ? opening.goal.target : undefined;
+  const free = stages.length === 1 && !elbow && !enteredWrist && !held &&
+    target?.type === "proportional" && target.of.type === "link" &&
+    (target.of.entity === undefined || target.of.entity === performer) &&
+    !target.toward && !target.x?.from && !target.y?.from && !target.z?.from &&
+    back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
+    freeArm: free ? { arrival: prepared[0]!.start, release, base: (instant) => context.base(performer, instant) } : undefined,
     at(instant, owner) {
       const t = instant.filmSecond;
       if (t < start || t > end) return { success: true, value: null };

@@ -5,6 +5,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
 import { prepareLimbFit } from "./prepareLimbFit";
 import type { ApplyGoals } from "./ApplyGoals";
+import { prepareFreeReach } from "./prepareFreeReach";
 
 export function prepareGoalFits(
   goals: readonly IGoalTrack[],
@@ -47,6 +48,8 @@ export function prepareGoalFits(
         "a complete articulated chain", "The goal has no upper, lower and terminal chain.");
       fits.set(limb, fit);
     }
+    const paths = tracks.some((track) => track.freeArm)
+      ? tracks.map((track) => track.freeArm && prepareFreeReach(track, rig, fits.get(track.limb)!)) : undefined;
     result.set(id, (instant, owner) => {
       const { filmSecond } = instant;
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
@@ -77,8 +80,9 @@ export function prepareGoalFits(
         const { limb, action } = track;
         const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
         const conflict = subject.limbs.some((row) => row.limb === limb);
-        const free = track.pickup && filmSecond < track.end && subject.bones && !conflict
-          ? track.pickup(filmSecond, pose, subject.root) : undefined;
+        const path = track.pickup ?? paths?.[index]?.(filmSecond);
+        const free = path && filmSecond < track.end && subject.bones && !conflict
+          ? path(filmSecond, pose, subject.root) : undefined;
         const target = free ? { success: true as const, value: free.goal } :
           track.at(instant, track.follows ? subject : owner);
         if (!target.success) {

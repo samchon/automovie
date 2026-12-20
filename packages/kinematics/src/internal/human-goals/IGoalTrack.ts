@@ -9,6 +9,12 @@ import type {
 } from "@automovie/interface";
 
 export interface IGoalTrack {
+  /** The arm is free before and after one held frame on its own body. */
+  readonly freeArm?: {
+    readonly arrival: number;
+    readonly release: number;
+    base(instant: Reader.IInstant): Reader.ISubject | undefined;
+  };
   /** An unconstrained pickup can travel between two admitted joint poses. */
   pickup?(second: number, pose: IAutoMoviePose, root: Reader.ISubject["root"]): {
     pose: IAutoMoviePose; bones: IAutoMovieResolvedBones; goal: IAutoMovieHumanLimbGoal;

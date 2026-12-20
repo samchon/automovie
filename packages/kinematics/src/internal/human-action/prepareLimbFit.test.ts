@@ -110,6 +110,44 @@ test("a free pickup samples one FK per interior pose and retains the exact closu
   assert.ok(close.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
 });
 
+test("free reach and return fit only their contact boundaries and retain the live hold", () => {
+  const body = rig();
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const bones = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] });
+  const wrist = Rigid.prepareCompose(frame)(Rigid.bone(bones[Index.rightHand]!));
+  const bend = Rigid.preparePoint(frame)(bones[Index.rightLowerArm]!.worldPosition);
+  let resolutions = 0, reads = 0;
+  const actor: IRig = { ...body, human: true, resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const fits = prepareGoalFits([{
+    performer: "a", action: "reach", limb: "rightArm", start: 0, end: 3,
+    freeArm: { arrival: 1, release: 2, base: () => subject },
+    at(instant) {
+      ++reads;
+      assert.ok(instant.filmSecond >= 1 && instant.filmSecond <= 2);
+      return { success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } };
+    },
+  }], new Map([["a", actor]]), 3);
+  assert.ok(fits.success);
+  const apply = fits.value.get("a")!;
+  const before = resolutions;
+  for (const filmSecond of [0.0001, 2.9999, 2.5, 0.5]) {
+    const result = apply({ filmSecond }, subject);
+    assert.ok(result.success);
+    const arm = result.value.motion!.pose.joints.find((joint) => joint.bone === "rightLowerArm")!;
+    assert.ok(Math.abs(arm.flexion! - (filmSecond % 1 === 0.5 ? 45 : 0)) < 1e-8);
+  }
+  assert.equal(resolutions - before, 4);
+  assert.equal(reads, 2);
+  for (const filmSecond of [1, 1.5, 2]) assert.ok(apply({ filmSecond }, subject).success);
+  assert.equal(reads, 5);
+});
+
 test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {
   const base: IRig = rig();
   const bones = base.resolve!(rest);
