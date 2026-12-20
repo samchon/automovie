@@ -67,7 +67,7 @@ export function auditCast(
       if (!pairs.has(key) && one.profile && other.profile) pairs.set(key, preparePairs(one.profile, other.profile));
       const result = first && second && pairs.get(key)?.(first.joints, second.joints);
       if (!result) {
-        one.unresolved("partner", time, "Missing physical evidence for " + key + ".");
+        one.unresolved("partner", time, "Missing physical evidence for " + key + ".", key);
         continue;
       }
       if (result.depth > Film.FILM_SELF && result.depth > (partners.get(key)?.value ?? 0))

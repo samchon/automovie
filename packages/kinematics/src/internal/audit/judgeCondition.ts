@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath as Geometry,
+  AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -81,87 +82,105 @@ export function judgeCondition(
     else holds.push({ from, to });
     return { success: true, value: { holds, breaches } };
   }
-  const boundaries: Set<number> = new Set([from, to]);
-  function mark(t: number): void {
-    if (from < t && t < to) boundaries.add(t);
+  // A body holds its endpoint poses outside its active interval. Inside it
+  // the callback need not be linear, even between adjacent named instants.
+  // Neither a midpoint nor matching samples can prove a hold or a worst value.
+  function held(id: string | undefined): boolean {
+    const body = id ? map.get(id) : bodies.length === 1 ? bodies[0] : undefined;
+    return !!body && (body.start === body.end || to <= body.start || from >= body.end);
   }
-  for (const body of bodies) {
-    mark(body.start);
-    mark(body.end);
-    for (const instant of body.instants) mark(instant.time);
+  function fixed(target: Target): boolean {
+    return target.type === "world" ||
+      ((target.type === "root" || target.type === "link" || target.type === "site") && held(target.entity));
   }
-  for (const action of reader?.actions ?? []) {
-    mark(action.interval.start);
-    mark(action.interval.end);
-    for (const instant of action.instants) mark(instant.filmSecond);
-  }
-  const times = [...boundaries].sort((a, b) => a - b);
+  const constant = condition.type === "facing" ? fixed(condition.body) && fixed(condition.toward) :
+    condition.type === "clear" ? condition.movers.every((m) => held(m.subject)) : held(condition.subject);
+  if (!constant) return motionFailure("motion.judge", "uncertain", null,
+    "an interval with provable extrema", "The retained poses do not certify the condition between samples.");
   const hull = Geometry.prepareConvexHull2D();
-  for (let i: number = 1; i < times.length; i++) {
-    const left = times[i - 1]!;
-    const right = times[i]!;
-    const worst: Map<string, Verdict.IBreach> = new Map();
-    for (const seconds of [left, left + (right - left) / 2, right]) {
-      function breach(subject: string, measured: number, required: number, other?: string): void {
-        const key = JSON.stringify([subject, other]);
-        const prior = worst.get(key);
-        if (!prior || Math.abs(prior.measured - required) < Math.abs(measured - required))
-          worst.set(key, { subject, other, seconds, measured, required, from: left, to: right });
-      }
-      if (condition.type === "standing" || condition.type === "at-stop") {
-        const id: string = condition.subject;
-        const links: [string, number][] = [];
-        if (condition.type === "standing") links.push(...Object.entries(condition.links));
-        else {
-          const { stop, stops } = condition;
-          if (stops.values[stop] === undefined) return missing(stops.link);
-          links.push([stops.link, stops.values[stop]!]);
-          for (const follower of stops.followers ?? []) if (follower.stop === undefined || follower.stop === stop)
-            links.push([follower.link, follower.engaged]);
-        }
-        if (!links.length) return missing(id);
-        for (const [name, required] of links) {
-          const travel = subject(id, seconds)?.travel.find((item) => item.joint === name);
-          const value = travel?.value ?? map.get(id)?.pose(seconds).travels[name];
-          if (value === undefined) return missing(name);
-          if (value !== required || (travel && travel.rate !== 0)) breach(id, value, required, name);
-        }
-      } else if (condition.type === "facing") {
-        const a = frame(condition.body, seconds);
-        const b = frame(condition.toward, seconds);
-        if (!a || !b) return missing("facing");
-        const f = Q.rotateVector(a.rotation, { x: 0, y: 0, z: 1 });
-        const d = V.subtract(b.position, a.position);
-        if (!Math.hypot(f.x, f.z) || !Math.hypot(d.x, d.z)) return missing("bearing");
-        const delta = Math.atan2(d.x, d.z) - Math.atan2(f.x, f.z) - condition.aim * Math.PI / 180;
-        const measured = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) * 180 / Math.PI;
-        if (measured > condition.half)
-          breach("entity" in condition.body ? condition.body.entity ?? "body" : "body", measured, condition.half);
-      } else {
-        const footprints = [];
-        for (const mover of condition.movers) {
-          const root = frame({ type: "root", entity: mover.subject }, seconds);
-          if (!root || !mover.footprint) return missing(mover.subject);
-          footprints.push({ ...mover, radius: mover.footprint.radius,
-            outline: hull(mover.footprint.outline.map(Rigid.preparePoint(root))) });
-        }
-        for (const fixed of condition.fixed ?? []) footprints.push({ ...fixed, radius: fixed.footprint.radius,
-          outline: hull(fixed.footprint.outline) });
-        for (let j: number = 0; j < condition.movers.length; j++) for (let k: number = j + 1; k < footprints.length; k++) {
-          const a = footprints[j]!;
-          const b = footprints[k]!;
-          const required = Math.max(a.margin, b.margin);
-          const measured = Geometry.hullDistance2D(a.outline, b.outline) - a.radius - b.radius;
-          if (measured < required) breach(a.subject, measured, required, b.subject);
-        }
-      }
-    }
-    if (worst.size) breaches.push(...worst.values());
+  const seconds = from;
+  const worst: Map<string, Verdict.IBreach> = new Map();
+  function breach(subject: string, measured: number, required: number, other?: string): void {
+    const key = JSON.stringify([subject, other]);
+    const prior = worst.get(key);
+    if (!prior || Math.abs(prior.measured - required) < Math.abs(measured - required))
+      worst.set(key, { subject, other, seconds, measured, required, from, to });
+  }
+  if (condition.type === "standing" || condition.type === "at-stop") {
+    const id: string = condition.subject;
+    const links: [string, number][] = [];
+    if (condition.type === "standing") links.push(...Object.entries(condition.links));
     else {
-      const last = holds[holds.length - 1];
-      if (last?.to === left) holds[holds.length - 1] = { from: last.from, to: right };
-      else holds.push({ from: left, to: right });
+      const { stop, stops } = condition;
+      if (stops.values[stop] === undefined) return missing(stops.link);
+      links.push([stops.link, stops.values[stop]!]);
+      for (const follower of stops.followers ?? []) if (follower.stop === undefined || follower.stop === stop)
+        links.push([follower.link, follower.engaged]);
+    }
+    if (!links.length) return missing(id);
+    for (const [name, required] of links) {
+      const travel = subject(id, seconds)?.travel.find((item) => item.joint === name);
+      const body = map.get(id);
+      const joint = body?.entity?.rig.bones.find((b) => b.bone === name)?.joint;
+      const value = travel?.value ?? body?.pose(seconds).travels[name] ??
+        (joint && (joint.type === "prismatic" || joint.type === "revolute" || joint.type === "continuous") &&
+          !joint.coupling ? 0 : undefined);
+      if (value === undefined) return missing(name);
+      if (value !== required || (travel && travel.rate !== 0)) breach(id, value, required, name);
+    }
+  } else if (condition.type === "facing") {
+    const a = frame(condition.body, seconds);
+    const b = frame(condition.toward, seconds);
+    if (!a || !b) return missing("facing");
+    const f = Q.rotateVector(a.rotation, { x: 0, y: 0, z: 1 });
+    const d = V.subtract(b.position, a.position);
+    if (!Math.hypot(f.x, f.z) || !Math.hypot(d.x, d.z)) return missing("bearing");
+    const delta = Math.atan2(d.x, d.z) - Math.atan2(f.x, f.z) - condition.aim * Math.PI / 180;
+    const measured = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) * 180 / Math.PI;
+    if (measured > condition.half)
+      breach("entity" in condition.body ? condition.body.entity ?? "body" : "body", measured, condition.half);
+  } else {
+    const footprints = [];
+    for (const mover of condition.movers) {
+      const root = frame({ type: "root", entity: mover.subject }, seconds);
+      if (!root) return missing(mover.subject);
+      let footprint = mover.footprint;
+      if (!footprint) {
+        const body = map.get(mover.subject)!;
+        const local = Rigid.prepareRelative(root);
+        let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+        for (const segment of body.entity!.bodies) {
+          const pose = body.frame("link", segment.link, seconds);
+          if (!pose) return missing(segment.link);
+          const link = local(pose);
+          for (const shape of segment.shapes) {
+            const bounds = Physics.preparePhysicalShapeBounds(shape)(link);
+            x0 = Math.min(x0, bounds.min.x);
+            x1 = Math.max(x1, bounds.max.x);
+            z0 = Math.min(z0, bounds.min.z);
+            z1 = Math.max(z1, bounds.max.z);
+          }
+        }
+        if (!(x0 <= x1 && z0 <= z1)) return missing(mover.subject);
+        footprint = { radius: 0, outline: [
+          { x: x0, y: 0, z: z0 }, { x: x1, y: 0, z: z0 },
+          { x: x1, y: 0, z: z1 }, { x: x0, y: 0, z: z1 },
+        ] };
+      }
+      footprints.push({ ...mover, radius: footprint.radius,
+        outline: hull(footprint.outline.map(Rigid.preparePoint(root))) });
+    }
+    for (const fixed of condition.fixed ?? []) footprints.push({ ...fixed, radius: fixed.footprint.radius,
+      outline: hull(fixed.footprint.outline) });
+    for (let j: number = 0; j < condition.movers.length; j++) for (let k: number = j + 1; k < footprints.length; k++) {
+      const a = footprints[j]!;
+      const b = footprints[k]!;
+      const required = Math.max(a.margin, b.margin);
+      const measured = Geometry.hullDistance2D(a.outline, b.outline) - a.radius - b.radius;
+      if (measured < required) breach(a.subject, measured, required, b.subject);
     }
   }
+  if (worst.size) breaches.push(...worst.values());
+  else holds.push({ from, to });
   return { success: true, value: { holds, breaches } };
 }

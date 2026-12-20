@@ -1,0 +1,219 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryTransform as T } from "@automovie/geometry";
+import type {
+  IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMovieMotionHumanVerdicts as Human,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePhysicalProfile as Profile,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { humanSignature } from "./humanSignature";
+import { installAudit } from "./installAudit";
+
+const interval = { start: 0, end: 1 };
+const rate = { numerator: 2, denominator: 1 };
+const origin = { x: 0, y: 0, z: 0 };
+const frame = { position: origin, rotation: Q.identity() };
+const shape = { id: "marker", transform: frame, material: "skin", kind: "sphere" as const, radius: 0.125 };
+const profile: Profile = {
+  id: "test", mass: 1, centerOfMass: { ...origin, y: 1 }, provenance: "Single point mass fixture",
+  segments: [{ bone: "hips", neutral: frame, mass: 1, centerOfMass: origin, shapes: [shape],
+    inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: frame.rotation }],
+  joints: [], materials: [{ id: "skin", friction: 0, restitution: 0, compliance: 0, damping: 0 }],
+};
+const action: Reader.IAction = {
+  performer: "a", action: "stand", interval, program: "dance", entry: 0, entryBase: "standing",
+  exitBase: "standing", role: null, overlay: null, defaults: [], variations: [], instants: [], events: [],
+  requested: undefined, decisive: null, occurrence: { root: "dance", path: ["stand"], iterations: [] },
+};
+const feet: Reader.IContact[] = (["leftFoot", "rightFoot"] as const).map((part, i) => ({
+  part, kind: "plant", start: 0, end: 1, support: { kind: "ground", point: { ...origin, x: i ? 1 : -1 } },
+  socket: { type: "point", point: origin }, performer: "a", action: "stand", counterpart: null,
+}));
+function joint(name: string, x: number, y = 0, angle = 0): Reader.IFrame {
+  return { type: "joint", performer: "a", path: [name],
+    world: T.of({ x, y, z: 0 }, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(angle)) };
+}
+function person(x = 0, excess = 0): Reader.ISubject {
+  return {
+    id: "a", placement: null, root: frame, clinical: null, bones: null, polygon: null,
+    motion: { expression: null, pose: { skeleton: "test", root: null, joints: [
+      { bone: "leftLowerLeg", flexion: -excess, abduction: null, twist: null },
+    ] } },
+    frames: [joint("hips", x, 1), joint("leftFoot", -1), joint("rightFoot", 1)],
+    velocity: origin, angularVelocity: origin, travel: [], layers: [], limbs: [], bindings: [], surfaces: [], coverage: null,
+  };
+}
+function take(
+  at: (t: number) => Reader.ISubject,
+  contacts: Reader.IContact[] = feet,
+  actions: Reader.IAction[] = [action],
+): Reader {
+  return preparePerformanceReader({
+    actions, events: [], cues: [], contacts, simulations: [], interactions: [], custody: [],
+  }, interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [at(filmSecond)], shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
+  } }), undefined, { declarations: [{ id: "glass", points: {}, frame: { ...frame, position: { ...origin, y: 1 } } }],
+    sites: new Map() }, undefined, new Map([["a", { human: true, parents: new Map(), sites: new Map(), profile }]]));
+}
+function audit(reader: Reader) {
+  return installAudit({ prepare: () => ({ success: true, value: reader }) });
+}
+
+test("one performer retains a measured support check and an unresolved contact cannot pass", () => {
+  const still = take(() => person());
+  const result = audit(still).audit(still, rate);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.map((c) => c.condition), [["human-balance", "a"]]);
+  assert.equal(result.value[0]?.verdict.type, "sampled");
+  assert.deepEqual(result.value[0]?.samples, [0, 0.5, 1]);
+  const report = audit(still).humanVerdicts(still, rate);
+  assert.ok(report.success && report.value.clean, JSON.stringify(report));
+  const falling = take(() => person(2));
+  const unbalanced = audit(falling).audit(falling, rate);
+  assert.ok(unbalanced.success && unbalanced.value[0]?.verdict.type === "violation");
+  const unknown = take(() => person(), []);
+  const unresolved = audit(unknown).audit(unknown, rate);
+  assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
+  const missing = audit(unknown).humanVerdicts(unknown, rate);
+  assert.ok(missing.success && !missing.value.clean && missing.value.errors?.some((e) => e.axis === "balance"));
+});
+
+test("a planted foot sliding on the ground breaches its action even if the mass stays still", () => {
+  const reader = take((t) => ({ ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", -1 + t / 10),
+    joint("rightFoot", 1)] }));
+  const result = audit(reader).humanVerdicts(reader, rate);
+  assert.ok(result.success && !result.value.clean);
+  const slip = result.value.findings.find((f) => f.check === "slip");
+  assert.equal(slip?.act, "stand");
+  assert.equal(slip?.instance, 1);
+  assert.ok(Math.abs(slip!.value - 0.1) < 1e-12);
+});
+
+test("raw maximum preserves sub-tolerance evidence and the report grades ROM independently of display", () => {
+  const reader = take((t) => person(0, t < 0.5 ? 0.005 : 0.125), feet, [
+    { ...action, interval: { start: 0, end: 0.5 } },
+    { ...action, entry: 0.5, interval: { start: 0.5, end: 1 } },
+  ]);
+  const motion = audit(reader);
+  const raw = motion.rangePeak(reader, "a", { rate, interval: { start: 0, end: 0.25 } });
+  assert.ok(raw.success && Math.abs(raw.value.value - 0.005) < 1e-12);
+  const early = motion.humanVerdicts(reader, rate, { start: 0, end: 0.25 });
+  assert.ok(early.success && !early.value.findings.some((row) => row.check === "range"));
+  const report = motion.humanVerdicts(reader, rate);
+  assert.ok(report.success);
+  const excess = report.value.findings.find((row) => row.check === "range");
+  assert.equal(excess?.instance, 2);
+  assert.equal(excess?.time, 0.5);
+  assert.equal(excess?.limit, 0.01);
+  assert.ok(!motion.humanVerdicts(reader, rate, { start: -1, end: 1 }).success);
+});
+
+test("smooth travel resolves on subdivision while a terminal snap retains both witnesses", () => {
+  const smooth = take((t) => person(t / 8));
+  const motion = audit(smooth);
+  assert.deepEqual(motion.continuity(smooth, "a", interval, rate).value, []);
+  const jump = take((t) => ({ ...person(), frames: [joint("head", t === 1 ? 0.2 : 0, 1, t === 1 ? 30 : 0)] }));
+  const result = motion.continuity(jump, "a", interval, rate);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.map((f) => [f.check, f.time]), [["jump", 1], ["turn", 1]]);
+  assert.ok(!motion.continuity(jump, "missing", interval, rate).success);
+  assert.ok(!motion.continuity(take((t) => t === 1 ? { ...person(), frames: [] } : person()),
+    "a", interval, rate).success);
+});
+
+test("signed separation, an off-grid rigid hit and a missing segment remain distinct", () => {
+  const reader = take((t) => person(t === 0.375 ? 0 : 1));
+  const motion = audit(reader);
+  const probe = { subject: "a", bones: ["hips"], prop: "glass", shape } as const;
+  const signed = motion.rigidGap(reader, { ...probe, instant: { filmSecond: 0 } });
+  assert.ok(signed.success && Math.abs(signed.value - 0.75) < 1e-12);
+  const sampled = motion.penetration(reader, { ...probe, interval, rate, instants: [0.375, 0.375] });
+  assert.ok(sampled.success && Math.abs(sampled.value.rigid - 0.25) < 1e-12);
+  for (const invalid of [NaN, -Infinity, Infinity]) {
+    const bad = motion.penetration(reader, { ...probe, interval, rate, instants: [0.25, invalid] });
+    assert.ok(!bad.success);
+    assert.deepEqual(bad.errors[0]!.segments, ["instants", 1]);
+  }
+  assert.ok(!motion.rigidGap(reader, { ...probe, bones: ["rightHand"], instant: { filmSecond: 0 } }).success);
+});
+
+test("relative measurements retain the earliest peak on the opening-relative frame grid", () => {
+  const reader = take((t) => person(t));
+  const motion = audit(reader);
+  const at = { interval: { start: 0.125, end: 1 }, rate };
+  const first = { type: "joint", performer: "a", path: ["hips"] } as const;
+  const second = { type: "root", entity: "glass" } as const;
+  const result = motion.compareFrames(reader, { first, second, at, measure: "drift" });
+  assert.ok(result.success && result.value.filmSecond === 0.625 && Math.abs(result.value.value - 0.5) < 1e-12);
+  const angle = motion.compareFrames(reader, { first, second: { type: "world", transform: {
+    ...frame, rotation: Q.prepareAxisAngle({ ...origin, x: 1 })(30),
+  } }, at, measure: "tilt" });
+  assert.ok(angle.success && angle.value.filmSecond === 0.125 && Math.abs(angle.value.value - 30) < 1e-12);
+});
+
+test("signature readings use the sagittal heading and distinguish a folded limb from a straight one", () => {
+  const pose = humanSignature({ ...person(), frames: [
+    joint("leftUpperArm", 1, 2), joint("rightUpperArm", 1, 2), joint("leftUpperLeg", 0, 1),
+    joint("rightUpperLeg", 0, 1), joint("leftLowerLeg", 0, 0.5), joint("leftFoot", 1, 0.5), joint("head", 0, 2, 20),
+  ] });
+  assert.ok(Math.abs(pose.trunk(90)! - 45) < 1e-12);
+  assert.ok(Math.abs(pose.trunk(270)! + 45) < 1e-12);
+  assert.ok(Math.abs(pose.flexion("leftUpperLeg", "leftLowerLeg", "leftFoot")! - 90) < 1e-12);
+  assert.ok(Math.abs(pose.pitch()! - 20) < 1e-12);
+  assert.equal(pose.sockets("Left"), null);
+});
+
+test("inspection keeps pair identities, clock offsets, grouped timing faults and exclusions", () => {
+  const motion = audit(take(() => person()));
+  const performers = ["a", "b"].map((subject) => ({ subject, path: "cast." + subject, airborne: false }));
+  const row: Human.IFinding = { check: "partner", subject: "a+b", act: "stand", instance: 1, time: 1.25,
+    value: 0.03, limit: 0.01, where: "chest" };
+  const fault = { ...row, check: "timing", subject: "a", where: "late" };
+  const packet = motion.humanInspection({ clean: false, findings: [row, fault, { ...fault, where: "early" },
+    { ...row, value: 0.02, time: 1 }] }, performers, 1);
+  assert.ok(packet.success);
+  assert.equal(packet.value.coverage.length, 33);
+  assert.deepEqual(packet.value.findings[0]?.paths, ["cast.a", "cast.b"]);
+  assert.equal(packet.value.findings[0]?.witness.time?.filmTime, 0.25);
+  assert.equal(packet.value.findings[1]?.witness.rank, 2);
+  assert.equal(packet.value.findings[1]?.witness.time, undefined);
+  assert.match(packet.value.findings[1]!.message, /late.*early/);
+  const swim = motion.humanInspection({ clean: true, findings: [] }, [{ ...performers[0]!, airborne: true }]);
+  assert.ok(swim.success && swim.value.coverage.filter((c) => !c.success && c.type === "excluded").length === 9);
+  assert.ok(!motion.humanInspection({ clean: false, findings: [row] }, performers.slice(0, 1)).success);
+});
+
+test("terminal entrants, owner-local shape ids and changing geometry are sampled at their actual poses", () => {
+  function solid(entryId: string, x: number, radius: number): Shape {
+    return { entryId, id: "same", partId: "part", anchored: false, material: null,
+      frame: { ...frame, position: { ...origin, x } }, geometry: { kind: "sphere", radius },
+      bounds: { min: { x: x - radius, y: -radius, z: -radius }, max: { x: x + radius, y: radius, z: radius } } };
+  }
+  for (const entrant of [true, false]) {
+    const reader = preparePerformanceReader({
+      actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
+    }, interval, ({ filmSecond, side }) => {
+      const end = filmSecond === 1 && side !== "left";
+      const a = { ...person(), motion: null, frames: [] };
+      const b = { ...a, id: "b" };
+      return { success: true, value: { filmSecond, performers: entrant && !end ? [a] : [b, a],
+        shapes: [solid("a", 0, 0.125), ...(!entrant || end ? [solid("b", 1, end ? 1 : 0.25)] : [])],
+        effects: [], flights: [], inHand: [], groupContacts: [] } };
+    });
+    const motion = audit(reader);
+    const request: Reader.IInspection = { interval, clearance: 0, pair: ["a", "b"], representation: "proxy" };
+    const result = motion.inspect(reader, { ...request, terminal: true });
+    assert.ok(result.success && result.value.verdict.type === "violation");
+    assert.equal(result.value.verdict.witness.filmTime, 1);
+    assert.ok(result.value.evidence.some((e) => "filmSecond" in e.domain && e.domain.filmSecond === 1));
+    const report = motion.audit(reader, rate);
+    assert.ok(report.success && report.value.some((row) => row.verdict.type === "violation"));
+    if (!entrant) {
+      const open = motion.inspect(reader, request);
+      assert.ok(open.success && open.value.verdict.type === "undecided");
+    }
+  }
+});

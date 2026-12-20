@@ -43,9 +43,10 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
   let previous: Vector | null = null;
   let previousSupports: NonNullable<ReturnType<typeof readSupport>>[] = [];
   let previousJoints: ReturnType<typeof humanSignature>["joints"] | undefined;
-  function unresolved(axis: string, time: number, reason: string): void {
-    if (errors.has(axis)) return;
-    errors.set(axis, { domain: "constraint", kind: "coverage", severity: "error", axis, path: id, value: time,
+  function unresolved(axis: string, time: number, reason: string, path = id): void {
+    const key = path === id ? axis : JSON.stringify([axis, path]);
+    if (errors.has(key)) return;
+    errors.set(key, { domain: "constraint", kind: "coverage", severity: "error", axis, path, value: time,
       expected: "retained evidence for " + axis, reason, location: { filmTime: time },
       fix: "Supply the required physical profile, supports and observations." });
   }

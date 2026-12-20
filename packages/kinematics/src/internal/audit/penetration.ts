@@ -11,6 +11,9 @@ export const penetration: Motion["penetration"] = (reader, request) => {
       count < 2 ** 32 - 1 && (start === end || count > 0)))
     return motionFailure("motion.penetration", "range", null, "a representable covered schedule",
       "The probe rate or interval cannot be sampled.");
+  for (const [index, t] of request.instants.entries())
+    if (!Number.isFinite(t)) return motionFailure("motion.penetration", "range", null,
+      "a finite action instant", "An action key is not a finite film second.", ["instants", index]);
   const probe = prepareProbe(reader, request, true);
   const times = new Set([start, end]);
   for (let i = 1; i < count; i++) times.add(start + (end - start) * i / count);

@@ -9,13 +9,19 @@ export function preparePairs(
   second: Profile | null,
   selected?: ReadonlySet<string>,
 ) {
-  const pairs = [];
+  const pairs: {
+    a: string;
+    b: string;
+    distance: ReturnType<typeof Geometry.preparePhysicalShapePairDistance>;
+  }[] = [];
   const segments = second?.segments ?? first.segments;
   for (const [i, a] of first.segments.entries()) {
     for (let j = second ? 0 : i + 1; j < segments.length; j++) {
       const b = segments[j]!;
       if (!second) {
         if (selected && !selected.has(a.bone) && !selected.has(b.bone)) continue;
+        // MuJoCo da8449a1 src/engine/engine_collision_driver.c:546-553,
+        // test/engine/engine_collision_driver_test.cc:219-236 (parent filtering).
         if (first.joints.some(({ parent, child }) =>
           (parent === a.bone && child === b.bone) || (child === a.bone && parent === b.bone))) continue;
         if (first.collisionExclusions?.some((p) =>
