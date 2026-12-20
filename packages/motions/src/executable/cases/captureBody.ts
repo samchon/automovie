@@ -14,8 +14,8 @@ export function captureBody(
   if (end === undefined) throw new Error(`Unknown population body ${body}`);
   // The boundary generator estimates these tapes from other measures. In
   // particular, flexed forearm girth cannot supply a relaxed circumference.
-  const parameters = HumanPopulation.params(end);
+  const { parameters, massKg } = HumanPopulation.subject(end);
   for (const field of HumanPopulationAnchors.ANCHORED)
     delete parameters.body.anatomy[field];
-  return { type: "human", id: body, location, parameters };
+  return { type: "human", id: body, location, parameters, massKg };
 }
