@@ -26,7 +26,6 @@ export type * from "./IAutoMovieExternalMotionBasis";
 export type * from "./IAutoMovieExternalMotionBasisNode";
 export type * from "./IAutoMovieExternalMotionProvenance";
 export type * from "./IAutoMovieExternalMotionTake";
-export type * from "./IAutoMovieForgedProp";
 export type * from "./IAutoMovieGeneratedMeasurementProxyHumanoidLandmarksV1";
 export type * from "./IAutoMovieGeometryActorReader";
 export type * from "./IAutoMovieGeometrySelectorActor";

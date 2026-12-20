@@ -1,9 +1,4 @@
-export type * from "./IAutoMovieBlocking";
-export type * from "./IAutoMovieBlockingActor";
-export type * from "./IAutoMovieBlockingCamera";
-export type * from "./IAutoMovieBlockingCoverage";
 export type * from "./IAutoMovieEditPlan";
-export type * from "./IAutoMoviePerformance";
 export type * from "./IAutoMovieShotActorProgram";
 export type * from "./IAutoMovieStage";
 export type * from "./IAutoMovieStageActor";

@@ -1,4 +1,3 @@
-export type * from "./AutoMovieGrammarDiagnosticCode";
 export type * from "./AutoMovieGuidePass";
 export type * from "./AutoMovieInteractionEventKind";
 export type * from "./AutoMovieInteractionEventSource";
@@ -12,11 +11,6 @@ export type * from "./IAutoMovieFilmOptics";
 export type * from "./IAutoMovieFilmShading";
 export type * from "./IAutoMovieFlameCue";
 export type * from "./IAutoMovieFootfall";
-export type * from "./IAutoMovieGrammarCameraObservation";
-export type * from "./IAutoMovieGrammarDiagnostic";
-export type * from "./IAutoMovieGrammarInput";
-export type * from "./IAutoMovieGrammarShotObservation";
-export type * from "./IAutoMovieGrammarSubjectObservation";
 export type * from "./IAutoMovieInteractionEvent";
 export type * from "./IAutoMovieIrradianceProbe";
 export type * from "./IAutoMovieIrradianceVolume";
