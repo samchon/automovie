@@ -58,6 +58,8 @@ export interface IAutoMovieCompilerFilm {
     productionSecond: number,
     side: IAutoMovieMotionTakeAnchor["side"],
   ): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IAnchor>;
+  /** Resolve a first save from a checked occurrence without requiring parent bytes. */
+  save(request: IAutoMovieCompilerFilm.ISave): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
   /** Verify version, anchor, events and provenance against the retained production. */
   admit(request: IAutoMovieCompilerFilm.ITake): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
   /** Verify parent bytes, lineage and the full played prefix through the join. */
@@ -67,7 +69,7 @@ export interface IAutoMovieCompilerFilm {
   /** Check decoded knots and source probes. Return a revised plan if refinement is needed. */
   assessDelivery(
     plan: IAutoMovieFilmDeliveryPlan,
-    decoded: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
+    decoded: IAutoMovieFilmDeliveryPlan.IContent,
   ): IAutoMovieCompilerFilm.IResult<IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan>;
 }
 
@@ -270,20 +272,28 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly saved: IAutoMovieMotionTakeAnchor;
   }
 
-  interface ITake {
+  /** The host supplies these expectations independently of any saved bytes. */
+  interface IIdentity {
     readonly production: IAutoMovieProductionReader;
-    readonly artifact: Uint8Array;
-    readonly file: IAutoMovieMotionTakeProvenance.IFile;
+    readonly productionId: string;
+    readonly take: string;
+    readonly source: IAutoMovieMotionTake["source"];
     readonly provenance: IAutoMovieMotionTakeProvenance;
   }
 
-  interface IBranch {
+  interface ISave extends IIdentity {
+    readonly anchor: IAnchor;
+  }
+
+  interface ITake extends IIdentity {
+    readonly artifact: Uint8Array;
+    readonly file: IAutoMovieMotionTakeProvenance.IFile;
+  }
+
+  interface IBranch extends IIdentity {
     readonly parent: ITake;
-    readonly production: IAutoMovieProductionReader;
-    readonly provenance: IAutoMovieMotionTakeProvenance;
     readonly join: IAnchor;
     /** Omit to create a new branch with this identity. */
     readonly saved?: Uint8Array;
-    readonly take: string;
   }
 }

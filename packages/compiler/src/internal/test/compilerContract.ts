@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionDefinition,
   IAutoMovieMotionOutput,
   IAutoMovieMotionPerformance,
+  IAutoMovieMotionTakeProvenance,
   IAutoMovieShot,
   IAutoMovieSite,
 } from "@automovie/interface";
@@ -25,7 +26,9 @@ declare const bindings: readonly IAutoMovieMotionBinding[];
 declare const performance: IAutoMovieMotionPerformance;
 declare const shot: IAutoMovieShot;
 declare const transfer: IAutoMovieFilmDeliveryPlan.IRequest;
-declare const decoded: readonly IAutoMovieFilmDeliveryPlan.IChannel[];
+declare const decoded: IAutoMovieFilmDeliveryPlan.IContent;
+declare const provenance: IAutoMovieMotionTakeProvenance;
+declare const prior: Parameters<AutoMovieCompiler["film"]["admit"]>[0];
 declare const storage: IAutoMovieCompilerStorage;
 
 declare const identity: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
@@ -214,7 +217,21 @@ if (repeated.success) {
     frame.value.picture.outgoing.view.performance.filmSecond satisfies number;
   }
   const play = { production: repeated.value, entryId: "slow" };
-  compiler.film.anchor(play, 0.75, "after");
+  const anchor = compiler.film.anchor(play, 0.75, "after");
+  if (anchor.success) {
+    const first = {
+      production: repeated.value, productionId: "sample", take: "first",
+      source: { module: "film.ts", export: "start" }, provenance, anchor: anchor.value,
+    };
+    compiler.film.save(first);
+    compiler.film.admit(prior);
+    compiler.film.branch({
+      ...first, parent: prior, take: "next", join: anchor.value,
+      source: { module: "branch.ts", export: "alternate" },
+    });
+    // @ts-expect-error A new save supplies no original bytes or independent file identity.
+    compiler.film.admit(first);
+  }
   compiler.film.inspect({
     check: "visibility",
     subject: play,
@@ -264,7 +281,12 @@ compiler.film.view({ ...shot, placement: {
 // @ts-expect-error A flat string loses the distinction between two literal paths.
 compiler.film.view({ ...shot, placement: { type: "fixed", location, anchor: "west/door/hinge", frame: { position: { x: 0, y: 0, z: 0 }, rotation: truck.rotation } } }, 0);
 const delivery = compiler.film.planDelivery(transfer);
+if (model.success)
+  compiler.film.planDelivery({ ...transfer, type: "model", model: model.value, evaluation: { type: "rest" } });
 if (delivery.success) {
+  delivery.value.expected.channels.map(channel => [channel.node, channel.property, channel.interpolation]);
+  // @ts-expect-error Channels alone cannot verify static geometry or materials.
+  compiler.film.assessDelivery(delivery.value, decoded.channels);
   const assessment = compiler.film.assessDelivery(delivery.value, decoded);
   if (assessment.success && assessment.value.type === "accepted")
     assessment.value.outcomes.map(outcome => outcome.evidence);
