@@ -1,4 +1,7 @@
-import type { AutoMoviePhysicsStepHistoryOperations } from "@automovie/physics";
+import {
+  AutoMoviePhysicsFluid,
+  type AutoMoviePhysicsStepHistoryOperations,
+} from "@automovie/physics";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieFluidBudget,
@@ -27,7 +30,6 @@ import { prepareFluidSpray as prepareFluidSprayInternal } from "../internal/flui
 import { sampleFluidSpray as sampleFluidSprayInternal } from "../internal/fluid-spray/sampleFluidSpray";
 import { fluidSurfaceGeometry as fluidSurfaceGeometryInternal } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { prepareFluidSurfaceGeometry as prepareFluidSurfaceGeometryInternal } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
-import { AutoMoviePhysicsFluid } from "@automovie/physics";
 
 type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
 
