@@ -1,31 +1,29 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
-import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 
 /** One upright steel pipe. */
 export function declareBollard(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStreetFixture.Dimension,
-    IStreetFixtureChoices
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBollard.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const { height, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBollard.Dimension, number>
-  >;
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
   return {
-    id,
-    name: `bollard ${dimensions.choices.model}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bollard",
+    name: "bollard",
+    draw,
     parts: [
       {
         id: "shaft",
@@ -33,10 +31,7 @@ export function declareBollard(
         surface: "steel",
         shape: {
           type: "cylinder",
-          radius: AutoMovieCoreModelCompiler.derive(
-            { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-            { diameter },
-          ),
+          radius: { operator: "*", left: 0.5, right: diameter },
           height,
         },
       },

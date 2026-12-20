@@ -1,47 +1,37 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
-import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 
 /** A round base, a shaft up to the mounting height and a luminaire on it. */
 export function declareLampPost(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStreetFixture.Dimension,
-    IStreetFixtureChoices
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLampPost.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const { height, diameter, base, baseHeight, head, headHeight, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeLampPost.Dimension, number>
-    >;
-  const shaft: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -1, powers: { baseHeight: 1 } },
-      ],
-    },
-    { height, baseHeight },
-  );
-  const radius = (across: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.5, powers: { across: 1 } }] },
-      { across },
-    );
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const base = { dimension: "base" } as const;
+  const baseHeight = { dimension: "baseHeight" } as const;
+  const head = { dimension: "head" } as const;
+  const headHeight = { dimension: "headHeight" } as const;
+  const mass = { dimension: "mass" } as const;
+  const shaft = { operator: "-", left: height, right: baseHeight } as const;
+  const radius = (right: typeof base | typeof diameter | typeof head) =>
+    ({ operator: "*", left: 0.5, right }) as const;
   const color: string = "#2f3236";
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "lampPost",
     name: "lamp post",
-    dimensions,
+    draw,
     parts: [
       {
         id: "base",

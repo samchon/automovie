@@ -11,14 +11,32 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * a STOP sign's side by its MUTCD road class, 30 or 36 in (2009 MUTCD Table
  * 2B-1, https://mutcd.fhwa.dot.gov/htm/2009/part2/part2b.htm).
  */
+const measured = {
+  required: true, minimum: 0, open: "minimum", maximum: null,
+  unit: "m", source: "Measured 18 inch cone dimensions",
+} as const;
+
 export const STREET_FIXTURE_MODELS: typeof AutoMovieArchetypeStreetFixture.MODELS =
   {
     trafficCone: {
       "cone 18 in": {
         figures: { height: 18 * AutoMovieArchetypeUnits.INCH },
+        limits: {
+          mass: { ...measured, unit: "kg", source: "Weighed 18 inch cone" },
+          base: measured,
+          foot: { ...measured, maximum: "base" },
+          tip: { ...measured, maximum: "foot", open: "both" },
+        },
       },
+      // Brimar 28 in, 7 lb. https://www.safetysign.com/docs/Brimar_Traffic%20Cone%2028in7lbs.pdf
       "cone 28 in": {
-        figures: { height: 28 * AutoMovieArchetypeUnits.INCH },
+        figures: {
+          height: 28 * AutoMovieArchetypeUnits.INCH,
+          base: 13.4 * AutoMovieArchetypeUnits.INCH,
+          foot: 9.8 * AutoMovieArchetypeUnits.INCH,
+          tip: 2.1 * AutoMovieArchetypeUnits.INCH,
+          mass: 7 * AutoMovieArchetypeUnits.POUND,
+        },
       },
     },
     bollard: {
