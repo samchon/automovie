@@ -112,12 +112,29 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
       `walking-with-${kind}`,
       [
         person("walker", body, 0, 0, 0, [
-          act("aidWalk", {
-            kind,
-            prop: "aid",
-            origin: to(0, 0),
-            stations: bracedStations(walker ? WALKER_ROUTE : ROUTE, load),
-          }, { anchor: "aided-walk" }),
+          act(
+            "aidWalk",
+            kind === "walker"
+              ? {
+                  kind: "walker",
+                  trail: "left",
+                  prop: "aid",
+                  origin: to(0, 0),
+                  reach: 0.45,
+                  clearance: 0.06,
+                  stations: bracedStations(WALKER_ROUTE, load),
+                }
+              : {
+                  kind,
+                  hand: "right",
+                  prop: "aid",
+                  origin: to(0, 0),
+                  reach: 0.45,
+                  clearance: 0.06,
+                  stations: bracedStations(ROUTE, load),
+                },
+            { anchor: "aided-walk" },
+          ),
         ]),
       ],
       [aid],

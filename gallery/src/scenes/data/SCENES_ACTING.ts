@@ -41,8 +41,8 @@ export const SCENES_ACTING: readonly IScene[] = [
         act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0 }),
         // Draw the tray in before lifting it clear of its 30 mm rim height.
         act("slideOnSurface", { ...tray, to: { x: 0, z: 0.3 } }),
-        act("liftTwoHand", { ...tray, on: world(0, SceneBuild.COUNTER_TOP + 0.06, 0.3) }),
-        act("setDownTwoHand", { ...tray, height: SceneBuild.COUNTER_TOP }),
+        act("liftTwoHand", { ...tray, height: SceneBuild.COUNTER_TOP + 0.06 }),
+        act("setDownTwoHand", { ...tray, on: world(0, SceneBuild.COUNTER_TOP, 0.3) }),
       ]),
     ],
     [
