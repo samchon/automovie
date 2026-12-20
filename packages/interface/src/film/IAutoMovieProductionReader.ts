@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerReader,
 } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
+import type { IAutoMoviePerformanceReader } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
@@ -27,6 +28,15 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly layout: IAutoMovieSequenceDisplay;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
+  /**
+   * Select the retained performance of a particular play before trimming.
+   *
+   * Preserve its original film clock and scope across edits. Refuse gaps,
+   * unbound plays and unknown entry ids without looking up another source.
+   */
+  performance(
+    entryId: string,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /** Address an encoded frame by integer index without a seconds round trip. */
   frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
