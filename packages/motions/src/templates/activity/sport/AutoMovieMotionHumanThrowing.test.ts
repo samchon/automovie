@@ -1,0 +1,58 @@
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { motionSession } from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanThrowing } from "./AutoMovieMotionHumanThrowing";
+
+function occurrence(id: string, play: AutoMovieMotionHumanThrowing.IPlay): IAutoMovieMotionPerformance.IAction {
+  const [action] = AutoMovieMotionHumanChain.subject(id).play({
+    ...play, id: play.name,
+    location: { file: "AutoMovieMotionHumanThrowing.test.ts", line: 10, column: 20 },
+  }).actions;
+  assert.ok(action);
+  const result = motionSession().motion.program(action.program);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return action;
+}
+
+test("the catch reads the same named launch for its clock and its two palms", (): void => {
+  const pass = occurrence("server", AutoMovieMotionHumanThrowing.pass({
+    side: "right", ball: "ball", deliver: 0.2, recover: 0.2, follow: 0.2,
+    velocity: { x: 0, y: 1, z: 5 },
+    release: { position: { x: -0.2, y: 1.2, z: 0.35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  }));
+  const server = pass.bindings[0];
+  assert.ok(server?.type === "human");
+  const launch = server.binding?.operands?.launch;
+  assert.ok(launch?.type === "custodyLaunch");
+  assert.deepEqual(launch.props.aim, { type: "velocity", velocity: { x: 0, y: 1, z: 5 } });
+  assert.equal(launch.props.time, "release");
+  assert.deepEqual(server.binding?.groups?.release, [
+    { type: "handShape", props: { side: "right", shape: "flat", start: "release" } },
+  ]);
+
+  const partner = { performer: server.performer, action: pass.id };
+  const caught = occurrence("receiver", AutoMovieMotionHumanThrowing.catchObject({
+    partner, ball: "ball", intercept: 0.4, give: 0.3,
+  }));
+  const receiver = caught.bindings[0];
+  assert.ok(receiver?.type === "human");
+  assert.deepEqual(receiver.binding?.operands?.catch, {
+    type: "intercept",
+    props: {
+      prop: "ball", against: partner, receiver: { type: "palms" },
+      after: 0.4, start: "start", time: "contact", end: "end",
+    },
+  });
+  assert.deepEqual(receiver.binding?.timing, {
+    phases: [
+      {
+        name: "approach", fixed: true, event: false,
+        length: { type: "operation", operation: { type: "input", name: "catch" }, end: "caught" },
+      },
+      { name: "contact", length: 0.3, fixed: true },
+    ],
+  });
+});

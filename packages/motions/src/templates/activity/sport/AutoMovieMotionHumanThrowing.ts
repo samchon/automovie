@@ -1,340 +1,211 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanThrowObjectParams,
-  IAutoMovieResult,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
-import { performLayered } from "../../../internal/layered-action/performLayered";
-import { strikeTarget } from "../../../internal/striking-actions/strikeTarget";
-import type { IThrowDelivery } from "../../../internal/throwing/IThrowDelivery";
-import { playThrow } from "../../../internal/throwing/playThrow";
-import { playWindmill } from "../../../internal/throwing/playWindmill";
-import { armLengths } from "../../../internal/throwing/armLengths";
-import { releaseWrist } from "../../../internal/throwing/releaseWrist";
-import { THROW_CUTS } from "../../../internal/throwing/THROW_CUTS";
-import { THROW_STYLES } from "../../../internal/throwing/THROW_STYLES";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanCourt } from "./AutoMovieMotionHumanCourt";
+import { AutoMovieMotionHumanIntercept } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Sports-ball deliveries and receptions. */
+/** Deliveries and receptions bound to the named actions of a performance. */
 export namespace AutoMovieMotionHumanThrowing {
-  /** An aimed one-handed delivery of a held sports ball. */
-  export interface IStyledThrow {
-    /** The throwing hand; the performer's dominant hand when absent. */
-    side?: AutoMovieHumanSide;
-    /** A portable sphere already held by this hand alone. */
-    ball: string;
-    /**
-     * The release height and angle and the time to release: overarm at 20
-     * degrees above the horizontal after 0.65 s, underarm at 40 degrees after
-     * 0.60 s, a toss at 50 degrees after 0.50 s (provisional).
-     *
-     * The thrower's skill and the take vary them. The angle's standard
-     * deviation runs from 6 degrees for a novice to 2.5 for an elite, within 10
-     * degrees overarm and 12 otherwise. A novice takes a fifth longer. The time
-     * scatters by 8 % for a novice and 3 % for an elite.
-     */
-    style: "overarm" | "underarm" | "toss";
-    /** Where the ball's centre is meant to pass, in world metres. */
-    target: IAutoMovieVector3;
-  }
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
-  /** A short overarm delivery of a held sports ball with one forward stride. */
-  export interface IStrideThrow {
-    /** The throwing hand, already holding the ball on its own. */
-    side: AutoMovieHumanSide;
-    /** A rigid portable sphere that flies without drag. */
-    ball: string;
-    /** How far the opposite foot advances along the entry heading, in metres. */
-    stride: number;
-    /** Where the ball's centre passes, in world metres ahead of the release. */
-    target: IAutoMovieVector3;
-    /**
-     * Positive speed in world metres per second at the release.
-     *
-     * @exclusiveMinimum 0
-     */
-    speed: number;
-  }
-
-  /** A staged single-handed pass or toss from standing. */
   export interface IThrow {
-    /** The delivering hand. */
     side: AutoMovieHumanSide;
-    /** The sports ball held solely in `side`. Omit for an implied pass. */
     ball?: string;
-    /** The ball origin's world release frame, or the palm frame for an implied pass. */
     release: IAutoMovieRigidTransform;
-    /** Release velocity in world metres per second, with positive magnitude. */
     velocity: IAutoMovieVector3;
-    /**
-     * Seconds from entry through the wind-up and swing to release, positive.
-     *
-     * @exclusiveMinimum 0
-     */
+    /** Seconds from the opening pose to release. */
     deliver: number;
-    /**
-     * Seconds after release for the follow-through and return, positive.
-     *
-     * @exclusiveMinimum 0
-     */
+    /** Seconds from release through recovery. */
     recover: number;
-    /**
-     * Metres beyond the release along `velocity` before the arm returns, positive.
-     *
-     * @exclusiveMinimum 0
-     */
+    /** Follow-through in metres. */
     follow: number;
   }
 
-  /**
-   * Deliver a sports ball one-handed from planted feet, at an authored
-   * release frame, velocity and clock.
-   *
-   * The hand winds up, passes through the release frame at the release velocity,
-   * follows through and returns. The ball leaves the hand there and the fingers
-   * open. An implied pass swings the free palm through the same frame. A stand
-   * can cut in from `release`.
-   *
-   * @param context The standing performer and the authored release and clock.
-   * @returns The pass, `release` decisive.
-   * @see https://doi.org/10.1016/0021-9290(93)90084-R
-   * @see https://doi.org/10.1080/02640410050074304
-   * @mechanics delegated
-   */
-  export function pass(
-    context: IAutoMovieMotionHumanActionContext<IThrow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const p: IThrow = context.params;
-    return performLayered(context, {
-      decisive: "release",
-      interrupts: THROW_CUTS,
-      timing: {
-        phases: [
-          { name: "deliver", length: p.deliver, fixed: true, event: false },
-          { name: "release", length: p.recover, fixed: true },
-        ],
+  /** Launch through a specified world frame with a specified velocity in m/s. */
+  export function pass(props: IThrow): IPlay {
+    return delivery("pass", {
+      side: props.side,
+      ...(props.ball === undefined ? {} : { prop: props.ball }),
+      aim: { type: "velocity", velocity: props.velocity },
+      swing: {
+        start: "start",
+        point: { type: "world", transform: props.release },
+        follow: { metres: props.follow },
+        end: "end",
       },
-      limbs: [
-        AutoMovieMotionHumanCustody.prepareLaunch({
-          ...(p.ball === undefined ? {} : { prop: p.ball }),
-          sides: [p.side],
-          time: "release",
-          aim: { type: "velocity", velocity: p.velocity },
-          swing: {
-            start: "start",
-            point: { type: "world", transform: p.release },
-            follow: { metres: p.follow },
-            end: "end",
-          },
-        }),
-      ],
-      effects: [openHand(p.side)],
+      approach: [{ name: "deliver", length: props.deliver, fixed: true, event: false }],
+      recover: props.recover,
     });
   }
 
-  /**
-   * Throw what the hand holds, or a prop from the working point of a held
-   * implement, at a target.
-   *
-   * The style sets where the hand releases, the release angle and the time to
-   * release, each varied by the thrower's skill and the take. The release speed
-   * follows from the target, so a farther target is a faster throw. With
-   * `implement`, the hand keeps the implement and the separate `prop` leaves
-   * from its point. An empty hand mimes the throw. Both feet stay planted, except
-   * in the `windmill` style. There the arm swings through one whole circle while
-   * the thrower strides forward and drags the other foot after, at one pace for
-   * every thrower.
-   *
-   * @param context The thrower, the target and the throw's options.
-   * @returns The throw, `release` decisive.
-   * @mechanics delegated
-   */
-  export function throwObject(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrowObjectParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
+  /** The swing carries the style, including any windmill stages before release. */
+  export interface IDelivery extends Pick<
+    IAutoMovieMotionHumanCustody.ILaunch<string>,
+    "prop" | "attitude" | "from" | "aim"
   > {
-    const { target, style, hand, prop, angle, attitude, implement } =
-      context.params;
-    const held: string | undefined = implement?.prop ?? prop;
-    const delivery: Omit<IThrowDelivery, "style"> = {
-      side:
-        hand ??
-        (held === undefined
-          ? { type: "dominant", limb: "hand" }
-          : { type: "holder", prop: held }),
-      target: strikeTarget(target),
-      ...(prop === undefined ? {} : { prop }),
-      ...(angle === undefined ? {} : { angle }),
-      ...(attitude === undefined ? {} : { attitude }),
-      ...(implement === undefined ? {} : { implement }),
-    };
-    return style === "windmill"
-      ? playWindmill(context, delivery)
-      : playThrow(context, { ...delivery, style: style ?? "overarm" });
+    side: AutoMovieHumanSide;
+    swing: IAutoMovieMotionHumanCustody.ISwing<string>;
+    /** Phases up to the release. Swing stages reference their names. */
+    approach: readonly IAutoMovieMotionHumanPhases.IPhase[];
+    /** Recovery in seconds. */
+    recover: number;
   }
 
-  /**
-   * Deliver a held sports ball overarm, underarm, or as a toss.
-   *
-   * The ball's centre flies through the target without drag. Both feet stay
-   * planted.
-   *
-   * @param context The thrower, ball, throwing hand, style and aim point.
-   * @returns The delivery, `release` decisive.
-   * @mechanics delegated
-   */
-  export function throwBall(
-    context: IAutoMovieMotionHumanActionContext<IStyledThrow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const p: IStyledThrow = context.params;
-    return playThrow(context, {
-      side: p.side ?? { type: "dominant", limb: "hand" },
-      prop: p.ball,
-      target: {
-        type: "world",
-        transform: {
-          position: p.target,
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+  /** Retain the implement on release. A striding swing names stride and plant in its approach. */
+  export function throwObject(props: IDelivery & { stride?: number }): IPlay {
+    const { stride, ...rest } = props;
+    return delivery("throwObject", rest, stride);
+  }
+
+  export interface IStyledThrow extends Omit<IDelivery, "prop" | "from" | "aim"> {
+    ball: string;
+    target: IAutoMovieMotionFrameTarget;
+    /** Elevation above horizontal in degrees. */
+    angle: number;
+  }
+
+  /** Let the compiler solve speed to reach the target at the given elevation. */
+  export function throwBall(props: IStyledThrow): IPlay {
+    const { ball, target, angle, ...rest } = props;
+    return delivery("throwBall", {
+      ...rest,
+      prop: ball,
+      aim: { type: "angle", target, elevation: angle },
+    });
+  }
+
+  export interface IStrideThrow extends Omit<IStyledThrow, "angle" | "target" | "approach"> {
+    target: IAutoMovieVector3;
+    /** Release speed in m/s. */
+    speed: number;
+    /** Distance in metres, then seconds to plant and from plant to release. */
+    stride: number;
+    strideSeconds: number;
+    plantSeconds: number;
+  }
+
+  /** Plant the opposite foot and recover from the lunge after release. */
+  export function strideThrow(props: IStrideThrow): IPlay {
+    const { ball, target, speed, stride, strideSeconds, plantSeconds, ...rest } = props;
+    return delivery("strideThrow", {
+      ...rest,
+      prop: ball,
+      aim: { type: "speed", point: target, speed },
+      approach: [
+        { name: "stride", length: strideSeconds, fixed: true, event: false },
+        { name: "plant", length: plantSeconds, fixed: true },
+      ],
+    }, stride);
+  }
+
+  function delivery(name: string, props: IDelivery, stride?: number): IPlay {
+    const { side, approach, recover, ...launch } = props;
+    const cuts: readonly IAutoMovieMotionHumanInterruptRow[] = [
+      { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 },
+    ];
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: stride === undefined
+          ? { type: "entered", props: {} }
+          : { type: "input", name: "stride", operation: "stepLunge" },
+        parts: [
+          { type: "input", name: "launch", operation: "custodyLaunch", over: ["base"], as: "delivery" },
+          { type: "inputs", name: "release", over: ["base", "delivery"] },
+        ],
+        policy: {
+          family: "throwObject",
+          decisive: "release",
+          interrupts: stride === undefined ? { stand: cuts } : { any: cuts },
         },
       },
-      style: p.style,
-    });
-  }
-
-  /**
-   * Deliver a held sports ball after one stride from a two-foot ground stand.
-   *
-   * The foot opposite the throwing hand plants at 0.40 seconds and stays
-   * planted through release at 0.65 seconds (the order of Crotin et al., the
-   * seconds for a short staged throw). The stance recovers by 1.20 seconds. The
-   * centre of the ball flies through the world target at the given release
-   * speed.
-   *
-   * @param context The thrower, held ball, lead-foot travel and world aim.
-   * @returns The delivery, `release` decisive.
-   * @see https://pubmed.ncbi.nlm.nih.gov/25804970/
-   * @mechanics delegated
-   */
-  export function strideThrow(
-    context: IAutoMovieMotionHumanActionContext<IStrideThrow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const p: IStrideThrow = context.params;
-    return performLayered(context, {
-      decisive: "release",
-      interrupts: STRIDE_CUTS,
-      timing: {
-        phases: [
-          { name: "stride", length: 0.4, fixed: true, event: false },
-          { name: "plant", length: 0.25, fixed: true },
-          { name: "release", length: 0.55, fixed: true },
-        ],
+      binding: {
+        timing: { phases: [...approach, { name: "release", length: recover, fixed: true }] },
+        operands: {
+          ...(stride === undefined ? {} : {
+            stride: AutoMovieMotionHumanStep.lunge({
+              side: side === "left" ? "right" : "left",
+              travel: stride, start: "stride", time: "plant", back: "end",
+            }),
+          }),
+          launch: AutoMovieMotionHumanCustody.prepareLaunch({
+            ...launch, sides: [side], time: "release",
+          }),
+        },
+        groups: {
+          release: launch.from === undefined
+            ? [AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" })]
+            : [],
+        },
       },
-      body: [
-        AutoMovieMotionHumanStep.lunge({
-          side: AutoMovieMotionHumanDominance.other(p.side),
-          travel: p.stride,
-          start: "stride",
-          time: "plant",
-          back: "end",
-        }),
-      ],
-      limbs: [
-        AutoMovieMotionHumanCustody.prepareLaunch({
-          prop: p.ball,
-          sides: [p.side],
-          time: "release",
-          aim: { type: "speed", point: p.target, speed: p.speed },
-          swing: {
-            start: "start",
-            landmark: "wrist",
-            point: releaseWrist(p.side, THROW_STYLES.overarm.wrist),
-            follow: armLengths(0.12),
-            end: "end",
-          },
-        }),
-      ],
-      effects: [openHand(p.side)],
-    });
+    };
   }
 
-  /** A two-palm reception at a named instant of a ball's flight. */
   export interface ICatch {
-    /** The source action's anchor, with one launch of the ball. */
-    partner: string;
-    /** The launched portable sphere. */
+    partner: IAutoMovieMotionPerformance.IActionKey;
     ball: string;
-    /**
-     * Positive seconds from the launch to interception.
-     *
-     * @exclusiveMinimum 0
-     */
-    intercept: number;
+    /** Requested seconds after launch, or the earliest reachable meeting. */
+    intercept?: number;
+    /** Seconds spent absorbing the arriving ball. */
+    give: number;
   }
 
-  /**
-   * Receive a launched sports ball with both palms.
-   *
-   * @param context The receiver, launch anchor, ball and flight time.
-   * @returns The paired reception, `contact` decisive.
-   * @see {@link AutoMovieMotionHumanCourt.stageCatch}
-   * @mechanics delegated
-   */
-  export function catchObject(
-    context: IAutoMovieMotionHumanActionContext<ICatch>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return AutoMovieMotionHumanCourt.stageCatch({
-      ...context,
-      params: { ...context.params, hands: ["left", "right"] },
-    });
-  }
-
-  /** Open the throwing hand as the ball leaves it. */
-  function openHand(
-    side: AutoMovieHumanSide,
-  ): ReturnType<typeof AutoMovieMotionHumanHand.shape<"release">> {
-    return AutoMovieMotionHumanHand.shape({
-      side,
-      shape: "flat",
-      start: "release",
-    });
-  }
-
-  const STRIDE_CUTS = defineHumanCuts({
-    rows: [
-      {
-        target: "any",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
+  /** Time the approach from the same two-palm intercept used for the catch. */
+  export function catchObject(props: ICatch): IPlay {
+    const secured: readonly IAutoMovieMotionHumanInterruptRow[] = [
+      { window: { start: "secured", end: 1 }, kind: "inertialize", entry: 0 },
+    ];
+    const approach: readonly IAutoMovieMotionHumanInterruptRow[] = [
+      { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+    ];
+    return {
+      name: "catchObject",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "input", name: "catch", operation: "intercept", over: ["base"] }],
+        policy: {
+          family: "catchObject",
+          decisive: "contact",
+          accepts: { gesture: approach, look: approach },
+          interrupts: { ballSport: secured, throwObject: secured, stand: secured, walk: secured },
+        },
       },
-    ],
-  });
+      binding: {
+        timing: {
+          phases: [
+            {
+              name: "approach",
+              length: { type: "operation", operation: { type: "input", name: "catch" }, end: "caught" },
+              fixed: true,
+              event: false,
+            },
+            { name: "contact", length: props.give, fixed: true },
+          ],
+        },
+        operands: {
+          catch: AutoMovieMotionHumanIntercept.takePaired({
+            prop: props.ball,
+            against: props.partner,
+            ...(props.intercept === undefined ? {} : { after: props.intercept }),
+            start: "start", time: "contact", end: "end",
+          }),
+        },
+      },
+    };
+  }
 }
