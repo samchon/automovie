@@ -94,6 +94,16 @@ export function wearGarment(
   const pieces = prepareGarmentFabric(open.topology, pattern, fabric, limit);
   if (!pieces.success) return refuse(pieces.errors);
   const placed: Float64Array = placeGarment(topology, cut.placements, at, left);
+  // Float32 rounds each normal coordinate by at most 2^-24 of its
+  // magnitude. Reserve both endpoints' displacement at the initial
+  // scene scale in the potential only. The draw is still checked with
+  // the exact requested clearance, even if particles leave this box.
+  let scale = 0;
+  for (const { positions } of [wearer, ...under, { positions: placed }])
+    for (let i = 0; i < positions.length; ++i) scale = Math.max(scale, Math.abs(positions[i]!));
+  const margin = 2 * Math.sqrt(3) * scale / (1 << 24);
+  const obstacles = [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under]
+    .map((one) => ({ ...one, clearance: one.clearance + margin }));
   // Contact keeps each particle on its side of the skin, so it starts outside.
   const winding = createMeshWindingQuery({
     positions: Array.from(wearer.positions),
@@ -159,9 +169,9 @@ export function wearGarment(
       count,
       held: new Set(),
       indices,
-      obstacles: [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
+      obstacles,
       rest: measureGarmentEdges(cloth),
-      thickness: fabric.thickness,
+      thickness: fabric.thickness + margin,
       activation: GARMENT_ACTIVATION,
       ...(stitches ? { sewn: topology!.particles } : {}),
     });
@@ -187,7 +197,7 @@ export function wearGarment(
       held: new Set(),
       weight: 9.80665,
       activation: GARMENT_ACTIVATION,
-      offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)),
+      offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)) + margin,
       acceleration: 0,
       steps: STEPS,
       levels,

@@ -39,6 +39,9 @@ export namespace IAutoMovieGarmentStretchFit {
     /** Every region is covered throughout. */
     readonly success: boolean;
 
+    /** Physical or binding failures, independent of the covered area. */
+    readonly findings?: readonly string[];
+
     readonly regions: readonly IRegion[];
   }
 

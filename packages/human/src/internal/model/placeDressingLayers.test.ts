@@ -136,7 +136,9 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   posed[0] = 1;
   assert.equal(fit.value.update(posed, [draw]).success, false);
   const offset: number = AutoMovieGeometryMath.pow(2, 25);
-  assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + offset), [draw]).success, false);
+  const collapsed = fit.value.update(Array.from(surface.positions, (value: number): number => value + offset), [draw]);
+  assert.equal(collapsed.success, false);
+  assert.match(collapsed.findings![0]!, /collapsed/);
   assert.equal(fit.value.update(surface.positions, []).success, false);
 });
 

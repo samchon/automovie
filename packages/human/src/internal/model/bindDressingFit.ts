@@ -74,6 +74,7 @@ export function bindDressingFit(
   // the skin hierarchy among all sewn layers, keeping the flat patch law
   // for a single rigid chart.
   let follow: ReturnType<typeof prepareGarmentFollow> | undefined;
+  const bindingErrors: string[][] = [];
   const bindings: ReturnType<typeof garmentSurfaceBinding>[] = [];
   function bind(index: number): ReturnType<typeof garmentSurfaceBinding> {
     if (index in bindings) return bindings[index];
@@ -83,9 +84,15 @@ export function bindDressingFit(
       return bindings[index];
     }
     follow ??= prepareGarmentFollow(selected ? { ...neutral, accepts: (row) => selected.has(row) } : neutral);
-    if (!follow.success) return undefined;
+    if (!follow.success) {
+      bindingErrors[index] = follow.errors.map(({ reason }) => reason);
+      return undefined;
+    }
     const bound = follow.value(chart);
-    if (!bound.success) return undefined;
+    if (!bound.success) {
+      bindingErrors[index] = bound.errors.map(({ reason }) => reason);
+      return undefined;
+    }
     const apply = (skin: ArrayLike<number>, output: Float32Array): boolean => {
       bound.value(skin, output);
       return true;
@@ -118,6 +125,7 @@ export function bindDressingFit(
       return structuredClone(neutralReport);
     }
     const body: IAutoMovieSoftBounds = bounds(skin);
+    const findings: string[] = [];
     const boxes: IAutoMovieSoftBounds[] = [];
     const poses: Float64Array[] = [];
     function welded(i: number): Float64Array | null {
@@ -141,16 +149,23 @@ export function bindDressingFit(
       const buffer: Float32Array = buffers[index]!;
       if (translation) {
         for (let i: number = 0; i < chart.length; ++i) buffer[i] = chart[i]! + delta[i % 3]!;
-      } else if (!bind(index)?.(skin, buffer)) return failure;
+      } else if (!bind(index)?.(skin, buffer)) return {
+        ...failure, findings: bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."],
+      };
       const limit = limits[index]!;
-      if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) return failure;
+      if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
+        if (!buffer.every(Number.isFinite)) return failure;
+        findings.push(topology[index]!.name + ": collapsed or overstretched draw triangle.");
+      }
       const box: IAutoMovieSoftBounds = bounds(buffer);
       const overlap = !separated(box, body, limit.clearance) || boxes.some(
         (other: IAutoMovieSoftBounds, i: number): boolean =>
           !separated(box, other, (limits[i]!.thickness + limit.thickness) / 2),
       );
       if (overlap || (solver && (!translation || limit.sewn))) {
-        if (!solver) return failure;
+        if (!solver) return {
+          ...failure, findings: [...findings, "Overlapping bounds require a clearance solver."],
+        };
         const pose = welded(index);
         if (!pose) return failure;
         const under: IAutoMovieGarmentSolver.IObstacle[] = [];
@@ -165,12 +180,15 @@ export function bindDressingFit(
           support: { wearer: { ...neutral, positions: skin }, fabric: limit.fabric, clearance: limit.clearance },
           under, indices: indices[index]!, count: limit.flat.masses.length,
         });
-        if (!clear.success || clear.value(pose)) return failure;
+        const errors = clear.success ? clear.value(pose) : clear.errors;
+        if (errors) for (const { reason } of errors)
+          findings.push(topology[index]!.name + ": " + reason);
       }
       boxes.push(box);
     }
-    const report = requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected, covered)
+    const report = requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected, findings.length ? undefined : covered)
       : { success: true, regions: [] };
+    if (findings.length) return { ...report, success: false, findings };
     if (unchanged) neutralReport = structuredClone(report);
     return report;
   }

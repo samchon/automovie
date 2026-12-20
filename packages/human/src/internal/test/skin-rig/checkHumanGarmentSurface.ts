@@ -59,7 +59,7 @@ export function checkHumanGarmentSurface(
   const compiler = new AutoMovieCompiler();
   try {
     const result = compiler.model.product(dressing, { type: "fit" });
-    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    if (!result.success) assert.fail(JSON.stringify(result.errors.map(({ path, reason }) => ({ path, reason }))));
     fit = result.value;
   } finally {
     compiler.close();

@@ -5,13 +5,14 @@ import type { IAutoMovieGarmentStretchSet } from "@automovie/interface";
  * Project one cloth triangle along a skin face normal. The side of an edge
  * is the scalar triple product used by Möller and Trumbore (1997, pp. 22–24).
  * Use one dyadic grid for the six vertices and both metric distances.
- * A tilted triangle straddling a slab boundary needs additional clipping.
+ * Clip tilted panels to the standoff slab. Enclose each irrational cut
+ * between adjacent grid planes so only their difference remains uncertain.
  */
 export function garmentProjection(
   skin: readonly number[],
   cloth: readonly number[],
   range: IAutoMovieGarmentStretchSet.ICoverage["standoff"],
-): { planes: Point[]; certain: boolean } | null {
+): { planes: Point[]; possible?: Point[] } | null {
   const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
     ...skin, ...cloth, range.minimum, range.maximum,
   ]);
@@ -35,12 +36,14 @@ export function garmentProjection(
   const low: bigint = grid[18]! * grid[18]! * square;
   const high: bigint = grid[19]! * grid[19]! * square;
   const panel: Point[] = [point(9), point(12), point(15)];
+  const heights: bigint[] = [];
   let below: number = 0;
   let above: number = 0;
   const planes: Point[] = [];
   for (let i: number = 0; i < 3; ++i) {
     const p: Point = panel[i]!;
     const distance: bigint = dot(normal, subtract(p, a));
+    heights.push(distance);
     if (distance < 0n || distance * distance < low) ++below;
     else if (distance * distance > high) ++above;
     const inward: Point = cross(normal, subtract(panel[(i + 1) % 3]!, p));
@@ -52,7 +55,30 @@ export function garmentProjection(
     planes.push(plane);
   }
   if (below === 3 || above === 3) return null;
-  return { planes, certain: below === 0 && above === 0 };
+  if (!below && !above) return { planes };
+  // Each edge plane gives the unnormalized barycentric weight of the
+  // opposite vertex. Interpolate signed height on that same denominator.
+  const sum = planes[0]![0] + planes[1]![0] + planes[2]![0];
+  function height(k: number): bigint {
+    return planes[0]![k]! * heights[2]! + planes[1]![k]! * heights[0]! + planes[2]![k]! * heights[1]!;
+  }
+  const distances: Point = [height(0), height(1), height(2)];
+  const possible = planes.slice();
+  let uncertain = false;
+  function clip(square: bigint, sign: bigint): void {
+    const floor = AutoMovieGeometryBinary64Operations.integerSqrt(square);
+    const ceil = floor * floor === square ? floor : floor + 1n;
+    uncertain ||= floor !== ceil;
+    function side(bound: bigint): Point {
+      const base = bound * sum;
+      return [sign * (distances[0] - base), sign * (distances[1] - base), sign * (distances[2] - base)];
+    }
+    planes.push(side(sign > 0n ? ceil : floor));
+    possible.push(side(sign > 0n ? floor : ceil));
+  }
+  if (below) clip(low, 1n);
+  if (above) clip(high, -1n);
+  return uncertain ? { planes, possible } : { planes };
 }
 
 type Point = readonly [bigint, bigint, bigint];

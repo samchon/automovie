@@ -586,9 +586,9 @@ export function installHumanModel(
                 if (!report.success) return {
                   success: false, value: null,
                   errors: [humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
-                    report.regions.filter((region: IAutoMovieGarmentStretchFit.IRegion): boolean => !region.success)
+                    [...report.findings ?? [], ...report.regions.filter((region: IAutoMovieGarmentStretchFit.IRegion): boolean => !region.success)
                       .map((region: IAutoMovieGarmentStretchFit.IRegion): string =>
-                        region.reason ?? `${region.name}: uncovered ${region.uncovered}, unresolved ${region.unresolved} square metres.`)
+                        region.reason ?? `${region.name}: uncovered ${region.uncovered}, unresolved ${region.unresolved} square metres.`)]
                       .join(" ") || "The draw buffers do not preserve the admitted fit.")],
                 };
                 layers = placed.value.map((layer: IAutoMovieModelProducts.ILayer, i: number): IAutoMovieModelProducts.ILayer => ({

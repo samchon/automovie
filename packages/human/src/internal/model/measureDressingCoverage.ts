@@ -97,14 +97,14 @@ export function measureDressingCoverage(
           if (patches.every((patch: GarmentCoverageMask): boolean => patch.empty())) break;
           const projection: ReturnType<typeof garmentProjection> = garmentProjection(face, cloth, coverage.standoff);
           if (projection === null) continue;
-          if (!projection.certain) pending.push(projection);
-          else for (const patch of patches)
+          if (projection.possible) pending.push(projection);
+          for (const patch of patches)
             if (!patch.take(projection.planes).empty()) covered?.(i / 3, layers[layer]!.name);
         }
       }
       for (const patch of patches) {
         for (const projection of pending) {
-          const uncertain: GarmentCoverageMask = patch.take(projection.planes);
+          const uncertain: GarmentCoverageMask = patch.take(projection.possible!);
           if (!uncertain.empty()) {
             const amount: number = area * uncertain.fraction();
             if (!(amount > 0)) return refuse("Unrepresentable unresolved area.");
