@@ -127,16 +127,16 @@ export class AutoMovieArchetype<
   public readonly asset: null = null;
 
   /** The compiled model at rest. */
-  readonly #rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
+  private readonly rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
 
   /** Core's reader of that model, shared by every articulation state. */
-  readonly #reader: IAutoMovieCompiledModelReader<Id, Dimension>;
+  private readonly reader: IAutoMovieCompiledModelReader<Id, Dimension>;
 
   /** The model at this articulation state. */
-  readonly #pose: IAutoMovieCompiledModelPose<Id>;
+  private readonly pose: IAutoMovieCompiledModelPose<Id>;
 
   /** The travel of each articulation that was set. */
-  readonly #state: Partial<Record<Id, number>>;
+  private readonly articulationState: Partial<Record<Id, number>>;
 
   /**
    * An archetype from a compiled model.
@@ -150,21 +150,27 @@ export class AutoMovieArchetype<
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
     articulated?: AutoMovieArchetype.IArticulated<Id, Dimension>,
   ) {
-    this.#rest = props;
-    this.#reader =
+    this.rest = props;
+    this.reader =
       articulated?.reader ?? AutoMovieCoreCompiledModel.prepare(props);
-    this.#pose =
-      articulated?.pose ?? readArchetypeOperation(this.#reader.pose({}));
-    this.#state = articulated?.state ?? {};
+    this.pose =
+      articulated?.pose ?? readArchetypeOperation(this.reader.pose({}));
+    this.articulationState = articulated?.state ?? {};
+    Object.defineProperties(this, {
+      rest: { enumerable: false },
+      reader: { enumerable: false },
+      pose: { enumerable: false },
+      articulationState: { enumerable: false },
+    });
     this.id = props.id;
     this.name = props.name;
-    this.parts = this.#pose.parts;
+    this.parts = this.pose.parts;
     this.entity = props.entity ?? undefined;
     // The declared physics decides whether the model has mass.
     this.body = AutoMovieCoreCompiledModel.body(props) as Physical extends null
       ? null
       : IAutoMovieBody;
-    this.affordances = this.#pose.affordances;
+    this.affordances = this.pose.affordances;
     this.materials = props.materials;
     this.acoustic = props.acoustic;
   }
@@ -202,7 +208,7 @@ export class AutoMovieArchetype<
 
   /** The producer's name, such as `chair`, which refusals carry. */
   public get archetype(): string {
-    return this.#rest.archetype;
+    return this.rest.archetype;
   }
 
   /**
@@ -211,7 +217,7 @@ export class AutoMovieArchetype<
    * lacks, as a stool lacks a back height, is absent.
    */
   public get dimensions(): Readonly<Partial<Record<Dimension, number>>> {
-    return this.#rest.dimensions;
+    return this.rest.dimensions;
   }
 
   /**
@@ -220,12 +226,12 @@ export class AutoMovieArchetype<
    * band; its model's name is the record.
    */
   public get provenance(): IAutoMovieCompiledModel.IProvenance<Dimension> {
-    return this.#rest.provenance;
+    return this.rest.provenance;
   }
 
   /** Rest mass, centre of mass and inertia, or null for a visual-only model. */
   public get properties(): Physical {
-    return this.#rest.properties;
+    return this.rest.properties;
   }
 
   /**
@@ -236,19 +242,19 @@ export class AutoMovieArchetype<
    * model's entity carries (`IAutoMovieLinkBody`).
    */
   public get masses(): Readonly<Record<string, number>> {
-    return this.#rest.masses;
+    return this.rest.masses;
   }
 
   /** The convex cells by part id. */
   public get convexCells(): IAutoMovieCompiledModel["cells"] {
-    return this.#rest.cells;
+    return this.rest.cells;
   }
 
   /**
    * The physical material the producer declares; null for a visual-only model.
    */
   public get physicalMaterial(): AutoMovieModelMaterial | null {
-    return this.#rest.material;
+    return this.rest.material;
   }
 
   /**
@@ -256,17 +262,17 @@ export class AutoMovieArchetype<
    * through `travel`.
    */
   public get state(): Partial<Record<Id, number>> {
-    return this.#state;
+    return this.articulationState;
   }
 
   /** Whether the model declares any articulation, including at rest. */
   public get hasArticulations(): boolean {
-    return this.#pose.travels.size > 0;
+    return this.pose.travels.size > 0;
   }
 
   /** The lines this archetype lays between moving frames, at rest. */
   public get spans(): readonly IAutoMovieCompiledModel.ILine[] {
-    return this.#rest.spans;
+    return this.rest.spans;
   }
 
   /**
@@ -278,7 +284,7 @@ export class AutoMovieArchetype<
    *   others, or the model's articulations for an unknown id.
    */
   public travel(id: Id): AutoMovieArchetype.IAdmission<number> {
-    return this.#pose.travel(id);
+    return this.pose.travel(id);
   }
 
   /**
@@ -291,7 +297,7 @@ export class AutoMovieArchetype<
   public span(
     id: string,
   ): AutoMovieArchetype.IAdmission<IAutoMovieCompiledModelPose.ILine> {
-    return this.#pose.line(id);
+    return this.pose.line(id);
   }
 
   /**
@@ -311,7 +317,7 @@ export class AutoMovieArchetype<
   public affordanceResult(
     id: string,
   ): AutoMovieArchetype.IAdmission<IAutoMovieAffordance> {
-    return this.#pose.affordance(id);
+    return this.pose.affordance(id);
   }
 
   /**
@@ -339,7 +345,7 @@ export class AutoMovieArchetype<
       this.affordanceResult(id);
     return contact.success
       ? AutoMovieCoreCompiledModel.site(
-          this.#rest.archetype,
+          this.rest.archetype,
           contact.value,
           u,
           v,
@@ -357,7 +363,7 @@ export class AutoMovieArchetype<
    * @throws {IAutoMovieArchetypeError} For an unknown id.
    */
   public placed(id: Id, placement: IAutoMovieTransform): IAutoMovieTransform {
-    return readArchetypeOperation(this.#pose.placed(id, placement));
+    return readArchetypeOperation(this.pose.placed(id, placement));
   }
 
   /**
@@ -371,7 +377,7 @@ export class AutoMovieArchetype<
   ): AutoMovieArchetype.IAdmission<
     IAutoMovieVehicle<Id> | IAutoMovieVehicle.ITowed<Id>
   > {
-    return this.#pose.vehicle(command);
+    return this.pose.vehicle(command);
   }
 
   /**
@@ -391,12 +397,12 @@ export class AutoMovieArchetype<
     IAutoMovieArchetypeError
   > {
     const pose: AutoMovieArchetype.IAdmission<IAutoMovieCompiledModelPose<Id>> =
-      this.#reader.pose(state);
+      this.reader.pose(state);
     return pose.success
       ? {
           success: true,
-          value: new AutoMovieArchetype<Id, Dimension, Physical>(this.#rest, {
-            reader: this.#reader,
+          value: new AutoMovieArchetype<Id, Dimension, Physical>(this.rest, {
+            reader: this.reader,
             pose: pose.value,
             state: { ...state },
           }),
@@ -413,7 +419,7 @@ export class AutoMovieArchetype<
   public prepareArticulateSite():
     | IAutoMovieArticulationSite<Readonly<Partial<Record<string, number>>>>
     | undefined {
-    return this.#reader.site(this.#pose);
+    return this.reader.site(this.pose);
   }
 
   /**
@@ -432,8 +438,8 @@ export class AutoMovieArchetype<
     frames?: readonly IAutoMovieTransform[],
   ): AutoMovieArchetype<Id, Dimension, Physical> {
     return new AutoMovieArchetype<Id, Dimension, Physical>({
-      ...this.#reader.carry(parts, frames),
-      properties: this.#rest.properties,
+      ...this.reader.carry(parts, frames),
+      properties: this.rest.properties,
     });
   }
 
@@ -444,7 +450,7 @@ export class AutoMovieArchetype<
    * @returns The material its producer declared, or null when it declared none.
    */
   public surface(part: string): AutoMovieModelMaterial | null {
-    return this.#rest.surfaces[part] ?? null;
+    return this.rest.surfaces[part] ?? null;
   }
 
   /**
@@ -460,7 +466,7 @@ export class AutoMovieArchetype<
     part: string,
     against: AutoMovieModelMaterial,
   ): AutoMovieArchetype.IAdmission<IAutoMovieModelFriction> {
-    return AutoMovieCoreCompiledModel.friction(this.#rest, part, against);
+    return AutoMovieCoreCompiledModel.friction(this.rest, part, against);
   }
 
   /**
@@ -470,7 +476,7 @@ export class AutoMovieArchetype<
    * @returns The part solids, or an empty list for a visual-only model.
    */
   public shapes(): IAutoMoviePhysicalShape[] {
-    return this.#pose.shapes();
+    return this.pose.shapes();
   }
 
   /**
@@ -485,7 +491,7 @@ export class AutoMovieArchetype<
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): AutoMovieArchetype.IAdmission<number> {
-    return AutoMovieCoreCompiledModel.moment(this.#rest, through, direction);
+    return AutoMovieCoreCompiledModel.moment(this.rest, through, direction);
   }
 
   /**
@@ -497,7 +503,7 @@ export class AutoMovieArchetype<
    *   masses.
    */
   public jointMoment(id: Id): AutoMovieArchetype.IAdmission<number> {
-    return AutoMovieCoreCompiledModel.jointMoment(this.#rest, id);
+    return AutoMovieCoreCompiledModel.jointMoment(this.rest, id);
   }
 
   /** Read the rest inertia and friction torque at a declared pull site. */
@@ -505,7 +511,7 @@ export class AutoMovieArchetype<
     id: Id,
     pull: IAutoMovieCompiledModel.IPull<Id>,
   ): AutoMovieArchetype.IAdmission<IAutoMovieHingeResistance> {
-    return AutoMovieCoreCompiledModel.jointResistance(this.#rest, id, pull);
+    return AutoMovieCoreCompiledModel.jointResistance(this.rest, id, pull);
   }
 
   /**
@@ -518,9 +524,9 @@ export class AutoMovieArchetype<
     id: Id,
   ): AutoMovieArchetype.IAdmission<IAutoMovieCompiledModelCavity> {
     return AutoMovieCoreCompiledModel.prepareCavity(
-      this.#rest,
+      this.rest,
       id,
-      this.#reader,
+      this.reader,
     );
   }
 
@@ -536,9 +542,9 @@ export class AutoMovieArchetype<
     id: Id,
   ): ReturnType<typeof AutoMovieCoreCompiledModel.prepareSweep> {
     return AutoMovieCoreCompiledModel.prepareSweep(
-      this.#rest,
+      this.rest,
       id,
-      this.#reader,
+      this.reader,
     );
   }
 
@@ -558,7 +564,7 @@ export class AutoMovieArchetype<
     AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null
   > {
     const split = AutoMovieCoreCompiledModel.split<Id, Dimension>(
-      this.#rest,
+      this.rest,
       hit,
     );
     if (!split.success) return split;

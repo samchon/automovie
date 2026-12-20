@@ -111,8 +111,8 @@ export class AutoMovieGeometryMeshCrossingQuery {
     options?: IAutoMovieMeshCrossingOptions,
   ): IAutoMovieMeshCrossing[] {
     return measureMeshCrossings(
-      this.#snapshot.hierarchy,
-      this.#cell,
+      this.snapshot.hierarchy,
+      this.cell,
       first,
       options,
       false,
@@ -135,16 +135,16 @@ export class AutoMovieGeometryMeshCrossingQuery {
   ): boolean {
     if (first instanceof AutoMovieGeometryMeshCrossingQuery)
       return measureMeshCrossings(
-        this.#snapshot.hierarchy,
-        this.#cell,
+        this.snapshot.hierarchy,
+        this.cell,
         undefined,
         options,
         true,
-        first.#snapshot.triangles,
+        first.snapshot.triangles,
       ).length > 0;
     return measureMeshCrossings(
-      this.#snapshot.hierarchy,
-      this.#cell,
+      this.snapshot.hierarchy,
+      this.cell,
       first,
       options,
       true,
@@ -167,21 +167,21 @@ export class AutoMovieGeometryMeshCrossingQuery {
     positions: readonly number[],
   ): AutoMovieGeometryMeshCrossingQuery {
     return new AutoMovieGeometryMeshCrossingQuery(
-      replaceMeshCrossingPositions(this.#snapshot, positions),
+      replaceMeshCrossingPositions(this.snapshot, positions),
     );
   }
 
   /** Fixed target topology, current positions and hierarchy. */
-  readonly #snapshot: IMeshCrossingSnapshot;
+  private readonly snapshot: IMeshCrossingSnapshot;
 
   /** Grid step for deterministic candidate ordering in current coordinates. */
-  readonly #cell: number;
+  private readonly cell: number;
 
   /*
    * Retain the prepared state and derive its candidate ordering grid step.
    */
   private constructor(snapshot: IMeshCrossingSnapshot) {
-    this.#snapshot = snapshot;
+    this.snapshot = snapshot;
     const triangles: readonly IMeshCrossingTriangle[] =
       snapshot.triangles;
     const span: number =
@@ -197,6 +197,10 @@ export class AutoMovieGeometryMeshCrossingQuery {
               ),
             0,
           ) / triangles.length;
-    this.#cell = span > 0 ? span : 1;
+    this.cell = span > 0 ? span : 1;
+    Object.defineProperties(this, {
+      snapshot: { enumerable: false },
+      cell: { enumerable: false },
+    });
   }
 }

@@ -10,23 +10,28 @@ import { sameModelValue } from "./sameModelValue";
  * records list their fields in, and no key is ever turned into text.
  */
 export class ModelTable<Value> {
-  readonly #buckets: Map<number, ModelTable.IEntry<Value>[]> = new Map();
-  readonly #held: IModelValueHeld.Reader | undefined;
-  #size: number = 0;
+  private readonly buckets: Map<number, ModelTable.IEntry<Value>[]> = new Map();
+  private readonly held: IModelValueHeld.Reader | undefined;
+  private count: number = 0;
 
   /** @param held Reads a key's record compared by what it holds. */
   public constructor(held?: IModelValueHeld.Reader) {
-    this.#held = held;
+    this.held = held;
+    Object.defineProperties(this, {
+      buckets: { enumerable: false },
+      held: { enumerable: false },
+      count: { enumerable: false },
+    });
   }
 
   /** The key's hash, as this table folds it. */
   public hash(key: unknown): number {
-    return hashModelValue(key, this.#held);
+    return hashModelValue(key, this.held);
   }
 
   /** How many values it holds. */
   public get size(): number {
-    return this.#size;
+    return this.count;
   }
 
   /** The entry of a key equal to this one, or `undefined`. */
@@ -34,10 +39,10 @@ export class ModelTable<Value> {
     key: unknown,
     hash: number = this.hash(key),
   ): ModelTable.IEntry<Value> | undefined {
-    return this.#buckets
+    return this.buckets
       .get(hash)
       ?.find((entry: ModelTable.IEntry<Value>): boolean =>
-        sameModelValue(entry.key, key, this.#held),
+        sameModelValue(entry.key, key, this.held),
       );
   }
 
@@ -63,36 +68,36 @@ export class ModelTable<Value> {
   /** Hold a value under a key of this hash that no held key equals. */
   public add(key: unknown, hash: number, value: Value): void {
     const bucket: ModelTable.IEntry<Value>[] | undefined =
-      this.#buckets.get(hash);
-    if (bucket === undefined) this.#buckets.set(hash, [{ key, hash, value }]);
+      this.buckets.get(hash);
+    if (bucket === undefined) this.buckets.set(hash, [{ key, hash, value }]);
     else bucket.push({ key, hash, value });
-    ++this.#size;
+    ++this.count;
   }
 
   /** Drop the value of a key equal to this one; whether there was one. */
   public delete(key: unknown, hash: number = this.hash(key)): boolean {
     const bucket: ModelTable.IEntry<Value>[] | undefined =
-      this.#buckets.get(hash);
+      this.buckets.get(hash);
     const at: number =
       bucket?.findIndex((entry: ModelTable.IEntry<Value>): boolean =>
-        sameModelValue(entry.key, key, this.#held),
+        sameModelValue(entry.key, key, this.held),
       ) ?? -1;
     if (at === -1) return false;
-    if (bucket!.length === 1) this.#buckets.delete(hash);
+    if (bucket!.length === 1) this.buckets.delete(hash);
     else bucket!.splice(at, 1);
-    --this.#size;
+    --this.count;
     return true;
   }
 
   /** Drop every value. */
   public clear(): void {
-    this.#buckets.clear();
-    this.#size = 0;
+    this.buckets.clear();
+    this.count = 0;
   }
 
   /** Every entry, a hash's in the order they were added. */
   public *entries(): IterableIterator<ModelTable.IEntry<Value>> {
-    for (const bucket of this.#buckets.values()) yield* bucket;
+    for (const bucket of this.buckets.values()) yield* bucket;
   }
 }
 export namespace ModelTable {

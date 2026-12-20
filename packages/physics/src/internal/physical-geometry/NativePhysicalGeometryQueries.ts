@@ -12,7 +12,8 @@ import { readNativePhysicalGeometryMinimumY } from "./readNativePhysicalGeometry
 export class NativePhysicalGeometryQueries
   implements IAutoMoviePreparePhysicalGeometry.IQueries
 {
-  readonly #native = true;
+  declare private readonly native: true;
+  private static readonly instances: WeakSet<object> = new WeakSet();
 
   public static readonly contactMethod: IAutoMoviePreparePhysicalGeometry.IQueries["contact"] =
     readNativePhysicalGeometryContact;
@@ -30,10 +31,8 @@ export class NativePhysicalGeometryQueries
   public project: IAutoMoviePreparePhysicalGeometry.IQueries["project"] =
     projectNativePhysicalGeometry;
 
-  private static owns(
-    geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
-  ): boolean {
-    return #native in geometry;
+  public constructor() {
+    NativePhysicalGeometryQueries.instances.add(this);
   }
 
   /** Inspect the owned data method without invoking a getter. */
@@ -43,7 +42,7 @@ export class NativePhysicalGeometryQueries
     method: IAutoMoviePreparePhysicalGeometry.IQueries[Key],
   ): boolean {
     return (
-      NativePhysicalGeometryQueries.owns(geometry) &&
+      NativePhysicalGeometryQueries.instances.has(geometry) &&
       Object.getOwnPropertyDescriptor(geometry, key)?.value === method
     );
   }
