@@ -8,12 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieCoreConicArcField,
   AutoMovieCoreConicFieldJet,
   AutoMovieCoreConicHermite,
   AutoMovieCoreConicHermiteField,
   AutoMovieCoreViewSectionField,
 } from "../../../../index";
+import { evaluate } from "../../../conic/engineConicArcField/evaluate";
+import { weight } from "../../../conic/engineConicArcField/weight";
 import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
 
 /** Actual regular-station scalar tuple. */
@@ -132,11 +133,11 @@ export namespace ConstructionConicFieldBoundary {
         const a: IAutoMovieConicFieldJet.IJet = arc.extents[end ? 1 : 0];
         const b: IAutoMovieConicFieldJet.IJet = arc.extents[end ? 0 : 1];
         const raw: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet> =
-          AutoMovieCoreConicArcField.evaluate(
+          evaluate(
             AutoMovieCoreConicFieldJet.AD,
             a,
             b,
-            AutoMovieCoreConicArcField.weight(
+            weight(
               AutoMovieCoreConicFieldJet.AD,
               arc.shoulder,
             ),

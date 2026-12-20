@@ -15,7 +15,7 @@ import { solidMeshLoopPrepare } from "../../internal/solid-mesh/solidMeshLoopPre
  * (`AutoMovieCoreSolidMesh.face`): which grid vertices a loop keeps with a
  * local metric margin, how chart-distance scores rank drawn-cell cycles, and
  * the polyline-chord parameter and heuristic alignment the zipper
- * (`AutoMovieCoreSolidZip`) uses for stitching.
+ * uses for stitching.
  */
 export namespace AutoMovieCoreSolidMeshLoop {
   /**

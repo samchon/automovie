@@ -28,7 +28,7 @@ import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
  * tangent, over the squared speed. Its component along the unit direction `n
  * x T` square to the curve in the side's tangent plane is the geodesic
  * curvature there. The rail's side of that direction is
- * `AutoMovieCoreSolidRail.at`'s: the part's toward the host's outward normal for
+ * the rail's: the part's toward the host's outward normal for
  * a merge and against it for a diff, the host's toward the part's outward
  * normal.
  * Parameter curve: The traced curve and its sides.
@@ -82,7 +82,7 @@ export function createConstructionWidthsToward(
     1 / speed,
   );
 
-  // The side's square direction and the normal the rail turns toward (`AutoMovieCoreSolidRail.at`).
+  // The side's square direction and the normal the rail turns toward.
   const own: ISolidSurfaceJet1 = side === "part" ? a : b;
   const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(own.u, own.v);
   const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, p.tangent);

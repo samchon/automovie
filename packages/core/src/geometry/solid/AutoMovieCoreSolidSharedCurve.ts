@@ -44,7 +44,7 @@ export namespace AutoMovieCoreSolidSharedCurve {
 
   /**
    * Relative size of the last foot step, of one millimetre plus the point's
-   * distance from the origin, as `AutoMovieCoreSolidRail.ROUNDING`.
+   * distance from the origin.
    */
   export const ROUNDING: number = SOLID_SHARED_CURVE_ROUNDING;
 

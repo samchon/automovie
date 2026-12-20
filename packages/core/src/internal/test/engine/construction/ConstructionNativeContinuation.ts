@@ -1,9 +1,9 @@
+import { applyConstructionContinuation } from "../../../solid-construction/applyConstructionContinuation";
 import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreConstruction,
-  AutoMovieCoreConstructionContinuation,
   AutoMovieCoreLoftJet,
   AutoMovieCoreLoftSectionConnect,
   AutoMovieCoreLoftSectionSource,
@@ -162,7 +162,7 @@ export namespace ConstructionNativeContinuation {
         layer.liftCurvatures = new Array<number>(current.order).fill(0.6);
       }
     const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
-      AutoMovieCoreConstructionContinuation.apply(
+      applyConstructionContinuation(
         host,
         "top",
         part,
@@ -302,7 +302,7 @@ export namespace ConstructionNativeContinuation {
       let refused: boolean = false;
       try {
         const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
-          AutoMovieCoreConstructionContinuation.apply(
+          applyConstructionContinuation(
             host,
             "top",
             part,
@@ -331,7 +331,7 @@ export namespace ConstructionNativeContinuation {
     if (unavailable.chain === null)
       throw new Error(JSON.stringify(unavailable.diagnostics));
     const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
-      AutoMovieCoreConstructionContinuation.apply(
+      applyConstructionContinuation(
         host,
         "top",
         unavailable.chain,
@@ -352,7 +352,7 @@ export namespace ConstructionNativeContinuation {
     });
     let caught: unknown;
     try {
-      AutoMovieCoreConstructionContinuation.apply(
+      applyConstructionContinuation(
         host,
         "top",
         getter,

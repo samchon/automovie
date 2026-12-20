@@ -27,7 +27,7 @@ import { weightConstructionSplitBand } from "../../internal/construction-split/w
  * The loop's clock `c_k = 2 pi k / n` over `n` columns: for `k <= n/2` the host
  * ring arc, linear in host phase, for `k > n/2` the straight chord from the
  * arc's end point back to its start point. At each column the start ribbon is
- * the host surface's 2-jet leaving its end (`AutoMovieCoreSolidRibbon`) on
+ * the host surface's 2-jet leaving its end on
  * the arc, and on the chord the declared ruling in the end section's plane,
  * square to the chord and toward the band's own arc (first derivative `L` times
  * that unit, second zero), so both bands meet G1 across the chord; the end

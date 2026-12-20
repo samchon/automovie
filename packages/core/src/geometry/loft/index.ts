@@ -1,6 +1,5 @@
 export * from "./AutoMovieCoreContourLoftCurves64";
 export * from "./AutoMovieCoreConvexSupportLoft";
-export * from "./AutoMovieCoreLoftCapRead";
 export * from "./AutoMovieCoreLoftCapSource";
 export * from "./AutoMovieCoreLoftChain";
 export * from "./AutoMovieCoreLoftCoefficientSource";
@@ -14,9 +13,7 @@ export * from "./AutoMovieCoreLoftPoint";
 export * from "./AutoMovieCoreLoftRelief";
 export * from "./AutoMovieCoreLoftReliefCompose";
 export * from "./AutoMovieCoreLoftSection";
-export * from "./AutoMovieCoreLoftSectionBoundary";
 export * from "./AutoMovieCoreLoftSectionConnect";
-export * from "./AutoMovieCoreLoftSectionLegacy";
 export * from "./AutoMovieCoreLoftSectionNative";
 export * from "./AutoMovieCoreLoftSectionSource";
 export * from "./AutoMovieCoreLoftStations";

@@ -1482,9 +1482,6 @@ export namespace AutoMovieCoreGeometry {
    * texture coordinates. Its side ring is one strip of shared vertices closed
    * with a modular index, so the vertex that starts the ring also ends it and
    * no single U could be both zero and the perimeter.
-   * `AutoMovieCorePlanarRegion.extrude` takes the same kind of profile, keeps
-   * concave outlines and holes, and lays a metric atlas over the result; use it
-   * whenever the prism carries a finish.
    *
    * @param props.profile Convex outline in local XY metres.
    * @param props.depth Positive extrusion depth along local Z, in metres.
@@ -1601,10 +1598,7 @@ export namespace AutoMovieCoreGeometry {
    * union, intersection or difference. Overlapping members come back with both
    * surfaces, including the parts now inside the other, and a contact edge
    * welded by position belongs to four triangles rather than two, which
-   * `validateMeshTopology` reads as non-manifold. The region replaces a boolean
-   * here: `AutoMovieCorePlanarRegion.extrude` takes an outline and its voids
-   * together, so a wall less its openings or a plate less its cut-outs is one
-   * solid from one description. A subtraction along a direction the section
+   * `validateMeshTopology` reads as non-manifold. A subtraction along a direction the section
    * does not run in, such as a niche stopping partway into a wall, is not
    * offered at all, and `buildWall` refuses the pinched case by name.
    *
@@ -1714,9 +1708,7 @@ export namespace AutoMovieCoreGeometry {
    * A directional finish therefore wants a meridian within a few degrees of the
    * axis, which is a drum, a shaft, a turret barrel. A sloped or domed form
    * that must carry one is authored as flat faces through
-   * {@link buildPolyhedron}, whose per-face frame is isometric, or as a flat cap
-   * through {@link AutoMovieCorePlanarRegion.extrude}, and a spire built as
-   * facets is how a spire is built anyway. {@link meshSweep} is not the escape
+   * {@link buildPolyhedron}, whose per-face frame is isometric. {@link meshSweep} is not the escape
    * here that it is for the coordinate-less builders. It measures this same
    * pair, a tapered loft shears the same way, and it gives up something this
    * one keeps: the map here is exactly equiareal, while a loft's `v` is path
@@ -1809,9 +1801,7 @@ export namespace AutoMovieCoreGeometry {
    * wall and spans the canonical extents; it carries flat per-face normals and
    * no texture coordinates, because which cell a point belongs to depends on
    * the opening list, and an atlas laid on that lattice would shift whenever an
-   * opening moves. `AutoMovieCorePlanarRegion.extrude`, with the panel as its
-   * outer ring and the openings as holes, is the atlas-bearing form that also
-   * cuts arbitrary outlines.
+   * opening moves.
    *
    * All openings are admitted and canonicalized before the lattice is built, so
    * a refusal never leaves a partial mesh. Refused: a non-finite or nonpositive

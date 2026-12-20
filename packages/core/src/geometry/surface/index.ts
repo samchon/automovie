@@ -1,4 +1,3 @@
-export * from "./AutoMovieCoreCanonicalBoundary64";
 export * from "./AutoMovieCoreContourSlit64";
 export * from "./AutoMovieCoreMetaball";
 export * from "./AutoMovieCoreNativeCoordinate";
@@ -13,5 +12,4 @@ export * from "./AutoMovieCoreViewParallelAxis";
 export * from "./AutoMovieCoreViewParameter";
 export * from "./AutoMovieCoreViewSection";
 export * from "./AutoMovieCoreViewSectionField";
-export * from "./AutoMovieCoreViewSectionRange";
 export * from "./AutoMovieCoreViewSectionReading";

@@ -1,7 +1,5 @@
 import {
   AutoMovieCoreConstruction,
-  AutoMovieCoreConstructionContinuation,
-  AutoMovieCoreConstructionRing,
   AutoMovieCoreSolidBody,
   AutoMovieCoreSolidChain,
 } from "../../../../index";
@@ -15,6 +13,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { createConstructionRing } from "../../../solid-construction/createConstructionRing";
+import { signConstructionContinuation } from "../../../solid-construction/signConstructionContinuation";
 import { ConstructionShapes } from "./ConstructionShapes";
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 
@@ -147,7 +147,7 @@ export namespace ConstructionBlendFixture {
     // each beam's boundary cycle through it.
     if (across) {
       const first: IAutoMovieLoftChain = real.chains[0]!;
-      AutoMovieCoreConstructionRing.create(body, {
+      createConstructionRing(body, {
         host: 0,
         hostStation: first.layers[first.layers.length - 1]!.y,
         hostKind: "end",
@@ -155,7 +155,7 @@ export namespace ConstructionBlendFixture {
         partStation: real.chains[1]!.layers[0]!.y,
         partKind: "start",
         count: first.samples,
-        sign: AutoMovieCoreConstructionContinuation.sign("top", "bottom"),
+        sign: signConstructionContinuation("top", "bottom"),
       });
     }
     const blendSurface: IAutoMovieSolidSurface =

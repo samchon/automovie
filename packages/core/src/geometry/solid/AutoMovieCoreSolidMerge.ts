@@ -11,7 +11,7 @@ import { solidMergeCreate } from "../../internal/solid-join/solidMergeCreate";
  * palm, the neck into the head); the host is built as if the part did not
  * exist. The merge finds their intersection curve
  * (`AutoMovieCoreSolidIntersection`), trims the part back to a rail on its outside
- * part and the host back to a rail outside the part (`AutoMovieCoreSolidRail`), and
+ * part and the host back to a rail outside the part, and
  * spans the two rails by the quintic blend that copies both surfaces' 2-jets
  * (`AutoMovieCoreSolidBlend`), so the merged skin is G2 across both rails. What the
  * two solids leave is the union: a branch (one loop becoming two) and an

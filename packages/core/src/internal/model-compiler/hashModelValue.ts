@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelValueHeld } from "./IModelValueHeld";
 import { isModelRecord } from "./isModelRecord";
 
@@ -66,7 +67,7 @@ export function hashModelValue(
       }
       const keys: string[] = Object.keys(item)
         .filter((key: string): boolean => item[key] !== undefined)
-        .sort();
+        .sort(compareCodeUnits);
       fold(RECORD);
       number(keys.length);
       for (const key of keys) {

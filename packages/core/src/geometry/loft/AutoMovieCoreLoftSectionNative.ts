@@ -26,7 +26,7 @@ import * as implementation from "../../internal/loft/engineLoftSectionNative";
  * derivative capabilities add their jets on that same ray. The chain is G1, so
  * its radius is C1 in phase; at a join whose curvatures differ the second phase
  * derivatives are the starting arc's alone. Such a source therefore has no
- * eight-scalar boundary law (`AutoMovieCoreLoftSectionBoundary` refuses it)
+ * eight-scalar boundary law
  * and its loft declares C1 (`AutoMovieCoreViewLoft`). A source without them
  * keeps the four-quarter reading unchanged.
  */

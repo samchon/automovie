@@ -40,7 +40,7 @@ export function createConstructionWidths(
       },
     };
 
-  // The part's rail offsets square to the curve unless the curve uses the part's phase (`AutoMovieCoreSolidJoin`'s rail mode).
+  // The part's rail offsets square to the curve unless the curve uses the part's phase.
   const partLaw: IAutoMovieResult<CreateConstructionWidthsWidthLaw, IAutoMovieGeometryError, null> = createConstructionWidthsLaw(
     part,
     "part",

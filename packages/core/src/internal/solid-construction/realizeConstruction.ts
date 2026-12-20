@@ -567,7 +567,7 @@ export function realizeConstruction(
           );
       const face: number = index.indexOf(hostIndex);
       const tolerance: number = node.tolerance * CONSTRUCTION_VIEWS_SCALE;
-    // A mixed join declares its contact as a loop both surfaces share, so nothing is seeded or traced (`AutoMovieCoreConstructionSharedLoop`).
+    // A mixed join declares its contact as a loop both surfaces share, so nothing is seeded or traced.
       let input: IAutoMovieSolidBody.IMerge["join"];
       if (node.loop !== undefined) {
         const prepared: IAutoMovieConstructionSharedLoop.IResult =
