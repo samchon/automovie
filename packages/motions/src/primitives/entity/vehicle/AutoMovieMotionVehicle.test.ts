@@ -251,3 +251,22 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
     AutoMovieGeometryVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
   );
 });
+
+test("an independent joint track cannot take control of a rolling wheel", (): void => {
+  const samples = [{ time: 0, x: 0, z: 0 }, { time: 1, x: 0, z: 1 }];
+  const { chair } = chairOn(samples);
+  const gear = chair.declaration.runningGear;
+  assert.ok(gear?.type === "differential");
+  const link = gear.wheels[0]!.spin;
+  const drive = AutoMovieMotionVehicle.drive({
+    model: chair.reference,
+    trajectory: { kind: "timed", samples },
+    travels: [{
+      type: "track", link,
+      profile: { type: "minimum-jerk", start: 0, end: 1, from: 0, to: 30 },
+    }],
+  });
+  const moved = playMovement(drive, chair);
+  assert.ok(!moved.success);
+  assert.ok(JSON.stringify(moved.errors).includes(link));
+});

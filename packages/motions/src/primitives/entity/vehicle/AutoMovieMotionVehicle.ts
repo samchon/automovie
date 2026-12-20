@@ -17,6 +17,8 @@ export namespace AutoMovieMotionVehicle {
     extends Omit<IAutoMovieMotionGuideTrajectory, "type"> {
     /** The model supplies both the rig and the kinematic sheet. */
     model: IAutoMovieMotionMovementVehicle["model"];
+    /** Independently driven joints on the guide clock, including its stops. */
+    travels?: IAutoMovieMotionMovementVehicle["travels"];
   }
 
   /** A car and the path interval on which it slides. */
@@ -35,6 +37,8 @@ export namespace AutoMovieMotionVehicle {
   export interface ITow
     extends Omit<IAutoMovieMotionGuideLeader, "type"> {
     model: IAutoMovieMotionMovementVehicle["model"];
+    /** Independently driven joints on the guide clock, including its stops. */
+    travels?: IAutoMovieMotionMovementVehicle["travels"];
   }
 
   /** A drive and the tyre tracks it presses into its road. */
@@ -79,8 +83,11 @@ export namespace AutoMovieMotionVehicle {
   export function drive(
     props: IDrive,
   ): IAutoMovieMotionMovementVehicle {
-    const { model, ...guide } = props;
-    return { type: "vehicle", model, guide: { type: "trajectory", ...guide } };
+    const { model, travels, ...guide } = props;
+    return {
+      type: "vehicle", model, guide: { type: "trajectory", ...guide },
+      ...(travels === undefined ? {} : { travels }),
+    };
   }
 
   /**
@@ -102,7 +109,10 @@ export namespace AutoMovieMotionVehicle {
   export function tow(
     props: ITow,
   ): IAutoMovieMotionMovementVehicle {
-    const { model, ...guide } = props;
-    return { type: "vehicle", model, guide: { type: "leader", ...guide } };
+    const { model, travels, ...guide } = props;
+    return {
+      type: "vehicle", model, guide: { type: "leader", ...guide },
+      ...(travels === undefined ? {} : { travels }),
+    };
   }
 }
