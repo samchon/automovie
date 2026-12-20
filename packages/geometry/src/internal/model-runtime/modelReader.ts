@@ -1,22 +1,28 @@
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieModelProducts, IAutoMovieModelReader,
+  IAutoMovieCompilerFinding, IAutoMovieMesh, IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelReader,
   IAutoMovieResult, IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { length } from "../vectors/vector3";
+import { dot, length, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 import { modelAttempt } from "./modelAttempt";
+import { modelCrossings } from "./modelCrossings";
 import { modelDirection } from "./modelDirection";
+import { modelGap } from "./modelGap";
 import { modelSpan } from "./modelSpan";
 import { modelState } from "./modelState";
 import { partSpan } from "./partSpan";
 import { poseModel } from "./poseModel";
+import { posedParts } from "./posedParts";
+import { posedPoint } from "./posedPoint";
+import { siteFrame } from "./siteFrame";
 
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation,
@@ -32,6 +38,14 @@ export function modelReader(
     if (!record.model.affordances.some((a) => a.id === id)) throw new RangeError(`Missing site ${id}`);
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const meshes: Map<string, IAutoMovieMesh> = new Map();
+  function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
+    const known = meshes.get(part.id);
+    if (known) return known;
+    const result = realizeGeometry(part.geometry, "complete").mesh;
+    meshes.set(part.id, result);
+    return result;
+  }
   const indexed = record.model.parts.map((part) => ({
     inverse: invertFrame(part.transform ?? identity()),
     spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(preparePhysicalShapeSpan),
@@ -89,21 +103,37 @@ export function modelReader(
         poses.set(key, posed);
       }
       switch (request.type) {
-        case "direction": return modelDirection(posed, sites, request);
+        case "direction": return modelDirection(record, posed, sites, request);
+        case "gap": return { type: "gap", metres: modelGap(record, posed, request) };
+        case "distance":
+        case "crossings": {
+          const from = posedPoint(record, posed, sites, request.from);
+          const to = posedPoint(record, posed, sites, request.to);
+          if (request.type === "crossings") return { type: "crossings",
+            count: modelCrossings(posedParts(record, posed.parts, request.parts), mesh, from, to) };
+          const delta = subtract(to, from);
+          const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
+            { type: "direction", state: resolved, from: request.along }).unit) : length(delta);
+          if (!Number.isFinite(metres)) throw new RangeError("Distance is not representable");
+          return { type: "distance", metres };
+        }
         case "pose": return { type: "pose", state: resolved, ...posed };
         case "site": {
           if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
           const site = posed.affordances.find((a) => a.id === request.id)!;
-          return { type: "site", frame: compose(request.placement, site.frame) };
+          const frame = compose(request.placement, siteFrame(site, request));
+          if (!Object.values(frame.translation).every(Number.isFinite))
+            throw new RangeError("Nonfinite placed site");
+          return { type: "site", frame };
         }
         case "extent": {
           if (!(Math.abs(length(request.along) - 1) <= 8 * Number.EPSILON))
             throw new RangeError("Directional support requires a unit axis");
-          const names = request.parts && new Set(request.parts);
+          const names = new Set(posedParts(record, posed.parts, request.parts).map((part) => part.id));
           let min: number = Infinity;
           let max: number = -Infinity;
           for (const [i, part] of posed.parts.entries()) {
-            if (names && !names.delete(part.id)) continue;
+            if (!names.delete(part.id)) continue;
             const frame: IAutoMovieTransform = part.transform ?? identity();
             const row = indexed[i]!;
             if (!row.spans.length) {

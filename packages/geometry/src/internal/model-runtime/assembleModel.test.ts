@@ -73,6 +73,55 @@ test("batch support uses a tilted panel axis and isolates refused and mutable re
   assert.ok(!reader.read({ type: "pose", state: { hinge: [NaN] } }).success);
 });
 
+test("a posed seat uses its front edge, local offset and moving mass centre", (): void => {
+  const record = compile({ ...panel, sites: [
+    { id: "seat", kind: "seat", at: { part: "leaf" }, width: 2, depth: 1 },
+  ] });
+  const reader = modelReader(record, { tables: ["site", "distance"], sites: ["seat"] });
+  const state = { hinge: [90] };
+  const [seat, depth, invalid, mass] = reader.batch([
+    { type: "site", state, id: "seat", u: 1, v: 1, placement: identity() },
+    { type: "distance", state, from: { site: "seat" },
+      to: { site: "seat", v: 1, offset: { z: 0.25 } }, along: { site: "seat", axis: "z" } },
+    { type: "distance", state, from: { site: "seat", v: 2 }, to: { at: {} } },
+    { type: "distance", state, from: { centreOfMass: true }, to: { parts: ["leaf"], align: { z: "min" } } },
+  ]);
+  assert.ok(seat.success && Math.abs(seat.value.frame.translation.x + 1) < 1e-14);
+  assert.ok(depth.success && Math.abs(depth.value.metres + 0.75) < 1e-14);
+  assert.ok(!invalid.success);
+  assert.ok(mass.success && Math.abs(mass.value.metres - 1) < 1e-14);
+});
+
+test("a segment through a triangulated face diagonal counts each surface once", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["crossings"], sites: [] });
+  const from = { at: { x: 1, z: -1 } };
+  const to = { at: { x: 1, z: 1 } };
+  const [out, back, zero] = reader.batch([
+    { type: "crossings", state: {}, from, to },
+    { type: "crossings", state: {}, from: to, to: from, parts: ["leaf"] },
+    { type: "crossings", state: {}, from, to: from },
+  ]);
+  assert.ok(out.success && out.value.count === 2);
+  assert.deepEqual(back, out);
+  assert.ok(!zero.success);
+});
+
+test("a posed solid gap follows the carrying joint and rejects a missing part", (): void => {
+  const record = compile({ ...panel, parts: [...panel.parts,
+    { id: "wall", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+    connections: [...panel.connections, { parent: { part: null, offset: { x: 4 } }, child: { part: "wall" } }],
+  });
+  const reader = modelReader(record, { tables: ["gap"], sites: [] });
+  const [rest, moved, bad] = reader.batch([
+    { type: "gap", state: {}, from: ["leaf"], to: ["wall"] },
+    { type: "gap", state: { hinge: [90] }, from: ["leaf"], to: ["wall"] },
+    { type: "gap", state: {}, from: ["missing"], to: ["wall"] },
+  ]);
+  assert.ok(rest.success && Math.abs(rest.value.metres - 1.5) < 1e-9);
+  assert.ok(moved.success && Math.abs(moved.value.metres - 3) < 1e-9);
+  assert.ok(!bad.success);
+});
+
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
   assert.throws(() => compile({ ...panel, physics: {
     material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],

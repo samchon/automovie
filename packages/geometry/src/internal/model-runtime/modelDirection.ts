@@ -5,10 +5,12 @@ import type {
 
 import { axis, identity } from "../rigid-transforms/transform";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
+import type { IModelRecord } from "./IModelRecord";
 import type { poseModel } from "./poseModel";
-import { restExtent } from "./restExtent";
+import { posedPoint } from "./posedPoint";
 
 export function modelDirection(
+  record: IModelRecord,
   posed: ReturnType<ReturnType<typeof poseModel>>, sites: ReadonlySet<string>, input: IAutoMovieModelDirectionRequest,
 ): IAutoMovieModelDirectionSample {
   const unit: IAutoMovieVector3 = direction(input.from);
@@ -30,17 +32,7 @@ export function modelDirection(
   function direction(value: IAutoMovieModelDirectionRequest.Direction): IAutoMovieVector3 {
     if (typeof value === "string") return axis(identity(), value);
     if ("site" in value) return axis(site(value.site), value.axis);
-    return checked(subtract(point(value.to), point(value.from)));
-  }
-
-  function point(value: IAutoMovieModelDirectionRequest.IBetween["from"]): IAutoMovieVector3 {
-    if ("site" in value) return site(value.site).translation;
-    const id: string = "part" in value ? value.part : value.center;
-    const part = posed.parts.find((p) => p.id === id);
-    if (!part) throw new RangeError(`Unknown posed part ${id}`);
-    if ("part" in value) return (part.transform ?? identity()).translation;
-    const { min, max } = restExtent([part]);
-    return { x: min.x / 2 + max.x / 2, y: min.y / 2 + max.y / 2, z: min.z / 2 + max.z / 2 };
+    return checked(subtract(posedPoint(record, posed, sites, value.to), posedPoint(record, posed, sites, value.from)));
   }
 
   function site(id: string): IAutoMovieTransform {
