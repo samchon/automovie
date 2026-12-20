@@ -91,6 +91,10 @@ export function bindEntity(
     if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
     if (stride) return stride.root(t);
     if (wheels) return wheels.root(t);
+    if (inputs.trajectory) {
+      const { translation, rotation } = inputs.trajectory.at(t).placement;
+      return { position: { ...translation }, rotation: { ...rotation } };
+    }
     if (clock.route) return sampleRoute(clock.route, t).frame;
     if (course?.type === "translation") return {
       position: V.addScaled(course.frame.position, course.velocity, t), rotation: { ...course.frame.rotation },
@@ -167,7 +171,7 @@ export function bindEntity(
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
-      if (course?.type === "path" || clock.route) return null;
+      if (course?.type === "path" || clock.route || inputs.trajectory) return null;
       if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)
         return prepareFlight.frame(clock.flight.phases, time);
       const velocity = course?.type === "translation" && time >= start && time <= end ? course.velocity : zero;

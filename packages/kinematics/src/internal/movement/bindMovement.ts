@@ -10,8 +10,10 @@ import type {
 
 import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { bindEntity } from "./bindEntity";
 import { movementFinding } from "./movementFinding";
+import { prepareEntityClock } from "./prepareEntityClock";
 import { prepareMovementClock } from "./prepareMovementClock";
 
 export function bindMovement(
@@ -78,8 +80,21 @@ export function bindMovement(
         errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));
     }
   }
+  // Direct movement bindings retain the prepared reader with the body.
+  // Performance clocks and running gear use serializable route coefficients.
+  if (source.type === "entity" && source.course?.type === "trajectory") {
+    const result = planTrajectory(source.course.trajectory);
+    if (result.success) inputs = { ...inputs, trajectory: result.value };
+    else for (const issue of result.errors) {
+      const field: string = issue.path.replace(/^\$input\.(trajectory\.)?/, "").replace(/\[(\d+)\]/g, ".$1");
+      const finding = movementFinding(occurrence, "course.trajectory." + field, issue.value, issue.reason);
+      errors.push({ ...finding, expected: issue.expected, fix: issue.fix, feasible: issue.feasible });
+    }
+  }
   if (errors.length) return { success: false, value: null, errors };
-  const clock = prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
+  const clock = source.type === "entity" && inputs.trajectory
+    ? prepareEntityClock(source, inputs.trajectory)
+    : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
   if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence,
     "movement", source.type, "No supported clock for the requested course, gait or joint schedule.", "service")] };
   try {

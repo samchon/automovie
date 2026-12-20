@@ -37,9 +37,6 @@ export function flightBody(
   const result: Product<"body"> = request.model.product(model, { type: "body" });
   if (!result.success) return result;
   const body: IAutoMovieModelProducts["body"] = result.value;
-  if (body?.drag && body.drag.area > 0 && body.drag.coefficient > 0)
-    return motionFailure("motion.flight", "service", id, "a drag-free body",
-      "A body with quadratic air resistance requires a drag trajectory.");
   const solids: Product<"solids"> = request.model.product(model, { type: "solids" });
   if (!solids.success) return solids;
   const shapes: IAutoMoviePhysicalShape[] = Object.values(solids.value).flat();

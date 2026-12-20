@@ -20,6 +20,7 @@ import type { IFloor } from "./IFloor";
 import type { ITrajectory } from "./ITrajectory";
 import { firstLanding } from "./firstLanding";
 import { prepareArc } from "./prepareArc";
+import { prepareDragArc } from "./prepareDragArc";
 import { sphereResponse } from "./sphereResponse";
 
 export function prepareTrajectory(
@@ -30,6 +31,9 @@ export function prepareTrajectory(
   floor?: IFloor,
 ): IAutoMovieResult<ITrajectory, IAutoMovieCompilerFinding, null> {
   const { sphere, attitude, rotation, prop } = launch;
+  if (body.body?.drag && (floor || launch.aim))
+    return motionFailure("motion.flight", "service", prop, "a free flight with a given velocity",
+      "Contact sweeps and inverse aiming require drag-aware solutions.");
   if (!rotation) return motionFailure("motion.flight", "reference", prop, "a displayed release rotation",
     "The world frame is missing at release.");
   if (floor && !sphere) return motionFailure("motion.flight", "service", prop,
@@ -48,7 +52,9 @@ export function prepareTrajectory(
   const friction: Map<string, number> = new Map();
   for (;;) {
     const path: Parameters<typeof prepareArc>[0] = { origin, velocity, gravity, scope: { start, end } };
-    const arc: Flight | null = prepareArc(path);
+    const arc: Flight | null = body.body?.drag && end !== start
+      ? prepareDragArc(path, body.body.drag, body.body.mass)
+      : prepareArc(path);
     if (!arc) return motionFailure("motion.flight", "range", prop, "a finite trajectory",
       "The arc exceeds the available range on the film clock.");
     arcs.push(arc);

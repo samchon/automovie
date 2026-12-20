@@ -10,7 +10,10 @@ import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
 
-export function prepareEntityClock(source: Extract<IEntityClock["source"], { type: "entity" }>): IEntityClock | null {
+export function prepareEntityClock(
+  source: Extract<IEntityClock["source"], { type: "entity" }>,
+  trajectory?: IEntityClock.IInputs["trajectory"],
+): IEntityClock | null {
   const { course } = source;
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
@@ -50,10 +53,15 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
     for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
   } else if (course?.type === "trajectory") {
     if (course.bank !== undefined) return null;
-    const prepared = prepareRoute(course.trajectory);
-    if (!prepared) return null;
-    route = prepared;
-    include(route.start, route.end);
+    if (trajectory) {
+      include(trajectory.knots[0]!, trajectory.end);
+      for (const { label, time } of trajectory.instants) if (!cue(label, time)) return null;
+    } else {
+      const prepared = prepareRoute(course.trajectory);
+      if (!prepared) return null;
+      route = prepared;
+      include(route.start, route.end);
+    }
   } else if (course?.type === "path") {
     const { run } = course;
     if ("from" in run) {

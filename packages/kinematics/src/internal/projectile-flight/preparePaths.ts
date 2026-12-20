@@ -51,6 +51,11 @@ export function preparePaths(
       errors.push(...body.errors);
       continue;
     }
+    if (body.value.body?.drag && (snapshot.releaseOnly || release.props.aim.type !== "velocity")) {
+      errors.push(...motionFailure("motion.flight", "service", prop, "a free launch with a given velocity",
+        "Intercept timing and inverse aiming require a drag-aware target solution.").errors);
+      continue;
+    }
     const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(release, reader, releases, body.value.sphere);
     if (!launch.success) {
       errors.push(...launch.errors);
@@ -85,6 +90,9 @@ export function preparePaths(
     // The left limit at catch is the last incoming sample. Searching the
     // uncut leg could invent a later landing on an already captured ball.
     const end = caught ?? timing.interval.end;
+    if (caught !== undefined && body.value.body?.drag)
+      return motionFailure("motion.flight", "service", prop, "a free flight",
+        "The receiver requires a drag-aware intercept.");
     const trajectory = prepareTrajectory(launch.value, body.value, event, end, floor);
     if (!trajectory.success) {
       errors.push(...trajectory.errors);

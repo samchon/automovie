@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
+import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 import type {
   IAutoMovieMotionPropLaunch,
   IAutoMoviePerformanceReader as Reader,
@@ -57,6 +58,22 @@ function court(inside: boolean = true) {
 function body(restitution?: number): IFlightBody {
   return { body: { mass: 1, centerOfMass: centre, restitution }, sphere: launch.sphere };
 }
+
+test("still-air drag preserves vertical terminal speed across seeks and refuses ballistic contacts", () => {
+  const terminal: number = 5;
+  const drag = { coefficient: 1, area: 2 * Gravity.STANDARD / (Air.AIR_DENSITY * terminal ** 2) };
+  const medium: IFlightBody = { body: { mass: 1, drag }, sphere: launch.sphere };
+  const falling = { ...launch, velocity: { ...zero, y: -terminal } };
+  const result = prepareTrajectory(falling, medium, release, 6);
+  assert.ok(result.success);
+  for (const filmSecond of [6, 4, 5.25, 5, 4.75]) {
+    const sample = result.value.read({ filmSecond });
+    assert.ok(nclose(sample.position.y, launch.point.y - terminal * (filmSecond - 4), 1e-10));
+    assert.ok(nclose(sample.velocity.y, -terminal, 1e-10));
+  }
+  assert.ok(!prepareTrajectory(falling, medium, release, 6, court().floor).success);
+  assert.ok(!prepareTrajectory(falling, { body: { mass: 0, drag } }, release, 6).success);
+});
 
 test("the absorbing floor retains the origin above a measured surface after the incoming limit", () => {
   const { floor, reads } = court();

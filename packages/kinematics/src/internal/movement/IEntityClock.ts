@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementLegged,
   IAutoMovieMotionMovementVehicle,
+  IAutoMovieMotionTrajectory,
   IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,6 +30,7 @@ export interface IEntityClock {
 
 export namespace IEntityClock {
   export interface IInputs {
+    readonly trajectory?: IAutoMovieMotionTrajectory.IPlan;
     readonly track?: IAutoMovieGeometryPath;
     readonly offset?: number;
     readonly gear?: IAutoMovieModelProducts["runningGear"];
