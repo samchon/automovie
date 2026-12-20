@@ -604,6 +604,80 @@ importers:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/film:
+    dependencies:
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
+      '@automovie/human':
+        specifier: workspace:^
+        version: link:../human
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../kinematics
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
+    devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:../../config
+      '@ttsc/lint':
+        specifier: catalog:samchon
+        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
+      rimraf:
+        specifier: catalog:utils
+        version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
+      ttsc:
+        specifier: catalog:samchon
+        version: 0.40.3(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/geometry:
+    dependencies:
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+    devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:../../config
+      '@ttsc/lint':
+        specifier: catalog:samchon
+        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
+      rimraf:
+        specifier: catalog:utils
+        version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
+      ttsc:
+        specifier: catalog:samchon
+        version: 0.40.3(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/host:
     dependencies:
       '@automovie/core':
@@ -658,6 +732,9 @@ importers:
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -756,6 +833,46 @@ importers:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/kinematics:
+    dependencies:
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
+      '@automovie/human':
+        specifier: workspace:^
+        version: link:../human
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../physics
+    devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:../../config
+      '@ttsc/lint':
+        specifier: catalog:samchon
+        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
+      rimraf:
+        specifier: catalog:utils
+        version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
+      ttsc:
+        specifier: catalog:samchon
+        version: 0.40.3(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/motions:
     dependencies:
       '@automovie/core':
@@ -825,6 +942,40 @@ importers:
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/physics:
+    dependencies:
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+    devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:../../config
+      '@ttsc/lint':
+        specifier: catalog:samchon
+        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
+      rimraf:
+        specifier: catalog:utils
+        version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
+      ttsc:
+        specifier: catalog:samchon
+        version: 0.40.3(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
   packages/recovery:
     dependencies:
@@ -996,18 +1147,30 @@ importers:
       '@automovie/exchange':
         specifier: workspace:^
         version: link:../packages/exchange
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../packages/film
       '@automovie/gallery':
         specifier: workspace:^
         version: link:../gallery
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../packages/geometry
       '@automovie/human':
         specifier: workspace:^
         version: link:../packages/human
       '@automovie/interface':
         specifier: workspace:^
         version: link:../packages/interface
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../packages/kinematics
       '@automovie/motions':
         specifier: workspace:^
         version: link:../packages/motions
+      '@automovie/physics':
+        specifier: workspace:^
+        version: link:../packages/physics
       '@automovie/recovery':
         specifier: workspace:^
         version: link:../packages/recovery

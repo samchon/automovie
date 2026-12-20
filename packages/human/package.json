@@ -116,6 +116,7 @@
   },
   "dependencies": {
     "@automovie/core": "workspace:^",
+    "@automovie/geometry": "workspace:^",
     "@automovie/interface": "workspace:^",
     "fflate": "catalog:media",
     "tstl": "catalog:samchon"
