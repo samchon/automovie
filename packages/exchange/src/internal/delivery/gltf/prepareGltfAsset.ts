@@ -115,8 +115,27 @@ export function prepareGltfAsset(
   }
   if (asset.roots.length === 0 && errors.length === initial)
     refuse("scene", "The selection has no deliverable nodes.");
-  if (request.evaluation.type !== "rest")
-    prepareGltfAnimation(asset, request, catalog.clips, outcomes, studies, errors, evaluation);
+  if (request.evaluation.type !== "rest") {
+    const first: number = evaluation.targets.length;
+    prepareGltfAnimation(asset, request, catalog.clips, outcomes, errors, evaluation);
+    if (studies.length && errors.length === initial) {
+      const document: string | undefined = evaluation.targets[first]?.bindings[0]?.entryId;
+      if (document === undefined) {
+        refuse("influences", "A posed skin requires a bound destination clip.");
+        return asset;
+      }
+      for (const { node, joints, inverse, source, geometry, evidence } of studies) {
+        const { indices, weights } = geometry.influences!;
+        evaluation.influences.push({
+          study: {
+            document, node, joints, inverse, source, indices, weights,
+            positions: geometry.positions, targets: geometry.source.targets,
+          },
+          evidence,
+        });
+      }
+    }
+  }
   return asset;
 
   function refuse(path: string, reason: string): void {

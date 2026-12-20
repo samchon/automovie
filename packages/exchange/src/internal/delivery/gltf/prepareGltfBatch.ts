@@ -53,6 +53,7 @@ export function prepareGltfBatch(
     defaults: [],
     clips: [],
     targets: [],
+    influences: [],
     geometry: shared ? new Map() : undefined,
     images: shared ? new Map() : undefined,
   };
@@ -363,6 +364,7 @@ export function prepareGltfBatch(
         production: generation.production, resources: generation.resources, outcomes: generation.outcomes,
         clips, release: () => generation.release(),
       },
+      influences: evaluation.influences.map(({ study }) => study),
       bindings: evaluation.targets.flatMap((target) => target.bindings),
       resources: documents.flatMap(({ value }, i) => staticResources(value, identities[i]!)),
     });
@@ -382,6 +384,15 @@ export function prepareGltfBatch(
           outcomes.push(outcome);
       return;
     }
+    if (result.value.influences.length !== evaluation.influences.length) {
+      errors.push(exportError("binding", "influences", result.value.influences.length,
+        "One observation for every packed palette",
+        "The delivery plan did not preserve skin occurrence order.",
+        "Bind each mesh to its own palette and retained document."));
+      return;
+    }
+    for (const [index, observation] of result.value.influences.entries())
+      evaluation.influences[index]!.evidence.push(observation);
     for (const run of evaluation.clips) {
       const error: IAutoMovieExportError | null = run(result.value);
       if (error) {

@@ -12,11 +12,9 @@ import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfChannelTarget } from "./IGltfChannelTarget";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
-import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfTrack } from "./IGltfTrack";
 import { appendGltfAnimationStream } from "./appendGltfAnimationStream";
 import { isGltfNodePath } from "./isGltfNodePath";
-import { prepareGltfReductionProbe } from "./prepareGltfReductionProbe";
 import { resolveGltfTracks } from "./resolveGltfTracks";
 
 /** Bind a held pose or named local animations to the same prepared hierarchy. */
@@ -25,7 +23,6 @@ export function prepareGltfAnimation(
   request: IAutoMovieExportRequest,
   bindings: ReadonlyMap<string, IAutoMovieExportSource.IClip>,
   outcomes: IAutoMovieExportOutcome[],
-  studies: readonly IGltfReduction[],
   errors: IAutoMovieExportError[],
   pending: IGltfEvaluation,
 ): void {
@@ -78,18 +75,6 @@ export function prepareGltfAnimation(
     pending.targets.push({ name, snapshot, bindings: targets });
     if (errors.length) continue;
     pending.clips.push((plan: IAutoMovieFilmDeliveryPlan): IAutoMovieExportError | null => {
-      const slot: number = plan.segments.findIndex((segment) => segment.entryId === entryId);
-      const segment = plan.segments[slot]!;
-      const reservation = plan.reservations[slot]!;
-      if (studies.length) {
-        const probe = prepareGltfReductionProbe(asset, studies, tracks);
-        for (const point of segment.probes) {
-          const captured = reservation.capture(point);
-          if (!captured.success) return invalid(captured.errors[0]!.reason);
-          probe(captured.value.map((row) => Array.from(row)),
-            ["clip", name, "second", String(point.second), point.side ?? "at"]);
-        }
-      }
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
       const inputs: Map<string, number> = new Map();
       const channels = plan.expected.channels.filter((channel) => channel.entryId === entryId);

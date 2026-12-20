@@ -1,5 +1,7 @@
 import type {
   IAutoMovieExportError,
+  IAutoMovieFilmDeliveryGeneration,
+  IAutoMovieExportObservation,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieGeometry,
   IAutoMovieImage,
@@ -13,6 +15,10 @@ export interface IGltfEvaluation {
   /** An external timeline can own duration beyond the last changing key. */
   readonly editorial: boolean;
   origin?: string;
+  readonly influences: {
+    readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
+    readonly evidence: IAutoMovieExportObservation[];
+  }[];
   readonly targets: { name: string; snapshot: boolean; bindings: IAutoMovieFilmDeliveryPlan.IBinding[] }[];
 
   /** Local streams and embedded payloads live only through static planning. */

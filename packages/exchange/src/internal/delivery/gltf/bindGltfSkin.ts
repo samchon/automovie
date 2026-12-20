@@ -19,7 +19,6 @@ import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfJoint } from "./IGltfJoint";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
-import { prepareGltfWeightDifferences } from "./prepareGltfWeightDifferences";
 
 /**
  * Write B^-1 M for each joint. B maps joint bind coordinates into the model
@@ -160,8 +159,6 @@ export function bindGltfSkin(
     (requireSpatial &&
     weights.coefficient.maximum > 0))
   ) {
-    const differences: Float64Array = weights.differences ??=
-      prepareGltfWeightDifferences(skin, weights);
     studies.push({
       geometry,
       joints,
@@ -169,7 +166,6 @@ export function bindGltfSkin(
       source: skin,
       node: asset.nodes.length,
       evidence,
-      differences,
     });
   } else if (requireSpatial && weights.coefficient.maximum === 0)
     evidence.push({ type: "measured", metric: "position-m", maximum: 0, bound: 0, witness: ["unchanged-weights"] });
