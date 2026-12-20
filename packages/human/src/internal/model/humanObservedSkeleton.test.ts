@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanInput, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
 import { test } from "vitest";
 
+import { STATIONS } from "./STATIONS";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanBindFindings } from "./humanBindFindings";
+import { humanBodyMeasure } from "./humanBodyMeasure";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanMotionMeasure } from "./humanMotionMeasure";
@@ -122,6 +124,16 @@ test("T landmarks preserve units, parent order and coincident control identities
     result.value, anatomy.value, { type: "bmi", ageYears: 31, bmi: 20 }, dimensions, 550, 70,
   ).success, false);
   assert.ok(measured.success);
+  for (const name of Object.keys(STATIONS) as (keyof typeof STATIONS)[]) {
+    const stations = STATIONS[name].map((joint) => {
+      const row = observations.find((item) => item.joint === joint)!;
+      const point = joint.endsWith("MiddleDistal") ? row.toward : row.center;
+      return { joint, frame: row.frame, source: row.source, point };
+    });
+    const selected = humanBodyMeasure({ type: "joint", name, stations });
+    assert.ok(selected.success, name);
+    assert.equal(selected.value, measured.value[name], name);
+  }
   assert.equal(measured.value.handBreadth, 0.08);
   assert.equal(measured.value.footLength, 0.25);
   assert.equal(measured.value.mass, 20 * 1.8 * 1.8);

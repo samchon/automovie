@@ -77,6 +77,10 @@ test("measured masses scale compound inertia and preserve articulated digit cent
   for (const moment of Object.values(finger.inertia)) assert.ok(Math.abs(moment - 1 / 6) < 1e-12);
   assert.ok(result.value.provenance.includes("fixture digit"));
   assert.ok(!humanSegmentGeometry({ layout, joints: body.joints, modules: [cube(bones[0], 1)] }).success);
+  const open = cube(bones[1], 2);
+  assert.ok(!humanSegmentGeometry({
+    layout, joints: body.joints, modules: [cube(bones[0], 1), { ...open, rings: open.rings.slice(0, 1) }],
+  }).success);
 });
 
 test("unknown, duplicated or missing segments cannot be hidden in a total", (): void => {

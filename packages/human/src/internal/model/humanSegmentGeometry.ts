@@ -59,6 +59,11 @@ export function humanSegmentGeometry(
     const layers: Point[][] = module.rings.map((ring) => ring.points.map(local));
     if (module.basePole !== undefined) layers.unshift([local(module.basePole)]);
     if (module.pole !== null) layers.push([local(module.pole)]);
+    if (layers.length < 2) {
+      errors.push(humanFinding("human.segmentGeometry", "unsupported", ["observations"],
+        "a closed band between adjacent sections", `No collision band on ${module.bone}.`));
+      continue;
+    }
     for (let i: number = 1; i < layers.length; ++i) {
       const id: string = `${module.bone}.${i - 1}`;
       try {
