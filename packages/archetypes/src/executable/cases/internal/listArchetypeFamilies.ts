@@ -1,3 +1,4 @@
+import { SANITARY_INPUTS } from "./SANITARY_INPUTS";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
@@ -31,6 +32,7 @@ import { isArchetypeFamily } from "./isArchetypeFamily";
 const VARIANTS: Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
 > = {
+  AutoMovieArchetypeSanitary: SANITARY_INPUTS,
   AutoMovieArchetypeStreetFixture: byKind(STREET_INPUTS),
   AutoMovieArchetypeObstacle: byKind(OBSTACLE_INPUTS),
   AutoMovieArchetypeCart: byKind(CART_INPUTS),

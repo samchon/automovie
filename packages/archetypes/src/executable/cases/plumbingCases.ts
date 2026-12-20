@@ -1,3 +1,4 @@
+import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
 import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
@@ -133,7 +134,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "plumbing-bathtub-alcove": {
-    create: () => AutoMovieArchetypeBathtub.create({}, 3),
+    create: () => AutoMovieArchetypeBathtub.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 137, column: 19 },  ...SANITARY_INPUTS.bathtub }, 3),
     promises: [
       {
         name: "the alcove bath is 60 in long",
@@ -156,7 +157,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-washbasin-mixer": {
-    create: () => AutoMovieArchetypeWashbasin.create({}, 6),
+    create: () => AutoMovieArchetypeWashbasin.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 160, column: 19 },  ...SANITARY_INPUTS.washbasin }, 6),
     promises: [
       {
         name: "the mixer turns 50 degrees to one side (GROHE Eurosmart)",
@@ -176,7 +177,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-toilet-lid-down": {
-    create: () => AutoMovieArchetypeToilet.create({}, 6),
+    create: () => AutoMovieArchetypeToilet.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 180, column: 19 },  ...SANITARY_INPUTS.toilet }, 6),
     state: { lid: 90 },
     promises: [
       {
@@ -204,7 +205,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-shower-valve": {
-    create: () => AutoMovieArchetypeShower.create({}, 6),
+    create: () => AutoMovieArchetypeShower.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 208, column: 19 },  ...SANITARY_INPUTS.shower }, 6),
     promises: [
       {
         name: "the valve turns the pressure-balance cartridge's 150 degrees",
@@ -214,7 +215,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-shower-valve-past-hot": {
-    create: () => AutoMovieArchetypeShower.create({}, 6),
+    create: () => AutoMovieArchetypeShower.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 218, column: 19 },  ...SANITARY_INPUTS.shower }, 6),
     state: { control: 151 },
     refused: true,
   },
