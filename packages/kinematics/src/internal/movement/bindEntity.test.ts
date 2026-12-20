@@ -1,0 +1,72 @@
+import type { IAutoMovieEntity, IAutoMovieMotionTravelIndexed } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { bindEntity } from "./bindEntity";
+import { prepareEntityClock } from "./prepareEntityClock";
+
+const axis = { x: 0, y: 1, z: 0 };
+const rest = {
+  translation: { ...axis, y: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+};
+const model = { id: "lift", target: "supplied-model", type: "reference" } as const;
+const rig: IAutoMovieEntity = {
+  id: "lift", profile: null, bodies: [], sites: [], slots: [], effectors: [],
+  rig: { id: "lift", bones: [
+    { bone: "door", parent: "cabin", rest,
+      joint: { type: "prismatic", axis: { ...axis, x: 1, y: 0 }, limit: { type: "range", min: 0, max: 1 } } },
+    { bone: "cabin", parent: null, rest,
+      joint: { type: "prismatic", axis, limit: { type: "range", min: 0, max: 2 } } },
+  ] },
+};
+const travel: IAutoMovieMotionTravelIndexed = {
+  type: "indexed", initial: 0, duration: 1, rate: 1, acceleration: 1, jerk: 1,
+  stops: { link: "cabin", values: [0, 2], followers: [{ link: "door", engaged: 1, rest: 0 }] },
+  trips: [{ start: 0, to: 1, depart: "leaving", arrive: "arriving", finish: "opened" },
+    { start: 7, to: 0 }],
+};
+
+test("indexed trips release, travel, engage and hold their link frames in world space", () => {
+  const clock = prepareEntityClock({ type: "entity", model, travels: [travel] });
+  assert.ok(clock);
+  const body = bindEntity(clock, rig);
+  assert.ok(body);
+  assert.deepEqual(body.instants.map(({ time }) => time), [1, 5, 6]);
+  assert.deepEqual(body.pose(-1).travels, { cabin: 0, door: 0 });
+  assert.equal(body.pose(3).travels.cabin, 1);
+  assert.deepEqual(body.frame("link", "door", 5.5)?.position, { x: 0.5, y: 2, z: 0 });
+  assert.deepEqual(body.pose(6.5).travels, { cabin: 2, door: 1 });
+  assert.deepEqual(body.pose(7.5).travels, { cabin: 2, door: 0.5 });
+  assert.deepEqual(body.pose(16).travels, { cabin: 0, door: 1 });
+  assert.equal(body.frame("site", "door", 5), null);
+});
+
+test("indexed trips cannot overlap, drive a missing stop or conflict with another writer", () => {
+  for (const trips of [[{ start: 0, to: 2 }], [{ start: 0, to: 1 }, { start: 4, to: 0 }]])
+    assert.equal(prepareEntityClock({ type: "entity", model, travels: [{ ...travel, trips }] }), null);
+  assert.equal(prepareEntityClock({ type: "entity", model, travels: [travel,
+    { type: "held", link: "door", value: 0 }] }), null);
+});
+
+test("a path dwell is constant and endpoint holds use the same pose and root", () => {
+  const clock = prepareEntityClock({ type: "entity", course: { type: "path",
+    path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }] },
+    run: [{ distance: 0, time: 0 }, { distance: 2, time: 1 }, { distance: 2, time: 2 }, { distance: 4, time: 3 }],
+  } });
+  assert.ok(clock);
+  const body = bindEntity(clock, null);
+  assert.ok(body);
+  assert.equal(body.pose(1.5).root.position.z, 2);
+  assert.deepEqual(body.root!(4), body.pose(3).root);
+});
+
+test("a linear door drive holds at the key while a separate drive continues", () => {
+  const clock = prepareEntityClock({ type: "entity", model, travels: [
+    { type: "track", link: "door", profile: { type: "linear", from: 0, to: 1, start: 1, end: 2 }, finish: "open" },
+    { type: "track", link: "door", after: "open", profile: { type: "linear", from: 1, to: 0, start: 1, end: 2 } },
+  ] });
+  assert.ok(clock);
+  const body = bindEntity(clock, rig);
+  assert.ok(body);
+  assert.deepEqual([1, 1.25, 1.5, 2.5, 3.75, 4].map((t) => body.pose(t).travels.door), [0, 0.25, 0.5, 1, 0.25, 0]);
+});

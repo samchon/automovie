@@ -1,0 +1,106 @@
+import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
+
+import type { IEntityClock } from "./IEntityClock";
+import { prepareMove } from "./prepareMove";
+
+export function prepareEntityClock(source: IEntityClock["source"]): IEntityClock | null {
+  const { course } = source;
+  const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
+  const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
+  const times = new Map<string, number>();
+  let first = Infinity;
+  let last = -Infinity;
+  let path: IEntityClock.IMove | undefined;
+  function include(start: number, end: number): void {
+    first = Math.min(first, start);
+    last = Math.max(last, end);
+  }
+  function cue(name: string | undefined, time: number): boolean {
+    if (name === undefined) return true;
+    if (times.has(name) || !name || !Number.isFinite(time)) return false;
+    times.set(name, time);
+    instants.push({ name, time });
+    return true;
+  }
+  function add(link: string, move: IEntityClock.IMove): boolean {
+    const row = channels.get(link);
+    const previous = row?.moves.at(-1);
+    if (row && (!previous || previous.end > move.start || previous.to !== move.from)) return false;
+    if (row) row.moves.push(move);
+    else channels.set(link, { link, initial: move.from, moves: [move] });
+    include(move.start, move.end);
+    return true;
+  }
+  if (course?.type === "path") {
+    const { run } = course;
+    if ("from" in run) {
+      const trip = prepareMove({ type: "jerk-limited", ...run }, 0);
+      if (!trip) return null;
+      path = trip;
+      include(path.start, path.end);
+    } else {
+      if (!run.length || run.some((mark, i) => !Number.isFinite(mark.distance) ||
+          !Number.isFinite(mark.time) || (i > 0 && mark.time <= run[i - 1]!.time))) return null;
+      include(run[0]!.time, run[run.length - 1]!.time);
+    }
+  } else if (course && course.type !== "translation" && (course.type !== "placement" || course.carrier)) return null;
+  if (source.loads?.length) return null;
+  for (const travel of source.travels ?? []) {
+    switch (travel.type) {
+      case "held":
+        if (channels.has(travel.link) || !Number.isFinite(travel.value)) return null;
+        channels.set(travel.link, { link: travel.link, initial: travel.value, moves: [] });
+        break;
+      case "track": {
+        const offset = typeof travel.after === "string" ? times.get(travel.after) : travel.after ?? 0;
+        if (offset === undefined || travel.release !== undefined || travel.launch !== undefined) return null;
+        const move = prepareMove(travel.profile, offset);
+        if (!move || !add(travel.link, move) || !cue(travel.begin, move.start) || !cue(travel.finish, move.end))
+          return null;
+        break;
+      }
+      case "indexed": {
+        const { values, followers = [], link } = travel.stops;
+        const { duration, trips, rate, acceleration, jerk } = travel;
+        let at = travel.initial;
+        const exists = (id: number): boolean => Number.isSafeInteger(id) && id >= 0 && id < values.length;
+        const owned = [link, ...followers.map((f) => f.link)];
+        if (!exists(at) || !values.every(Number.isFinite) || !trips.length ||
+            ![duration, rate, acceleration, jerk].every((n) => Number.isFinite(n) && n > 0) ||
+            new Set(owned).size !== owned.length || owned.some((key) => channels.has(key)) ||
+            followers.some((f) => (f.stop !== undefined && !exists(f.stop)) ||
+              ![f.rest, f.engaged].every(Number.isFinite))) return null;
+        let ready = -Infinity;
+        for (const trip of trips) {
+          if (!exists(trip.to) || !Number.isFinite(trip.start) || trip.start < ready) return null;
+          const depart = trip.start + duration;
+          const move = prepareMove({ type: "jerk-limited", from: values[at]!, to: values[trip.to]!,
+            start: depart, rate, acceleration, jerk }, 0);
+          if (!move || !(depart > trip.start) || !add(link, move)) return null;
+          const finish = move.end + duration;
+          if (!(finish > move.end) || !cue(trip.begin, trip.start) || !cue(trip.depart, depart) ||
+              !cue(trip.arrive, move.end) || !cue(trip.finish, finish)) return null;
+          for (const follower of followers) {
+            const { rest, engaged, stop } = follower;
+            const was = ready !== -Infinity && (stop === undefined || stop === at);
+            const next = stop === undefined || stop === trip.to;
+            if (!add(follower.link, { from: was ? engaged : rest, to: rest, shape: { type: "minimum-jerk" },
+              start: trip.start, end: depart }) ||
+              !add(follower.link, { from: rest, to: next ? engaged : rest, shape: { type: "minimum-jerk" },
+                start: move.end, end: finish })) return null;
+          }
+          include(trip.start, finish);
+          at = trip.to;
+          ready = finish;
+        }
+        break;
+      }
+      default: return null;
+    }
+  }
+  const start = source.start ?? (first === Infinity ? 0 : first);
+  const end = source.end ?? (last === -Infinity ? start : last);
+  if (!Number.isFinite(start) || !(end >= start) || source.travels?.length && !source.model) return null;
+  return { start, end, source, channels: [...channels.values()], path,
+    instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
+}

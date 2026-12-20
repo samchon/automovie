@@ -11,6 +11,7 @@ import type {
 import { adoptClip } from "../clip/adoptClip";
 import { retargetMotion } from "../clip/retargetMotion";
 import { sampleGait } from "../clip/sampleGait";
+import { solveMovement } from "../movement/solveMovement";
 import { prepareComposition } from "../performance/prepareComposition";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
 import { executeProgram } from "./executeProgram";
@@ -56,6 +57,11 @@ export function installProgram(
           let performance: Reader | undefined;
           return executeProgram(program, inputs, {
             evaluate(command, occurrence, input) {
+              if (command.type === "solve" && command.law.type === "movement") {
+                const movement = input(command.law.movement);
+                return movement?.type === "movement" && "name" in movement
+                  ? solveMovement(request, occurrence, movement.value) : null;
+              }
               if (command.type !== "compose") return null;
               const human = input(command.input);
               if (human?.type !== "human" || !("performer" in human)) return null;
