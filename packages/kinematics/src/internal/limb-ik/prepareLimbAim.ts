@@ -1,11 +1,10 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRotationOperations as R, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILimbAim } from "./ILimbAim";
 import type { ILimbAimer } from "./ILimbAimer";
 import type { ILimbFailure } from "./ILimbFailure";
 import type { ILimbTarget } from "./ILimbTarget";
-import { aimLimbPlane } from "./aimLimbPlane";
 import { weightLimbRotation } from "./weightLimbRotation";
 
 // Single joint correction for a hand-held ray or an ankle's up axis.
@@ -44,7 +43,7 @@ export function prepareLimbAim(
     if (!(V.length(normal) > 0 && V.length(desired) > 0))
       return { success: false, type: "pole" };
     const rotation: IAutoMovieQuaternion = weightLimbRotation(
-      aimLimbPlane(ray, normal, direction, desired, target.twistRadians),
+      R.aimPlane(ray, normal, direction, desired, target.twistRadians),
       target.weight,
     );
     const positionError: number = V.distance(Q.rotateVector(rotation, ray), target.point);

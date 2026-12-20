@@ -11,7 +11,6 @@ import type { ILimbFailure } from "./ILimbFailure";
 import type { ILimbHinge } from "./ILimbHinge";
 import type { ILimbPlacement } from "./ILimbPlacement";
 import type { ILimbTarget } from "./ILimbTarget";
-import { aimLimbPlane } from "./aimLimbPlane";
 import { measureLimb } from "./measureLimb";
 
 // ik-geo a3a1675e1f01ad6f8f15f2cc787fa01472082a11, matlab/+subproblem/
@@ -79,7 +78,7 @@ export function prepareHingedLimb(
       ? reference
       : V.normalize(V.cross(V.normalize(ray), V.normalize(first)));
     if (!(V.length(current) > 0)) return { success: false, type: "pole" };
-    const root: IAutoMovieQuaternion = aimLimbPlane(ray, current, direction, normal, target.twistRadians);
+    const root: IAutoMovieQuaternion = R.aimPlane(ray, current, direction, normal, target.twistRadians);
     return measureLimb(first, second, root, elbow, target, reachError, applied !== angle);
   }
   return { success: true, minimum, maximum, place };
