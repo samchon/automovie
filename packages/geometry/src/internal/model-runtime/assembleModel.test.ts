@@ -426,3 +426,29 @@ test("a coat declared before its carrier shares the bind and has no independent 
     { id: "elbow", kind: "hinge", at: { part: "bar" }, travel: 60, carries: ["coat"] },
   ] }), /coat/);
 });
+
+test("a mesh read preserves triangle order and rotates normals independently of translation", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["mesh"], sites: [] });
+  const [rest, missing, posed] = reader.batch([
+    { type: "mesh", part: "leaf", state: {} },
+    { type: "mesh", part: "missing", state: {} },
+    { type: "mesh", part: "leaf", state: { hinge: [90] } },
+  ]);
+  assert.ok(rest.success && !missing.success && posed.success);
+  const a = rest.value.mesh;
+  const b = posed.value.mesh;
+  assert.deepEqual(a.indices, b.indices);
+  assert.ok(a.normals && b.normals);
+  assert.equal(Math.min(...a.positions.filter((_, i) => i % 3 === 0)), 0);
+  for (let i: number = 0; i < a.positions.length; i += 3) {
+    assert.ok(Math.abs(b.positions[i]! - a.positions[i + 2]!) < 1e-14);
+    assert.ok(Math.abs(b.positions[i + 2]! + a.positions[i]!) < 1e-14);
+    assert.ok(Math.abs(b.normals[i]! - a.normals[i + 2]!) < 1e-14);
+    assert.ok(Math.abs(b.normals[i + 2]! + a.normals[i]!) < 1e-14);
+  }
+  a.positions[0] = NaN;
+  a.indices?.reverse();
+  const again = reader.read({ type: "mesh", part: "leaf", state: {} });
+  assert.ok(again.success && Number.isFinite(again.value.mesh.positions[0]));
+  assert.deepEqual(again.value.mesh.indices, b.indices);
+});

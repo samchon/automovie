@@ -24,6 +24,7 @@ import { modelSpan } from "./modelSpan";
 import { modelState } from "./modelState";
 import { partSpan } from "./partSpan";
 import { poseModel } from "./poseModel";
+import { posedMesh } from "./posedMesh";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
@@ -86,7 +87,10 @@ export function modelReader(
       if (!tables.has(request.type)) return { success: false, value: null,
         errors: [familyFinding("model.reader", "reference", ["type"], request.type,
           "Unprepared table.", "Include this table in the preparation.")] };
-      return modelAttempt("model.reader", (): Sample => structuredClone(sample(request)));
+      return modelAttempt("model.reader", (): Sample => {
+        const value = sample(request);
+        return value.type === "mesh" ? value : structuredClone(value);
+      });
     });
 
     function sample(request: Request): Sample {
@@ -118,6 +122,11 @@ export function modelReader(
         poses.set(key, posed);
       }
       switch (request.type) {
+        case "mesh": {
+          const part = posed.parts.find((candidate) => candidate.id === request.part);
+          if (!part) throw new RangeError(`Missing part ${request.part}`);
+          return { type: "mesh", mesh: posedMesh(part, mesh(part)) };
+        }
         case "solids": return { type: "solids", solids: posedSolids(record, posed.parts, request.parts) };
         case "siteExtent": {
           if (!sites.has(request.site)) throw new RangeError(`Unprepared site ${request.site}`);
