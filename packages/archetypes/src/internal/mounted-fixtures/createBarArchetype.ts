@@ -1,57 +1,92 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
-import type { IBarChoices } from "./IBarChoices";
 import { declareBar } from "./declareBar";
 
-/** Draw and compile a high bar, a grab bar or a level rail. */
+type Dimension = AutoMovieArchetypeBar.Dimension;
+
+const positiveLimit = (
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit => ({
+  minimum: 0,
+  open: "minimum",
+  required: true,
+  unit,
+  source,
+});
+
+/** Declare a high bar, a grab bar or a level rail. */
 export function createBarArchetype(
   params: AutoMovieArchetypeBar.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBar.Affordance,
-  AutoMovieArchetypeBar.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.height !== undefined) fixed.height = params.height;
+  if (params.diameter !== undefined) fixed.diameter = params.diameter;
+  if (params.length !== undefined) fixed.length = params.length;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+
   const option = (
     kind: AutoMovieArchetypeBar.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeBar.Dimension> => ({
-    bands: BAR_BANDS[kind],
-    choices: {
-      wall: {
-        value: params.wall,
+  ): IAutoMovieModelOption<Dimension> => {
+    const walls = BAR_WALLS[kind];
+    const choices: Record<
+      string,
+      {
+        value: string | undefined;
+        options: Record<string, { figures: Readonly<Partial<Record<Dimension, number>>> }>;
+      }
+    > = {};
+    if (walls !== undefined) {
+      choices.wall = {
+        value: params.wall ?? (seed === undefined ? "rear" : undefined),
         options: Object.fromEntries(
-          Object.entries(BAR_WALLS[kind] ?? {}).map(([wall, figures]) => [
-            wall,
-            { figures },
-          ]),
+          Object.entries(walls).map(([wall, figures]) => [wall, { figures }]),
         ),
-      },
-    },
-  });
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeBar.Dimension,
-    IBarChoices
-  >({
-    family: "bar",
-    units: BAR_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          high: option("high"),
-          grab: option("grab"),
-          rail: option("rail"),
+      };
+    } else if (params.wall !== undefined) {
+      choices.wall = { value: params.wall, options: {} };
+    }
+    const limits: Partial<Record<Dimension, IAutoMovieModelLimit>> = {
+      mass: positiveLimit("kg", `Author-supplied ${kind} bar mass`),
+    };
+    if (kind === "rail") {
+      limits.length = positiveLimit("m", "Author-supplied rail length");
+    }
+    return {
+      bands: BAR_BANDS[kind],
+      limits,
+      ...(Object.keys(choices).length > 0 ? { choices } : {}),
+    };
+  };
+
+  return declareBar(
+    params.kind,
+    params.location,
+    params.id,
+    {
+      family: "bar",
+      units: BAR_UNITS,
+      seed,
+      fixed,
+      choices: {
+        kind: {
+          value: params.kind,
+          options: {
+            high: option("high"),
+            grab: option("grab"),
+            rail: option("rail"),
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareBar(dimensions.value, params.id));
+  );
 }

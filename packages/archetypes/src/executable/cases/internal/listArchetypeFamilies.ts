@@ -7,6 +7,7 @@ import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
 import { LIGHT_INPUTS, TORCH_INPUTS } from "./LIGHT_INPUTS";
 import { LOAD_INPUTS } from "./LOAD_INPUTS";
 import { MACHINE_INPUTS } from "./MACHINE_INPUTS";
+import { MOUNTED_FIXTURE_INPUTS } from "./MOUNTED_FIXTURE_INPUTS";
 import { PRAM_INPUTS } from "./PRAM_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
 import { SPORT_INPUTS } from "./SPORT_INPUTS";
@@ -57,6 +58,9 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
   AutoMovieArchetypeLight: LIGHT_INPUTS,
   AutoMovieArchetypeBag: CONTAINER_INPUTS.bag,
+  AutoMovieArchetypeBar: MOUNTED_FIXTURE_INPUTS.bar,
+  AutoMovieArchetypeBoard: MOUNTED_FIXTURE_INPUTS.board,
+  AutoMovieArchetypeSwitch: MOUNTED_FIXTURE_INPUTS.switch,
   AutoMovieArchetypeVessel: CONTAINER_INPUTS.vessel,
   AutoMovieArchetypeMachine: MACHINE_INPUTS,
   AutoMovieArchetypeHolster: {
@@ -255,6 +259,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeHighChair: { mass: 3.25 },
   AutoMovieArchetypeConsole: { mass: 85 },
   AutoMovieArchetypeLectern: { mass: 22.5 },
+  AutoMovieArchetypeCellFront: MOUNTED_FIXTURE_INPUTS.cellFront,
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {

@@ -1,31 +1,48 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { CLIMBING_HOLD_BANDS } from "./CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 import { declareClimbingHold } from "./declareClimbingHold";
 
-/** Draw and compile a wall-mounted climbing ledge. */
+type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
+
+const positiveLimit = (
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit => ({
+  minimum: 0,
+  open: "minimum",
+  required: true,
+  unit,
+  source,
+});
+
+/** Declare a wall-mounted climbing ledge. */
 export function createClimbingHoldArchetype(
-  params: AutoMovieArchetypeClimbingHold.IParams = {},
+  params: AutoMovieArchetypeClimbingHold.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClimbingHold.Affordance,
-  AutoMovieArchetypeClimbingHold.Dimension
+  Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeClimbingHold.Dimension,
-    object
-  >({
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.width !== undefined) fixed.width = params.width;
+  if (params.rise !== undefined) fixed.rise = params.rise;
+  if (params.depth !== undefined) fixed.depth = params.depth;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+  return declareClimbingHold(params.location, params.id, {
     family: "climbingHold",
     units: CLIMBING_HOLD_UNITS,
     seed,
-    fixed: params,
-    bands: CLIMBING_HOLD_BANDS,
+    fixed,
+    limits: {
+      width: positiveLimit("m", "Author-supplied climbing hold width"),
+      rise: positiveLimit("m", "Author-supplied climbing hold rise"),
+      depth: positiveLimit("m", "Author-supplied climbing hold depth"),
+      mass: positiveLimit("kg", "Author-supplied climbing hold mass"),
+    },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareClimbingHold(dimensions.value, params.id),
-  );
 }

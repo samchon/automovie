@@ -1,3 +1,4 @@
+import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -48,16 +49,51 @@ function bars(last: number): readonly IArchetypePromise[] {
 /** The facts that make each cell front right beyond what every model keeps. */
 export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
   "cell-front-door": {
-    create: () => AutoMovieArchetypeCellFront.create({ width: 28 * INCH }, 3),
+    create: () =>
+      AutoMovieArchetypeCellFront.create(
+        {
+          location: {
+            file: "src/executable/cases/cellFrontCases.ts",
+            line: 50,
+            column: 7,
+          },
+          width: 28 * INCH,
+          ...MOUNTED_FIXTURE_INPUTS.cellFront,
+        },
+        3,
+      ),
     promises: bars(7),
   },
   "cell-front-wide": {
-    create: () => AutoMovieArchetypeCellFront.create({ width: 8 * FOOT }, 3),
+    create: () =>
+      AutoMovieArchetypeCellFront.create(
+        {
+          location: {
+            file: "src/executable/cases/cellFrontCases.ts",
+            line: 54,
+            column: 7,
+          },
+          width: 8 * FOOT,
+          ...MOUNTED_FIXTURE_INPUTS.cellFront,
+        },
+        3,
+      ),
     promises: bars(24),
   },
   "cell-front-reference": {
     create: () =>
-      AutoMovieArchetypeCellFront.create(AutoMovieArchetypeCellFront.REFERENCE, 3),
+      AutoMovieArchetypeCellFront.create(
+        {
+          location: {
+            file: "src/executable/cases/cellFrontCases.ts",
+            line: 59,
+            column: 7,
+          },
+          ...AutoMovieArchetypeCellFront.REFERENCE,
+          ...MOUNTED_FIXTURE_INPUTS.cellFront,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the grille's bars stand 8 ft tall",

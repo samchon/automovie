@@ -1,46 +1,39 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 
+type Dimension = AutoMovieArchetypeSwitch.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
 /** A wall plate with a rocker or a round button standing on it, pressed in. */
 export function declareSwitch(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSwitch.Dimension,
-    { kind: AutoMovieArchetypeSwitch.Kind }
-  >,
+  kind: AutoMovieArchetypeSwitch.Kind,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSwitch.Affordance,
-  AutoMovieArchetypeSwitch.Dimension
-> {
-  const { height, size, width, travel, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSwitch.Dimension, number>
-  >;
-  const rocker: boolean = dimensions.choices.kind === "rocker";
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSwitch.Affordance, Dimension> {
+  const rocker: boolean = kind === "rocker";
   const out = { x: 0, y: 0, z: 1 } as const;
-  // A measure of the control as a law of its drawn figures.
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { size, width });
+  const height: Quantity = { dimension: "height" };
+  const size: Quantity = { dimension: "size" };
+  const width: Quantity = { dimension: "width" };
   // The plate stands 15 mm past the face on every side.
-  const plateWidth: number = law([
-    { factor: 1, powers: { width: 1 } },
-    { factor: 0.03 },
-  ]);
-  const plateHeight: number = law([
-    { factor: 1, powers: { size: 1 } },
-    { factor: 0.03 },
-  ]);
-  const radius: number = law([{ factor: 0.5, powers: { size: 1 } }]);
+  const plateWidth: Quantity = { operator: "+", left: width, right: 0.03 };
+  const plateHeight: Quantity = { operator: "+", left: size, right: 0.03 };
+  const radius: Quantity = { operator: "*", left: size, right: 0.5 };
   return {
+    type: "model",
+    location,
     id,
     name: rocker ? "light switch" : "call button",
-    dimensions,
+    draw,
     parts: [
       {
         id: "plate",
@@ -93,10 +86,14 @@ export function declareSwitch(
           offset: { z: 0.006 },
           facing: { out },
         },
-        travel,
+        travel: { dimension: "travel" },
         carries: ["face"],
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

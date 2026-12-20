@@ -1,57 +1,48 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { BAR_GAP } from "./BAR_GAP";
-import type { IBarChoices } from "./IBarChoices";
+
+type Dimension = AutoMovieArchetypeBar.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A level round bar whose top is at `height`, held at both ends by a post to
  * the floor or, for a grab bar, by a stub back to the wall.
  */
 export function declareBar(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBar.Dimension,
-    IBarChoices
-  >,
+  kind: AutoMovieArchetypeBar.Kind,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBar.Affordance,
-  AutoMovieArchetypeBar.Dimension
-> {
-  const { height, diameter, length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBar.Dimension, number>
-  >;
-  const { kind } = dimensions.choices;
-  // A level of the bar as a law of its drawn figures.
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { height, diameter, length });
-  const radius: number = law([{ factor: 0.5, powers: { diameter: 1 } }]);
-  const y: number = law([
-    { factor: 1, powers: { height: 1 } },
-    { factor: -0.5, powers: { diameter: 1 } },
-  ]);
-  const left: number = law([{ factor: -0.5, powers: { length: 1 } }]);
-  const right: number = law([{ factor: 0.5, powers: { length: 1 } }]);
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBar.Affordance, Dimension> {
+  const height: Quantity = { dimension: "height" };
+  const diameter: Quantity = { dimension: "diameter" };
+  const length: Quantity = { dimension: "length" };
+  const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
+  const y: Quantity = { operator: "-", left: height, right: radius };
+  const left: Quantity = { operator: "*", left: length, right: -0.5 };
+  const right: Quantity = { operator: "*", left: length, right: 0.5 };
   // From the bar's axis back to the wall behind a grab bar.
-  const wall: number = law([
-    { factor: -BAR_GAP },
-    { factor: -0.5, powers: { diameter: 1 } },
-  ]);
+  const wall: Quantity = { operator: "-", left: -BAR_GAP, right: radius };
   const ends = [
     { id: "support-left", end: "max", x: right },
     { id: "support-right", end: "min", x: left },
   ] as const;
   return {
+    type: "model",
+    location,
     id,
     name: NAMES[kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "bar",
@@ -64,7 +55,14 @@ export function declareBar(
         },
       },
       ...ends.map(
-        ({ id: support, end, x }): IAutoMovieModelElement => ({
+        ({
+          id: support,
+          end,
+          x,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: support,
           color: "#55595f",
           shape: {
@@ -99,7 +97,7 @@ export function declareBar(
         length,
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
 

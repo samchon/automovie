@@ -1,3 +1,4 @@
+import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -68,15 +69,49 @@ function mounted(kind: AutoMovieArchetypeSwitch.Kind): IArchetypePromise[] {
 /** A light switch and a call button on a wall. */
 export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
   "switch-rocker-on-wall": {
-    create: () => AutoMovieArchetypeSwitch.create({ kind: "rocker" }, 4),
+    create: () =>
+      AutoMovieArchetypeSwitch.create(
+        {
+          location: {
+            file: "src/executable/cases/switchCases.ts",
+            line: 71,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
+        },
+        4,
+      ),
     promises: mounted("rocker"),
   },
   "switch-button-on-wall": {
-    create: () => AutoMovieArchetypeSwitch.create({ kind: "button" }, 4),
+    create: () =>
+      AutoMovieArchetypeSwitch.create(
+        {
+          location: {
+            file: "src/executable/cases/switchCases.ts",
+            line: 75,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.switch.button,
+        },
+        4,
+      ),
     promises: mounted("button"),
   },
   "switch-rocker-pressed-home": {
-    create: () => AutoMovieArchetypeSwitch.create({ kind: "rocker", travel: 0.003 }, 4),
+    create: () =>
+      AutoMovieArchetypeSwitch.create(
+        {
+          location: {
+            file: "src/executable/cases/switchCases.ts",
+            line: 79,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
+          travel: 0.003,
+        },
+        4,
+      ),
     state: { press: 0.003 },
     promises: [
       {
@@ -93,12 +128,36 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "switch-button-beyond-travel": {
-    create: () => AutoMovieArchetypeSwitch.create({ kind: "button", travel: 0.003 }, 4),
+    create: () =>
+      AutoMovieArchetypeSwitch.create(
+        {
+          location: {
+            file: "src/executable/cases/switchCases.ts",
+            line: 95,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.switch.button,
+          travel: 0.003,
+        },
+        4,
+      ),
     state: { press: 0.004 },
     refused: true,
   },
   "switch-rocker-out-of-reach": {
-    create: () => AutoMovieArchetypeSwitch.create({ kind: "rocker", height: 2 }, 4),
+    create: () =>
+      AutoMovieArchetypeSwitch.create(
+        {
+          location: {
+            file: "src/executable/cases/switchCases.ts",
+            line: 100,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
+          height: 2,
+        },
+        4,
+      ),
     refused: true,
   },
 };

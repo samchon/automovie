@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CONTROL_BANDS } from "../../../internal/mounted-fixtures/CONTROL_BANDS";
 import { CONTROL_LEVERS } from "../../../internal/mounted-fixtures/CONTROL_LEVERS";
 import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SELECTOR";
@@ -38,7 +42,7 @@ export namespace AutoMovieArchetypeControl {
   export function create(
     params: AutoMovieArchetypeControl.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeControl.Affordance,
     AutoMovieArchetypeControl.Dimension
   > {
@@ -160,6 +164,9 @@ export namespace AutoMovieArchetypeControl {
    * drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<"height", number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which control. */
     kind: Kind;
 

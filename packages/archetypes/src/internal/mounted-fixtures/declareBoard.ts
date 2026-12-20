@@ -1,46 +1,48 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 import { BOARD_ESTIMATES } from "./BOARD_ESTIMATES";
 import { BOARD_NAMES } from "./BOARD_NAMES";
-import type { IBoardChoices } from "./IBoardChoices";
+
+type Dimension = AutoMovieArchetypeBoard.Dimension;
+type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
 
 /**
  * A board flat on the wall with its bottom edge at `mount`, and for a writing
  * board a tray along that edge.
  */
 export function declareBoard(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBoard.Dimension,
-    IBoardChoices
-  >,
+  kind: AutoMovieArchetypeBoard.Kind,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBoard.Affordance,
-  AutoMovieArchetypeBoard.Dimension
-> {
-  const { kind, size } = dimensions.choices;
-  const { tray, mount } = dimensions.values;
-  const { width, height, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBoard.Dimension, number>
-  >;
-  const foot = { part: null, offset: { y: mount ?? 0 } } as const;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBoard.Affordance, Dimension> {
+  const width: Quantity = { dimension: "width" };
+  const height: Quantity = { dimension: "height" };
+  const depth: Quantity = { dimension: "depth" };
+  const hasTray: boolean = kind !== "noticeBoard";
+  const foot = {
+    part: null,
+    offset: { y: kind === "whiteboard" ? ({ dimension: "mount" } as Quantity) : 0 },
+  } as const;
   return {
+    type: "model",
+    location,
     id,
-    name: `${BOARD_NAMES[kind]} ${size}`,
-    dimensions,
+    name: BOARD_NAMES[kind],
+    draw,
     parts: [
       {
         id: "board",
         color: COLORS[kind],
         shape: { type: "box", width, height, depth },
       },
-      ...(tray === undefined
-        ? []
-        : [
+      ...(hasTray
+        ? [
             {
               id: "tray",
               color: "#b9bec4",
@@ -48,24 +50,25 @@ export function declareBoard(
                 type: "box" as const,
                 width,
                 height: BOARD_ESTIMATES.lip,
-                depth: tray,
+                depth: { dimension: "tray" as const },
               },
             },
-          ]),
+          ]
+        : []),
     ],
     connections: [
       {
         parent: foot,
         child: { part: "board", align: { y: "min", z: "min" } },
       },
-      ...(tray === undefined
-        ? []
-        : [
+      ...(hasTray
+        ? [
             {
               parent: foot,
               child: { part: "tray", align: { z: "min" as const } },
             },
-          ]),
+          ]
+        : []),
     ],
     sites: [
       {
@@ -79,9 +82,8 @@ export function declareBoard(
         width,
         depth: height,
       },
-      ...(tray === undefined
-        ? []
-        : [
+      ...(hasTray
+        ? [
             {
               id: "tray" as const,
               kind: "ledge" as const,
@@ -91,9 +93,14 @@ export function declareBoard(
               },
               length: width,
             },
-          ]),
+          ]
+        : []),
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }
 

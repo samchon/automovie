@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import { BAR_ADA } from "./BAR_ADA";
 import { BAR_FIG } from "./BAR_FIG";
 
-/** The band of each free dimension, by kind. */
+/** The cited band of each free dimension, by kind. */
 export const BAR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBar.Kind,
@@ -30,13 +30,6 @@ export const BAR_BANDS: Readonly<
       2.4,
       `${BAR_FIG}: 240 cm between the attachments`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      80,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   grab: {
     height: AutoMovieArchetypeBand.metres(
@@ -49,13 +42,6 @@ export const BAR_BANDS: Readonly<
       0.051,
       `${BAR_ADA} 609.2.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.5,
-      4,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   rail: {
     height: AutoMovieArchetypeBand.metres(
@@ -67,19 +53,6 @@ export const BAR_BANDS: Readonly<
       0.032,
       0.051,
       `${BAR_ADA} 505.7.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      1.2,
-      3,
-      "a run of level rail, not read at a source",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      25,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
 };

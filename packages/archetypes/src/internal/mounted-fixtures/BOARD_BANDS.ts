@@ -8,7 +8,7 @@ import { BOARD_DIMENSIONS_GHENT_059 } from "./BOARD_DIMENSIONS_GHENT_059";
 import { BOARD_DIMENSIONS_GHENT_M1 } from "./BOARD_DIMENSIONS_GHENT_M1";
 import { BOARD_DIMENSIONS_LETHBRIDGE } from "./BOARD_DIMENSIONS_LETHBRIDGE";
 
-/** The band of each free dimension, by kind. */
+/** The cited band of each free dimension, by kind. */
 export const BOARD_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBoard.Kind,
@@ -33,13 +33,6 @@ export const BOARD_BANDS: Readonly<
       915 * AutoMovieArchetypeUnits.MILLIMETRE,
       BOARD_DIMENSIONS_LETHBRIDGE,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      5,
-      40,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   blackboard: {
     depth: AutoMovieArchetypeBand.metres(
@@ -52,26 +45,12 @@ export const BOARD_BANDS: Readonly<
       1 * AutoMovieArchetypeUnits.INCH,
       BOARD_DIMENSIONS_CLARIDGE,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      5,
-      60,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   noticeBoard: {
     depth: AutoMovieArchetypeBand.metres(
       (11 / 16) * AutoMovieArchetypeUnits.INCH,
       (11 / 16) * AutoMovieArchetypeUnits.INCH,
       BOARD_DIMENSIONS_GHENT_059,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      4,
-      15,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
 };

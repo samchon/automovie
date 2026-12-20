@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BIN_UNITS } from "../../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../../internal/mounted-fixtures/createBinArchetype";
 import { BIN_MODELS } from "../../../internal/street-fixtures/BIN_MODELS";
@@ -33,7 +36,7 @@ export namespace AutoMovieArchetypeBin {
   export function create(
     params: AutoMovieArchetypeBin.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBin.Affordance,
     AutoMovieArchetypeBin.Dimension
   > {
@@ -128,6 +131,9 @@ export namespace AutoMovieArchetypeBin {
 
   /** The parameters both kinds of container share. */
   interface ISharedParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which container. */
     kind: Kind;
 

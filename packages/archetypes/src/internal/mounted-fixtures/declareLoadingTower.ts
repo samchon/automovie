@@ -1,67 +1,87 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 
+type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const dim = (
+  dimension: Dimension,
+): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
+
+const scaled = (
+  value: Quantity,
+  factor: number,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "*",
+  left: value,
+  right: factor,
+});
+
+const added = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "+",
+  left,
+  right,
+});
+
+const subtracted = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "-",
+  left,
+  right,
+});
+
 /**
  * A timber box on fixed wheels with an open rear at boarding height, an upper
  * floor and a front doorway onto a level gangway.
  */
 export function declareLoadingTower(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeLoadingTower.Dimension,
-    object
-  >,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLoadingTower.Affordance,
-  AutoMovieArchetypeLoadingTower.Dimension
+  Dimension
 > {
-  const { width, depth, platformHeight, gangwayDepth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeLoadingTower.Dimension, number>
-    >;
+  const width: Quantity = dim("width");
+  const depth: Quantity = dim("depth");
+  const platformHeight: Quantity = dim("platformHeight");
+  const gangwayDepth: Quantity = dim("gangwayDepth");
   const timber: string = "#71503a";
   const floor: string = "#906b4a";
   const trim: string = "#4b3930";
   const thickness: number = 0.12;
   const boarding: number = 0.35;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, depth, platformHeight },
-    );
-  const times = (factor: number, name: "width" | "depth"): number =>
-    law([{ factor, powers: { [name]: 1 } }]);
-  const opening = { width: times(0.56, "width"), height: 2.05 } as const;
-  const jamb: number = times(0.22, "width");
-  const lower: number = law([
-    { factor: 1, powers: { platformHeight: 1 } },
-    { factor: -boarding },
-  ]);
-  const inside: number = law([
-    { factor: 1, powers: { width: 1 } },
-    { factor: -2 * thickness },
-  ]);
-  const rear: number = times(-0.5, "depth");
-  const front: number = times(0.5, "depth");
+  const opening = { width: scaled(width, 0.56), height: 2.05 } as const;
+  const jamb: Quantity = scaled(width, 0.22);
+  const lower: Quantity = subtracted(platformHeight, boarding);
+  const inside: Quantity = subtracted(width, 2 * thickness);
+  const rear: Quantity = scaled(depth, -0.5);
+  const front: Quantity = scaled(depth, 0.5);
   const wheel: number = 0.44;
 
   const slabs = [
     {
       id: "boarding",
       width: opening.width,
-      depth: 0.85,
-      top: boarding,
+      depth: 0.85 as Quantity,
+      top: boarding as Quantity,
       at: rear,
       from: "max",
     },
@@ -83,13 +103,21 @@ export function declareLoadingTower(
     },
   ] as const;
   const sides = [
-    { side: "left", x: "min", at: times(-0.5, "width"), out: -1 },
-    { side: "right", x: "max", at: times(0.5, "width"), out: 1 },
+    { side: "left", x: "min", at: scaled(width, -0.5), out: -1 },
+    { side: "right", x: "max", at: scaled(width, 0.5), out: 1 },
   ] as const;
 
-  const parts: IAutoMovieModelElement[] = [
+  const parts: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[] = [
     ...slabs.map(
-      (slab): IAutoMovieModelElement => ({
+      (
+        slab,
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelElement,
+        Dimension
+      > => ({
         id: slab.id,
         color: floor,
         shape: {
@@ -126,9 +154,17 @@ export function declareLoadingTower(
       },
     },
   ];
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[] = [
     ...slabs.map(
-      (slab): IAutoMovieModelConnection => ({
+      (
+        slab,
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelConnection,
+        Dimension
+      > => ({
         parent: { part: null, offset: { y: slab.top, z: slab.at } },
         child: { part: slab.id, align: { y: "max", z: slab.from } },
       }),
@@ -145,10 +181,7 @@ export function declareLoadingTower(
       parent: {
         part: null,
         offset: {
-          y: law([
-            { factor: 1, powers: { platformHeight: 1 } },
-            { factor: opening.height },
-          ]),
+          y: added(platformHeight, opening.height),
           z: front,
         },
       },
@@ -210,17 +243,16 @@ export function declareLoadingTower(
       },
     );
     for (const { end, z } of [
-      { end: "rear", z: times(-0.25, "depth") },
-      { end: "front", z: times(0.25, "depth") },
+      { end: "rear", z: scaled(depth, -0.25) },
+      { end: "front", z: scaled(depth, 0.25) },
     ] as const) {
       // Shallow scenic wheel faces stand on the ground outside the side walls.
-      const axle = (reach: number): IAutoMovieModelAnchor => ({
+      const axle = (
+        reach: number,
+      ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
         part: null,
         offset: {
-          x: law([
-            { factor: out * 0.5, powers: { width: 1 } },
-            { factor: out * reach },
-          ]),
+          x: added(scaled(width, out * 0.5), out * reach),
           y: wheel,
           z,
         },
@@ -251,16 +283,21 @@ export function declareLoadingTower(
   }
 
   return {
+    type: "model",
+    location,
     id,
     name: "loading tower",
-    dimensions,
+    draw,
     parts,
     connections,
     sites: [
       ...slabs.map(
         (
           slab,
-        ): IAutoMovieModelSite<AutoMovieArchetypeLoadingTower.Affordance> => ({
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeLoadingTower.Affordance>,
+          Dimension
+        > => ({
           id: slab.id,
           kind: "surface",
           at: { part: slab.id, align: { y: "max" } },
@@ -275,6 +312,6 @@ export function declareLoadingTower(
         ...opening,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

@@ -1,29 +1,25 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
 import { CONTROL_UNITS } from "./CONTROL_UNITS";
-import type { IControlChoices } from "./IControlChoices";
 import { declareControl } from "./declareControl";
 
-/** Draw and compile a ball lever or a selector dial. */
+type Dimension = AutoMovieArchetypeControl.Dimension;
+
+/** Declare a ball lever or a selector dial. */
 export function createControlArchetype(
   params: AutoMovieArchetypeControl.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeControl.Affordance,
-  AutoMovieArchetypeControl.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeControl.Dimension,
-    IControlChoices
-  >({
+): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.height !== undefined) fixed.height = params.height;
+  return declareControl(params.kind, params.location, params.id, {
     family: "control",
     units: CONTROL_UNITS,
     seed,
-    fixed: params,
+    fixed,
     bands: CONTROL_BANDS,
     choices: {
       kind: {
@@ -32,7 +28,7 @@ export function createControlArchetype(
           lever: {
             choices: {
               lever: {
-                value: params.lever,
+                value: params.lever ?? (seed === undefined ? "63" : undefined),
                 options: Object.fromEntries(
                   Object.entries(CONTROL_LEVERS).map(([lever, figures]) => [
                     lever,
@@ -42,13 +38,12 @@ export function createControlArchetype(
               },
             },
           },
-          dial: { choices: { lever: { value: params.lever, options: {} } } },
+          dial:
+            params.lever !== undefined
+              ? { choices: { lever: { value: params.lever, options: {} } } }
+              : {},
         },
       },
     },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareControl(dimensions.value, params.id),
-  );
 }

@@ -1,45 +1,47 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { CONTROL_RISE } from "./CONTROL_RISE";
 import { CONTROL_SELECTOR } from "./CONTROL_SELECTOR";
-import type { IControlChoices } from "./IControlChoices";
+
+type Dimension = AutoMovieArchetypeControl.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A control turning about an axis straight out of its panel: a hub whose arm
  * leans off the panel to a ball, or a selector head.
  */
 export function declareControl(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeControl.Dimension,
-    IControlChoices
-  >,
+  kind: AutoMovieArchetypeControl.Kind,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeControl.Affordance,
-  AutoMovieArchetypeControl.Dimension
-> {
-  const { height, length, knob, arm, hub, bore, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeControl.Dimension, number>
-    >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeControl.Affordance, Dimension> {
+  const height: Quantity = { dimension: "height" };
   const out = { x: 0, y: 0, z: 1 } as const;
   const black: string = "#1d1d1d";
   const steel: string = "#2b2b2e";
-  const axis = (z: number): IAutoMovieModelAnchor => ({
+  const axis = (
+    z: Quantity,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: null,
     offset: { y: height, z },
   });
-  if (dimensions.choices.kind === "dial")
+  if (kind === "dial")
     return {
+      type: "model",
+      location,
       id,
       name: "selector dial",
-      dimensions,
+      draw,
       parts: [
         {
           id: "head",
@@ -69,15 +71,19 @@ export function declareControl(
         acoustic: "metal",
       },
     };
-  const half = (of: "hub" | "arm" | "knob" | "bore"): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.5, powers: { [of]: 1 } }] },
-      { hub, arm, knob, bore },
-    );
+  const half = (
+    dimension: "hub" | "arm" | "knob" | "bore",
+  ): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+    operator: "*",
+    left: { dimension },
+    right: 0.5,
+  });
   return {
+    type: "model",
+    location,
     id,
     name: "ball lever",
-    dimensions,
+    draw,
     parts: [
       {
         id: "hub",
@@ -86,7 +92,7 @@ export function declareControl(
           type: "strut",
           radius: half("hub"),
           from: axis(0),
-          to: axis(bore),
+          to: axis({ dimension: "bore" }),
         },
       },
       {
@@ -99,7 +105,7 @@ export function declareControl(
           to: {
             ...axis(half("bore")),
             turn: { x: CONTROL_RISE },
-            reach: { y: length },
+            reach: { y: { dimension: "length" } },
           },
         },
       },
@@ -130,9 +136,13 @@ export function declareControl(
         symmetry: "round",
         grip: "power",
         at: { part: "ball", axes: "model", facing: { out } },
-        aperture: knob,
+        aperture: { dimension: "knob" },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

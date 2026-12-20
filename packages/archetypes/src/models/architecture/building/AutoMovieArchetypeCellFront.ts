@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { CELL_FRONT_BANDS } from "../../../internal/mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../../../internal/mounted-fixtures/CELL_FRONT_UNITS";
@@ -30,7 +34,7 @@ export namespace AutoMovieArchetypeCellFront {
   export function create(
     params: AutoMovieArchetypeCellFront.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCellFront.Affordance,
     AutoMovieArchetypeCellFront.Dimension
   > {
@@ -76,6 +80,9 @@ export namespace AutoMovieArchetypeCellFront {
    * inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /**
      * The cell's width the front closes, metres, a site dimension: the bars are
      * as many as fit inside it.
@@ -92,11 +99,12 @@ export namespace AutoMovieArchetypeCellFront {
    * the door "a minimum of 6'8" high and 2'4" wide"
    * (https://www.law.cornell.edu/regulations/illinois/Ill-Admin-Code-tit-20-SS-720.160).
    */
-  export const REFERENCE: Readonly<IParams> = {
+  export const REFERENCE: Readonly<Omit<IParams, "location">> = {
     width: 2 * AutoMovieArchetypeUnits.FOOT + 4 * AutoMovieArchetypeUnits.INCH,
   };
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    CELL_FRONT_BANDS;
+  /** The cited band of each free dimension. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand>>
+  > = CELL_FRONT_BANDS;
 }

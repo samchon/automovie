@@ -1,6 +1,7 @@
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { MACHINE_INPUTS } from "../cases/internal/MACHINE_INPUTS";
 import { MIRROR_INPUTS } from "../cases/internal/MIRROR_INPUTS";
+import { MOUNTED_FIXTURE_INPUTS } from "../cases/internal/MOUNTED_FIXTURE_INPUTS";
 import { WALL_INPUTS } from "../cases/internal/WALL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { OBSTACLE_INPUTS } from "../cases/internal/OBSTACLE_INPUTS";
@@ -73,13 +74,33 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "switch",
         AutoMovieArchetypeSwitch.KINDS,
         (kind: AutoMovieArchetypeSwitch.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeSwitch.create({ kind }),
+          AutoMovieArchetypeSwitch.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureFixtures.ts",
+                line: 74,
+                column: 11,
+              },
+              ...MOUNTED_FIXTURE_INPUTS.switch[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "control",
         AutoMovieArchetypeControl.KINDS,
         (kind: AutoMovieArchetypeControl.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeControl.create({ kind }),
+          AutoMovieArchetypeControl.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureFixtures.ts",
+                line: 80,
+                column: 11,
+              },
+              kind,
+            },
+            1,
+          ),
       ),
       hatch: AutoMovieArchetypeHatch.create(
         {
@@ -123,7 +144,17 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "bar",
         AutoMovieArchetypeBar.KINDS,
         (kind: AutoMovieArchetypeBar.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeBar.create({ kind }),
+          AutoMovieArchetypeBar.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureFixtures.ts",
+                line: 123,
+                column: 11,
+              },
+              ...MOUNTED_FIXTURE_INPUTS.bar[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "wall",
@@ -165,7 +196,17 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "bin",
         AutoMovieArchetypeBin.KINDS,
         (kind: AutoMovieArchetypeBin.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeBin.create({ kind }),
+          AutoMovieArchetypeBin.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureFixtures.ts",
+                line: 162,
+                column: 11,
+              },
+              kind,
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "gate",
@@ -210,7 +251,16 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
           ),
       ),
       cellFront: AutoMovieArchetypeCellFront.create(
-        AutoMovieArchetypeCellFront.REFERENCE,
+        {
+          location: {
+            file: "src/executable/internal/archetypeCaptureFixtures.ts",
+            line: 205,
+            column: 18,
+          },
+          ...AutoMovieArchetypeCellFront.REFERENCE,
+          ...MOUNTED_FIXTURE_INPUTS.cellFront,
+        },
+        1,
       ),
       saloonDoor: AutoMovieArchetypeSaloonDoor.create(
         {
@@ -229,7 +279,17 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "board",
         AutoMovieArchetypeBoard.KINDS,
         (kind: AutoMovieArchetypeBoard.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeBoard.create({ kind }),
+          AutoMovieArchetypeBoard.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureFixtures.ts",
+                line: 229,
+                column: 11,
+              },
+              ...MOUNTED_FIXTURE_INPUTS.board[kind],
+            },
+            1,
+          ),
       ),
     }),
   };

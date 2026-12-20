@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
@@ -33,7 +37,7 @@ export namespace AutoMovieArchetypeBoard {
   export function create(
     params: AutoMovieArchetypeBoard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBoard.Affordance,
     AutoMovieArchetypeBoard.Dimension
   > {
@@ -154,6 +158,9 @@ export namespace AutoMovieArchetypeBoard {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Exclude<Dimension, "width" | "height">, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which board. */
     kind: K;
 

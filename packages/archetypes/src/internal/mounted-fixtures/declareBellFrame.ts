@@ -1,12 +1,49 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+
+type Dimension = AutoMovieArchetypeBellFrame.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const dim = (
+  dimension: Dimension,
+): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
+
+const scaled = (
+  value: Quantity,
+  factor: number,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "*",
+  left: value,
+  right: factor,
+});
+
+const added = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "+",
+  left,
+  right,
+});
+
+const subtracted = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "-",
+  left,
+  right,
+});
 
 /**
  * Four posts on a plinth that runs forward as a step, side beams and a
@@ -14,56 +51,30 @@ import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/stru
  * a flared bell with its clapper under the crossbeam.
  */
 export function declareBellFrame(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBellFrame.Dimension,
-    object
-  >,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<"step", AutoMovieArchetypeBellFrame.Dimension> {
-  const { width, depth, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBellFrame.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<"step", Dimension> {
+  const width: Quantity = dim("width");
+  const depth: Quantity = dim("depth");
+  const height: Quantity = dim("height");
   const wood: string = "#674d3a";
   const bronze: string = "#7c6546";
   const lip: string = "#4f4636";
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-    most?: number,
-  ): number => AutoMovieCoreModelCompiler.derive({ terms, most }, values);
-  const post: number = law([{ factor: 0.09, powers: { width: 1 } }], { width });
+  const post: Quantity = scaled(width, 0.09);
   const plinth: number = 0.22;
   const step: number = 0.38;
-  const eave: number = law(
-    [
-      { factor: 1, powers: { height: 1 } },
-      { factor: -0.26, powers: { width: 1 } },
-    ],
-    { height, width },
-  );
-  const overhang: number = law(
-    [
-      { factor: 0.5, powers: { width: 1 } },
-      { factor: 1, powers: { post: 1 } },
-    ],
-    { width, post },
-  );
-  const inner: number = law(
-    [
-      { factor: 1, powers: { width: 1 } },
-      { factor: -2, powers: { post: 1 } },
-    ],
-    { width, post },
-  );
-  const bell: number = law(
-    [{ factor: 0.32, powers: { inner: 1 } }],
-    { inner },
-    law([{ factor: 0.32, powers: { depth: 1 } }], { depth }),
-  );
-  const times = (factor: number): number =>
-    law([{ factor, powers: { bell: 1 } }], { bell });
-  const waist: number = times(0.62);
-  const flare: number = times(0.65);
+  const eave: Quantity = subtracted(height, scaled(width, 0.26));
+  const overhang: Quantity = added(scaled(width, 0.5), post);
+  const inner: Quantity = subtracted(width, scaled(post, 2));
+  const bell: Quantity = {
+    operator: "min",
+    left: scaled(inner, 0.32),
+    right: scaled(depth, 0.32),
+  };
+  const times = (factor: number): Quantity => scaled(bell, factor);
+  const waist: Quantity = times(0.62);
+  const flare: Quantity = times(0.65);
 
   const sides = [
     { side: -1, x: "min" },
@@ -74,9 +85,11 @@ export function declareBellFrame(
     { end: 1, z: "max", back: -step },
   ] as const;
   return {
+    type: "model",
+    location,
     id,
     name: "bell frame",
-    dimensions,
+    draw,
     parts: [
       {
         id: "plinth",
@@ -85,45 +98,45 @@ export function declareBellFrame(
           type: "box",
           width,
           height: plinth,
-          depth: law(
-            [{ factor: 1, powers: { depth: 1 } }, { factor: step }],
-            { depth },
-          ),
+          depth: added(depth, step),
         },
       },
-      ...sides.flatMap(({ side }): IAutoMovieModelElement[] => [
-        ...ends.map(
-          ({ end }): IAutoMovieModelElement => ({
-            id: `post-${side}-${end}`,
+      ...sides.flatMap(
+        ({
+          side,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        >[] => [
+          ...ends.map(
+            ({
+              end,
+            }): IAutoMovieModelDeclaration.INode<
+              IAutoMovieModelElement,
+              Dimension
+            > => ({
+              id: `post-${side}-${end}`,
+              color: wood,
+              shape: {
+                type: "box",
+                width: post,
+                height: subtracted(eave, plinth),
+                depth: post,
+              },
+            }),
+          ),
+          {
+            id: `side-beam-${side}`,
             color: wood,
             shape: {
               type: "box",
               width: post,
-              height: law(
-                [{ factor: 1, powers: { eave: 1 } }, { factor: -plinth }],
-                { eave },
-              ),
-              depth: post,
+              height: post,
+              depth: subtracted(depth, scaled(post, 2)),
             },
-          }),
-        ),
-        {
-          id: `side-beam-${side}`,
-          color: wood,
-          shape: {
-            type: "box",
-            width: post,
-            height: post,
-            depth: law(
-              [
-                { factor: 1, powers: { depth: 1 } },
-                { factor: -2, powers: { post: 1 } },
-              ],
-              { depth, post },
-            ),
           },
-        },
-      ]),
+        ],
+      ),
       {
         id: "crossbeam",
         color: wood,
@@ -140,29 +153,11 @@ export function declareBellFrame(
         shape: {
           type: "extrusion",
           outer: [
-            {
-              x: law([{ factor: -1, powers: { overhang: 1 } }], { overhang }),
-              y: 0,
-            },
+            { x: scaled(overhang, -1), y: 0 },
             { x: overhang, y: 0 },
-            {
-              x: 0,
-              y: law(
-                [
-                  { factor: 1, powers: { height: 1 } },
-                  { factor: -1, powers: { eave: 1 } },
-                ],
-                { height, eave },
-              ),
-            },
+            { x: 0, y: subtracted(height, eave) },
           ],
-          depth: law(
-            [
-              { factor: 1, powers: { depth: 1 } },
-              { factor: 2, powers: { post: 1 } },
-            ],
-            { depth, post },
-          ),
+          depth: added(depth, scaled(post, 2)),
         },
       },
       {
@@ -172,16 +167,7 @@ export function declareBellFrame(
           type: "tube",
           stations: [
             { y: 0, outer: waist },
-            {
-              y: law(
-                [
-                  { factor: 1.6, powers: { bell: 1 } },
-                  { factor: -1, powers: { flare: 1 } },
-                ],
-                { bell, flare },
-              ),
-              outer: times(0.37),
-            },
+            { y: subtracted(times(1.6), flare), outer: times(0.37) },
           ],
           segments: 12,
         },
@@ -213,28 +199,41 @@ export function declareBellFrame(
       {
         parent: {
           part: null,
-          offset: {
-            z: law([{ factor: -0.5, powers: { depth: 1 } }], { depth }),
-          },
+          offset: { z: scaled(depth, -0.5) },
         },
         child: { part: "plinth", align: { y: "min", z: "min" } },
       },
-      ...sides.flatMap(({ side, x }): IAutoMovieModelConnection[] => [
-        ...ends.map(
-          ({ end, z, back }): IAutoMovieModelConnection => ({
-            parent: {
-              part: "plinth",
-              align: { x, y: "max", z },
-              offset: { z: back },
-            },
-            child: { part: `post-${side}-${end}`, align: { x, y: "min", z } },
-          }),
-        ),
-        {
-          parent: { part: `post-${side}--1`, align: { y: "max", z: "max" } },
-          child: { part: `side-beam-${side}`, align: { y: "max", z: "min" } },
-        },
-      ]),
+      ...sides.flatMap(
+        ({
+          side,
+          x,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelConnection,
+          Dimension
+        >[] => [
+          ...ends.map(
+            ({
+              end,
+              z,
+              back,
+            }): IAutoMovieModelDeclaration.INode<
+              IAutoMovieModelConnection,
+              Dimension
+            > => ({
+              parent: {
+                part: "plinth",
+                align: { x, y: "max", z },
+                offset: { z: back },
+              },
+              child: { part: `post-${side}-${end}`, align: { x, y: "min", z } },
+            }),
+          ),
+          {
+            parent: { part: `post-${side}--1`, align: { y: "max", z: "max" } },
+            child: { part: `side-beam-${side}`, align: { y: "max", z: "min" } },
+          },
+        ],
+      ),
       {
         parent: { part: "side-beam--1", align: { x: "max", y: "max" } },
         child: { part: "crossbeam", align: { x: "min", y: "max" } },
@@ -277,6 +276,6 @@ export function declareBellFrame(
         depth: step,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

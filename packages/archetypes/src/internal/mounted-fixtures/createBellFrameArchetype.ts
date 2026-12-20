@@ -1,31 +1,45 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
 import { declareBellFrame } from "./declareBellFrame";
 
-/** Draw and compile a civic bell in an open timber frame. */
+type Dimension = AutoMovieArchetypeBellFrame.Dimension;
+
+const positiveLimit = (
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit => ({
+  minimum: 0,
+  open: "minimum",
+  required: true,
+  unit,
+  source,
+});
+
+/** Declare a civic bell in an open timber frame. */
 export function createBellFrameArchetype(
-  params: AutoMovieArchetypeBellFrame.IParams = {},
+  params: AutoMovieArchetypeBellFrame.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  "step",
-  AutoMovieArchetypeBellFrame.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeBellFrame.Dimension,
-    object
-  >({
+): IAutoMovieModelDeclaration<"step", Dimension> {
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.width !== undefined) fixed.width = params.width;
+  if (params.depth !== undefined) fixed.depth = params.depth;
+  if (params.height !== undefined) fixed.height = params.height;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+  return declareBellFrame(params.location, params.id, {
     family: "bell frame",
     units: BELL_FRAME_UNITS,
     seed,
-    fixed: params,
-    bands: BELL_FRAME_BANDS,
+    fixed,
+    limits: {
+      width: positiveLimit("m", "Author-supplied bell frame width"),
+      depth: positiveLimit("m", "Author-supplied bell frame depth"),
+      height: positiveLimit("m", "Author-supplied bell frame height"),
+      mass: positiveLimit("kg", "Author-supplied bell frame mass"),
+    },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBellFrame(dimensions.value, params.id),
-  );
 }

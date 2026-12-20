@@ -1,28 +1,32 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
 
+type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
+type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
+
 /** A ledge on a wall, gripped by its upper front lip and stood on by its top. */
 export function declareClimbingHold(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeClimbingHold.Dimension,
-    object
-  >,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClimbingHold.Affordance,
-  AutoMovieArchetypeClimbingHold.Dimension
+  Dimension
 > {
-  const { width, rise, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeClimbingHold.Dimension, number>
-  >;
+  const width: Quantity = { dimension: "width" };
+  const rise: Quantity = { dimension: "rise" };
+  const depth: Quantity = { dimension: "depth" };
   return {
+    type: "model",
+    location,
     id,
     name: "climbing hold",
-    dimensions,
+    draw,
     parts: [
       {
         id: "ledge",
@@ -57,6 +61,10 @@ export function declareClimbingHold(
         depth,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }
