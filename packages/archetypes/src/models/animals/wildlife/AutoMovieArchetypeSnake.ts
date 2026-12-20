@@ -1,10 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
 import { SNAKE_SEGMENTS } from "../../../internal/snake-geometry/SNAKE_SEGMENTS";
 import { SNAKE_UNITS } from "../../../internal/snake-geometry/SNAKE_UNITS";
-import { createSnake } from "../../../internal/snake-geometry/createSnake";
+import { declareSnake } from "../../../internal/snake-geometry/declareSnake";
 
 /** Constructs a corn-snake-sized snake whose body the serpentine law bends. */
 export namespace AutoMovieArchetypeSnake {
@@ -16,25 +15,20 @@ export namespace AutoMovieArchetypeSnake {
    * The body is `SEGMENTS` links of equal length. The head's link rides the
    * model's root; each later link hangs on a hinge, `segment1` to
    * `segment11`, at its joint with the link ahead, about `+Y`, riding the
-   * hinge ahead of it. `AutoMovieCoreEntity.fromModel(snake)` lowers them
-   * to the rig's chain in that order, and `AutoMovieMotionSnake.serpentine`
-   * prepares its wave on `SEGMENTS` links of `length / SEGMENTS`. A ball
-   * closes each joint, so a bent body reads continuous. The mass is the
-   * drawn volume at soft tissue's density.
+   * hinge ahead of it. The author supplies the mass.
    *
-   * @param params The model id and any fixed length.
-   * @param seed A number that draws the length. With no seed, the length
-   *   takes the middle of its band.
-   * @returns The articulated snake or independent dimensional findings.
+   * @param params Authored profile in metres and optional total length.
+   * @param seed Draw the length when it is absent.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeSnake.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSnake.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSnake.Affordance,
     AutoMovieArchetypeSnake.Dimension
   > {
-    return createSnake(params ?? {}, seed);
+    return declareSnake(params, seed);
   }
 
   /** The links of the body, head to tail. */
@@ -50,13 +44,22 @@ export namespace AutoMovieArchetypeSnake {
   /** Snout to tail tip, metres. */
   export type DrawnDimension = "length";
 
-  /** The drawn length and the derived mass, kilograms. */
+  /** The drawn length and mass, kilograms. */
   export type Dimension = DrawnDimension | "mass";
 
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
-    /** The scene model id, which defaults to snake. */
+    /** The source location and scene model id, which defaults to snake. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    /** Total mass, kilograms. */
+    mass: number;
+    /** Head and link boundary radii, metres. */
+    headRadius: number;
+    radii: readonly [
+      number, number, number, number, number, number, number,
+      number, number, number, number, number, number,
+    ];
   }
 
   /** Units of the dimensions. */

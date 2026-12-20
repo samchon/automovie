@@ -1,12 +1,13 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { SNAKE_BANDS } from "./SNAKE_BANDS";
+import { SNAKE_UNITS } from "./SNAKE_UNITS";
 import { SNAKE_SEGMENTS } from "./SNAKE_SEGMENTS";
 
 /**
@@ -14,30 +15,26 @@ import { SNAKE_SEGMENTS } from "./SNAKE_SEGMENTS";
  * on a hinge at its joint with the link ahead. A ball covers each joint.
  */
 export function declareSnake(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeSnake.Dimension>,
-  id: string | undefined,
+  params: AutoMovieArchetypeSnake.IParams,
+  seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSnake.Affordance,
   AutoMovieArchetypeSnake.Dimension
 > {
-  const { length } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSnake.DrawnDimension, number>
-  >;
-  const step: number = length / SNAKE_SEGMENTS;
-  const radii: readonly number[] = RADII.map(
-    (share: number): number => share * GIRTH * length,
-  );
-  const parts: IAutoMovieModelElement[] = [
+  const length = { dimension: "length" } as const;
+  const step = { operator: "/", left: length, right: SNAKE_SEGMENTS } as const;
+  const { radii } = params;
+  const parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSnake.Dimension>[] = [
     {
       id: "head",
       color: SCALES,
       shape: {
         type: "sphere",
-        radius: HEAD * GIRTH * length,
+        radius: params.headRadius,
       },
     },
   ];
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeSnake.Dimension>[] = [
     {
       parent: { part: null },
       child: { part: "head", align: { y: "min", z: "max" } },
@@ -54,11 +51,11 @@ export function declareSnake(
         radius: 0.5 * (from + to),
         from: {
           part: null,
-          offset: { y: from, z: -i * step },
+          offset: { y: from, z: { operator: "*", left: -i, right: step } },
         },
         to: {
           part: null,
-          offset: { y: to, z: -(i + 1) * step },
+          offset: { y: to, z: { operator: "*", left: -(i + 1), right: step } },
         },
       },
     });
@@ -86,55 +83,36 @@ export function declareSnake(
     });
   }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "snake",
     name: "snake",
-    dimensions,
+    draw: {
+      family: "snake",
+      seed,
+      units: SNAKE_UNITS,
+      bands: SNAKE_BANDS,
+      fixed: { length: params.length, mass: params.mass },
+      limits: {
+        mass: {
+          required: true, minimum: 0, maximum: null, open: "minimum",
+          unit: "kg", source: "A living specimen has positive mass.",
+        },
+      },
+    },
     parts,
     connections,
     joints,
-    physics: { density: TISSUE_DENSITY, material: "skin", acoustic: "soft" },
+    entity: { effectors: [] },
+    physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
 }
-
-/**
- * The body's radius at each joint from the snout to the tail's tip, of its
- * greatest: a neck narrower than the trunk, the trunk full from 30 % of the
- * length to the vent at 85 %, and the tail tapering from there. Provisional
- * shares read off a corn snake's outline; no measurement supports them.
- */
-const RADII: readonly number[] = [
-  0.7,
-  0.7 + 1 / 12,
-  0.7 + 2 / 12,
-  0.95,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  1,
-  28 / 45,
-  0.15,
-];
-
-/** The trunk's greatest radius over the length, provisional. */
-const GIRTH: number = 0.02;
-
-/** The head's radius over the trunk's greatest, provisional. */
-const HEAD: number = 0.95;
 
 /**
  * Degrees each hinge bends either way: the body behind the joint swung
  * square to either side, the widest bend one drawn link shows.
  */
 const BEND: number = 90;
-
-/**
- * Soft tissue's density, about water's, kilograms per cubic metre;
- * provisional.
- */
-const TISSUE_DENSITY: number = 1050;
 
 /** A corn snake's orange-red. */
 const SCALES: string = "#c4643e";

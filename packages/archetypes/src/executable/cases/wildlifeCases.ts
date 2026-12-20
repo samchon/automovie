@@ -1,3 +1,4 @@
+import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
@@ -132,7 +133,7 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wing("left"),
   ...wing("right"),
   "fish-rainbow-trout": {
-    create: () => AutoMovieArchetypeFish.create({}),
+    create: () => AutoMovieArchetypeFish.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 136, column: 19 },  ...CHAIN_INPUTS.fish }),
     promises: [
       ...troutHinges(),
       {
@@ -203,11 +204,11 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
     ),
   ),
   "snake-corn-snake": {
-    create: () => AutoMovieArchetypeSnake.create({}),
+    create: () => AutoMovieArchetypeSnake.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 207, column: 19 },  ...CHAIN_INPUTS.snake }),
     promises: snakeHinges(),
   },
   "snake-corn-snake-bent-neck": {
-    create: () => AutoMovieArchetypeSnake.create({}),
+    create: () => AutoMovieArchetypeSnake.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 211, column: 19 },  ...CHAIN_INPUTS.snake }),
     state: { segment1: 30 },
     promises: [
       {

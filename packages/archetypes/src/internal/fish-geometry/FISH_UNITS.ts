@@ -7,5 +7,6 @@ export const FISH_UNITS: Readonly<
   Record<AutoMovieArchetypeFish.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
+  peduncle: "m",
   mass: "kg",
 };

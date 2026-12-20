@@ -1,10 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { FISH_BANDS } from "../../../internal/fish-geometry/FISH_BANDS";
 import { FISH_SEGMENTS } from "../../../internal/fish-geometry/FISH_SEGMENTS";
 import { FISH_UNITS } from "../../../internal/fish-geometry/FISH_UNITS";
-import { createFish } from "../../../internal/fish-geometry/createFish";
+import { declareFish } from "../../../internal/fish-geometry/declareFish";
 
 /** Constructs a trout-sized fish whose body the body-and-tail law bends. */
 export namespace AutoMovieArchetypeFish {
@@ -24,19 +23,18 @@ export namespace AutoMovieArchetypeFish {
    * `AutoMovieMotionFish.bodyTail` prepares its wave on those links. The mass
    * is FishBase's length-weight relation for the species at the drawn length.
    *
-   * @param params The model id and any fixed length.
-   * @param seed A number that draws the length. With no seed, the length
-   *   takes the middle of its band.
-   * @returns The articulated fish or independent dimensional findings.
+   * @param params Authored profile in metres and optional total length.
+   * @param seed Draw the length when it is absent.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeFish.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFish.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFish.Affordance,
     AutoMovieArchetypeFish.Dimension
   > {
-    return createFish(params ?? {}, seed);
+    return declareFish(params, seed);
   }
 
   /** The links of the body from snout to caudal peduncle, head to tail. */
@@ -52,13 +50,27 @@ export namespace AutoMovieArchetypeFish {
   /** Snout to the caudal fin's tip, total length, metres. */
   export type DrawnDimension = "length";
 
-  /** The drawn length and the derived mass, kilograms. */
-  export type Dimension = DrawnDimension | "mass";
+  /** The drawn length and mass, kilograms. */
+  export type Dimension = DrawnDimension | "mass" | "peduncle";
+
+  /** Section sizes in metres from snout to peduncle. */
+  export type Profile = readonly [number, number, number, number, number, number, number];
 
   /** The model id and any fixed length. */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
-    /** The scene model id, which defaults to fish. */
+    /** The source location and scene model id, which defaults to fish. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    /** Distance from the snout to the caudal peduncle, metres. */
+    peduncle: number;
+    /** Full widths and depths at the seven stations, deepest at station two. */
+    widths: Profile;
+    depths: Profile;
+    /** Tail span and fin dimensions, metres. */
+    caudalSpread: number;
+    dorsalHeight: number;
+    pectoralLength: number;
+    finThickness: number;
   }
 
   /** Units of the dimensions. */

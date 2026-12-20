@@ -1,5 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
@@ -11,6 +13,9 @@ import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieA
 import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { readArchetypeDirection } from "./internal/readArchetypeDirection";
 import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 type Model = Parameters<typeof spanArchetypeParts>[0];
 
@@ -111,17 +116,29 @@ describe("an aircraft and a helicopter", (): void => {
 
 describe("wild animals' hinges", (): void => {
   test("bend the trout's and the snake's chains within their limits", (): void => {
-    const fish = requireArchetypeFixture(AutoMovieArchetypeFish.create({}));
-    near(fish.dimensions.length!, (0.254 + 0.381) / 2, "trout");
-    assert.deepEqual(fish.affordance("segment5").parts, [
+    const fish = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeFish.create({ location: { file: "src/executable/cases/animalAndAircraftModels.test.ts", line: 120, column: 7 },  ...CHAIN_INPUTS.fish }),
+    ));
+    near(fish.model.dimensions.length!, (0.254 + 0.381) / 2, "trout");
+    assert.deepEqual(fish.model.affordances.find(({ id }) => id === "segment5")!.parts, [
       "segment-5",
       "caudal-fin",
     ]);
-    for (const k of [1, 2, 3, 4, 5]) limits(fish, `segment${k}`, -45, 45);
-    const snake = requireArchetypeFixture(AutoMovieArchetypeSnake.create({}));
-    near(snake.dimensions.length!, 0.99, "snake");
-    assert.ok(snake.dimensions.mass! > 0);
-    for (let k: number = 1; k <= 11; ++k) limits(snake, `segment${k}`, -90, 90);
+    const snake = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeSnake.create({ location: { file: "src/executable/cases/animalAndAircraftModels.test.ts", line: 128, column: 7 },  ...CHAIN_INPUTS.snake }),
+    ));
+    near(snake.model.dimensions.length!, 0.99, "snake");
+    assert.ok(snake.model.dimensions.mass! > 0);
+    for (const [chain, count, bend] of [[fish, 5, 45], [snake, 11, 90]] as const) {
+      const reader = requireArchetypeFixture(compiler.model.prepare(chain, {
+        tables: ["pose"], sites: [],
+      }));
+      for (let k = 1; k <= count; ++k)
+        for (const angle of [-bend - 1, -bend, bend, bend + 1])
+          assert.equal(reader.read({
+            type: "pose", state: { [`segment${k}`]: [angle] },
+          }).success, Math.abs(angle) <= bend, `segment${k} at ${angle}`);
+    }
   });
 
   test("strokes the honey bee's wings 45 ahead and folds them 90 back", (): void => {
