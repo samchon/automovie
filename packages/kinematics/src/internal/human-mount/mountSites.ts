@@ -5,7 +5,7 @@ import { isMount } from "./isMount";
 export function mountSites(actions: readonly IHumanAction[], id: string): readonly string[] {
   const names: Set<string> = new Set();
   for (const action of actions) for (const part of action.parts) {
-    if (!isMount(action, part)) continue;
+    if (part.type !== "support" || !isMount(action, part)) continue;
     for (const { effector, target } of part.props.contacts!) {
       if (action.row.performer === id) {
         const name: string | undefined = effector.type === "region" ? effector.region : supportSite(effector);
