@@ -1,14 +1,13 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
@@ -23,7 +22,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 export function matFeatures(): readonly IMotionFeatureCase[] {
   return [
     ...VARIANTS.map((variant): IMotionFeatureCase => {
-      const props: IAutoMovieMotionHumanProp[] =
+      const props: IAutoMovieMotionPerformance.IProp[] =
         variant === "incline"
           ? [bench(INCLINE_EDGE, 180)]
           : variant === "decline"
@@ -31,12 +30,12 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
             : [];
       return {
         name: `mat-push-up-${variant}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 34, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 33, column: 9 },
         performers: [PERFORMER],
         ...(props.length === 0 ? {} : { props }),
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "pushUp",
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 39, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 38, column: 11 },
           ...AutoMovieMotionHumanMat.pushUp({
             count: 2,
             variant,
@@ -61,11 +60,11 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const satisfies readonly AutoMovieHumanSide[]).map(
       (side): IMotionFeatureCase => ({
         name: `mat-side-plank-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 64, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 63, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "sidePlank",
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 68, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 67, column: 11 },
           ...AutoMovieMotionHumanMat.sidePlank({ hold: 2, side }),
         }),
         promises: [
@@ -91,11 +90,11 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "mat-sun-salutation",
-      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 94, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 93, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "sunSalutation",
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 98, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 97, column: 9 },
         ...AutoMovieMotionHumanMat.sunSalutation({ hold: 1 }),
       }),
       promises: [
@@ -116,11 +115,11 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "mat-plank",
-      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 119, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 118, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "plank",
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 123, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 122, column: 9 },
         ...AutoMovieMotionHumanMat.plank({ hold: 2 }),
       }),
       promises: [
@@ -132,11 +131,11 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ...SETS.map(
       ([name, template, events, moves]): IMotionFeatureCase => ({
         name: `mat-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 134, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: name,
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 139, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 138, column: 11 },
           ...template({ count: 2 }),
         }),
         promises: [
@@ -237,10 +236,8 @@ const SETS: readonly (readonly [
  * performer's facing, the edge toward the performer; `yaw` 180 turns the front
  * toward a performer behind the bench.
  */
-function bench(edge: number, yaw: number): IAutoMovieMotionHumanProp {
-  const model = requireArchetypeFixture(
-    AutoMovieArchetypeSeat.create({ kind: "backlessBench" }),
-  );
+function bench(edge: number, yaw: number): IAutoMovieMotionPerformance.IProp {
+  const model = AutoMovieArchetypeSeat.create({ location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 240, column: 49 }, kind: "backlessBench" });
   const seat: IAutoMovieAffordance | undefined = model.affordances.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === "seat",
   );
@@ -248,9 +245,11 @@ function bench(edge: number, yaw: number): IAutoMovieMotionHumanProp {
   // The seat's front edge lies `forward` ahead of the bench's origin in its own
   // frame; turned by `yaw`, it lies that far toward the performer.
   const forward: number = seat.frame.translation.z;
-  return AutoMovieMotionHumanObject.prop(SUBJECT, model, {
-    at: { x: 0, y: 0, z: yaw === 0 ? edge - forward : edge + forward },
-    yaw,
+  return AutoMovieMotionHumanObject.prop({
+    id: SUBJECT,
+    location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 250, column: 5 },
+    subject: model,
+    frame: { position: { x: 0, y: 0, z: yaw === 0 ? edge - forward : edge + forward }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw) },
   });
 }
 

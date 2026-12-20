@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -20,24 +21,24 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "rifle-make-ready",
-      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 23, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 24, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [rifle("rifle", 0)],
       composition: held("a", "rifle").play({
         id: "makeReady",
-        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 28, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 29, column: 9 },
         ...AutoMovieMotionHumanRifle.makeReady({ rifle: "rifle" }),
       }),
       promises: [supported("makeReady", "ready")],
     },
     {
       name: "rifle-present",
-      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 35, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 36, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [rifle("rifle", 0)],
       composition: held("a", "rifle").play({
         id: "presentRifle",
-        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 40, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 41, column: 9 },
         ...AutoMovieMotionHumanRifle.presentRifle({ rifle: "rifle" }),
       }),
       promises: [
@@ -52,18 +53,18 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "rifle-fire",
-      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 55, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 56, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [rifle("rifle", 0)],
       composition: held("a", "rifle")
         .play({
           id: "presentRifle",
-          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 61, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 62, column: 11 },
           ...AutoMovieMotionHumanRifle.presentRifle({ rifle: "rifle" }),
         })
         .play({
           id: "fireRifle",
-          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 66, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 67, column: 11 },
           ...AutoMovieMotionHumanRifle.fireRifle({ rifle: "rifle" }),
         }),
       promises: [
@@ -79,18 +80,18 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "rifle-misfire",
-      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 82, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 83, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [rifle("rifle", 0)],
       composition: held("a", "rifle")
         .play({
           id: "presentRifle",
-          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 88, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 89, column: 11 },
           ...AutoMovieMotionHumanRifle.presentRifle({ rifle: "rifle" }),
         })
         .play({
           id: "misfireRifle",
-          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 93, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 94, column: 11 },
           ...AutoMovieMotionHumanRifle.misfireRifle({ rifle: "rifle" }),
         }),
       promises: [
@@ -128,20 +129,20 @@ function volley(): IMotionFeatureCase {
     held(subject, prop)
       .play({
         id: "presentRifle",
-        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 131, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 132, column: 9 },
         ...AutoMovieMotionHumanRifle.presentRifle({ rifle: prop }),
       })
       .sync({ type: "cue", track: "commands", event: "present", index: 0 })
       .play({
         id: "fireRifle",
-        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 137, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 138, column: 9 },
         ...AutoMovieMotionHumanRifle.fireRifle({ rifle: prop, outcome: track.misfires }),
       })
       .sync({ type: "cue", track: "commands", event: "fire", index: 0 });
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: "rifle-volley",
-    location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 144, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 145, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: FILE, y: 0, z: 0 }, yaw: 0 },
@@ -194,12 +195,12 @@ function held(subject: string, prop: string): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject)
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 197, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 198, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 202, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 203, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop, handle: "grip", hand: "right", lift: 0 }),
     });
 }
@@ -232,12 +233,14 @@ function at(
  * A percussion rifle lying at the right hand's reach of a soldier who stands
  * `x` metres along the line.
  */
-function rifle(subject: string, x: number): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    subject,
-    AutoMovieArchetypeStagePercussionRifle.create(),
-    { at: { x: x - 0.2, y: 1.0, z: 0.25 }, yaw: 0, fixed: false },
-  );
+function rifle(subject: string, x: number): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 239, column: 5 },
+    subject: AutoMovieArchetypeStagePercussionRifle.create(),
+    frame: { position: { x: x - 0.2, y: 1.0, z: 0.25 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: false,
+  });
 }
 
 /** Metres between the two soldiers' places along the line. */

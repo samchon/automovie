@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
@@ -14,20 +13,20 @@ export function dogPartnerFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "scene-dog-partner-touch",
-      location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 17, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 16, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "dog",
-          requireArchetypeFixture(
-            AutoMovieArchetypeDog.create({
+        AutoMovieMotionHumanObject.prop({
+          id: "dog",
+          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 21, column: 11 },
+          subject: AutoMovieArchetypeDog.create({
+              location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 23, column: 15 },
               mass: AutoMovieArchetypeDog.REFERENCE.mass,
               collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
             }),
-          ),
           // Two metres ahead, facing the partner.
-          { at: { x: 0, y: 0, z: 2 }, yaw: 180 },
-        ),
+          frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+        }),
       ],
       cues: { call: [{ name: "go", time: 0.5 }] },
       composition: AutoMovieMotionHumanScene.dogPartner(

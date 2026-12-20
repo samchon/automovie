@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFoldingKnife } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -163,11 +163,13 @@ function hostageRefused(): IMotionFeatureCase[] {
 /** A folding knife held at its grip in `b`'s right hand. */
 function armedKnife(): NonNullable<IMotionFeatureCase["props"]>[number] {
   return {
-    ...AutoMovieMotionHumanObject.prop(
-      "knife",
-      requireArchetypeFixture(AutoMovieArchetypeFoldingKnife.create()),
-      { at: { x: 0, y: 1, z: 0.25 }, yaw: 0, fixed: false },
-    ),
+    ...AutoMovieMotionHumanObject.prop({
+      id: "knife",
+      location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 168, column: 7 },
+      subject: requireArchetypeFixture(AutoMovieArchetypeFoldingKnife.create()),
+      frame: { position: { x: 0, y: 1, z: 0.25 }, rotation: AutoMovieGeometryQuaternion.identity() },
+      fixed: false,
+    }),
     held: { subject: "b", side: "right", site: "grip" },
   };
 }
@@ -195,18 +197,18 @@ function hostageHeld(): IMotionFeatureCase {
   });
   return {
     name: "grappling-hostage-hold",
-    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 198, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 200, column: 5 },
     performers: BEHIND_PAIR,
     composition: [
       AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "hold",
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 204, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 206, column: 11 },
           ...AutoMovieMotionHumanHostage.hold({ partner: "b" }),
         }),
       AutoMovieMotionHumanChain.subject("b").play({
           id: "held",
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 209, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 211, column: 11 },
           ...AutoMovieMotionHumanHostage.held({ partner: "a", of: "hostageHold" }),
         }),
     ],
@@ -233,19 +235,19 @@ function hostageDisarmed(): IMotionFeatureCase {
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: "grappling-hostage-disarm",
-    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 236, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 238, column: 5 },
     performers: FACING_PAIR,
     props: [armedKnife()],
     composition: [
       AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "disarm",
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 243, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 245, column: 11 },
           ...AutoMovieMotionHumanHostage.disarm({ partner: "b", prop: "knife", kind: "knife" }),
         }),
       AutoMovieMotionHumanChain.subject("b").play({
           id: "yieldWeapon",
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 248, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 250, column: 11 },
           ...AutoMovieMotionHumanHostage.yieldWeapon({ partner: "a", of: "disarm", prop: "knife" }),
         }),
     ],
@@ -292,7 +294,7 @@ function staged(): IMotionFeatureCase {
   const record = AutoMovieMotionHumanSocial.grappling();
   return {
     name: "grappling-stage-seoi-nage",
-    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 295, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 297, column: 5 },
     performers: [
       { subject: "a", body: "m-average", at: { x: -0.5, y: 0, z: 0 } },
       { subject: "b", body: "m-average", at: { x: 0.5, y: 0, z: 0 } },
@@ -302,7 +304,7 @@ function staged(): IMotionFeatureCase {
         chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b"),
         playing: {
           id: "grapple",
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 305, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 307, column: 11 },
           ...AutoMovieMotionHumanGrappling.grapple(record.act(
             role,
             { kind: "seoiNage", outcome: "complete" },
@@ -328,13 +330,13 @@ function restrained(): IMotionFeatureCase {
   });
   return {
     name: "grappling-restrain",
-    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 331, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 333, column: 5 },
     performers: FACING_PAIR,
     composition: [
       AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "restrain",
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 337, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 339, column: 11 },
           ...AutoMovieMotionHumanGrappling.restrain({ partner: "b", grip: "collarSleeve" }),
         }),
       standing(),
@@ -367,13 +369,13 @@ function seized(
   });
   return {
     name: `grappling-${name}`,
-    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 370, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 372, column: 5 },
     performers: FACING_PAIR,
     composition: [
       AutoMovieMotionHumanChain.subject("a")
         .play({
           id: name,
-          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 376, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 378, column: 11 },
           ...template({
             target: { kind: "person", subject: "b", region },
             hand: "right",
@@ -397,7 +399,7 @@ function seized(
 function standing(subject: string = "b"): ReturnType<typeof AutoMovieMotionHumanChain.subject> {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 400, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 402, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold: 8 }),
   });
 }
@@ -425,17 +427,17 @@ function clinched(
     AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 428, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 430, column: 9 },
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       })
       .play({
         id: "clinch",
-        location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 433, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 435, column: 9 },
         ...AutoMovieMotionHumanGrappling.clinch({ partner: "b", grip, hold }),
       }),
     AutoMovieMotionHumanChain.subject("b").play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 438, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 440, column: 9 },
         ...AutoMovieMotionHumanEveryday.stand({ hold: 8 }),
       }),
   ];

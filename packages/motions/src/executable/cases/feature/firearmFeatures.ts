@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionTargetPoint,
 } from "@automovie/interface";
 
@@ -143,16 +143,18 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 }
 
 /** A full-size self-loading pistol beside the right hip. */
-function pistol(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "gun",
-    requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame: "fullSize" })),
-    { at: { x: -0.2, y: 0.95, z: 0.2 }, yaw: 0, fixed: false },
-  );
+function pistol(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "gun",
+    location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 149, column: 5 },
+    subject: requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame: "fullSize" })),
+    frame: { position: { x: -0.2, y: 0.95, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: false,
+  });
 }
 
 /** The pistol held in the right hand by its grip. */
-function inHand(): IAutoMovieMotionHumanProp {
+function inHand(): IAutoMovieMotionPerformance.IProp {
   return { ...pistol(), held: { subject: "a", side: "right", site: "grip" } };
 }
 

@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
@@ -42,10 +42,12 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** The stock sedan, standing at the origin facing +Z. */
-function car(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop("car", sedan(), {
-    at: { x: 0, y: 0, z: 0 },
-    yaw: 0,
+function car(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "car",
+    location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 48, column: 5 },
+    subject: sedan(),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }
 
@@ -54,7 +56,7 @@ function car(): IAutoMovieMotionHumanProp {
  * broken archetype fails its own case and not every feature case.
  */
 function sedan() {
-  return requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
+  return AutoMovieArchetypeCar.create({ location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 59, column: 41 }, kind: "sedan" });
 }
 
 /** The floor point beside the driver's door, facing the car. */

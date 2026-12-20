@@ -2,8 +2,8 @@ import {
   AutoMovieArchetypePullUpBar,
   AutoMovieArchetypeStillRings,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -144,15 +144,17 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** Still rings staged with their grips 2.1 m up, within overhead reach. */
-function rings(): IAutoMovieMotionHumanProp {
+function rings(): IAutoMovieMotionPerformance.IProp {
   const model = requireArchetypeFixture(AutoMovieArchetypeStillRings.create());
-  return AutoMovieMotionHumanObject.prop("rings", model, {
-    at: {
+  return AutoMovieMotionHumanObject.prop({
+    id: "rings",
+    location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 151, column: 5 },
+    subject: model,
+    frame: { position: {
       x: 0,
       y: 2.1 - model.affordance("leftGrip").frame.translation.y,
       z: 0,
-    },
-    yaw: 0,
+    }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
   });
 }
@@ -183,17 +185,19 @@ function grips(
 function hung() {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeBar",
-    location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 186, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 188, column: 5 },
     ...AutoMovieMotionHumanBar.pullUp({ bar: BAR, count: 1, stay: true }),
   });
 }
 
-function bar(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    SUBJECT,
-    requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym" })),
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-  );
+function bar(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: SUBJECT,
+    location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 196, column: 5 },
+    subject: requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym" })),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: true,
+  });
 }
 
 /** The bar prop's subject. */

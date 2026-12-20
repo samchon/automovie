@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFireExtinguisher } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -17,11 +17,12 @@ export function workHeldFeatures(): readonly IMotionFeatureCase[] {
 
 /** An extinguisher taken up by its carrying handle. */
 function squeezed(): IMotionFeatureCase {
-  const extinguisher = AutoMovieMotionHumanObject.prop(
-    "extinguisher",
-    AutoMovieArchetypeFireExtinguisher.create(),
-    { at: { x: -0.25, y: 0, z: 0.35 }, yaw: 0 },
-  );
+  const extinguisher = AutoMovieMotionHumanObject.prop({
+    id: "extinguisher",
+    location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 22, column: 5 },
+    subject: AutoMovieArchetypeFireExtinguisher.create(),
+    frame: { position: { x: -0.25, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -35,18 +36,18 @@ function squeezed(): IMotionFeatureCase {
   } as const;
   return {
     name: "handling-work-held-lever",
-    location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 38, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 39, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [extinguisher],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 44, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 45, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "extinguisher", handle: "handle", hand: "right", lift: 0.1 }),
       })
       .play({
         id: "workHeld",
-        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 49, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 50, column: 9 },
         ...AutoMovieMotionHumanHeldTool.workHeld({
           tool: "extinguisher",
           side: "right",

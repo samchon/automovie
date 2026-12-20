@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeJumpRope,
   AutoMovieArchetypeRowingMachine,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -24,15 +24,17 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
       location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 24, column: 7 },
       performers: [PERFORMER],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "machine",
-          requireArchetypeFixture(AutoMovieArchetypeExerciseBike.create()),
-          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-        ),
+        AutoMovieMotionHumanObject.prop({
+          id: "machine",
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 29, column: 11 },
+          subject: requireArchetypeFixture(AutoMovieArchetypeExerciseBike.create()),
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          fixed: true,
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "ride",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 35, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 37, column: 9 },
         ...AutoMovieMotionHumanWorkout.cycling({
           on: "machine",
           seat: "saddle",
@@ -61,18 +63,20 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "machine-rowing",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 64, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 66, column: 7 },
       performers: [PERFORMER],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "machine",
-          requireArchetypeFixture(AutoMovieArchetypeRowingMachine.create()),
-          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-        ),
+        AutoMovieMotionHumanObject.prop({
+          id: "machine",
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 71, column: 11 },
+          subject: requireArchetypeFixture(AutoMovieArchetypeRowingMachine.create()),
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          fixed: true,
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "row",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 75, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 79, column: 9 },
         ...AutoMovieMotionHumanWorkout.rowing({
           on: "machine",
           seat: "seat",
@@ -106,22 +110,23 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "machine-jump-rope",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 109, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 113, column: 7 },
       performers: [PERFORMER],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "rope",
-          requireArchetypeFixture(
+        AutoMovieMotionHumanObject.prop({
+          id: "rope",
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 118, column: 11 },
+          subject: requireArchetypeFixture(
             AutoMovieArchetypeJumpRope.create({
               swing: { separation: 0.6, reach: 0.9 },
             }),
           ),
-          { at: { x: 0, y: 0.9, z: 0 }, yaw: 0 },
-        ),
+          frame: { position: { x: 0, y: 0.9, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "skip",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 124, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 129, column: 9 },
         ...AutoMovieMotionHumanWorkout.jumpRope({
           prop: "rope",
           rotation: "ropeTurn",

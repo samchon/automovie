@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanAnimalLeading } from "../../../templates/carrier/AutoMovieMotionHumanAnimalLeading";
@@ -119,17 +119,17 @@ function lead(
  * lead's side, so it faces the handler's way (right hand) or the opposite way
  * (left hand), the lead's 1.2 m length reaching the hand.
  */
-function dog(hand: "right" | "left"): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "dog",
-    requireArchetypeFixture(
-      AutoMovieArchetypeDog.create({
+function dog(hand: "right" | "left"): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "dog",
+    location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 125, column: 5 },
+    subject: AutoMovieArchetypeDog.create({
+        location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 127, column: 9 },
         mass: AutoMovieArchetypeDog.REFERENCE.mass,
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
       }),
-    ),
-    hand === "right"
-      ? { at: { x: -0.75, y: 0, z: 0.05 }, yaw: 0 }
-      : { at: { x: 0.75, y: 0, z: 0.05 }, yaw: 180 },
-  );
+    frame: hand === "right"
+      ? { position: { x: -0.75, y: 0, z: 0.05 }, rotation: AutoMovieGeometryQuaternion.identity() }
+      : { position: { x: 0.75, y: 0, z: 0.05 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+  });
 }

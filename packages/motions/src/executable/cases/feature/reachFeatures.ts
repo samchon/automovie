@@ -1,13 +1,12 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type {
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -24,7 +23,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
     ...BODIES.map(
       (body): IMotionFeatureCase => ({
         name: `reach-low-${body}`,
-        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 27, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 26, column: 9 },
         performers: [{ subject: "a", body }],
         props: [crate(LOW)],
         composition: takeByHandle(),
@@ -71,11 +70,11 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
       // The index finger is raised toward a mark ahead and above the shoulder
       // and the arm comes back to where it entered.
       name: "reach-point-at",
-      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 74, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 73, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "pointAt",
-        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 78, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 77, column: 9 },
         ...AutoMovieMotionHumanEveryday.pointAt({
           side: "right",
           target: { type: "world", transform: { position: AHEAD, rotation: IDENTITY } },
@@ -112,11 +111,11 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
     {
       // A mark behind the shoulder cannot be pointed at over it.
       name: "reach-point-behind-the-shoulder",
-      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 115, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 114, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "pointAt",
-        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 119, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 118, column: 9 },
         ...AutoMovieMotionHumanEveryday.pointAt({
           side: "right",
           target: { type: "world", transform: { position: BEHIND, rotation: IDENTITY } },
@@ -128,7 +127,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "reach-beyond-the-arm",
-      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 131, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 130, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crate(FAR)],
       composition: takeByHandle(),
@@ -142,31 +141,31 @@ function takeByHandle(): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 145, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 144, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 150, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 149, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: "right", hand: "right", lift: 0 }),
     });
 }
 
 /** An empty carton with two side handles on the floor at a place. */
-function crate(at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
+function crate(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
   const bands = AutoMovieArchetypeBox.BANDS;
-  return AutoMovieMotionHumanObject.prop(
-    "load",
-    requireArchetypeFixture(
-      AutoMovieArchetypeBox.create({
+  return AutoMovieMotionHumanObject.prop({
+    id: "load",
+    location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 159, column: 5 },
+    subject: AutoMovieArchetypeBox.create({
+        location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 161, column: 9 },
         sideHandles: true,
         width: bands.width.minimum,
         height: bands.height.minimum,
         depth: bands.depth.minimum,
       }),
-    ),
-    { at, yaw: 0 },
-  );
+    frame: { position: at, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /** A mark ahead of the right shoulder, above it and to its side. */

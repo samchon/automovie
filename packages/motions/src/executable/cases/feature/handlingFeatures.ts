@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -32,7 +32,11 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand }),
         })
         // The chain's put-down step, which names the action `putDown`.
-        .play(AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK })),
+        .play({
+          id: "putDown",
+          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 37, column: 11 },
+          ...AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK }),
+        }),
       promises: [
         {
           type: "order",
@@ -68,20 +72,20 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** An empty carton with two side handles, on a table before the person. */
-function carton(): IAutoMovieMotionHumanProp {
+function carton(): IAutoMovieMotionPerformance.IProp {
   const bands = AutoMovieArchetypeBox.BANDS;
-  return AutoMovieMotionHumanObject.prop(
-    "load",
-    requireArchetypeFixture(
-      AutoMovieArchetypeBox.create({
+  return AutoMovieMotionHumanObject.prop({
+    id: "load",
+    location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 79, column: 5 },
+    subject: AutoMovieArchetypeBox.create({
+        location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 81, column: 9 },
         sideHandles: true,
         width: bands.width.minimum,
         height: bands.height.minimum,
         depth: bands.depth.minimum,
       }),
-    ),
-    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
-  );
+    frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /** A table-top point at hip height, within a step's reach beside the carton. */

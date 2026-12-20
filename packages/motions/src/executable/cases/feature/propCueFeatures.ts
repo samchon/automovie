@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeMotorcycle,
   AutoMovieArchetypePourVessel,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -58,9 +58,7 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
  * accent and keeps hold of it.
  */
 function mountedDisplay(): IMotionFeatureCase {
-  const model = requireArchetypeFixture(
-    AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle", id: "bike" }),
-  );
+  const model = AutoMovieArchetypeMotorcycle.create({ location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 61, column: 55 }, kind: "motorcycle", id: "bike" });
   const seat = AutoMovieMotionHumanObject.prepareSeat(model, "seat", "bike");
   const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
     AutoMovieMotionHumanChain.subject("a"),
@@ -89,7 +87,7 @@ function mountedDisplay(): IMotionFeatureCase {
   if (!shown.success) throw new Error(JSON.stringify(shown.errors));
   return {
     name: "scene-mounted-prop-display",
-    location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 92, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 90, column: 5 },
     performers: [
       // Beside the seat, so the sit does not reach along the bike for it.
       {
@@ -103,9 +101,11 @@ function mountedDisplay(): IMotionFeatureCase {
       },
     ],
     props: [
-      AutoMovieMotionHumanObject.prop("bike", model, {
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
+      AutoMovieMotionHumanObject.prop({
+        id: "bike",
+        location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 106, column: 9 },
+        subject: model,
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
       heldCup(),
     ],
@@ -134,13 +134,14 @@ function mountedDisplay(): IMotionFeatureCase {
 /** A cup held in the actor's right hand from the film's start. */
 function heldCup() {
   return {
-    ...AutoMovieMotionHumanObject.prop(
-      "cup",
-      requireArchetypeFixture(
+    ...AutoMovieMotionHumanObject.prop({
+      id: "cup",
+      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 139, column: 7 },
+      subject: requireArchetypeFixture(
         AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
       ),
-      { at: { x: -0.2, y: 1, z: 0.2 }, yaw: 0 },
-    ),
+      frame: { position: { x: -0.2, y: 1, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    }),
     held: { subject: "a", side: "right" as const, site: "handle" },
   };
 }

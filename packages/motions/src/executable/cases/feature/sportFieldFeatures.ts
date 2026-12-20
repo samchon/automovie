@@ -1,11 +1,10 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import {
   AutoMovieArchetypeHighJump,
   AutoMovieArchetypeLandingMat,
 } from "@automovie/archetypes";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -19,16 +18,13 @@ export function sportFieldFeatures(): readonly IMotionFeatureCase[] {
 
 /** The curved run-up and the flop of the gallery's high jump. */
 function highJump(): IMotionFeatureCase {
-  const bar = requireArchetypeFixture(
-    AutoMovieArchetypeHighJump.create({
+  const bar = AutoMovieArchetypeHighJump.create({
+      location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 22, column: 7 },
       kind: "highJump",
       id: "bar",
       height: 1.4,
-    }),
-  );
-  const mat = requireArchetypeFixture(
-    AutoMovieArchetypeLandingMat.create({ kind: "highJump", id: "mat" }),
-  );
+    });
+  const mat = AutoMovieArchetypeLandingMat.create({ location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 27, column: 53 }, kind: "highJump", id: "mat" });
   const at = (name: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -37,7 +33,7 @@ function highJump(): IMotionFeatureCase {
   });
   return {
     name: "sport-high-jump",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 40, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 36, column: 5 },
     performers: [
       {
         subject: "a",
@@ -47,14 +43,18 @@ function highJump(): IMotionFeatureCase {
       },
     ],
     props: [
-      AutoMovieMotionHumanObject.prop("bar", bar, {
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 90,
+      AutoMovieMotionHumanObject.prop({
+        id: "bar",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 48, column: 9 },
+        subject: bar,
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
         fixed: true,
       }),
-      AutoMovieMotionHumanObject.prop("mat", mat, {
-        at: { x: 2.2, y: 0, z: 0 },
-        yaw: 90,
+      AutoMovieMotionHumanObject.prop({
+        id: "mat",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 55, column: 9 },
+        subject: mat,
+        frame: { position: { x: 2.2, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
       }),
     ],
     composition: AutoMovieMotionHumanChain.subject("a")

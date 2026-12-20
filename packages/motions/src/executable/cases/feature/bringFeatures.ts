@@ -3,7 +3,7 @@ import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
 
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,11 +37,11 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
     AutoMovieGeometryQuaternion.rotateVector(turn(-45), { x: 0.02, y: 0.03, z: -0.04 }),
   );
   const present = (
-    tool: IAutoMovieMotionHumanProp,
+    tool: IAutoMovieMotionPerformance.IProp,
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): AutoMovieMotionHumanHandling.IBringHand => ({
-    prop: tool.subject,
+    prop: tool.id,
     site: "tip",
     target: {
       type: "world",
@@ -113,12 +113,13 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
 function needle(
   subject: string,
   at: IAutoMovieVector3,
-): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    subject,
-    requireArchetypeFixture(
+): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 119, column: 5 },
+    subject: requireArchetypeFixture(
       AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" }),
     ),
-    { at, yaw: 0 },
-  );
+    frame: { position: at, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }

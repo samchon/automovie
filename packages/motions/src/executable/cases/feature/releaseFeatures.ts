@@ -1,8 +1,7 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
@@ -38,20 +37,20 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
     dropped(),
     {
       name: "release-held-ball",
-      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 41, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 40, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 48, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 47, column: 11 },
           ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }),
         })
         .over((overlay) =>
           overlay.play({
             id: "release",
-            location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 54, column: 13 },
+            location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 53, column: 13 },
             ...AutoMovieMotionHumanPropActs.release({ hand: "right", prop: THROW_CASE_BALL.id }),
           }),
         ),
@@ -73,14 +72,13 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
 
 /** A held cup slips from the hand: gripped until the drop, then falling. */
 function dropped(): IMotionFeatureCase {
-  const cup: IAutoMovieMotionHumanProp = {
-    ...AutoMovieMotionHumanObject.prop(
-      "cup",
-      requireArchetypeFixture(
-        AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
-      ),
-      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-    ),
+  const cup: IAutoMovieMotionPerformance.IProp = {
+    ...AutoMovieMotionHumanObject.prop({
+      id: "cup",
+      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 78, column: 7 },
+      subject: AutoMovieArchetypeDrinkware.create({ location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 79, column: 53 }, kind: "cup" }),
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    }),
     held: { subject: "a", side: "right", site: "body" },
   };
   const at = (bound: "start" | "end"): IMotionFeatureCase.IFilm => ({
@@ -94,20 +92,20 @@ function dropped(): IMotionFeatureCase {
     type: "contact",
     part: "rightHand",
     kind: "grip",
-    with: cup.subject,
+    with: cup.id,
     open,
     during: { type: "at", instants: [at(bound)] },
   });
   return {
     name: "release-dropped-cup",
-    location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 103, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 101, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [cup],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "dropObject",
-      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 108, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 106, column: 7 },
       ...AutoMovieMotionHumanHousehold.dropObject({
-        prop: cup.subject,
+        prop: cup.id,
         side: "right",
         holdSeconds: 0.4,
         openSeconds: 0.45,
@@ -118,7 +116,7 @@ function dropped(): IMotionFeatureCase {
       grip("end", false),
       {
         type: "travel",
-        point: { type: "site", prop: cup.subject, site: "body" },
+        point: { type: "site", prop: cup.id, site: "body" },
         from: {
           type: "event",
           subject: "a",

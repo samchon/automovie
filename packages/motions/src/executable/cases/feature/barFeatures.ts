@@ -2,8 +2,8 @@ import {
   AutoMovieArchetypeParallelBars,
   AutoMovieArchetypePullUpBar,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -168,22 +168,26 @@ function gripWidth(instant: string, width: number): IMotionFeaturePromise {
   };
 }
 
-function pullUpBar(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    SUBJECT,
-    requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym" })),
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-  );
+function pullUpBar(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: SUBJECT,
+    location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 174, column: 5 },
+    subject: requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym" })),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: true,
+  });
 }
 
-function parallelBars(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    SUBJECT,
-    requireArchetypeFixture(
+function parallelBars(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: SUBJECT,
+    location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 184, column: 5 },
+    subject: requireArchetypeFixture(
       AutoMovieArchetypeParallelBars.create({ kind: "parallelBars" }),
     ),
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-  );
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: true,
+  });
 }
 
 /** The apparatus prop's subject. */

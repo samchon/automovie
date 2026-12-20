@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeSeat, AutoMovieArchetypeTable } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -93,21 +93,24 @@ function CONTEST(winner: "one" | "other") {
 }
 
 /** A dining chair facing the table. */
-function chair(subject: string, z: number, yaw: number): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    subject,
-    requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "dining" })),
-    { at: { x: 0, y: 0, z }, yaw, fixed: true },
-  );
+function chair(subject: string, z: number, yaw: number): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 99, column: 5 },
+    subject: AutoMovieArchetypeSeat.create({ location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 100, column: 46 }, kind: "dining" }),
+    frame: { position: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw) },
+    fixed: true,
+  });
 }
 
 /** A dining table between the chairs. */
-function table(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "table",
-    requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" })),
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-  );
+function table(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "table",
+    location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 110, column: 5 },
+    subject: AutoMovieArchetypeTable.create({ location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 111, column: 47 }, kind: "dining" }),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /** How far each chair stands from the table's middle, in metres. */

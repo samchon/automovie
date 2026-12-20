@@ -2,8 +2,8 @@ import {
   AutoMovieArchetypeArrow,
   AutoMovieArchetypeStageStockBowProp,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -156,28 +156,29 @@ function drawn(action: string): IMotionFeatureCase["promises"][number] {
  * The crossbow stood on its stirrup before the left foot, the stock upright
  * and the butt at the top, as a crossbowman sets it to span it by the foot.
  */
-function standing(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "crossbow",
-    requireArchetypeFixture(
-      AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }),
-    ),
-    {
+function standing(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "crossbow",
+    location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 162, column: 5 },
+    subject: AutoMovieArchetypeStageStockBowProp.create({ location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 163, column: 59 }, id: "crossbow" }),
+    frame: {
       position: { x: 0.1, y: STOCK, z: 0.35 },
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      fixed: false,
     },
-  );
+    fixed: false,
+  });
 }
 
 /** A bolt held in the right hand by the grip ahead of its nock. */
-function bolt(): IAutoMovieMotionHumanProp {
+function bolt(): IAutoMovieMotionPerformance.IProp {
   return {
-    ...AutoMovieMotionHumanObject.prop(
-      "bolt",
-      requireArchetypeFixture(AutoMovieArchetypeArrow.create({ id: "bolt" })),
-      { at: { x: -0.2, y: 0.9, z: 0.3 }, yaw: 0, fixed: false },
-    ),
+    ...AutoMovieMotionHumanObject.prop({
+      id: "bolt",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 177, column: 7 },
+      subject: requireArchetypeFixture(AutoMovieArchetypeArrow.create({ id: "bolt" })),
+      frame: { position: { x: -0.2, y: 0.9, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
+      fixed: false,
+    }),
     held: { subject: "a", side: "right", site: "nockGrip" },
   };
 }
@@ -187,12 +188,12 @@ function held(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 190, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 191, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 195, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 196, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "crossbow", handle: "grip", hand: "right", lift: 0 }),
     });
 }
@@ -221,12 +222,12 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 const STOCK: number = 0.92;
 
 /** A stock bow lying at the right hand's reach. */
-function crossbow(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "crossbow",
-    requireArchetypeFixture(
-      AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }),
-    ),
-    { at: { x: -0.2, y: 0.9, z: 0.1 }, yaw: 0, fixed: false },
-  );
+function crossbow(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "crossbow",
+    location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 228, column: 5 },
+    subject: AutoMovieArchetypeStageStockBowProp.create({ location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 229, column: 59 }, id: "crossbow" }),
+    frame: { position: { x: -0.2, y: 0.9, z: 0.1 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: false,
+  });
 }

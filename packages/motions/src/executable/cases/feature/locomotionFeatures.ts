@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySpace } from "@automovie/geometry";
+import { AutoMovieGeometrySpace, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeCane } from "@automovie/archetypes";
 
 import type {
@@ -124,15 +124,16 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 124, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "cane",
-          requireArchetypeFixture(AutoMovieArchetypeCane.create()),
-          { at: CANE, yaw: 0 },
-        ),
+        AutoMovieMotionHumanObject.prop({
+          id: "cane",
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 129, column: 11 },
+          subject: requireArchetypeFixture(AutoMovieArchetypeCane.create()),
+          frame: { position: CANE, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "aidWalk",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 135, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 136, column: 9 },
         ...AutoMovieMotionHumanLocomotion.aidWalk({
           kind: "cane",
           prop: "cane",
@@ -163,7 +164,7 @@ function stands(
 ): IMotionFeatureCase {
   return {
     name: `locomotion-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 166, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 167, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: chain,
     promises: [

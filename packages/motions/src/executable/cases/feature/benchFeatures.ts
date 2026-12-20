@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeBench,
 } from "@automovie/archetypes";
 
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -83,23 +83,26 @@ function benchPressCase(): IMotionFeatureCase {
     location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 83, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [
-      AutoMovieMotionHumanObject.prop(
-        "bench",
-        requireArchetypeFixture(AutoMovieArchetypeBench.create({})),
-        { at: { x: 0, y: 0, z: -0.65 }, yaw: 0, fixed: true },
-      ),
+      AutoMovieMotionHumanObject.prop({
+        id: "bench",
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 88, column: 9 },
+        subject: AutoMovieArchetypeBench.create({ location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 89, column: 51 },}),
+        frame: { position: { x: 0, y: 0, z: -0.65 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        fixed: true,
+      }),
       {
-        ...AutoMovieMotionHumanObject.prop(
-          "bar",
-          requireArchetypeFixture(AutoMovieArchetypeBarbell.create({ kind: "mens" })),
-          { at: { x: 0, y: 0.9, z: 0.2 }, yaw: 0 },
-        ),
+        ...AutoMovieMotionHumanObject.prop({
+          id: "bar",
+          location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 96, column: 11 },
+          subject: requireArchetypeFixture(AutoMovieArchetypeBarbell.create({ kind: "mens" })),
+          frame: { position: { x: 0, y: 0.9, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
         held: { subject: "a", side: "right", site: "gripRight" },
       },
     ],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "press",
-      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 102, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 105, column: 7 },
       ...AutoMovieMotionHumanMat.benchPress({
         count: 1,
         on: { kind: "prop", subject: "bench", point: "surface" },
@@ -146,7 +149,7 @@ function benchPressCase(): IMotionFeatureCase {
 }
 
 /** A bench whose level edge stands behind the lifter, 0.42 m up. */
-function bench(): IAutoMovieMotionHumanProp {
+function bench(): IAutoMovieMotionPerformance.IProp {
   return {
     subject: "bench",
     frame: {

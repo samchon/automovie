@@ -3,7 +3,6 @@ import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
 import { toolCaseContact } from "../internal/toolCaseContact";
@@ -15,7 +14,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * the mark and keeps the other.
  */
 export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
-  const table = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" }));
+  const table = AutoMovieArchetypeTable.create({ location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 17, column: 50 }, kind: "dining" });
   const top: number = table.affordances.find((a) => a.id === "top")!.frame
     .translation.y;
   // Just ahead of the right hand.
@@ -55,12 +54,14 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "handling-selective-set-down",
-      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 58, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 57, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
-        AutoMovieMotionHumanObject.prop("table", table, {
-          at: { x: -0.4, y: 0, z: 0.7 },
-          yaw: 0,
+        AutoMovieMotionHumanObject.prop({
+          id: "table",
+          location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 62, column: 11 },
+          subject: table,
+          frame: { position: { x: -0.4, y: 0, z: 0.7 }, rotation: AutoMovieGeometryQuaternion.identity() },
           fixed: true,
         }),
         selected,

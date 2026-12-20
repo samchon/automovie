@@ -2,9 +2,9 @@ import {
   AutoMovieArchetypeClub,
   AutoMovieArchetypeSword,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -369,7 +369,7 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
 /** A stroke whose named weapon site meets the target at `stroke`. */
 function meeting(
   name: string,
-  prop: IAutoMovieMotionHumanProp,
+  prop: IAutoMovieMotionPerformance.IProp,
   handle: string,
   site: string,
   action: string,
@@ -381,15 +381,15 @@ function meeting(
     location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 381, column: 5 },
     performers: [PERFORMER],
     props: [prop],
-    composition: stroke(armed(prop.subject, handle)),
+    composition: stroke(armed(prop.id, handle)),
     promises: [
       {
         type: "meet",
-        a: { type: "site", prop: prop.subject, site },
+        a: { type: "site", prop: prop.id, site },
         b: { type: "world", point },
         during: { type: "at", instants: [at(action)] },
       },
-      held(prop.subject, at(action)),
+      held(prop.id, at(action)),
     ],
   };
 }
@@ -459,7 +459,7 @@ function at(action: string, event: string = "stroke"): IMotionFeatureCase.IEvent
   return { type: "event", subject: "a", event, action };
 }
 
-function sword(): IAutoMovieMotionHumanProp {
+function sword(): IAutoMovieMotionPerformance.IProp {
   return lying(
     "sword",
     requireArchetypeFixture(
@@ -468,7 +468,7 @@ function sword(): IAutoMovieMotionHumanProp {
   );
 }
 
-function knife(): IAutoMovieMotionHumanProp {
+function knife(): IAutoMovieMotionPerformance.IProp {
   return lying(
     "knife",
     requireArchetypeFixture(
@@ -477,34 +477,36 @@ function knife(): IAutoMovieMotionHumanProp {
   );
 }
 
-function baton(): IAutoMovieMotionHumanProp {
+function baton(): IAutoMovieMotionPerformance.IProp {
   return lying(
     "club",
-    requireArchetypeFixture(
-      AutoMovieArchetypeClub.create({ kind: "baton", id: "club" }),
-    ),
+    AutoMovieArchetypeClub.create({ location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 483, column: 37 }, kind: "baton", id: "club" }),
   );
 }
 
 /** The partner's sword, at the right hand of a partner facing back. */
-function facing(subject: string): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    subject,
-    requireArchetypeFixture(
+function facing(subject: string): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 491, column: 5 },
+    subject: requireArchetypeFixture(
       AutoMovieArchetypeSword.create({ kind: "armingSword", id: subject }),
     ),
-    { at: { x: 0.25, y: 0.95, z: DUEL - 0.2 }, yaw: 180, fixed: false },
-  );
+    frame: { position: { x: 0.25, y: 0.95, z: DUEL - 0.2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+    fixed: false,
+  });
 }
 
 /** A weapon standing at the right hand's reach. */
 function lying(
   subject: string,
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
-): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(subject, model, {
-    at: { x: -0.25, y: 0.95, z: 0.2 },
-    yaw: 0,
+  model: AutoMovieMotionHumanObject.IPlacement["subject"],
+): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 507, column: 5 },
+    subject: model,
+    frame: { position: { x: -0.25, y: 0.95, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: false,
   });
 }

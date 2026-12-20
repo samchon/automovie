@@ -4,6 +4,7 @@ import {
   AutoMovieArchetypePen,
   AutoMovieArchetypePlayingCard,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -35,24 +36,25 @@ function pageTurns(
   return (["right", "left"] as const).map(
     (side): IMotionFeatureCase => ({
       name: `finger-turn-page-${side}`,
-      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 38, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 39, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "book",
-          requireArchetypeFixture(AutoMovieArchetypeBook.create()),
-          { at: { x: 0, y: 0.8, z: 0.35 }, yaw: 0 },
-        ),
+        AutoMovieMotionHumanObject.prop({
+          id: "book",
+          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 44, column: 11 },
+          subject: requireArchetypeFixture(AutoMovieArchetypeBook.create()),
+          frame: { position: { x: 0, y: 0.8, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 50, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 52, column: 11 },
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "turnPage",
-          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 55, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 57, column: 11 },
           ...AutoMovieMotionHumanFingerActs.turnPage({
             book: "book",
             side,
@@ -130,12 +132,12 @@ function placements(): readonly IMotionFeatureCase[] {
     });
     return {
       name: row.name,
-      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 133, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 135, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [held(row.piece, row.model)],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: row.action,
-        location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 138, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 140, column: 9 },
         ...row.template({
           piece: row.piece,
           side: "right",
@@ -198,14 +200,14 @@ function twisted(): IMotionFeatureCase {
   };
   return {
     name: "finger-regrasp-twist",
-    location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 201, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 203, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [
       held("pen", requireArchetypeFixture(AutoMovieArchetypePen.create())),
     ],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "regrasp",
-      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 208, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 210, column: 7 },
       ...AutoMovieMotionHumanFingerActs.regrasp({
         prop: "pen",
         side: "right",
@@ -233,12 +235,14 @@ function twisted(): IMotionFeatureCase {
 /** A prop the right hand pinches at `grip` as the film opens. */
 function held(
   id: string,
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+  model: AutoMovieMotionHumanObject.IPlacement["subject"],
 ): NonNullable<IMotionFeatureCase["props"]>[number] {
   return {
-    ...AutoMovieMotionHumanObject.prop(id, model, {
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
+    ...AutoMovieMotionHumanObject.prop({
+      id,
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 243, column: 7 },
+      subject: model,
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
     held: { subject: "a", side: "right", site: "grip" },
   };

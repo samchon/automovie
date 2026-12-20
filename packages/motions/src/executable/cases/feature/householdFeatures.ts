@@ -213,10 +213,15 @@ function medicine(): IMotionFeatureCase {
     name: "household-take-medicine",
     location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 214, column: 5 },
     performers: [PERFORMER],
-    props: [AutoMovieMotionHumanObject.prop("item", model, { at: SHELF, yaw: 0 })],
+    props: [AutoMovieMotionHumanObject.prop({
+      id: "item",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 218, column: 7 },
+      subject: model,
+      frame: { position: SHELF, rotation: AutoMovieGeometryQuaternion.identity() },
+    })],
     composition: taken("handle").play({
       id: "work",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 219, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 224, column: 7 },
       ...AutoMovieMotionHumanHousehold.takeMedicine({
         cup: "item",
         side: "right",
@@ -248,12 +253,12 @@ function taken(handle: string = "grip"): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 251, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 256, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 256, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 261, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right" }),
     });
 }
@@ -276,23 +281,25 @@ function at(event: string, action: string = "work"): IMotionFeatureCase.IEvent {
 }
 
 function cloth(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "item",
-    requireArchetypeFixture(
+  return AutoMovieMotionHumanObject.prop({
+    id: "item",
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 286, column: 5 },
+    subject: requireArchetypeFixture(
       AutoMovieArchetypeCleaning.create({ kind: "cloth" }),
     ),
-    { at: SHELF, yaw: 0 },
-  );
+    frame: { position: SHELF, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 function sponge(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "item",
-    requireArchetypeFixture(
+  return AutoMovieMotionHumanObject.prop({
+    id: "item",
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 297, column: 5 },
+    subject: requireArchetypeFixture(
       AutoMovieArchetypeCleaning.create({ kind: "sponge" }),
     ),
-    { at: SHELF, yaw: 0 },
-  );
+    frame: { position: SHELF, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /**

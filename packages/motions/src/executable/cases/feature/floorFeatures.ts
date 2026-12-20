@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
@@ -6,12 +7,11 @@ import {
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -329,14 +329,14 @@ function lying(chain: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainC
 /** The lie on a surface: from its near edge onto the back, and up again. */
 function lieOnSurface(): IMotionFeatureCase {
   const { body } = FamilyCaseKit.body(BODY);
-  const bedModel = requireArchetypeFixture(
-    AutoMovieArchetypeBed.create({ kind: "single" }),
-  );
-  const bed: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "bed",
-    bedModel,
-    { at: { x: 0.8, y: 0, z: 0 }, yaw: 0, fixed: true },
-  );
+  const bedModel = AutoMovieArchetypeBed.create({ location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 332, column: 51 }, kind: "single" });
+  const bed: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
+    id: "bed",
+    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 335, column: 5 },
+    subject: bedModel,
+    frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: true,
+  });
   const edge = bedModel.affordance("rightSide");
   const world = AutoMovieGeometryRigidTransform.prepareCompose(bed.frame)({
     position: edge.frame.translation,
@@ -355,7 +355,7 @@ function lieOnSurface(): IMotionFeatureCase {
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: world.position,
     yaw,
-    carrier: bed.subject,
+    carrier: bed.id,
     point: edge.id,
     workingSeat: true,
     ...(edge.depth === undefined ? {} : { depth: edge.depth }),
@@ -374,13 +374,13 @@ function lieOnSurface(): IMotionFeatureCase {
       .play({
         id: "lieOnSurface",
         location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 376, column: 9 },
-        ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: bed.subject, edge: edge.id, position: "supine", hold: 1 }),
+        ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: bed.id, edge: edge.id, position: "supine", hold: 1 }),
       })
       .play({
         id: "lieOnSurface",
         location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 381, column: 9 },
         ...AutoMovieMotionHumanFloor.lieOnSurface({
-          prop: bed.subject,
+          prop: bed.id,
           edge: edge.id,
           position: "supine",
           rise: true,

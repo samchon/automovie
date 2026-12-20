@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypePullUpBar,
   AutoMovieArchetypeTree,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanProp,
@@ -92,17 +92,19 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
       location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 92, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "ladder",
-          requireArchetypeFixture(
+        AutoMovieMotionHumanObject.prop({
+          id: "ladder",
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 97, column: 11 },
+          subject: requireArchetypeFixture(
             AutoMovieArchetypeLadder.create({ kind: "fixed" }),
           ),
-          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-        ),
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          fixed: true,
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 105, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 107, column: 9 },
         ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({ ladder: "ladder", rungs: 3, seconds: 12 }),
       }),
       promises: [
@@ -131,12 +133,12 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
     // there with both hands free.
     {
       name: "climb-ladder-access",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 134, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 136, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       props: [ladder(), deck()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 139, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 141, column: 9 },
         ...AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess({
           ladder: "ladder",
           rungs: 3,
@@ -169,24 +171,25 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
     {
       // A tree climb carries the body from the ground up onto a branch.
       name: "climb-tree-up",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 172, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 174, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "tree",
-          requireArchetypeFixture(
-            AutoMovieArchetypeTree.create({
+        AutoMovieMotionHumanObject.prop({
+          id: "tree",
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 179, column: 11 },
+          subject: AutoMovieArchetypeTree.create({
+              location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 181, column: 15 },
               kind: "whiteOak",
               branches: 2,
               branchHeight: 1.8,
             }),
-          ),
-          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-        ),
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          fixed: true,
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 189, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 192, column: 9 },
         ...AutoMovieMotionHumanLadderTreeClimb.climbTree({ tree: "tree", to: 0, seconds: 12 }),
       }),
       promises: [
@@ -214,12 +217,12 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         const followHand = lead === "left" ? "rightHand" : "leftHand";
         return {
           name: `climb-ledge-shimmy-${lead}`,
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 217, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 220, column: 11 },
           performers: [PERFORMER],
           props: [rim()],
           composition: hung().play({
             id: "shimmy",
-            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 222, column: 13 },
+            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 225, column: 13 },
             ...AutoMovieMotionHumanLedge.shimmy({
               grips: GRIPS,
               next: { left: ALONG, right: ALONG },
@@ -279,13 +282,13 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
     // takes the seat and hands away from it and stands on both feet.
     {
       name: "climb-slide-off",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 282, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 285, column: 7 },
       performers: [PERFORMER],
       props: [{ ...ledge(), frame: TABLE_BEHIND }],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "seat",
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 288, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 291, column: 11 },
           ...AutoMovieMotionHumanTerrain.support({
             on: { kind: "prop", subject: "ledge", point: "top" },
             stances: [
@@ -298,7 +301,7 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         })
         .play({
           id: "slide",
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 301, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 304, column: 11 },
           ...AutoMovieMotionHumanTerrain.slideOff({ on: { kind: "prop", subject: "ledge", point: "top" } }),
         }),
       promises: [
@@ -337,12 +340,12 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, template, lead, finishPose, end]): IMotionFeatureCase => ({
         name: `climb-ledge-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 340, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 343, column: 9 },
         performers: [PERFORMER],
         props: [rim()],
         composition: hung().play({
           id: "ascend",
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 345, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 348, column: 11 },
           ...template({
             grips: GRIPS,
             feet: { left: onTop(0.14), right: onTop(-0.14) },
@@ -401,12 +404,12 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, start, template]): IMotionFeatureCase => ({
         name: `climb-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 404, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 407, column: 9 },
         performers: [PERFORMER],
         props: [rim()],
         composition: start().play({
           id: "drop",
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 409, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 412, column: 11 },
           ...template({ holdSeconds: 0.5 }),
         }),
         promises: [
@@ -445,9 +448,11 @@ function ladderModel() {
 }
 
 function ladder(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop("ladder", ladderModel(), {
-    at: { x: 0, y: 0, z: 0 },
-    yaw: 0,
+  return AutoMovieMotionHumanObject.prop({
+    id: "ladder",
+    location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 453, column: 5 },
+    subject: ladderModel(),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
   });
 }
@@ -508,17 +513,19 @@ function ledge(): IAutoMovieMotionHumanProp {
 function hung() {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeRim",
-    location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 511, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 516, column: 5 },
     ...AutoMovieMotionHumanBar.pullUp({ bar: RIM, count: 1, stay: true }),
   });
 }
 
 function rim(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    SUBJECT,
-    requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym" })),
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
-  );
+  return AutoMovieMotionHumanObject.prop({
+    id: SUBJECT,
+    location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 524, column: 5 },
+    subject: requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym" })),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: true,
+  });
 }
 
 /** The rim prop's subject. */

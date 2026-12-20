@@ -56,17 +56,18 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
-          ...AutoMovieMotionHumanObject.prop(
-            "scissors",
-            requireArchetypeFixture(AutoMovieArchetypeScissors.create()),
-            { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-          ),
+          ...AutoMovieMotionHumanObject.prop({
+            id: "scissors",
+            location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 61, column: 13 },
+            subject: requireArchetypeFixture(AutoMovieArchetypeScissors.create()),
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          }),
           held: { subject: "a", side: "right", site: "fingerRing" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "snip",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 69, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 70, column: 9 },
         ...AutoMovieMotionHumanUtensilTasks.snip({
           scissors: "scissors",
           side: "right",
@@ -125,7 +126,7 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
 
 /** The utensils taken up from the benches and worked. */
 function worked(): IMotionFeatureCase[] {
-  const knife = requireArchetypeFixture(AutoMovieArchetypeTableKnife.create());
+  const knife = AutoMovieArchetypeTableKnife.create();
   // The blade enters on the course's first point: the knife is taken without
   // a lift, so its `face` stays where it lay on the bench.
   const blade: IAutoMovieVector3 = knife.affordances.find(
@@ -140,13 +141,13 @@ function worked(): IMotionFeatureCase[] {
   return [
     {
       name: "utensil-chopsticks",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 143, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 144, column: 7 },
       performers: [PERFORMER],
       props: [placed("tool", AutoMovieArchetypeChopsticks.create(), RIGHT_BENCH)],
       // Taken where they lie, so the pair enters the pinch as it was staged.
       composition: unlifted([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 149, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 150, column: 9 },
         ...AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
           chopsticks: "tool",
           side: "right",
@@ -165,18 +166,18 @@ function worked(): IMotionFeatureCase[] {
     },
     {
       name: "utensil-cutlery",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 168, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 169, column: 7 },
       performers: [PERFORMER],
       props: [
         placed("tool", knife, RIGHT_BENCH),
-        placed("steady", requireArchetypeFixture(AutoMovieArchetypeFork.create()), LEFT_BENCH),
+        placed("steady", AutoMovieArchetypeFork.create(), LEFT_BENCH),
       ],
       composition: unlifted([
         ["steady", "grip", "left"],
         ["tool", "grip", "right"],
       ]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 179, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 180, column: 9 },
         ...AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
           knife: "tool",
           knifeSide: "right",
@@ -208,13 +209,13 @@ function worked(): IMotionFeatureCase[] {
     },
     {
       name: "utensil-scoop",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 211, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 212, column: 7 },
       performers: [PERFORMER],
-      props: [placed("tool", requireArchetypeFixture(AutoMovieArchetypeSpoon.create()), RIGHT_BENCH)],
+      props: [placed("tool", AutoMovieArchetypeSpoon.create(), RIGHT_BENCH)],
       // Taken without a lift, so the spoon enters the scoop where it lay.
       composition: unlifted([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 217, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 218, column: 9 },
         ...AutoMovieMotionHumanUtensilTasks.scoop({
           spoon: "tool",
           side: "right",
@@ -242,7 +243,7 @@ function worked(): IMotionFeatureCase[] {
     ...(["openJar", "openBottle"] as const).map(
       (action): IMotionFeatureCase => ({
         name: action === "openJar" ? "utensil-open-jar" : "utensil-open-bottle",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 245, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 246, column: 9 },
         performers: [PERFORMER],
         props:
           action === "openJar"
@@ -251,12 +252,12 @@ function worked(): IMotionFeatureCase[] {
         composition: (action === "openJar"
           ? both().play({
               id: "work",
-              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 254, column: 15 },
+              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 255, column: 15 },
               ...AutoMovieMotionHumanUtensilTasks.openJar({ ...CLOSURE, jar: "steady", lid: "tool" }),
             })
           : both().play({
               id: "work",
-              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 259, column: 15 },
+              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 260, column: 15 },
               ...AutoMovieMotionHumanUtensilTasks.openBottle({ ...CLOSURE, bottle: "steady", cap: "tool" }),
             })
         ),
@@ -283,12 +284,12 @@ function worked(): IMotionFeatureCase[] {
     ),
     {
       name: "utensil-wrench-turn",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 286, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 287, column: 7 },
       performers: [PERFORMER],
       props: [vessel("tool", 0.2, 0.012, RIGHT_BENCH)],
       composition: taken([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 291, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 292, column: 9 },
         ...AutoMovieMotionHumanUtensilTasks.wrenchTurn({
           wrench: "tool",
           side: "right",
@@ -311,14 +312,14 @@ function worked(): IMotionFeatureCase[] {
     },
     {
       name: "utensil-drill",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 314, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 315, column: 7 },
       performers: [PERFORMER],
       props: [drill("tool", RIGHT_BENCH)],
       // Taken without a lift, so the bit enters on `ready` where it lay: the
       // work frame stands at the bit, and the feed runs 12 mm along it.
       composition: unlifted([["tool", "grip", "right"]]).play({
         id: "work",
-        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 321, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 322, column: 9 },
         ...AutoMovieMotionHumanUtensilTasks.drill({
           drill: "tool",
           side: "right",
@@ -363,7 +364,7 @@ function worked(): IMotionFeatureCase[] {
 function floorStroke(
   action: "mop" | "sweep",
   turn: "pushed" | "swept",
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+  model: AutoMovieMotionHumanObject.IPlacement["subject"],
   [leftGrip, rightGrip]: readonly [string, string],
 ): IMotionFeatureCase {
   const course = {
@@ -380,26 +381,26 @@ function floorStroke(
   const reach = AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 383, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 384, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: action === "mop" ? "work" : "take",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 388, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 389, column: 7 },
       ...AutoMovieMotionHumanUtensilTasks.mop({ ...course, approachSeconds: 0.6 }),
     });
   const face: IMotionFeaturePoint = { type: "site", prop: "tool", site: "face" };
   const standing: IAutoMovieMotionHumanProp = placed("tool", model, { x: 0, y: 0, z: 0.55 });
   return {
     name: `utensil-${action}`,
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 395, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 396, column: 5 },
     performers: [PERFORMER],
     props: [{ ...standing, frame: { ...standing.frame, rotation: tilted(-35) } }],
     composition: (action === "mop"
       ? reach
       : reach.play({
           id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 402, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 403, column: 11 },
           ...AutoMovieMotionHumanUtensilTasks.sweep(course),
         })
     ),
@@ -427,13 +428,13 @@ type ITake = readonly [prop: string, handle: string, hand: "left" | "right"];
 function taken(takes: readonly ITake[]): AutoMovieMotionHumanChainCore {
   let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 430, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 431, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
   });
   for (const [prop, handle, hand] of takes)
     chain = chain.play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 436, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 437, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand }),
     });
   return chain;
@@ -445,7 +446,7 @@ function unlifted(takes: readonly ITake[]): AutoMovieMotionHumanChainCore {
   for (const [prop, handle, hand] of takes)
     chain = chain.play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 448, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 449, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift: 0 }),
     });
   return chain;
@@ -510,10 +511,15 @@ function gripping(
 
 function placed(
   subject: string,
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+  model: AutoMovieMotionHumanObject.IPlacement["subject"],
   where: IAutoMovieVector3,
 ): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(subject, model, { at: where, yaw: 0 });
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 519, column: 5 },
+    subject: model,
+    frame: { position: where, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 function ahead(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {

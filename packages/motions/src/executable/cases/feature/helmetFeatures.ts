@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -14,21 +15,22 @@ export function helmetFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "helmet-put-on",
-      location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 17, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 18, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
-          ...AutoMovieMotionHumanObject.prop(
-            "helmet",
-            requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create()),
-            { at: { x: 0, y: 1, z: 0.35 }, yaw: 0 },
-          ),
+          ...AutoMovieMotionHumanObject.prop({
+            id: "helmet",
+            location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 24, column: 13 },
+            subject: requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create()),
+            frame: { position: { x: 0, y: 1, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          }),
           held: { subject: "a", side: "right", site: "hold" },
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "helmet",
-        location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 31, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 33, column: 9 },
         ...AutoMovieMotionHumanWardrobe.dressHelmet({
           prop: "helmet",
           lift: 1,

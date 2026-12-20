@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBall,
   AutoMovieArchetypeGolfClub,
@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -38,9 +37,7 @@ export function golfFeatures(): readonly IMotionFeatureCase[] {
 /** A driver from a tee. */
 function drive(): IMotionFeatureCase {
   const tee: IAutoMovieVector3 = { x: -0.92, y: 0.0214, z: 0.62 };
-  const ball = requireArchetypeFixture(
-    AutoMovieArchetypeBall.create({ kind: "golf" }),
-  );
+  const ball = AutoMovieArchetypeBall.create({ location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 40, column: 48 }, kind: "golf" });
   const radius: number = radiusOf(ball);
   return hit({
     name: "sport-golf-drive",
@@ -53,13 +50,13 @@ function drive(): IMotionFeatureCase {
     },
     ball: { prop: "golfBall", at: tee, model: ball },
     extra: [
-      AutoMovieMotionHumanObject.prop(
-        "tee",
-        requireArchetypeFixture(
-          AutoMovieArchetypeGolfTee.create({ height: tee.y }),
-        ),
-        { at: { x: tee.x, y: 0, z: tee.z }, yaw: 0, fixed: true },
-      ),
+      AutoMovieMotionHumanObject.prop({
+        id: "tee",
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 55, column: 9 },
+        subject: AutoMovieArchetypeGolfTee.create({ location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 56, column: 53 }, height: tee.y }),
+        frame: { position: { x: tee.x, y: 0, z: tee.z }, rotation: AutoMovieGeometryQuaternion.identity() },
+        fixed: true,
+      }),
     ],
     hold: 0.8,
     stroke: {
@@ -90,9 +87,7 @@ function drive(): IMotionFeatureCase {
 /** A putt along the floor. */
 function putt(): IMotionFeatureCase {
   const place: IAutoMovieVector3 = { x: 2.4, y: 0, z: 1.5 };
-  const ball = requireArchetypeFixture(
-    AutoMovieArchetypeBall.create({ kind: "golf" }),
-  );
+  const ball = AutoMovieArchetypeBall.create({ location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 90, column: 48 }, kind: "golf" });
   const radius: number = radiusOf(ball);
   return hit({
     name: "sport-golf-putt",
@@ -142,7 +137,7 @@ function hit(props: {
   ball: {
     prop: string;
     at: IAutoMovieVector3;
-    model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1];
+    model: AutoMovieMotionHumanObject.IPlacement["subject"];
   };
   extra: NonNullable<IMotionFeatureCase["props"]>;
   hold: number;
@@ -158,26 +153,27 @@ function hit(props: {
   };
   return {
     name: props.name,
-    location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 161, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 156, column: 5 },
     performers: [{ subject: "a", body: props.body, at: props.at }],
     props: [
-      AutoMovieMotionHumanObject.prop(
-        props.club.prop,
-        requireArchetypeFixture(
-          AutoMovieArchetypeGolfClub.create({ kind: props.club.kind }),
-        ),
-        { at: props.club.at, yaw: 0 },
-      ),
-      AutoMovieMotionHumanObject.prop(props.ball.prop, props.ball.model, {
-        at: props.ball.at,
-        yaw: 0,
+      AutoMovieMotionHumanObject.prop({
+        id: props.club.prop,
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 161, column: 9 },
+        subject: AutoMovieArchetypeGolfClub.create({ location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 162, column: 54 }, kind: props.club.kind }),
+        frame: { position: props.club.at, rotation: AutoMovieGeometryQuaternion.identity() },
+      }),
+      AutoMovieMotionHumanObject.prop({
+        id: props.ball.prop,
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 167, column: 9 },
+        subject: props.ball.model,
+        frame: { position: props.ball.at, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
       ...props.extra,
     ],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 180, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 176, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({
           prop: props.club.prop,
           hand: "right",
@@ -188,12 +184,12 @@ function hit(props: {
       })
       .play({
         id: "racket",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 191, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 187, column: 9 },
         ...AutoMovieMotionHumanSport.racket(address(props.club.prop, props.hold)),
       })
       .play({
         id: "implementHit",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 196, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 192, column: 9 },
         ...AutoMovieMotionHumanSport.implementHit(props.stroke),
       }),
     promises: [
@@ -294,7 +290,7 @@ function contact(
 }
 
 function radiusOf(
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+  model: AutoMovieMotionHumanObject.IPlacement["subject"],
 ): number {
   const shape = model.shapes?.()[0];
   if (shape?.kind !== "sphere") throw new Error("Expected a golf ball sphere");

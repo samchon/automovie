@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -20,13 +20,14 @@ export function carrierTakeFeatures(): readonly IMotionFeatureCase[] {
 function lifted(): IMotionFeatureCase {
   const measure = FamilyCaseKit.body("m-average").body.measure;
   const bench: number = measure.shoulderHeight - measure.upperArm - 0.15;
-  const needle = AutoMovieMotionHumanObject.prop(
-    "needle",
-    requireArchetypeFixture(
+  const needle = AutoMovieMotionHumanObject.prop({
+    id: "needle",
+    location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 25, column: 5 },
+    subject: requireArchetypeFixture(
       AutoMovieArchetypeCraftTool.create({ kind: "knittingNeedle" }),
     ),
-    { at: { x: -0.25, y: bench, z: 0.3 }, yaw: 0 },
-  );
+    frame: { position: { x: -0.25, y: bench, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -35,12 +36,12 @@ function lifted(): IMotionFeatureCase {
   });
   return {
     name: "handling-take-from-carrier",
-    location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 38, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 39, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [needle],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "takeFromCarrier",
-      location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 43, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 44, column: 7 },
       ...AutoMovieMotionHumanHandling.takeFromCarrier({ prop: "needle", handle: "grip", hand: "right", lift: 0.1 }),
     }),
     promises: [

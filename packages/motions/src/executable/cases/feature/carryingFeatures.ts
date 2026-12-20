@@ -3,9 +3,9 @@ import {
   AutoMovieArchetypeKettlebell,
   AutoMovieArchetypeTray,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -362,12 +362,13 @@ function along(
  * at the end, and the body has walked toward the floor point.
  */
 function hanging(): IMotionFeatureCase {
-  const bell = (subject: string, x: number): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop(
-      subject,
-      requireArchetypeFixture(AutoMovieArchetypeKettlebell.create({})),
-      { at: { x, y: 0, z: 0.3 }, yaw: 0 },
-    );
+  const bell = (subject: string, x: number): IAutoMovieMotionPerformance.IProp =>
+    AutoMovieMotionHumanObject.prop({
+      id: subject,
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 368, column: 7 },
+      subject: requireArchetypeFixture(AutoMovieArchetypeKettlebell.create({})),
+      frame: { position: { x, y: 0, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    });
   const settled: IMotionFeatureCase.Instant = {
     type: "event",
     subject: "a",
@@ -377,29 +378,29 @@ function hanging(): IMotionFeatureCase {
   const end: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
   return {
     name: "carry-hang-kettlebells",
-    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 380, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 381, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [bell("bellL", 0.25), bell("bellR", -0.25)],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 386, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 387, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellL", handle: "grip", hand: "left" }),
       })
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 391, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 392, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellR", handle: "grip", hand: "right" }),
       })
       .play({
         id: "walk",
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 396, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 397, column: 9 },
         ...AutoMovieMotionHumanGait.walk({ to: WALK }),
       })
       .over((overlay) =>
         overlay.play({
           id: "carryHang",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 402, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 403, column: 11 },
           ...AutoMovieMotionHumanCarrying.carryHang({ left: "bellL", right: "bellR", duration: 3 }),
         }),
       ),
@@ -436,40 +437,41 @@ function take(left: string, right: string): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 439, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 440, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: left, hand: "left", lift: 0 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 444, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 445, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: right, hand: "right", lift: 0 }),
     });
 }
 
 /** An empty carton with two side handles, at the staged hold. */
-function box(): IAutoMovieMotionHumanProp {
+function box(): IAutoMovieMotionPerformance.IProp {
   const bands = AutoMovieArchetypeBox.BANDS;
-  return AutoMovieMotionHumanObject.prop(
-    "load",
-    requireArchetypeFixture(
-      AutoMovieArchetypeBox.create({
+  return AutoMovieMotionHumanObject.prop({
+    id: "load",
+    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 455, column: 5 },
+    subject: AutoMovieArchetypeBox.create({
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 457, column: 9 },
         sideHandles: true,
         width: bands.width.minimum,
         height: bands.height.minimum,
         depth: bands.depth.minimum,
       }),
-    ),
-    { at: HELD, yaw: 0 },
-  );
+    frame: { position: HELD, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /** A serving tray with two end rims, at the staged hold. */
-function tray(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "load",
-    requireArchetypeFixture(AutoMovieArchetypeTray.create({ kind: "tray" })),
-    { at: HELD, yaw: 0 },
-  );
+function tray(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "load",
+    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 471, column: 5 },
+    subject: requireArchetypeFixture(AutoMovieArchetypeTray.create({ kind: "tray" })),
+    frame: { position: HELD, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /** Where the load is staged: before the chest, within both hands' reach. */

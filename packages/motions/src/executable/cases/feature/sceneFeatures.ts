@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanScene,
   IAutoMovieVector3,
@@ -57,13 +57,14 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
       location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 57, column: 7 },
       performers: [LISTENER],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "cup",
-          requireArchetypeFixture(
+        AutoMovieMotionHumanObject.prop({
+          id: "cup",
+          location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 62, column: 11 },
+          subject: requireArchetypeFixture(
             AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
           ),
-          { at: TAKEN, yaw: 0 },
-        ),
+          frame: { position: TAKEN, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
       ],
       composition: AutoMovieMotionHumanScene.clearMug(
         AutoMovieMotionHumanChain.subject("a"),
@@ -95,7 +96,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "scene-look-back-planted",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 98, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 99, column: 7 },
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
       composition: AutoMovieMotionHumanScene.lookBack(
@@ -141,7 +142,7 @@ function standing(
 ): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: name,
-    location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 144, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 145, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }

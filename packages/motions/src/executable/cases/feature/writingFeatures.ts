@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypePen,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -24,9 +24,7 @@ export function writingFeatures(): readonly IMotionFeatureCase[] {
 
 /** The two-segment mark of the gallery's writer, on a bar table's paper. */
 function stroke(): IMotionFeatureCase {
-  const table = requireArchetypeFixture(
-    AutoMovieArchetypeTable.create({ kind: "bar" }),
-  );
+  const table = AutoMovieArchetypeTable.create({ location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 27, column: 50 }, kind: "bar" });
   const top: number = table.affordances.find((a) => a.id === "top")!.frame
     .translation.y;
   const paper = requireArchetypeFixture(
@@ -48,32 +46,38 @@ function stroke(): IMotionFeatureCase {
   });
   return {
     name: "handling-write-stroke",
-    location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 51, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 49, column: 5 },
     performers: [{ subject: "a", body: "f-average" }],
     props: [
-      AutoMovieMotionHumanObject.prop("table", table, {
-        at: { x: 0, y: 0, z: 0.68 },
-        yaw: 180,
+      AutoMovieMotionHumanObject.prop({
+        id: "table",
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 54, column: 9 },
+        subject: table,
+        frame: { position: { x: 0, y: 0, z: 0.68 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
         fixed: true,
       }),
-      AutoMovieMotionHumanObject.prop("paper", paper, {
-        at: { x: -0.07, y: top, z: 0.39 },
-        yaw: 0,
+      AutoMovieMotionHumanObject.prop({
+        id: "paper",
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 61, column: 9 },
+        subject: paper,
+        frame: { position: { x: -0.07, y: top, z: 0.39 }, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
-      AutoMovieMotionHumanObject.prop("pen", pen, {
-        at: { x: -0.22, y: top, z: 0.39 },
-        yaw: 0,
+      AutoMovieMotionHumanObject.prop({
+        id: "pen",
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 67, column: 9 },
+        subject: pen,
+        frame: { position: { x: -0.22, y: top, z: 0.39 }, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
     ],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 71, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 75, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "pen", handle: "grip", hand: "right" }),
       })
       .play({
         id: "bring",
-        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 76, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 80, column: 9 },
         ...AutoMovieMotionHumanHandling.bring({
           hands: {
             right: {
@@ -93,7 +97,7 @@ function stroke(): IMotionFeatureCase {
       })
       .play({
         id: "write",
-        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 96, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 100, column: 9 },
         ...AutoMovieMotionHumanHeldTool.write({
           tool: "pen",
           tip: "face",

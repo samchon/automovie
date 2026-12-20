@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeStageBallProp } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -88,12 +88,14 @@ function at(event: string): IMotionFeatureCase.IEvent {
 }
 
 /** A ball lying at the hand's reach, `x` metres to its side. */
-function ball(subject: string, x: number): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    subject,
-    requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create({ id: subject })),
-    { at: { x, y: 0.9, z: 0.1 }, yaw: 0, fixed: false },
-  );
+function ball(subject: string, x: number): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: subject,
+    location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 94, column: 5 },
+    subject: requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create({ id: subject })),
+    frame: { position: { x, y: 0.9, z: 0.1 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    fixed: false,
+  });
 }
 
 /** Seconds from the first throw through the final catch. */

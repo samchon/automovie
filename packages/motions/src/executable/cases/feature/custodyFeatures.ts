@@ -1,15 +1,15 @@
 import { AutoMovieArchetypeVaultingPole } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -24,7 +24,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
  * plant farther than the pole is long is refused on `plant`.
  */
 export function custodyFeatures(): readonly IMotionFeatureCase[] {
-  const pole = requireArchetypeFixture(AutoMovieArchetypeVaultingPole.create());
+  const pole = AutoMovieArchetypeVaultingPole.create();
   // The top grip's height on the pole, and a hand's width above it.
   const top: number = pole.affordance("topGrip").frame.translation.y + 0.05;
   return [
@@ -173,12 +173,14 @@ const layers = AutoMovieMotionCompiler.human<string, string>({
 
 /** The pole stands before the right hand with its top grip at the hand. */
 function standing(
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+  model: AutoMovieMotionHumanObject.IPlacement["subject"],
   top: number,
-): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop("pole", model, {
-    at: { x: -0.2, y: GRIP_HEIGHT - top, z: 0.3 },
-    yaw: 0,
+): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "pole",
+    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 181, column: 5 },
+    subject: model,
+    frame: { position: { x: -0.2, y: GRIP_HEIGHT - top, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }
 

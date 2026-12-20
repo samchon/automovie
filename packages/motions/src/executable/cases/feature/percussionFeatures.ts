@@ -115,13 +115,15 @@ function cymbal(): IAutoMovieMotionHumanProp {
 /** The drum on a fixed stand, its head 0.9 m up before the right hand. */
 function drum(): IAutoMovieMotionHumanProp {
   const model = requireArchetypeFixture(AutoMovieArchetypeSideDrum.create());
-  return AutoMovieMotionHumanObject.prop("drum", model, {
-    at: {
+  return AutoMovieMotionHumanObject.prop({
+    id: "drum",
+    location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 120, column: 5 },
+    subject: model,
+    frame: { position: {
       x: -0.15,
       y: 0.9 - model.affordance("head").frame.translation.y,
       z: 0.45,
-    },
-    yaw: 0,
+    }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
   });
 }

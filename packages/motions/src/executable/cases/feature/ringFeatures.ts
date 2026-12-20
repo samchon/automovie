@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFingerRing } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -22,23 +22,24 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
       ],
       props: [
         {
-          ...AutoMovieMotionHumanObject.prop(
-            "ring",
-            requireArchetypeFixture(AutoMovieArchetypeFingerRing.create()),
-            { at: { x: 0, y: 1, z: 0.2 }, yaw: 0 },
-          ),
+          ...AutoMovieMotionHumanObject.prop({
+            id: "ring",
+            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 27, column: 13 },
+            subject: requireArchetypeFixture(AutoMovieArchetypeFingerRing.create()),
+            frame: { position: { x: 0, y: 1, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          }),
           held: { subject: "a", side: "right", site: "hold" },
         },
       ],
       composition: [
         AutoMovieMotionHumanChain.subject("b").play({
           id: "present",
-          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 36, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 37, column: 11 },
           ...AutoMovieMotionHumanWardrobe.presentHand({ hold: 6 }),
         }),
         AutoMovieMotionHumanChain.subject("a").play({
           id: "slip",
-          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 41, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 42, column: 11 },
           ...AutoMovieMotionHumanWardrobe.slipRing({ prop: "ring", partner: "b" }),
         }),
       ],

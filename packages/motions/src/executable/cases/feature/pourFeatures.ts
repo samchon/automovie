@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -26,30 +27,32 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "handling-pour-into-cup",
-      location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 29, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 30, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
-          ...AutoMovieMotionHumanObject.prop(
-            "pitcher",
-            requireArchetypeFixture(
+          ...AutoMovieMotionHumanObject.prop({
+            id: "pitcher",
+            location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 36, column: 13 },
+            subject: requireArchetypeFixture(
               AutoMovieArchetypePourVessel.create({ kind: "pitcher" }),
             ),
-            { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-          ),
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          }),
           held: { subject: "a", side: "right", site: "handle" },
         },
-        AutoMovieMotionHumanObject.prop(
-          "cup",
-          requireArchetypeFixture(
+        AutoMovieMotionHumanObject.prop({
+          id: "cup",
+          location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 46, column: 11 },
+          subject: requireArchetypeFixture(
             AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
           ),
-          { at: { x: -0.1, y: 0.9, z: 0.35 }, yaw: 0 },
-        ),
+          frame: { position: { x: -0.1, y: 0.9, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "pour",
-        location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 52, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 55, column: 9 },
         ...AutoMovieMotionHumanHandling.pour({
           source: "pitcher",
           target: "cup",
