@@ -14,8 +14,8 @@ AutoMovieMotionHumanHand.shape holds a named hand shape over a window and then l
 
 The test requires:
 
-- at the end of the film, the right index's proximal flexion is back at its film-start angle, within `AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE`;
-- at `held`, the fist brings the index's last joint nearer the wrist than the flat hand does, by more than `AutoMovieCoreFilmTolerance.SITE`;
+- at the end of the film, the right index's proximal flexion is back at its film-start angle, within `AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE`;
+- at `held`, the fist brings the index's last joint nearer the wrist than the flat hand does, by more than `AutoMovieGeometryFilmToleranceOperations.FILM_SITE`;
 - at `held`, curl 30 brings it nearer than curl 0 does, by the same margin.
 
 Every case passes at HEAD for both bodies.

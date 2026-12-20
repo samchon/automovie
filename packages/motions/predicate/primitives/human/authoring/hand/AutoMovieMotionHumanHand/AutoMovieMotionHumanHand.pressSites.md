@@ -16,7 +16,7 @@ The test requires:
 
 - `press1`, `press2` and `press3` come in that order;
 - at each `press<i>`, the right index tip meets its key;
-- the right wrist moves at least `AutoMovieCoreFilmTolerance.SITE` from `press1` to `press3`.
+- the right wrist moves at least `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` from `press1` to `press3`.
 
 Every case passes at HEAD for both bodies.
 

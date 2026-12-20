@@ -1,52 +1,64 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import { AutoMovieArchetypeInstrument, AutoMovieArchetypeSideDrum, AutoMovieArchetypeViolin } from "@automovie/archetypes";
-
+import {
+  AutoMovieArchetypeInstrument,
+  AutoMovieArchetypeSideDrum,
+  AutoMovieArchetypeViolin,
+} from "@automovie/archetypes";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanInstrumentStroke,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { beforeAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
 import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanInstrumentStroke,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
 } from "../../../../index";
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
-import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
-import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
+import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */
 const BODIES = ["m-average", "f-small"] as const;
 
-describe("AutoMovieMotionHumanInstrumentStroke", () => {
-  let bodies: Record<(typeof BODIES)[number], IAutoMovieMotionHumanBody>;
-  beforeAll(async (): Promise<void> => {
-    bodies = { "m-average": await humanFixtureBody("m-average"), "f-small": await humanFixtureBody("f-small") };
-  });
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke.test.ts",
+  line: 38,
+  column: 3,
+};
+
+describe("AutoMovieMotionHumanInstrumentStroke", () => {
   test("beatFigure meets each ictus on its beat with the holding hand's baton tip, high and inward where the figure says, for either hand and any body", (): void => {
     const cases = BODIES.flatMap((name) => SIDES.map((hand) => ({ name, hand })));
     keeps(
       Object.fromEntries(cases.map(({ name, hand }): [string, readonly [unknown, unknown]] => {
-        const film = AutoMovieMotionHumanPerformance.prepare({
-          seed: `instrument-beat-figure-${name}-${hand}`,
-          performers: [performer(bodies[name])],
+        const feature: IMotionFeatureCase = {
+          name: `instrument-beat-figure-${name}-${hand}`,
+          location,
+          performers: [{ subject: "a", body: name }],
           props: [baton(hand)],
-          composition: playHumanOperand.compose(figure(hand, 90)),
-        });
+          composition: playHumanOperand.compose({ location, ...figure(hand, 90) }),
+          promises: [{ type: "order", instants: ["beat.1", "beat.2"] }],
+        };
+        const film = playMotionFeatureCase(motionSession(), feature);
         if (!film.success) return [`${name}-${hand}`, [refusal(film.errors), FIGURED]];
         const at: readonly number[] | string = listMotionFeatureTimes(film.value, { type: "at", instants: ["beat.1", "beat.2"] });
         if (typeof at === "string") return [`${name}-${hand}`, [at, FIGURED]];
-        const [first, second] = at.map((t) => film.value.site("baton", "tip")(t));
+        const [first, second] = at.map((filmSecond) => film.value.prop("baton", { filmSecond }, "tip"));
         if (!first!.success || !second!.success) return [`${name}-${hand}`, ["the baton's tip has no frame", FIGURED]];
         const [a, b] = [first!.value.position, second!.value.position];
         // The figure's first ictus stands higher and further inward than its
@@ -54,20 +66,21 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
         const inward: number = (hand === "right" ? 1 : -1) * (a.x - b.x);
         return [`${name}-${hand}`, [
           {
-            higher: a.y - b.y > AutoMovieCoreFilmTolerance.SITE || `${((a.y - b.y) * 1000).toFixed(1)} mm`,
-            inward: inward > AutoMovieCoreFilmTolerance.SITE || `${(inward * 1000).toFixed(1)} mm`,
+            higher: a.y - b.y > SITE || `${((a.y - b.y) * 1000).toFixed(1)} mm`,
+            inward: inward > SITE || `${(inward * 1000).toFixed(1)} mm`,
           },
           FIGURED,
         ]];
       })),
       cases.map(({ name, hand }): playHumanOperand.IProps => ({
         name: `instrument-beat-figure-${name}-${hand}`,
+        location,
         performers: [{ subject: "a", body: name }],
         props: [baton(hand)],
         ...figure(hand, 90),
         promises: [
           { type: "order", instants: ["beat.1", "beat.2"] },
-          { type: "travel", point: { type: "site", prop: "baton", site: "tip" }, from: "beat.1", to: "beat.2", minimum: AutoMovieCoreFilmTolerance.SITE },
+          { type: "travel", point: { type: "site", prop: "baton", site: "tip" }, from: "beat.1", to: "beat.2", minimum: SITE },
           { type: "contact", part: `${hand}Hand`, kind: "grip", with: "baton", open: true, during: { type: "at", instants: ["beat.1", "beat.2"] } },
         ],
       })),
@@ -76,12 +89,15 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
 
   test("beatFigure spaces its beats by the stated tempo, so a slower tempo spaces them wider", (): void => {
     const interval = (bpm: number): number | string => {
-      const film = AutoMovieMotionHumanPerformance.prepare({
-        seed: `instrument-beat-figure-tempo-${bpm}`,
-        performers: [performer(bodies["m-average"])],
+      const feature: IMotionFeatureCase = {
+        name: `instrument-beat-figure-tempo-${bpm}`,
+        location,
+        performers: [{ subject: "a", body: "m-average" }],
         props: [baton("right")],
-        composition: playHumanOperand.compose(figure("right", bpm)),
-      });
+        composition: playHumanOperand.compose({ location, ...figure("right", bpm) }),
+        promises: [{ type: "order", instants: ["beat.1", "beat.2"] }],
+      };
+      const film = playMotionFeatureCase(motionSession(), feature);
       if (!film.success) return refusal(film.errors);
       const at: readonly number[] | string = listMotionFeatureTimes(film.value, { type: "at", instants: ["beat.1", "beat.2"] });
       return typeof at === "string" ? at : at[1]! - at[0]!;
@@ -96,6 +112,7 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
       const taken: number = Math.abs(travel[1] - travel[0]);
       return {
         name: `instrument-bow-${name}-${direction}`,
+        location,
         performers: [{ subject: "a", body: name }],
         props: [violin(), bow()],
         phases: BOWED,
@@ -118,8 +135,8 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
             point: { type: "site", prop: "bow", site: "hairFrog" },
             from: "contact",
             to: "lift",
-            minimum: taken - AutoMovieCoreFilmTolerance.SITE,
-            maximum: taken + AutoMovieCoreFilmTolerance.SITE,
+            minimum: taken - SITE,
+            maximum: taken + SITE,
           },
           { type: "contact", part: "rightHand", kind: "grip", with: "bow", open: true, during: { type: "at", instants: ["contact", "lift"] } },
         ],
@@ -133,23 +150,45 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
       ["high", 0.2, 0.2, 0.2],
       ["varied", { type: "range", range: VARIED }, Math.min(VARIED.novice, VARIED.elite), Math.max(VARIED.novice, VARIED.elite)],
     ];
-    keeps({}, BODIES.flatMap((name) => SIDES.flatMap((hand) => HEIGHTS.map(([label, height, low, high]): playHumanOperand.IProps => {
+    const drumModel = AutoMovieArchetypeSideDrum.create({ location, id: "drum" });
+    playHumanOperand.keeps(BODIES.flatMap((name) => SIDES.flatMap((hand) => HEIGHTS.map(([label, height, low, high]): IMotionFeatureCase => {
       const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height });
-      // The face stands the stated height above the head when raised.
       const face = { type: "site", prop: "stick", site: "face" } as const;
       const head = { type: "site", prop: "drum", site: "head" } as const;
       return {
         name: `instrument-stick-${name}-${hand}-${label}`,
+        location,
         performers: [{ subject: "a", body: name }],
-        props: [drum(hand), stick(hand)],
-        phases: stroke.clock,
-        declare: () => [
-          AutoMovieMotionHumanCustody.prepareCarry({ prop: "stick", sides: [hand], start: "start", end: "end" }),
-          AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height }).operation,
-        ],
+        placement: {
+          model: drumModel,
+          site: "head",
+          place: (headPoint) => ({
+            props: [
+              AutoMovieMotionHumanObject.prop({
+                id: "drum",
+                location,
+                subject: drumModel,
+                frame: {
+                  position: { x: hand === "right" ? -0.15 : 0.15, y: 0.9 - headPoint.y, z: 0.45 },
+                  rotation: AutoMovieGeometryQuaternion.identity(),
+                },
+                fixed: true,
+              }),
+              stick(hand),
+            ],
+          }),
+        },
+        composition: playHumanOperand.compose({
+          location,
+          phases: stroke.clock,
+          declare: () => [
+            AutoMovieMotionHumanCustody.prepareCarry({ prop: "stick", sides: [hand], start: "start", end: "end" }),
+            AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height }).operation,
+          ],
+        }),
         promises: [
           { type: "order", instants: ["ready", "contact1", "recover"] },
-          { type: "apart", a: face, b: head, during: { type: "at", instants: ["ready", "recover"] }, minimum: low - AutoMovieCoreFilmTolerance.SITE, maximum: high + AutoMovieCoreFilmTolerance.SITE },
+          { type: "apart", a: face, b: head, during: { type: "at", instants: ["ready", "recover"] }, minimum: low - SITE, maximum: high + SITE },
           { type: "meet", a: face, b: head, during: { type: "at", instants: ["contact1"] } },
           { type: "contact", part: `${hand}Hand`, kind: "grip", with: "stick", open: true, during: { type: "at", instants: ["ready", "contact1", "recover"] } },
         ],
@@ -169,6 +208,20 @@ const ICTUSES: IAutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"] = [
   { inward: 0.5, up: 1 },
   { inward: -0.5, up: 0 },
 ];
+
+/** Conducting frames in front of the left and right shoulders. */
+const CONDUCT_FRAME: AutoMovieMotionHumanInstrumentStroke.IBeatFigure["frame"] = {
+  left: {
+    type: "offset",
+    of: { type: "link", link: "chest" },
+    transform: { position: { x: 0.22, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  },
+  right: {
+    type: "offset",
+    of: { type: "link", link: "chest" },
+    transform: { position: { x: -0.22, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  },
+};
 
 /** A bow stroke's clock: the approach, the hair set on the string, the draw and the lift. */
 const BOWED: readonly playHumanOperand.IPhase[] = [
@@ -190,14 +243,18 @@ const VARIED: IAutoMovieMotionHumanVariation.IRange = {
 /** The drum's batter head. */
 const HEAD = { type: "site", entity: "drum", site: "head" } as const;
 
-/** The performer entered at the origin, facing +Z. */
-function performer(body: IAutoMovieMotionHumanBody) {
-  return { subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } } as const;
-}
-
 /** A bar of the figure beaten with the baton held in a hand, at a tempo. */
 function figure(hand: AutoMovieHumanSide, bpm: number): Pick<playHumanOperand.IProps, "phases" | "declare"> {
-  const { clock, operation } = AutoMovieMotionHumanInstrumentStroke.beatFigure({ baton: "baton", ictuses: ICTUSES, bars: 1, bpm });
+  const { clock, operation } = AutoMovieMotionHumanInstrumentStroke.beatFigure({
+    baton: "baton",
+    ictuses: ICTUSES,
+    bars: 1,
+    bpm,
+    frame: CONDUCT_FRAME,
+    size: 0.2,
+    rise: 0.25,
+    lead: 0.75,
+  });
   return {
     phases: clock,
     declare: () => [AutoMovieMotionHumanCustody.prepareCarry({ prop: "baton", sides: [hand], start: "start", end: "end" }), operation],
@@ -205,78 +262,104 @@ function figure(hand: AutoMovieHumanSide, bpm: number): Pick<playHumanOperand.IP
 }
 
 /** A 0.35 m baton held in a hand, its tip along +Z. */
-function baton(hand: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
+function baton(hand: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp {
   return held("baton", hand, 0.004, 0.008, toolCaseContact("tip", "surface", { x: 0, y: 0, z: 0.31 }, { x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }));
 }
 
 /** A drumstick held in a hand, its face 0.31 m along +Z. */
-function stick(hand: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
+function stick(hand: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp {
   return held("stick", hand, 0.007, 0.014, toolCaseContact("face", "surface", { x: 0, y: 0, z: 0.31 }, { x: 0, y: -1, z: 0 }, { x: 1, y: 0, z: 0 }));
 }
 
 /** A thin rod held at its grip in a hand, with one more contact along it. */
 function held(
-  subject: string,
+  id: string,
   hand: AutoMovieHumanSide,
   radius: number,
   aperture: number,
   end: ReturnType<typeof toolCaseContact>,
-): IAutoMovieMotionHumanProp {
+): IAutoMovieMotionPerformance.IProp {
+  const grip = toolCaseContact("grip", "handle", { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { grip: "precision", aperture, length: 0.06 });
   return {
-    subject,
+    id,
+    location,
     frame: { position: { x: hand === "right" ? -0.22 : 0.22, y: 0.95, z: 0.15 }, rotation: AutoMovieGeometryQuaternion.identity() },
     points: {},
-    shapes: [
-      {
-        id: "shaft",
-        material: "wood",
-        transform: { position: { x: 0, y: 0, z: 0.14 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) },
-        kind: "capsule",
-        radius,
-        halfLength: 0.17,
-      },
-    ],
-    affordances: [
-      toolCaseContact("grip", "handle", { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { grip: "precision", aperture, length: 0.06 }),
-      end,
-    ],
     held: { subject: "a", side: hand, site: "grip" },
+    subject: {
+      type: "supplied-model",
+      id,
+      location,
+      source: {
+        type: "rig",
+        entity: {
+          profile: null,
+          rig: {
+            id,
+            bones: [{ bone: id, parent: null, rest: AutoMovieGeometryTransform.identity(), joint: { type: "fixed" } }],
+          },
+          bodies: [{
+            link: id,
+            body: { mass: 0.05, centerOfMass: null },
+            parts: [],
+            shapes: [{
+              id: "shaft",
+              material: "wood",
+              transform: { position: { x: 0, y: 0, z: 0.14 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) },
+              kind: "capsule",
+              radius,
+              halfLength: 0.17,
+            }],
+          }],
+          sites: [
+            { id: grip.id, link: id, affordance: grip },
+            { id: end.id, link: id, affordance: end },
+          ],
+          slots: [],
+          effectors: [],
+        },
+      },
+    },
   };
 }
 
-/** A side drum on a fixed stand, its head 0.9 m up before the striking hand. */
-function drum(hand: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
-  const model = requireArchetypeFixture(AutoMovieArchetypeSideDrum.create());
-  return AutoMovieMotionHumanObject.prop("drum", model, {
-    at: { x: hand === "right" ? -0.15 : 0.15, y: 0.9 - model.affordance("head").frame.translation.y, z: 0.45 },
-    yaw: 0,
-    fixed: true,
-  });
-}
-
 /** A violin fixed at the chin. */
-function violin(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop("violin", requireArchetypeFixture(AutoMovieArchetypeViolin.create()), {
-    at: { x: 0.15, y: 1.42, z: 0.2 },
-    yaw: 0,
+function violin(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "violin",
+    location,
+    subject: AutoMovieArchetypeViolin.create({ location, id: "violin", scroll: 0.09, mass: 0.45 }),
+    frame: { position: { x: 0.15, y: 1.42, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
   });
 }
 
 /** A violin bow held in the right hand. */
-function bow(): IAutoMovieMotionHumanProp {
+function bow(): IAutoMovieMotionPerformance.IProp {
   return {
-    ...AutoMovieMotionHumanObject.prop("bow", requireArchetypeFixture(AutoMovieArchetypeInstrument.createViolinBow()), {
-      at: { x: -0.2, y: 1.35, z: 0.25 },
-      yaw: 0,
+    ...AutoMovieMotionHumanObject.prop({
+      id: "bow",
+      location,
+      subject: AutoMovieArchetypeInstrument.createViolinBow({
+        location,
+        id: "bow",
+        radius: 0.004,
+        grip: 0.042,
+        frogWidth: 0.038,
+        frogDepth: 0.013,
+        tipWidth: 0.01,
+        ribbonThickness: 0.001,
+        ribbonWidth: 0.008,
+      }),
+      frame: { position: { x: -0.2, y: 1.35, z: 0.25 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
     held: { subject: "a", side: "right", site: "grip" },
   };
 }
 
 /** A refusal's reasons, one a line. */
-function refusal(errors: readonly { axis: string; reason: string }[]): string {
-  return errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
+function refusal(errors: readonly { reason: string }[]): string {
+  return errors.map(({ reason }) => reason).join("\n");
 }
 
 /**

@@ -15,7 +15,7 @@ The selected hand draws the hair between the frog and tip across the given strin
 Each case requires:
 
 - `contact` comes before `lift`;
-- from `contact` to `lift`, the bow's `hairFrog` travels the hair taken, 0.24 m, within `AutoMovieCoreFilmTolerance.SITE`;
+- from `contact` to `lift`, the bow's `hairFrog` travels the hair taken, 0.24 m, within `AutoMovieGeometryFilmToleranceOperations.FILM_SITE`;
 - the right hand grips the bow at both instants;
 - the bounds every motion keeps, and the same poses from two plays.
 

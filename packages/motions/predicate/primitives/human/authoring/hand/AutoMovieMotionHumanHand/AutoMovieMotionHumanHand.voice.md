@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The voice operand carries the score, tuning and strum boundaries. Kinematics resolves compatible stopped and plucked strings.
+The voice operand carries the instrument, score, hands and timing instants. Kinematics resolves compatible keys, stopped and plucked strings and note timing.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanHand.voice binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+AutoMovieMotionHumanHand.voice binds authored values to a `voice` declaration without computing pitch mappings or fingerings. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The voice operand carries the score, tuning and strum boundaries. Kinematics resolves compatible stopped and plucked strings. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand voice maps each note to its instrument site and hold") exercises `AutoMovieMotionHumanHand.voice` with a piano keys instrument and one pitch-60 note of duration 0.5 s, asserting one `pressSites` contact on `piano.key0` holding for 0.5 s.
+`AutoMovieMotionHumanHand.test.ts` ("voice plays each note's key at its onset counted from the passage's time, in order, for any body") and `AutoMovieMotionHumanEveryday.declarations.test.ts` exercise `AutoMovieMotionHumanHand.voice` through the public SDK and check the declared `voice` operand and note contact ordering.

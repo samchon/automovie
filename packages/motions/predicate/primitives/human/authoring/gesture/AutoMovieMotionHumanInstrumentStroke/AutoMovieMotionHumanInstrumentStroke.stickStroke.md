@@ -15,7 +15,7 @@ The held striking face rises to a specified height, meets the playing surface an
 Each case requires:
 
 - `ready`, `contact1` and `recover` come in order;
-- at `ready` and at `recover`, the stick's `face` lies the stated height from the drum's `head`, within `AutoMovieCoreFilmTolerance.SITE`;
+- at `ready` and at `recover`, the stick's `face` lies the stated height from the drum's `head`, within `AutoMovieGeometryFilmToleranceOperations.FILM_SITE`;
 - at `contact1`, the face meets the head;
 - the hand grips the stick at all three instants;
 - the bounds every motion keeps, and the same poses from two plays.

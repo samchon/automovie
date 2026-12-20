@@ -16,7 +16,7 @@ AutoMovieMotionHumanHand.sequence moves the digits through ordered keys and back
 - the index at [0, 0, 0] with the middle finger at [60, 70, 30] at `point`;
 - back at `rest`.
 
-The test requires, within `AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE`:
+The test requires, within `AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE`:
 
 - at `curl`, the index proximal at 60° and intermediate at 70°;
 - at `point`, the index proximal at 0°, the middle proximal at 60° and intermediate at 70°;

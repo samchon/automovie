@@ -14,7 +14,7 @@ AutoMovieMotionHumanInstrumentStroke.beatFigure beats a metered figure with the 
 
 - "beatFigure meets each ictus on its beat with the holding hand's baton tip, high and inward where the figure says, for either hand and any body": the test runs both hands on `m-average` and `f-small` at 90 bpm. Each case requires:
   - `beat.1` comes before `beat.2`;
-  - the tip travels at least `AutoMovieCoreFilmTolerance.SITE` between them;
+  - the tip travels at least `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` between them;
   - the holding hand grips the baton at both beats;
   - the bounds every motion keeps, and the same poses from two plays;
   - at `beat.1`, the tip stands more than `SITE` higher and more than `SITE` further inward than at `beat.2`. Inward is +X for the right hand and -X for the left.

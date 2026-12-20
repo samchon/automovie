@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The typing operand keeps the text and one-based pause. Kinematics resolves fingers, site validation and timing.
+The typing operand keeps the text, keyboard, hands and optional one-based pause. Kinematics resolves fingers, site validation and timing.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanHand.type binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+AutoMovieMotionHumanHand.type binds authored values to a `typing` declaration without reading keyboard layouts or computing keystroke times. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The typing operand keeps the text and one-based pause. Kinematics resolves fingers, site validation and timing. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand type maps every character to its keyboard site and finger") exercises `AutoMovieMotionHumanHand.type` with keyboard `kb` and text `Ab`, asserting a `pressSites` operation with contacts on `kb.a` and `kb.b`, the first on the left hand with a digit.
+`AutoMovieMotionHumanHand.test.ts` ("type presses each character's key in the text's order with its touch-typing hand, for any body and one-handed") and `AutoMovieMotionHumanEveryday.declarations.test.ts` exercise `AutoMovieMotionHumanHand.type` through the public SDK and check the declared `typing` operand and touch-typing contact order.

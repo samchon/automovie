@@ -1,50 +1,70 @@
 import {
-  AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import {
   AutoMovieArchetypeHammer,
   AutoMovieArchetypeKeyboard,
-  AutoMovieArchetypeScissors,
   AutoMovieArchetypeUprightPiano,
 } from "@automovie/archetypes";
-
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieBody,
+  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartPressSites,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanCustody, AutoMovieMotionHumanHand, AutoMovieMotionHumanObject, AutoMovieMotionHumanReach } from "../../../../index";
+import {
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanReach,
+} from "../../../../index";
 import { fastenFeatures } from "../../../../executable/cases/feature/fastenFeatures";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
-import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
+import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
+import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */
 const BODIES = ["m-average", "f-small"] as const;
 
 const { ANGLE, RIGID, SITE } = {
-  ANGLE: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
-  RIGID: AutoMovieCoreFilmTolerance.RIGID,
-  SITE: AutoMovieCoreFilmTolerance.SITE,
+  ANGLE: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+  RIGID: AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
+  SITE: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
 };
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts",
+  line: 48,
+  column: 3,
+};
+
+const SLIDER_BODY: IAutoMovieBody = { mass: 0.005, centerOfMass: null };
+const FASTEN_STROKE: number = 0.026;
+const PIN_STROKE: number = 0.02;
+const PULL_STROKE: number = 0.3;
 
 describe("AutoMovieMotionHumanHand", () => {
   test("shape holds the named shape over its window, a fist closing the index nearer the wrist than a flat hand and a curl nearer still, and lets it go, for any body", (): void => {
     const shaped = (body: string, shape: IAutoMovieMotionHumanHand.Shape, curl: number): IMotionFeatureCase => ({
       name: `hand-shape-${shape}-${curl}-${body}`,
+      location,
       performers: [{ subject: "a", body }],
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "form", length: 0.3 },
           { name: "held", length: 0.6, event: true },
@@ -72,9 +92,18 @@ describe("AutoMovieMotionHumanHand", () => {
     const grip: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "hammer", site: "grip" };
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `hand-close-${body}`,
+      location,
       performers: [{ subject: "a", body }],
-      props: [laid("hammer", requireArchetypeFixture(AutoMovieArchetypeHammer.create()))],
+      props: [laid("hammer", AutoMovieArchetypeHammer.create({
+        location,
+        id: "hammer",
+        length: 0.3302,
+        gripDiameter: 0.035,
+        mass: 0.675,
+        headMass: 0.448,
+      }, 1))],
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "reach", length: 0.8 },
           { name: "grasp", length: 0.6, event: true },
@@ -101,8 +130,10 @@ describe("AutoMovieMotionHumanHand", () => {
   test("sequence moves the digits through their keys, each stated digit at its angles and the others keeping theirs, and back to where they began, for any body", (): void => {
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `hand-sequence-${body}`,
+      location,
       performers: [{ subject: "a", body }],
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "leave", length: 0.2 },
           { name: "curl", length: 0.5, event: true },
@@ -137,15 +168,36 @@ describe("AutoMovieMotionHumanHand", () => {
 
   test("press drives the index tip down the key's dip on the key the arm brought it to and back up, and chord drives two tips down together, for any body", (): void => {
     const pressed = (body: string, chord: boolean): IMotionFeatureCase => {
-      const { prop, travel } = piano();
+      const model = pianoModel();
+      const travel: number = PIANO_INPUTS.dip;
       // Middle C and the D above it, the index on C and the middle finger on D.
       const c: IAutoMovieMotionFrameTarget = { type: "site", entity: "piano", site: `key${60 - PIANO_ZERO}` };
       const d: IAutoMovieMotionFrameTarget = { type: "site", entity: "piano", site: `key${62 - PIANO_ZERO}` };
       return {
         name: `hand-${chord ? "chord" : "press"}-${body}`,
+        location,
         performers: [{ subject: "a", body }],
-        props: [prop],
+        placement: {
+          model,
+          site: `key${60 - PIANO_ZERO}`,
+          place: (middle) => ({
+            props: [
+              // A half turn about +Y maps the piano's (x, z) to (-x, -z).
+              AutoMovieMotionHumanObject.prop({
+                id: "piano",
+                location,
+                subject: model,
+                frame: {
+                  position: { x: -0.1 + middle.x, y: 0.95 - middle.y, z: 0.35 + middle.z },
+                  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+                },
+                fixed: true,
+              }),
+            ],
+          }),
+        },
         composition: playHumanOperand.compose({
+          location,
           phases: PRESS,
           declare: () => [
             rested("right", "indexTip", c),
@@ -182,9 +234,11 @@ describe("AutoMovieMotionHumanHand", () => {
   test("pressSites carries the hand over each key in order and presses it, the arm moving between them, for any body", (): void => {
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `hand-press-sites-${body}`,
+      location,
       performers: [{ subject: "a", body }],
       props: [keyboard()],
       composition: playHumanOperand.compose({
+        location,
         phases: [{ name: "row", length: paced }],
         declare: () => [AutoMovieMotionHumanHand.pressSites({
           side: "right",
@@ -208,9 +262,11 @@ describe("AutoMovieMotionHumanHand", () => {
   test("type presses each character's key in the text's order with its touch-typing hand, for any body and one-handed", (): void => {
     const typed = (body: string, hands: "both" | "right"): IMotionFeatureCase => ({
       name: `hand-type-${hands}-${body}`,
+      location,
       performers: [{ subject: "a", body }],
       props: [keyboard()],
       composition: playHumanOperand.compose({
+        location,
         phases: [{ name: "typing", length: paced }],
         declare: () => [AutoMovieMotionHumanHand.type({ keyboard: "keyboard", text: "fj", hands, start: "start" })],
       }),
@@ -225,12 +281,32 @@ describe("AutoMovieMotionHumanHand", () => {
 
   test("voice plays each note's key at its onset counted from the passage's time, in order, for any body", (): void => {
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => {
-      const { prop, travel } = piano();
+      const model = pianoModel();
+      const travel: number = PIANO_INPUTS.dip;
       return {
         name: `hand-voice-${body}`,
+        location,
         performers: [{ subject: "a", body }],
-        props: [prop],
+        placement: {
+          model,
+          site: `key${60 - PIANO_ZERO}`,
+          place: (middle) => ({
+            props: [
+              AutoMovieMotionHumanObject.prop({
+                id: "piano",
+                location,
+                subject: model,
+                frame: {
+                  position: { x: -0.1 + middle.x, y: 0.95 - middle.y, z: 0.35 + middle.z },
+                  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+                },
+                fixed: true,
+              }),
+            ],
+          }),
+        },
         composition: playHumanOperand.compose({
+          location,
           phases: [
             { name: "approach", length: 0.8 },
             { name: "play", length: 1.6, event: true },
@@ -257,12 +333,11 @@ describe("AutoMovieMotionHumanHand", () => {
     const ring = { type: "site", prop: "scissors", site: "thumbRing" } as const;
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `hand-drive-held-${body}`,
+      location,
       performers: [{ subject: "a", body }],
-      props: [{
-        ...AutoMovieMotionHumanObject.prop("scissors", requireArchetypeFixture(AutoMovieArchetypeScissors.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
-        held: { subject: "a", side: "right", site: "fingerRing" },
-      }],
+      props: [scissors()],
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "wait", length: 0.2 },
           { name: "open", length: 0.3, event: true },
@@ -294,42 +369,41 @@ describe("AutoMovieMotionHumanHand", () => {
   });
 
   test("fasten pinches the button and carries it its stroke through the opening, or draws the zip's pull its stroke, either way, with the hand on it, for any body", (): void => {
-    const fixtures = fastenFeatures();
-    const props = (name: string): readonly IAutoMovieMotionHumanProp[] => fixtures.find((feature) => feature.name === name)!.props!;
+    const fixtures = fastenFeatures({ button: SLIDER_BODY, zip: SLIDER_BODY });
+    const props = (name: string): readonly IAutoMovieMotionPerformance.IProp[] => fixtures.find((feature) => feature.name === name)!.props!;
     const site = (entity: string, id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity, site: id });
     const fastened = (
       body: string,
       name: string,
       fastener: IAutoMovieMotionHumanHand.IFastener,
       direction: "close" | "open",
-    ): IMotionFeatureCase => {
-      const placed: readonly IAutoMovieMotionHumanProp[] = props(name);
-      return {
-        name: `hand-${name}-${body}`,
-        performers: [{ subject: "a", body }],
-        props: [...placed],
-        composition: playHumanOperand.compose({
-          phases: [
-            { name: "reach", length: 0.8 },
-            { name: "pinch", length: 0.5, event: true },
-            { name: "through", length: 0.5, event: true },
-            { name: "back", length: 0.5, event: true },
-          ],
-          declare: () => [AutoMovieMotionHumanHand.fasten({ side: "right", fastener, direction, start: "reach", time: "pinch", holdEnd: "through", end: "back" })],
-        }),
-        promises: [
-          { type: "order", instants: [own("pinched"), own("fastened")] },
-          {
-            type: "travel",
-            point: { type: "site", prop: "placket", site: "face" },
-            from: own("pinch"),
-            to: own("through"),
-            minimum: stroke(placed[0]!, "slider") - RIGID,
-          },
-          { type: "contact", part: "rightHand", with: "placket", open: true, during: { type: "between", from: own("pinch"), to: own("through") } },
+    ): IMotionFeatureCase => ({
+      name: `hand-${name}-${body}`,
+      location,
+      performers: [{ subject: "a", body }],
+      props: [...props(name)],
+      composition: playHumanOperand.compose({
+        location,
+        phases: [
+          { name: "reach", length: 0.8 },
+          { name: "pinch", length: 0.5, event: true },
+          { name: "through", length: 0.5, event: true },
+          { name: "back", length: 0.5, event: true },
         ],
-      };
-    };
+        declare: () => [AutoMovieMotionHumanHand.fasten({ side: "right", fastener, direction, start: "reach", time: "pinch", holdEnd: "through", end: "back" })],
+      }),
+      promises: [
+        { type: "order", instants: [own("pinched"), own("fastened")] },
+        {
+          type: "travel",
+          point: { type: "site", prop: "placket", site: "face" },
+          from: own("pinch"),
+          to: own("through"),
+          minimum: FASTEN_STROKE - RIGID,
+        },
+        { type: "contact", part: "rightHand", with: "placket", open: true, during: { type: "between", from: own("pinch"), to: own("through") } },
+      ],
+    });
     playHumanOperand.keeps(BODIES.flatMap((body) => [
       fastened(body, "dress-button-close", { type: "button", button: site("placket", "face"), opening: site("placket", "opening") }, "close"),
       fastened(body, "dress-button-open", { type: "button", button: site("placket", "face"), opening: site("placket", "opening") }, "open"),
@@ -339,13 +413,17 @@ describe("AutoMovieMotionHumanHand", () => {
   });
 
   test("separatingZip seats the pin its travel with one hand, then draws the pull its travel with the other, both pinches held to the finish, for any body", (): void => {
-    const placed: readonly IAutoMovieMotionHumanProp[] = fastenFeatures().find((feature) => feature.name === "dress-separating-zip-close")!.props!;
+    const placed: readonly IAutoMovieMotionPerformance.IProp[] = fastenFeatures({
+      separating: { pin: SLIDER_BODY, pull: SLIDER_BODY },
+    }).find((feature) => feature.name === "dress-separating-zip-close")!.props!;
     const face = (id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: "jacket", site: id });
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `hand-separating-zip-${body}`,
+      location,
       performers: [{ subject: "a", body }],
       props: [...placed],
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "reach", length: 1 },
           { name: "first", length: 0.5, event: true },
@@ -367,8 +445,8 @@ describe("AutoMovieMotionHumanHand", () => {
         })],
       }),
       promises: [
-        { type: "travel", point: { type: "site", prop: "jacket", site: "pinFront" }, from: own("first"), to: own("transfer"), minimum: stroke(placed[0]!, "pin") - RIGID },
-        { type: "travel", point: { type: "site", prop: "jacket", site: "pullFront" }, from: own("transfer"), to: own("finish"), minimum: stroke(placed[0]!, "pull") - RIGID },
+        { type: "travel", point: { type: "site", prop: "jacket", site: "pinFront" }, from: own("first"), to: own("transfer"), minimum: PIN_STROKE - RIGID },
+        { type: "travel", point: { type: "site", prop: "jacket", site: "pullFront" }, from: own("transfer"), to: own("finish"), minimum: PULL_STROKE - RIGID },
         ...(["leftHand", "rightHand"] as const).map((part): IMotionFeaturePromise => ({
           type: "contact", part, with: "jacket", open: true, during: { type: "between", from: own("transfer"), to: own("finish") },
         })),
@@ -379,9 +457,11 @@ describe("AutoMovieMotionHumanHand", () => {
   test("pressFacing lays the palm flat on the key field with the fingers along the performer's heading, for any body", (): void => {
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `hand-press-facing-${body}`,
+      location,
       performers: [{ subject: "a", body }],
       props: [keyboard()],
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "reach", length: 0.8 },
           { name: "pressed", length: 0.6, event: true },
@@ -428,16 +508,55 @@ function paced(operations: readonly unknown[]): IAutoMovieMotionHumanOperationLe
 /** The piano's `key1` is A0, MIDI 21 (the piano's own numbering). */
 const PIANO_ZERO: number = 20;
 
+const PIANO_INPUTS = {
+  width: 1.53,
+  height: 1.21,
+  depth: 0.61,
+  mass: 228,
+  keyHeight: 28 * 0.0254,
+  octave: 0.165,
+  keyLength: 0.15,
+  blackLength: 0.095,
+  dip: 0.01,
+  blackRise: 0.5 * 0.0254,
+  white: 0.02,
+  blackWidth: 0.0137,
+  gap: 0.001,
+  cheek: 0.06,
+  fallboard: 0.015,
+  bedThickness: 0.04,
+  pedal: {
+    right: 0.09,
+    restHeight: 0.067,
+    projection: 0.095,
+    width: 0.047,
+    depth: 0.115,
+    thickness: 0.012,
+    travel: 7.256747307537,
+  },
+} as const;
+
 const FILM_START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
 const FILM_END: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
 
 /** A desktop keyboard 0.35 m ahead at standing typing height, its typing edge toward the performer. */
-function keyboard(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "keyboard",
-    requireArchetypeFixture(AutoMovieArchetypeKeyboard.create({ kind: "keyboard", model: "numericKeypad" })),
-    { at: { x: 0, y: 0.95, z: 0.35 }, yaw: 180, fixed: true },
-  );
+function keyboard(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "keyboard",
+    location,
+    subject: AutoMovieArchetypeKeyboard.create({
+      location,
+      id: "keyboard",
+      kind: "keyboard",
+      model: "numericKeypad",
+      margin: 0.008,
+    }),
+    frame: {
+      position: { x: 0, y: 0.95, z: 0.35 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+    },
+    fixed: true,
+  });
 }
 
 /** A key of the keyboard. */
@@ -445,32 +564,85 @@ function key(site: AutoMovieArchetypeKeyboard.Key): IAutoMovieMotionFrameTarget 
   return { type: "site", entity: "keyboard", site };
 }
 
-/**
- * An upright piano raised so middle C's top stands at the keyboard's height,
- * 0.35 m ahead and a little to the right, its keys toward the performer.
- */
-function piano(): { prop: IAutoMovieMotionHumanProp; travel: number } {
-  const model = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
-  const middle = model.affordances.find(({ id }) => id === `key${60 - PIANO_ZERO}`)!.frame.translation;
-  // A half turn about +Y maps the piano's (x, z) to (-x, -z).
-  return {
-    prop: AutoMovieMotionHumanObject.prop("piano", model, {
-      position: { x: -0.1 + middle.x, y: 0.95 - middle.y, z: 0.35 + middle.z },
-      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
-      fixed: true,
-    }),
-    travel: model.dimensions.dip!,
-  };
+/** An upright piano declaration with explicit measured construction inputs. */
+function pianoModel() {
+  return AutoMovieArchetypeUprightPiano.create({ location, id: "piano", ...PIANO_INPUTS }, 1);
 }
 
 /** A tool lying on its side to the right, its handle toward the performer. */
-function laid(subject: string, model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1]): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(subject, model, {
-    position: { x: -0.25, y: 0.9, z: 0.3 },
-    // A quarter turn about +X lays the tool's +Y handle along +Z.
-    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+function laid(
+  id: string,
+  subject: AutoMovieMotionHumanObject.IPlacement["subject"],
+): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id,
+    location,
+    subject,
+    frame: {
+      position: { x: -0.25, y: 0.9, z: 0.3 },
+      // A quarter turn about +X lays the tool's +Y handle along +Z.
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    },
     fixed: true,
   });
+}
+
+/** Held scissors with a fixed finger ring and a hinged thumb ring turning about +Y. */
+function scissors(): IAutoMovieMotionPerformance.IProp {
+  const rest = AutoMovieGeometryTransform.identity();
+  const fingerRing = toolCaseContact(
+    "fingerRing", "handle", { x: 0.015, y: 0, z: -0.07 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+    { grip: "precision", aperture: 0.022, length: 0.022 },
+  );
+  const thumbRing = toolCaseContact(
+    "thumbRing", "handle", { x: -0.015, y: 0, z: -0.07 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+    { grip: "precision", aperture: 0.022, length: 0.022, rides: "pivot" },
+  );
+  const pivot = toolCaseContact(
+    "pivot", "hinge", { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 },
+    { travel: 30 },
+  );
+  return {
+    id: "scissors",
+    location,
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    points: {},
+    held: { subject: "a", side: "right", site: "fingerRing" },
+    subject: {
+      type: "supplied-model",
+      id: "scissors",
+      location,
+      source: {
+        type: "rig",
+        entity: {
+          profile: null,
+          rig: {
+            id: "scissors",
+            bones: [
+              { bone: "scissors", parent: null, rest, joint: { type: "fixed" } },
+              {
+                bone: "pivot",
+                parent: "scissors",
+                rest,
+                joint: { type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 30 } },
+              },
+            ],
+          },
+          bodies: [
+            { link: "scissors", body: { mass: 0.04, centerOfMass: null }, parts: [], shapes: [] },
+            { link: "pivot", body: { mass: 0.04, centerOfMass: null }, parts: [], shapes: [] },
+          ],
+          sites: [
+            { id: fingerRing.id, link: "scissors", affordance: fingerRing },
+            { id: pivot.id, link: "scissors", affordance: pivot },
+            { id: thumbRing.id, link: "pivot", affordance: thumbRing },
+          ],
+          slots: [],
+          effectors: [],
+        },
+      },
+    },
+  };
 }
 
 /** The arm brings a digit's pad onto a key by `touch` and keeps it there until `rest`. */
@@ -487,11 +659,6 @@ function rested(
   });
 }
 
-/** The travel of a prop's slider by its id. */
-function stroke(prop: IAutoMovieMotionHumanProp, slider: string): number {
-  return prop.affordances!.find(({ id }) => id === slider)!.travel!;
-}
-
 /** A digit joint's clinical flexion at an instant, as the key stated it. */
 function flexion(
   bone: "rightIndexProximal" | "rightIndexIntermediate" | "rightMiddleProximal" | "rightMiddleIntermediate",
@@ -503,11 +670,14 @@ function flexion(
 
 /** The metres from the right wrist to the index's last joint at an instant of a played case, or why it could not be read. */
 function tipToWrist(feature: IMotionFeatureCase, instant: IMotionFeatureCase.Instant): number | string {
-  const film = playMotionFeatureCase(feature);
-  if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("; ");
+  const film = playMotionFeatureCase(motionSession(), feature);
+  if (!film.success) return film.errors.map(({ reason }) => reason).join("; ");
   const time = readMotionFeatureInstant(film.value, instant);
   if (typeof time === "string") return time;
-  const bones = film.value.bones("a")(time);
+  const sample = film.value.read({ filmSecond: time });
+  if (!sample.success) return sample.errors.map(({ reason }) => reason).join("; ");
+  const bones = sample.value.performers.find(({ id }) => id === "a")?.bones;
+  if (!bones) return "performer a has no retained bones";
   return AutoMovieGeometryVector3.distance(
     bones[AutoMovieGeometryBoneIndex.rightIndexDistal]!.worldPosition,
     bones[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
