@@ -26,6 +26,7 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanFinding } from "./humanFinding";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
+import { humanLegEfforts } from "./humanLegEfforts";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
@@ -62,6 +63,13 @@ export function installHumanModel(
       return humanResult("human.measure", humanMotionMeasure(
         input.skeleton, input.anatomy, input.prior, input.extremities, input.headCircumference,
       ));
+    },
+  });
+  const efforts: IQuery<IEfforts, "jointTable"> = registry.register<IEfforts, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
+    name: "human.legEfforts", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IEfforts>): IProjection<"jointTable"> => {
+      const { joints, sex, stature, prior }: IEfforts = key.input;
+      return { success: true, value: humanLegEfforts(joints, sex, stature, prior) };
     },
   });
   const wearer: IQuery<ISurface, "wearer"> = registry.register<ISurface, IAutoMovieModelProducts["wearer"], IAutoMovieModelReader.Finding, "content">({
@@ -192,7 +200,16 @@ export function installHumanModel(
             jointTable: (): IProjection<"jointTable"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
               if (!rig.success) return rig;
-              return table(context, { type: "content", input: rig.value });
+              const joints: IProjection<"jointTable"> = table(context, { type: "content", input: rig.value });
+              if (!joints.success || demand.type === "control") return joints;
+              const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> = find(context, source)!;
+              const prior: IAutoMovieHumanSurveyPrior | undefined = member.field("prior")?.value;
+              if (!prior) return joints;
+              const anatomy: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanBodyAnatomy> =
+                member.child("parameters")!.child("body")!.child("anatomy")!;
+              return efforts(context, { type: "content", input: {
+                joints: joints.value, prior, sex: anatomy.child("sex")?.value, stature: anatomy.child("stature")?.value,
+              } });
             },
             control: (): IProjection<"control"> => {
               if (demand.type !== "control") return unavailable("control", "a channel");
@@ -268,6 +285,13 @@ interface IMeasure {
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
   readonly extremities: IAutoMovieHumanExtremityDimensions | undefined;
   readonly headCircumference: number;
+}
+
+interface IEfforts {
+  readonly joints: IAutoMovieHumanJointTable;
+  readonly prior: IAutoMovieHumanSurveyPrior;
+  readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
+  readonly stature: number | undefined;
 }
 
 type IProjection<Name extends keyof IAutoMovieModelProducts> = IAutoMovieResult<

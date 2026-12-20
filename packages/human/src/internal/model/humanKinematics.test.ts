@@ -10,6 +10,7 @@ import { test } from "vitest";
 
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
+import { humanLegEfforts } from "./humanLegEfforts";
 
 function segment(
   bone: AutoMovieHumanJointName,
@@ -63,4 +64,27 @@ test("conventional knee rotation and missing drive evidence stay unavailable", (
   });
   assert.ok(!result.success);
   assert.equal(result.errors[0]!.path, "$.pose.legs.left.knee.rotation");
+});
+
+test("Anderson peaks retain both directions and do not extrapolate across age gaps", (): void => {
+  const base: IAutoMovieHumanJointTable = humanJointTable(skeleton);
+  const male: IAutoMovieHumanJointTable = humanLegEfforts(base, "male", 1732, {
+    type: "mass", ageYears: 25, massKg: 69,
+  });
+  const scale: number = 1.732 * 69 * 9.81;
+  assert.equal(male.joints[1]!.axes[0]!.positive?.magnitude, scale * 0.113);
+  assert.equal(male.joints[1]!.axes[0]!.negative?.magnitude, scale * 0.161);
+  assert.equal(male.joints[1]!.axes[1]!.positive, undefined);
+  assert.equal(male.joints[2]!.axes[0]!.positive?.magnitude, scale * 0.087);
+  assert.equal(male.joints[5]!.axes[0]!.negative?.magnitude, scale * 0.163);
+  assert.equal(male.joints[3]!.axes[0]!.positive?.magnitude, scale * 0.033);
+  assert.equal(male.joints[3]!.axes[0]!.negative?.magnitude, scale * 0.095);
+  for (const ageYears of [17, 26, 54, Number.NaN])
+    assert.equal(humanLegEfforts(base, "male", 1732, { type: "mass", ageYears, massKg: 69 }), base);
+  assert.equal(humanLegEfforts(base, "male", 1732, undefined), base);
+  const female: IAutoMovieHumanJointTable = humanLegEfforts(base, "female", 1600, {
+    type: "bmi", ageYears: 65, bmi: 22,
+  });
+  assert.equal(female.joints[2]!.axes[0]!.positive?.magnitude, 1.6 * (22 * 1.6 * 1.6) * 9.81 * 0.060);
+  assert.equal(base.joints[2]!.axes[0]!.positive, undefined);
 });
