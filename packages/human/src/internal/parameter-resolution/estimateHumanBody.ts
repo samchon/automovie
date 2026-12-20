@@ -8,7 +8,7 @@ import type {
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { humanParameterExtraFields } from "./humanParameterExtraFields";
-import { inferHumanBody } from "./inferHumanBody";
+import { type HumanSurveyDimension, inferHumanBody } from "./inferHumanBody";
 import { readHumanParameterGroup } from "./readHumanParameterGroup";
 import { readHumanSurveyPrior } from "./readHumanSurveyPrior";
 
@@ -22,6 +22,7 @@ export function estimateHumanBody(
   standard: unknown,
   prior: unknown,
   envelope?: Readonly<Record<string, unknown>>,
+  selected?: HumanSurveyDimension,
 ): IAutoMovieResult<AutoMovieHumanParameters.IBodyEstimate, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
@@ -48,5 +49,5 @@ export function estimateHumanBody(
   if (errors.length !== 0 || covariates === null)
     return { success: false, value: null, errors };
 
-  return inferHumanBody(observed, covariates, path);
+  return inferHumanBody(observed, covariates, path, selected);
 }

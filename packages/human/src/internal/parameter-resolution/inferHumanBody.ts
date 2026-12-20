@@ -20,6 +20,7 @@ export function inferHumanBody(
   observed: IAutoMovieHumanBodyAnatomy,
   covariates: IAutoMovieHumanSurveyPrior,
   path: string,
+  selected?: HumanSurveyDimension,
 ): IAutoMovieResult<AutoMovieHumanParameters.IBodyEstimate, IAutoMovieHumanError, null> {
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
@@ -36,7 +37,7 @@ export function inferHumanBody(
   const support: Map<IHumanSurveySupport, "age" | "size" | "supported"> = new Map();
   for (
     const key of
-    Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[]
+    selected === undefined ? Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[] : [selected]
   ) {
     if (observed[key] !== undefined) continue;
     const model: IHumanSurveyModel | undefined = HUMAN_SURVEY_MODELS[key];
@@ -119,3 +120,8 @@ export function inferHumanBody(
     value: Object.freeze({ ...estimate, identity: JSON.stringify(estimate) }),
   };
 }
+
+// These dimensions have no cross-field constraints with other predictions.
+export type HumanSurveyDimension =
+  | "chestBreadth" | "chestDepth" | "axillaryArmCircumference"
+  | "calfCircumference" | "thighCircumference";

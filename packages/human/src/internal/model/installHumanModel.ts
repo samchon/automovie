@@ -35,7 +35,8 @@ import { humanPolygonModules } from "./humanPolygonModules";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
-import { humanMotionMeasure } from "./humanMotionMeasure";
+import { type IMeasureInput, humanMeasureInput } from "./humanMeasureInput";
+import { humanBodyMeasure, humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPosePaths } from "./humanPosePaths";
 import { humanPolygon, humanPolygonBind } from "./humanPolygon";
@@ -135,6 +136,12 @@ export function installHumanModel(
     name: "human.jointTable", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IAutoMovieHumanSharedSkeleton>): IProjection<"jointTable"> =>
       ({ success: true, value: humanJointTable(key.input) }),
+  });
+  const dimension: IQuery<IMeasureInput, "bodyMeasure"> = registry.register<
+    IMeasureInput, number, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.bodyMeasure", keying: "content",
+    execute: (_context, key) => humanResult("human.bodyMeasure", humanBodyMeasure(key.input)),
   });
   const measure: IQuery<IMeasure, "measure"> = registry.register<IMeasure, IAutoMovieModelProducts["measure"], IAutoMovieModelReader.Finding, "content">({
     name: "human.measure", keying: "content",
@@ -412,6 +419,11 @@ export function installHumanModel(
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
               if (!member) return unavailable("skeleton", "a registered Human");
               return skeleton(context, { type: "content", input: humanRigObservations(member.field("observations")?.value ?? [], "T") });
+            },
+            bodyMeasure: (): IProjection<"bodyMeasure"> => {
+              const member = find(context, source);
+              if (!member || demand.type !== "bodyMeasure") return unavailable("bodyMeasure", "a registered Human and dimension");
+              return dimension(context, { type: "content", input: humanMeasureInput(member, demand.name) });
             },
             measure: (): IProjection<"measure"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
