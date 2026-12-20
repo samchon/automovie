@@ -99,7 +99,10 @@ function retainedFrames(kind: Kind): IAutoMoviePerformanceReader.IFrameRequest[]
     case "raiseHand":
     case "cheer":
       return [...base, site("crown"), joint("rightHand")];
-    default:
+    case "bow":
+    case "fistPump":
+    case "palmsTogether":
+    case "thumbsDown":
       return base;
   }
 }
