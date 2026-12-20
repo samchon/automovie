@@ -36,6 +36,7 @@ type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "h
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
 
 interface IHandContacts {
+  contacts: readonly Reader.IContact[];
   consumed: ReadonlySet<IHumanAction.Part>;
   apply?: ApplyGoals;
 }
@@ -88,6 +89,7 @@ export function prepareHandContacts(
   snapshot: Pick<IPerformanceSnapshot, "timing">,
   context: IGoalContext,
 ): Result<IHandContacts, Finding, null> {
+  const contacts: Reader.IContact[] = [];
   const consumed = new Set<IHumanAction.Part>();
   const tracks = new Map<string, ISequence[]>();
   const actions = snapshot.timing.humans ?? [];
@@ -209,7 +211,7 @@ export function prepareHandContacts(
     }
     if (list.length) tracks.set(performer, list);
   }
-  return { success: true, value: { consumed, apply: tracks.size ? apply : undefined } };
+  return { success: true, value: { contacts, consumed, apply: tracks.size ? apply : undefined } };
 
   // Check the actual displayed material on a hold. No inverse solve on a read.
   function apply(instant: Reader.IInstant, actor: Reader.ISubject): ReturnType<ApplyGoals> {

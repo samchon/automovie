@@ -318,6 +318,23 @@ export function prepareComposition(
     phases = mergeShuffleClock(phases.value, shuffle, !operation && !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
   }
+  let closure = false;
+  for (const part of resolved) if (part.type === "handClose" && part.events !== "none") {
+    const anchors: Record<string, number> = {};
+    for (const [name, at] of [["gripClosed", part.props.start], ["gripOpen", part.props.end]] as const) {
+      if (at === undefined) continue;
+      const instant = phases.value.instants.find((item) => item.name === at);
+      if (!instant) return motionFailure("motion.hand", "reference", at, "a grip instant on this action",
+        "The grip event has no phase.", [name]);
+      anchors[name] = instant.filmSecond;
+    }
+    phases = mergeOperationClock(phases.value, {
+      seconds: phases.value.seconds, anchors,
+      events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),
+    }, !operation && !shuffle && !closure && !!binding?.omitPhaseEvents);
+    if (!phases.success) return phases;
+    closure = true;
+  }
   if (!operation && timing.type === "sequence" && phases.value.seconds === 0)
     return motionFailure("motion.phase", "timing", 0, "a positive sequence duration",
       "Every phase in the sequence has zero length.", ["timing", "props", "phases"]);
@@ -345,7 +362,7 @@ export function prepareComposition(
     ...(!omit && { family: binding?.family ?? policy.family,
       accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
       physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields }),
-    events: failure?.events === "none" || (!operation && !shuffle && binding?.omitPhaseEvents) ? [] :
+    events: failure?.events === "none" || (!operation && !shuffle && !closure && binding?.omitPhaseEvents) ? [] :
       phases.value.events.filter((row) => failure?.events !== "throughEnd" || row.filmSecond <= force!.push)
         .map((row) => ({ name: row.name, time: row.filmSecond })),
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],

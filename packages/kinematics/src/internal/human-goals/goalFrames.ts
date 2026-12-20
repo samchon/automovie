@@ -48,6 +48,10 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
       if (part.type === "handSequence")
         for (const key of part.props.keys) for (const digit of key.digits)
           if (digit.type === "contact") visit(digit.target, row.performer);
+      if (part.type === "handClose") {
+        visit(part.props.target, row.performer);
+        if (row.performer === id || part.props.target.entity === id) skin = true;
+      }
       if (part.type === "gripDrive") visit(part.props.target, row.performer);
       if (part.type === "bearingBear") {
         const { effector, target } = part.props;

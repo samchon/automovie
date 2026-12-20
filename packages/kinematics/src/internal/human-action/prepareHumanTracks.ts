@@ -118,7 +118,7 @@ export function prepareHumanTracks(
         }
         if ((part.type === "footPlant" && parts.some((p) => p.type === "ride")) || part.type === "bearingBear" ||
             part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
-            part.type === "gripDrive" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
+            part.type === "gripDrive" || part.type === "handClose" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {

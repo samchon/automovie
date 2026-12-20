@@ -318,13 +318,14 @@ export function bindKinematicReader(
     }
     const fingers = new Set<string>();
     for (const { row, parts } of timing.humans ?? [])
-      if (parts.some((part) => (part.type === "handSequence" || part.type === "handDriveHeld") &&
+      if (parts.some((part) => (part.type === "handClose" || part.type === "handSequence" || part.type === "handDriveHeld") &&
           pending.has(part) && !consumed.has(part)))
         fingers.add(row.performer);
     if (fingers.size) {
       const wrists = fits;
       const hand = prepareHandContacts(snapshot, context(wrists, prepareReader(wrists, true)));
       if (!hand.success) return hand;
+      contacts.push(...hand.value.contacts);
       for (const part of hand.value.consumed) consumed.add(part);
       const apply = hand.value.apply;
       if (apply) {
