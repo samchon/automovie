@@ -20,6 +20,8 @@ test("keeps the principal point of the applied shifted perspective", (): void =>
   assert.equal(result.value.fx, 320);
   assert.equal(result.value.fy, 360);
   assert.equal(pinhole({ ...input, viewToClip: input.worldToView }).success, false);
+  assert.equal(pinhole({ ...input, worldToView: [2, ...input.worldToView.slice(1)] }).success, false);
+  assert.equal(pinhole({ ...input, worldToView: [1, 1, ...input.worldToView.slice(2)] }).success, false);
 });
 
 test("grades the blocked fraction inclusively and rejects invalid evidence", (): void => {
@@ -29,4 +31,5 @@ test("grades the blocked fraction inclusively and rejects invalid evidence", ():
     maxOcclusionRatio: 0.8 }).value?.status, "within-limit");
   assert.equal(occlusion({ framing: "possible", pixels: { isolated: 0, visible: 0 } }).value?.status, "no-target-pixels");
   assert.equal(occlusion({ framing: "possible", pixels: { isolated: 0, visible: 1 } }).success, false);
+  assert.equal(occlusion({ framing: "possible", witnesses: { clear: -1, blocked: 0 } }).success, false);
 });

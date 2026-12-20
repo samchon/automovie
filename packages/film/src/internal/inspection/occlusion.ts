@@ -9,6 +9,10 @@ export function occlusion(input: IAutoMovieCameraInspection): ReturnType<IAutoMo
   if (limit !== undefined && !(limit >= 0 && limit <= 1))
     return refuse("film.occlusion", "presentation", ["maxOcclusionRatio"], limit, "An inclusive unit fraction",
       "The occlusion threshold is invalid.", "Specify a fraction from zero through one.");
+  if (!pixels && witnesses && ![witnesses.clear, witnesses.blocked, witnesses.uncertain ?? 0].every(
+    (count: number): boolean => Number.isSafeInteger(count) && count >= 0))
+    return refuse("film.occlusion", "presentation", ["witnesses"], witnesses, "Nonnegative integer ray counts",
+      "Invalid witness count.", "Report counts from the actual visibility rays.");
   if (!pixels) return { success: true, value: witnesses ?
     { status: "witnesses", samples: structuredClone(witnesses) } : { status: "unmeasured" } };
   const { isolated, visible } = pixels;
