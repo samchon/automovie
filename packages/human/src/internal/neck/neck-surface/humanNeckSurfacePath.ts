@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -23,8 +23,8 @@ export function humanNeckSurfacePath(
     chain: IAutoMovieLoftChain,
     station: number,
   ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-    const read: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-      AutoMovieCoreLoftChain.placement(chain, station);
+    const read: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+      AutoMovieGeometryLoftChain.placement(chain, station);
     if (read.warnings !== undefined) warnings.push(...read.warnings);
     return read.success
       ? { success: true, value: read.value.axis[1] - height }

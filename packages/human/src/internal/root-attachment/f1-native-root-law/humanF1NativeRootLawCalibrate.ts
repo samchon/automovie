@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryConstructionPortCurve,
+  AutoMovieGeometryLoftViewFullSource,
   AutoMovieGeometryNaturalSpline,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
@@ -25,9 +25,9 @@ export function humanF1NativeRootLawCalibrate(
       "complete original root clock/rail required: " + input.name,
     );
   const parentReader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(input.parent));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(input.parent));
   const childReader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(input.child));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(input.child));
   const charts: [number, number][] =
     AutoMovieGeometryConstructionPortCurve.chart(input.loop, input.count).addresses;
   const parent: AutoMovieVector3Tuple[] = charts.map(

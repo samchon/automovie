@@ -1,5 +1,7 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMassPart,
@@ -52,8 +54,8 @@ export function humanMassPartDefine(
     if (!host.success) return { part: null, view: null, diagnostics };
     j = host.value;
   } else {
-    const original: ReturnType<typeof AutoMovieCoreConstruction.loftViewWorldJet> =
-      AutoMovieCoreConstruction.loftViewWorldJet(
+    const original: ReturnType<typeof AutoMovieGeometryConstruction.loftViewWorldJet> =
+      AutoMovieGeometryConstruction.loftViewWorldJet(
         input.originalSource.source,
         input.originalSource.part.axis,
         input.centre[0],

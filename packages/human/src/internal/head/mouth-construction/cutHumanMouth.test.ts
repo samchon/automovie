@@ -1,11 +1,12 @@
 import {
+  AutoMovieGeometryConstruction,
   AutoMovieGeometryMeshCrossingQuery as Crossing,
   AutoMovieGeometrySkinning,
   AutoMovieGeometrySolidVector as Vector,
   AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewLoft,
   AutoMovieGeometryViewSection,
 } from "@automovie/geometry";
-import { AutoMovieCoreConstruction, AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
@@ -197,7 +198,7 @@ function cut(): ICut {
     sources,
     PARAMS,
   );
-  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
     { name: "head", root: node },
     { chord: 0.0005, sources },
   );
@@ -444,7 +445,7 @@ describe("cutHumanMouth", (): void => {
     const below: Crossings = prepareCrossings(made, skin, [1, -0.3, 0.03]);
     const above: Crossings = prepareCrossings(made, skin, [1, 0.3, 0.03]);
     for (const part of parts) {
-      const surface: IAutoMovieSolidSurface = AutoMovieCoreViewLoft.create(part).surface!;
+      const surface: IAutoMovieSolidSurface = AutoMovieGeometryViewLoft.create(part).surface!;
       const first: number = part.stations[0]!;
       const last: number = part.stations.at(-1)!;
       for (let i: number = 1; i < 8; ++i)

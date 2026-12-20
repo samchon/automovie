@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLaw,
@@ -24,7 +24,7 @@ export function humanBodyLawSurface(
     ? 0.0006
     : body.lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES;
   const host: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieCoreConstruction.realize(plan.construction, {
+    AutoMovieGeometryConstruction.realize(plan.construction, {
       chord,
       ...(detail === "master" ? { grid: humanBodyMasterGrid(body.lane.sourceParts.keys(), chord) } : {}),
       sources: body.lane.sourceParts,

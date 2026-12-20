@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
-import { AutoMovieGeometryPlanarHull } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlanarHull,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicSection,
@@ -31,7 +33,7 @@ export function humanNativeGirthClosureTape(
     { length: PHASES },
     (_: unknown, k: number): AutoMovieVector2Tuple => {
       const phi: number = (2 * Math.PI * k) / PHASES;
-      const r: number = AutoMovieCoreViewChain.radius(section, phi);
+      const r: number = AutoMovieGeometryViewChain.radius(section, phi);
       return [r * Math.cos(phi), r * Math.sin(phi)];
     },
   );

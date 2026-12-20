@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftPoint,
   AutoMovieGeometryLoftSectionSource,
   AutoMovieGeometryLoftViewSource,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -86,7 +86,7 @@ function makeRelievedBentFamily(): IAutoMovieHumanConicLoft.IFamily {
 }
 
 describe("prepareHumanSplineRingSampler", (): void => {
-  test("matches AutoMovieCoreLoftPoint.sampler across plain, midpoint, relieved, dome, and strided refinement stations via direct view-source and lightweight 2-layer chain", (): void => {
+  test("matches AutoMovieGeometryLoftPoint.sampler across plain, midpoint, relieved, dome, and strided refinement stations via direct view-source and lightweight 2-layer chain", (): void => {
     const family: IAutoMovieHumanConicLoft.IFamily = makeRelievedBentFamily();
     const stations: number[] = [0, 10, 20, 30, 40, 50, 60, 70, 80];
     const part: IAutoMovieViewPart = AutoMovieHumanConicLoft.part(
@@ -125,7 +125,7 @@ describe("prepareHumanSplineRingSampler", (): void => {
     for (const s of probes) {
       const fastCoarse: Float64Array = coarseSampler.sample(s);
       const refAt: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(fullChain, s));
+        humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(fullChain, s));
       for (let j: number = 0; j < coarseCount; ++j) {
         const expected: AutoMovieVector3Tuple = refAt(
           (2 * Math.PI * j) / coarseCount,
@@ -164,7 +164,7 @@ describe("prepareHumanSplineRingSampler", (): void => {
       }
     }
 
-    // 2. Lightweight 2-layer view-source chain (no AutoMovieCoreViewLoft.create)
+    // 2. Lightweight 2-layer view-source chain (no AutoMovieGeometryViewLoft.create)
     //    matches the full loft across both un-relieved and relieved wall stations.
     const zeroCoef: number[] = new Array<number>(2 * part.order).fill(0);
     let lightChain: IAutoMovieLoftChain = {
@@ -190,7 +190,7 @@ describe("prepareHumanSplineRingSampler", (): void => {
     for (const s of [0, 15, 35, 45, 55, 72.5, 80]) {
       const lightRing: Float64Array = lightSampler.sample(s);
       const refAt: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(fullChain, s));
+        humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(fullChain, s));
       for (let j: number = 0; j < coarseCount; ++j) {
         const expected: AutoMovieVector3Tuple = refAt(
           (2 * Math.PI * j) / coarseCount,
@@ -310,7 +310,7 @@ describe("prepareHumanSplineRingSampler", (): void => {
     for (const s of unRelieved) {
       const fast: Float64Array = bareSampler.sample(s);
       const refAt: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(bareChain, s));
+        humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(bareChain, s));
       for (let j: number = 0; j < 48; ++j) {
         const expected: AutoMovieVector3Tuple = refAt((2 * Math.PI * j) / 48);
         const off: number = 3 * j;

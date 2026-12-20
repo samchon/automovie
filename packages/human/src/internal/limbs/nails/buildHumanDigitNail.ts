@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -133,7 +133,7 @@ export function buildHumanDigitNail(
   // distal skin grid, never `chain.phases`, so stripping `turn` avoids
   // redundant phase-turn scans bit-identically and sampling directly from
   // `AutoMovieGeometryLoftViewSource` + `part.axis` bypasses throwaway B-spline
-  // loft creation (`AutoMovieCoreViewLoft.create`) altogether.
+  // loft creation (`AutoMovieGeometryViewLoft.create`) altogether.
   const loftFamily: IAutoMovieHumanConicLoft.IFamily =
     family.turn === undefined ? family : { ...family, turn: undefined };
   const part: IAutoMovieViewPart = humanConicLoftPart(
@@ -157,7 +157,7 @@ export function buildHumanDigitNail(
   if (directNet !== null) {
     net = directNet;
   } else {
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(part);
     if (loft.chain === null)
       throw new Error("digit " + family.name + " does not loft for its nail");
     onLoft?.();

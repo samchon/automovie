@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanMouthConstruction,
@@ -122,7 +122,7 @@ export function cutHumanMouth(
   } else {
     const trunkLoft: IAutoMovieViewLoft.IResult = measureIf(
       "mouth.cut.hostLoft",
-      (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(trunk),
+      (): IAutoMovieViewLoft.IResult => AutoMovieGeometryViewLoft.create(trunk),
     );
     lofts?.set(trunk, trunkLoft);
     surface = trunkLoft.surface;
@@ -156,7 +156,7 @@ export function cutHumanMouth(
   );
   const sacLoft: IAutoMovieViewLoft.IResult = measureIf(
     "mouth.cut.sacLoft",
-    (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(sac.part),
+    (): IAutoMovieViewLoft.IResult => AutoMovieGeometryViewLoft.create(sac.part),
   );
   lofts?.set(sac.part, sacLoft);
   const sacSurface: IAutoMovieSolidSurface | null = sacLoft.surface;

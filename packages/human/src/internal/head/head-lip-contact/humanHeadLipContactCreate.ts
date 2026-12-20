@@ -1,9 +1,10 @@
 import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
-import { AutoMovieCoreConstruction, AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLipContact,
@@ -58,7 +59,7 @@ export function humanHeadLipContactCreate(
         "Lip material parent requires its declared world-level X/Z chart",
       );
     const point: (phase: number) => [number, number] =
-      humanCalibratedSection(AutoMovieCoreLoftSectionNative.point(inputs));
+      humanCalibratedSection(AutoMovieGeometryLoftSectionNative.point(inputs));
     const target: number = z - plane.origin[2];
     const lower: number = point(-Math.PI / 2)[1];
     const upper: number = point(Math.PI / 2)[1];
@@ -79,7 +80,7 @@ export function humanHeadLipContactCreate(
         : target === upper
           ? Math.PI / 2
           : (low + high) / 2;
-    const local: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs))(
+    const local: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(inputs))(
       phase,
     );
     const first: number = local.t[0] / local.t[1];
@@ -88,7 +89,7 @@ export function humanHeadLipContactCreate(
         local.t[0] * local.tt[1]) /
         AutoMovieGeometryMath.pow(local.t[1], 3);
     const result =
-      AutoMovieCoreConstruction.loftViewWorldJet(source, parent.axis, y, phase);
+      AutoMovieGeometryConstruction.loftViewWorldJet(source, parent.axis, y, phase);
     let derivatives: IField["derivatives"] = null;
     if (result.success && result.value.v[2] !== 0) {
       const world = result.value;

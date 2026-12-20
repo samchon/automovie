@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
-import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -64,7 +66,7 @@ export function humanHeadTapeStationPartition(
       throw new Error(`Head tape original span: ${humanResultReason(inputsResult)}`);
     const inputs = inputsResult.value;
     const native: (phase: number) => [number, number] =
-      humanCalibratedSection(AutoMovieCoreLoftSectionNative.point(inputs));
+      humanCalibratedSection(AutoMovieGeometryLoftSectionNative.point(inputs));
     const frame: IAutoMovieLoftSectionFrame = reader.part.axis.at(station);
     if (
       Math.hypot(

@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewAxis,
@@ -80,7 +80,7 @@ describe("sampleHumanConicRing", (): void => {
       );
       assert.ok(direct !== null, `station ${station} must sample directly`);
       const reference: (phase: number) => number[] = humanCalibratedSection(
-        AutoMovieCoreLoftPoint.sampler(chain, station),
+        AutoMovieGeometryLoftPoint.sampler(chain, station),
       );
       for (let j: number = 0; j < phaseCount; ++j) {
         const expected: number[] = reference((2 * Math.PI * j) / phaseCount);
@@ -182,10 +182,10 @@ describe("sampleHumanConicRing", (): void => {
 
       for (const s of probes) {
         const fullReader: (phase: number) => number[] = humanCalibratedSection(
-          AutoMovieCoreLoftPoint.sampler(fullLoft.chain, s),
+          AutoMovieGeometryLoftPoint.sampler(fullLoft.chain, s),
         );
         const tailReader: (phase: number) => number[] = humanCalibratedSection(
-          AutoMovieCoreLoftPoint.sampler(tailLoft.chain, s),
+          AutoMovieGeometryLoftPoint.sampler(tailLoft.chain, s),
         );
         for (let j: number = 0; j < 24; ++j) {
           const phi: number = (2 * Math.PI * j) / 24;

@@ -1,5 +1,8 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -108,7 +111,7 @@ export function prepareHumanF1RootLevel(
     };
     try {
       function at(q: number): [number, number] {
-        return AutoMovieCoreConstruction.constructionPortAddress(oldLoop, c, q);
+        return AutoMovieGeometryConstruction.constructionPortAddress(oldLoop, c, q);
       }
       function value(q: number, stage: string): number {
         observation.stage = stage;
@@ -133,7 +136,7 @@ export function prepareHumanF1RootLevel(
       if (footprint !== undefined) {
         const q: number = footprint.shape?.[k] ?? 1;
         const address: [number, number] =
-          AutoMovieCoreConstruction.constructionPortAddress(footprint, c, q);
+          AutoMovieGeometryConstruction.constructionPortAddress(footprint, c, q);
         const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
           reader.jet(...address),
         );
@@ -248,7 +251,7 @@ export function prepareHumanF1RootLevel(
           facing + Math.PI / 2,
         ];
         observation.phaseDomain = phaseDomain;
-        const maximum: number = AutoMovieCoreConstruction.constructionPortRadialRange(
+        const maximum: number = AutoMovieGeometryConstruction.constructionPortRadialRange(
           oldLoop,
           c,
           reader.domain,

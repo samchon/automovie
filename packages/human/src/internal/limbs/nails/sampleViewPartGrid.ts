@@ -11,13 +11,13 @@ import { prepareHumanNailRing } from "./prepareHumanNailRing";
 /**
  * Sample a uniform `rows x phaseSamples` distal digit skin grid directly from
  * an unrelieved `IAutoMovieViewPart` via `AutoMovieGeometryLoftViewSource.create`
- * and `part.axis`, bypassing `AutoMovieCoreViewLoft.create` B-spline fitting
- * completely while matching `AutoMovieCoreLoftPoint.sampler` to machine
+ * and `part.axis`, bypassing `AutoMovieGeometryViewLoft.create` B-spline fitting
+ * completely while matching `AutoMovieGeometryLoftPoint.sampler` to machine
  * precision (`<= 1e-12`).
  *
  * Returns `null` when the part has reliefs, lacks an analytic axis, does not
  * produce a direct view source, or encounters any un-admitted station/phase so
- * the caller can fall back cleanly to `AutoMovieCoreViewLoft.create`.
+ * the caller can fall back cleanly to `AutoMovieGeometryViewLoft.create`.
  */
 export function sampleViewPartGrid(
   part: IAutoMovieViewPart,

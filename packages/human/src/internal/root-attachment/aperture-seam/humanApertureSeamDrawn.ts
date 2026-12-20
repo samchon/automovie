@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanApertureSeam,
@@ -38,8 +38,8 @@ export function humanApertureSeamDrawn(
     chain: IAutoMovieLoftChain,
     s: number,
     t: number,
-  ): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
-    const result: ReturnType<typeof AutoMovieCoreLoftPoint.point> = AutoMovieCoreLoftPoint.point(
+  ): ReturnType<typeof AutoMovieGeometryLoftPoint.point> {
+    const result: ReturnType<typeof AutoMovieGeometryLoftPoint.point> = AutoMovieGeometryLoftPoint.point(
       chain,
       s,
       t,

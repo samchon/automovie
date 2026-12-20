@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieRootSearch,
@@ -39,7 +41,7 @@ export function humanNativeGirthClosureSolve(
     ) => IAutoMovieHumanConicSection.IChain =
       humanConicSectionPrepare(layout);
     let fields: readonly number[] = values;
-    let section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+    let section: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
       prepare(fields).input,
     );
     let tape: number = measure();
@@ -93,7 +95,7 @@ export function humanNativeGirthClosureSolve(
 
     function read(x: number): number {
       fields = humanNativeGirthClosureShift(values, layout, x);
-      section = AutoMovieCoreViewChain.of(prepare(fields).input);
+      section = AutoMovieGeometryViewChain.of(prepare(fields).input);
       tape = measure();
       return tape - girth;
     }

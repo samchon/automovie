@@ -1,5 +1,7 @@
-import { AutoMovieCoreSolidTrim } from "@automovie/core";
-import { AutoMovieGeometryViewCurves } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidTrim,
+  AutoMovieGeometryViewCurves,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionTrim,
@@ -47,7 +49,7 @@ export function prepareHumanOrbitalTrim(
   const source = AutoMovieGeometryViewCurves.create(part);
   const fullness = new Map<IAutoMovieViewPart.IOutline, IAutoMovieViewOutline.IOutline>();
   const lids: IAutoMovieHumanEyelid.IColumns[] = [];
-  const pitch: number = AutoMovieCoreSolidTrim.DENSITY;
+  const pitch: number = AutoMovieGeometrySolidTrim.DENSITY;
   const radius: number = humanEyeGlobeDimensions.radial +
     humanEyelidRule.clearance;
   const band: number = humanEyelidRule.band;

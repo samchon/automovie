@@ -1,5 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicRecentre,
@@ -64,7 +64,7 @@ describe("computeHumanSectionCentroid", () => {
         [shiftU + 80, shiftU, 110, shiftU - 80, rho, rho],
         layout,
       );
-    const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+    const section: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
       chain.input,
     );
     const [cu, cv]: [number, number] = computeHumanSectionCentroid(
@@ -79,7 +79,7 @@ describe("computeHumanSectionCentroid", () => {
     const layout: IAutoMovieHumanConicSection.ILayout =
       AutoMovieHumanConicSection.bilateral(0);
     const rho: number = Math.SQRT2 - 1;
-    const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+    const section: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
       AutoMovieHumanConicSection.resolve([60, 0, 60, -60, rho, rho], layout)
         .input,
     );

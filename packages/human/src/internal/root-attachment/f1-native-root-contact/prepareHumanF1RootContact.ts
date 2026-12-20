@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPointSeed,
@@ -39,10 +41,10 @@ export function prepareHumanF1RootContact(
       };
   }
   const source: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(current),
+    AutoMovieGeometryLoftViewFullSource.create(current),
   );
   const oldSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(before),
+    AutoMovieGeometryLoftViewFullSource.create(before),
   );
   if (host.name !== hostFace)
     throw new Error("named contact host source identity mismatch");
@@ -63,7 +65,7 @@ function derived(
   if (old.from < 0 || old.to > 1 || old.to <= old.from)
     throw new Error("cutter seed window must be ordered");
   const hostSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(host),
+    AutoMovieGeometryLoftViewFullSource.create(host),
   );
   const span: number = source.domain[1] - source.domain[0];
   const found: AutoMovieHumanNativeRadialContact.IResult = humanNativeRadialContactSeed(

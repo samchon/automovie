@@ -1,5 +1,7 @@
-import { AutoMovieCoreSolidTrim } from "@automovie/core";
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidTrim,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
@@ -65,7 +67,7 @@ export function finishHumanOrbitalTrim(
         { station, phase },
         j,
       ) => {
-        const point = chart[j * AutoMovieCoreSolidTrim.DENSITY];
+        const point = chart[j * AutoMovieGeometrySolidTrim.DENSITY];
         return point !== undefined && same(point[0], station * 1000) && same(point[1], phase);
       }),
     );
@@ -77,8 +79,8 @@ export function finishHumanOrbitalTrim(
       const vertex = lookup.get(u)?.get(v);
       if (vertex === undefined)
         throw new Error(`Missing shared vertex on ${lid.name}`);
-      if (k % AutoMovieCoreSolidTrim.DENSITY === 0) {
-        const knot = trim.landmarks[k / AutoMovieCoreSolidTrim.DENSITY]!;
+      if (k % AutoMovieGeometrySolidTrim.DENSITY === 0) {
+        const knot = trim.landmarks[k / AutoMovieGeometrySolidTrim.DENSITY]!;
         if (!same(positions[3 * vertex]!, knot.x) || !same(positions[3 * vertex + 1]!, knot.y)
           || !same(positions[3 * vertex + 2]!, knot.z))
           throw new Error("Lid and realized head have different original surfaces");
@@ -119,7 +121,7 @@ export function finishHumanOrbitalTrim(
     ];
     // Keep the reference meridian pitch even on a coarser margin. A
     // long chord behind the contact can otherwise intersect the globe.
-    const pitch: number = AutoMovieCoreSolidTrim.DENSITY;
+    const pitch: number = AutoMovieGeometrySolidTrim.DENSITY;
     const steps: number = Math.max(
       4 * Math.ceil(HUMAN_EYELID_SAMPLES / (4 * pitch)),
       ring.chart.length / pitch,

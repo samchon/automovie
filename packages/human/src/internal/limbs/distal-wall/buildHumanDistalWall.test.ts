@@ -1,5 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -14,17 +14,17 @@ test("one changed breadth affects only the transverse reach at its own station",
       { stationMm: 0, depth: 12, breadth: 8 },
       { stationMm: 20, depth: 10, breadth },
     ]);
-    return AutoMovieCoreViewChain.of(humanConicSectionResolve(
+    return AutoMovieGeometryViewChain.of(humanConicSectionResolve(
       wall.values.map((field: number[]): number => field[index]!), wall.layout,
     ).input);
   }
   const first: IAutoMovieViewChain.ISection = read(14, 0);
   const last: IAutoMovieViewChain.ISection = read(14, 1);
   const tolerance: number = 64 * Number.EPSILON;
-  assert.ok(nclose(AutoMovieCoreViewChain.radius(first, Math.PI / 2), 4, tolerance));
-  assert.ok(nclose(AutoMovieCoreViewChain.radius(last, Math.PI / 2), 7, tolerance));
-  assert.ok(nclose(AutoMovieCoreViewChain.radius(last, 0), 5, tolerance));
-  assert.ok(nclose(AutoMovieCoreViewChain.radius(read(8, 1), 0), 5, tolerance));
+  assert.ok(nclose(AutoMovieGeometryViewChain.radius(first, Math.PI / 2), 4, tolerance));
+  assert.ok(nclose(AutoMovieGeometryViewChain.radius(last, Math.PI / 2), 7, tolerance));
+  assert.ok(nclose(AutoMovieGeometryViewChain.radius(last, 0), 5, tolerance));
+  assert.ok(nclose(AutoMovieGeometryViewChain.radius(read(8, 1), 0), 5, tolerance));
 });
 
 test("two calipers and a diagonal recover a translated sheared circle on either arc layout", (): void => {
@@ -53,7 +53,7 @@ test("two calipers and a diagonal recover a translated sheared circle on either 
           : undefined,
       },
     ]);
-    const chain: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+    const chain: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
       humanConicSectionResolve(
         wall.values.map((field: number[]): number => field[0]!),
         wall.layout,
@@ -61,7 +61,7 @@ test("two calipers and a diagonal recover a translated sheared circle on either 
     );
     for (let i: number = 0; i < 32; ++i) {
       const phase: number = (Math.PI * i) / 16;
-      const radius: number = AutoMovieCoreViewChain.radius(chain, phase);
+      const radius: number = AutoMovieGeometryViewChain.radius(chain, phase);
       const x: number = (radius * Math.cos(phase) - 0.25) / 4;
       const y: number = (radius * Math.sin(phase) + 0.5 - 2 * x) / 3;
       // Allow roundoff in the polar intersection and inverse affine map.

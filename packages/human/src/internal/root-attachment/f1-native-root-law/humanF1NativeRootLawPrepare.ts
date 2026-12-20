@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftViewFullSource,
@@ -24,7 +26,7 @@ export function humanF1NativeRootLawPrepare(
   if (!scale.every((value: number): boolean => value > 0))
     throw new Error("root caliper factors must be positive");
   const reader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(parent));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(parent));
   const anchor: AutoMovieVector3Tuple = original.parent[0]!,
     at: [number, number] = original.charts[0]!;
   const delta: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
@@ -45,7 +47,7 @@ export function humanF1NativeRootLawPrepare(
         reader: placement === undefined
           ? reader
           : humanCalibratedValue(
-              AutoMovieCoreLoftViewFullSource.create(placement.parent),
+              AutoMovieGeometryLoftViewFullSource.create(placement.parent),
             ),
         candidate,
         placement,

@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryConstructionPortCurve,
+  AutoMovieGeometryLoftViewFullSource,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -20,11 +20,11 @@ export function readHumanBreastChords(
   attachment: IHumanBreastAttachmentInput,
   count: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> {
-  const host: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
-    AutoMovieCoreLoftViewFullSource.create(attachment.trunk);
+  const host: ReturnType<typeof AutoMovieGeometryLoftViewFullSource.create> =
+    AutoMovieGeometryLoftViewFullSource.create(attachment.trunk);
   if (!host.success) return host;
-  const source: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
-    AutoMovieCoreLoftViewFullSource.create(attachment.breast);
+  const source: ReturnType<typeof AutoMovieGeometryLoftViewFullSource.create> =
+    AutoMovieGeometryLoftViewFullSource.create(attachment.breast);
   const warnings: IAutoMovieGeometryError[] = [
     ...(host.warnings ?? []),
     ...(source.warnings ?? []),

@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -69,9 +71,9 @@ export function createHumanArmscyeContact(
     return humanJoinLoopCreate(trunk, arm, count, rule.side);
 
   const host: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(trunk));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(trunk));
   const part: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(arm));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(arm));
 
   if (rule.type === "ring") {
     if (rule.near <= 0)

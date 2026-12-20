@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -36,7 +36,7 @@ test.each([
     const first: number = source.value.domain[0];
     const values = AutoMovieGeometryLoftViewRead.values(source.value, first);
     assert.ok(values.success, attachment.name);
-    const point = AutoMovieCoreLoftSectionNative.point(values.value);
+    const point = AutoMovieGeometryLoftSectionNative.point(values.value);
     assert.ok(point.success, attachment.name);
     const frame = part.axis.at(first);
     for (let k: number = 0; k < PHASES; ++k) {

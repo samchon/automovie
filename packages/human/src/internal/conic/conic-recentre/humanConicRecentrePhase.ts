@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
-import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
+import {
+  AutoMovieGeometryNaturalSpline,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicRecentre,
   IAutoMovieViewChain,
@@ -32,7 +34,7 @@ export function humanConicRecentrePhase(
         " is not admitted: " +
         section.fault,
     );
-  const r: number = AutoMovieCoreViewChain.radius(section, phase);
+  const r: number = AutoMovieGeometryViewChain.radius(section, phase);
   const [cu, cv] = [
     AutoMovieGeometryNaturalSpline.evaluate(
       AutoMovieGeometryNaturalSpline.create(family.knots, line.u),

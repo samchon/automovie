@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionBandProfile,
   IAutoMovieConstructionFill,
@@ -638,7 +638,7 @@ export function buildHumanBodyConstruction(
           trunkLoft = phaseTimer.measure(
             "trunkLoft",
             (): IAutoMovieViewLoft.IResult =>
-              AutoMovieCoreViewLoft.create(trunkPart),
+              AutoMovieGeometryViewLoft.create(trunkPart),
           );
           if (profile !== undefined) profile.viewLoftsBuilt += 1;
           lofts.set(trunkPart, trunkLoft);
@@ -648,7 +648,7 @@ export function buildHumanBodyConstruction(
         trunkLoft = phaseTimer.measure(
           "trunkLoft",
           (): IAutoMovieViewLoft.IResult =>
-            AutoMovieCoreViewLoft.create(trunkPart),
+            AutoMovieGeometryViewLoft.create(trunkPart),
         );
         if (profile !== undefined) profile.viewLoftsBuilt += 1;
         lofts.set(trunkPart, trunkLoft);

@@ -1,5 +1,8 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
-import { AutoMovieGeometryLoftViewRead, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadDomeHost,
   IAutoMovieLoftSectionFrame,
@@ -36,7 +39,7 @@ export function humanHeadDomeHostRadius(
         0,
       ),
   ) as [number, number];
-  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs))(
+  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(inputs))(
     Math.atan2(local[1], local[0]),
   );
   const speed: number = Math.hypot(...read.t);

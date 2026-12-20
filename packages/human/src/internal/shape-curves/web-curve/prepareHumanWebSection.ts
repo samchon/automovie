@@ -1,5 +1,8 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -20,10 +23,10 @@ export function prepareHumanWebSection(
   sense: -1 | 1,
 ): IAutoMovieResult<IHumanWebSection, IAutoMovieGeometryError, null> {
   const h: number = (down ? -sense : sense) * HUMAN_WEB_CURVE_H;
-  const on: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
-    AutoMovieCoreLoftPoint.sampler(chain, station);
+  const on: ReturnType<typeof AutoMovieGeometryLoftPoint.sampler> =
+    AutoMovieGeometryLoftPoint.sampler(chain, station);
   if (!on.success) return on;
-  const inner: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(
+  const inner: ReturnType<typeof AutoMovieGeometryLoftPoint.sampler> = AutoMovieGeometryLoftPoint.sampler(
     chain,
     station + h,
   );
@@ -32,7 +35,7 @@ export function prepareHumanWebSection(
     ...(inner.warnings ?? []),
   ];
   if (!inner.success) return { ...inner, warnings };
-  const deep: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(
+  const deep: ReturnType<typeof AutoMovieGeometryLoftPoint.sampler> = AutoMovieGeometryLoftPoint.sampler(
     chain,
     station + 2 * h,
   );

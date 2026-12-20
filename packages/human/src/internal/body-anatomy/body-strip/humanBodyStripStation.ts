@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftJet } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftJet,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -25,8 +27,8 @@ export function humanBodyStripStation(
   p0: AutoMovieVector3Tuple,
 ): IAutoMovieResult<IAutoMovieHumanBodyStrip.IAcross, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  if (AutoMovieCoreLoftJet.carries(chain)) {
-    const j: ReturnType<typeof AutoMovieCoreLoftJet.at> = AutoMovieCoreLoftJet.at(
+  if (AutoMovieGeometryLoftJet.carries(chain)) {
+    const j: ReturnType<typeof AutoMovieGeometryLoftJet.at> = AutoMovieGeometryLoftJet.at(
       chain,
       end,
       u,

@@ -1,5 +1,8 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
-import { AutoMovieGeometryEnvelope, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryEnvelope,
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEventJoinRing,
@@ -23,7 +26,7 @@ export function humanEventJoinRingParentRing(
   const sp: number =
     direction === "down" ? parent.layers[0]!.y : parent.layers[last]!.y;
   const ring: AutoMovieVector3Tuple[] = humanCalibratedValue(
-    AutoMovieCoreLoftChain.ring(
+    AutoMovieGeometryLoftChain.ring(
       parent,
       sp,
       Array.from(

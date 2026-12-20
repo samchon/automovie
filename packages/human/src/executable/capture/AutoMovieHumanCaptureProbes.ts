@@ -1,4 +1,5 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieHumanConstruction,
@@ -155,7 +156,7 @@ function hullPoints(
       const chain: IAutoMovieHumanConicSection.IChain = resolve(read(knot));
       const own: number[][] = [
         [...frame.origin],
-        ...(AutoMovieCoreViewChain.of(chain.input).fault !== null
+        ...(AutoMovieGeometryViewChain.of(chain.input).fault !== null
           ? []
           : chain.input.points.map((p: readonly number[]): number[] =>
               [0, 1, 2].map(

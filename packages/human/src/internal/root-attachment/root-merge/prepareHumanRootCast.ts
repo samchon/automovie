@@ -2,8 +2,8 @@ import {
   AutoMovieGeometryLoftFrameSource,
   AutoMovieGeometryLoftSectionSource,
   AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryViewLoft,
 } from "@automovie/geometry";
-import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -353,7 +353,7 @@ export function prepareHumanRootCast(
     const part: IAutoMovieViewPart = ensurePart();
     const loft: IAutoMovieViewLoft.IResult = measureIf(
       "rootMerge.register.loftCreate",
-      (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(part),
+      (): IAutoMovieViewLoft.IResult => AutoMovieGeometryViewLoft.create(part),
     );
     if (loft.chain === null)
       throw new Error("root merge: " + parent.name + " does not loft");

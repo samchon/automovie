@@ -1,5 +1,8 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
-import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
+import {
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewLoft,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 
 import type {
@@ -144,7 +147,7 @@ const PARAMS: IHumanMouthConstructionParams = {
 
 describe("cutHumanMouth hostSurface and loft reuse", (): void => {
   test("jaw and gonion observations follow the lip valley independently of orbit and mouth breadth", (): void => {
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(syntheticFace());
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(syntheticFace());
     const surface: IAutoMovieSolidSurface | null = loft.surface;
     assert.ok(surface !== null);
     let globeReads: number = 0;
@@ -206,7 +209,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
   test("reuses a supplied hostSurface bit-identically with zero extra trunk lofting and refuses mismatched names", (): void => {
     const trunk: IAutoMovieViewPart = syntheticFace();
     const preLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     assert.ok(preLoft.surface !== null);
 
     let frontReads: number = 0;
@@ -284,7 +287,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     );
     const sac: IAutoMovieViewPart | undefined = sources.get("mouth.sac");
     assert.ok(sac !== undefined);
-    const lofted: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(sac);
+    const lofted: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(sac);
     assert.ok(lofted.surface !== null && lofted.chain !== null);
     const rawSurface: IAutoMovieSolidSurface = lofted.surface;
     assert.ok(rawSurface.point !== undefined);
@@ -337,7 +340,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
   test("readHumanMouthInputs matches direct Newton projection with reduced jet calls and uses surface.point for chin", (): void => {
     const trunk: IAutoMovieViewPart = syntheticFace();
     const preLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     assert.ok(preLoft.surface !== null);
     const rawSurface: IAutoMovieSolidSurface = preLoft.surface;
     assert.ok(rawSurface.point !== undefined);
@@ -551,7 +554,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
   test("cutHumanMouth internal includeAperture=false skips 512 aperture projections with bit-identical node and oral anatomy", (): void => {
     const trunk: IAutoMovieViewPart = syntheticFace();
     const preLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     assert.ok(preLoft.surface !== null);
     const rawSurface: IAutoMovieSolidSurface = preLoft.surface;
 
@@ -738,7 +741,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     let pointCalls: number = 0;
     let chartCalls: number = 0;
     let paramsReads: number = 0;
-    const faceLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
+    const faceLoft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(
       syntheticFace(),
     );
     assert.ok(faceLoft.surface !== null);
@@ -841,7 +844,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
 
     const trunk: IAutoMovieViewPart = syntheticFace();
     const preLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     assert.ok(preLoft.surface !== null);
     const sharedProfile: IHumanConstructionProfile =
       createHumanConstructionProfile();

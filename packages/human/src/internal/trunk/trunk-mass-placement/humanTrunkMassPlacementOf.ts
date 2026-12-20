@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -74,8 +74,8 @@ export function humanTrunkMassPlacementOf(
       "an apex within its actual source wall",
       "construction",
     ), warnings };
-  const point: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
-    AutoMovieCoreLoftSectionNative.point(values);
+  const point: ReturnType<typeof AutoMovieGeometryLoftSectionNative.point> =
+    AutoMovieGeometryLoftSectionNative.point(values);
   if (point.warnings !== undefined) warnings.push(...point.warnings);
   if (!point.success) return { ...point, warnings };
   const crossing: ReturnType<typeof humanTrunkSectionCrossing> = humanTrunkSectionCrossing(

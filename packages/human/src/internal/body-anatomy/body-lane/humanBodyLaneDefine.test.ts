@@ -1,5 +1,7 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
-import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMeshCrossingQuery,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { IAutoMovieConstructionNode, IAutoMovieConstructionRealization } from "@automovie/interface";
@@ -67,7 +69,7 @@ test.each([
   const lane: typeof defined.value.lane = defined.value.lane;
   if (lane.root === null) assert.fail(JSON.stringify(lane.diagnostics));
   const realized: IAutoMovieConstructionRealization.IWithoutSkin =
-    AutoMovieCoreConstruction.realize(
+    AutoMovieGeometryConstruction.realize(
       { name: "body", root: lane.root },
       {
         chord: lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES,
@@ -91,7 +93,7 @@ test.each([
       branch = branch.host;
     assert.ok(branch.type === "join");
     const hand: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(
+      AutoMovieGeometryConstruction.realize(
         { name: arm, root: branch.part },
         {
           chord: lane.limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES,

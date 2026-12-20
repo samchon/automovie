@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryConstructionViews,
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometrySolidVector,
@@ -7,7 +8,6 @@ import {
   AutoMovieGeometryViewOutlineRead,
   AutoMovieGeometryViewParameter,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
@@ -131,8 +131,8 @@ export function humanMassSourceRebase(
       AutoMovieGeometryLoftViewRead.values(prepared.value, 0);
     if (values.warnings !== undefined) warnings.push(...values.warnings);
     if (!values.success) return { ...values, warnings };
-    const shape: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
-      AutoMovieCoreLoftSectionNative.point(values.value);
+    const shape: ReturnType<typeof AutoMovieGeometryLoftSectionNative.point> =
+      AutoMovieGeometryLoftSectionNative.point(values.value);
     if (shape.warnings !== undefined) warnings.push(...shape.warnings);
     if (!shape.success) return { ...shape, warnings };
     const rootShape: typeof shape.value = shape.value;

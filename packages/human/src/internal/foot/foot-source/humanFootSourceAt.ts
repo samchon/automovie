@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
-import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+} from "@automovie/geometry";
 import type { IAutoMovieHumanFootSource } from "@automovie/interface";
 
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
@@ -21,9 +23,9 @@ export function humanFootSourceAt(
   const values = valuesResult.value;
   const jets = AutoMovieGeometryLoftViewRead.jets(owner.field, station);
   return {
-    phase: humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(values)),
+    phase: humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(values)),
     jet:
-      !jets.success ? null : humanCalibratedSection(AutoMovieCoreLoftSectionNative.jet(jets.value)),
+      !jets.success ? null : humanCalibratedSection(AutoMovieGeometryLoftSectionNative.jet(jets.value)),
     unavailable: !jets.success ? humanResultReason(jets) : null,
   };
 }

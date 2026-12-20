@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   IAutoMovieHumanNail,
   IAutoMovieHumanNailLoop,
@@ -43,7 +43,7 @@ export function humanNailLoopCreate(
   function ring(station: number, phase: number): [number, number] {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const p: number[] = humanCalibratedValue(
-      AutoMovieCoreLoftPoint.point(plate, station, phase),
+      AutoMovieGeometryLoftPoint.point(plate, station, phase),
     );
     const d: number[] = [0, 1, 2].map(
       (k: number): number => p[k]! - frame.origin[k]!,
@@ -120,7 +120,7 @@ export function humanNailLoopCreate(
   function outside(clock: number, share: number): boolean {
     const [s, t]: [number, number] = chart(clock, share);
     const found: ICreateFound | null = over(
-      humanCalibratedValue(AutoMovieCoreLoftPoint.point(host, s, t)),
+      humanCalibratedValue(AutoMovieGeometryLoftPoint.point(host, s, t)),
     );
     return found === null || found.gap > 0;
   }
@@ -143,7 +143,7 @@ export function humanNailLoopCreate(
   }
   const [s, t]: [number, number] = chart(0, shape[0]!);
   const seed: ICreateSeed | null = over(
-    humanCalibratedValue(AutoMovieCoreLoftPoint.point(host, s, t)),
+    humanCalibratedValue(AutoMovieGeometryLoftPoint.point(host, s, t)),
   );
   if (seed === null)
     throw new Error("nail loop: " + nail.plate.name + "'s curve has no point on the plate at clock 0");

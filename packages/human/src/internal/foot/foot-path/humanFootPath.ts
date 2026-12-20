@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -20,11 +22,11 @@ export function humanFootPath(
   phases: number[],
   scale: number,
 ): IAutoMovieResult<IAutoMovieHumanFootSurface.IPath, IAutoMovieGeometryError, null> {
-  const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
-    AutoMovieCoreLoftChain.ring(address.chain, address.station, phases);
+  const ring: ReturnType<typeof AutoMovieGeometryLoftChain.ring> =
+    AutoMovieGeometryLoftChain.ring(address.chain, address.station, phases);
   if (!ring.success) return ring;
-  const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-    AutoMovieCoreLoftChain.placement(address.chain, address.station);
+  const placed: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+    AutoMovieGeometryLoftChain.placement(address.chain, address.station);
   const warnings: IAutoMovieGeometryError[] = [
     ...(ring.warnings ?? []),
     ...(placed.warnings ?? []),

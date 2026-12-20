@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometryViewOutlineRead,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadEarRidge,
   IAutoMovieLoftViewSource,
@@ -76,6 +76,6 @@ export function humanHeadEarRidgePort(
           reading.stationJet![1],
       ) as [number, number, number],
     ],
-    phase: humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs)),
+    phase: humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(inputs)),
   };
 }

@@ -12,7 +12,7 @@ import { humanSiteViewPartLoft } from "../../internal/calibration/site-view-part
 /**
  * A body part lofted from view knots at named sites: the composition every
  * body part shares between its own laws and the view-to-section operator
- * (`AutoMovieCoreViewLoft`), so the trunk, the limbs and the digits differ
+ * (`AutoMovieGeometryViewLoft`), so the trunk, the limbs and the digits differ
  * only in their axis and their knots.
  *
  * Knots. Each site stands at a station of the part's axis and gives the four

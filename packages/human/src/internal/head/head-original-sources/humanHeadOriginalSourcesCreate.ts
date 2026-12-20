@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadComposer,
@@ -142,7 +142,7 @@ export function humanHeadOriginalSourcesCreate(
           host.lofts.get(name);
         if (previous !== undefined) return previous;
         const result: IAutoMovieViewLoft.IResult =
-          part === mass ? base.loft() : AutoMovieCoreViewLoft.create(part);
+          part === mass ? base.loft() : AutoMovieGeometryViewLoft.create(part);
         host.lofts.set(name, result);
         return result;
       },

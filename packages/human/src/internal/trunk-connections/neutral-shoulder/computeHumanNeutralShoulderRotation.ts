@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -142,7 +144,7 @@ function samplePositiveSkin(
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
   for (const station of stations) {
     const point: (phase: number) => AutoMovieVector3Tuple =
-      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
+      humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(chain, station));
     for (const phase of phases) {
       const sample: AutoMovieVector3Tuple = point(phase);
       if (sample[2] > 0) visit(sample);

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { Session } from "node:inspector/promises";
 
-import { AutoMovieCoreConstruction, AutoMovieCoreGeometry, AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryConstruction, AutoMovieGeometryLoftViewFullSource } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -401,7 +402,7 @@ function reposeSyntheticFamily(
 }
 
 /**
- * Sample a real `AutoMovieCoreLoftViewFullSource` over given stations and
+ * Sample a real `AutoMovieGeometryLoftViewFullSource` over given stations and
  * phases into a triangulated mesh strip, returning positions (m), normalized
  * `[0, 1]` coordinates, and per-vertex `(station, phase)` ground truth.
  */
@@ -416,7 +417,7 @@ function samplePartToMesh(params: {
   readonly indices: number[];
   readonly samples: { readonly station: number; readonly phase: number }[];
 } {
-  const fullRes = AutoMovieCoreLoftViewFullSource.create(params.part);
+  const fullRes = AutoMovieGeometryLoftViewFullSource.create(params.part);
   assert.equal(fullRes.success, true, `failed full source for ${params.part.name}`);
   const reader: IAutoMovieLoftViewFullSource.IReader = fullRes.value!;
   const sMin: number = Math.min(...params.stations);
@@ -919,7 +920,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       [],
     );
 
-    // Verify pointwise parity against real AutoMovieCoreLoftViewFullSource
+    // Verify pointwise parity against real AutoMovieGeometryLoftViewFullSource
     // AND verify caliper comparison <= 1.5 mm at every anatomical site!
     const caliperErrorsMm: number[] = [];
     const ownerChecks: readonly {
@@ -934,7 +935,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     ];
 
     for (const check of ownerChecks) {
-      const fullRes = AutoMovieCoreLoftViewFullSource.create(check.oraclePart);
+      const fullRes = AutoMovieGeometryLoftViewFullSource.create(check.oraclePart);
       assert.equal(fullRes.success, true);
       const reader: IAutoMovieLoftViewFullSource.IReader = fullRes.value!;
       const startV: number = ownerVertexStart[check.ownerIdx]!;
@@ -1083,7 +1084,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       const part: IAutoMovieViewPart = makeCylinderPart(
         "trunk", [0, 950, 0], [0, 1040, 0], [1, 0, 0], 25, [0, 40, 90],
       );
-      AutoMovieCoreConstruction.realize({
+      AutoMovieGeometryConstruction.realize({
         name: "shell", root: { type: "source", name: part.name, source: "shell" },
       }, { sources: new Map([["shell", part]]), chord: 0.001 });
       transferHumanBodyWeights({

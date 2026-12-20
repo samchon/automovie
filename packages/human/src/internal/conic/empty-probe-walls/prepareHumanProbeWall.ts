@@ -1,4 +1,5 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
@@ -38,7 +39,7 @@ export function prepareHumanProbeWall(
     family,
     axis,
     section: (station: number): IAutoMovieViewChain.ISection =>
-      AutoMovieCoreViewChain.of(resolve(read(station)).input),
+      AutoMovieGeometryViewChain.of(resolve(read(station)).input),
     spacing: (station: number): number => girthAt(station) / count,
   };
 }

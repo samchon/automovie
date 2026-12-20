@@ -1,5 +1,7 @@
-import { AutoMovieCoreSolidChain } from "@automovie/core";
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidChain,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
@@ -53,8 +55,8 @@ test.each([0.85, 1.15])("scaled neck and shoulder share both incident charts at 
   assert.deepEqual(diagnostics, []);
   const charts: Map<string, Map<number, IAutoMovieSolidSurface.IJet>> = new Map();
   for (const face of output.body.faces) {
-    const surface: ReturnType<typeof AutoMovieCoreSolidChain.surface> =
-      AutoMovieCoreSolidChain.surface(output.chains.find((c) => c.name === face.chain)!);
+    const surface: ReturnType<typeof AutoMovieGeometrySolidChain.surface> =
+      AutoMovieGeometrySolidChain.surface(output.chains.find((c) => c.name === face.chain)!);
     assert.ok(surface.success);
     const jets: Map<number, IAutoMovieSolidSurface.IJet> = new Map();
     charts.set(face.chain, jets);
@@ -91,7 +93,7 @@ test.each([0.85, 1.15])("scaled neck and shoulder share both incident charts at 
         const arm: boolean = a === "arm";
         const ribbon: IAutoMovieSolidSurface.IJet = arm ? other : j;
         const wall: IAutoMovieSolidSurface.IJet = arm ? j : other;
-        // AutoMovieCoreSolidBlendChain interpolates phase with a periodic
+        // AutoMovieGeometrySolidBlendChain interpolates phase with a periodic
         // cubic. Check its tangent plane against the chord sagitta of one
         // column on a unit circle, in addition to the exact cross derivative.
         const turn: number = V.norm(V.cross(normal(wall), normal(ribbon)));

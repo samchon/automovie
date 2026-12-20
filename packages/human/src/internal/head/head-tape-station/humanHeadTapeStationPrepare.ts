@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
-import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -34,7 +36,7 @@ export function humanHeadTapeStationPrepare(
    */
   function native(): IAutoMovieLoftSectionNative.ICurve {
     curve ??=
-      humanCalibratedValue(AutoMovieCoreLoftSectionNative.curve(inputs));
+      humanCalibratedValue(AutoMovieGeometryLoftSectionNative.curve(inputs));
     return curve;
   }
   return {

@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -31,7 +31,7 @@ test("the realized antihelix bifurcates while the scapha separates it from the h
       get loft(): never { throw new Error("Unexpected raw loft request"); },
     })),
   });
-  const result = AutoMovieCoreConstruction.realize(tree, {
+  const result = AutoMovieGeometryConstruction.realize(tree, {
     chord: 0.00005, skin: false, sources,
   });
   assert.deepEqual(result.diagnostics, []);

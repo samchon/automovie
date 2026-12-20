@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
@@ -14,7 +14,7 @@ export function humanTrunkNeckSeatRingAt(
   neck: IAutoMovieLoftChain,
   y: number,
 ): [number, number, number][] {
-  return humanCalibratedValue(AutoMovieCoreLoftChain.ring(
+  return humanCalibratedValue(AutoMovieGeometryLoftChain.ring(
     neck,
     y,
     Array.from(

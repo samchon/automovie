@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
@@ -52,7 +54,7 @@ export function separateHumanThighSections(
     throw new Error("thigh separation refinementTolerance must be positive");
 
   const read: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(left));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(left));
   const stations: number[] = left.side.positive.knots
     .map(({ station }: IAutoMovieViewPart.IKnot): number => station)
     .filter((s: number): boolean => s >= read.domain[0] && s <= kneeStation);

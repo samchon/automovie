@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
-import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
+import {
+  AutoMovieGeometryNaturalSpline,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicRecentre,
@@ -105,7 +107,7 @@ export function humanConicRecentreShift(
           s +
           " is not the same chain about the new origin (an extreme changes side or a guide stands at its box bound)",
       );
-    const fault: string | null = AutoMovieCoreViewChain.of(b).fault;
+    const fault: string | null = AutoMovieGeometryViewChain.of(b).fault;
     if (fault !== null)
       throw new Error(
         "recentre: the section at " +

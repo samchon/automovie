@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftSection,
   AutoMovieGeometryLoftSectionConnect,
   AutoMovieGeometryLoftSectionSource,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSection } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -116,7 +116,7 @@ export function humanTrunkNeckSeatLayer(
       ? {}
       : { liftCurvatures: [...a.liftCurvatures] }),
   };
-  if (AutoMovieCoreLoftSection.present(neck)) {
+  if (AutoMovieGeometryLoftSection.present(neck)) {
     const field: ReturnType<typeof AutoMovieGeometryLoftSectionConnect.capture> =
       AutoMovieGeometryLoftSectionConnect.capture(neck, a.y);
     if (field.warnings !== undefined) warnings.push(...field.warnings);

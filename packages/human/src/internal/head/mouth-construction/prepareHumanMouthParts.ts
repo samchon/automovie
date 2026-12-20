@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionNode,
@@ -53,13 +53,13 @@ export function prepareHumanMouthParts(
     scopedSources: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieConstructionRealization.IRealization {
     const realizationProfile:
-      | AutoMovieCoreConstruction.IRealizationProfile
+      | AutoMovieGeometryConstruction.IRealizationProfile
       | undefined =
       options?.onRealizeProfile === undefined
         ? undefined
-        : AutoMovieCoreConstruction.createRealizationProfile();
+        : AutoMovieGeometryConstruction.createRealizationProfile();
     const result: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(
+      AutoMovieGeometryConstruction.realize(
         { name, root },
         {
           chord,

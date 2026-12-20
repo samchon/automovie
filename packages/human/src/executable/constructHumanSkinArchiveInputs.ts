@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanOralAnatomy,
@@ -29,7 +29,7 @@ export function constructHumanSkinArchiveInputs(
     readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
     readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
     readonly profile?: IHumanConstructionProfile;
-    readonly realizationProfile?: AutoMovieCoreConstruction.IRealizationProfile;
+    readonly realizationProfile?: AutoMovieGeometryConstruction.IRealizationProfile;
   },
 ): IHumanCaptureSkinFallback {
   if (provider.sourceDigest() !== spec.specimenDigest)
@@ -37,7 +37,7 @@ export function constructHumanSkinArchiveInputs(
   const person: string = spec.revision;
   const profile: IHumanConstructionProfile | undefined = hooks?.profile;
   const realizationProfile:
-    | AutoMovieCoreConstruction.IRealizationProfile
+    | AutoMovieGeometryConstruction.IRealizationProfile
     | undefined = hooks?.realizationProfile;
   hooks?.phase?.("construction");
   const placed: ReturnType<IHumanAssemblyProvider["assemble"]> = provider.assemble(
@@ -101,7 +101,7 @@ export function constructHumanSkinArchiveInputs(
           Object.entries(spec.eyeGrid),
         );
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieCoreConstruction.realize(
+    AutoMovieGeometryConstruction.realize(
       {
         name: `${person}.body`,
         root: declared.root,

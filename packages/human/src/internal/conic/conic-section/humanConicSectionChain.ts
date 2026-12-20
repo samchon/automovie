@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieViewChain,
@@ -11,7 +11,7 @@ export function humanConicSectionChain(
   values: readonly number[],
   layout: IAutoMovieHumanConicSection.ILayout,
 ): IAutoMovieViewChain.ISection {
-  return AutoMovieCoreViewChain.of(
+  return AutoMovieGeometryViewChain.of(
     humanConicSectionResolve(values, layout).input,
   );
 }

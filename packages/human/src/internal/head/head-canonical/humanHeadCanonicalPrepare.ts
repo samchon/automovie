@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
-import { AutoMovieGeometryViewCurves } from "@automovie/geometry";
+import {
+  AutoMovieGeometryViewCurves,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanEar,
@@ -221,7 +223,7 @@ export function humanHeadCanonicalPrepare(
       const part: IAutoMovieViewPart = lowerSource(placement);
       const value: IAutoMovieHumanNeckConstruction.IOutput = {
         part,
-        loft: AutoMovieCoreViewLoft.create(part),
+        loft: AutoMovieGeometryViewLoft.create(part),
       };
       lower = { placement, value };
       return value;

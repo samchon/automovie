@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
-import { AutoMovieGeometryViewJointedPath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryViewChain,
+  AutoMovieGeometryViewJointedPath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewAxis,
@@ -49,7 +51,7 @@ export function humanF1PathLawFolds(
         const section: IAutoMovieViewChain.ISection = humanConicSectionChain(read(station), family.layout);
         if (section.fault !== null)
           throw new Error("section of " + family.name + " at " + station + ": " + section.fault);
-        concave = AutoMovieCoreViewChain.radius(section, Math.atan2(dot(bend, jet.value.v), dot(bend, jet.value.u)));
+        concave = AutoMovieGeometryViewChain.radius(section, Math.atan2(dot(bend, jet.value.v), dot(bend, jet.value.u)));
       }
       const least: number | null = concave === null ? null : humanF1PathLawHalfLeast(turn.angle, concave);
       return { centre: names[turn.centre] ?? String(turn.centre), station, half: turn.half, angle: turn.angle, concave, least, margin: least === null ? null : turn.half / least };

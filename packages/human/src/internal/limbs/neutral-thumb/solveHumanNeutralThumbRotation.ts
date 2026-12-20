@@ -1,5 +1,8 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
-import { AutoMovieGeometrySolidFoot, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidFoot,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -65,10 +68,10 @@ export function solveHumanNeutralThumbRotation(
       "neutral thumb solver requires a thumb family with at least two centres and knots",
     );
 
-  const thumbLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
+  const thumbLoft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(
     humanConicLoftSource(thumbFamily),
   );
-  const handLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
+  const handLoft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(
     humanConicLoftSource(handFamily),
   );
   const thumbSheet: IAutoMovieSolidSurface | null = thumbLoft.surface;

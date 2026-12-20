@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryConstructionPortCurve,
+  AutoMovieGeometryLoftViewFullSource,
   AutoMovieGeometryPeriodicCubic,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
@@ -35,7 +35,7 @@ export function resolveHumanF1NativeRoot(
 ): IAutoMovieHumanF1NativeRoot.IRootSpec {
   const { original, parent, scale, reader, candidate, placement }: IInput = input;
   const child: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(candidate),
+    AutoMovieGeometryLoftViewFullSource.create(candidate),
   );
   const cut: IAutoMovieHumanF1NativeRoot.ILevelResult = prepareHumanF1RootLevel(
     {
@@ -193,8 +193,8 @@ export function resolveHumanF1NativeRoot(
   const inspect: IAutoMovieHumanF1NativeRoot.IRootSpec["inspect"] = (
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanF1NativeRoot.IInspection[] => {
-    const final: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
-      AutoMovieCoreLoftViewFullSource.create(part);
+    const final: ReturnType<typeof AutoMovieGeometryLoftViewFullSource.create> =
+      AutoMovieGeometryLoftViewFullSource.create(part);
     return rows.map(
       (
         row: IAutoMovieHumanF1NativeRoot.IRootRow,
@@ -281,9 +281,9 @@ export function resolveHumanF1NativeRoot(
     )
       throw new Error("original seed window must be ordered");
     const before: IAutoMovieLoftViewFullSource.IReader =
-      humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(beforePart));
+      humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(beforePart));
     const after: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-      AutoMovieCoreLoftViewFullSource.create(afterPart),
+      AutoMovieGeometryLoftViewFullSource.create(afterPart),
     );
     const controls: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"] = [
       old.from,

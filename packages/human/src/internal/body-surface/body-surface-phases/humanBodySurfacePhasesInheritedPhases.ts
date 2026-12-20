@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryLoftChain,
   AutoMovieGeometryLoftFrame,
   AutoMovieGeometryLoftFrameSource,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceContext,
@@ -29,7 +29,7 @@ export function humanBodySurfacePhasesInheritedPhases(
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   // Dense samples of the chain's own section at this station.
   const n: number = Math.max(1024, 8 * target.order);
-  const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
+  const sampled: ReturnType<typeof AutoMovieGeometryLoftChain.ring> = AutoMovieGeometryLoftChain.ring(
     target,
     station,
     Array.from(

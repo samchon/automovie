@@ -1,5 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieGeometryLoftViewFullSource } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieLoftViewFullSource,
@@ -158,10 +158,10 @@ describe("separateHumanThighSections", () => {
       makeSyntheticLegPair(65, 70, 30);
     const [outLeft, outRight]: [IAutoMovieViewPart, IAutoMovieViewPart] =
       separateHumanThighSections(left, right, 400, PARAMS);
-    const readL: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
-      AutoMovieCoreLoftViewFullSource.create(outLeft);
-    const readR: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
-      AutoMovieCoreLoftViewFullSource.create(outRight);
+    const readL: ReturnType<typeof AutoMovieGeometryLoftViewFullSource.create> =
+      AutoMovieGeometryLoftViewFullSource.create(outLeft);
+    const readR: ReturnType<typeof AutoMovieGeometryLoftViewFullSource.create> =
+      AutoMovieGeometryLoftViewFullSource.create(outRight);
     assert.ok(readL.success && readR.success);
 
     for (const s of [0, 50, 100, 200, 300, 400]) {

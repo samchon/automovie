@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidChain } from "@automovie/core";
+import { AutoMovieGeometrySolidChain } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyTree,
   IAutoMovieLoftChain,
@@ -40,10 +40,10 @@ export function prepareHumanBodyBoundary(
 
   function bind(
     chain: IAutoMovieLoftChain,
-  ): ReturnType<typeof AutoMovieCoreSolidChain.surface> {
+  ): ReturnType<typeof AutoMovieGeometrySolidChain.surface> {
     const existing: IAutoMovieSolidSurface | undefined = surfaces.get(chain);
     if (existing !== undefined) return { success: true, value: existing };
-    const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> = AutoMovieCoreSolidChain.surface(
+    const made: ReturnType<typeof AutoMovieGeometrySolidChain.surface> = AutoMovieGeometrySolidChain.surface(
       chain,
     );
     if (made.success && made.warnings === undefined)

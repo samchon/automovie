@@ -1,5 +1,8 @@
-import { AutoMovieCoreConstruction, AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMeshCrossingQuery,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -24,7 +27,7 @@ test.each(["reference", "master"] as const)("the %s eye pockets share the head w
   assert.throws(() => AutoMovieHumanHeadEyeMargin.prepare(head, head.originals(["nose"])));
   const originals = head.originals(["head.mass", "nose"]);
   const openings = AutoMovieHumanHeadEyeMargin.prepare(head, originals, detail);
-  const host = AutoMovieCoreConstruction.realize(openings.construction, {
+  const host = AutoMovieGeometryConstruction.realize(openings.construction, {
     chord: 0.00005, skin: true, sources: originals.sources,
   });
   assert.deepEqual(host.diagnostics, []);

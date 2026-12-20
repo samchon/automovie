@@ -1,5 +1,7 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -91,7 +93,7 @@ export function attachHumanEyelidPort(
   } else {
     let trunkLoft: IAutoMovieViewLoft.IResult | undefined = lofts?.get(trunk);
     if (trunkLoft === undefined) {
-      trunkLoft = AutoMovieCoreViewLoft.create(trunk);
+      trunkLoft = AutoMovieGeometryViewLoft.create(trunk);
       lofts?.set(trunk, trunkLoft);
     }
     surface = trunkLoft.surface;
@@ -246,7 +248,7 @@ export function attachHumanEyelidPort(
     const side: 1 | -1 = index === 0 ? 1 : -1;
     let lofted: IAutoMovieViewLoft.IResult | undefined = lofts?.get(pocket);
     if (lofted === undefined) {
-      lofted = AutoMovieCoreViewLoft.create(pocket);
+      lofted = AutoMovieGeometryViewLoft.create(pocket);
       lofts?.set(pocket, lofted);
     }
     const wall: IAutoMovieSolidSurface | null = lofted.surface;

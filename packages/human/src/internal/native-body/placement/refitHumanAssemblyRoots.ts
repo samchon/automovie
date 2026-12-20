@@ -1,5 +1,8 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
-import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryNaturalSpline,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -91,7 +94,7 @@ export function refitHumanAssemblyRoots(
       (_: unknown, j: number): [number, number] => {
         const psi: number = (2 * Math.PI * j) / (4 * columns);
         const p: IHumanTrunkChartPoint = chart(
-          humanCalibratedValue(AutoMovieCoreLoftPoint.point(chain, along(psi), psi)),
+          humanCalibratedValue(AutoMovieGeometryLoftPoint.point(chain, along(psi), psi)),
         );
         const floor: number =
           armpit.station -
@@ -152,7 +155,7 @@ export function refitHumanAssemblyRoots(
         ...params.legacyPorts.breastChestMm,
       ]);
     const railAt: (t: number) => number[] = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, rail),
+      AutoMovieGeometryLoftPoint.sampler(chain, rail),
     );
     const columns: number = params.bands.shoulderColumns;
     const ring: number[][] = Array.from(
@@ -226,7 +229,7 @@ export function refitHumanAssemblyRoots(
         const psi: number = (2 * Math.PI * j) / (4 * columns);
         return chart(
           humanCalibratedValue(
-            AutoMovieCoreLoftPoint.point(chain, along(psi), psi),
+            AutoMovieGeometryLoftPoint.point(chain, along(psi), psi),
           ),
         );
       },

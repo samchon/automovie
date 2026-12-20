@@ -1,5 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -1072,7 +1072,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     );
 
     // 3. Both `sampleSplineLoftGrid` and direct `sampleViewPartGrid` (bypassing
-    //    `AutoMovieCoreViewLoft.create`) match `AutoMovieCoreLoftPoint.sampler`
+    //    `AutoMovieGeometryViewLoft.create`) match `AutoMovieGeometryLoftPoint.sampler`
     //    to machine precision across all rows and phases including the distal cap.
     const stations: number[] = Array.from(
       { length: 19 },
@@ -1122,7 +1122,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     for (let i: number = 0; i < gridRows; ++i) {
       const s: number = i === gridRows - 1 ? 26 : gridPitch * i;
       const at: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(loft.chain, s));
+        humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(loft.chain, s));
       for (let j: number = 0; j < gridPhases; ++j) {
         const ref: AutoMovieVector3Tuple = at((twoPi * j) / gridPhases);
         const off: number = (i * gridPhases + j) * 3;

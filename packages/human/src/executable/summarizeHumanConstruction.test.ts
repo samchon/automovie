@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 
 import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 import { createHumanConstructionProfile } from "../internal/construction-profile/createHumanConstructionProfile";
@@ -16,19 +16,19 @@ test("detached realization phases count once inside enclosing stages", (): void 
   );
   construction.phases["leaf.partBuild"] = { calls: 4, exclusiveMs: 12 };
   construction.phases.trunkLoft = { calls: 1, exclusiveMs: 5 };
-  const body: AutoMovieCoreConstruction.IRealizationProfile =
-    AutoMovieCoreConstruction.createRealizationProfile();
+  const body: AutoMovieGeometryConstruction.IRealizationProfile =
+    AutoMovieGeometryConstruction.createRealizationProfile();
   body.totalMs = 40;
   body.phases["leaf.loft"] = { calls: 2, exclusiveMs: 8 };
   body.phases["diff.trace"] = { calls: 1, exclusiveMs: 20 };
   body.phases["mesh.grid"] = { calls: 3, exclusiveMs: 12 };
-  const eye: AutoMovieCoreConstruction.IRealizationProfile =
-    AutoMovieCoreConstruction.createRealizationProfile();
+  const eye: AutoMovieGeometryConstruction.IRealizationProfile =
+    AutoMovieGeometryConstruction.createRealizationProfile();
   eye.totalMs = 8;
   eye.phases["mesh.draw"] = { calls: 2, exclusiveMs: 8 };
   construction.eyeRealization = eye;
-  const jaw: AutoMovieCoreConstruction.IRealizationProfile =
-    AutoMovieCoreConstruction.createRealizationProfile();
+  const jaw: AutoMovieGeometryConstruction.IRealizationProfile =
+    AutoMovieGeometryConstruction.createRealizationProfile();
   jaw.totalMs = 27;
   jaw.phases["merge.trace"] = { calls: 4, exclusiveMs: 27 };
   construction.mouthRealizations = { jaw };

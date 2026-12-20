@@ -1,4 +1,4 @@
-import type { AutoMovieCoreConstruction } from "@automovie/core";
+import type { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 /**
@@ -22,10 +22,10 @@ export interface IHumanMouthPreparationOptions {
    */
   readonly collarRows?: number;
 
-  /** Optional per-face chord overrides forwarded to `AutoMovieCoreConstruction.realize`. */
+  /** Optional per-face chord overrides forwarded to `AutoMovieGeometryConstruction.realize`. */
   readonly chords?: ReadonlyMap<string, number>;
 
-  /** Optional per-face display-grid overrides forwarded to `AutoMovieCoreConstruction.realize`. */
+  /** Optional per-face display-grid overrides forwarded to `AutoMovieGeometryConstruction.realize`. */
   readonly grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>;
 
   /** Display-grid budget applied to every `mouth.tooth.*` face when not explicitly listed in `grid`. */
@@ -44,6 +44,6 @@ export interface IHumanMouthPreparationOptions {
    */
   readonly onRealizeProfile?: (
     name: string,
-    profile: AutoMovieCoreConstruction.IRealizationProfile,
+    profile: AutoMovieGeometryConstruction.IRealizationProfile,
   ) => void;
 }

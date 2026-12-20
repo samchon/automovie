@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -54,7 +56,7 @@ export function humanLegCrotchRootOf(
     if (found === undefined)
       rows.set(
         run,
-        (found = humanCalibratedValue(AutoMovieCoreLoftChain.ring(
+        (found = humanCalibratedValue(AutoMovieGeometryLoftChain.ring(
           trunk,
           y - run,
           ringPhases,

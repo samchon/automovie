@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -41,8 +41,8 @@ export function solveHumanRootShoulder(
   const fields: number[] = values.map((r: number[]): number => r[knot]!);
   function reach(rho: number): number {
     fields[row] = rho;
-    return AutoMovieCoreViewChain.radius(
-      AutoMovieCoreViewChain.of(resolve(fields).input),
+    return AutoMovieGeometryViewChain.radius(
+      AutoMovieGeometryViewChain.of(resolve(fields).input),
       phase,
     );
   }

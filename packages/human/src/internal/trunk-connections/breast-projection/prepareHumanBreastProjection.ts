@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryConstructionPortCurve,
+  AutoMovieGeometryLoftViewFullSource,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -45,7 +45,7 @@ export function prepareHumanBreastProjection(
   if (trunk === undefined)
     throw new Error("breast projection: original trunk source is absent");
   const reader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(trunk));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(trunk));
 
   const centres: readonly AutoMovieVector3Tuple[] =
     original.body.breast.centres;

@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionJoin,
@@ -309,7 +309,7 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
       const rings: AutoMovieVector3Tuple[][] = [...stations, ...dome].map(
         (s: number): AutoMovieVector3Tuple[] => {
           const pt: (t: number) => AutoMovieVector3Tuple =
-            humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
+            humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(chain, s));
           return Array.from(
             { length: 240 },
             (_: unknown, k: number): AutoMovieVector3Tuple =>

@@ -1,5 +1,8 @@
-import { AutoMovieCoreConstruction, AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieCoreGeometry } from "@automovie/core";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -117,7 +120,7 @@ describe("humanOralSac", (): void => {
   });
 
   const sac: ReturnType<typeof humanOralSac> = humanOralSac(mouth, PARAMS);
-  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
     { name: sac.part.name, root: { type: "source", name: sac.part.name, source: sac.part.name } },
     { chord: 0.0002, sources: new Map([[sac.part.name, sac.part]]) },
   );

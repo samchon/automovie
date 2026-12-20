@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieCoreSolidChain } from "@automovie/core";
+import { AutoMovieGeometrySolidChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionChartPoint,
@@ -54,8 +54,8 @@ export function makeTrimmedHumanBody(shift: number): IAutoMovieHumanBodyTree.IOu
   const chain: IAutoMovieLoftChain | undefined =
     uncut.chains.find((c: IAutoMovieLoftChain): boolean => c.name === "blend");
   assert.ok(chain);
-  const surface: ReturnType<typeof AutoMovieCoreSolidChain.surface> =
-    AutoMovieCoreSolidChain.surface(chain);
+  const surface: ReturnType<typeof AutoMovieGeometrySolidChain.surface> =
+    AutoMovieGeometrySolidChain.surface(chain);
   assert.ok(surface.success);
   const guesses: IAutoMovieConstructionChartPoint[] = [
     { station: 0.003, phase: 1 },

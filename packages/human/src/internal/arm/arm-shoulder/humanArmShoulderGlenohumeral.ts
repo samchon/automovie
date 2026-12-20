@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -30,7 +30,7 @@ export function humanArmShoulderGlenohumeral(
   const radius: number = rootRadius(upper, calibration, side);
   const below: number = HUMAN_ARM_BONES_ACROMION * acromionRadiale;
   function deltoid(y: number): AutoMovieVector3Tuple {
-    const cap: AutoMovieVector3Tuple[] = humanCalibratedValue(AutoMovieCoreLoftChain.ring(
+    const cap: AutoMovieVector3Tuple[] = humanCalibratedValue(AutoMovieGeometryLoftChain.ring(
       upper,
       Math.min(hi, Math.max(lo, y)),
       PHASES,
@@ -56,13 +56,13 @@ export function humanArmShoulderGlenohumeral(
     let a: number = Math.max(lo, from);
     let b: number = hi;
     if (
-      !inside(humanCalibratedValue(AutoMovieCoreLoftChain.ring(upper, a, PHASES)), x, z)
+      !inside(humanCalibratedValue(AutoMovieGeometryLoftChain.ring(upper, a, PHASES)), x, z)
     )
       return a;
     for (let i: number = 0; i < STEPS; i++) {
       const m: number = (a + b) / 2;
       if (
-        inside(humanCalibratedValue(AutoMovieCoreLoftChain.ring(upper, m, PHASES)), x, z)
+        inside(humanCalibratedValue(AutoMovieGeometryLoftChain.ring(upper, m, PHASES)), x, z)
       )
         a = m;
       else b = m;
@@ -146,7 +146,7 @@ function rootRadius(
     )!
     .arcs.flatMap(([from, to]: [number, number]): AutoMovieVector3Tuple[] => {
       const span: number = to >= from ? to - from : to + 2 * Math.PI - from;
-      return humanCalibratedValue(AutoMovieCoreLoftChain.ring(
+      return humanCalibratedValue(AutoMovieGeometryLoftChain.ring(
         upper,
         upper.layers[0]!.y,
         Array.from(

@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -72,7 +72,7 @@ function wall(
   const frame: IAutoMovieLoftSectionFrame = side.wall.axis.at(station);
   const toward: number[] = sub(target, frame.origin);
   const phi: number = Math.atan2(dot(toward, frame.v), dot(toward, frame.u));
-  const at: IAutoMovieViewChain.IRead | null = AutoMovieCoreViewChain.read(
+  const at: IAutoMovieViewChain.IRead | null = AutoMovieGeometryViewChain.read(
     side.wall.section(station),
     phi,
   );

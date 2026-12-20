@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryViewOutline,
   AutoMovieGeometryViewOutlineRead,
   AutoMovieGeometryViewSection,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadNeckCurves,
@@ -57,7 +57,7 @@ export function humanNeckBoundaryCreate(
         [AutoMovieGeometryViewSection.ELLIPSE, 0, 0],
       ],
     };
-  const native = AutoMovieCoreLoftSectionNative.jet(inputs);
+  const native = AutoMovieGeometryLoftSectionNative.jet(inputs);
   if (!native.success) return native;
   const admitted = native.value(0);
   if (!admitted.success) return admitted;

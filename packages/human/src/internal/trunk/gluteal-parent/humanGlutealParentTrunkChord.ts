@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
-import { AutoMovieGeometryLoftViewRead } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
@@ -63,8 +65,8 @@ export function humanGlutealParentTrunkChord(
   if (across > values.extents[1]! || across < -values.extents[3]!)
     return { success: true, value: [] };
   try {
-    const read: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
-      AutoMovieCoreLoftSectionNative.point(values);
+    const read: ReturnType<typeof AutoMovieGeometryLoftSectionNative.point> =
+      AutoMovieGeometryLoftSectionNative.point(values);
     if (!read.success) return read;
     const point: typeof read.value = read.value;
     function at(

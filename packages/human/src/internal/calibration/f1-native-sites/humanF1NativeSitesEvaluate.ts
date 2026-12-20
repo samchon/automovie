@@ -1,11 +1,12 @@
 import {
   AutoMovieGeometryConstructionPortCurve,
   AutoMovieGeometryLoftRelief,
+  AutoMovieGeometryLoftViewFullSource,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewChain,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftViewFullSource, AutoMovieCoreViewChain } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -153,7 +154,7 @@ export function humanF1NativeSitesEvaluate(
   // ISO 8559-1 5.3.4 bust point level, the bust's most anterior point (on the bare breast, not in a bra): the breast source's
   // farthest-forward point over 65 stations by 128 phases, on the trunk path.
   const breastReader: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(humanConicLoftSource(breast)),
+    AutoMovieGeometryLoftViewFullSource.create(humanConicLoftSource(breast)),
   );
   let apex: AutoMovieVector3Tuple | null = null;
   for (let i: number = 0; i <= 64; ++i) {
@@ -190,7 +191,7 @@ export function humanF1NativeSitesEvaluate(
       let first: [number, number] | null = null;
       for (let j: number = 0; j < HUMAN_F1_SITE_GIRTH_PHASES; ++j) {
         const phi: number = (2 * Math.PI * j) / HUMAN_F1_SITE_GIRTH_PHASES;
-        const r: number = AutoMovieCoreViewChain.radius(section, phi);
+        const r: number = AutoMovieGeometryViewChain.radius(section, phi);
         const q: [number, number] = [r * Math.cos(phi), r * Math.sin(phi)];
         if (previous !== null)
           total += Math.hypot(q[0] - previous[0], q[1] - previous[1]);

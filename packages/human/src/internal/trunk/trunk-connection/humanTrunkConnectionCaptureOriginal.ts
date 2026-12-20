@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkConnection,
   IAutoMovieLoftViewSource,
@@ -30,7 +30,7 @@ export function humanTrunkConnectionCaptureOriginal(
   const inputsResult = AutoMovieGeometryLoftViewRead.jets(source, station);
   if (!inputsResult.success) throw new Error(humanResultReason(inputsResult));
   const inputs = inputsResult.value;
-  humanCalibratedSection(AutoMovieCoreLoftSectionNative.jet(inputs))(0);
+  humanCalibratedSection(AutoMovieGeometryLoftSectionNative.jet(inputs))(0);
   const frame: ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>> =
     part.axis.jet?.(station) ?? null;
   if (

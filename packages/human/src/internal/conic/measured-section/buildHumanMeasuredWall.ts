@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -184,7 +184,7 @@ export function buildHumanMeasuredWall(
             const a: AutoMovieVector2Tuple = points[k]!;
             const b: AutoMovieVector2Tuple = points[(k + 2) % 8]!;
             if (a[0] * b[1] > a[1] * b[0]) continue;
-            const fault: string | null = AutoMovieCoreViewChain.of(
+            const fault: string | null = AutoMovieGeometryViewChain.of(
               section,
             ).fault;
             if (fault !== null)

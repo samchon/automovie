@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryConstruction,
   AutoMovieGeometryMeshCrossingQuery,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
@@ -41,7 +41,7 @@ test("the five original toe surfaces clear one another at the measured foot brea
       for (const { definition } of toes) {
         const part = definition.part;
         assert.ok(part);
-        const result = AutoMovieCoreConstruction.realize({
+        const result = AutoMovieGeometryConstruction.realize({
           name: part.name,
           root: { type: "source", name: part.name, source: part.name },
         }, { chord: 0.004, skin: true, sources: new Map([[part.name, part]]) });
@@ -110,7 +110,7 @@ test.each([
       );
     }
     const result: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(
+      AutoMovieGeometryConstruction.realize(
         { name: foot.name, root },
         { sources, skin: true, chord: 0.004 },
       );

@@ -1,5 +1,9 @@
-import { AutoMovieCoreConstructionSplitBand, AutoMovieCoreViewLoft } from "@automovie/core";
-import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstructionSplitBand,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewLoft,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import { nclose, throwsError } from "@automovie/config";
 
 import type {
@@ -328,7 +332,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     function lift(clock: number): number {
       let value: number = 0;
       for (const profile of positivePort.profiles!)
-        value += profile.knots[0]![1] * AutoMovieCoreConstructionSplitBand.weight(clock, profile);
+        value += profile.knots[0]![1] * AutoMovieGeometryConstructionSplitBand.weight(clock, profile);
       return value;
     }
     // The arch's recess narrows towards either commissure. A fixed-height
@@ -420,7 +424,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     function lift(port: IAutoMovieConstructionPort, clock: number): number {
       let depth: number = 0;
       for (const profile of port.profiles!)
-        depth += profile.knots[0]![1] * AutoMovieCoreConstructionSplitBand.weight(clock, profile);
+        depth += profile.knots[0]![1] * AutoMovieGeometryConstructionSplitBand.weight(clock, profile);
       return depth;
     }
     // Each physical opening has two equivalent descriptions. The directly
@@ -523,7 +527,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       80,
     );
     const preLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     assert.ok(preLoft.surface !== null);
 
     let frontReads: number = 0;
@@ -768,11 +772,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
 
     const trunkLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     const primaryLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocket);
+      AutoMovieGeometryViewLoft.create(pocket);
     const mirrorLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocketMirror);
+      AutoMovieGeometryViewLoft.create(pocketMirror);
     assert.ok(
       trunkLoft.surface !== null &&
         primaryLoft.surface !== null &&
@@ -925,11 +929,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const pocket: IAutoMovieViewPart = sources.get("eye.pocket")!;
     const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
     const trunkLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     const primaryLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocket);
+      AutoMovieGeometryViewLoft.create(pocket);
     const mirrorLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocketMirror);
+      AutoMovieGeometryViewLoft.create(pocketMirror);
     assert.ok(
       trunkLoft.surface !== null &&
         primaryLoft.surface !== null &&
@@ -1050,11 +1054,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       const pocket: IAutoMovieViewPart = sources.get("eye.pocket")!;
       const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
       const trunkLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(trunk);
+        AutoMovieGeometryViewLoft.create(trunk);
       const primaryLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(pocket);
+        AutoMovieGeometryViewLoft.create(pocket);
       const mirrorLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(pocketMirror);
+        AutoMovieGeometryViewLoft.create(pocketMirror);
       assert.ok(
         trunkLoft.surface !== null &&
           primaryLoft.surface !== null &&

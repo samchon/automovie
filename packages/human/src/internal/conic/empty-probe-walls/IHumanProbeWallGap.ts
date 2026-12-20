@@ -7,7 +7,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  *
  * Walls are read on the families' original sections
  * (`AutoMovieHumanConicSection.chain` at the station, read along a ray by
- * `AutoMovieCoreViewChain.radius`), never on a realized skin. Every point is
+ * `AutoMovieGeometryViewChain.radius`), never on a realized skin. Every point is
  * millimetres in the families' frame (forward +X, up +Y, left +Z). A probe
  * listing prepares each wall it reads from the family's declarations.
  */

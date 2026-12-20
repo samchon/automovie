@@ -1,5 +1,8 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -76,8 +79,8 @@ export function humanWebColumnsOf(
     if (prepared.warnings !== undefined) warnings.push(...prepared.warnings);
     if (!prepared.success) return { ...prepared, warnings };
     const { point: onChild, tangent, sample: arrival }: typeof prepared.value = prepared.value;
-    const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-      AutoMovieCoreLoftChain.placement(child, sc);
+    const placed: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+      AutoMovieGeometryLoftChain.placement(child, sc);
     if (placed.warnings !== undefined) warnings.push(...placed.warnings);
     if (!placed.success) return { ...placed, warnings };
     const f: IAutoMovieLoftSectionFrame = placed.value.frame;

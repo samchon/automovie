@@ -1,5 +1,8 @@
-import { AutoMovieCoreConstructionSkin, AutoMovieCoreSolidMeshWrite } from "@automovie/core";
-import { AutoMovieGeometryConstructionState } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstructionSkin,
+  AutoMovieGeometryConstructionState,
+  AutoMovieGeometrySolidMeshWrite,
+} from "@automovie/geometry";
 import type { IAutoMovieConstructionState, IAutoMovieSolidBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -18,7 +21,7 @@ test("a retried seam normalizes only the surviving stations after construction r
     };
     const { mesh } = body;
     function owner(name: string): number {
-      return AutoMovieCoreSolidMeshWrite.owner(mesh, {
+      return AutoMovieGeometrySolidMeshWrite.owner(mesh, {
         name,
         orientation: 1,
         jet: () => { throw new Error("Compaction must use the emitted rows"); },
@@ -26,7 +29,7 @@ test("a retried seam normalizes only the surviving stations after construction r
     }
     const host: number = owner("host");
     owner("empty");
-    const write: typeof AutoMovieCoreSolidMeshWrite.vertex = AutoMovieCoreSolidMeshWrite.vertex;
+    const write: typeof AutoMovieGeometrySolidMeshWrite.vertex = AutoMovieGeometrySolidMeshWrite.vertex;
     write(mesh, [0, -10, 0], host, -10, 0);
     write(mesh, [0, 0, 0], host, 2, 0);
     write(mesh, [1, 0, 0], host, 2, 1);
@@ -46,7 +49,7 @@ test("a retried seam normalizes only the surviving stations after construction r
     write(mesh, [1, 1, 0], replacement, 5, 0);
     write(mesh, [0, 0, 0], replacement, 6, 1);
     mesh.indices.push(3, 2, 4, 5, 3, 4);
-    return copyHumanSkinSurface(AutoMovieCoreConstructionSkin.mesh(body), (map) => {
+    return copyHumanSkinSurface(AutoMovieGeometryConstructionSkin.mesh(body), (map) => {
       assert.deepEqual(map, Int32Array.of(-1, 0, 1, 2, 3, 4));
     });
   }

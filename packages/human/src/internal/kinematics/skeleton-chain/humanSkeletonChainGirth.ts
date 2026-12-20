@@ -1,5 +1,7 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -16,7 +18,7 @@ export function humanSkeletonChainGirth(
   chain: IAutoMovieLoftChain,
   s: number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-  const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
+  const sampled: ReturnType<typeof AutoMovieGeometryLoftChain.ring> = AutoMovieGeometryLoftChain.ring(
     chain,
     Math.min(
       humanSkeletonChainStop(chain),

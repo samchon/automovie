@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -77,8 +77,8 @@ export function humanSeatReliefCreate(
         value: (): IRing => ({ point: axis.origin, origin: axis.origin }),
       };
     else {
-      const section: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
-        AutoMovieCoreLoftSectionNative.point(values.value);
+      const section: ReturnType<typeof AutoMovieGeometryLoftSectionNative.point> =
+        AutoMovieGeometryLoftSectionNative.point(values.value);
       made = !section.success
         ? humanResultContext(section, part.name)
         : {

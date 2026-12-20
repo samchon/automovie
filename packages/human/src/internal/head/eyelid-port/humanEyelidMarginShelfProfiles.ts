@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstructionSplitBand } from "@automovie/core";
+import { AutoMovieGeometryConstructionSplitBand } from "@automovie/geometry";
 import type { IAutoMovieConstructionBandProfile } from "@automovie/interface";
 
 import type { IHumanEyelidMarginShelfParams } from "./IHumanEyelidMarginShelfParams";
@@ -93,7 +93,7 @@ export function humanEyelidMarginShelfProfiles(
   for (const [clock, fraction] of tarsal) {
     for (const profile of profiles) {
       const w: number =
-        fraction * AutoMovieCoreConstructionSplitBand.weight(clock, profile);
+        fraction * AutoMovieGeometryConstructionSplitBand.weight(clock, profile);
       if (w === 0) continue;
       columns.push({
         start: clock,

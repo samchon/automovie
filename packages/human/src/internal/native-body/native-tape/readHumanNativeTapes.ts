@@ -1,5 +1,8 @@
-import { AutoMovieCoreConstruction, AutoMovieCoreLoftViewFullSource } from "@automovie/core";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
@@ -66,7 +69,7 @@ export function readHumanNativeTapes(
       part: IAutoMovieViewPart,
     ): (s: number, t: number) => IAutoMovieVector3 {
       const native: IAutoMovieConstructionProfileSource = requireValue(
-        AutoMovieCoreConstruction.constructionNativeProfile(part, {
+        AutoMovieGeometryConstruction.constructionNativeProfile(part, {
           material: params.materialTag,
           binding: revision + ":" + part.name,
           revisions: {
@@ -99,7 +102,7 @@ export function readHumanNativeTapes(
       };
     }
     const skin: IAutoMovieLoftViewFullSource.IReader = requireValue(
-      AutoMovieCoreLoftViewFullSource.create({
+      AutoMovieGeometryLoftViewFullSource.create({
         ...parts.trunk,
         reliefs: undefined,
       }),

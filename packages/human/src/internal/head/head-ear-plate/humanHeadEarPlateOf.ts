@@ -1,10 +1,10 @@
 import {
+  AutoMovieGeometryLoftSectionNative,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
   AutoMovieGeometryNaturalSpline,
   AutoMovieGeometryViewSection,
 } from "@automovie/geometry";
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   IAutoMovieConstructionView,
   IAutoMovieHumanHeadEarFrame,
@@ -228,7 +228,7 @@ export function humanHeadEarPlateOf(
       jetFailure: !jets.success ? humanResultReason(jets) : null,
       phase: inputs.extents.every((value: number): boolean => value === 0)
         ? null
-        : humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs)),
+        : humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(inputs)),
     };
   }
   return {

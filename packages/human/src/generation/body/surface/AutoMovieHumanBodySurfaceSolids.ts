@@ -12,7 +12,7 @@ import { humanBodySurfaceSolidsNames } from "../../../internal/body-surface/body
 /**
  * The skin of the solids: every chain a merge or diff names, and every face of
  * a published body (`IAutoMovieHumanBodyCalibration.bodies`, merges onto merged
- * hosts), drawn by the solid tessellation (`AutoMovieCoreSolidMesh`) into the
+ * hosts), drawn by the solid tessellation (`AutoMovieGeometrySolidMesh`) into the
  * body's mesh with the body's loft coordinates.
  *
  * Each merge's seam is drawn first (its two rails, one vertex per column, and
@@ -29,7 +29,7 @@ import { humanBodySurfaceSolidsNames } from "../../../internal/body-surface/body
  * blend chain, so the normals, the binding and the chart read them as they read
  * any lofted vertex. Triangle groups are `<chain>/solid`.
  *
- * Each chain must carry its jets (`AutoMovieCoreLoftJet.carries`): the view
+ * Each chain must carry its jets (`AutoMovieGeometryLoftJet.carries`): the view
  * operator's chains and the blend chains do. A merge naming a chain without
  * them, or a face end left open without a pole, is one diagnostic and the merge
  * or the end is left out.

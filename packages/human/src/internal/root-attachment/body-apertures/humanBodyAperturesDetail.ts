@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyApertures,
@@ -29,7 +29,7 @@ export function humanBodyAperturesDetail(
   function near(
     s: number,
   ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
-    const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
+    const ring: ReturnType<typeof AutoMovieGeometryLoftChain.ring> = AutoMovieGeometryLoftChain.ring(
       target,
       s,
       phases,

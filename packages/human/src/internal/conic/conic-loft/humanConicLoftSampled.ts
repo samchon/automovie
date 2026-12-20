@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint, AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint, AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieLoftRelief,
@@ -28,7 +28,7 @@ export function humanConicLoftSampled(
   // Phases spaced by turn: read on the part's own lofted chain, whose phase is its sections' B-spline parameter, not their conics' polar
   // angle. Read on the conics, the phases of a flat section 40 by 5 mm clustered where its conics turn and its rings still turned by
   // 0.46 rad between two of them, against 0.1 asked.
-  const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(made);
+  const loft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(made);
   if (loft.chain === null) return made;
   const finest: number = Math.min(
     family.phase ?? Infinity,
@@ -105,7 +105,7 @@ function spaced(
   const turns: Float64Array = new Float64Array(SPACING_SAMPLES_MAX);
   const samplers: ((t: number) => number[])[] = stations.map(
     (s: number): ((t: number) => number[]) =>
-      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s)),
+      humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(chain, s)),
   );
   let density: number[] = [];
   let step: number = 0;

@@ -1,11 +1,9 @@
 import {
-  AutoMovieCoreLoftStations,
-  AutoMovieCoreSolidChain,
-  AutoMovieCoreSolidMesh,
-  AutoMovieCoreSolidMeshWrite,
-} from "@automovie/core";
-import {
+  AutoMovieGeometryLoftStations,
+  AutoMovieGeometrySolidChain,
+  AutoMovieGeometrySolidMesh,
   AutoMovieGeometrySolidMeshTessellate,
+  AutoMovieGeometrySolidMeshWrite,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
@@ -80,8 +78,8 @@ export function humanBodySurfaceSolidsDraw(
   const surfaces: Map<string, IAutoMovieSolidSurface | null> = new Map();
   for (const name of names) {
     const chain: IAutoMovieLoftChain | undefined = context.chains.get(name);
-    const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> | undefined =
-      chain === undefined ? undefined : AutoMovieCoreSolidChain.surface(chain);
+    const made: ReturnType<typeof AutoMovieGeometrySolidChain.surface> | undefined =
+      chain === undefined ? undefined : AutoMovieGeometrySolidChain.surface(chain);
     if (made?.warnings !== undefined) warnings.push(...made.warnings);
     if (made === undefined) report("solid chains", `${name} is missing`);
     else if (!made.success)
@@ -91,7 +89,7 @@ export function humanBodySurfaceSolidsDraw(
   }
 
   // Seams first: their rails become the faces' trims.
-  const mesh: IAutoMovieSolidMesh.IMesh = AutoMovieCoreSolidMesh.create();
+  const mesh: IAutoMovieSolidMesh.IMesh = AutoMovieGeometrySolidMesh.create();
   const groups: IHumanBodySurfaceSolidsGroup[] = [];
   const loops: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
   const domains: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
@@ -162,10 +160,10 @@ export function humanBodySurfaceSolidsDraw(
       }
       if (!valid) continue;
       if (previous !== surface) {
-        owner = AutoMovieCoreSolidMeshWrite.owner(mesh, surface);
+        owner = AutoMovieGeometrySolidMeshWrite.owner(mesh, surface);
         previous = surface;
       }
-      AutoMovieCoreSolidMeshWrite.vertex(mesh, sample.value, owner, u, v);
+      AutoMovieGeometrySolidMeshWrite.vertex(mesh, sample.value, owner, u, v);
     }
     // Reject foreign ordinals before adding the base. A negative index could
     // otherwise silently bind a vertex from the preceding body.
@@ -258,8 +256,8 @@ export function humanBodySurfaceSolidsDraw(
     // Retained positive cap sections share the actual public Point0 owner.
     // Only the exact collapsed tips are left to the endpoint fan; event
     // boundaries do not restore an end that assembly already cut away.
-    const generated: ReturnType<typeof AutoMovieCoreLoftStations.bisect> | null = chain.solid === undefined
-      ? AutoMovieCoreLoftStations.bisect(
+    const generated: ReturnType<typeof AutoMovieGeometryLoftStations.bisect> | null = chain.solid === undefined
+      ? AutoMovieGeometryLoftStations.bisect(
           chain,
           grid?.stations[0] ?? bottomTip ?? first,
           grid?.stations[1] ?? topTip ?? last,
@@ -299,7 +297,7 @@ export function humanBodySurfaceSolidsDraw(
                 (chain.samples - 1)),
     );
     const start: number = mesh.indices.length;
-    const drawn: ReturnType<typeof AutoMovieCoreSolidMesh.face> = AutoMovieCoreSolidMesh.face(
+    const drawn: ReturnType<typeof AutoMovieGeometrySolidMesh.face> = AutoMovieGeometrySolidMesh.face(
       mesh,
       {
         surface: s,

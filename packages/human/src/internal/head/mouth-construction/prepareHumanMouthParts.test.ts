@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -191,7 +191,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     ).assemble();
     const captured: Record<
       string,
-      AutoMovieCoreConstruction.IRealizationProfile
+      AutoMovieGeometryConstruction.IRealizationProfile
     > = {};
     const profiled: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
@@ -201,7 +201,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         ...lodOptions,
         onRealizeProfile: (
           name: string,
-          profile: AutoMovieCoreConstruction.IRealizationProfile,
+          profile: AutoMovieGeometryConstruction.IRealizationProfile,
         ): void => {
           captured[name] = profile;
         },
@@ -223,7 +223,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       ["mouth.arch.lower", 1 + lowerTeeth, lowerTeeth],
       ["mouth.tongue", 1, 0],
     ] as const) {
-      const entry: AutoMovieCoreConstruction.IRealizationProfile =
+      const entry: AutoMovieGeometryConstruction.IRealizationProfile =
         captured[key]!;
       assert.ok(entry.totalMs >= 0);
       assert.ok(Object.keys(entry.phases).length > 0);
@@ -389,7 +389,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         });
       }
       const refReal: IAutoMovieConstructionRealization.IRealization =
-        AutoMovieCoreConstruction.realize(
+        AutoMovieGeometryConstruction.realize(
           { name: `ref.mouth.arch.${jaw}`, root: host },
           { chord: 0.0002, grid, sources: jawSources },
         );
