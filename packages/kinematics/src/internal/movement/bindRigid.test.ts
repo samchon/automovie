@@ -88,3 +88,23 @@ test("a missing cue or velocity cannot silently release a subset of pieces", () 
     assert.ok(!result.success && result.value === null);
   }
 });
+
+test("smooth walls and the bed reflect independently while a spinning ball keeps turning", () => {
+  const zero = plane.point;
+  const result = bindRigid(request, occurrence, { type: "rigid", end: 5, bodies: [{
+    from: { position: { x: 0, y: 9.80665 / 2 + 0.5, z: 0 }, rotation: { ...zero, w: 1 } },
+    start: 0, velocity: { ...zero, x: 2 }, spin: { ...zero, y: Math.PI },
+    shape: { type: "round", radius: 0.5, gyration: 0.4 },
+  }], planes: [
+    { point: { ...zero, x: 1.5 }, normal: { ...zero, x: -2 }, friction: 0, restitution: 0.5 },
+    { ...plane, friction: 0, restitution: 1 },
+    { point: { ...zero, x: -1.5 }, normal: { ...zero, x: 2 }, friction: 0, restitution: 0.5 },
+  ] }, unexpected).value;
+  assert.ok(result.success);
+  const body = result.value.bodies[0]!;
+  assert.ok(nclose(body.pose(3).root.position.x, -0.75, 1e-12));
+  assert.ok(nclose(body.pose(1).root.position.y, 0.5, 1e-12));
+  assert.ok(nclose(body.pose(1).root.rotation.y, 1, 1e-12));
+  assert.ok(nclose(body.pose(0.5).root.position.x, 1, 1e-12));
+  assert.ok(nclose(body.rate(2.5)!.velocity.x, 0.5, 1e-12));
+});

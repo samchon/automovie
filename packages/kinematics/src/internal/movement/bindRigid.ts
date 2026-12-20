@@ -23,6 +23,7 @@ import { departureVelocity } from "./departureVelocity";
 import { movementEntity } from "./movementEntity";
 import { movementFinding } from "./movementFinding";
 import { prepareBound } from "./prepareBound";
+import { prepareBoxFlight } from "./prepareBoxFlight";
 import { prepareShaft } from "./prepareShaft";
 import { prepareUpright } from "./prepareUpright";
 import { rigidReader } from "./rigidReader";
@@ -99,6 +100,12 @@ export function bindRigid(
   if (shape.type === "shaft" && end !== undefined && !planes?.length) {
     const plan = prepareShaft(from, velocity, start, end, shape, movement.targets ?? []);
     return plan ? publish(plan) : refuse("targets", movement.targets, "Invalid shaft flight or target.");
+  }
+  if (planes?.length && end !== undefined && (shape.type === "round" || shape.type === "upright") &&
+      (planes.length > 1 || (spin && plane && (velocity.y !== 0 ||
+        from.position.y !== plane.point.y + (shape.type === "round" ? shape.radius : 0))))) {
+    const plan = prepareBoxFlight(from, velocity, start, end, shape, planes, spin);
+    return plan ? publish(plan) : refuse("planes", planes, "Separate the smooth level bed and perpendicular wall contacts.");
   }
   if (!plane || planes?.length !== 1 ||
       !(plane.normal.y > 0 && (plane.friction ?? 0) >= 0 && (plane.resistance ?? 0) >= 0))
