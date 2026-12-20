@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { movementFinding } from "./movementFinding";
+import { bindGarment } from "./garment/bindGarment";
 import { prepareCapsuleExchange } from "./prepareCapsuleExchange";
 import { prepareFollowedCloth } from "./prepareFollowedCloth";
 
@@ -33,11 +34,11 @@ export function bindCloth(
       return unavailable("wearer", movement.wearer,
         "Bind the cloth as a performance prop to supply its wearer's timed poses.");
     case "clothDressing":
-      return unavailable("item", movement.item,
-        "Cuff passage needs a timed cloth history and limb trajectories at the openings.");
     case "clothClosure":
-      return unavailable("garment", movement.garment,
-        "Closure strokes need the displayed panel positions and the performer's hand contacts.");
+      if (performance) return { type: "movement", occurrence,
+        value: bindGarment(request.model, occurrence, movement, performance) };
+      return unavailable("performance", movement.type,
+        "Supply a performance containing the garment's material history and posed participants.");
   }
   const model = movement.bodies[0]?.model;
   if (!model) return unavailable("bodies.0.model", "capsule", "The exchange needs a capsule model.");
