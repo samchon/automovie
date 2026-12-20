@@ -1,0 +1,5 @@
+export interface IEncoding {
+  readonly bytes: Uint8Array;
+  readonly owners: ReadonlyMap<object, number>;
+  readonly overhead: number;
+}

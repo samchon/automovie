@@ -12,3 +12,5 @@ export { indexForest } from "./indexForest";
 export { reviseMember } from "./reviseMember";
 export { rootKey } from "./rootKey";
 export { selectChild } from "./selectChild";
+export { stage } from "./stage";
+export { snapshotRoot } from "./snapshotRoot";
