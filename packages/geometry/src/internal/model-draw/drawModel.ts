@@ -1,7 +1,7 @@
 import type {
   AutoMovieModelUnit, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
   IAutoMovieModelConstraint, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelFigures,
-  IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelOption, IAutoMovieModelReader, IAutoMovieResult,
+  IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelReader, IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createRandom } from "../counter-random/createRandom";
@@ -10,6 +10,7 @@ import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
 import type { IModelDraw } from "./IModelDraw";
 import type { IModelMeasure } from "./IModelMeasure";
+import { chooseModelOptions } from "./chooseModelOptions";
 import { constrainDraw } from "./constrainDraw";
 import { modelArithmetic } from "./modelArithmetic";
 import { modelBand } from "./modelBand";
@@ -36,11 +37,34 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   const limits: Map<string, IAutoMovieModelLimit> = new Map();
   if (draw.seed !== undefined && !Number.isSafeInteger(draw.seed))
     refuse(["seed"], "The seed must be a safe integer.");
-  select(draw.choices ?? {});
+  const authored = new Map(Object.entries(draw.fixed ?? {}));
+  const bounds = new Map(Object.entries(draw.limits ?? {}));
+  const activeInputs: Set<string> = new Set();
+  for (const [axis, { name, option }] of chooseModelOptions(draw, random, errors)) {
+    options.set(axis, name);
+    for (const [key, value] of Object.entries(option.fixed ?? {}).sort(compare)) {
+      if (value === undefined) continue;
+      if (authored.get(key) !== undefined && authored.get(key) !== value)
+        refuse(["choices", axis, "options", name, "fixed", key], "Conflicting authored measurements.");
+      else authored.set(key, value);
+      activeInputs.add(key);
+    }
+    for (const [key, limit] of Object.entries(option.limits ?? {}).sort(compare)) if (limit) bounds.set(key, limit);
+    for (const [key, value] of Object.entries(option.figures ?? {}).sort(compare)) {
+      if (value === undefined) continue;
+      if (values.has(key) || !Object.hasOwn(draw.units, key)) refuse(["choices", axis], `Conflicting figure ${key}`);
+      values.set(key, value);
+      figures.set(key, name);
+    }
+    for (const [key, band] of Object.entries(option.bands ?? {}).sort(compare)) if (band) raw.set(key, band);
+    for (const [key, law] of Object.entries(option.laws ?? {}).sort(compare)) if (law) laws.set(key, law);
+    for (const [key, band] of Object.entries(option.narrows ?? {}).sort(compare))
+      if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
+  }
   for (const [name, unit] of Object.entries(draw.units).sort(compare)) {
     const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(name);
-    const limit: IAutoMovieModelLimit | undefined = draw.limits?.[name];
-    const fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, name) ? draw.fixed?.[name] : undefined;
+    const limit: IAutoMovieModelLimit | undefined = bounds.get(name);
+    const fixed: number | undefined = authored.get(name);
     if (limit && (spec || laws.has(name) || values.has(name))) {
       refuse(["limits", name], "A limit conflicts with another source for this measurement.");
       continue;
@@ -60,7 +84,7 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
     }
     if (!spec) {
       if (fixed !== undefined) {
-        if (laws.has(name) || inactive(draw.choices ?? {}, name))
+        if (laws.has(name) || (!activeInputs.has(name) && inactive(draw.choices ?? {}, name)))
           refuse(["fixed", name], "A law owns the quantity or its option is inactive.");
         else values.set(name, fixed);
       }
@@ -200,38 +224,11 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
     return createRandom(deriveSeed(String(draw.seed), draw.family, kind, name)).float(0);
   }
 
-  function select(choices: Readonly<Record<string, IAutoMovieModelChoice>>): void {
-    for (const [axis, choice] of Object.entries(choices).sort(compare)) {
-      const keys: string[] = Object.keys(choice.options).sort();
-      if (!keys.length || options.has(axis) || (choice.value === undefined && draw.seed === undefined)) {
-        refuse(["choices", axis], "Give a unique axis, options and a choice or seed.");
-        continue;
-      }
-      const name: string = choice.value ?? keys[Math.floor(random("axis", axis) * keys.length)]!;
-      const option: IAutoMovieModelOption | undefined = choice.options[name];
-      if (!option || !Object.hasOwn(choice.options, name)) {
-        refuse(["choices", axis, "value"], `Choose one of ${keys.join(", ")}.`);
-        continue;
-      }
-      options.set(axis, name);
-      for (const [key, value] of Object.entries(option.figures ?? {}).sort(compare)) {
-        if (value === undefined) continue;
-        if (values.has(key) || !Object.hasOwn(draw.units, key)) refuse(["choices", axis], `Conflicting figure ${key}`);
-        values.set(key, value);
-        figures.set(key, name);
-      }
-      for (const [key, band] of Object.entries(option.bands ?? {}).sort(compare)) if (band) raw.set(key, band);
-      for (const [key, law] of Object.entries(option.laws ?? {}).sort(compare)) if (law) laws.set(key, law);
-      for (const [key, band] of Object.entries(option.narrows ?? {}).sort(compare))
-        if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
-      select(option.choices ?? {});
-    }
-  }
-
   function inactive(choices: Readonly<Record<string, IAutoMovieModelChoice>>, name: string): boolean {
     for (const choice of Object.values(choices))
       for (const option of Object.values(choice.options))
         if (option.bands?.[name] || option.figures?.[name] !== undefined || option.laws?.[name] ||
+          option.limits?.[name] || option.fixed?.[name] !== undefined ||
           inactive(option.choices ?? {}, name)) return true;
     return false;
   }

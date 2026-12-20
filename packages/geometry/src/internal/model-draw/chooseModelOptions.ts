@@ -1,0 +1,145 @@
+import type {
+  IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
+  IAutoMovieModelDraw, IAutoMovieModelOption, IAutoMovieModelReader,
+} from "@automovie/interface";
+
+import { familyFinding } from "../family/familyFinding";
+import { modelBand } from "./modelBand";
+
+// Prove eligibility using only declared intervals, owners and authored values.
+// A future axis may replace a band. Stop at the first compatible completion
+// of a candidate, without drawing a dimension or weighting it by child count.
+export function chooseModelOptions(
+  draw: IAutoMovieModelDraw, random: (kind: string, name: string) => number,
+  errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[],
+): Map<string, { name: string; option: IAutoMovieModelOption }> {
+  type Axis = [string, IAutoMovieModelChoice];
+  const selected: Map<string, { name: string; option: IAutoMovieModelOption }> = new Map();
+  const pending: Axis[] = axes(draw.choices);
+  const local: Set<string> = new Set();
+  collect(pending);
+  while (pending.length) {
+    const [axis, choice] = pending.shift()!;
+    const names: string[] = Object.keys(choice.options).sort();
+    if (selected.has(axis) || !names.length || (choice.value === undefined && draw.seed === undefined)) {
+      errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
+        "A draw needs unique axes, options and a choice or seed.", "Supply the missing choice or seed."));
+      continue;
+    }
+    let name: string | undefined = choice.value;
+    if (name !== undefined && !Object.hasOwn(choice.options, name)) {
+      errors.push({ ...familyFinding("model.draw", "range", ["choices", axis, "value"], name,
+        `Unknown option on ${axis}`, `Choose one of ${names.join(", ")}.`),
+        feasible: { kind: "alternatives", values: names } });
+      continue;
+    }
+    if (name === undefined) {
+      const reasons: string[] = [];
+      const eligible = names.filter((candidate: string): boolean => {
+        const reason = check(axis, candidate, choice.options[candidate]!, pending);
+        if (reason) reasons.push(`${candidate}: ${reason}`);
+        return !reason;
+      });
+      if (!eligible.length) {
+        errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
+          reasons.join(". "), "Supply measurements compatible with an available option."));
+        continue;
+      }
+      name = eligible[Math.floor(random("axis", axis) * eligible.length)]!;
+    }
+    const option = choice.options[name]!;
+    selected.set(axis, { name, option });
+    pending.unshift(...axes(option.choices));
+  }
+  return selected;
+
+  function axes(choices: IAutoMovieModelOption["choices"]): Axis[] {
+    return Object.entries(choices ?? {}).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1);
+  }
+
+  function collect(rows: Axis[]): void {
+    for (const [, choice] of rows) for (const option of Object.values(choice.options)) {
+      for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed])
+        for (const key of Object.keys(group ?? {})) local.add(key);
+      collect(axes(option.choices));
+    }
+  }
+
+  function check(axis: string, name: string, option: IAutoMovieModelOption, rest: Axis[]): string | null {
+    if (selected.has(axis)) return `repeated choice ${axis}`;
+    selected.set(axis, { name, option });
+    try {
+      const [head, ...tail] = [...axes(option.choices), ...rest];
+      if (!head) return conflict();
+      const [next, choice] = head;
+      const keys: string[] = choice.value === undefined ? Object.keys(choice.options).sort() : [choice.value];
+      const reasons: Set<string> = new Set();
+      for (const key of keys) {
+        if (!Object.hasOwn(choice.options, key)) return `unknown ${next} option ${key}`;
+        const reason = check(next, key, choice.options[key]!, tail);
+        if (!reason) return null;
+        reasons.add(reason);
+      }
+      return `${next} has no eligible options (${[...reasons].join(", ")})`;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return error.message;
+    } finally {
+      selected.delete(axis);
+    }
+  }
+
+  function conflict(): string | null {
+    for (const key of Object.keys(draw.units).sort()) {
+      let fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, key) ? draw.fixed?.[key] : undefined;
+      let spec = Object.hasOwn(draw.bands ?? {}, key) ? draw.bands?.[key] : undefined;
+      let limit = Object.hasOwn(draw.limits ?? {}, key) ? draw.limits?.[key] : undefined;
+      let law = Object.hasOwn(draw.laws ?? {}, key);
+      let figure: number | undefined;
+      let supplied: boolean = false;
+      const narrows: IAutoMovieModelBand[] = [];
+      for (const { option } of selected.values()) {
+        const value = Object.hasOwn(option.fixed ?? {}, key) ? option.fixed?.[key] : undefined;
+        if (value !== undefined) {
+          if (fixed !== undefined && fixed !== value) return `conflicting values for ${key}`;
+          fixed = value;
+          supplied = true;
+        }
+        if (Object.hasOwn(option.figures ?? {}, key)) {
+          if (figure !== undefined) return `multiple figures for ${key}`;
+          figure = option.figures?.[key];
+        }
+        if (Object.hasOwn(option.limits ?? {}, key)) limit = option.limits?.[key];
+        if (Object.hasOwn(option.bands ?? {}, key)) spec = option.bands?.[key];
+        if (Object.hasOwn(option.laws ?? {}, key)) law = true;
+        if (Object.hasOwn(option.narrows ?? {}, key)) narrows.push(option.narrows![key]!);
+      }
+      if (limit && (spec || law || figure !== undefined)) return `conflicting sources for ${key}`;
+      if (fixed !== undefined && (figure !== undefined || (law && !spec))) return `derived ${key}`;
+      if (limit) {
+        if (fixed === undefined && limit.required) return `missing ${key} from ${limit.source}`;
+        if (fixed === undefined) continue;
+        const { minimum, maximum, open } = limit;
+        if ((typeof minimum === "number" && (fixed < minimum ||
+            (fixed === minimum && (open === "minimum" || open === "both")))) ||
+          (typeof maximum === "number" && (fixed > maximum ||
+            (fixed === maximum && (open === "maximum" || open === "both")))))
+          return `${key} outside ${limit.source}`;
+      } else if (spec && figure === undefined) {
+        const band = modelBand(spec);
+        let low: number = band.minimum;
+        let high: number = band.maximum;
+        let whole: boolean = !!band.whole;
+        for (const narrow of narrows) {
+          modelBand(narrow);
+          low = Math.max(low, narrow.minimum);
+          high = Math.min(high, narrow.maximum);
+          whole ||= !!narrow.whole;
+        }
+        if (low > high || (fixed !== undefined && (fixed < low || fixed > high ||
+          (whole && !Number.isSafeInteger(fixed))))) return `${key} outside ${band.source}`;
+      } else if (fixed !== undefined && !supplied && local.has(key)) return `inactive ${key}`;
+    }
+    return null;
+  }
+}

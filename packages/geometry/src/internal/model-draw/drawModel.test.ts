@@ -35,6 +35,31 @@ test("cold draws are independent of option and dimension record insertion order"
   assert.deepEqual(drawModel(a), drawModel(b));
 });
 
+test("eligible options account for dependent axes before consuming a random draw", (): void => {
+  const trial: IAutoMovieModelDraw = {
+    ...box, seed: 9, fixed: { width: 3 }, units: { ...box.units, mass: "kg" },
+    choices: {
+      style: { options: {
+        small: { narrows: { width: { minimum: 1, maximum: 2, source: "small", unit: "m" } } },
+        missing: { limits: { mass: { unit: "kg", minimum: 0, maximum: null, source: "scale", required: true } } },
+        wrong: { choices: { size: { value: "S", options: { S: { figures: { width: 1 } }, L: {} } } } },
+        large: { fixed: { mass: 7 }, limits: {
+          mass: { unit: "kg", minimum: 0, maximum: null, source: "scale", required: true },
+        } },
+      } },
+    },
+  };
+  const result = drawModel(trial);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.provenance.models, { style: "large" });
+  assert.equal(result.value.dimensions.mass, 7);
+  const style = trial.choices!.style!;
+  assert.ok(!drawModel({ ...trial, choices: { style: { ...style, value: "small" } } }).success);
+  const impossible = drawModel({ ...trial, fixed: { width: 3, mass: -1 } });
+  assert.ok(!impossible.success);
+  for (const name of Object.keys(style.options)) assert.ok(impossible.errors[0]!.reason.includes(name));
+});
+
 test("legacy provisional ranges cannot fix or narrow a measurement", (): void => {
   const width = { provisional: true, unit: box.units.width!,
     minimum: 1, maximum: 3, source: "estimate" };
