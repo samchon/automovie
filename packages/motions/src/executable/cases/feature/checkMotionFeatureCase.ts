@@ -41,7 +41,7 @@ export function checkMotionFeatureCase(
     return captureFigures(stage.entry, reader, stage.bodies, {
       name,
       times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
-      solids: Object.entries(feature.solids ?? {}).map(([id, shapes]) => ({
+      solids: Object.entries(stage.solids ?? {}).map(([id, shapes]) => ({
         id, shapes, color: PROP_COLOR,
         frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),
       })),

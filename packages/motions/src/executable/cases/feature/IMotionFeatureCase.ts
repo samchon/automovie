@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -46,7 +47,11 @@ export interface IMotionFeatureCase
     model: IAutoMovieModelDeclaration;
     site: string;
     rig?: IAutoMovieMotionPerformance.IPerformer;
+    /** Read the site in this world frame, or in model space when omitted. */
+    frame?: IAutoMovieTransform;
     place(point: IAutoMovieVector3): Partial<Pick<IMotionFeatureCase, "performers" | "props">>;
+    /** Continue a single pickup track from the measured contact. */
+    continueWith?(track: AutoMovieMotionHumanChainCore, point: IAutoMovieVector3): AutoMovieMotionHumanChainCore;
   };
 
   /** What this action alone promises, at least one. */

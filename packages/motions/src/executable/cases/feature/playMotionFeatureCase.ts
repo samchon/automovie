@@ -23,7 +23,7 @@ export function playMotionFeatureCase(
 
 /** The same actor declarations supply playback and capture products. */
 export function stageMotionFeatureCase(compiler: AutoMovieCompiler, feature: IMotionFeatureCase) {
-  const { promises: _promises, solids: _solids, placement, ...stage } = feature;
+  const { promises: _promises, solids, placement, ...stage } = feature;
   const rig = placement?.rig;
   const entry = rig ? compiler.open(stage.name) : compiler;
   if (placement && rig) requireValue(entry.replace([placement.model]));
@@ -31,14 +31,19 @@ export function stageMotionFeatureCase(compiler: AutoMovieCompiler, feature: IMo
     const { model, site } = placement;
     const reader = requireValue(entry.model.prepare(model, { tables: ["site"], sites: [site] }));
     const { frame } = requireValue(reader.read({
-      type: "site", id: site, state: {}, placement: AutoMovieGeometryTransform.identity(),
+      type: "site", id: site, state: {}, placement: placement.frame ?? AutoMovieGeometryTransform.identity(),
     }));
     Object.assign(stage, placement.place(frame.translation));
+    if (placement.continueWith) {
+      if (!("subject" in stage.composition)) throw new Error("A pickup requires one track.");
+      stage.composition = placement.continueWith(stage.composition, frame.translation);
+    }
   }
   const { source, bodies } = capturePerformance(stage);
   return {
     source: rig ? { ...source, performers: [...source.performers, rig] } : source,
     bodies,
+    solids,
     entry,
   };
 }

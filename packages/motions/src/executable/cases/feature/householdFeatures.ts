@@ -1,5 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryTransform } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 
 import type {
   IAutoMovieMotionFrameTargetWorld,
@@ -17,7 +16,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { requireValue } from "../capturePerformance";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
@@ -50,14 +48,14 @@ export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotion
   return [
     {
       name: "household-load-laundry",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 52, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 50, column: 7 },
       performers: [PERFORMER],
       get props() { return [onShelf(item(stage.cloth, "cloth").model)]; },
       get composition() {
         const { lift, setback, retreat } = item(stage.cloth, "cloth");
         return taken(lift).play({
           id: "loadLaundry",
-          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 59, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 57, column: 11 },
           ...AutoMovieMotionHumanHousehold.loadLaundry({
             bundle: "item", setback, retreat,
             side: "right",
@@ -92,13 +90,13 @@ export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotion
     },
     {
       name: "household-wash-dish",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 94, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 92, column: 7 },
       performers: [PERFORMER],
       get props() { return [onShelf(item(stage.sponge, "sponge").model)]; },
       get composition() {
         return taken(item(stage.sponge, "sponge").lift).play({
           id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 100, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 98, column: 11 },
           ...AutoMovieMotionHumanHousehold.washDish({
             sponge: "item",
             side: "right",
@@ -140,13 +138,13 @@ export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotion
     },
     {
       name: "household-chop-on-board",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 142, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 140, column: 7 },
       performers: [PERFORMER],
-      get props() { return [slim(item(stage.knife, "knife").body, 0.28, 0.012, LAID)]; },
+      get props() { return [slim(item(stage.knife, "knife").body, 0.28, 0.012, 0.1, LAID)]; },
       get composition() {
         return taken(item(stage.knife, "knife").lift).play({
           id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 148, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 146, column: 11 },
           ...AutoMovieMotionHumanHousehold.chopOnBoard({
             knife: "item",
             side: "right",
@@ -176,14 +174,14 @@ export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotion
     },
     {
       name: "household-use-inhaler",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 178, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 176, column: 7 },
       performers: [PERFORMER],
-      get props() { return [slim(item(stage.inhaler, "inhaler").body, 0.09, 0.015, AutoMovieGeometryQuaternion.identity())]; },
+      get props() { return [slim(item(stage.inhaler, "inhaler").body, 0.09, 0.015, 0.09, AutoMovieGeometryQuaternion.identity())]; },
       get composition() {
         const sealed = atMouth(mouthpiece(0.015), UPRIGHT);
         return taken(item(stage.inhaler, "inhaler").lift).play({
           id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 185, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 183, column: 11 },
           ...AutoMovieMotionHumanHousehold.useInhaler({
             inhaler: "item",
             side: "right",
@@ -231,37 +229,34 @@ function medicine(cup: IHouseholdStage["cup"]): IMotionFeatureCase {
   );
   return {
     name: "household-take-medicine",
-    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 233, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 231, column: 5 },
     performers: [PERFORMER],
-    get props() { return [onShelf(item(cup, "cup").model)]; },
-    get composition() {
-      const { model, lift } = item(cup, "cup");
-      const compiler = new AutoMovieCompiler();
-      try {
-        const reader = requireValue(compiler.model.prepare(model, { tables: ["site"], sites: ["lip"] }));
-        const lip = requireValue(reader.read({
-          type: "site", id: "lip", state: {}, placement: AutoMovieGeometryTransform.identity(),
-        })).frame.translation;
-        const atLips = atMouth(lip, facing);
-        return taken(lift, "handle").play({
-          id: "work",
-          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 247, column: 11 },
-          ...AutoMovieMotionHumanHousehold.takeMedicine({
-            cup: "item",
-            side: "right",
-            mouth: { type: "site", site: "mouth" },
-            atLips,
-            tipped: atMouth(lip, tipped),
-            lowered: lowered(atLips),
-            raiseSeconds: 0.8,
-            tipSeconds: 0.4,
-            dwellSeconds: 0.5,
-            lowerSeconds: 0.7,
-          }),
-        });
-      } finally {
-        compiler.close();
-      }
+    get composition() { return taken(item(cup, "cup").lift, "handle"); },
+    get placement(): NonNullable<IMotionFeatureCase["placement"]> {
+      const { model } = item(cup, "cup");
+      return {
+        model, site: "lip",
+        place: () => ({ props: [onShelf(model)] }),
+        continueWith(track, lip) {
+          const atLips = atMouth(lip, facing);
+          return track.play({
+            id: "work",
+            location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 243, column: 13 },
+            ...AutoMovieMotionHumanHousehold.takeMedicine({
+              cup: "item",
+              side: "right",
+              mouth: { type: "site", site: "mouth" },
+              atLips,
+              tipped: atMouth(lip, tipped),
+              lowered: lowered(atLips),
+              raiseSeconds: 0.8,
+              tipSeconds: 0.4,
+              dwellSeconds: 0.5,
+              lowerSeconds: 0.7,
+            }),
+          });
+        },
+      };
     },
     promises: [
       { type: "order", instants: [at("atLips"), at("tipped"), at("lower")] },
@@ -281,12 +276,12 @@ function taken(lift: number, handle: string = "grip"): AutoMovieMotionHumanChain
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 283, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 278, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 288, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 283, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right", lift }),
     });
 }
@@ -311,7 +306,7 @@ function at(event: string, action: string = "work"): IMotionFeatureCase.IEvent {
 function onShelf(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "item",
-    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 313, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 308, column: 5 },
     subject,
     frame: { position: SHELF, rotation: AutoMovieGeometryQuaternion.identity() },
   });
@@ -325,13 +320,14 @@ function slim(
   body: IAutoMovieBody,
   length: number,
   radius: number,
+  gripLength: number,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieMotionPerformance.IProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   return rigidCaptureProp(
     {
       id: "item",
-      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 333, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 329, column: 7 },
       frame: { position: SHELF, rotation }, points: {},
     },
     "household-item", body,
@@ -362,7 +358,7 @@ function slim(
         { x: -radius, y: length / 2, z: 0 },
         { x: -1, y: 0, z: 0 },
         { x: 0, y: 1, z: 0 },
-        { grip: "power", aperture: 2 * radius, length: Math.min(0.1, length) },
+        { grip: "power", aperture: 2 * radius, length: gripLength },
       ),
     ],
   );
