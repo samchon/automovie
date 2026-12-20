@@ -135,6 +135,48 @@ test("hip-relative turns saturate the chest, preserve head facing and never accu
   assert.equal(prepareHumanTracks(actor, rig, [action(turn(81))]).success, false);
 });
 
+test("stationary arm assistance binds a functional elbow once and leaves both feet planted", () => {
+  const body = { ...skeleton, bones: [...skeleton.bones,
+    bone("rightUpperArm", "chest", 0.2, -0.15),
+    bone("rightLowerArm", "rightUpperArm", 0, -0.3),
+    bone("rightHand", "rightLowerArm", 0, -0.3),
+  ] };
+  const solve = K.prepareResolvePose(body, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const person: IRig = { ...rig, skeleton: body, resolve: (pose) => K.indexResolvedBones(solve(pose)),
+    sites: new Map([["gripRight", { bone: "rightHand", frame: actor.root }]]) };
+  const wrist = { x: -0.15, y: 1.2, z: 0.6 };
+  for (const assist of [false, true]) {
+    const request = action({ type: "reachArm", props: {
+      side: "right", start: "start", back: "end", recourse: assist ? ["lean"] : [],
+      stages: [{ type: "goal", start: "peak", end: "release", goal: {
+        target: { type: "site", entity: "tool", site: "handle" }, align: "frame",
+        effector: { type: "hand", side: "right", surface: "grip" },
+      } }],
+    } });
+    let reads = 0;
+    const plan = prepareHumanTracks(actor, person, [request], new Set(), () => {
+      ++reads;
+      return { position: wrist, rotation: actor.root.rotation };
+    });
+    assert.ok(plan.success);
+    assert.equal(reads, Number(assist));
+    if (!assist) continue;
+    for (const t of [2, 1, 0.5, 2.5, 3, 1.5]) {
+      const sample = plan.value.at(t, true);
+      const world = Rigid.preparePoint(sample.route?.root ?? sample.pose?.frame ?? actor.root);
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(world(sample.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+      if (t >= 1 && t <= 2) {
+        const shoulder = world(sample.bones![Index.rightUpperArm]!.worldPosition);
+        // Two equal 0.3 m links bent by 30 degrees span 0.6 cos(15 degrees).
+        assert.ok(nclose(Math.hypot(shoulder.x - wrist.x, shoulder.y - wrist.y, shoulder.z - wrist.z),
+          0.6 * Math.cos(Math.PI / 12), 1e-12));
+      }
+    }
+    assert.equal(reads, 1);
+  }
+});
+
 test("a hand contact freezes the lean direction once and holds both feet through recovery", () => {
   const reaction = action({ type: "trunkLean", props: {
     start: "start", end: "end", share: "hips", angle: 10, shift: 0.05,
