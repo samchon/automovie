@@ -16,6 +16,7 @@ export function evaluate(
   query: IQuery,
   key: IAutoMovieCompilerRegistry.IKey<unknown>,
   fetch: boolean,
+  content?: string,
 ): IMemo {
   if (request.stack.has(id))
     throw new Error("Compiler query cycle: " + [...request.stack.values(), query.name].join(" -> "));
@@ -57,7 +58,10 @@ export function evaluate(
       return old;
     }
     const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
-    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? structuredClone(key);
+    const shared: boolean = key.input !== null && typeof key.input === "object" && store.values.has(key.input);
+    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? (shared
+      ? { ...structuredClone({ ...key, input: null }), input: key.input }
+      : structuredClone(key));
     const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
     if (restored && store.enabled) {
       observe("reuse");
@@ -70,7 +74,10 @@ export function evaluate(
     request.context = createContext(request, frame);
     observe("execute");
     const result: ReturnType<IQuery["execute"]> = query.execute(request.context, owned);
-    return saveMemo(request, id, query, owned, frame, result, fetch);
+    // Only immutable, dependency-free content can cross entry or pin boundaries.
+    const address: string = content && !old && key.type === "content" && frame.durability === 2
+      && !frame.untracked ? content : id;
+    return saveMemo(request, address, query, owned, frame, result, fetch);
   } finally {
     request.context = caller;
     request.frame = parent;

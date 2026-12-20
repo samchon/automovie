@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,6 +7,51 @@ import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { backdate } from "./backdate";
+
+test("an interned argument keeps one backing allocation across entries and consumers", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 48000 });
+  let calls: number = 0;
+  const form = query(db, "form", () => new Uint8Array(32768).fill(5));
+  const score = db.register<Uint8Array, number, never, "content">({
+    name: "score", keying: "content",
+    execute(_ctx, key) {
+      ++calls;
+      return { success: true, value: key.input[0] };
+    },
+  });
+  const use = query(db, "use", (ctx: IAutoMovieCompilerQueryContext, id: string) =>
+    score(ctx, { type: "content", input: form(ctx, id) }).value);
+  for (const entry of ["first", "second"])
+    for (const id of ["left", "right"])
+      assert.equal(db.bind(entry, [])({}, (ctx) => ({ success: true, value: use(ctx, id) })).value, 5);
+  assert.equal(calls, 1);
+  assert.equal(db.store.allocations.size, 1);
+  assert.ok(db.store.bytes >= 32768 && db.store.bytes <= db.store.capacity);
+  db.close();
+  assert.equal(db.store.bytes, 0);
+});
+
+test("reclaim oversized keys and values before notifying a cancelling observer", (): void => {
+  const db: IDatabase = createDatabase({
+    capacity: 4096,
+    observe(event): void {
+      if (event.type === "evict") throw new Error("cancelled");
+    },
+  });
+  const fetch = db.register<Uint8Array, number, never, "content">({
+    name: "byte", keying: "content",
+    execute: (_ctx, key) => ({ success: true, value: key.input[0] }),
+  });
+  assert.throws(() => read(db, (ctx) => {
+    for (const byte of [1, 2]) {
+      const input: Uint8Array = new Uint8Array(65536).subarray(0, 1);
+      input[0] = byte;
+      fetch(ctx, { type: "content", input });
+    }
+  }), /cancelled/);
+  assert.equal(db.store.bytes, 0);
+  assert.equal(db.store.memos.size + db.store.allocations.size + db.store.interned.size, 0);
+});
 
 test("header verification preserves the retained parent but direct fetch recomputes the value", () => {
   const db: IDatabase = createDatabase({ capacity: 8192 });

@@ -1,10 +1,12 @@
 import type { IMemo } from "./IMemo";
 import type { IStore } from "./IStore";
 import { charge } from "./charge";
+import { releaseIntern } from "./releaseIntern";
 
 export function releaseHeader(store: IStore, memo: IMemo): void {
   store.bytes -= memo.bytes;
   charge(store, memo.owners, -1);
+  if (memo.argument) releaseIntern(store, memo.argument);
   if (store.memos.get(memo.id) === memo) store.memos.delete(memo.id);
   for (const edge of memo.reads)
     if (edge.type === "query") {

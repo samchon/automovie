@@ -34,6 +34,7 @@ export function saveMemo(
   const extras: Map<object, number> = new Map();
   if (result.success) query.allocations?.(result.value, (owner: object, size: number): void => {
     if (!Number.isSafeInteger(size) || size < 0) throw new RangeError("Invalid allocation size");
+    if (store.handles.has(owner)) throw new Error("A query handle escaped its request");
     extras.set(owner, size);
   });
   const entry: string = request.entry;
@@ -42,24 +43,31 @@ export function saveMemo(
   const access: number = fetch ? store.revision : old?.access ?? 0;
   const count: number = (old?.count ?? 0) + Number(fetch);
   const references: number = old?.references ?? 0;
+  const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
+    ? store.values.get(key.input) : undefined;
   const header: IEncoding = encode({
-    id, entry, name, key, ...frame, inserted, access, count, references, changed, verified, bytes: 0,
+    id, entry, name, key: argument ? { ...key, input: argument.digest } : key,
+    ...frame, inserted, access, count, references, changed, verified, bytes: 0,
     extras: [...extras.values()],
   });
   let value: IIntern | undefined = store.interned.get(hash);
   if (!value) {
     const bytes: number = encoded.overhead + encode({
-      digest: hash, references: 0, durability: frame.durability, bytes: 0, owners: [...encoded.owners.values()],
+      digest: hash, inputDigest: hash, references: 0, durability: frame.durability, bytes: 0,
+      owners: [...encoded.owners.values()],
     }).bytes.length;
     value = { digest: hash, result, bytes, owners: encoded.owners, references: 0, durability: frame.durability };
     store.interned.set(hash, value);
+    if (result.success && result.value !== null && typeof result.value === "object")
+      store.values.set(result.value, value);
     store.bytes += bytes;
     charge(store, value.owners, 1);
   }
   ++value.references;
+  if (argument) ++argument.references;
   value.durability = Math.min(value.durability, frame.durability);
   const memo: IMemo = {
-    ...frame, id, entry, name, key, changed, verified, value, inserted, count, references, access, extras,
+    ...frame, id, entry, name, key, argument, changed, verified, value, inserted, count, references, access, extras,
     bytes: header.overhead, owners: header.owners,
   };
   store.memos.set(id, memo);

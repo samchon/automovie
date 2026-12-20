@@ -10,6 +10,7 @@ export interface IStore {
   readonly handles: WeakSet<object>;
   readonly memos: Map<string, IMemo>;
   readonly interned: Map<string, IIntern>;
+  values: WeakMap<object, IIntern>;
   readonly allocations: Map<object, number>;
   bytes: number;
   peak: number;

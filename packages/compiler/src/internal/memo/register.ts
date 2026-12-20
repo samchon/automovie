@@ -6,6 +6,7 @@ import type {
 
 import { digest } from "../content";
 import type { IFrame } from "./IFrame";
+import type { IIntern } from "./IIntern";
 import type { IMemo } from "./IMemo";
 import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
@@ -37,13 +38,19 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const request: IRequest | undefined = active();
     if (!request || request.context !== context || !request.frame || store.queries.get(query.name) !== query)
       throw new Error("Foreign or expired compiler context");
-    if (key.type !== definition.keying) throw new Error("Wrong query key mode");
+    if (key.type !== definition.keying || (key.type === "occurrence") !== !!key.occurrence)
+      throw new Error("Wrong query key mode");
     const frame: IFrame = request.frame;
-    const id: string = digest([request.namespace, query.name, key]);
-    const memo: IMemo = evaluate(request, id, query, key, true);
+    const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
+      ? store.values.get(key.input) : undefined;
+    const input: string = argument ? (argument.inputDigest ??= digest(key.input)) : digest(key.input);
+    const content: string = digest([query.name, key.type, input, key.occurrence]);
+    const local: string = digest([request.namespace, content]);
+    const id: string = store.memos.has(content) ? content : local;
+    const memo: IMemo = evaluate(request, id, query, key, true, content);
     if (!request.stack.size && !memo.untracked)
-      store.capture?.set(id, memo.value!.result);
-    frame.reads.push({ type: "query", id });
+      store.capture?.set(local, memo.value!.result);
+    frame.reads.push({ type: "query", id: memo.id });
     frame.durability = Math.min(frame.durability, memo.durability);
     frame.changed = Math.max(frame.changed, memo.changed);
     frame.untracked ||= memo.untracked;

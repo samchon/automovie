@@ -144,6 +144,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     pins.clear();
     store.memos.clear();
     store.interned.clear();
+    store.values = new WeakMap();
     store.allocations.clear();
     store.queries.clear();
     store.bytes = 0;
