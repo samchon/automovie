@@ -50,7 +50,11 @@ export function createDraggedArchetype(
       units: DRAGGED_UNITS,
       fixed,
       limits: {
-        length: span, width: span,
+        length: span,
+        width: kind === "sledge" ? {
+          required: true, minimum: 0.12, maximum: null, unit: "m",
+          source: "Two runners fit under the bed.",
+        } : span,
         mass: { ...span, unit: "kg", source: "Measured implement mass." },
       },
       choices: { kind: { value: kind, options: {
@@ -62,7 +66,6 @@ export function createDraggedArchetype(
             height: { ...span, minimum: 0.13 },
             bedLength: { ...span, maximum: "length" },
           },
-          constraints: [{ terms: { width: 1 }, minimum: 0.12, reason: "Two runners fit under the bed." }],
         },
       } } },
     },
