@@ -1,4 +1,4 @@
-import { AutoMovieCoreFrameClock } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieRenderSpec,
@@ -10,7 +10,6 @@ import type {
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
 import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
-import { readVideoFrameRate } from "./readVideoFrameRate";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /**
@@ -39,10 +38,19 @@ export function planVideoEncoding(
 ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
-  const frameCount: number | null = fps > 0 && Number.isFinite(fps)
-    ? AutoMovieCoreFrameClock.preparePlayback(fps).frame(props.durationSeconds)
-    : null;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null;
+  let frameCount: number | null;
+  try {
+    frameRate = compiler.film.clock.rate(fps).value;
+    frameCount = frameRate && compiler.film.clock.frameCount(
+      props.durationSeconds, frameRate, "exact",
+    ).value;
+  } finally {
+    compiler.close();
+  }
   if (
+    frameRate === null ||
     frameCount === null ||
     frameCount < 1 ||
     frameCount > MAXIMUM_FRAMES
@@ -71,9 +79,6 @@ export function planVideoEncoding(
       "Supply the complete soundtrack path or select a silent output.",
     );
 
-  const admitted = readVideoFrameRate(fps, "$input.spec.frameFormat.fps");
-  if (!admitted.success) return admitted;
-  const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] = admitted.value;
   const { numerator, denominator } = frameRate;
   const rate =
     denominator === 1 ? String(numerator) : [numerator, denominator].join("/");

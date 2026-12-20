@@ -1,4 +1,4 @@
-import { AutoMovieCoreFrameClock } from "@automovie/core";
+import type { IAutoMovieFilmFrameClock } from "@automovie/interface";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -68,9 +68,7 @@ export function prepareGltfBatch(
     return { documents: [{ prefix: "", value }] };
   }
   const { frameRate, segments } = report.capture!.production!;
-  const clock: AutoMovieCoreFrameClock.IPlayback = AutoMovieCoreFrameClock.preparePlayback(
-    frameRate,
-  );
+  const clock: IAutoMovieFilmFrameClock = catalog.film().clock;
   const collect: (() => void)[] = [];
   const { clips, scenes } = catalog;
   if (
@@ -116,8 +114,12 @@ export function prepareGltfBatch(
       continue;
     }
     const opening: number | undefined = binding.outputStartSeconds;
+    const previous: number | null = opening === undefined || binding.origin === 0
+      ? null : clock.seconds(binding.origin - 1, frameRate).value;
+    const next: number | null = opening === undefined || binding.origin === 0
+      ? null : clock.seconds(binding.origin + 1, frameRate).value;
     if (opening !== undefined && !(binding.origin === 0 ? opening === 0 :
-      clock.seconds(binding.origin - 1) < opening && opening < clock.seconds(binding.origin + 1))) {
+      previous !== null && next !== null && previous < opening && opening < next)) {
       errors.push(
         exportError(
           "interval",
@@ -130,14 +132,14 @@ export function prepareGltfBatch(
       );
       continue;
     }
-    const begin: number = clock.seconds(start, binding.origin, opening);
-    const last: number = clock.seconds(end - 1, binding.origin, opening);
+    const begin: number | null = clock.seconds(start, frameRate, binding.origin, opening).value;
+    const last: number | null = clock.seconds(end - 1, frameRate, binding.origin, opening).value;
     const rate: number = binding.rate ?? 1;
     const sourceStartSeconds: number = binding.sourceStartSeconds ?? 0;
     const clip: IAutoMovieExportSource.IClip | undefined = binding.clip === null
       ? undefined
       : clips.get(binding.clip);
-    if (!(rate > 0 && rate <= Number.MAX_VALUE && sourceStartSeconds >= 0
+    if (begin === null || last === null || !(rate > 0 && rate <= Number.MAX_VALUE && sourceStartSeconds >= 0
       && sourceStartSeconds + last * rate <= Number.MAX_VALUE)
       || (end - start > 1 && last <= begin)
       || (binding.clip !== null &&
