@@ -1,5 +1,7 @@
-import { AutoMovieCoreResolve } from "@automovie/core";
-import { AutoMovieGeometryLightChannelProperties } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAnimationChannelsOperations,
+  AutoMovieGeometryLightChannelProperties,
+} from "@automovie/geometry";
 import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type {
   IAutoMovieClip,
@@ -160,7 +162,7 @@ export function prepareExportOptics(
       };
     }
     if (channel.kind !== "pointer") return undefined;
-    const target: IAutoMovieLightPointer | null = AutoMovieCoreResolve.parseLightPointer(
+    const target: IAutoMovieLightPointer | null = AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer(
       channel.pointer,
     );
     if (!target) return undefined;

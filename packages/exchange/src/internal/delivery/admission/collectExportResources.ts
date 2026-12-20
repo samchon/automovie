@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometrySha256DigestPattern,
   AutoMovieGeometryText,
 } from "@automovie/geometry";
-import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportResource,
@@ -116,7 +116,7 @@ export function collectExportResources(
       }
       for (
         const { reference } of
-        AutoMovieCoreModelValidation.materialTextureSlots(material)
+        AutoMovieGeometryModelValidationOperations.materialTextureSlots(material)
       ) {
         const asset: string = reference.asset;
         const image: IAutoMovieImage | undefined = images.get(asset);
