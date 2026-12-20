@@ -2,6 +2,7 @@ import { AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geom
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import { prepareOrbit } from "../orbit/prepareOrbit";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
@@ -48,7 +49,14 @@ export function prepareEntityClock(
   }
   let flight: IEntityClock["flight"];
   let jet: IEntityClock["jet"];
-  if (course?.type === "jet") {
+  let orbit: IEntityClock["orbit"];
+  if (course?.type === "orbit") {
+    const plan = prepareOrbit(course);
+    if (!plan) return null;
+    orbit = plan;
+    include(plan.epoch, Infinity);
+    for (const { name, time } of plan.instants) if (!cue(name, time)) return null;
+  } else if (course?.type === "jet") {
     const plan = prepareJet(course);
     if (!plan) return null;
     jet = plan;
@@ -215,6 +223,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight, jet,
+  return { start, end, source, channels: ordered, path, route, flight, jet, orbit,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

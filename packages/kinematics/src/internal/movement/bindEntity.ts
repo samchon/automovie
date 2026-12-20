@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import { bindOrbit } from "../orbit/bindOrbit";
 import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
@@ -38,6 +39,7 @@ export function bindEntity(
   inputs: IEntityClock.IInputs = {},
 ): Moved.IBody | null {
   const { start, end, channels, source, instants } = clock;
+  const orbit = clock.orbit && bindOrbit(clock.orbit);
   const course = source.type === "entity" ? source.course : undefined;
   const entity = model ? structuredClone(model) : undefined;
   if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
@@ -103,6 +105,7 @@ export function bindEntity(
   }
   function root(time: number): Frame {
     const t = limit(time);
+    if (orbit) return orbit.root(t);
     if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
     if (clock.jet) return prepareJet.frame(clock.jet, t).transform;
     if (stride) return stride.root(t);
@@ -190,6 +193,7 @@ export function bindEntity(
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
+      if (orbit && time >= clock.orbit!.epoch && time >= start && time <= end) return orbit.rate(time);
       if (clock.jet && time >= start && time <= end) return prepareJet.frame(clock.jet, time);
       if (course?.type === "path" || wheels || clock.route || inputs.trajectory) return null;
       if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)

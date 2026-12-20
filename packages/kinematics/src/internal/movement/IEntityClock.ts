@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IJerkProfile } from "../path-timing/IJerkProfile";
+import type { prepareOrbit } from "../orbit/prepareOrbit";
 import type { prepareFlight } from "./prepareFlight";
 import type { prepareJet } from "./prepareJet";
 import type { prepareLeggedTarget } from "./prepareLeggedTarget";
@@ -27,6 +28,7 @@ export interface IEntityClock {
     IAutoMovieMotionMovementLeggedPose | IAutoMovieMotionMovementLeggedSpans>;
   readonly posture?: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes">;
   readonly flight?: NonNullable<ReturnType<typeof prepareFlight>>;
+  readonly orbit?: NonNullable<ReturnType<typeof prepareOrbit>>;
   readonly jet?: prepareJet.IPlan;
   readonly route?: IRoute;
   readonly stride?: IStrideClock;
