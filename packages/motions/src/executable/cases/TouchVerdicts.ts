@@ -58,8 +58,6 @@ export namespace TouchVerdicts {
     const cap = side === "left" ? "Left" : "Right";
     if (effector.surface === "wrist")
       return { type: "joint", performer: subject, path: [`${side}Hand`] };
-    if (effector.surface === "handBack")
-      return { type: "site", performer: subject, path: [`${side}HandBack`] };
     return { type: "site", performer: subject, path: [`${effector.surface}${cap}`] };
   }
 

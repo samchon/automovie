@@ -1,263 +1,195 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanBody,
+  AutoMovieHumanoidRegion,
+  IAutoMovieHumanInput,
   IAutoMovieMotionHumanHandToFaceRows,
-  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/face-gestures/hand-to-face-rows/ROWS";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
-import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
-import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
+import { captureBody } from "./captureBody";
+import { need } from "./feature/need";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import { requireValue } from "./requireValue";
+
+type Task = IAutoMovieMotionHumanHandToFaceRows.Task;
+
+export namespace handToFaceCases {
+  export interface IEntry {
+    params: Parameters<typeof AutoMovieMotionHumanFace.handToFace>[0];
+    effector: IAutoMovieMotionHumanTouchEffector.IEffector;
+    region: AutoMovieHumanoidRegion | null;
+    travel: boolean;
+    arrivalLabel: string;
+  }
+  export type IStage = Partial<Record<Task, IEntry>>;
+}
+
+const LOCATION = {
+  file: "packages/motions/src/executable/cases/handToFaceCases.ts",
+  line: 38,
+  column: 3,
+} as const;
+
+const TASKS: readonly Task[] = [
+  "drink",
+  "sip",
+  "eat",
+  "bite",
+  "phone",
+  "brushTeeth",
+  "combHair",
+  "washFace",
+  "wipeMouth",
+  "read",
+];
 
 /*
  * Capture cases of the hand-to-face tasks on the polygon man, one per task,
  * standing from quiet standing with the right hand.
- *
- * Every case reports foot slip at most 5 mm and no range-of-motion overshoot
- * (`everydayVerdicts.standard`), and the acting forearm never deeper than 10 mm
- * into the rest of the body (decision 11). Beyond that:
- *
- * - A task that holds still at the face (drink, sip, eat, bite, phone): the
- *   tool's tip within 15 mm of its region from the arrival to the leave, the
- *   issue's acceptance for the rim at the mouth;
- * - A task that strokes at the face (brushing, combing, washing, wiping): the tip
- *   within 10 mm of the region's surface along its normal over the strokes;
- * - Drinking: the cup's axis (the fist's grasp axis) within 10 degrees of
- *   vertical at `atMouth` (the level container of Mayer and Krechetnikov 2012
- *   before a sip tilts it);
- * - Reading: the sheet between 17.5 and 58 cm from the eyes (Bababekova et al.
- *   2011's range for text) and the neck's and head's flexion from the upright
- *   entry between 33 and 45 degrees at `atSheet` (Lee et al. 2015).
- * Parameter bodies: The bodies; `m-average` when absent.
- * Returns: The cases.
  */
 export function* handToFaceCases(
-  bodies: readonly string[] = ["m-average"],
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  stage: handToFaceCases.IStage = {},
 ): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
-  for (const id of bodies) {
-    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
-    const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-      man.body.skeleton,
-      man.body.profile,
-    );
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const task of Object.keys(
-      HAND_TO_FACE_ROWS,
-    ) as IAutoMovieMotionHumanHandToFaceRows.Task[]) {
-      const row: IAutoMovieMotionHumanHandToFaceRows.IRow =
-        HAND_TO_FACE_ROWS[task];
-      let performance: IAutoMovieMotionHumanPerformance.IView;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const subject = captureBody(input, LOCATION);
 
-      // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
-      try {
-        performance = perform(
-          body,
-          AutoMovieMotionHumanChain.subject("a").play({
-            name: "handToFace",
-            params: { kind: task, hand: "right" },
-            template: AutoMovieMotionHumanFace.handToFace,
-          }),
-        );
-      } catch (error) {
-        out.push(FamilyCaseKit.refused(`hand-face-${task}${suffix}`, error));
-        continue;
-      }
-      const ready: number = TouchVerdicts.event(
-        performance,
-        "a",
-        "strokeStart",
-      );
-      const strokeEnd: number = TouchVerdicts.event(
-        performance,
-        "a",
-        "strokeEnd",
-      );
-      const relax: number = TouchVerdicts.event(performance, "a", "relax");
-      const window: number[] = [];
-      for (let t: number = ready; t <= relax + 1e-9; t += 1 / 24)
-        window.push(t);
-      const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a"),
-      ];
-      const entered = TouchVerdicts.entry(
-        performance,
-        "a",
-        body,
-        "right",
-        { subject: "a", body },
-        0,
-        performance.end,
-      );
-      verdicts.push({
-        name: "right forearm inside the body",
-        passed: entered.gap >= -0.01,
-        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.time.toFixed(2)} s (limit -10.0 mm)`,
-      });
-
-      if (row.region !== null) {
-        const region: TouchVerdicts.IRegion = {
-          subject: "a",
-          body,
-          region: row.region,
-        };
-        const standoff: number = prepareHumanTouchEffectorPad(
-          body,
-          "right",
-        )(row.effector);
-        if (HUMAN_TOUCH_FORM_FORMS[row.kind].travel === 0)
-          verdicts.push(
-            TouchVerdicts.within(
-              `tip on the ${row.region} from arrival to leave`,
-              TouchVerdicts.prepareMiss(
-                performance,
-                "a",
-                body,
-                "right",
-                row.effector,
-                region,
-                standoff,
-              ),
-              window,
-              0.015,
-            ),
+      for (const task of TASKS) {
+        const name = `hand-face-${task}${suffix}`;
+        const refusals: IMotionCaptureCase[] = [];
+        const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
+          const entry = need(stage[task], `${name} needs authored handToFace timing, contact and effector.`);
+          const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [
+            TouchVerdicts.effectorFrame("a", "right", entry.effector),
+            ...(entry.region === null ? [] : [TouchVerdicts.regionFrame({ subject: "a", region: entry.region })]),
+            ...(task === "drink" ? [{ type: "site" as const, performer: "a", path: ["gripRight"] }] : []),
+            ...(task === "read"
+              ? [
+                  { type: "joint" as const, performer: "a", path: ["leftEye"] },
+                  { type: "joint" as const, performer: "a", path: ["rightEye"] },
+                ]
+              : []),
+          ];
+          const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
+            compiler,
+            {
+              name,
+              seed: "hand-face",
+              location: LOCATION,
+              performers: [{ subject: "a", body: subject }],
+              composition: AutoMovieMotionHumanChain.subject("a").play({
+                id: "handToFace",
+                location: LOCATION,
+                ...AutoMovieMotionHumanFace.handToFace(entry.params),
+              }),
+            },
+            { shapes: ["a"], keypoints: ["a"], polygon: ["a"], frames },
           );
-        else {
-          const offAt: ReturnType<typeof TouchVerdicts.prepareOff> =
-            TouchVerdicts.prepareOff(
-              performance,
-              "a",
-              body,
-              "right",
-              row.effector,
-              region,
-              standoff,
+          const ready = TouchVerdicts.event(reader, "a", entry.arrivalLabel, "handToFace");
+          const relax = TouchVerdicts.event(reader, "a", "relax", "handToFace");
+          const window: number[] = [];
+          for (let t = ready; t <= relax + 1e-9; t += 1 / 24) window.push(Math.min(t, relax));
+          const verdicts: IMotionCaptureCase.IVerdict[] = [
+            ...everydayVerdicts.standard({ motion, reader }, "a"),
+            TouchVerdicts.clearance(motion, reader, "right forearm clears the body", reader.interval),
+          ];
+          if (entry.region !== null) {
+            const region: TouchVerdicts.IRegion = { subject: "a", region: entry.region };
+            if (!entry.travel) {
+              verdicts.push(
+                TouchVerdicts.within(
+                  `tip on the ${entry.region} from arrival to leave`,
+                  TouchVerdicts.prepareMiss(reader, "a", "right", entry.effector, region, 0),
+                  window,
+                  0.015,
+                ),
+              );
+            } else {
+              const offAt = TouchVerdicts.prepareOff(reader, "a", "right", entry.effector, region, 0);
+              verdicts.push(
+                TouchVerdicts.within(
+                  `tip on the ${entry.region}'s surface over the strokes`,
+                  (t: number): number => Math.abs(offAt(t)),
+                  window,
+                  0.01,
+                ),
+              );
+            }
+          }
+          if (task === "drink") {
+            const at = TouchVerdicts.event(reader, "a", "atMouth", "handToFace");
+            const sample = requireValue(reader.read({ filmSecond: at }));
+            const grip = sample.performers.find((actor) => actor.id === "a")?.frames.find(
+              (f) => f.type === "site" && f.path[0] === "gripRight",
             );
-          verdicts.push(
-            TouchVerdicts.within(
-              `tip on the ${row.region}'s surface over the strokes`,
-              (t: number): number => Math.abs(offAt(t)),
-              window,
-              0.01,
-            ),
-          );
-        }
-      }
-      if (task === "drink") {
-        const at: number = TouchVerdicts.event(performance, "a", "atMouth");
-        const hand = performance.bones("a")(at)[
-          AutoMovieGeometryBoneIndex.rightHand
-        ]!;
-        // The cup's axis is the axis of the cylinder the fist holds.
-        const cup: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
-          AutoMovieGeometryQuaternion.rotateVector(
-            hand.worldRotation,
-            prepareHumanTouchEffectorAxis("right")("grasp"),
-          ),
-        );
-        const tilt: number = (Math.acos(Math.min(1, cup.y)) * 180) / Math.PI;
-        verdicts.push(
-          everydayVerdicts.within(
-            "cup axis off vertical at atMouth",
-            tilt,
-            10,
-            "deg",
-          ),
-        );
-      }
-      if (task === "read") {
-        const at: number = TouchVerdicts.event(performance, "a", "atSheet");
-        const bones = performance.bones("a")(at);
-        const eyes: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-          AutoMovieGeometryVector3.add(
-            bones[AutoMovieGeometryBoneIndex.leftEye]!.worldPosition,
-            bones[AutoMovieGeometryBoneIndex.rightEye]!.worldPosition,
-          ),
-          0.5,
-        );
-        const sheet: IAutoMovieVector3 = prepareHumanTouchEffectorPoint(
-          body,
-          "right",
-          row.effector,
-        )(bones);
-        const distance: number = AutoMovieGeometryVector3.length(
-          AutoMovieGeometryVector3.subtract(sheet, eyes),
-        );
-        verdicts.push({
-          name: "sheet 17.5 to 58 cm from the eyes at atSheet",
-          passed: distance >= 0.175 && distance <= 0.58,
-          detail: `${(distance * 100).toFixed(1)} cm`,
+            if (grip === undefined) throw new Error(`Missing gripRight frame at ${at} s.`);
+            const cup = AutoMovieGeometryVector3.normalize(
+              AutoMovieGeometryQuaternion.rotateVector(grip.world.rotation, { x: 1, y: 0, z: 0 }),
+            );
+            const tilt = (Math.acos(Math.min(1, Math.abs(cup.y))) * 180) / Math.PI;
+            verdicts.push(everydayVerdicts.within("cup axis off vertical at atMouth", tilt, 10, "deg"));
+          }
+          if (task === "read") {
+            const at = TouchVerdicts.event(reader, "a", "atSheet", "handToFace");
+            const sample = requireValue(reader.read({ filmSecond: at }));
+            const actorFrames = sample.performers.find((actor) => actor.id === "a")?.frames ?? [];
+            const leftEye = actorFrames.find((f) => f.type === "joint" && f.path[0] === "leftEye")?.world.translation;
+            const rightEye = actorFrames.find((f) => f.type === "joint" && f.path[0] === "rightEye")?.world.translation;
+            const req = TouchVerdicts.effectorFrame("a", "right", entry.effector);
+            const sheet = actorFrames.find((f) => f.type === req.type && f.path[0] === req.path[0])?.world.translation;
+            if (leftEye === undefined || rightEye === undefined || sheet === undefined)
+              throw new Error(`Missing eye or effector frame at ${at} s.`);
+            const eyes: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.add(leftEye, rightEye),
+              0.5,
+            );
+            const distance = AutoMovieGeometryVector3.distance(sheet, eyes);
+            verdicts.push({
+              name: "sheet 17.5 to 58 cm from the eyes at atSheet",
+              passed: distance >= 0.175 && distance <= 0.58,
+              detail: `${(distance * 100).toFixed(1)} cm`,
+            });
+            const flexion =
+              (FamilyCaseKit.angle(reader, "a", at, "neck", 0) -
+                FamilyCaseKit.angle(reader, "a", reader.interval.start, "neck", 0)) +
+              (FamilyCaseKit.angle(reader, "a", at, "head", 0) -
+                FamilyCaseKit.angle(reader, "a", reader.interval.start, "head", 0));
+            verdicts.push({
+              name: "neck and head flexion 33 to 45 deg at atSheet",
+              passed: flexion >= 33 && flexion <= 45,
+              detail: `${flexion.toFixed(1)} deg`,
+            });
+          }
+          return FamilyCaseKit.figures(compiler, reader, cast, {
+            name,
+            times: TouchVerdicts.times(reader.interval, 0.1, [
+              [ready, entry.arrivalLabel],
+              [relax, "taskEnd"],
+            ]),
+            verdicts,
+            diagnostics: warnings,
+          });
         });
-        // Lee et al. measure the flexion from the upright stance, which is
-        // the entry here.
-        let flexion: number = 0;
-        const poseOf: ReturnType<typeof performance.pose> =
-          performance.pose("a");
-        for (const [t, sign] of [
-          [at, 1],
-          [0, -1],
-        ] as const)
-          for (const joint of poseOf(t).joints as IAutoMovieJointPose[])
-            if (joint.bone === "neck" || joint.bone === "head")
-              flexion += sign * (joint.flexion ?? 0);
-        verdicts.push({
-          name: "neck and head flexion 33 to 45 deg at atSheet",
-          passed: flexion >= 33 && flexion <= 45,
-          detail: `${flexion.toFixed(1)} deg`,
-        });
+        if (built !== null) yield built;
+        else yield* refusals;
       }
-      out.push({
-        name: `hand-face-${task}${suffix}`,
-        times: TouchVerdicts.times(performance.end, 0.1, [
-          [ready, row.at],
-          [strokeEnd, "taskEnd"],
-        ]),
-        performers: [TouchVerdicts.figure(performance, "a", man)],
-        verdicts,
-      });
+    } finally {
+      compiler.close();
     }
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
   }
-  yield* out;
-}
-
-/*
- * A performance of one polygon man standing at the origin heading +Z.
- */
-function perform(
-  body: IAutoMovieMotionHumanBody,
-  chain: AutoMovieMotionHumanChain,
-): IAutoMovieMotionHumanPerformance.IView {
-  return requireCapturePerformance({
-    seed: "hand-face",
-    performers: [
-      {
-        subject: "a",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" as const },
-      },
-    ],
-    composition: chain.node,
-  });
 }
