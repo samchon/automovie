@@ -19,7 +19,7 @@ const DROP: number = 0.5;
 const FALL: number = Math.sqrt(2 * DROP / AutoMovieGeometryGravity.STANDARD);
 const IMPACT: number = Math.ceil((0.4 + FALL) * SCENE_FPS) / SCENE_FPS;
 const BOX: IPlaygroundComposition.IObject = SceneBuild.object("carton", "createBox", undefined, 0, 0, 0, FLOOR + DROP, {
-  width: 0.4375, height: 0.375, depth: 0.375,
+  width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4,
 });
 const { width, height, depth } = SceneArchetype.model(BOX).dimensions;
 const CORNERS: IAutoMovieVector3[] = [-width! / 2, width! / 2].flatMap((x) =>

@@ -9,7 +9,7 @@ const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
 /** Field gun at battery on the origin facing +Z, fixed during the crew drill. */
 const GUN: IPlaygroundComposition.IObject = {
-  ...object("gun", "createCannon", "fieldGun", 0, 0, 0),
+  ...object("gun", "createCannon", "fieldGun", 0, 0, 0, 0, { recoil: 1.6 }),
   fixed: true,
 };
 const GUN_MODEL: SceneArchetype.Model = SceneArchetype.model(GUN);

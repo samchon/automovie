@@ -321,7 +321,9 @@ const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, w
  * The starting platform the diver dives from: its top level and 0.7 m over
  * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
  */
+const DIVE_EDGE = { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 };
 const DIVE_BLOCK: Readonly<Record<string, number>> = {
+  ...DIVE_EDGE,
   width: DIVE_POOL.lane,
   freeboard: DIVE_POOL.freeboard,
   platformHeight: 0.7,
@@ -1176,7 +1178,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 DIVE_POOL.water + DIVE_POOL.freeboard,
                 block
                   ? DIVE_BLOCK
-                  : { width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
+                  : { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
               );
             },
           ),
@@ -1374,8 +1376,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
 /** Two workers hand off a loaded cart and use the crate skid and door. */
 function heavyHaul(): IScene {
   const load = 12;
-  const cargo = ArchetypeRegistry.build("createBox", { load });
-  const trolleyParams = { handleHeight: 1 };
+  const crate = { width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4 };
+  const cargo = ArchetypeRegistry.build("createBox", { ...crate, load });
+  const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
   const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams });
   // Use the upper end of the door model's mass and opening force bands.
   const doorParams = { mass: 45, force: 22.2 };
@@ -1386,7 +1389,9 @@ function heavyHaul(): IScene {
         kind: "hinged", ...doorParams, id: "door",
         location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
       });
-      const publication = ArchetypeRegistry.requireValue(compiler.model.compile(declaration));
+      const publication = ArchetypeRegistry.requireValue(compiler.model.compile({
+        ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
+      }));
       const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
       const hinge = joints.find(({ id }) => id === "hinge");
       if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
@@ -1470,9 +1475,9 @@ function heavyHaul(): IScene {
     ],
     [
       object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
-      { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { load }), mounted: mount("cart", "load") },
+      { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { ...crate, load }), mounted: mount("cart", "load") },
       object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, { model: "Slice", spacing: 0.45 }),
-      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25), mounted: mount("skid", "deck") },
+      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25, 0, 0, crate), mounted: mount("skid", "deck") },
       { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
     ],
   );
@@ -1564,6 +1569,7 @@ function rowing(): IScene {
 
 /** Serve the dish on one cue and bring the spoon's mounted portion to the mouth. */
 function dinner(): IScene {
+  const spoon = { length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 };
   const table: number = 0.736;
   // Cam faces -Z. Leave the handle out on his right (+X), with the bowl
   // pointing back toward his midline. Draw the scoop along the shaft.
@@ -1589,7 +1595,7 @@ function dinner(): IScene {
     loaded.position,
     AutoMovieGeometryQuaternion.rotateVector(
       loaded.rotation,
-      ArchetypeRegistry.build("createSpoon", {}).affordance("face").frame.translation,
+      ArchetypeRegistry.build("createSpoon", spoon).affordance("face").frame.translation,
     ),
   );
   return scene(
@@ -1685,7 +1691,7 @@ function dinner(): IScene {
       object("platter", "createTableware", "platter", -0.1, -0.235, -35, table),
       object("plate", "createTableware", "plate", morsel.x, morsel.z, 0, table),
       {
-        ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y),
+        ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y, spoon),
         rotation: ready.rotation,
       },
       object("morsel", "createFoodPortion", "morsel", morsel.x, morsel.z, 0, morsel.y),

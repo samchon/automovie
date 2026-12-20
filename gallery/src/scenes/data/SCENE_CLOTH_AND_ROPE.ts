@@ -52,7 +52,7 @@ const TOWEL_LENGTH = 1.2;
 const TOWEL_THICKNESS = 0.004;
 const TOWEL_Z = 0.39;
 const TOWEL = textile("towel", "createCloth", "towel", TOWEL_X, TOP, TOWEL_Z, 90,
-  { width: TOWEL_WIDTH, length: TOWEL_LENGTH, thickness: TOWEL_THICKNESS },
+  { width: TOWEL_WIDTH, length: TOWEL_LENGTH, thickness: TOWEL_THICKNESS, arealMass: 0.55 },
   { ...grid(7, 5, TOP, 1 / 120, 1), anchors: [
     { id: "far-left", particle: 28, position: null },
     { id: "far-right", particle: 0, position: null },
@@ -63,7 +63,7 @@ const TOWEL_EDGE = spread(TOWEL_X, TOWEL_LENGTH / 2,
 
 const STAFF_TOP = 0.734;
 const STAFF = object("staff", "createCloth", "flag", -0.22, 0.26, 0, STAFF_TOP,
-  { width: 0.6, length: 0.95, staffLength: 1.6, staffDiameter: 0.026 });
+  { width: 0.6, length: 0.95, staffLength: 1.6, staffDiameter: 0.026, thickness: 0.00035, arealMass: 0.105, staffMass: 0.695 });
 const FLAG = textile("flag", "createCloth", "flag", STAFF.x, STAFF_TOP, STAFF.z, STAFF.yaw,
   STAFF.params!, { ...grid(7, 9, 0, 1 / 120, 1), staff: STAFF.subject });
 const roll = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
@@ -83,17 +83,17 @@ const SHEET_THICKNESS = 0.0004;
 const SHEET_EDGE = 0.24;
 const SHEET = textile("sheet", "createCloth", "sheet", SHEET_X, BAR,
   SHEET_EDGE + SHEET_LENGTH / 2, 0,
-  { width: SHEET_WIDTH, length: SHEET_LENGTH, thickness: SHEET_THICKNESS }, grid(7, 11, BAR, 1 / 120, 2));
+  { width: SHEET_WIDTH, length: SHEET_LENGTH, thickness: SHEET_THICKNESS, arealMass: 0.13 }, grid(7, 11, BAR, 1 / 120, 2));
 const SHEET_GRIPS = spread(SHEET_X, SHEET_WIDTH / 3, BAR + SHEET_THICKNESS / 2, SHEET_EDGE);
 
 const ROPE_X = 6;
 const ROPE_DEPTH = 0.3;
 const ROPE_DIAMETER = 0.02;
 const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH, 0,
-  { length: 3, diameter: ROPE_DIAMETER }, grid(1, 31, BAR, 1 / 180, 0.7));
+  { length: 3, diameter: ROPE_DIAMETER, linearMass: 0.25 }, grid(1, 31, BAR, 1 / 180, 0.7));
 const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
-const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR);
+const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR, { length: 0.27, width: 0.115 });
 const SHOE_MODEL: SceneArchetype.Model = SceneArchetype.model(SHOE);
 const LEFT_EYE = SHOE_MODEL.affordance("laceLeft").frame.translation;
 const RIGHT_EYE = SHOE_MODEL.affordance("laceRight").frame.translation;
@@ -101,7 +101,7 @@ const LACE_Z = SHOE.z + (LEFT_EYE.z + RIGHT_EYE.z) / 2;
 const LACE_HEIGHT = BAR + (LEFT_EYE.y + RIGHT_EYE.y) / 2;
 const LACE_DIAMETER = 0.0048;
 const LACE = textile("lace", "createCord", "lace", ROPE_X, LACE_HEIGHT, LACE_Z, 0,
-  { length: 1, diameter: LACE_DIAMETER }, { ...grid(1, 81, BAR, 1 / 480, 0.85), anchors: [
+  { length: 1, diameter: LACE_DIAMETER, linearMass: 0.00175 }, { ...grid(1, 81, BAR, 1 / 480, 0.85), anchors: [
     { id: "left-eye", particle: 38, position: null,
       binding: { kind: "node", node: SHOE.subject, offset: LEFT_EYE } },
     { id: "right-eye", particle: 42, position: null,

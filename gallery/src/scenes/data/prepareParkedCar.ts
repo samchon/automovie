@@ -17,7 +17,9 @@ export function prepareParkedCar(kind: "van" | "pickup", x: number): preparePark
       id: kind,
       location: { file: "gallery/src/scenes/data/prepareParkedCar.ts", line: 15, column: 25 },
     });
-    const prepared = compiler.model.prepare(declaration, { tables: ["pose"], sites: [] });
+    const prepared = compiler.model.prepare({
+      ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
+    }, { tables: ["pose"], sites: [] });
     if (!prepared.success) throw new Error(prepared.errors.map((error) => error.reason).join("\n"));
     const reader: IAutoMovieModelReader = prepared.value;
     function pose(state: IAutoMovieModelReader.IState): readonly IAutoMovieAffordance[] {

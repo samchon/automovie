@@ -678,7 +678,10 @@ export namespace ArchetypeRegistry {
         ...params,
         location: { file: "gallery/src/archetypes/ArchetypeRegistry.ts", line: 674, column: 55 },
       }, seed);
-      return prepareGalleryModel(declaration);
+      return prepareGalleryModel({
+        ...declaration,
+        draw: { ...declaration.draw, unseeded: "midpoint" },
+      });
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
