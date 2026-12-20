@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { selectWindow } from "./selectWindow";
 
 test("samples include the closing pose and events exclude its boundary", () => {
   const occurrence: IAutoMovieMotionOccurrence = { root: "idle", path: ["wait"], iterations: [] };
@@ -70,4 +71,30 @@ test("project retained prop points, supported arms and a slack line on the same 
   assert.equal(reader.tether("rod", "line", { filmSecond: 1, side: "right" }).success, false);
   assert.deepEqual(reader.fracture({ subject: "bob", hit: "missing", budget: { energy: 1, momentum: up } },
     instant), { success: true, value: null });
+});
+
+test("a retained window resolves the requested cast by id at each instant", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const subject: Reader.ISubject = {
+    id: "a", root: { position: origin, rotation: { ...origin, w: 1 } }, placement: null,
+    frames: [], motion: null, clinical: null, polygon: null, bones: null,
+    velocity: origin, angularVelocity: origin, surfaces: [], bindings: [], travel: [], limbs: [],
+    layers: [], coverage: null,
+  };
+  const visitor = { ...subject, id: "b" };
+  const reader = preparePerformanceReader({
+    actions: [], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 2 }, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: filmSecond < 1 ? [subject] : filmSecond < 2 ? [subject, visitor] : [visitor, subject],
+    shapes: [], flights: [], effects: [], groupContacts: [], inHand: [],
+  } }));
+  const selected = selectWindow(reader, { performers: ["b", "b"] });
+  assert.ok(selected.success);
+  assert.equal(selected.value.read({ filmSecond: 0 }).success, false);
+  for (const filmSecond of [2, 1, 2]) {
+    const sample = selected.value.read({ filmSecond });
+    assert.ok(sample.success);
+    assert.deepEqual(sample.value.performers.map((row) => row.id), ["b", "b"]);
+    assert.notEqual(sample.value.performers[0], sample.value.performers[1]);
+  }
 });

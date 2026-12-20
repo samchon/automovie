@@ -13,6 +13,7 @@ import type {
 export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
+  readonly stature?: number;
   readonly human?: boolean;
   readonly skeleton?: IAutoMovieSkeleton;
   readonly resolve?: (pose: IAutoMoviePose) => IAutoMovieResolvedBones;
@@ -24,13 +25,17 @@ export interface IRig {
 
 export type Rigs = ReadonlyMap<string, IRig>;
 
+function isBone(name: string): name is Bone {
+  return Object.hasOwn(Index, name);
+}
+
 export function rigSite(
   rig: IRig,
   bones: IAutoMovieResolvedBones,
   name: string,
 ): Frame | undefined {
   const site = rig.sites.get(name);
-  const bone = site ? bones[Index[site.bone]] : bones.find((row) => row?.bone === name);
+  const bone = site ? bones[Index[site.bone]] : isBone(name) ? bones[Index[name]] : undefined;
   if (!bone) return undefined;
   const frame = { position: bone.worldPosition, rotation: bone.worldRotation };
   return site ? Rigid.prepareCompose(frame)(site.frame) : frame;

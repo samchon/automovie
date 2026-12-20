@@ -77,7 +77,21 @@ function bind(
   const times = new Set<number>();
   const rates = new Map<Bone, number>();
   let speed = 0, spin = 0;
+  let continuous = true;
   for (const { keys, stop } of tracks) {
+    const first = keys.read(keys.start, false);
+    if (!keys.directTurn() || stop !== keys.end || keys.start !== tracks[0]!.keys.start ||
+        (first.frame && !keys.relative && (first.frame.position.x !== subject.root.position.x ||
+          first.frame.position.y !== subject.root.position.y || first.frame.position.z !== subject.root.position.z ||
+          first.frame.rotation.x !== subject.root.rotation.x || first.frame.rotation.y !== subject.root.rotation.y ||
+          first.frame.rotation.z !== subject.root.rotation.z || first.frame.rotation.w !== subject.root.rotation.w)))
+      continuous = false;
+    if (first.frame && keys.relative && !keys.neutral) continuous = false;
+    for (const joint of first.joints) {
+      const entry = subject.motion?.pose.joints.find((item) => item.bone === joint.bone);
+      if (joint.flexion !== (entry?.flexion ?? 0) || joint.abduction !== (entry?.abduction ?? 0) ||
+          joint.twist !== (entry?.twist ?? 0)) continuous = false;
+    }
     times.add(stop);
     for (const time of keys.times) if (time <= stop) times.add(time);
     speed += keys.speed;
@@ -90,21 +104,22 @@ function bind(
     for (const { keys, stop } of tracks) {
       if (second < keys.start || (second === keys.start && left)) continue;
       const sample = keys.read(Math.min(second, stop), second <= stop && left);
-      if (sample.frame) pose = sample;
+      if (sample.frame) pose = second > stop || (second === stop && !left)
+        ? { ...sample, velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } } : sample;
       for (const joint of sample.joints) joints.set(joint.bone, joint);
     }
     let motion = subject.motion;
     let bones = subject.bones;
-    if (joints.size && rig?.skeleton && rig.resolve) {
+    if ((joints.size || pose) && rig?.skeleton && rig.resolve) {
       const initial = subject.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
       const updated = { ...initial, joints: [
         ...initial.joints.filter(({ bone }) => !joints.has(bone)), ...joints.values(),
       ] };
       motion = { expression: subject.motion?.expression ?? null, pose: updated };
-      bones = rig.resolve(updated);
+      if (joints.size) bones = rig.resolve(updated);
     }
     return { pose, bones, motion };
   }
   return { at, contacts, animated: tracks.length > 0,
-    groupMotion: { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates } };
+    groupMotion: continuous ? { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates } : null };
 }

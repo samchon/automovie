@@ -21,11 +21,14 @@ export function poseCurve(keys: readonly IKey[]) {
     return velocity ?? (!a || !b || stop ? 0 : (b.value - a.value) / (b.second - a.second));
   });
   let speed = 0;
+  let extent = 0;
   const pieces = keys.slice(1).map((b, i) => {
     const a = keys[i]!;
     const span = b.second - a.second;
     const leaving = a.after ?? tangents[i]!;
     const arriving = tangents[i + 1]!;
+    extent = Math.max(extent, Math.abs(a.value), Math.abs(b.value),
+      Math.abs(a.value + leaving * span / 3), Math.abs(b.value - arriving * span / 3));
     const middle = 3 * (b.value - a.value) / span - leaving - arriving;
     speed = Math.max(speed, Math.abs(leaving), Math.abs(arriving), Math.abs(middle));
     const value = Math3.prepareCubicHermiteValue(a.value, leaving, b.value, arriving, span);
@@ -50,5 +53,5 @@ export function poseCurve(keys: readonly IKey[]) {
     }
     return pieces[i]!(second);
   }
-  return { speed, at };
+  return { speed, extent, at };
 }

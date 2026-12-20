@@ -18,13 +18,7 @@ export function selectWindow(
     return motionFailure("motion.window", "range", null, "a covered interval", "The reader does not cover this interval.");
   const ids: readonly string[] | undefined = demand.performers;
   if (!ids && !demand.interval) return { success: true, value: reader };
-  const sample: ReturnType<Reader["read"]> = reader.read({ filmSecond: interval.start });
-  if (!sample.success) return sample;
-  const order = new Map(sample.value.performers.map((row, index) => [row.id, index]));
   const selected = new Set(ids);
-  const missing: string | undefined = ids?.find((id) => !order.has(id));
-  if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
-    "a retained performer", "The requested performer is not in this reader.");
   const limited: Reader = preparePerformanceReader({
     ...reader,
     actions: reader.actions.filter((row) => (!ids || ids.includes(row.performer)) &&
@@ -34,9 +28,13 @@ export function selectWindow(
   }, interval, (instant) => {
     const result: ReturnType<Reader["read"]> = reader.read(instant);
     if (!result.success || !ids) return result;
+    const actors = new Map(result.value.performers.map((row) => [row.id, row]));
+    const missing = ids.find((id) => !actors.has(id));
+    if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
+      "an active performer", "The requested performer is absent at this instant.");
     return { success: true, value: {
       ...result.value,
-      performers: ids.map((id) => structuredClone(result.value.performers[order.get(id)!]!)),
+      performers: ids.map((id) => structuredClone(actors.get(id)!)),
       shapes: result.value.shapes.filter((row) => selected.has(row.entryId)),
     } };
   }, reader);

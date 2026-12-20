@@ -28,7 +28,7 @@ const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
 export function poseKeys(
-  row: Reader.IAction,
+  row: Pick<Reader.IAction, "instants">,
   props: Extract<IHumanAction.Part, { type: "poseKeys" }>["props"],
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
@@ -39,7 +39,7 @@ export function poseKeys(
   const times = keys.map((key) => timeline.get(key.time) ?? NaN);
   if (keys.length < 2 || times.some((time, i) => !Number.isFinite(time) || (i > 0 && time <= times[i - 1]!)) ||
       (props.frame && typeof props.frame !== "string") || props.support || props.pivot ||
-      keys.some((key) => key.lift || key.posture.rotation || key.posture.digits ||
+      keys.some((key) => key.lying || key.lift || key.posture.rotation || key.posture.digits ||
         Object.keys(key.posture.limbs).length)) return null;
   const relative = props.frame === "entry";
   const writes = (part: Channel) => !channels || channels.includes(part);
@@ -93,7 +93,37 @@ export function poseKeys(
     return { joints, frame: relative ? local(frame) : frame,
       velocity: rotate({ x: px.rate, y: py.rate, z: pz.rate }), angularVelocity: rotate(V.scale(spin, Q.DEG2RAD)) };
   }
-  return { times, rates, read, start: times[0]!, end: times[times.length - 1]!,
+  function directTurn(): boolean {
+    if (!writes("root") || !writes("trunk")) return true;
+    if (tip.extent > 45) return false;
+    const angles = [heading, tip, bank];
+    let previous = -1;
+    let changed = false;
+    for (let i = 1; i < times.length; i++) {
+      const start = times[i - 1]!;
+      const end = times[i]!;
+      let axis = -1;
+      for (const [index, curve] of angles.entries()) {
+        const a = curve.at(start, false);
+        const b = curve.at(end, true);
+        if (!a.value && !b.value && !a.rate && !b.rate) continue;
+        if (axis !== -1) return false;
+        axis = index;
+      }
+      if (axis === -1) continue;
+      if (previous !== -1 && previous !== axis) {
+        if (changed || angles.some((curve) => curve.at(start, true).rate ||
+          curve.at(start, false).rate || curve.at(start, false).value)) return false;
+        changed = true;
+      }
+      previous = axis;
+    }
+    return true;
+  }
+  const first = keys[0]!.posture;
+  const neutral = !first.root.x && !first.root.y && !first.root.z && !first.yaw &&
+    (!writes("trunk") || (!first.pitch && !first.roll));
+  return { times, rates, read, directTurn, relative, neutral, start: times[0]!, end: times[times.length - 1]!,
     speed: writes("root") ? Math.hypot(x.speed, y.speed, z.speed) : 0,
     spin: writes("root") ? (heading.speed + (writes("trunk") ? tip.speed + bank.speed : 0)) * Q.DEG2RAD : 0 };
 }

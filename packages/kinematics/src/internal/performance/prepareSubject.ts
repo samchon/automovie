@@ -230,7 +230,9 @@ export function prepareSubject(
   if (shaped && retained && human && bones) {
     const profile = marker ? undefined : request.model.product(human, { type: "profile" });
     if (profile && !profile.success) return profile;
-    retained = { ...retained, profile: profile?.value };
+    const measured = marker ? undefined : request.model.product(human, { type: "measure" });
+    retained = { ...retained, profile: profile?.value,
+      stature: measured?.success ? measured.value.stature : undefined };
     const segments = marker ? [{ bone: marker.bone, shapes: [{
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

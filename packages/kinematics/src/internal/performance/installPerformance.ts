@@ -67,8 +67,8 @@ export function installPerformance(
       return request.run({ selection, local: typeof source !== "string" && "type" in source ? source : undefined },
         (context) => readTiming(context, selection, clock));
     }
-    function prepare(source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false):
-      IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
+    function build(source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false):
+      IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
       if (typeof source !== "string" && "read" in source) return selectWindow(source, demand);
       const selection: Selection = select(source);
       const scope: Request = typeof source !== "string" && "type" in source ? request.with(source) : request;
@@ -76,6 +76,10 @@ export function installPerformance(
         snapshot(context, { type: "content", input: { selection, demand } }));
       return result.success ? bindPerformance(scope, result.value, demand, recording) : result;
     }
+    const prepare: Methods["prepare"] = (source, demand, recording) => {
+      const result = build(source, demand, recording);
+      return result.success ? result : { ...result, value: null };
+    };
     return {
       prepare,
       branch(source, edit) {
@@ -85,7 +89,7 @@ export function installPerformance(
         return branchPerformance(scope, clock, original.value, edit);
       },
       diagnostic(source, demand) {
-        const result = prepare(source, demand);
+        const result = build(source, demand);
         if (result.success || !result.errors.some((e) => e.producer === "motion.cues") ||
             (typeof source !== "string" && "read" in source)) return result;
         const selection = select(source);

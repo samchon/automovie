@@ -7,6 +7,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionTrack,
@@ -16,6 +17,8 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { type IRig, rigSite } from "./retainedRigs";
 import { prepareProgramTrack } from "../program/prepareProgramTrack";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { readPhysicalShape } from "./readPhysicalShape";
@@ -53,12 +56,17 @@ export function prepareRootTracks(
   tracks: readonly IPlacedTrack[],
   interval: Reader["interval"],
   movements: readonly { body: Moved.IBody; stop: number }[] = [],
+  rig?: IRig,
+  animation?: NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>,
 ) {
   const rows = tracks.filter((row) => row.performer === subject.id).map(channel);
   const local = Rigid.prepareRelative(subject.root);
   const solids = shapes.filter((shape) => shape.entryId === subject.id).map((shape) => {
     const physical = readPhysicalShape(shape);
-    return { shape, frame: local(shape.frame), bounds: physical ?
+    const anchor = rig?.human && subject.bones && shape.partId ? rigSite(rig, subject.bones, shape.partId) : undefined;
+    const relative = local(shape.frame);
+    return { shape, frame: anchor ? Rigid.prepareRelative(anchor)(relative) : relative,
+      carrier: anchor ? shape.partId : null, bounds: physical ?
       AutoMovieGeometryPhysics.preparePhysicalShapeBounds(physical) : null };
   });
   const frames = subject.frames.map(({ world, ...frame }) => ({
@@ -119,17 +127,26 @@ export function prepareRootTracks(
         };
       }
     }
-    return { root: { position, rotation }, velocity, angularVelocity, travel };
+    const keys = animation?.animated ? animation.at(time, left) : undefined;
+    if (keys?.pose?.frame) {
+      position = keys.pose.frame.position;
+      rotation = keys.pose.frame.rotation;
+      velocity = keys.pose.velocity!;
+      angularVelocity = keys.pose.angularVelocity!;
+    }
+    return { root: { position, rotation }, velocity, angularVelocity, travel,
+      motion: keys?.motion ?? subject.motion, bones: keys?.bones ?? subject.bones };
   }
-  function sample({ filmSecond, side }: Reader.IInstant): { subject: Reader.ISubject; shapes: Shape[] } {
+  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector): { subject: Reader.ISubject; shapes: Shape[] } {
     const state = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
-    const world = Rigid.prepareCompose(state.root);
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
-      (rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
+      (animation?.groupMotion?.times.includes(filmSecond) || rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
         movements.some((r) => r.body.start === filmSecond || r.stop === filmSecond)) ? pose(filmSecond, true) : null;
     const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
       Q.angle(other.root.rotation, state.root.rotation) !== 0);
+    if (offset) state.root.position = V.add(state.root.position, offset);
+    const world = Rigid.prepareCompose(state.root);
     const value: Reader.ISubject = {
       ...subject, ...state,
       velocity: discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
@@ -138,14 +155,20 @@ export function prepareRootTracks(
       frames: frames.map(({ frame, relative, scale }) => {
         const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
           frame.path[0]!, Math.min(filmSecond, entity.stop));
-        const posed: Frame = link ?? world(relative);
+        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site")
+          ? rigSite(rig, state.bones, frame.path[0]) : undefined;
+        const posed: Frame = link ?? world(bone ?? relative);
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }),
     };
-    return { subject: value, shapes: solids.map(({ shape, frame, bounds }) => {
-      const posed = world(frame);
+    return { subject: value, shapes: solids.map(({ shape, frame, bounds, carrier }) => {
+      const anchor = carrier && rig && state.bones && rigSite(rig, state.bones, carrier);
+      const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
       return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
     }) };
   }
-  return { id: subject.id, sample, rows, pose, movements };
+  const groupMotion = rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
+    { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
+  return { id: subject.id, sample, rows, pose, movements, groupMotion, animated: !!animation?.animated,
+    contacts: animation?.contacts ?? [] };
 }

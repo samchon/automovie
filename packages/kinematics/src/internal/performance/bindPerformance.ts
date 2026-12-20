@@ -9,6 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
+import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { MotionEnvelope } from "./MotionEnvelope";
@@ -26,7 +28,7 @@ export function bindPerformance(
   snapshot: IPerformanceSnapshot,
   demand: Reader.IRequest,
   recording: boolean = false,
-): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
   const { timing, environment, selection } = snapshot;
   const interval: Reader["interval"] = demand.interval ?? timing.interval;
   if (!(interval.start >= timing.interval.start && interval.end <= timing.interval.end && interval.end >= interval.start))
@@ -86,8 +88,13 @@ export function bindPerformance(
   for (const row of performers) {
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
-    plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value));
+    const rig = rigs.get(row.id);
+    const animation = prepareHumanTracks(row, rig, timing.humans ?? []);
+    if (!animation.success) return animation;
+    plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value));
   }
+  const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
+  if (groups && !groups.success && !groups.value) return { ...groups, value: null };
   const byId = new Map(performers.map(({ id }, index) => [id, index]));
   const order = demand.performers?.map((id) => byId.get(id)!);
   const props = preparePropSites(request, snapshot);
@@ -98,10 +105,10 @@ export function bindPerformance(
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
     cues: timing.cues, interactions: timing.interactions,
-    custody: custody.value, contacts: [], simulations,
+    custody: custody.value, contacts: plans.flatMap((plan) => plan.contacts), simulations,
   }, interval, (instant) => {
-    const rows = plans.map((plan) => {
-      const row = plan.sample(instant);
+    const sampled = plans.map((plan) => plan.sample(instant, groups?.value?.offsets.get(plan.id)));
+    const rows = sampled.map((row) => {
       const { id, bones, root } = row.subject;
       const rig = rigs.get(id);
       return { ...row, subject: { ...row.subject,
@@ -113,8 +120,8 @@ export function bindPerformance(
       filmSecond: instant.filmSecond, performers: order
         ? order.map((index) => structuredClone(rows[index]!.subject))
         : structuredClone(rows.map((row) => row.subject)),
-      shapes: structuredClone(rows.flatMap((row) => row.shapes)),
-      flights: [], inHand: [], effects: [], groupContacts: [],
+      shapes: structuredClone(rows.flatMap((row) => demand.shapes?.includes(row.subject.id) ? row.shapes : [])),
+      flights: [], inHand: [], effects: [], groupContacts: groups?.value?.read(instant, sampled) ?? [],
     } };
   }, undefined, {
     ...props.value,
@@ -122,12 +129,13 @@ export function bindPerformance(
       const rig = rigs.get(id);
       const index = byId.get(id);
       if (!rig || index === undefined) return undefined;
-      const subject = selected?.bones ? selected : plans[index]!.sample(instant).subject;
+      const subject = selected?.bones ? selected : plans[index]!.sample(instant, groups?.value?.offsets.get(id)).subject;
       const local = subject.bones && rigSite(rig, subject.bones, site);
       return local ? Rigid.prepareCompose(selected?.root ?? subject.root)(local) : undefined;
     },
   }, undefined, rigs.size ? rigs : undefined);
-  if (!snapshot.forces.length && !snapshot.props.length)
+  if (groups && !groups.success) return { ...groups, value: reader };
+  if (!groups && !snapshot.forces.length && !snapshot.props.length)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection) });
   return { success: true, value: reader };
 }
