@@ -21,7 +21,7 @@ export function createDeerArchetype(
     params.antlers === true && params.cohort === undefined
       ? ["boso-adult-male"]
       : ["boso-adult-male", "boso-adult-female"];
-  return declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
+  return declareQuadrupedAnimal<never>({
     ...params, seed, family: "deer", name: "Boso sika",
     rows: cohorts.map((key) => {
       const { withers, girth, mass } = DEER_COHORTS_MEASURES[key];

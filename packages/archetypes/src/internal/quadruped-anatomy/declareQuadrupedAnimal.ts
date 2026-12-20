@@ -1,12 +1,10 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
-import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
@@ -23,13 +21,11 @@ export function declareQuadrupedAnimal<Id extends string>(
     const { key, withers, girth, body, hump } = row;
     const { ears } = body.head;
     const neckRadius = body.neck.radius * withers;
-    const fragments: readonly IQuadrupedFragment<
-      Id | "lead" | AutoMovieArchetypeQuadrupedEquipment.Affordance
-    >[] = [
-      ...row.fragments,
-      ...(lead ? [declareQuadrupedLead(lead, neckRadius)] : []),
-      ...(equipment ? [declareQuadrupedEquipment({ params: equipment, body, withers, girth, hump })] : []),
-    ];
+    const leadFragments = lead ? [declareQuadrupedLead(lead, neckRadius)] : [];
+    const equipmentFragments = equipment
+      ? [declareQuadrupedEquipment({ params: equipment, body, withers, girth, hump })]
+      : [];
+    const fragments = [...row.fragments, ...leadFragments, ...equipmentFragments];
     const skeleton = declareQuadrupedBody({
       body, withers, girth, foot: row.foot, ears: row.ears,
       muzzleRadius: { dimension: "headRadius" },
@@ -57,7 +53,11 @@ export function declareQuadrupedAnimal<Id extends string>(
         (connection) => ({ ...connection, when }),
       ),
       joints: skeleton.joints.map((joint) => ({ ...joint, when })),
-      sites: fragments.flatMap((f) => f.sites ?? []).map((site) => ({ ...site, when })),
+      sites: [
+        ...row.fragments.flatMap((f) => f.sites ?? []),
+        ...leadFragments.flatMap((f) => f.sites ?? []),
+        ...equipmentFragments.flatMap((f) => f.sites ?? []),
+      ].map((site) => ({ ...site, when })),
     };
   });
   return {
