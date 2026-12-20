@@ -16,6 +16,11 @@ import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { sampleRoute } from "./sampleRoute";
 
+interface ITarget {
+  tip: Point;
+  fold: number;
+}
+
 /** Bind foot stations before the stride fit and free limb rotations after it. */
 export function prepareStrideFigures(
   source: Extract<IEntityClock["source"], { type: "legged" }>,
@@ -24,10 +29,6 @@ export function prepareStrideFigures(
   withers: number,
   rest: IAutoMovieEntity.IPosed,
 ) {
-  interface ITarget {
-    tip: Point;
-    fold: number;
-  }
   interface IFigurePose extends Pose {
     links: Partial<Record<string, Rotation>>;
   }
