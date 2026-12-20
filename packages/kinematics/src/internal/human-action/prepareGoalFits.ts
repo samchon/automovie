@@ -68,7 +68,8 @@ export function prepareGoalFits(
           continue;
         }
         const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
-        const fitted = fits.get(limb)!(subject.root, pose, subject.bones, target.value, action);
+        const fitted = fits.get(limb)!(subject.root, pose, subject.bones, target.value, action,
+          left && track.regularAt === filmSecond);
         if (!fitted.success) errors.push(...fitted.errors);
         if (!fitted.value) continue;
         subject = { ...subject, bones: fitted.value.bones,

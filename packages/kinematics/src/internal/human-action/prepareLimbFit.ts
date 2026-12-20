@@ -74,6 +74,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     root: Frame, pose: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
     action: string,
+    regular: boolean = false,
   ): IAutoMovieResult<IFit, IAutoMovieCompilerFinding, IFit | null> {
     const start = bones[Index[upper]], middle = bones[Index[lower]], finish = bones[Index[end]];
     const parent = first.parent === null ? pose.root?.rotation ?? Q.identity() : bones[Index[first.parent]]?.worldRotation;
@@ -89,7 +90,8 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     } : undefined;
     const solver = prepareLimbIK(V.subtract(middle.worldPosition, origin),
       V.subtract(finish.worldPosition, middle.worldPosition), hinge);
-    const solution = solver.success ? solver.solve({ point: local(goal.point), pole: local(goal.bend),
+    const point = local(goal.point);
+    const solution = solver.success ? solver.solve({ point, pole: local(goal.bend),
       twistRadians: 0, weight: 1 }) : solver;
     if (!solution.success) return motionFailure("motion.fit", "parameter", solution.type,
       "a finite, nondegenerate limb and pole", "The goal has no resolved bend plane.", [limb, "bend"]);
@@ -134,6 +136,13 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     };
     const value = { pose: updated, bones: posed, observation };
     const errors: IAutoMovieCompilerFinding[] = [];
+    if (regular) {
+      const distance = V.length(point);
+      if (!solver.success || !(solver.minimum < distance && distance < solver.maximum) ||
+          solution.limited || solution.reachError !== 0 || limits.length)
+        errors.push(...motionFailure("motion.fit", "reach", distance, "a regular interior limb solution",
+          "The incoming release derivative requires a wrist clear of reach and joint limits.", [limb, "point"]).errors);
+    }
     if (goal.reach === "exact" && !(error <= 0.001)) errors.push(...motionFailure("motion.fit", "reach",
       error * 1000, "at most one millimetre of endpoint error", "The fitted limb misses its target.", [limb, "point"]).errors);
     for (const [i, point] of contacts.entries())

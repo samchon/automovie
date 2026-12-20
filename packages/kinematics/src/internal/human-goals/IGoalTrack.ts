@@ -9,6 +9,8 @@ import type {
 export interface IGoalTrack {
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
   readonly transport?: { readonly prop: string; readonly stop: number };
+  /** Release whose incoming derivative requires an interior, unclamped fit. */
+  readonly regularAt?: number;
   readonly held?: string;
   readonly performer: string;
   readonly action: string;
