@@ -6,7 +6,7 @@ Returns a rigid movement declaring a ball or stone that bounces and rolls on aut
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Selects a literal round shape with the cited SOLID_SPHERE_GYRATION constant when a radius is given or an upright shape otherwise, forwarding launch fields and planes.
+Forwards the declared contact shape, inertia, launch and planes together.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

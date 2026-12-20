@@ -1,11 +1,14 @@
 import { AutoMovieArchetypeArrow } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieMotionMoved, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { playMovement } from "../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovement,
+} from "../../internal/test/motions/entity/playMovement";
+import { AutoMovieMotionProjectile } from "../../primitives/entity/prop/AutoMovieMotionProjectile";
 import { AutoMovieMotionArcheryFlight } from "./AutoMovieMotionArcheryFlight";
 
 /**
@@ -13,19 +16,21 @@ import { AutoMovieMotionArcheryFlight } from "./AutoMovieMotionArcheryFlight";
  * strikes the butt before the ground, and stays where it struck.
  */
 test("archery flight prepare stops the arrow in the first target it strikes", (): void => {
-  const arrow = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeArrow.create({ id: "arrow" })),
+  const arrow: IMovementModel = movementModel(
+    AutoMovieArchetypeArrow.create({ location: { file: "packages/motions/src/templates/archery/AutoMovieMotionArcheryFlight.test.ts", line: 20, column: 5 }, id: "arrow" }),
   );
   const origin: IAutoMovieVector3 = { x: 0, y: 1.2, z: 0 };
   const moved = playMovement(
     AutoMovieMotionArcheryFlight.prepare({
-      entity: arrow,
+      model: arrow.reference,
       motion: {
         origin,
         velocity: { x: 0, y: 0, z: 20 },
         start: 0,
         duration: 1,
         length: 0.78,
+        roll: { x: 0, y: 0, z: 0, w: 1 },
+        embed: AutoMovieMotionProjectile.EMBED.arrow,
         floor: 0,
         targets: [
           {
@@ -37,11 +42,12 @@ test("archery flight prepare stops the arrow in the first target it strikes", ()
         ],
       },
     }),
+    arrow,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const body: IAutoMovieMotionMoved.IBody | undefined = moved.value.bodies[0];
   assert.ok(body !== undefined);
-  assert.equal(body.entity, arrow);
+  assert.equal(body.entity?.id, arrow.reference.id);
   assert.deepEqual(body.pose(body.start).root.position, origin);
   const names: string[] = body.instants.map(({ name }) => name);
   assert.ok(names.includes("impact:butt"), `no butt among ${names}`);

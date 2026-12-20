@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementRigid,
@@ -72,16 +71,15 @@ export namespace AutoMovieMotionSiege {
   /** A trebuchet and its stone. */
   export interface ITrebuchetProps<
     TrebuchetLink extends string = string,
-    StoneLink extends string = string,
   > {
     /** The trebuchet. */
-    trebuchet: IAutoMovieEntity<TrebuchetLink>;
+    trebuchet: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** Where it stands. */
     placement: IAutoMovieRigidTransform;
 
     /** The stone, its origin at its centre. */
-    stone: IAutoMovieEntity<StoneLink>;
+    stone: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The beam's lengths, masses and angles. */
     mechanics: ITrebuchetMechanics;
@@ -98,11 +96,11 @@ export namespace AutoMovieMotionSiege {
     /** The pin's pull; none shown when absent. */
     pin?: IPinPull<TrebuchetLink>;
 
-    /** The beam's link; `"arm"` when absent. */
-    armLink?: TrebuchetLink;
+    /** The beam's link. */
+    armLink: TrebuchetLink;
 
-    /** The pouch's site on the beam; `"pouch"` when absent. */
-    pouchSite?: string;
+    /** The pouch's site on the beam. */
+    pouchSite: string;
 
     /** The point the stone flies through; the pouch's own throw when absent. */
     aim?: ITrebuchetAim;
@@ -110,15 +108,11 @@ export namespace AutoMovieMotionSiege {
     /** The wall it may strike before the floor; none when absent. */
     impactPlane?: Pick<IAutoMovieMotionSupportPlane, "point" | "normal">;
 
-    /** The level floor's world height, metres; 0 when absent. */
-    floor?: number;
+    /** The level floor's world height, metres. */
+    floor: number;
 
-    /**
-     * The stone's radius, metres; its centre meets the planes when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    stoneRadius?: number;
+    /** The stone's authored contact and inertia. */
+    shape: AutoMovieMotionProjectile.IBound["shape"];
   }
 
   /** The trebuchet's movement and its stone's. */
@@ -152,14 +146,13 @@ export namespace AutoMovieMotionSiege {
    */
   export function trebuchet<
     TrebuchetLink extends string,
-    StoneLink extends string,
-  >(props: ITrebuchetProps<TrebuchetLink, StoneLink>): ITrebuchetPlan {
+  >(props: ITrebuchetProps<TrebuchetLink>): ITrebuchetPlan {
     const { placement, stone, mechanics, releaseTime, end } = props;
-    const { cock, pin, aim, impactPlane, stoneRadius } = props;
-    const link: string = props.armLink ?? "arm";
+    const { cock, pin, aim, impactPlane, shape } = props;
+    const link: string = props.armLink;
     const engine: IAutoMovieMotionMovementEntity = {
       type: "entity",
-      entity: props.trebuchet,
+      model: props.trebuchet,
       course: { type: "placement", placement },
       travels: [
         ...(cock === undefined
@@ -182,18 +175,18 @@ export namespace AutoMovieMotionSiege {
     return {
       trebuchet: engine,
       stone: AutoMovieMotionProjectile.bound({
-        entity: stone,
-        radius: stoneRadius,
+        model: stone,
+        shape,
         from: {
           source: engine,
-          site: props.pouchSite ?? "pouch",
+          site: props.pouchSite,
           at: "launch",
           ...(aim === undefined ? {} : { through: aim }),
         },
         planes: [
           ...(impactPlane === undefined ? [] : [impactPlane]),
           {
-            point: { x: 0, y: props.floor ?? 0, z: 0 },
+            point: { x: 0, y: props.floor, z: 0 },
             normal: { x: 0, y: 1, z: 0 },
           },
         ],

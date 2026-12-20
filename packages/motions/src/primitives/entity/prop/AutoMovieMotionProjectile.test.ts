@@ -1,21 +1,19 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionProjectile } from "./AutoMovieMotionProjectile";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 
 // Any rigid model stands for the projectile: only its root flies.
-const stone = (): IAutoMovieEntity =>
-  AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+const stone: IMovementModel = movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProjectile.test.ts", line: 16, column: 45 } }));
 
 /**
  * A shaft shot level at the ground strikes it, names what it struck and stays
@@ -24,7 +22,7 @@ const stone = (): IAutoMovieEntity =>
 test("a shot shaft sticks in the ground and stays", (): void => {
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionProjectile.stick({
-      entity: stone(),
+      model: stone.reference,
       from: {
         position: { x: 0, y: 1.5, z: 0 },
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
@@ -36,6 +34,7 @@ test("a shot shaft sticks in the ground and stays", (): void => {
       floor: 0,
       end: 3,
     }),
+    stone,
   );
   const names: string[] = plan.instants.map((instant) => instant.name);
   assert.ok(names.includes("impact"), `no impact among ${names}`);
@@ -51,14 +50,14 @@ test("a launched ball bounces and rolls without sinking into the floor", (): voi
   const radius: number = 0.11;
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionProjectile.bound({
-      entity: stone(),
+      model: stone.reference,
       from: {
         position: { x: 0, y: 2, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       start: 0,
       velocity: { x: 0, y: 0, z: 2 },
-      radius,
+      shape: { type: "round", radius, gyration: 2 / 5 },
       planes: [
         {
           point: { x: 0, y: 0, z: 0 },
@@ -69,6 +68,7 @@ test("a launched ball bounces and rolls without sinking into the floor", (): voi
       ],
       end: 4,
     }),
+    stone,
   );
   let low: number = Infinity;
   for (let t: number = 0; t <= 4; t += 1 / 48)

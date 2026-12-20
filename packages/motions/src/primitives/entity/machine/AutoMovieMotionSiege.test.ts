@@ -2,7 +2,6 @@ import {
   AutoMovieArchetypeStageStoneProp,
   AutoMovieArchetypeTrebuchet,
 } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovementRigid,
@@ -13,17 +12,22 @@ import { test } from "vitest";
 
 import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import {
+  type IMovementModel,
+  movementDimensions,
+  movementModel,
+  playMovement,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 import { AutoMovieMotionSiege } from "./AutoMovieMotionSiege";
 
 function siegeRig() {
-  const trebuchetModel = requireArchetypeFixture(AutoMovieArchetypeTrebuchet.create({ id: "trebuchet" }));
-  const stoneModel = requireArchetypeFixture(AutoMovieArchetypeStageStoneProp.create({ id: "stone" }));
-  const d = trebuchetModel.dimensions;
+  const trebuchetModel = movementModel(AutoMovieArchetypeTrebuchet.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 25, column: 40 }, id: "trebuchet" }));
+  const stoneModel = movementModel(AutoMovieArchetypeStageStoneProp.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 26, column: 36 }, id: "stone" }));
+  const d = movementDimensions(trebuchetModel);
   return {
-    trebuchet: AutoMovieCoreEntity.fromModel(trebuchetModel),
-    stone: AutoMovieCoreEntity.fromModel(stoneModel),
+    trebuchet: trebuchetModel,
+    stone: stoneModel,
     mechanics: {
       armLength: d.armLength!,
       shortArm: d.shortArm!,
@@ -40,9 +44,12 @@ function siegeRig() {
 test("trebuchet winds, releases and launches its stone", (): void => {
   const { trebuchet, stone, mechanics } = siegeRig();
   const plan = AutoMovieMotionSiege.trebuchet({
-    trebuchet,
+    trebuchet: trebuchet.reference,
     placement: movementRig.ORIGIN,
-    stone,
+    stone: stone.reference,
+    shape: { type: "upright" },
+    armLink: "arm",
+    pouchSite: "pouch",
     mechanics,
     cock: { start: 0, end: 1 },
     pin: { link: "pin", start: 0.9, end: 1.2, travel: 0.3 },
@@ -50,9 +57,9 @@ test("trebuchet winds, releases and launches its stone", (): void => {
     end: 6,
     floor: 0,
   });
-  const engine: IAutoMovieMotionEntityPlan = playMovementRig(plan.trebuchet);
+  const engine: IAutoMovieMotionEntityPlan = playMovementRig(plan.trebuchet, trebuchet);
   assert.ok(engine.instants.some(({ name }) => name === "launch"));
-  const flight: IAutoMovieMotionEntityPlan = playMovementRig(plan.stone);
+  const flight: IAutoMovieMotionEntityPlan = playMovementRig(plan.stone, trebuchet, stone);
   assert.ok(flight.instants.some(({ name }) => name === "landing"));
   assert.ok((plan.stone.end ?? 0) >= 1.2);
 });
@@ -60,11 +67,11 @@ test("trebuchet winds, releases and launches its stone", (): void => {
 /** A wall break replaces the standing wall with pieces falling to the floor. */
 test("wallBreak breaks the wall where the projectile lands", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
-  const wall = movementRig.entity("wall", [
+  const wall: IMovementModel = movementModel(movementRig.entity("wall", [
     movementRig.bone("base", null, zero, { type: "fixed" }),
-  ]);
+  ]));
   const wallMovement = AutoMovieMotionProp.articulate({
-    entity: wall,
+    model: wall.reference,
     placement: movementRig.ORIGIN,
     tracks: [],
   });
@@ -72,7 +79,7 @@ test("wallBreak breaks the wall where the projectile lands", (): void => {
   const projectile: IAutoMovieMotionMovementRigid = {
     type: "rigid",
     bodies: [{
-      entity: stone,
+      model: stone.reference,
       shape: { type: "round", radius: 0.08, gyration: 2 / 3 },
       from: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       velocity: { x: 0, y: 0, z: 2 },
@@ -96,6 +103,8 @@ test("wallBreak breaks the wall where the projectile lands", (): void => {
       end: 3,
       floor: 0,
     }),
+    wall,
+    stone,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);

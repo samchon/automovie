@@ -6,7 +6,7 @@ Returns a rigid movement declaring a round shot launched from the gun muzzle ove
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Passes calibre divided by two as the literal radius and fills default muzzle, fire cue and ground values before delegating to Projectile.bound; no trajectory is computed.
+Passes half the authored diameter as radius and forwards the supplied inertia ratio, launch site, cue and surface to the projectile primitive.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

@@ -1,5 +1,3 @@
-import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeSphericalBall,
@@ -10,8 +8,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionCannon } from "./AutoMovieMotionCannon";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovement,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -21,21 +23,25 @@ const ORIGIN: IAutoMovieRigidTransform = {
 /** The 6-pdr's round shot, kilograms (1861 Ordnance Manual, a 6 lb ball). */
 const SHOT_MASS: number = 6 * 0.45359237;
 
-const { RIGID } = AutoMovieCoreFilmTolerance;
+const RIGID: number = 0.002;
+const gun: IMovementModel = movementModel(
+  AutoMovieArchetypeCannon.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 28, column: 3 }, kind: "fieldGun", id: "gun" }),
+);
+const ball: IMovementModel = movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 30, column: 44 } }));
 
 describe("AutoMovieMotionCannon", () => {
   test("recoil runs the carriage back its travel from the shot's momentum, braked evenly so a carriage twice as heavy takes twice as long, holds the laid elevation and runs up to battery", (): void => {
     const recoiled = (travel: number, mass: number, elevation: number, runUp: { start: number; end: number } = { start: 4, end: 5 }) =>
       AutoMovieMotionCannon.recoil({
-        entity: gun(),
+        model: gun.reference,
         placement: ORIGIN,
         recoil: { link: "recoil", start: 0.2, travel, mass, shot: { mass: SHOT_MASS, speed: AutoMovieMotionCannon.MUZZLE_VELOCITIES.fieldGun } },
         elevation: { link: "elevation", value: elevation },
         runUp,
       });
-    const fired = (travel: number, mass: number, elevation: number) => playMovementRig(recoiled(travel, mass, elevation));
+    const fired = (travel: number, mass: number, elevation: number) => playMovementRig(recoiled(travel, mass, elevation), gun);
     // A run-up authored before the heavier carriage has stopped moves the slide twice at once.
-    const early = playMovement(recoiled(0.8, 1800, 0, { start: 2, end: 3 }));
+    const early = playMovement(recoiled(0.8, 1800, 0, { start: 2, end: 3 }), gun);
     const read = (plan: IAutoMovieMotionEntityPlan) => {
       const at = (name: string): number => plan.instants.find((instant) => instant.name === name)!.time;
       const travel = (t: number): number => plan.pose(t).travels["recoil"] ?? 0;
@@ -50,7 +56,7 @@ describe("AutoMovieMotionCannon", () => {
         returned: Math.abs(travel(at("inBattery"))) <= RIGID,
         runUp: [at("runUpStart"), at("inBattery")],
         elevation: [fire, stopped, at("inBattery")].map((t) => plan.pose(t).travels["elevation"]),
-        standing: [fire, stopped].every((t) => AutoMovieGeometryVector3.distance(plan.pose(t).root.position, ORIGIN.position) <= RIGID),
+        standing: [fire, stopped].every((t) => distance(plan.pose(t).root.position, ORIGIN.position) <= RIGID),
       };
     };
     const light = read(fired(0.8, 900, 0));
@@ -80,9 +86,12 @@ describe("AutoMovieMotionCannon", () => {
   test("shot leaves the muzzle at its speed as the gun fires, a faster shot farther, and bounds over the ground without passing below it", (): void => {
     const flown = (speed: number) => {
       const movement = AutoMovieMotionCannon.shot({
-        entity: AutoMovieCoreEntity.fromModel(requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create())),
+        model: ball.reference,
+        site: "muzzle",
+        at: "fire",
+        gyration: 2 / 5,
         gun: AutoMovieMotionCannon.recoil({
-          entity: gun(),
+          model: gun.reference,
           placement: ORIGIN,
           recoil: { link: "recoil", start: 0.2, travel: 0.8, mass: 900, shot: { mass: SHOT_MASS, speed } },
         }),
@@ -91,12 +100,12 @@ describe("AutoMovieMotionCannon", () => {
         ground: { height: 0, restitution: 0.2, friction: 0.5 },
         end: 3,
       });
-      const moved = playMovement(movement);
+      const moved = playMovement(movement, gun, ball);
       if (!moved.success) return JSON.stringify(moved.errors);
-      const plan = playMovementRig(movement);
+      const plan = moved.value.bodies.at(-1)!;
       const centre = (t: number) => plan.pose(t).root.position;
       // 0.05 s after the shot leaves at 0.2 s it has fallen g t^2 / 2 at most.
-      const flight = AutoMovieGeometryVector3.distance(centre(0.2), centre(0.25));
+      const flight = distance(centre(0.2), centre(0.25));
       return {
         speed: Math.abs(flight - speed * 0.05) <= 9.80665 * 0.05 ** 2 / 2 + RIGID,
         above: Array.from({ length: 281 }, (_, i) => 0.2 + i / 100).every((t) => centre(t).y >= CALIBRE / 2 - RIGID),
@@ -117,9 +126,9 @@ describe("AutoMovieMotionCannon", () => {
 /** The 6-pdr's bore, metres: 3.67 in (1861 Ordnance Manual). */
 const CALIBRE: number = 3.67 * 0.0254;
 
-/** The field gun, unrotated at the origin. */
-function gun() {
-  return AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeCannon.create({ kind: "fieldGun", id: "gun" })),
-  );
+function distance(
+  a: IAutoMovieRigidTransform["position"],
+  b: IAutoMovieRigidTransform["position"],
+): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
