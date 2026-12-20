@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+﻿import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /**
@@ -10,6 +10,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSpacecraft.create(
         {
+          location: { file: "src/executable/cases/spacecraftCases.ts", line: 11, column: 7 },
           id: "civilian-transport",
           length: 8,
           width: 4,
@@ -60,6 +61,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () =>
       AutoMovieArchetypeSpacecraft.create(
         {
+          location: { file: "src/executable/cases/spacecraftCases.ts", line: 62, column: 7 },
           width: 3.4,
           length: 6,
           cabinHeight: 2.45,

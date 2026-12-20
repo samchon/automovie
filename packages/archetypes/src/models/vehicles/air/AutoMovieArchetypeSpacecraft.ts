@@ -1,9 +1,10 @@
-import type {
+﻿import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SPACECRAFT_BANDS } from "../../../internal/vehicle-structures/SPACECRAFT_BANDS";
 import { SPACECRAFT_UNITS } from "../../../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../../../internal/vehicle-structures/createSpacecraftArchetype";
@@ -21,15 +22,14 @@ export namespace AutoMovieArchetypeSpacecraft {
    * (https://www.nasa.gov/reference/8-0-architecture-vol-2/#8.5): identifiable
    * handholds give crew contact points to start and stop translating.
    *
-   * @param params The model id and any fixed dimensions in metres.
-   * @param seed A number that draws the remaining dimensions. With no seed,
-   *   dimensions take the middle of their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The source, model id and any fixed dimensions in metres.
+   * @param seed The compiler needs a seed for any unfixed range.
+   * @returns The model declaration with its joints and contact frames.
    */
   export function create(
-    params: AutoMovieArchetypeSpacecraft.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSpacecraft.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpacecraft.Affordance,
     AutoMovieArchetypeSpacecraft.Dimension
   > {
@@ -92,6 +92,9 @@ export namespace AutoMovieArchetypeSpacecraft {
    * bands.
    */
   export interface IParams extends Partial<Record<DrawnDimension, number>> {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** The scene model id, which defaults to spacecraft. */
     id?: string;
   }
