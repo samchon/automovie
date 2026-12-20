@@ -122,7 +122,7 @@ export function modelAnchor(
     if (placed?.element.shape.type !== "path" || feature !== undefined)
       throw new RangeError("An arc station requires the original path");
     frame = compose(placed.frame, arcStation(placed.element.shape, anchor.station));
-  } else if (anchor.station && "edge" in anchor.station) {
+  } else if (anchor.station && "edge" in anchor.station && anchor.station.edge !== undefined) {
     if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
       throw new RangeError("An edge station requires the original extrusion outline");
     frame = compose(placed.frame, extrusionEdge(placed.element.shape.outer, anchor.station));
@@ -130,7 +130,7 @@ export function modelAnchor(
     if (!placed || placed.element.shape.type !== "loft" || feature !== undefined)
       throw new RangeError("Section stations require the complete solid loft");
     frame = loftStation(placed, anchor.station);
-  } else if (anchor.station && "at" in anchor.station && placed && !("edge" in anchor.station)) {
+  } else if (anchor.station && "at" in anchor.station && placed && anchor.station.edge === undefined) {
     frame = placed.element.shape.type === "sweep"
       ? sweepStation(placed, anchor.station) : barStation(placed, anchor.station);
   } else if (anchor.touch) {

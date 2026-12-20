@@ -83,7 +83,7 @@ export function environmentBuilding(
         builder.space(roomId, key, rows);
         for (const row of rows) {
           const s = row.support;
-          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: s.kind, anchor: s.boundary[0]!,
+          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: "floor", anchor: s.boundary[0]!,
             polygon: [...s.boundary], holes: s.holes.map((h) => [...h]), ...(s.material ? { material: s.material } : {}) };
           record.surfaces.push({ space: local, surface });
           if (row.walkable) record.walkable.push(surface.id);

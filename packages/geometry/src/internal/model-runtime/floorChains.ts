@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelElement, IAutoMovieModelShapeStrut, IAutoMovieVector3,
+  IAutoMovieModelAnchor, IAutoMovieModelElement, IAutoMovieModelShapeStrut,
 } from "@automovie/interface";
 
 import { rotateVector, prepareFromEuler } from "../rotation/quaternion";
