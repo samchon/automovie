@@ -474,7 +474,13 @@ function taken(takes: readonly (readonly [...ITake, lift: number])[]): AutoMovie
         hand,
         lift,
         reach: 0.4,
-        ...(lift === 0 ? {} : { gripClosed: 0.12, liftOff: 0.18, lifted: 0.3 }),
+        ...(lift === 0 ? {} : {
+          gripClosed: 0.12, liftOff: 0.18, lifted: 0.3,
+          carry: {
+            type: "offset", of: { type: "site", entity: prop, site: handle }, axes: "world",
+            transform: { position: { x: 0, y: lift, z: 0 }, rotation: IDENTITY },
+          },
+        }),
       }),
     });
   return chain;
