@@ -4,7 +4,7 @@ import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
-import { AutoMovieCompilerModule } from "./AutoMovieCompilerModule";
+import { AutoMovieCompilerModule } from "./internal/session";
 import { refresh } from "./internal/bundle/refresh";
 import type {
   IAutoMovieCompilerBundle,

@@ -8,16 +8,18 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCompiler } from "./AutoMovieCompiler";
-import { createSession, type ISession, type IView } from "./internal/session";
-import { productionServices } from "./internal/session/productionServices";
+import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type {
   IAutoMovieCompilerAdoption,
   IAutoMovieCompilerEdit,
   IAutoMovieCompilerPin,
   IAutoMovieCompilerSkinRequest,
   IAutoMovieCompilerStorage,
-} from "./session";
+} from "../../session";
+import type { ISession } from "./ISession";
+import type { IView } from "./IView";
+import { createSession } from "./createSession";
+import { productionServices } from "./productionServices";
 
 /** One editable declaration module, shared by all views of an entry. */
 export abstract class AutoMovieCompilerModule {

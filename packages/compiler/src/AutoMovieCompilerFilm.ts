@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "./AutoMovieCompiler";
-import { AutoMovieCompilerModule } from "./AutoMovieCompilerModule";
+import { AutoMovieCompilerModule } from "./internal/session";
 
 /** Compile film in a standalone session or the supplied compiler's entry. */
 export class AutoMovieCompilerFilm extends AutoMovieCompilerModule implements IAutoMovieCompilerFilm {
