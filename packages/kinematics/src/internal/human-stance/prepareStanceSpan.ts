@@ -32,10 +32,10 @@ export function prepareStanceSpan(
   const n = model.middle.length;
   const offsets = new Map(rig.skeleton!.bones.map((b) => [b.bone, V.length(b.rest.translation)]));
   const variables = new Map(model.links.map((link) => [link.bone, link.active.map((_, i) => link.from + i)]));
-  function chain(site: string) {
+  function chain(site: string, reach?: number) {
     const socket = rig.sites.get(site)!;
     const links = [];
-    let length = V.length(socket.frame.position);
+    let length = reach ?? V.length(socket.frame.position);
     for (let bone: Bone | null = socket.bone; bone; bone = rig.parents.get(bone) ?? null) {
       links.push({ length, axes: variables.get(bone) ?? [] });
       length = offsets.get(bone)!;
@@ -52,9 +52,9 @@ export function prepareStanceSpan(
   ): ((second: number) => ITravelPose) | undefined {
     const duration = end.second - start.second;
     if (!(duration > 0 && duration <= Number.MAX_VALUE) || !held.length) return undefined;
-    const paths = held.flatMap(({ bearing }) => {
+    const paths = held.flatMap(({ bearing, shin }) => {
       const side = bearing.part === "leftFoot" ? "Left" : bearing.part === "rightFoot" ? "Right" : undefined;
-      return side ? [chain(bearing.site), chain("heel" + side), chain("toe" + side)] : [chain(bearing.site)];
+      return side ? [chain(bearing.site), chain("heel" + side), chain("toe" + side)] : [chain(bearing.site, shin?.reach)];
     });
     let nodes = [point(0, start), point(1, end)];
     // Solve in progress, not film time. Refinement introduces no extra stops.

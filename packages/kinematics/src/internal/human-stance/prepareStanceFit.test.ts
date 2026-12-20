@@ -1,15 +1,18 @@
-import { vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
+  IAutoMovieMotionHumanSupport as Support,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -19,9 +22,12 @@ import { test } from "vitest";
 import type { ISupportInput } from "../human-support/ISupportInput";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
+import { prepareStanceClock } from "./prepareStanceClock";
 import { prepareStanceFit } from "./prepareStanceFit";
 import { prepareStanceJoints } from "./prepareStanceJoints";
+import { prepareStanceShin } from "./prepareStanceShin";
 import { prepareStanceSpan } from "./prepareStanceSpan";
+import { prepareStanceTrack } from "./prepareStanceTrack";
 
 function hinge(observe: () => void) {
   const root: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
@@ -62,7 +68,7 @@ function hinge(observe: () => void) {
   const seated: IStanceTask = { bearing: { part: "seat", site: "seat", start: 0, end: 1 }, target: root };
   const bearing: IStanceTask = { bearing: { part: "rightLowerLeg", site: "kneeRight", start: 0, end: 1 }, target: knee };
   const folded = model.angles(0, 0, { rightLowerLeg: [90, 0, 0] }, false);
-  return { root, rig, model, fit, knee, seated, bearing, folded };
+  return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
 
 test("a measured hinge skips descent at the preferred pose and fits a displaced knee without moving the seat", () => {
@@ -109,5 +115,92 @@ test("the knee stays planted through a moving pelvis arc with all refinement con
     const bones = model.resolve(pose.joints);
     const skin = Rigid.prepareCompose(pose.root)(rigSite(rig, bones, "kneeRight")!);
     assert.ok(vclose(skin.position, knee.position, Film.FILM_SLIP / 2));
+  }
+});
+
+const shank: IAutoMoviePhysicalShape = {
+  kind: "capsule", id: "tibia", material: "skin", halfLength: 0.125, radius: 0.125,
+  transform: { position: { x: 0, y: -0.125, z: 0 }, rotation: Q.identity() },
+};
+
+test("a floor knee selects the measured shank envelope and reads its new lowest solid after a turn", () => {
+  const { rig, input, root } = hinge(() => {});
+  assert.equal(prepareStanceShin(rig, "kneeRight"), undefined);
+  const distal: IAutoMoviePhysicalShape = { kind: "sphere", id: "distal", material: "skin", radius: 0.0625,
+    transform: { ...root, position: { x: 0, y: -0.5, z: 0 } } };
+  const body = { ...rig, geometry: { joints: [], segments: [{ bone: "rightLowerLeg", shapes: [distal, shank] }] } };
+  assert.equal(prepareStanceShin(body, "kneeLeft"), undefined);
+  assert.equal(prepareStanceShin(body, "seat"), undefined);
+  const swapped = new Map(body.sites).set("kneeLeft", body.sites.get("kneeRight")!);
+  assert.equal(prepareStanceShin({ ...body, sites: swapped }, "kneeLeft"), undefined);
+  const read = prepareStanceShin(body, "kneeRight")!;
+  const placed = read.read(input.bones);
+  assert.equal(read.patch.length, 1);
+  assert.ok(nclose(placed.position.z, 0.625, Film.FILM_REFINEMENT));
+  // The distal sphere extends below the upright capsule. After folding,
+  // only the capsule's two ends supply the supporting segment.
+  assert.ok(nclose(read.lowest(placed), -0.4375, Film.FILM_REFINEMENT));
+  const folded = rig.resolve!({ skeleton: "seat", root: null,
+    joints: [{ bone: "rightLowerLeg", flexion: 90, abduction: 0, twist: 0 }] });
+  const facing = read.read(folded);
+  const carrier = rigSite(rig, folded, "rightLowerLeg")!;
+  const bottom = Geometry.preparePhysicalShapeSupport(shank)(carrier, { x: 0, y: -1, z: 0 });
+  assert.ok(nclose(read.lowest(facing), bottom.y, Film.FILM_REFINEMENT));
+  assert.ok(nclose(bottom.y, 0, Film.FILM_REFINEMENT));
+});
+
+test("a repeated floor knee binds the measured shank once and retains its supporting edge through seeks", () => {
+  let calls = 0, reads = 0;
+  const { input, rig } = hinge(() => ++calls);
+  const sites = new Map(rig.sites);
+  const skin = sites.get("kneeRight")!;
+  sites.set("kneeRight", { ...skin, frame: { ...skin.frame, position: { x: 0, y: 0, z: 0.0625 } } });
+  const seat = { part: "seat", kind: "bear" } as const;
+  const knee: Support.IStance = { duration: 1, contacts: [seat, { part: "rightKnee", kind: "bear" }],
+    prefer: { joints: { rightLowerLeg: { flexion: 90 } } } };
+  const clock = prepareStanceClock({ type: "stanceSupport", props: {
+    stances: [knee, knee, { duration: 1, contacts: [seat], free: ["rightKnee"] }, knee, knee],
+  } }, new Map([["seat", { effector: { type: "pelvis", point: "seat" } }]] as const), 0,
+  { digest: (value) => JSON.stringify(value) });
+  assert.ok(clock.success);
+  const { seconds: end, anchors, support } = clock.value;
+  const row = { ...input.row, interval: { start: 0, end } };
+  const prepare = (body: IRig) => prepareStanceTrack({
+    ...input, rig: body, row, end, times: new Map(Object.entries(anchors)),
+  }, support.props, []);
+  const absent = prepare(rig);
+  assert.ok(!absent.success && absent.errors[0]!.kind === "reference");
+  const body: IRig = { ...rig, sites, geometry: { joints: [], segments: [
+    { bone: "leftLowerLeg", get shapes(): never { return assert.fail("unrelated leg read"); } },
+    { bone: "rightLowerLeg", get shapes() { ++reads; return [shank]; } },
+  ] } };
+  const result = prepare(body);
+  assert.ok(result.success);
+  assert.equal(reads, 1);
+  const knees = result.value.contacts.filter((c) => c.region === "kneeRight");
+  assert.deepEqual(knees.map((c) => [c.start, c.end]), [[1, 2], [4, 5]]);
+  for (const contact of knees) {
+    assert.equal(contact.part, "rightLowerLeg");
+    assert.ok(contact.support.kind === "ground" && contact.support.frame);
+    const material = contact.material!;
+    assert.equal(material.bone, contact.part);
+    assert.deepEqual(material.normal, { x: 0, y: 1, z: 0 });
+    assert.ok(nclose(material.clearance, 0, Film.FILM_REFINEMENT));
+    const patch = material.patch!.map(Rigid.preparePoint(contact.support.frame));
+    assert.equal(patch.length, 2);
+    patch.sort((a, b) => a.z - b.z);
+    assert.ok(vclose(patch[0]!, { x: -0.125, y: 0, z: 0.25 }, Film.FILM_REFINEMENT));
+    assert.ok(vclose(patch[1]!, { x: -0.125, y: 0, z: 0.5 }, Film.FILM_REFINEMENT));
+  }
+  const prepared = calls;
+  const poses = [5, 1.5, 4.25, 2, 1.5].map((time) => result.value.at(time, true));
+  assert.equal(calls, prepared);
+  assert.equal(reads, 1);
+  const lowest = Geometry.preparePhysicalShapeBoundsLowest(shank);
+  for (const pose of poses) {
+    const bones = body.resolve!({ skeleton: "seat", root: null, joints: [...pose.joints] });
+    const world = Rigid.prepareCompose(pose.root);
+    assert.ok(nclose(lowest(world(rigSite(body, bones, "rightLowerLeg")!)), 0, Film.FILM_REFINEMENT));
+    assert.ok(nclose(world(rigSite(body, bones, "kneeRight")!).position.y, 0.0625, Film.FILM_REFINEMENT));
   }
 });

@@ -250,7 +250,7 @@ test("an unsupported bearing, a collapsed duration or an alias without a landing
     refuse({ stances: [{ ...hold, contacts: [seat], bear }] }, "bear");
   refuse({ stances: [{ ...hold, event: "bear0" }], events: [{ name: "missing", at: "bear", stance: 0 }] }, 0);
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], target: "on" }, feet[1]] }] }, "target");
-  refuse({ stances: [{ ...hold, contacts: [{ part: "rightKnee", kind: "bear" }, feet[1]] }] }, "part");
+  refuse({ stances: [{ ...hold, contacts: [{ part: "rightKnee", kind: "bear" }, feet[1]] }] }, "bear");
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true }, feet[1]] }] }, "lift");
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true, lift: 0.1 }, feet[1]], bear: 0.5 }] }, "bear");
   refuse({ stances: [hold, { ...hold, event: "stance0" }] }, "event");
@@ -383,4 +383,10 @@ test("five measured stations coincide at slide-off and a cut retains the incomin
   assert.ok(clipped.success && clipped.value.contacts.every((c) => c.end <= 5));
   const missing = prepareSupport(move, part, { ...body, segments: undefined }, origin, [], [], () => ledge);
   assert.ok(!missing.success && missing.errors[0]!.kind === "reference");
+  // The raised toes supply no support ahead of the ball at entry.
+  const load = { x: 0, y: 0, z: 0.0625 };
+  const segments = { ...body.segments!, centerOfMass: { ...load, y: 1 },
+    segments: body.segments!.segments.map((segment) => ({ ...segment, centerOfMass: load })) };
+  const outside = prepareSupport(move, part, { ...body, segments }, origin, [], [], () => ledge);
+  assert.ok(!outside.success && outside.errors[0]!.kind === "balance");
 });

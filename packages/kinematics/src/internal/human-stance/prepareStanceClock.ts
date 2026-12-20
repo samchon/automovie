@@ -98,8 +98,6 @@ export function prepareStanceClock(
       const window: Contact | undefined = stanceContact(request, props.on);
       if (!window) return fail(where, "This contact needs a separate target, grip or material fit.");
       const old: Contact | undefined = held.get(name);
-      if (window.effector.type === "knee" && !window.target && !old?.target)
-        return fail([...where, "part"], "A floor knee needs a measured shin bearing surface.");
       const moves: boolean = !!old && (!!request.step || (!!window.target && (!old.target ||
         (old.target !== window.target && context.digest(old.target) !== context.digest(window.target)))));
       if (moves) {

@@ -48,6 +48,9 @@ export function prepareStanceFit(
   floor: number,
 ) {
   const { rig, root } = input;
+  function site(task: IStanceTask, bones: Bones): Frame {
+    return task.shin ? task.shin.read(bones) : rigSite(rig, bones, task.bearing.site)!;
+  }
   const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
   const soles = model.links.flatMap(({ bone }) => {
     if (bone !== "leftFoot" && bone !== "rightFoot") return [];
@@ -68,7 +71,7 @@ export function prepareStanceFit(
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
       const rotation = Q.multiply(Q.multiply(turn, pitch(x[0]!)), roll(x[1]!));
-      const local = rigSite(rig, bones, first.bearing.site)!;
+      const local = site(first, bones);
       const offset = Q.rotateVector(rotation, local.position);
       const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
         : { ...root.position, y: floor - offset.y };
@@ -78,8 +81,9 @@ export function prepareStanceFit(
       const primary: number[] = [];
       let miss: number = 0;
       let where: string = "";
-      for (const { bearing, target, moving } of tasks) {
-        const actual = world(rigSite(rig, bones, bearing.site)!);
+      for (const task of tasks) {
+        const { bearing, target, moving, shin, patch } = task;
+        const actual = world(task === first ? local : site(task, bones));
         const goal = target?.position ?? { ...actual.position, y: floor };
         const delta = V.subtract(actual.position, goal);
         primary.push(delta.x, delta.y, delta.z);
@@ -91,6 +95,22 @@ export function prepareStanceFit(
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
           points.push(goal);
+          if (shin) {
+            // Even a small tilt can put a different solid below the
+            // retained feature. Check the actual minimum at every fit.
+            const gap = shin.lowest(actual) - goal.y;
+            primary.push(gap);
+            error = Math.max(error, Math.abs(gap));
+            const place = Rigid.preparePoint(actual);
+            for (const [i, offset] of shin.patch.entries()) {
+              const p = place(offset);
+              const fixed = patch?.[i] ?? { ...p, y: goal.y };
+              const drift = V.subtract(p, fixed);
+              primary.push(drift.x, drift.y, drift.z);
+              error = Math.max(error, V.length(drift));
+              points.push(fixed);
+            }
+          }
           if (bearing.part === "leftFoot" || bearing.part === "rightFoot") {
             const side: string = bearing.part === "leftFoot" ? "Left" : "Right";
             // The heel and ball share the sole datum. The terminal toe
