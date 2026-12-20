@@ -145,8 +145,9 @@ export function modelMass(
   if (![mass, first.x, first.y, first.z].every(Number.isFinite))
     throw new RangeError("Nonfinite mass or first moment");
   if (!mass) return { ...empty, masses: Object.fromEntries(byPart) };
-  const centerOfMass: IAutoMovieVector3 = scale(first, 1 / mass);
   const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [...moments.values()];
+  // One centred sphere must remain exactly concentric with its collision shape.
+  const centerOfMass: IAutoMovieVector3 = rows.length === 1 ? { ...rows[0]!.centerOfMass } : scale(first, 1 / mass);
   const tensor: number[][] = preparePhysicalInertiaTensor(rows)(rows, centerOfMass);
   if (!tensor.every((row: number[]): boolean => row.every(Number.isFinite))) throw new RangeError("Invalid mass tensor");
   return { masses: Object.fromEntries(byPart), moments: Object.fromEntries(moments),

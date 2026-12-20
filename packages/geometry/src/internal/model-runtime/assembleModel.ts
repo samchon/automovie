@@ -17,6 +17,7 @@ import { invertFrame } from "./invertFrame";
 import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
 import { modelFragments } from "./modelFragments";
+import { modelFriction } from "./modelFriction";
 import { modelJoints } from "./modelJoints";
 import { modelMass } from "./modelMass";
 import { modelMaterial } from "./modelMaterial";
@@ -121,6 +122,8 @@ export function assembleModel(
   );
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
+  const contact = physics?.rests ? { rests: physics.rests } : {};
+  const pair = physics?.rests && physics.ground ? modelFriction(physics.rests, physics.ground) : null;
   const impact = physics?.restitution;
   let restitution: number | null = null;
   if (typeof impact === "object") {
@@ -139,7 +142,7 @@ export function assembleModel(
     id: input.id, name: input.name, archetype: input.family, parts, materials, images,
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
     entity, material: physics?.material ?? null, contact: physics?.outcome ?? null,
-    friction: null, kineticFriction: null, restitution,
+    friction: pair?.static ?? null, kineticFriction: pair?.kinetic ?? null, restitution,
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
       area: typeof drag.area === "number" ? drag.area : Math.PI * (drag.area.diameter / 2) ** 2 },
@@ -149,6 +152,7 @@ export function assembleModel(
   };
   const body: IAutoMovieBody | null = !properties ? null : {
     mass: properties.mass, centerOfMass: properties.centerOfMass,
+    ...(pair && { friction: pair.static, kineticFriction: pair.kinetic }),
     ...(model.restitution === null ? {} : { restitution: model.restitution }),
     ...(model.drag ? { drag: model.drag } : {}), ...(model.contact ? { contact: model.contact } : {}),
   };
@@ -160,7 +164,7 @@ export function assembleModel(
   const { id: _id, entity: _entity, ...content } = model;
   const rig = entity ? { bones: entity.rig.bones, profile: entity.profile, effectors: entity.effectors } : null;
   const mechanism = input.runningGear ? { vehicle: input.runningGear } : {};
-  return { key: digest({ content, rig, joints, features, solids, ...mechanism }), ...mechanism, model, scene, sites, joints, contacts, features,
+  return { key: digest({ content, rig, joints, features, solids, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {

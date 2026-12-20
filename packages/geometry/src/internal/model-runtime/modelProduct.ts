@@ -9,6 +9,7 @@ import { cross, length, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { modelDrivers } from "./modelDrivers";
+import { modelFriction } from "./modelFriction";
 import { modelGear } from "./modelGear";
 import { restExtent } from "./restExtent";
 
@@ -36,22 +37,12 @@ export function modelProduct(
     case "beams": return model.stems;
     case "runningGear": return modelGear(record);
     case "friction": {
-      const surface = Object.hasOwn(model.surfaces, demand.part) && model.surfaces[demand.part];
+      const surface = demand.part === null ? record.rests
+        : Object.hasOwn(model.surfaces, demand.part) && model.surfaces[demand.part];
       if (!surface) return new ModelIssues().fail("model.friction", "reference", ["part"],
-        "The selected part has no stated surface.", demand.part);
-      // OpenStax University Physics Volume 1, Table 6.1. Use the named dry condition.
-      const source = "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction";
-      const pair: string = [surface, demand.against].sort().join("/");
-      switch (pair) {
-        case "steel/steel": return { static: 0.6, kinetic: 0.3, source };
-        case "wood/wood": return { static: 0.5, kinetic: 0.3, source };
-        case "concrete/rubber": return { static: 1, kinetic: 0.7, source };
-        case "steel/teflon": return { static: 0.04, kinetic: 0.04, source };
-        case "ice/steel": return { static: 0.04, kinetic: 0.02, source };
-        case "ice/ice": return { static: 0.1, kinetic: 0.03, source };
-        default: return new ModelIssues().fail("model.friction", "unsupported", ["friction"],
-          `No measured friction for ${surface} against ${demand.against}.`, demand.against);
-      }
+        demand.part === null ? "No resting material was declared." : "The selected part has no stated surface.", demand.part);
+      return modelFriction(surface, demand.against) ?? new ModelIssues().fail("model.friction", "unsupported", ["against"],
+        `No measured friction for ${surface} against ${demand.against}.`, demand.against);
     }
     case "surface":
       if (Object.hasOwn(model.surfaces, demand.part)) return model.surfaces[demand.part]!;

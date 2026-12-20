@@ -621,3 +621,24 @@ test("a trunk has distinct forward entry, final exit, nearest point and undomed 
   assert.ok(Math.abs(nearest!.x - 1) < 1e-12);
   assert.ok(Math.abs(billet!.x - 0.5) < 1e-12 && Math.abs(billet!.y - Math.sqrt(3)) < 1e-12);
 });
+
+test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {
+  const ball: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [{ id: "ball", shape: { type: "sphere", radius: 0.12 } }],
+    connections: [{ parent: { part: null }, child: { part: "ball", align: { y: "min" } } }],
+    physics: { mass: 0.62, material: "composite", rests: "rubber" },
+  };
+  const model = compile(ball);
+  assert.deepEqual(model.scene.body!.centerOfMass, model.solids.ball![0]!.transform.position);
+  assert.equal(modelProduct(model, { type: "surface", part: "ball" }), "composite");
+  assert.equal(model.scene.body!.kineticFriction, undefined);
+  const pair = { type: "friction", part: null, against: "concrete" } as const;
+  assert.deepEqual(modelProduct(model, pair), { static: 1, kinetic: 0.7,
+    source: "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" });
+  const unknown = compile({ ...ball, physics: { material: "composite", mass: 0.62 } });
+  assert.notEqual(unknown.key, model.key);
+  assert.throws(() => modelProduct(unknown, pair));
+  const bound = compile({ ...ball, physics: { ...ball.physics!, ground: "concrete" } });
+  assert.equal(bound.scene.body!.kineticFriction, 0.7);
+  assert.throws(() => modelProduct(bound, { ...pair, against: "felt" }));
+});
