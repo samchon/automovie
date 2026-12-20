@@ -1,23 +1,30 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** A route through world points, measured by arc length. */
+/**
+ * A course in world coordinates or a rail in its owning part's frame.
+ * The compiler measures arc distance in metres independently of the spline
+ * parameter and transports the starting frame along the tangent.
+ *
+ * @see three.js 7817146 src/extras/curves/CatmullRomCurve3.js:145–241
+ * @see TinySpline bb3b02cd src/tinyspline.c:1537–1653
+ */
 export interface IAutoMovieMotionSpatialPath {
   /**
-   * Metres. Consecutive points differ.
+   * Metres. Consecutive points differ, including the closing edge of a loop.
    *
    * @minItems 2
    */
   readonly points: readonly IAutoMovieVector3[];
 
-  /** `smooth` keeps a continuous tangent; `smooth` when absent. */
+  /** Centripetal Catmull–Rom when smooth or omitted, line segments otherwise. */
   readonly join?: "smooth" | "straight";
 
   /** Whether the last point joins the first; false when absent. */
   readonly closed?: boolean;
 
-  /** The direction the frame's +Y leans toward at the start; world +Y when absent. */
+  /** Initial +Y guide in the point frame. Defaults to +Y. Must span a plane with the tangent. */
   readonly up?: IAutoMovieVector3;
 
-  /** The turn about the tangent at each point, degrees, such as a track's cant. */
+  /** One right-handed turn in degrees per point about forward +Z. Omit for no cant. */
   readonly tilt?: readonly number[];
 }

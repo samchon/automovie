@@ -49,6 +49,7 @@ export type * from "./IAutoMoviePhysicalSupportPatch";
 export type * from "./IAutoMoviePhysicalSupportWrench";
 export type * from "./IAutoMoviePhysicalTargetInterval";
 export type * from "./IAutoMoviePhysicsCache";
+export type * from "./IAutoMoviePhysicsGeometry";
 export type * from "./IAutoMoviePreparePhysicalGeometry";
 export type * from "./IAutoMoviePrincipalTensorFrame";
 export type * from "./IAutoMovieProjectile";
