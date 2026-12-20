@@ -332,7 +332,11 @@ export function bindKinematicReader(
   const proof = locators.some((item) => item.taken) || timing.humans?.some(({ parts }) => parts.some((part) =>
     (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
     part.props.require?.held?.some((item) => item.takenBy)));
-  const prefix = launched || proof ? prepareReader(fits, true) : undefined;
+  const prefix = launched || proof || held.attach ? prepareReader(fits, true) : undefined;
+  if (held.attach && prefix) {
+    const attached = held.attach(prefix);
+    if (!attached.success) return attached;
+  }
   if (proof && prefix) {
     const taken = admitTaken(snapshot, prefix, locators);
     if (!taken.success) return taken;
