@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -41,10 +42,20 @@ export function prepareTravelLeg(
   const shallowest: number = depth(furthest);
   if (!(reach <= Number.MAX_VALUE && shallowest > 0)) return null;
   const pole: IAutoMovieVector3 = { ...hip, z: hip.z + thigh };
+  const difference = (shank - thigh) * (shank + thigh);
   return {
     ankle: Q.rotateVector(clock.entry.rotation, ankle),
     pole: Q.rotateVector(clock.entry.rotation, pole),
     vertical, fore, minimum: Math.abs(thigh - shank),
     dropLimit: Math.max(0, vertical - shallowest), slopeLimit: furthest / shallowest, depth,
+    pitch(offset, height) {
+      // Law of cosines at the ankle in the knee's bend plane. A flat
+      // swing foot need only point down by the excess over dorsiflexion.
+      const ahead = fore + offset;
+      const span = Math.hypot(ahead, height);
+      const cosine = (span * span + difference) / (2 * span * shank);
+      const shin = Math.acos(Math.max(-1, Math.min(1, cosine))) - Math.atan2(ahead, height);
+      return Math.max(0, shin / Q.DEG2RAD - Rom.ANKLE_DORSIFLEXION.unloaded);
+    },
   };
 }

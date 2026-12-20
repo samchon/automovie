@@ -9,4 +9,6 @@ export interface ITravelLeg {
   readonly dropLimit: number;
   readonly slopeLimit: number;
   depth(fore: number): number;
+  /** Toe-down angle needed to keep an unloaded ankle inside its range. */
+  pitch(fore: number, vertical: number): number;
 }

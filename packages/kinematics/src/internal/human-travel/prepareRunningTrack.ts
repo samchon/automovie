@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -29,16 +30,30 @@ export function prepareRunningTrack(
   const flight = period - stance;
   const launch = Gravity.STANDARD * flight / 2;
   const speed = advance / period;
-  const wait = 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) / 2;
-  const drop = Math.max(0, ...[legs.left, legs.right].map((leg) =>
+  const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  // Invert the same recovery polynomial used by each foot. The first
+  // departure and final landing ease twice to meet the stationary knee.
+  function inverse(s: number): number {
+    return 0.5 - Math.sin(Math.asin(1 - 2 * s) / 3);
+  }
+  const wait = inverse(FOOT_BEARING / lift) / 2;
+  const startWait = inverse(2 * wait) / 2;
+  const closeWait = inverse(2 * FOOT_BEARING / lift) / 2;
+  const endWait = inverse(2 * closeWait) / 2;
+  // Reserve the ballistic rise as vertical knee compliance at toe-off.
+  // Locking the knee at maximum reach makes its angular speed singular.
+  const drop = launch * flight / 4 + Math.max(0, ...[legs.left, legs.right].map((leg) =>
     leg.vertical - leg.depth(Math.abs(leg.fore) + duty * advance)));
-  if (!(lift > FOOT_BEARING && speed <= Number.MAX_VALUE && flight > 0 &&
+  if (!(lift > 2 * FOOT_BEARING && speed <= Number.MAX_VALUE && flight > 0 &&
       [legs.left, legs.right].every((leg) => leg.vertical - drop - launch * stance / 4 - lift > leg.minimum)))
     return motionFailure("motion.travel", "reach", advance, "a feasible bound on stance and recovery",
       "The measured legs do not span the running stride.");
   const paths = footfalls.map(({ point, side, leave, time }, i) => {
     const start = i < 2 ? entry.position : footfalls[i - 2]!.point;
+    const fromWait = !i ? startWait : i === last ? closeWait : wait;
+    const toWait = i === last ? endWait : wait;
     return { from: V.add(start, legs[side].ankle), delta: V.subtract(point, start),
+      fromWait, scale: 1 / (1 - fromWait - toWait),
       time, leave, side, duration: time - leave };
   });
   function at(elapsed: number): ITravelPose {
@@ -59,10 +74,13 @@ export function prepareRunningTrack(
       // extra Hermite term meets the vertical speed at the flight seam.
       const u = Math.min(1, (!i ? local : clock.seconds - t) / stance);
       const direction = !i ? 1 : -1;
-      distance = (!i ? 0 : last * advance) + direction * duty * advance * u * u;
-      velocity = speed * u;
-      height = -drop * Unit.smoothstep(u) + launch * stance * u * u * (u - 1);
-      vertical = direction * (launch * u * (3 * u - 2) - drop * 6 * u * (1 - u) / stance);
+      const cube = u * u * u;
+      distance = (!i ? 0 : last * advance) + direction * duty * advance * cube * (2 - u);
+      velocity = speed * u * u * (3 - 2 * u);
+      // Quartic rest contact brings the knee's square-root extension
+      // to zero velocity as well as stopping the pelvis.
+      height = cube * u * (launch * stance * (u - 1) - drop * (5 - 4 * u));
+      vertical = direction * cube * (launch * (5 * u - 4) - drop * 20 * (1 - u) / stance);
     } else {
       const u = local / stance;
       height = -drop - launch * local * (1 - u);
@@ -75,19 +93,26 @@ export function prepareRunningTrack(
       const path = paths[index];
       const planted = !path || t <= path.leave || t >= path.time;
       let point;
+      let rotation = { ...entry.rotation };
       if (!path) point = V.add(exit.position, leg.ankle);
-      else if (planted) point = V.add(t >= path.time ? footfalls[index]!.point : path.from,
-        t >= path.time ? leg.ankle : { x: 0, y: 0, z: 0 });
+      else if (planted) point = t >= path.time ? V.add(footfalls[index]!.point, leg.ankle) : { ...path.from };
       else {
         const u = (t - path.leave) / path.duration;
-        const s = Math.max(0, Math.min(1, (u - wait) / (1 - 2 * wait)));
+        const s = Math.max(0, Math.min(1, (u - path.fromWait) * path.scale));
         point = V.addScaled(path.from, path.delta, Unit.smoothstep(s));
         const offset = V.dot(V.subtract(point, V.add(position, leg.ankle)), forward);
         const minimum = leg.vertical + height - leg.depth(leg.fore + offset);
-        point.y += Math.max(minimum, lift * Unit.smoothstep(2 * Math.min(u, 1 - u)));
+        const recovery = Unit.smoothstep(2 * Math.min(u, 1 - u));
+        const rest = index === last && u > 0.5 || index === 0 && u < 0.5;
+        // The closing foot travels only one advance instead of two.
+        const clearance = Math.max(0, minimum) + (index === last ? lift / 2 : lift) *
+          (rest ? Unit.smoothstep(recovery) : recovery);
+        point.y += clearance;
+        const toe = leg.pitch(offset, leg.vertical + height - clearance);
+        if (toe) rotation = Q.multiply(entry.rotation, pitch(toe));
       }
-      return { point, bend: V.add(position, leg.pole), planted, reach: "exact",
-        ...(planted && { rotation: { ...entry.rotation }, contact: { x: 0, y: -leg.ankle.y, z: 0 } }) };
+      return { point, bend: V.add(position, leg.pole), planted, reach: "exact", rotation,
+        ...(planted && { contact: { x: 0, y: -leg.ankle.y, z: 0 } }) };
     }
     const left = ankle("left", paths[i]!.side === "left" ? i : i + 1);
     const right = ankle("right", paths[i]!.side === "right" ? i : i + 1);

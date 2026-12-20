@@ -224,9 +224,11 @@ function straight(
         return motionFailure(owner, "reach", hip!, "measured legs with flat-foot clearance",
           "The trailing ankle cannot clear the floor within its unloaded range.", ["props", "steps"]);
       if (duty) {
-        // The stance extends duty * advance either side of the planted
-        // foot. Fit the complete ground phase inside the flat ankle range.
-        count = Math.max(count, Math.ceil(distance * (2 * duty) / flat.length));
+        // The foot stays over its plant until the swing clears the sole
+        // bearing band. Include that part of recovery in the reach bound.
+        const wait = 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) / 2;
+        const bound = duty + 2 * (1 - duty) * wait;
+        count = Math.max(count, Math.ceil(distance * (2 * bound) / flat.length));
       } else {
         count = Math.max(count, Math.ceil(distance / flat.length));
         lift = Math.min(lift, flat.lift);
