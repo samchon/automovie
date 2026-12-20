@@ -84,19 +84,19 @@ function buildVariation(
         AutoMovieMotionHumanChain.subject("a").play({
           name: "throwObject",
           template: AutoMovieMotionHumanThrowing.throwBall,
-          params: { style: "overarm", ball: BALL.subject, target },
+          params: { style: "overarm", ball: BALL.id, target },
         }).node,
         [BALL],
       );
     const release: number = FamilyCaseKit.event(performance, "release", "a");
     const { x, y, z }: IAutoMovieVector3 =
-      performance.flights(BALL.subject)[0]!.published.velocity;
+      performance.flights(BALL.id)[0]!.published.velocity;
     const bones: ReturnType<typeof performance.bones> = performance.bones("a");
     const wrist: IAutoMovieVector3[] = [];
     for (let t: number = 0; t <= release + 0.3; t += 1 / 48)
       wrist.push(bones(t)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition);
     const shown: ReturnType<typeof performance.prop> = performance.prop(
-      BALL.subject,
+      BALL.id,
     );
     let miss: number = Infinity;
     for (let t: number = release; t <= performance.end; t += 1 / 480)

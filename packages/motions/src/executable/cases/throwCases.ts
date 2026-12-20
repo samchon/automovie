@@ -3,9 +3,7 @@ import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/g
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
-  IAutoMoviePhysicalShapeSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,12 +11,11 @@ import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovi
 import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
-import { THROW_CASE_BALL } from "./THROW_CASE_BALL";
+import { THROW_CASE_BALL as BALL, THROW_CASE_SPHERE } from "./THROW_CASE_BALL";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 
-const BALL: IAutoMovieMotionHumanProp = THROW_CASE_BALL;
-const RADIUS: number = (BALL.shapes![0] as IAutoMoviePhysicalShapeSphere).radius;
+const RADIUS: number = THROW_CASE_SPHERE.radius;
 
 const STYLES: readonly [AutoMovieMotionHumanThrowing.IStyledThrow["style"], number][] = [
   ["overarm", 6],
@@ -73,14 +70,14 @@ function build(
       name: "throwObject",
       anchor: "delivery",
       template: AutoMovieMotionHumanThrowing.throwBall,
-      params: { style, ball: BALL.subject, target, side: "right" },
+      params: { style, ball: BALL.id, target, side: "right" },
     });
   const receiver: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("b")
     .play({
       name: "catchObject",
       template: prepareReception,
       params: { target },
-      catching: { prop: BALL.subject, hands: ["left", "right"] },
+      catching: { prop: BALL.id, hands: ["left", "right"] },
     });
   const performance: IAutoMovieMotionHumanPerformance.IView = FamilyCaseKit.perform(
     name,
@@ -97,12 +94,12 @@ function build(
     [BALL],
   );
 
-  const flight = performance.flights(BALL.subject)[0]!;
+  const flight = performance.flights(BALL.id)[0]!;
   const release: number = FamilyCaseKit.event(performance, "release", "a");
   const contact: number = FamilyCaseKit.event(performance, "contact", "b");
   const held: number = FamilyCaseKit.event(performance, "held", "b");
   const shown: ReturnType<typeof performance.prop> = performance.prop(
-    BALL.subject,
+    BALL.id,
   );
   const centre = (t: number): IAutoMovieVector3 => shown(t).position;
   const palms: readonly ((t: number) => IAutoMovieVector3)[] =
@@ -180,7 +177,7 @@ function build(
       FamilyCaseKit.figure(performance, who.man, "a"),
       FamilyCaseKit.figure(performance, who.man, "b"),
     ],
-    spheres: [{ id: BALL.subject, radius: RADIUS, color: 0xe88e26, centre }],
+    spheres: [{ id: BALL.id, radius: RADIUS, color: 0xe88e26, centre }],
     targets: [{ at: target, radius: 0.03, color: 0xd04040 }],
     verdicts: [
       ...everydayVerdicts.standard(performance, "a", who.body),
@@ -241,6 +238,6 @@ function prepareReception(
   const intercept: number = (delta.x * x + delta.z * z) / (x * x + z * z);
   return AutoMovieMotionHumanThrowing.catchObject({
     ...context,
-    params: { partner: "delivery", ball: BALL.subject, intercept },
+    params: { partner: "delivery", ball: BALL.id, intercept },
   });
 }
