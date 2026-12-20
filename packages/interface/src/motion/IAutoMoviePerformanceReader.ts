@@ -27,6 +27,8 @@ import type { IAutoMoviePerformanceSite } from "./IAutoMoviePerformanceSite";
 import type { IAutoMoviePerformanceWater } from "./IAutoMoviePerformanceWater";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
 import type { IAutoMovieMotionHumanBase } from "./human/authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanDefault } from "./human/authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanVariation } from "./human/authoring/IAutoMovieMotionHumanVariation";
 import type { AutoMovieHumanLimb } from "./human/body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanPerformance } from "./human/performance/IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./human/performance/IAutoMovieMotionHumanPerformanceAim";
@@ -185,6 +187,10 @@ export namespace IAutoMoviePerformanceReader {
     readonly decisive: number | null;
     /** Compare the original timing request with the realized interval. */
     readonly requested: IAutoMovieMotionPerformance.IAction["duration"];
+    /** Defaults actually consumed by this occurrence, including cited overrides. */
+    readonly defaults: readonly IRetained<IAutoMovieMotionHumanDefault.IUse>[];
+    /** Resolved variations in use order, empty for an invariant occurrence. */
+    readonly variations: readonly IRetained<IAutoMovieMotionHumanVariation.IUse>[];
     /** Named anchors, including internal pins without an emitted event. */
     readonly instants: readonly IAutoMoviePerformanceReader.IAnchor[];
     readonly events: readonly IAutoMoviePerformanceReader.IEvent[];
@@ -238,11 +244,33 @@ export namespace IAutoMoviePerformanceReader {
     readonly flights: readonly IAutoMoviePerformanceReader.IFlight[];
     /** Grip-relative displacements at this instant, indexed into the reader's contacts. */
     readonly inHand: readonly IAutoMoviePerformanceReader.IGrip[];
+    /** Active material pairs in group and contact declaration order. */
+    readonly groupContacts: readonly IAutoMoviePerformanceReader.IGroupContact[];
     /** Water and textile surfaces in display request order, including their own simulation clocks. */
     readonly effects: readonly IAutoMoviePerformanceReader.IEffect[];
   }
 
   export type IEffect = IAutoMoviePerformanceWater | IAutoMoviePerformanceCloth;
+
+  /** World-space evidence for one synchronized touch at this instant. */
+  export interface IGroupContact {
+    /** Zero-based group index in the performance. */
+    readonly group: number;
+    /** Zero-based pair index within the group. */
+    readonly contact: number;
+    readonly a: IAutoMoviePerformanceReader.IMaterialPoint;
+    readonly b: IAutoMoviePerformanceReader.IMaterialPoint;
+    /** Distance between material points in metres, independent of penetration. */
+    readonly gap: number;
+  }
+
+  /** One side of a group contact in world coordinates. */
+  export interface IMaterialPoint {
+    /** Material point in metres. */
+    readonly point: Readonly<IAutoMovieVector3>;
+    /** Outward unit normal. */
+    readonly normal: Readonly<IAutoMovieVector3>;
+  }
 
   export interface ISubject {
     readonly id: string;

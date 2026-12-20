@@ -90,6 +90,7 @@ export namespace IAutoMovieMotionError {
    * The classes of refusal, each repaired at a different place:
    *
    * - `parameter`: a value outside what the action accepts; change the value.
+   * - `service`: a required motion law is unavailable in this compiler.
    * - `reach`: a target, site or support the body cannot reach from where it is;
    *   move the target, come nearer, or let the body lean or step.
    * - `affordance`: a prop, a point or a grip that is missing or already held;
@@ -106,6 +107,7 @@ export namespace IAutoMovieMotionError {
    */
   export type Kind =
     | "parameter"
+    | "service"
     | "reach"
     | "affordance"
     | "channel"

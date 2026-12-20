@@ -23,6 +23,7 @@ import type { IAutoMovieMotionMovementClothFollow } from "./command/movement/IAu
 import type { IAutoMovieMotionMovementMate } from "./command/movement/IAutoMovieMotionMovementMate";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./human/contact/IAutoMovieMotionHumanForceImpulseInput";
 import type { IAutoMovieMotionHumanCueTrack } from "./human/performance/IAutoMovieMotionHumanCueTrack";
+import type { IAutoMovieMotionHumanPerformance } from "./human/performance/IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanLayer } from "./human/templates/interaction/IAutoMovieMotionHumanLayer";
 import type { IAutoMovieMotionHumanPerformer } from "./human/templates/interaction/IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanProp } from "./human/templates/interaction/IAutoMovieMotionHumanProp";
@@ -44,6 +45,8 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
    * the last iteration as a solution.
    */
   readonly performers: readonly IAutoMovieMotionPerformance.IPerformer[];
+  /** Synchronized material contacts between declared performers on the film clock. */
+  readonly groupContacts?: readonly IAutoMovieMotionHumanPerformance.IGroupContacts[];
   /** Named film-clock tracks independent of any action or edit. */
   readonly cues?: Readonly<Record<string, readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack>>;
   /**
