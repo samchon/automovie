@@ -50,6 +50,8 @@ export namespace AutoMovieArchetypeGolfClub {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    headDensity: number;
     shaftDiameter: number;
     headHeight: number;
     gripLength: number;
@@ -75,7 +77,7 @@ export namespace AutoMovieArchetypeGolfClub {
    * working point (`tip`) with `face` leading as its edge (`edge`).
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

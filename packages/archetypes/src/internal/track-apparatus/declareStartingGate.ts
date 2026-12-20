@@ -23,7 +23,7 @@ export function declareStartingGate(
   Contact,
   AutoMovieArchetypeStartingGate.Dimension
 > {
-  const stalls: number = params.stalls ?? AutoMovieArchetypeStartingGate.STALLS;
+  const stalls: number = params.stalls;
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
   const doorHeight = { dimension: "doorHeight" } as const;
@@ -35,10 +35,10 @@ export function declareStartingGate(
   // A stall's clear width is its pitch less one partition.
   const clear = ({ operator: "+", left: pitch, right: { operator: "*", left: { dimension: "partition" }, right: -1 } } as const);
   const leafWidth = ({ operator: "+", left: pitch / 2, right: { operator: "*", left: { dimension: "partition" }, right: -0.5 } } as const);
-  const beam = ({ operator: "+", left: { operator: "*", left: stalls, right: pitch }, right: { dimension: "partition" } } as const);
-  const spread = ({ operator: "+", left: { operator: "*", left: stalls, right: pitch }, right: -pitch } as const);
-  const fewer = ({ operator: "+", left: stalls, right: -1 } as const);
-  const more = ({ operator: "+", left: stalls, right: 1 } as const);
+  const beam = ({ operator: "+", left: stalls * pitch, right: { dimension: "partition" } } as const);
+  const spread = (stalls - 1) * pitch;
+  const fewer = stalls - 1;
+  const more = stalls + 1;
   const middle = ({ operator: "*", left: { dimension: "depth" }, right: -0.5 } as const);
   const rear = ({ operator: "*", left: { dimension: "depth" }, right: -1 } as const);
   const post = ({ operator: "*", left: { dimension: "partition" }, right: 0.5 } as const);

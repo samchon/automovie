@@ -16,10 +16,10 @@ export namespace AutoMovieArchetypeRunnerSled {
    * ahead of the deck's rear edge; `leftRail` and `rightRail` are the deck's
    * side edges beside those hips, the rider's left (`+X`) and right hand's
    * hold. Length, width, height and mass are Paricon's; the runner, deck and
-   * nose proportions are estimates.
+   * nose dimensions are authored.
    *
    * @param params The sled model and the scene id.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws the model when it is not given; absent, the first model.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

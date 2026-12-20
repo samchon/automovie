@@ -40,7 +40,7 @@ export function declareGolfClub(
       {
         id: "head",
         color: kind === "driver" ? "#2c2f33" : "#b8bcc2",
-        density: 2,
+        density: params.headDensity,
         shape: {
           type: "box",
           width: headWidth,

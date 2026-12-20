@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeLariat {
    * eye; `loop` the loop's centre, its `+Y` the loop's normal.
    *
    * @param params Any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(
@@ -82,5 +82,4 @@ export namespace AutoMovieArchetypeLariat {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = LARIAT_UNITS;
-
-  }
+}

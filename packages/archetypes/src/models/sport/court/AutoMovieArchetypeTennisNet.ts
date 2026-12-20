@@ -11,9 +11,8 @@ export namespace AutoMovieArchetypeTennisNet {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeTennisNet.IParams,
@@ -52,7 +51,9 @@ export namespace AutoMovieArchetypeTennisNet {
   export type Affordance = "leftPost" | "rightPost" | "top";
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; } & Pick<
+  export type IParams = { location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    netDensity: number; mass: number; } & Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "post" | "offset" | "bar" | "mass"
   >;

@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeKendoArmour {
    * kote's wrist cuff (`kote`). The tare is protection and names none.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

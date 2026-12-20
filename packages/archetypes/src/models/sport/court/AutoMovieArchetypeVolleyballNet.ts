@@ -11,10 +11,8 @@ export namespace AutoMovieArchetypeVolleyballNet {
    *
    * @param params The identifier, net class and optional dimensions. The class
    *   supplies the top height.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed draws the class and free dimensions. Without a seed,
-   *   the men's class and band midpoints apply.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeVolleyballNet.IParams,
@@ -53,7 +51,9 @@ export namespace AutoMovieArchetypeVolleyballNet {
   export type Affordance = "leftPost" | "rightPost" | "top";
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number; } & Pick<
+  export type IParams = { location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    netDensity: number; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number; } & Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "board" | "offset" | "post" | "mass" | "net"
   >;

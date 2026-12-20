@@ -34,13 +34,13 @@ describe("AutoMovieArchetypePoolWater", (): void => {
     );
   });
 
-  test("draws both spans from the seed when omitted", (): void => {
+  test("keeps the authored pool spans with a different seed and id", (): void => {
     const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, location: { file: "src/models/sport/field/AutoMovieArchetypePoolWater.test.ts", line: 38, column: 106 },  id: "lane" }, 2));
     assert.ok(built.success, JSON.stringify(built));
     assert.equal(built.value.model.id, "lane");
     const water = built.value.model.affordances.find((site) => site.id === "water")!;
-    assert.ok(water.width !== undefined && water.width >= 2.5 && water.width <= 25);
-    assert.ok(water.depth !== undefined && water.depth >= 5 && water.depth <= 50);
+    assert.ok(water.width === 10);
+    assert.ok(water.depth === 25);
   });
 
   test("lays the sheet level, the drawn width by the drawn length, centred on the origin", (): void => {

@@ -60,6 +60,10 @@ export namespace AutoMovieArchetypeHighJump {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    uprightDensity: number;
+    /** Density relative to the unweighted parts of this model. */
+    barDensity: number;
     height: number;
     mass: number;
     uprightDiameter: number;
@@ -91,7 +95,7 @@ export namespace AutoMovieArchetypeHighJump {
    *
    * @param params The kind, `highJump` when absent, and any dimension the
    *   author fixes; `height` is the bar's.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

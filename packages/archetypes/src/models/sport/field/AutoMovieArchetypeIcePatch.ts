@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeIcePatch {
    * down by its thickness. Place it as a fixed stage prop.
    *
    * @param params The scene identity and optional positive dimensions in metres.
-   * @param seed Supply a seed for any unfixed choices or measurements.Retained in the model's recipe. Fixed slab dimensions stay exact.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeIcePatch {
     return createIcePatchArchetype(params, seed);
   }
 
-  /** Slab dimensions in metres and its estimated mass in kilograms. */
+  /** Slab dimensions in metres and its compiler-derived mass in kilograms. */
   export type Dimension = "width" | "length" | "thickness" | "mass";
 
   /** The rectangular footprint and scene identity. */

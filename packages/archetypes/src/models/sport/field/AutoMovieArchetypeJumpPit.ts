@@ -18,8 +18,7 @@ export namespace AutoMovieArchetypeJumpPit {
    * `+Y` up, both at the runway's height 0.
    *
    * @param params Any figure the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws each figure left free inside its band;
-   *   absent, the middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(
@@ -52,8 +51,7 @@ export namespace AutoMovieArchetypeJumpPit {
    * - `gap`: the take-off line to the sand's near end.
    * - `reach`: the take-off line to the sand's far end.
    * - `width`: the sand across the runway.
-   * - `mass`: kilograms, of the board alone (an estimate; the sand is part of the
-   *   ground).
+   * - `mass`: kilograms, of the full installation.
    */
   export type Dimension =
     | "boardLength"

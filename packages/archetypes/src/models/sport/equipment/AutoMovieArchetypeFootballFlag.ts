@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeFootballFlag {
    * end, `grip` the middle a pulling hand closes on.
    *
    * @param params The model's id.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed; the flag has no drawn dimension.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

@@ -12,8 +12,7 @@ export namespace AutoMovieArchetypePoolWater {
    * affordance gives a placement reader the same plane and extents.
    *
    * @param params Surface dimensions, in metres, and model id.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed for omitted dimensions. With no seed, use each band's
-   *   midpoint.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

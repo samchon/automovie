@@ -21,11 +21,8 @@ export namespace AutoMovieArchetypeSkateboard {
    * ground.
    *
    * @param params The deck and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the deck when it is not given and every
-   *   dimension left free inside its band; absent, the first deck and the
-   *   middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeSkateboard.IParams,

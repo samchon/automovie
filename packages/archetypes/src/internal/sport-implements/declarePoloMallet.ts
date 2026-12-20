@@ -40,7 +40,7 @@ export function declarePoloMallet(
       {
         id: "head",
         color: "#d9c7a0",
-        density: 1.2,
+        density: params.headDensity,
         shape: {
           type: "strut",
           radius,

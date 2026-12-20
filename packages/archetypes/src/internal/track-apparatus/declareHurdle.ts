@@ -60,7 +60,7 @@ export function declareHurdle(
       {
         id: "bar",
         color: "#f2f2f2",
-        density: 0.3,
+        density: params.barDensity,
         shape: {
           type: "box",
           width,

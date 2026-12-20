@@ -34,6 +34,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    frameDensity: number;
     mass: number;
     baseThickness: number;
     columnDiameter: number;
@@ -54,9 +56,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    * runs along `Z`; `surface` is its top, where the hands come down.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeVaultingTable.IParams,

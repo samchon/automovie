@@ -15,10 +15,10 @@ function near(got: number, wanted: number, label: string): void {
 
 describe("AutoMovieArchetypePuttingGreen", (): void => {
   test("lays the turf level with the green, the drawn side square, the green's surface its size", (): void => {
-    for (const seed of [0, 4]) {
-      const green = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, location: { file: "src/models/sport/field/AutoMovieArchetypePuttingGreen.test.ts", line: 19, column: 138 } }, seed)));
-    const reader = requireArchetypeFixture(compiler.model.prepare(green, { tables: ["extent"], sites: [] }));
-      const side: number = green.model.dimensions.side!;
+    for (const [seed, size] of [[0, 6], [4, 10]] as const) {
+      const green = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, side: size, location: { file: "src/models/sport/field/AutoMovieArchetypePuttingGreen.test.ts", line: 19, column: 150 } }, seed)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(green, { tables: ["extent"], sites: [] }));
+      const side: number = size;
       const { min: left, max: right } = requireArchetypeFixture(reader.read({ type: "extent", state: {}, parts: TURF, along: { x: 1, y: 0, z: 0 } }));
       const { min: back, max: front } = requireArchetypeFixture(reader.read({ type: "extent", state: {}, parts: TURF, along: { x: 0, y: 0, z: 1 } }));
       near(right - left, side, `${seed} turf across X`);

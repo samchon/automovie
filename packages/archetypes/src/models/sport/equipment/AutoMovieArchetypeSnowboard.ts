@@ -7,11 +7,11 @@ export namespace AutoMovieArchetypeSnowboard {
    * A coarse snowboard with distinct binding sites and visible raised ends. The
    * nose is along -Z. The waist, length and stance width follow Burton's 154 cm
    * Custom Camber. Adjacent panels share section vertices. Tip widths,
-   * thickness and rise are provisional. Bindings are simple contact pads.
+   * thickness and rise are authored. Bindings are simple contact pads.
    * https://www.burton.com/en-us/products/mens-burton-custom-camber-snowboard-106881
    *
    * @param params Optional scene id and mass in kilograms.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws the mass if the author leaves it open.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

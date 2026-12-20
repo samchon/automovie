@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeTransitionRack {
    * the saddle rests on it with both wheels on the ground.
    *
    * @param params Scene identity and dimensions within their bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws free dimensions within their bands.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

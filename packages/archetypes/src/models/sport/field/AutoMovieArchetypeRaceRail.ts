@@ -15,10 +15,8 @@ export namespace AutoMovieArchetypeRaceRail {
    * facing the running direction.
    *
    * @param params Any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws every free dimension inside its band; absent,
-   *   the middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeRaceRail.IParams,

@@ -65,7 +65,7 @@ export function declareVolleyballNet(
       {
         id: "net",
         color: "#1d1d1d",
-        density: 0.05,
+        density: params.netDensity,
         shape: {
           type: "box",
           width,

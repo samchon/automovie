@@ -12,11 +12,8 @@ export namespace AutoMovieArchetypeBaseballBat {
    *
    * @param params The identifier, measured bat profile, and any free diameters
    *   set within their bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed selects an unspecified profile and draws free
-   *   dimensions. Without a seed, it uses the first profile and band
-   *   midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeBaseballBat.IParams,

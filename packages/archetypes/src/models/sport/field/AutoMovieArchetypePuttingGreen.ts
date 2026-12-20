@@ -15,8 +15,7 @@ export namespace AutoMovieArchetypePuttingGreen {
    * the hole's centre on it.
    *
    * @param params The model's id.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the green's side within its band; absent,
-   *   the middle.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

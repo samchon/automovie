@@ -75,6 +75,6 @@ export function declareGolfTee(
         depth: 2 * seat,
       },
     ],
-    physics: { density: 600, material: "wood" },
+    physics: { density: params.density, material: "wood" },
   };
 }

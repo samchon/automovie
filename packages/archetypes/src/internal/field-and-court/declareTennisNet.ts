@@ -117,7 +117,7 @@ export function declareTennisNet(
           // An undrawn panel that stops the ball and weighs behind the netting.
           id: `net-${name}`,
           color: "#1d1d1d",
-          density: 0.05,
+          density: params.netDensity,
           opacity: 0,
           shape: {
             type: "box",

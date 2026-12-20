@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeOvalBall {
    *
    * @param params The sport profile, identifier and dimensions fixed within
    *   their bands. Omission selects rugby.
-   * @param seed The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

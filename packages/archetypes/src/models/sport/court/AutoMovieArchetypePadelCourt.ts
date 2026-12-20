@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypePadelCourt {
    * `far` the middles of the two back walls' feet.
    *
    * @param params The model's id.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed; the court has no drawn dimension.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

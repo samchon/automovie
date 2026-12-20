@@ -20,11 +20,8 @@ export namespace AutoMovieArchetypeCue {
    * runs out along the cue toward the ball.
    *
    * @param params The butt, the shaft and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the butt and the shaft when they are not
-   *   given and every dimension left free inside its band; absent, the first of
-   *   each and the middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeCue.IParams,

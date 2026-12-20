@@ -27,7 +27,6 @@ export function createStartingGateArchetype(
       fixed: {
         ...params,
         pitch: AutoMovieArchetypeStartingGate.PITCH,
-        stalls: params.stalls ?? AutoMovieArchetypeStartingGate.STALLS,
       },
       bands: AutoMovieArchetypeStartingGate.BANDS,
     }, params);

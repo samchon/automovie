@@ -58,9 +58,8 @@ export namespace AutoMovieArchetypeShuttlecock {
    * supplies both a sized grip and the normal of its leading strike surface.
    *
    * @param params The scene subject and optional fixed rule dimensions.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws omitted dimensions reproducibly inside their bands.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeShuttlecock.IParams,

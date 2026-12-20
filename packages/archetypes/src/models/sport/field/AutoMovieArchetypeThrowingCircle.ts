@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * - `diameter`: a circle's inside diameter.
    * - `width`: the javelin runway's width.
    * - `radius`: the javelin arc's radius.
-   * - `mass`: kilograms, of the marking (an estimate).
+   * - `mass`: kilograms, of the marking.
    */
   export type Dimension = "diameter" | "width" | "radius" | "mass";
 
@@ -53,8 +53,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * far back along `-Z`.
    *
    * @param params The event and any figure the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws each figure left free inside its band;
-   *   absent, the middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

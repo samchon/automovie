@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeBowlingLane {
    * first pin 60 ft along +Z.
    *
    * @param params Optional lane id.
-   * @param seed Supply a seed for any unfixed choices or measurements.Seed for permitted lane width.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

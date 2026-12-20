@@ -24,8 +24,7 @@ export namespace AutoMovieArchetypeStartingGate {
    * `+Z`.
    *
    * @param params The number of stalls and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws every free dimension inside its band;
-   *   absent, the middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(
@@ -111,11 +110,6 @@ export namespace AutoMovieArchetypeStartingGate {
    */
   export const MOST_STALLS: number = 20;
 
-  /**
-   * The stalls when none are given: a gate of 14, a common full field and an
-   * estimate.
-   */
-  export const STALLS: number = 14;
 
   /**
    * A door's opening, degrees: a front leaf lies along its partition at 90,
@@ -139,14 +133,13 @@ export namespace AutoMovieArchetypeStartingGate {
     partition: number;
     leafThickness: number;
     /**
-     * The number of stalls, a whole number from 1 to `MOST_STALLS`; `STALLS`
-     * when absent.
+     * The number of stalls.
      *
      * @minimum 1
      * @maximum 20
      * @multipleOf 1
      */
-    stalls?: number;
+    stalls: number;
 
     /** The model's id, unique in a scene; `startingGate` when absent. */
     id?: string;

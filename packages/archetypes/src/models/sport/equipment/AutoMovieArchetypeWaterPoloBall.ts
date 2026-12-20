@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * ball's shape and mass for staging.
    *
    * @param params Scene identity and optional regulation dimensions.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws free dimensions within their bands.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

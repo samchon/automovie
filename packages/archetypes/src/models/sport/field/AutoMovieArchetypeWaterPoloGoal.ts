@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
    * federation. Net thickness, floats and the assembly mass are staged.
    *
    * @param params Optional scene identity and fixed aperture overrides.
-   * @param seed Supply a seed for any unfixed choices or measurements.Provenance seed. The reference dimensions are fixed.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

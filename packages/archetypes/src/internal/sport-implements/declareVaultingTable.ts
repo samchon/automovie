@@ -28,7 +28,7 @@ export function declareVaultingTable(
       {
         id: "base",
         color: steel,
-        density: 4,
+        density: params.frameDensity,
         shape: {
           type: "box",
           width,
@@ -39,7 +39,7 @@ export function declareVaultingTable(
       {
         id: "column",
         color: steel,
-        density: 4,
+        density: params.frameDensity,
         shape: {
           type: "strut",
           radius: params.columnDiameter / 2,

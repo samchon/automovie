@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeStick {
    *
    * @param params The saved kind, optional identifier and any dimensions or
    *   choices the author supplied.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed used by the selected producer.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

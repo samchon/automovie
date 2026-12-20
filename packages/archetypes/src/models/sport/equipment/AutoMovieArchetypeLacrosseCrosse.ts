@@ -11,9 +11,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeLacrosseCrosse.IParams,

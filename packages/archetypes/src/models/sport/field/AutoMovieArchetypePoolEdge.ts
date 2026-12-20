@@ -96,8 +96,7 @@ export namespace AutoMovieArchetypePoolEdge {
    * the wall.
    *
    * @param params Segment kind, optional scene ID and fixed dimensions.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws omitted dimensions within their bands. Omit it to use
-   *   each band's midpoint.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(
@@ -122,5 +121,4 @@ export namespace AutoMovieArchetypePoolEdge {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = POOL_EDGE_BANDS;
-
-  }
+}

@@ -19,11 +19,8 @@ export namespace AutoMovieArchetypeStartingBlock {
    * across the foot; which foot goes forward is the runner's.
    *
    * @param params The block's model and any setting the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the model when it is not given and every
-   *   setting left free inside its band; absent, the first model and the middle
-   *   of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeStartingBlock.IParams,
@@ -71,7 +68,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * - `setback`: the front plate behind the rail's front end.
    * - `spacing`: the rear plate behind the front plate.
    * - `angle`: each plate tilted back from upright, degrees.
-   * - `rail`: the bar's width; its height is half of it, an estimate.
+   * - `rail`: the bar's width; the rail is half as high as it is wide.
    * - `plateWidth`, `plateHeight`: each plate across the foot and along its face.
    * - `mass`: kilograms.
    */
@@ -108,5 +105,4 @@ export namespace AutoMovieArchetypeStartingBlock {
     /** The model's id, unique in a scene; `startingBlock` when absent. */
     id?: string;
   }
-
-  }
+}

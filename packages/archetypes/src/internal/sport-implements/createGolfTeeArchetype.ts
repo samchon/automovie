@@ -16,5 +16,8 @@ export function createGolfTeeArchetype(
       units: { height: "m", mass: "kg" },
       seed,
       fixed: params,
-      }, params);
+      limits: {
+        height: { unit: "m", required: true, minimum: 0.003, open: "minimum", maximum: null, source: "The tee neck must stand above the ground." },
+      },
+    }, params);
 }

@@ -54,7 +54,12 @@ export function drawGoal(
                       },
                     },
                   }
-                : { bands },
+                : name === "iceHockeyGoal" ? {
+                    bands,
+                    limits: {
+                      bar: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Measure the goal pipe diameter." },
+                    },
+                  } : { bands },
             ],
           ),
         ),

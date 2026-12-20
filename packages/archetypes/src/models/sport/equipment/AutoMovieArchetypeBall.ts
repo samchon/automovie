@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeBall {
    *
    * @param params The kind, optional identifier and any dimensions the author
    *   fixes.
-   * @param seed The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

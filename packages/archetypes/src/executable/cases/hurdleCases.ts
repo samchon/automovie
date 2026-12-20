@@ -137,8 +137,12 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "hurdle-underweight": {
+    create: () => AutoMovieArchetypeHurdle.create({ ...SPRINT, mass: 9 }, 5),
+    refused: true,
+  },
   "hurdle-height-off-the-race": {
-    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 141, column: 77 }, kind: "men110", height: 1.0 }),
+    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
     refused: true,
   },
 };

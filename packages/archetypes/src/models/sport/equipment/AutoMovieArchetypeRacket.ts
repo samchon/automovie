@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeRacket {
    * left support hand on the solid arm beside the opening.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

@@ -60,9 +60,8 @@ export namespace AutoMovieArchetypeShot {
    * centre, its diameter the aperture: the put pushes it from the neck.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeShot.IParams,

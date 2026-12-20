@@ -16,6 +16,7 @@ export function createJumpPitArchetype(
       units: AutoMovieArchetypeJumpPit.UNITS,
       seed,
       limits: {
+        reach: { unit: "m", required: true, minimum: 10, maximum: null, source: "World Athletics TR29.4, board to far end of landing area" },
         mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
       },
       fixed: params,

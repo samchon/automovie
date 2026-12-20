@@ -16,9 +16,8 @@ export namespace AutoMovieArchetypeRelayBaton {
    * runner's palm (`relayPass`'s `end`).
    *
    * @param params Any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeRelayBaton.IParams,

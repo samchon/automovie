@@ -42,6 +42,8 @@ export namespace AutoMovieArchetypeHurdle {
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    barDensity: number;
     mass: number;
     footLength: number;
     postThickness: number;
@@ -64,7 +66,7 @@ export namespace AutoMovieArchetypeHurdle {
    * hand may take.
    *
    * @param params The race and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

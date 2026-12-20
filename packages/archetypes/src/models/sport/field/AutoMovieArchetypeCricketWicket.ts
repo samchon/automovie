@@ -8,7 +8,7 @@ export namespace AutoMovieArchetypeCricketWicket {
    * and two separately named bails across X.
    *
    * @param params Optional scene id.
-   * @param seed Supply a seed for any unfixed choices or measurements.Seed for stump diameter.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

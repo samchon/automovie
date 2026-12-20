@@ -56,7 +56,7 @@ export function declareHighJump(
         ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHighJump.Dimension> => ({
           id: `upright-${name}`,
           color: steel,
-          density: 2,
+          density: params.uprightDensity,
           shape: {
             type: "strut",
             radius: upright / 2,
@@ -80,7 +80,7 @@ export function declareHighJump(
       {
         id: "crossbar",
         color: "#e8c547",
-        density: 0.3,
+        density: params.barDensity,
         shape: {
           type: "strut",
           radius,

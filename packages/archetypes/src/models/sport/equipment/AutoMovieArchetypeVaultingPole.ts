@@ -34,9 +34,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * deepest bend a fibreglass pole survives (`BREAK`).
    *
    * @param params The pole's series and any dimension the author fixes.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the series when it is not given and every
-   *   dimension left free inside its band; absent, the first series and the
-   *   middle of each band.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(

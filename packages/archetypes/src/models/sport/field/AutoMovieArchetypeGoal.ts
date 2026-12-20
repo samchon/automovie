@@ -18,9 +18,8 @@ export namespace AutoMovieArchetypeGoal {
    *
    * @param params The saved kind, optional identifier and any dimensions or
    *   choices the author supplied.
-   * @param seed Supply a seed for any unfixed choices or measurements.The seed used by the selected producer.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
-
    */
   export function create(
     params: AutoMovieArchetypeGoal.IParams,
@@ -179,7 +178,7 @@ export namespace AutoMovieArchetypeGoal {
    * fixed to a value inside its band.
    */
   export type IParams = {
-    [K in Kind]: IKindParams<K> & (K extends "volleyballNet" ? { postDiameter: number; meshDepth: number; antennaRadius: number } : K extends "iceHockeyGoal" ? { bar: number } : {});
+    [K in Kind]: IKindParams<K> & (K extends "volleyballNet" ? { postDiameter: number; meshDepth: number; antennaRadius: number; netDensity: number } : K extends "tennisNet" ? { netDensity: number } : K extends "iceHockeyGoal" ? { bar: number } : {});
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */

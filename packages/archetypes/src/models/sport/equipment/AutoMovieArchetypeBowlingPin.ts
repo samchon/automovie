@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeBowlingPin {
    * section.
    *
    * @param params Optional pin id, distinct across the rack.
-   * @param seed Seed for mass.
+   * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
   export function create(
