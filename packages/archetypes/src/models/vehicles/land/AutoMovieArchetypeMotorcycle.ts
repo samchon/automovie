@@ -1,20 +1,13 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
-  IAutoMovieVehicleTwoWheel,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { MOTORCYCLE_BANDS } from "../../../internal/vehicle-structures/MOTORCYCLE_BANDS";
-import { MOTORCYCLE_FORK } from "../../../internal/vehicle-structures/MOTORCYCLE_FORK";
 import { MOTORCYCLE_LEAN } from "../../../internal/vehicle-structures/MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
-import { MOTORCYCLE_PEG } from "../../../internal/vehicle-structures/MOTORCYCLE_PEG";
-import { MOTORCYCLE_SEAT } from "../../../internal/vehicle-structures/MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
-import { MOTORCYCLE_VEHICLE } from "../../../internal/vehicle-structures/MOTORCYCLE_VEHICLE";
-import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -26,18 +19,14 @@ export namespace AutoMovieArchetypeMotorcycle {
    * grips; the feet rest on a motorcycle's two footrests or on a scooter's
    * floorboard.
    *
-   * `AutoMovieArchetypeMotorcycle.vehicle` gives its running gear, which a
-   * vehicle law (`AutoMovieMotionVehicle.drive`) rides along a trajectory, leaning
-   * into the turns.
-   *
    * @param params The kind, its read model and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Selects a model unless named.
+   * @returns The declaration with running gear.
    */
   export function create(
     params: AutoMovieArchetypeMotorcycle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMotorcycle.Affordance,
     AutoMovieArchetypeMotorcycle.Dimension
   > {
@@ -54,15 +43,6 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["motorcycle", "scooter"];
-
-  /** The rider's seat, metres across and along: typical, not read at a source. */
-  export const SEAT: Readonly<ISeat> = MOTORCYCLE_SEAT;
-
-  /**
-   * A foot peg's radius, metres: typical, not read at a source. The peg's top
-   * is the footrest height, so its underside stands two radii lower.
-   */
-  export const PEG: number = MOTORCYCLE_PEG;
 
   /**
    * The affordance ids:
@@ -105,6 +85,11 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "frontWheelDiameter"
     | "gripDiameter"
     | "footrestHeight"
+    | "seatWidth"
+    | "seatDepth"
+    | "pegRadius"
+    | "forkRise"
+    | "forkBack"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -121,6 +106,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   export interface IMotorcycleParams extends ISharedParams {
     /** Selects the motorcycle. */
     kind: "motorcycle";
+    pegRadius: number;
 
     /** The CB500 Hornet or MT-07; drawn from the seed when absent. */
     model?: Exclude<Model, "pcx125">;
@@ -147,7 +133,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   /**
    * Each kind's read machines, each whole: its seat height, wheelbase, overall
    * width (taken as the handlebar's), tyres' outer diameters
-   * (`AutoMovieArchetypeUnits.TYRE`) and kerb or wet mass. The CB500 Hornet at
+   * (nominal size from rim and tyre markings) and kerb or wet mass. The CB500 Hornet at
    * Honda UK's page (the 2026 E-Clutch version: seat 785 mm, wheelbase 1,410,
    * 800 mm wide, 120/70 ZR17 and 160/60 ZR17, 191 kg;
    * https://www.honda.co.uk/motorcycles/range/street/cb500-hornet/specifications-and-price.html);
@@ -168,68 +154,20 @@ export namespace AutoMovieArchetypeMotorcycle {
   > = MOTORCYCLE_MODELS;
 
   /**
-   * The band of each dimension no machine's maker states, by kind; the others
-   * are the read model's (`MODELS`).
-   */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = MOTORCYCLE_BANDS;
-
-  /**
    * The greatest lean, degrees: about 50 for a rider on the road (Pirelli,
    * https://www.pirelli.com/global/en-ww/road/motorcycles/tyres/passion-for-the-two-wheels-big-challenge-high-performance-tires-49601/).
    */
   export const LEAN: number = MOTORCYCLE_LEAN;
 
-  /**
-   * The fork's drawn rake: its top this far above the seat and behind the front
-   * axle, metres, picture only, not read at a source.
-   */
-  export const FORK: Readonly<{ rise: number; back: number }> =
-    MOTORCYCLE_FORK;
-
-  /**
-   * The machine's running gear as a vehicle law reads it
-   * (`AutoMovieMotionVehicle.drive` over the machine's entity): a single-track
-   * vehicle leaning into its turns up to `LEAN`, its root centred between the
-   * axles. Its wheels and its fork are drawn, not articulated, so the sheet
-   * names no wheel and states no caster, which only a turning fork has.
-   *
-   * @param machine The motorcycle or scooter.
-   * @returns The machine's vehicle sheet.
-   */
-  export function vehicle(
-    machine: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicleTwoWheel<Affordance> {
-    // The command's type decides the sheet's.
-    return readArchetypeOperation(
-      machine.vehicle(MOTORCYCLE_VEHICLE),
-    ) as IAutoMovieVehicleTwoWheel<Affordance>;
-  }
-
-  /** The seat's size, the shape of `SEAT`. */
-  export interface ISeat {
-    /** The seat's width across the machine, metres. */
-    width: number;
-
-    /** The seat's depth along the machine, metres. */
-    depth: number;
-  }
-
-  /**
-   * The parameters a motorcycle and a scooter share: the kind, model and id,
-   * and an override for any of the machine's dimensions, in that dimension's
-   * unit. An override out of its band is refused, and each dimension left out
-   * comes from the chosen model or is drawn from the seed.
-   */
+  /** Installation measurements in metres alongside the maker's catalogue. */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    /** Which machine. */
-    kind: Kind;
-
-    /** Which read model of the kind; drawn from the seed when absent. */
-    model?: Model;
-
-    /** The model's id, unique in a scene; `motorcycle` when absent. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    gripDiameter: number;
+    footrestHeight: number;
+    seatWidth: number;
+    seatDepth: number;
+    forkRise: number;
+    forkBack: number;
   }
 }

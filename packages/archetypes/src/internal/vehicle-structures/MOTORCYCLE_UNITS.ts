@@ -13,5 +13,10 @@ export const MOTORCYCLE_UNITS: Readonly<
   frontWheelDiameter: "m",
   gripDiameter: "m",
   footrestHeight: "m",
+  seatWidth: "m",
+  seatDepth: "m",
+  pegRadius: "m",
+  forkRise: "m",
+  forkBack: "m",
   mass: "kg",
 };

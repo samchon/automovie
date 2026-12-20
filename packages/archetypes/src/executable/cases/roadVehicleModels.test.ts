@@ -1,3 +1,4 @@
+import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
@@ -9,8 +10,6 @@ import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieA
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
 
 const near = (actual: number, expected: number, label: string): void =>
   assert.ok(
@@ -322,19 +321,29 @@ describe("a bicycle's frame", (): void => {
 });
 
 describe("a motorcycle's seating and models", (): void => {
-  const build = (params: AutoMovieArchetypeMotorcycle.IParams, seed: number) =>
-    requireArchetypeFixture(AutoMovieArchetypeMotorcycle.create(params, seed));
+  const build = (kind: AutoMovieArchetypeMotorcycle.Kind, seed: number) =>
+    requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 326, column: 7 },  ...MOTORCYCLE_INPUTS[kind] }, seed),
+    ));
   const span = (
     model: ReturnType<typeof build>,
     along: "x" | "y" | "z",
     part: string,
-  ): readonly [number, number] =>
-    spanArchetypeParts(model, [part], readArchetypeDirection(model, along));
+  ): readonly [number, number] => {
+    const reader = requireArchetypeFixture(compiler.model.prepare(model, {
+      tables: ["extent"], sites: [],
+    }));
+    const { min, max } = requireArchetypeFixture(reader.read({
+      type: "extent", state: {}, parts: [part],
+      along: { x: 0, y: 0, z: 0, [along]: 1 },
+    }));
+    return [min, max];
+  };
 
   test("seats a scooter rider on a floorboard the body stops behind and a motorcycle rider astride two pegs", (): void => {
-    const scooter = build({ kind: "scooter", model: "pcx125" }, 31);
-    assert.equal(scooter.affordance("seat").astride, false);
-    assert.deepEqual(scooter.affordance("seat").footrests, {
+    const scooter = build("scooter", 31);
+    assert.equal(scooter.model.affordances.find(({ id }) => id === "seat")!.astride, false);
+    assert.deepEqual(scooter.model.affordances.find(({ id }) => id === "seat")!.footrests, {
       left: "leftFloorboard",
       right: "rightFloorboard",
     });
@@ -342,9 +351,9 @@ describe("a motorcycle's seating and models", (): void => {
       span(scooter, "z", "body")[1] <= span(scooter, "z", "floorboard")[0],
       "body over the floorboard",
     );
-    const motorcycle = build({ kind: "motorcycle" }, 31);
-    assert.equal(motorcycle.affordance("seat").astride, true);
-    assert.deepEqual(motorcycle.affordance("seat").footrests, {
+    const motorcycle = build("motorcycle", 31);
+    assert.equal(motorcycle.model.affordances.find(({ id }) => id === "seat")!.astride, true);
+    assert.deepEqual(motorcycle.model.affordances.find(({ id }) => id === "seat")!.footrests, {
       left: "leftFootrest",
       right: "rightFootrest",
     });
@@ -375,7 +384,7 @@ describe("a motorcycle's seating and models", (): void => {
     ] as const) {
       const seen = new Set<number>();
       for (let seed: number = 0; seed < 200; ++seed) {
-        const bike = build({ kind }, seed);
+        const bike = build(kind, seed);
         const front = span(bike, "z", "wheel-front");
         const rear = span(bike, "z", "wheel-rear");
         const size = (along: "x" | "y", part: string): number => {
@@ -388,7 +397,7 @@ describe("a motorcycle's seating and models", (): void => {
           size("x", "handlebar"),
           size("y", "wheel-front"),
           size("y", "wheel-rear"),
-          bike.body.mass,
+          bike.model.properties!.mass,
         ];
         const at: number = models.findIndex((model) =>
           model.every((value, i) => Math.abs(value - figures[i]!) <= 1e-6),
@@ -404,35 +413,28 @@ describe("a motorcycle's seating and models", (): void => {
 describe("a car offered on one tyre", (): void => {
   test("refuses a stated tyre at tyre", (): void => {
     for (const kind of ["sedan", "hatchback"] as const) {
-      const result = AutoMovieArchetypeCar.create({
-        kind,
-        tyre: "r16c",
-      } as unknown as AutoMovieArchetypeCar.IParams);
+      const params = kind === "sedan"
+        ? { ...CAR_INPUTS.sedan, kind, model: "corolla" as const }
+        : { ...CAR_INPUTS.hatchback, kind, model: "jazzElegance" as const };
+      // Simulate an untyped caller supplying a tyre on a single-tyre model.
+      Reflect.set(params, "tyre", "r16c");
+      const result = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 421, column: 45 },  ...params }, 4));
       assert.ok(!result.success, `${kind} admitted`);
-      assert.deepEqual(
-        result.errors.map((error) =>
-          error.axis,
-        ),
-        ["tyre"],
-        kind,
-      );
+      assert.deepEqual(result.errors.map(({ segments }) => segments.at(-1)), ["tyre"], kind);
     }
   });
 });
 
 describe("a motorcycle's running gear", (): void => {
   test("centres its root between its axles, with no turning fork to caster", (): void => {
-    for (const params of [
-      { kind: "motorcycle" },
-      { kind: "scooter", model: "pcx125" },
-    ] as const) {
-      const machine = requireArchetypeFixture(
-        AutoMovieArchetypeMotorcycle.create(params),
-      );
-      const sheet = AutoMovieArchetypeMotorcycle.vehicle(machine);
+    for (const params of Object.values(MOTORCYCLE_INPUTS)) {
+      const machine = requireArchetypeFixture(compiler.model.compile(
+        AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 432, column: 9 },  ...params }, 42),
+      ));
+      const sheet = requireArchetypeFixture(compiler.model.product(machine, { type: "runningGear" }));
       assert.equal(sheet.type, "two-wheel");
-      assert.equal(sheet.wheelbase, machine.dimensions.wheelbase);
-      assert.equal(sheet.rear, machine.dimensions.wheelbase! / 2);
+      assert.equal(sheet.wheelbase, machine.model.dimensions.wheelbase);
+      assert.equal(sheet.rear, machine.model.dimensions.wheelbase! / 2);
       assert.equal(sheet.lean, AutoMovieArchetypeMotorcycle.LEAN);
       assert.deepEqual(
         [sheet.fork, sheet.caster, sheet.wheels],
