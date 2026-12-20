@@ -1,9 +1,9 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BARREL_BANDS } from "../../internal/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/furniture-geometry/BARREL_UNITS";
@@ -15,18 +15,17 @@ export namespace AutoMovieArchetypeBarrel {
    * Build an upright empty barrel with its axis along model `+Y`.
    *
    * The steel drum is 22.5 inches across and its chosen drawing supplies height
-   * and mass together. The keg uses bands for all three dimensions.
+   * and mass together. The keg uses measured tare and drawing tolerances.
    *
    * @param params Kind, optional drum model, scene ID and applicable fixed
    *   values. The ID defaults to `barrel`.
-   * @param seed Numeric seed for omitted values. Without it the drum defaults
-   *   to `DWG20459` and the keg uses its band midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Selects a drawing or samples the keg tolerances.
+   * @returns A barrel declaration.
    */
   export function create(
     params: AutoMovieArchetypeBarrel.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBarrel.Affordance,
     AutoMovieArchetypeBarrel.Dimension
   > {
@@ -61,8 +60,7 @@ export namespace AutoMovieArchetypeBarrel {
   export type Drum = "DWG20459" | "DWG20443";
 
   /**
-   * Paired heights and masses from DWG20459 and DWG20443. The first entry is
-   * the seedless default.
+   * Paired heights and masses from DWG20459 and DWG20443.
    */
   export const DRUMS: Readonly<
     Partial<
@@ -77,19 +75,18 @@ export namespace AutoMovieArchetypeBarrel {
    * Barrel kind, optional scene ID, steel drum model and applicable finite
    * dimensions.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Selects steel drum or keg construction and dimension admission. */
-    kind: Kind;
-
-    /** Optional steel drum model. The keg takes its dimensions from its bands. */
-    model?: Drum;
-
-    /** Scene object ID, defaulting to `barrel`. */
+  export type IParams = {
+    location: IAutoMovieCompilerLocation;
     id?: string;
-  }
+    diameter?: number;
+    height?: number;
+  } & (
+    | { kind: "steelDrum"; model?: Drum; mass?: number }
+    | { kind: "keg"; model?: never; mass: number }
+  );
 
   /**
-   * The steel drum's fixed diameter and the keg's diameter, height and mass
+   * The steel drum's fixed diameter and the keg's diameter and height
    * ranges.
    */
   export const BANDS: Readonly<

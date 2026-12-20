@@ -1,9 +1,9 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { LOAD_BANDS } from "../../internal/furniture-geometry/LOAD_BANDS";
 import { LOAD_CONTENTS } from "../../internal/furniture-geometry/LOAD_CONTENTS";
 import { LOAD_UNITS } from "../../internal/furniture-geometry/LOAD_UNITS";
@@ -22,14 +22,13 @@ export namespace AutoMovieArchetypeLoad {
    *
    * @param params Kind, optional scene ID, finite dimensions and optional crate
    *   contents in kilograms. The ID defaults to `load`.
-   * @param seed Numeric seed for omitted dimensions. Omit it for band
-   *   midpoints.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Optional stream identifier for this declaration.
+   * @returns A load declaration with a separate payload.
    */
   export function create(
     params: AutoMovieArchetypeLoad.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLoad.Affordance,
     AutoMovieArchetypeLoad.Dimension
   > {
@@ -48,9 +47,7 @@ export namespace AutoMovieArchetypeLoad {
   export const KINDS: readonly Kind[] = ["crate", "sack"];
 
   /**
-   * Maximum total mass of the modeled load, in kilograms.
-   *
-   * @see https://www.hse.gov.uk/pubns/indg143.pdf
+   * Production limit on gross mass, in kilograms.
    */
   export const LIMIT: number = 25;
 
@@ -77,7 +74,12 @@ export namespace AutoMovieArchetypeLoad {
     LOAD_UNITS;
 
   /** Load kind, optional scene ID, fixed band dimensions and contents mass. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    length: number;
+    height: number;
+    depth: number;
+    mass: number;
     /** Chooses crate or sack dimensions and extra contents admission. */
     kind: Kind;
 
@@ -94,8 +96,8 @@ export namespace AutoMovieArchetypeLoad {
     load?: number;
   }
 
-  /** Shape, base mass and contents intervals per load kind. */
+  /** Contents intervals per load kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LOAD_BANDS;
 }
