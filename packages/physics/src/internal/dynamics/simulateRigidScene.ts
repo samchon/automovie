@@ -1,5 +1,6 @@
 import { AutoMovieGeometryVector3 as V, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt as Contact,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalImpulseEvent,
@@ -24,12 +25,13 @@ import type { IAutoMoviePhysicsHistory } from "../../physics/dynamics/IAutoMovie
 // implicit spring impulse. The rigid core enforces the travel stop.
 export function simulateRigidScene(
   input: Input.IInput,
-): IAutoMovieResult<IAutoMoviePhysicsHistory, IAutoMoviePhysicalSimulationError,
+): IAutoMovieResult<IAutoMoviePhysicsHistory & Omit<IAutoMovieCompilerInspection.ISimulation, "playback">, IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulation.IPrefix | null> {
   const frames: IAutoMoviePhysicalFrame[] = [];
   const contacts: Contact[] = [];
   const impulses: IAutoMoviePhysicalImpulseEvent[] = [];
   const ownership: IAutoMoviePhysicalOwnershipEvent[] = [];
+  let recomputedSteps: number = 0;
   const { rate, duration, floor, floorBounds, gravity, substeps = 16 } = input;
   function refuse(kind: IAutoMoviePhysicalSimulationError["kind"], path: string, reason: string):
     IAutoMovieResult.IFailure<IAutoMoviePhysicalSimulation.IPrefix | null, IAutoMoviePhysicalSimulationError> {
@@ -136,6 +138,7 @@ export function simulateRigidScene(
       save(k / rate);
       continue;
     }
+    ++recomputedSteps;
     for (const event of events.get(k) ?? []) {
       if (V.length(V.cross(V.subtract(event.point, state.position), event.impulse)) !== 0)
         return refuse("target", "impulses", "An off-center impulse requires angular integration.");
@@ -186,5 +189,11 @@ export function simulateRigidScene(
     }
     save(k / rate);
   }
-  return { success: true, value: { frames, rate, end: duration, contacts, ownership, impulses } };
+  return { success: true, value: {
+    frames, rate, end: duration, contacts, ownership, impulses,
+    input: { ...input, substeps }, recomputedSteps, tracking: [],
+    steps: frames.map((frame) => ({
+      frame, recovery: {}, released: [], softened: [], balanceTargets: {},
+    })),
+  } };
 }
