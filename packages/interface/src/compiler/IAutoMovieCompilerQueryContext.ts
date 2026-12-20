@@ -9,7 +9,7 @@ import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
  * lines 228–242 and src/active_query.rs lines 107–162.
  */
 export interface IAutoMovieCompilerQueryContext {
-  /** Content identity of projected data, excluding caller metadata. */
+  /** SHA-256 of projected data as sha256: followed by 64 lowercase hexadecimal digits. */
   digest(value: unknown): string;
 
   /** Canonical encoded size of projected data in bytes. */

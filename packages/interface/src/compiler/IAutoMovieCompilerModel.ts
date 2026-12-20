@@ -29,6 +29,11 @@ export interface IAutoMovieCompilerModel {
     ...request: Request
   ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
+  /** Verify the preparation identity and encode the skin with its supplied skeleton. */
+  encodeSkin(
+    preparation: IAutoMovieModelProducts.ISkinPreparation,
+  ): IAutoMovieResult<IAutoMovieModelProducts.ISkinArchive, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
@@ -113,7 +118,7 @@ export declare namespace IAutoMovieCompilerModel {
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
     Name extends "anthropometry" | "measure" | "skeleton" | "jointTable" | "polygon" | "kinematics" | "control"
       ? IAutoMovieCompilerModel.IInput<"human">
-      : Name extends "skin"
+      : Name extends "skin" | "skinPreparation"
         ? IAutoMovieCompilerModel.IInput<"skin">
         : Name extends "cut"
           ? IAutoMovieCompilerModel.IInput<"garment">

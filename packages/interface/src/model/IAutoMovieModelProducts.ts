@@ -9,6 +9,8 @@ import type {
   AutoMovieHumanPoseChannel,
   IAutoMovieGarmentWearer,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanConstructionInput,
+  IAutoMovieHumanInput,
   IAutoMovieHumanJointTable,
   IAutoMovieHumanPoseProjection,
   IAutoMovieHumanPreparedSkin,
@@ -103,6 +105,8 @@ export interface IAutoMovieModelProducts {
   /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
+  /** Resolve the neutral subject and construction before starting a skin worker. */
+  readonly skinPreparation: IAutoMovieModelProducts.ISkinPreparation;
   readonly skin: IAutoMovieModelProducts.ISkin;
 
   /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
@@ -150,6 +154,32 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** Detached neutral inputs for constructing one skin in another process. */
+  export interface ISkinPreparation {
+    /**
+     * Identity of the resolved subject, skeleton, construction and producer version.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
+    readonly identity: string;
+    /** Observed and resolved measurements only. Leave unmeasured channels absent. */
+    readonly parameters: Omit<IAutoMovieHumanInput.IParameters, "pose">;
+    readonly skeleton: IAutoMovieHumanSharedSkeleton;
+    readonly construction: Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">;
+    readonly jaw?: IAutoMovieHumanInput["jaw"];
+  }
+
+  /** Completed skin archive owned by the recipient. */
+  export interface ISkinArchive {
+    /**
+     * Verified preparation identity.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
+    readonly identity: string;
+    readonly archive: Uint8Array<ArrayBuffer>;
+  }
+
   export type IAnthropometry = {
     readonly [Name in keyof IAutoMovieHumanBodyMeasures]:
       | IAutoMovieModelObservation<IAutoMovieHumanBodyMeasures[Name]>
