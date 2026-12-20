@@ -34,6 +34,46 @@ function compile(input: IModelInput): IModelRecord {
   }, (value: unknown): string => "sha256:" + createHash("sha256").update(serialize(value)).digest("hex"));
 }
 
+test("the largest centered support rectangle respects every repeated wall", (): void => {
+  const record = compile({ ...panel, joints: [],
+    parts: [{ id: "base", shape: { type: "box", width: 8, height: 1, depth: 6 } },
+      { id: "wall", shape: { type: "box", width: 1, height: 2, depth: 6 } }],
+    repeats: [{ parts: ["wall"], at: { part: "base", align: { y: "max" }, offset: { x: -3.5 } },
+      course: { type: "line", along: "x", align: "min", length: 6 }, count: 2 }],
+    connections: [{ parent: { part: null }, child: { part: "wall", align: { y: "min" } } }],
+    sites: [{ id: "well", kind: "stack-top", at: { part: "base", align: { y: "max" } },
+      cover: { clear: ["wall"] } }],
+  });
+  const area = record.model.affordances[0]!.extent!;
+  assert.equal(area.length, 4);
+  for (const p of area) assert.deepEqual([Math.abs(p.x), p.y, Math.abs(p.z)], [2, 0, 3]);
+});
+
+test("the supported area comes from the top polygon rather than the widest loft section", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "lid", shape: { type: "loft", outer: [
+      { y: 0, segments: 8, radius: 4 }, { y: 1, segments: 8, radius: { x: 2, z: 1 } },
+    ] } }],
+    sites: [{ id: "top", kind: "surface", at: { part: "lid", align: { y: "max" } },
+      outline: "face", cover: { clear: [] } }],
+  });
+  const top = record.model.affordances[0]!;
+  assert.equal(top.outline!.length, 8);
+  assert.ok(Math.abs(top.width! - 2 * Math.SQRT2) < 1e-12);
+  assert.ok(Math.abs(top.depth! - Math.SQRT2) < 1e-12);
+});
+
+test("a seat on the rim of a horizontal branch has the bending arm of its axial station", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "limb", shape: { type: "strut", radius: 0.1, from: { part: null },
+      to: { part: null, offset: { z: 2 } } } }],
+    sites: [{ id: "seat", kind: "seat", materialPart: "limb",
+      at: { part: null, offset: { y: 0.1, z: 1.5 } },
+      bears: { rupture: 50000000, root: { part: null, offset: { z: 0.5 } } } }],
+  });
+  assert.ok(Math.abs(record.model.affordances[0]!.load! - Math.PI * 12500) < 1e-9);
+});
+
 test("a hinged panel includes the parallel axis term and the pull site's lever arm", (): void => {
   const record: IModelRecord = compile(panel);
   assert.deepEqual(record.model.properties?.centerOfMass, { x: 1, y: 0, z: 0 });

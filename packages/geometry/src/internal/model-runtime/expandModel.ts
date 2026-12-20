@@ -88,6 +88,15 @@ export function expandModel(input: IModelInput): {
       }
     }
   }
+  for (const site of sites) {
+    if (!site.cover) continue;
+    site.cover = { clear: site.cover.clear.flatMap((id) => {
+      const row = owners.get(id);
+      if (!row) return [id];
+      return Array.from({ length: row.course.count }, (_, i) => partName(row, id, i))
+        .filter((name) => !skipped.has(name));
+    }) };
+  }
   return { model: { ...input, parts, partIndices, connections, sites, joints, physics,
     lines: input.lines.map((line) => external(line)), ...(input.origin && { origin: external(input.origin) }) },
     frame(node, resolve) {

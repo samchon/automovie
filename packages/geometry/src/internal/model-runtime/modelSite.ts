@@ -7,6 +7,9 @@ import { facing } from "../rigid-transforms/transform/facing";
 import { rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
+import { invertFrame } from "./invertFrame";
+import { siteCover } from "./siteCover";
+import { siteFace } from "./siteFace";
 import { modelPartName } from "./modelPartName";
 import { partSpan } from "./partSpan";
 import type { placeModel } from "./placeModel";
@@ -55,21 +58,46 @@ export function modelSite(
   }
   if (radius !== undefined) result.radius = size(radius, "z") / (typeof radius === "object" && "part" in radius ? 2 : 1);
   if (outline && outline !== "face") result.outline = [...outline];
-  if (cover || bears) throw new RangeError(`Unresolved cover or strength at ${site.id}`);
-  if (outline === "face" || (site.kind === "stack-top" && !extent)) {
-    if (!part) throw new RangeError("A support face must name its carrying part");
-    const [x0, x1] = interval(part, "x");
-    const [z0, z1] = interval(part, "z");
-    const face: IAutoMovieVector3[] = [{ x: x0, y: 0, z: z0 }, { x: x0, y: 0, z: z1 },
-      { x: x1, y: 0, z: z1 }, { x: x1, y: 0, z: z0 }];
-    const shapes = layout.placed.get(part)!.forms;
-    if (shapes.length !== 1 || shapes[0]!.solid?.kind !== "box")
-      throw new RangeError("A nonrectangular support needs its exact face outline");
-    if (site.kind === "stack-top") result.extent = face;
+  if (bears) {
+    const id = site.materialPart ?? part;
+    const carrier = id === null ? undefined : layout.placed.get(id);
+    const bar = carrier?.forms[0];
+    if (!carrier || carrier.forms.length !== 1 || bar?.geometry.type !== "primitive" ||
+      bar.geometry.shape.type !== "cylinder" || result.load !== undefined)
+      throw new RangeError("Bearing strength needs one solid round bar without a stated load");
+    const axis = rotateVector(compose(carrier.frame, bar.frame).rotation, { x: 0, y: 1, z: 0 });
+    const arm = Math.abs(dot(axis, subtract(frame.translation, layout.anchor(bears.root).translation)));
+    // M = force * arm = rupture * I / r. Integrating y² over the disc gives I = πr⁴/4.
+    const load = bears.rupture * Math.PI * bar.geometry.shape.radius ** 3 / (4 * arm);
+    if (!(load > 0 && Number.isFinite(load))) throw new RangeError("Invalid rupture stress or lever arm");
+    result.load = load;
+  }
+  if (cover || outline === "face" || (site.kind === "stack-top" && !extent)) {
+    const support = part === null ? undefined : layout.placed.get(part);
+    if (!support || support.forms.length !== 1) throw new RangeError("A support needs one carrying face");
+    const local = invertFrame(frame);
+    const face = siteFace(compose(local, support.frame), support.forms[0]!, false);
+    const area = cover ? siteCover(face, cover.clear.flatMap((id) => {
+      const wall = layout.placed.get(id);
+      if (!wall) throw new RangeError(`Missing wall ${id}`);
+      const relative = compose(local, wall.frame);
+      return wall.forms.map((form) => siteFace(relative, form, true));
+    })) : face.reverse();
+    if (site.kind === "stack-top") result.extent = area;
     else {
-      result.outline = face;
-      result.width ??= x1 - x0;
-      result.depth ??= z1 - z0;
+      if (outline === "face") result.outline = cover ? face.reverse() : area;
+      result.width ??= spanOf("x");
+      result.depth ??= spanOf("z");
+    }
+
+    function spanOf(axis: "x" | "z"): number {
+      let low = Infinity;
+      let high = -Infinity;
+      for (const p of area) {
+        low = Math.min(low, p[axis]);
+        high = Math.max(high, p[axis]);
+      }
+      return high - low;
     }
   }
   return result;
