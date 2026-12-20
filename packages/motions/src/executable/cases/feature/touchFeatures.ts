@@ -267,22 +267,24 @@ function highFive(
   first: number,
   second: number,
 ): IMotionFeatureCase["composition"] {
+  const participants: AutoMovieMotionHumanTouch.IFive["participants"] = [
+    { performer: "a", action: "highFive", role: "initiator", side: "right" },
+    { performer: "b", action: "highFive", role: "responder", side: "right" },
+  ];
   return AutoMovieMotionHumanChain.together(
-    (
-      [
-        ["a", "b", first],
-        ["b", "a", second],
-      ] as const
-    ).map(([subject, partner, hold]) => ({
-      chain: AutoMovieMotionHumanChain.subject(subject).play({
+    participants.map(({ performer, role }) => ({
+      chain: AutoMovieMotionHumanChain.subject(performer).play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 279, column: 9 },
-        ...AutoMovieMotionHumanEveryday.stand({ hold }),
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 278, column: 9 },
+        ...AutoMovieMotionHumanEveryday.stand({ hold: role === "initiator" ? first : second }),
       }),
       playing: {
         id: "highFive" as const,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 284, column: 9 },
-        ...AutoMovieMotionHumanTouch.highFive({ partner, kind }),
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 283, column: 9 },
+        ...AutoMovieMotionHumanTouch.highFive({
+          participants, role,
+          kind: kind === "high" ? "highFive" : kind === "low" ? "lowFive" : "fistBump",
+        }),
       },
     })),
   );
@@ -342,7 +344,7 @@ function orderedHold(subject: string, action: string): IMotionFeaturePromise {
 function stood(hold: number): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 345, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 347, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
@@ -350,7 +352,7 @@ function stood(hold: number): AutoMovieMotionHumanChainCore {
 /** The partner who only stands while the first performer acts. */
 const STAND_4 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 353, column: 3 },
+  location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 355, column: 3 },
   ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
 } as const;
 

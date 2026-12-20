@@ -1,15 +1,10 @@
 import { AutoMovieArchetypeVaultingPole } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionPerformance,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -30,7 +25,7 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "custody-bend-pole",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 33, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 28, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing(pole, top)],
       composition: taken().play(bendOf(planted(top, 0.96))),
@@ -62,7 +57,7 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "custody-bend-pole-beyond-its-length",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 65, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 60, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing(pole, top)],
       composition: taken().play(bendOf(planted(top, 1 + FAR))),
@@ -76,64 +71,38 @@ function taken(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 79, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 74, column: 7 },
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 84, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 79, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "pole", handle: "topGrip", hand: "right", lift: 0 }),
     });
 }
 
 /** A template that bends the held pole on a tip planted at a point. */
-function bendOf(plant: IAutoMovieVector3): {
-  name: "bend";
-  template: typeof bendPole;
-  params: IBendParams;
-} {
+function bendOf(plant: IAutoMovieVector3): AutoMovieMotionHumanChainCore.IProps {
   return {
+    id: "bend",
     name: "bend",
-    template: bendPole,
-    params: { plant, approach: 0.4, bend: 0.6 },
-  };
-}
-
-/** What the test template reads. */
-interface IBendParams {
-  /** World metres where the tip is planted. */
-  plant: IAutoMovieVector3;
-
-  /** Seconds before the bend. */
-  approach: number;
-
-  /** Seconds the bend lasts. */
-  bend: number;
-}
-
-/**
- * Bend the pole held in the right hand on a plant, as a production would build
- * the template from the public `Custody.bend` declaration.
- */
-function bendPole(
-  context: IAutoMovieMotionHumanActionContext<IBendParams>,
-): IAutoMovieResult<
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared | null
-> {
-  const { plant, approach, bend }: IBendParams = context.params;
-  return layers(context, {
-    timing: {
-      phases: [
-        { name: "approach", length: approach, fixed: true, event: false },
-        { name: "bend", length: bend, fixed: true, event: false },
-      ],
-      names: { end: "relax" },
+    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 89, column: 5 },
+    law: {
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [{ type: "inputs", name: "limbs", over: ["base"] }],
+      policy: { family: "bend", decisive: "relax" },
     },
-    groups: [
-      [],
-      [
+    binding: {
+      timing: {
+        phases: [
+          { name: "approach", length: 0.4, fixed: true, event: false },
+          { name: "bend", length: 0.6, fixed: true },
+        ],
+        names: { end: "relax" },
+      },
+      groups: { limbs: [
         AutoMovieMotionHumanCustody.bend({
           prop: "pole",
           side: "right",
@@ -147,29 +116,10 @@ function bendPole(
           start: "bend",
           end: "end",
         }),
-      ],
-      [],
-    ] as never,
-    family: "bend",
-    decisive: "relax",
-  } as never);
+      ] },
+    },
+  };
 }
-
-/**
- * The three layers a production declares with the public compiler: the body,
- * the limbs and the effects, each over the ones before it.
- */
-const layers = AutoMovieMotionCompiler.human<string, string>({
-  type: "human",
-  timing: { type: "input" },
-  base: { type: "entered", props: {} },
-  parts: [
-    { type: "inputs", index: 0, over: [0] },
-    { type: "inputs", index: 1, over: [0, 1] },
-    { type: "inputs", index: 2, over: [0, 1, 2] },
-  ],
-  policy: {},
-});
 
 /** The pole stands before the right hand with its top grip at the hand. */
 function standing(
@@ -178,7 +128,7 @@ function standing(
 ): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "pole",
-    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 181, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 131, column: 5 },
     subject: model,
     frame: { position: { x: -0.2, y: GRIP_HEIGHT - top, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });

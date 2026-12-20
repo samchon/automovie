@@ -193,9 +193,9 @@ function gait(
  * The walker comes up to a standing person, ends standing, and keeps whatever
  * the approach itself promises of the gap.
  */
-function approach<Params extends object>(
+function approach(
   label: string,
-  playing: AutoMovieMotionHumanChain.IPart<Params>["playing"],
+  playing: AutoMovieMotionHumanChain.IPart["playing"],
   gap: readonly IMotionFeaturePromise[],
 ): IMotionFeatureCase {
   return {
