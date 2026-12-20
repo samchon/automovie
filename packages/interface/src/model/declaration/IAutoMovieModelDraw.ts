@@ -67,12 +67,16 @@ export interface IAutoMovieModelDraw<
    */
   laws?: Readonly<Partial<Record<
     Dimension,
-    IAutoMovieModelLaw<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelLaw<Dimension>
+    | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 
   /**
-   * Rows that couple dimensions; a row with an absent dimension, or one a law
-   * decides, is skipped.
+   * Rows that couple selected dimensions.
+   *
+   * An inactive option removes its rows. Check rows involving derived
+   * dimensions after resolution and refuse a violation without redrawing.
    */
   constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
 }

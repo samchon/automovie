@@ -10,13 +10,16 @@ import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
+import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
 import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
+import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
+import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
@@ -165,6 +168,12 @@ export namespace IAutoMovieModelDeclaration {
         : Value extends object
           ? { readonly [K in keyof Value]: IAutoMovieModelDeclaration.IBind<Value[K], Dimension> }
           : Value;
+
+  /** Geometry measured once from named dimensions of the selected draw. */
+  export type IMeasure<Dimension extends string = string> =
+    | IAutoMovieModelDistance<Dimension>
+    | IAutoMovieModelProjection<Dimension>
+    | IAutoMovieModelEllipseRadius<Dimension>;
 
   /** A draw output, for example the car width shared by its landing doors. */
   export interface IQuantity<Dimension extends string = string> {

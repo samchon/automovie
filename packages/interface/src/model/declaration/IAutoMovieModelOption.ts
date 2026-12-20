@@ -33,7 +33,9 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   /** Laws of this option's own, as a species' mass; they replace shared ones. */
   laws?: Readonly<Partial<Record<
     Dimension,
-    IAutoMovieModelLaw<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelLaw<Dimension>
+    | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IMeasure<Dimension>
   >>>;
 
   /** Choices that exist only under this option, by axis. */
