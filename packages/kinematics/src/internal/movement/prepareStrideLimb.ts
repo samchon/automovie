@@ -13,6 +13,7 @@ import type {
 
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import type { IStrideClock } from "./IStrideClock";
+import { prepareClinicalLimb } from "./prepareClinicalLimb";
 
 // Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:253-286
 // (steady forward velocity, centred stance), Gait.cpp:39-98, and
@@ -45,6 +46,7 @@ export function prepareStrideLimb(
   const first = V.subtract(knee.position, top.position);
   const lower = V.subtract(sole, knee.position);
   const bind = prepareLimbIK(first, lower);
+  const clinical = prepareClinicalLimb(rig.entity, rest, effector);
   if (!bind.success) return null;
   const pole = { x: 0, y: 0, z: Math.sign(V.cross(first, lower).x) };
   if (!(V.length(pole) > 0)) return null;
@@ -96,6 +98,13 @@ export function prepareStrideLimb(
     function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): boolean {
       if (!solver.success) return false;
       const point = { ...delta, y: delta.y + drop };
+      if (clinical) {
+        const fixed: Record<string, IAutoMovieQuaternion> = {};
+        if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
+        if (angle) fixed[chain[foldIndex]!] = angle;
+        clinical(V.add(point, pivot), rotations, fixed);
+        return true;
+      }
       if (V.length(point) < solver.minimum) return false;
       const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
       if (!fit.success) return false;

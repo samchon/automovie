@@ -148,6 +148,7 @@ export function bindEntity(
         if (rig && !rig.admits(sample)) return null;
       }
     } catch (error) {
+      if (stride) throw error;
       if (error instanceof RangeError) return null;
       throw error;
     }

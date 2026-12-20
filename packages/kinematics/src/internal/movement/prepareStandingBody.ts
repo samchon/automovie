@@ -18,8 +18,11 @@ import type { IRoute } from "./IRoute";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareLeggedAir } from "./prepareLeggedAir";
 import { prepareLeggedAttention } from "./prepareLeggedAttention";
+import { prepareLeggedFold } from "./prepareLeggedFold";
 import { prepareLeggedPivot } from "./prepareLeggedPivot";
 import { prepareLeggedShakes } from "./prepareLeggedShakes";
+import { prepareLeggedSkin } from "./prepareLeggedSkin";
+import { prepareLeggedTarget } from "./prepareLeggedTarget";
 import { prepareLeggedTrack } from "./prepareLeggedTrack";
 import { prepareLeggedTurn } from "./prepareLeggedTurn";
 import { prepareStandingLeg } from "./prepareStandingLeg";
@@ -28,10 +31,11 @@ import { sampleRoute } from "./sampleRoute";
 
 export function prepareStandingBody(
   entity: IAutoMovieEntity,
-  source: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes" | "table" | "attention">,
+  source: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes" | "table" | "attention" | "breath" | "twitches">,
   height: number,
   route?: IRoute,
   withers?: number,
+  performance?: Parameters<typeof prepareLeggedTarget>[1],
 ): IAutoMovieMotionMoved.IBody | null {
   const { keys, shakes = [], table } = source;
   const rig = prepareEntityRig(entity, new Set());
@@ -44,6 +48,7 @@ export function prepareStandingBody(
   const support = prepareLeggedPivot(entity, rest, source, rest.links[trunk.bone]!.position);
   if (!support) return null;
   const { pivot, flying, angle } = support;
+  const fold = prepareLeggedFold(rig.prepared, rest, source);
   const feet = new Set(table.limbs.map((limb) => limb.effector));
   const effectors = new Map(entity.effectors.map((foot) => [foot.id, foot]));
   if (feet.size !== table.limbs.length || [...feet].some((id) => !effectors.has(id))) return null;
@@ -56,9 +61,10 @@ export function prepareStandingBody(
   const articulated = new Set<string>();
   const written = new Set<string>();
   const ancestors = new Set<string>();
-  const targets = keys.map((key) => {
+  const live = keys.map(() => new Map<string, { name: string; at: (time: number) => IAutoMovieVector3 }>());
+  const targets = keys.map((key, index) => {
     const places = new Map<string, IAutoMovieVector3>();
-    if (!["stand", "sit", "rear", "buck"].includes(key.posture) ||
+    if ((!fold && !["stand", "sit", "rear", "buck"].includes(key.posture)) ||
         (key.posture === "rear" && !(key.pitch !== undefined && key.pitch > 0 && key.pitch <= 90)) ||
         (key.posture === "buck" && !(key.pitch !== undefined && key.pitch < 0 && key.pitch >= -90)) ||
         (key.posture === "sit" && (key.pitch !== undefined || key.shift)) ||
@@ -67,12 +73,24 @@ export function prepareStandingBody(
       throw new RangeError("The standing solver requires named foot supports and a fixed heading.");
     for (const { effector, point, frame } of key.reaches ?? []) {
       const mouth: boolean = effectors.get(effector)?.kind === "mouth";
-      if ((!mouth && !feet.has(effector)) || places.has(effector) || !("x" in point) || (route && frame === "world"))
+      if ((!mouth && !feet.has(effector)) || places.has(effector))
         throw new RangeError("The target requires a foot and a resolved support frame.");
       const sole = rest.effectors[effector]!.position;
       if (mouth) mouths.add(effector);
-      const offset = frame === "rest" ? { ...point, y: point.y + (mouth ? sole.y : 0) }
-        : V.subtract(point, { ...sole, y: height });
+      let offset: IAutoMovieVector3;
+      if ("x" in point && frame === "rest") offset = { ...point, y: point.y + (mouth ? sole.y : 0) };
+      else {
+        const target = "x" in point ? () => point : prepareLeggedTarget(point, performance);
+        const at = (t: number): IAutoMovieVector3 => {
+          const world = target(t);
+          const delta = V.subtract("position" in world ? world.position : world, { ...zero, y: height });
+          const base = route && sampleRoute(route, t).frame;
+          const local = base ? Q.rotateVector(Q.inverse(base.rotation), V.subtract(delta, base.position)) : delta;
+          return V.subtract(local, { ...sole, y: 0 });
+        };
+        offset = at(key.time);
+        live[index]!.set(effector, { name: JSON.stringify(point), at });
+      }
       if (!(offset.y >= 0) || (offset.y > 0 && key.planted?.includes(effector)))
         throw new RangeError("A foot needs a unique standing target on or above the plane.");
       places.set(effector, offset);
@@ -113,12 +131,17 @@ export function prepareStandingBody(
           (foot.chain.some((link) => key.turns?.[link]) && (!key.planted || key.planted.includes(id))))) return null;
       continue;
     }
-    const apply = prepareStandingLeg(rest, foot);
+    if (fold?.released.has(id)) continue;
+    const apply = prepareStandingLeg(rest, foot, entity);
     if (!apply) return null;
     const home = mouths.has(id) ? { ...zero, y: rest.effectors[id]!.position.y } : zero;
     const step = turning?.foot(id);
-    const read = step ? (_i: number, _u: number, t: number): IAutoMovieVector3 => step(t)
-      : prepareLeggedTrack(keys, targets.map((places) => places.get(id) ?? home));
+    const curve = prepareLeggedTrack(keys, targets.map((places) => places.get(id) ?? home));
+    const read = (i: number, u: number, t: number): IAutoMovieVector3 => {
+      if (step) return step(t);
+      const target = live[i]!.get(id);
+      return target && live[i + 1]?.get(id)?.name === target.name ? target.at(t) : curve(i, u);
+    };
     legs.push({ apply, read, released: flying.has(id) &&
       !targets.some((places, i) => keys[i]!.posture !== "stand" && places.has(id)) });
   }
@@ -127,7 +150,7 @@ export function prepareStandingBody(
   const shift = prepareLeggedTrack(keys, keys.map((key, i) => {
     let value = key.shift ?? zero;
     for (const [id, point] of targets[i]!)
-      if (feet.has(id) && !flying.has(id)) value = V.addScaled(value, { ...point, y: 0 }, 1 / (feet.size - flying.size));
+      if (!fold && feet.has(id) && !flying.has(id)) value = V.addScaled(value, { ...point, y: 0 }, 1 / (feet.size - flying.size));
     return value;
   }));
   const pitch = prepareLeggedTrack(keys, keys.map((key) => ({
@@ -177,7 +200,7 @@ export function prepareStandingBody(
   }
   const start: number = keys[0]!.time;
   const end: number = keys.at(-1)!.time;
-  const attention = prepareLeggedAttention(rig.prepared, source.attention ?? [], start, end, ancestors);
+  const attention = prepareLeggedAttention(rig.prepared, source.attention ?? [], start, end, ancestors, performance);
   function state(time: number) {
     const t: number = Math.max(start, Math.min(end, time));
     const i: number = routeIndex(keys, t, (key) => key.time);
@@ -188,14 +211,15 @@ export function prepareStandingBody(
     const rotation = roll ? roll(t, tilt) : tilt;
     const translation = shift(i, u);
     const position = V.add(translation, V.subtract(pivot, Q.rotateVector(rotation, pivot)));
-    const body: Frame = turning ? turning.root(t) : { position, rotation };
+    const folded = fold?.at(i, u);
+    const body: Frame = folded?.root ?? (turning ? turning.root(t) : { position, rotation });
     const base: Frame = route ? sampleRoute(route, t).frame : { position: { ...zero }, rotation: Q.identity() };
     base.position.y += height;
-    return { t, i, u, body, translation, root: Rigid.prepareCompose(base)(body) };
+    return { t, i, u, body, translation, root: Rigid.prepareCompose(base)(body), bends: folded?.links };
   }
   function planted(time: number): IAutoMovieMotionPose {
-    const { t, i, u, body, translation, root } = state(time);
-    const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
+    const { t, i, u, body, translation, root, bends } = state(time);
+    const links: Record<string, IAutoMovieQuaternion> = bends ?? Object.create(null);
     // A released pair follows the pitched trunk. Its bend still responds to
     // the gather, so takeoff starts at the same planted contacts.
     const gathered = { position: { ...zero, y: translation.y }, rotation: Q.identity() };
@@ -218,10 +242,12 @@ export function prepareStandingBody(
   const validate = rig.prepared.links!(entity.effectors.flatMap((effector) => effector.chain));
   for (const key of keys) validate(pose(key.time));
   for (const window of attention) validate(pose(window.peak));
+  const root = (t: number) => flight(t)?.root(t) ?? state(t).root;
+  const skin = prepareLeggedSkin(source, start, end, root, performance);
   return {
-    start, end, entity: structuredClone(entity), cycles: [], pose,
+    start, end, entity: structuredClone(entity), cycles: [], pose, skin,
     instants: keys.map((key, i) => ({ name: key.posture + (i + 1), time: key.time })),
-    root: (t) => flight(t)?.root(t) ?? state(t).root, rate: () => null,
+    root, rate: () => null,
     frame: (type, id, time) => rig.frame(pose(time), type, id),
   };
 }

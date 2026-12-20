@@ -232,6 +232,79 @@ test("the seated pelvis lands on its moving support and rises without moving the
   }
 });
 
+test("skin follows the body at the touch, breathes and recovers without moving a joint", () => {
+  const body = prepareStandingBody(animal(), { table: subject.table, keys: [
+    { time: 0, posture: "stand" }, { time: 2, posture: "stand" },
+  ], breath: { ribcage: "body", nostrils: ["nose"], rest: { rate: 30, depth: 0.04 },
+    flare: { rate: 30, widen: 0.2 } }, twitches: [{
+    at: { type: "world", transform: { position: { x: 1, y: 3, z: 2 }, rotation: Q.identity() } },
+    offset: { down: 0.125, forward: -0.25 }, start: 0.5, duration: 1, rise: 0.5, amplitude: 0.01,
+  }] }, 2);
+  assert.ok(body?.skin);
+  assert.deepEqual(body.skin(1).twitches, [{ centre: { x: 1, y: 0.875, z: 1.75 }, slide: 0.01 }]);
+  assert.equal(body.skin(1).breath!.expansion, 0.04);
+  assert.equal(body.skin(1).breath!.widening, 0.2);
+  assert.equal(body.skin(1.5).twitches.length, 0);
+  assert.deepEqual(body.pose(1).links, body.pose(0).links);
+});
+
+test("a world reach stays fixed during a hold on a moving support", () => {
+  const route = prepareRoute({ start: { x: 0, z: 0, heading: 0 }, cruise: 1, startSpeed: 1,
+    endSpeed: 1, legs: [{ kind: "straight", length: 0.25 }] });
+  assert.ok(route);
+  const point = { x: 1, y: 2.1, z: 0.125 };
+  const body = prepareStandingBody(animal(), { table: subject.table, keys: [0, 0.25].map((time) => ({
+    time, posture: "stand", stop: true, reaches: [{ effector: "a", point, frame: "world" }],
+  })) }, 2, route);
+  assert.ok(body);
+  for (const t of [0.125, 0.25, 0.0625, 0]) {
+    const foot = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.abs(foot.z - point.z) < 1e-12 && Math.abs(foot.y - point.y) < 1e-12);
+  }
+});
+
+test("clinical support uses free bending axes while twist remains locked", () => {
+  const entity = animal();
+  for (const bone of entity.rig.bones) if (bone.joint.type === "spherical")
+    bone.joint.limit = { type: "clinical", constraint: {
+      flexion: { min: -80, max: 80 }, abduction: { min: -20, max: 20 }, twist: null,
+    } };
+  const body = prepareStandingBody(entity, { table: subject.table, keys: [
+    { time: 0, posture: "stand" }, { time: 1, posture: "stand", shift: { x: 0.1, y: -0.1, z: 0.1 } },
+  ] }, 2);
+  assert.ok(body);
+  for (const t of [1, 0, 0.5, 1]) {
+    const foot = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.hypot(foot.x - 1, foot.y - 2, foot.z) < 1e-7);
+  }
+});
+
+test("a folded torso rolls left on its support and rises back to its soles", () => {
+  const entity = animal();
+  for (const limb of entity.effectors) {
+    const bone = entity.rig.bones.find((row) => row.bone === limb.link)!;
+    assert.ok(bone.joint.type === "spherical");
+    bone.joint.limit = { type: "clinical", constraint: {
+      flexion: { min: -120, max: 120 }, abduction: null, twist: null,
+    } };
+    limb.swingFold = { link: limb.link, direction: 1 };
+  }
+  entity.bodies.push({ link: "body", parts: ["body"], body: null, shapes: [{
+    id: "chest", material: "coat", kind: "box", halfExtents: { x: 1.25, y: 0.5, z: 0.5 },
+    transform: { position: { x: 0, y: 1, z: 0 }, rotation: Q.identity() },
+  }] });
+  const body = prepareStandingBody(entity, { table: subject.table, keys: [
+    { time: 0, posture: "stand" }, { time: 1, posture: "lie" },
+    { time: 2, posture: "lieLeft" }, { time: 3, posture: "stand" },
+  ] }, 2);
+  assert.ok(body);
+  const flank = body.frame("link", "body", 2)!;
+  const support = Q.rotateVector(flank.rotation, { x: 1.25, y: 1, z: 0 });
+  assert.ok(Math.abs(flank.position.y + support.y - 2) < 1e-12);
+  assert.ok(body.root!(1).position.y < 2);
+  assert.equal(body.frame("effector", "a", 3)!.position.y, 2);
+});
+
 test("the raised pair follows the pitched trunk while the opposite pair stays planted", () => {
   for (const posture of ["rear", "buck"] as const) {
     const rig = animal();

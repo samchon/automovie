@@ -21,16 +21,17 @@ export function prepareLeggedPivot(
   const seat: boolean = keys.some((key) => key.posture === "sit");
   const rear: boolean = keys.some((key) => key.posture === "rear");
   const buck: boolean = keys.some((key) => key.posture === "buck");
+  const raised = keys.some((key) => key.posture === "stand" && (key.pitch ?? 0) > 0);
   if (Number(seat) + Number(rear) + Number(buck) > 1) return null;
   const pair = rear ? "hind" : "fore";
   const flying = new Set<string>();
   let pivot: IAutoMovieVector3 = trunk;
   let angle: number = 0;
-  if (seat || rear || buck) {
+  if (seat || rear || buck || raised) {
     const hinges: IAutoMovieVector3[] = [];
     for (const limb of table.limbs) {
       if (limb.pair !== pair) {
-        if (!seat) flying.add(limb.effector);
+        if (rear || buck) flying.add(limb.effector);
         continue;
       }
       const leg = entity.effectors.find((foot) => foot.id === limb.effector);
@@ -39,7 +40,7 @@ export function prepareLeggedPivot(
       const id: string = leg.chain[leg.chain.length === 5 ? 1 : 0]!;
       hinges.push(rest.links[id]!.position);
     }
-    if (!hinges.length || (!seat && !flying.size)) return null;
+    if (!hinges.length || ((rear || buck) && !flying.size)) return null;
     pivot = V.scale(hinges.reduce((a, b) => V.add(a, b)), 1 / hinges.length);
     if (seat) {
       const pelvis = entity.effectors.find((foot) => foot.kind === "pelvis");

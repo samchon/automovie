@@ -11,12 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
+import { prepareClinicalLimb } from "./prepareClinicalLimb";
 
 // As in prepareStrideLimb, the distal links retain their bind rotations.
 // The original knee supplies a pole in the rest bend plane.
 export function prepareStandingLeg(
   rest: IAutoMovieEntity.IPosed,
   foot: IAutoMovieEffector,
+  entity: IAutoMovieEntity,
 ) {
   const { chain, id } = foot;
   const offset: number = chain.length === 5 ? 1 : 0;
@@ -29,6 +31,7 @@ export function prepareStandingLeg(
   const first = V.subtract(knee.position, top.position);
   const second = V.subtract(sole, knee.position);
   const solver = prepareLimbIK(first, second);
+  const clinical = prepareClinicalLimb(entity, rest, foot);
   const pole = V.cross(V.add(first, second), V.cross(first, second));
   if (!solver.success || !(V.length(pole) > 0)) return null;
   function local(turn: Rotation, basis: Rotation): Rotation {
@@ -38,6 +41,7 @@ export function prepareStandingLeg(
     const target = V.add(sole, offset);
     target.y = offset.y;
     const relative = Q.rotateVector(Q.inverse(body.rotation), V.subtract(target, body.position));
+    if (clinical) return clinical(relative, links);
     const point = V.subtract(relative, top.position);
     const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
     if (!fit.success || fit.limited || fit.reachError > 0)

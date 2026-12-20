@@ -70,6 +70,9 @@ export namespace IAutoMovieMotionMoved {
     /** The displayed rig. Absent when the movement declared none. */
     readonly entity?: IAutoMovieEntity;
 
+    /** Skin motion in body coordinates, independent of joint articulation. */
+    readonly skin?: (filmSecond: number) => ISkin;
+
     /**
      * Read a local frame in world metres on the same clock as pose.
      *
@@ -84,6 +87,22 @@ export namespace IAutoMovieMotionMoved {
 
     /** What broke out of a prop. Absent for a whole body. */
     readonly piece?: IPiece;
+  }
+
+  /** Local surface displacements on the same clock as the body's pose. */
+  export interface ISkin {
+    /** Ribcage radial expansion in metres and the fractional nostril widening. */
+    readonly breath?: {
+      readonly ribcage: string;
+      readonly expansion: number;
+      readonly nostrils: readonly string[];
+      readonly widening: number;
+    };
+    /** Centres and peak slide distances in metres of currently active twitches. */
+    readonly twitches: readonly {
+      readonly centre: IAutoMovieVector3;
+      readonly slide: number;
+    }[];
   }
 
   /** One closed piece of a broken prop. */
