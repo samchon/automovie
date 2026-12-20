@@ -15,6 +15,7 @@ export function admitHands(
   history: readonly IHold[],
   supports: readonly Reader.IContact[],
   terminal: number,
+  verifyTakenAfterFit = false,
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const { entry, performer } = row;
   for (const part of parts) {
@@ -37,7 +38,7 @@ export function admitHands(
         if (grip.start <= entry && (entry < grip.end || (terminal === 0 && entry === 0 && grip.end === 0))) occupied.set(grip.side, item.prop);
     }
     for (const [index, { prop, side, takenBy }] of (require.held ?? []).entries()) {
-      if (takenBy) return motionFailure("motion.entry", "service", prop,
+      if (takenBy && !verifyTakenAfterFit) return motionFailure("motion.entry", "service", prop,
         "an achieved parry against the entered held attack", "The blade meeting has no verified contact.",
         ["require", "held", index, "takenBy"]);
       if (side ? occupied.get(side) === prop : occupied.get("left") === prop || occupied.get("right") === prop)

@@ -426,3 +426,17 @@ test("geometry-only projections skip nonphysical parents and share one sampled g
   });
   assert.deepEqual(minimum.value, { value: 0, filmSecond: 1 });
 });
+
+test("joint segments supply the included knee angle without inventing a roll", () => {
+  const reader = take(() => ({ ...person(), frames: [
+    joint("leftUpperLeg", 1, 2), joint("leftLowerLeg", 1, 0), joint("leftFoot", 4, 0),
+  ] }));
+  const { compareFrames } = audit(reader);
+  const first = { type: "segment", performer: "a", bones: ["leftLowerLeg", "leftUpperLeg"] } as const;
+  const second = { ...first, bones: ["leftLowerLeg", "leftFoot"] } as const;
+  const at = { filmSecond: 1 };
+  assert.equal(compareFrames(reader, { first, second, at, measure: "tilt" }).value?.value, 90);
+  assert.ok(!compareFrames(reader, { first, second, at, measure: "aim" }).success);
+  assert.ok(!compareFrames(reader, { first, second: { ...second, bones: ["leftFoot", "leftFoot"] },
+    at, measure: "tilt" }).success);
+});

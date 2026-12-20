@@ -7,6 +7,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { resolveAgainst } from "../human-against/resolveAgainst";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
@@ -50,5 +51,5 @@ export function goalFrame(
     }
     return frame ? { success: true, value: frame } : motionFailure("motion.goal", "reference",
       name ?? id, "a placed carrier with the requested frame", "The goal frame is unavailable.", [id]);
-  }, rigs, props);
+  }, rigs, props, (source) => resolveAgainst(context, source, instant, owner, context.locators ?? []));
 }

@@ -44,6 +44,22 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         for (const key of part.props.keys) for (const digit of key.digits)
           if (digit.type === "contact") visit(digit.target, row.performer);
       if (part.type === "gripDrive") visit(part.props.target, row.performer);
+      if (part.type === "strike" || part.type === "reachStrike") {
+        const { limb, windup, bend } = part.props;
+        const goal = part.type === "strike" ? part.props : part.props.goal;
+        visit(goal.target, row.performer);
+        if (windup?.target) visit(windup.target, row.performer);
+        if (bend?.type === "pole") visit(bend.target, row.performer);
+        if (row.performer === id && limb) {
+          const side = limb.startsWith("left") ? "left" : "right";
+          const { effector } = goal;
+          if (effector?.type === "hand") sites.add(handSite(side, effector.surface));
+          else if (effector?.type === "foot")
+            sites.add((effector.point ?? "sole") + (side === "left" ? "Left" : "Right"));
+          else if (effector?.type === "held") sites.add(handSite(side, "grip"));
+          else if (!effector) sites.add((limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right"));
+        }
+      }
       if (part.type === "reachArm") {
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
         for (const stage of part.props.stages) {

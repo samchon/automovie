@@ -71,7 +71,8 @@ export function prepareReach(
     if (!bound.success) return bound;
     prepared.push(bound.value);
     if (arrival > departure && (departure < end || (i === 0 && start === end))) {
-      const from = i ? released[i - 1] : rest({ filmSecond: start });
+      const from = i ? released[i - 1] : rest({ filmSecond: start,
+        side: held && start > 0 ? "left" : "right" });
       if (!from) return motionFailure("motion.reach", "reference", performer, "the wrist at departure",
         "The arm cannot approach without an entered wrist.", [action, side, i]);
       if (bound.value.fixed) {

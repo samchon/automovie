@@ -56,11 +56,16 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
       const point = signature(owner).centre();
       return point ? { point } : null;
     }
-    if (ref.type === "midpoint") {
+    if (ref.type === "midpoint" || ref.type === "segment") {
       const pose = signature(owner);
       const a = pose.point(ref.bones[0]);
       const b = pose.point(ref.bones[1]);
-      return a && b ? { point: V.scale(V.add(a, b), 0.5) } : null;
+      if (!a || !b) return null;
+      if (ref.type === "midpoint") return { point: V.scale(V.add(a, b), 0.5) };
+      const delta = V.subtract(b, a);
+      const length = V.length(delta);
+      return length > 0 && Number.isFinite(length)
+        ? { point: a, normal: V.scale(delta, 1 / length) } : null;
     }
     const matches = owner.frames.filter((f) => f.type === ref.type && f.performer === ref.performer &&
       f.path.length === ref.path.length && f.path.every((part, i) => part === ref.path[i]) && f.feature === ref.feature);

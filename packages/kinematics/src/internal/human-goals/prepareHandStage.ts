@@ -13,6 +13,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { prepareAgainst } from "../human-against/resolveAgainst";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { motionFailure } from "../motion/motionFailure";
@@ -42,7 +43,7 @@ export function prepareHandStage(
     if (!resolved.success) return resolved;
     material = resolved.value;
     if (effector.axis && effector.axis.edge === undefined) {
-      const actor = context.base(performer, { filmSecond: departure });
+      const actor = context.base(performer, { filmSecond: departure, side: departure > 0 ? "left" : "right" });
       const bone = actor?.bones?.[Index[`${side}Hand`]];
       if (!actor || !bone) return motionFailure("motion.reach", "reference", performer,
         "the entered wrist", "The unkeyed axis requires a measured departure pose.", [action, stage.start]);
@@ -100,7 +101,13 @@ export function prepareHandStage(
   while (source.type === "offset" || source.type === "proportional" || source.type === "extended")
     source = source.of;
   const entity = source.type === "site" || source.type === "root" || source.type === "link"
-    ? source.entity ?? performer : undefined;
+    ? source.entity ?? performer
+    : source.type === "against" && source.part === "wielded" ? source.against.performer : undefined;
+  const against = target.type === "against"
+    ? prepareAgainst(context, target, performer, context.locators ?? []) : undefined;
+  if (against && !against.success) return against;
+  const sample = against?.value ?? ((instant: Reader.IInstant, owner: Reader.ISubject) =>
+    goalFrame(context, target, instant, owner));
   const live = track === "live" || (track === undefined && entity !== undefined && context.actors.has(entity));
   const partner = live && entity !== undefined && entity !== performer && context.actors.has(entity);
   if (partner && start > departure && delay === undefined)
@@ -118,7 +125,7 @@ export function prepareHandStage(
     const owner = context.base(performer, instant);
     if (!owner) return motionFailure("motion.reach", "reference", performer, "the base at arrival",
       "The frozen goal has no opening pose.", [action, stage.start]);
-    const frame = goalFrame(context, target, instant, owner);
+    const frame = sample(instant, owner);
     if (!frame.success) return frame;
     fixed = wrist(frame.value);
   }
@@ -128,7 +135,7 @@ export function prepareHandStage(
       if (fixed) return { success: true, value: fixed };
       const time = partner && delay && instant.filmSecond < start
         ? { ...instant, filmSecond: instant.filmSecond - delay } : instant;
-      const frame = goalFrame(context, target, time, owner);
+      const frame = sample(time, owner);
       return frame.success ? { success: true, value: wrist(frame.value) } : frame;
     },
   } };

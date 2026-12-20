@@ -19,6 +19,9 @@ import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import { prepareCustody } from "../human-custody/prepareCustody";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import { prepareRelease } from "../human-release/prepareRelease";
+import { admitTaken } from "../human-against/admitTaken";
+import { prepareStrike, type IStrikeLocator } from "../human-strike/prepareStrike";
+import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import { prepareTrace } from "../human-trace/prepareTrace";
 import { prepareHandContacts } from "../human-hand/prepareHandContacts";
 import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
@@ -76,7 +79,7 @@ export function bindKinematicReader(
   }
   const material = { ...props, carrier: carrier() };
   const contacts = plans.flatMap((plan) => plan.contacts);
-  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts);
+  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true);
   if (!controlled.success) return controlled;
   const held = controlled.value;
   const grips = prepareGripGoals(held.arms, rigs);
@@ -179,6 +182,7 @@ export function bindKinematicReader(
   const launched = timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyLaunch"));
   const swing = launched && timing.humans?.some(({ parts }) =>
     parts.some((part) => part.type === "custodyLaunch" && part.props.swing));
+  let locators: readonly IStrikeLocator[] = [];
   let release: NonNullable<ReturnType<typeof prepareRelease>["value"]> | undefined;
   if (pending.size || swing) {
     const prior = prepareReader(fits, true);
@@ -189,12 +193,30 @@ export function bindKinematicReader(
       release = result.value;
       collect(release);
     }
-    const goals = prepareGoals(snapshot, before.props, rigs, performers, before.base, held.custody);
-    if (!goals.success) return goals;
-    collect(goals.value);
+    const strike = prepareStrike(snapshot, before);
+    if (!strike.success) return strike;
+    locators = strike.value.locators;
+    collect(strike.value);
     if (arms.length) {
       const combined = refit();
       if (!combined.success) return combined;
+    }
+    // A parry reads the incoming blade. A later take reads that fitted
+    // parry, never its own moving grip or an unfinished opposing solve.
+    const takes = new Set(timing.humans?.filter(({ parts }) => parts.some((part) =>
+      (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
+      part.props.require?.held?.some((item) => item.takenBy))));
+    for (const take of takes.size ? [false, true] : [false]) {
+      const active = takes.size ? { ...snapshot, timing: { ...timing,
+        humans: timing.humans?.filter((action) => takes.has(action) === take) } } : snapshot;
+      const current = fits === initial.value ? before : context(fits, prepareReader(fits, true));
+      const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators);
+      if (!goals.success) return goals;
+      collect(goals.value);
+      if (goals.value.arms.length) {
+        const combined = refit();
+        if (!combined.success) return combined;
+      }
     }
     const traces = timing.humans?.filter(({ parts }) => parts.some((part) => part.type === "traceAlong"))
       .sort((a, b) => a.row.entry - b.row.entry) ?? [];
@@ -237,10 +259,31 @@ export function bindKinematicReader(
       return motionFailure("motion.goal", "service", part.type, "a registered target law",
         "The goal has no admitted carrier binding.");
   }
-  const prefix = launched ? prepareReader(fits, true) : undefined;
+  const proof = locators.some((item) => item.taken) || timing.humans?.some(({ parts }) => parts.some((part) =>
+    (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
+    part.props.require?.held?.some((item) => item.takenBy)));
+  const prefix = launched || proof ? prepareReader(fits, true) : undefined;
+  if (proof && prefix) {
+    const taken = admitTaken(snapshot, prefix, locators);
+    if (!taken.success) return taken;
+  }
   const velocities = prefix && release?.fitted(prefix);
   if (velocities && !velocities.success) return velocities;
-  const flight = prefix ? prepareFlights(snapshot, prefix, request, velocities?.value) : undefined;
+  const flight = launched && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value) : undefined;
   if (flight && !flight.success) return flight;
-  return { success: true, value: prepareReader(fits, false, flight?.value) };
+  let paths = flight?.value;
+  if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyStrike"))) {
+    const incoming = paths || !prefix ? prepareReader(fits, true, paths) : prefix;
+    const impacts = prepareImpacts(snapshot, incoming, request, locators);
+    if (!impacts.success) return impacts;
+    const a = paths, b = impacts.value;
+    contacts.push(...b.contacts);
+    paths = a ? {
+      releases: new Map([...a.releases, ...b.releases]),
+      launches: [...a.launches, ...b.launches],
+      interactions: [...a.interactions, ...b.interactions].sort((x, y) => x.filmSecond - y.filmSecond),
+      read: (instant) => [...a.read(instant), ...b.read(instant)],
+    } : b;
+  }
+  return { success: true, value: prepareReader(fits, false, paths) };
 }

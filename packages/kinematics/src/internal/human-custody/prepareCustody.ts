@@ -14,6 +14,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
+import { prepareCradle } from "../human-cradle/prepareCradle";
 import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -32,6 +33,7 @@ export function prepareCustody(
   initial: readonly Reader.ICustody[],
   base?: ICustodyAction["base"],
   supports: readonly Reader.IContact[] = [],
+  verifyTakenAfterFit = false,
 ): IAutoMovieResult<ICustodyPlan, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const terminal: number = timing.interval.end;
@@ -177,12 +179,22 @@ export function prepareCustody(
       return done;
     }
     if (part.type !== "custodyCarry" && part.type !== "custodyMove" && part.type !== "moveHeld" &&
-        part.type !== "custodyPlace") return done;
+        part.type !== "custodyCradle" && part.type !== "custodyPlace") return done;
     const prop: string = part.type === "moveHeld" ? part.held.prop : part.props.prop;
     const hold = held.get(prop);
     if (!hold || hold.performer !== performer)
       return motionFailure("motion.custody", "reference", prop, "a prop held by " + performer,
         "The requested operation has no matching hold.");
+    if (part.type === "custodyCradle") {
+      const rig = rigs.get(performer);
+      if (!rig) return motionFailure("motion.custody", "reference", performer, "a measured carrying rig",
+        "The supporting hand has no placed skeleton.");
+      for (const previous of held.values()) if (previous !== hold && previous.performer === performer &&
+          previous.grips.some((g) => g.side !== part.props.crook && g.start < row.interval.end && g.end > row.entry))
+        return motionFailure("motion.custody", "conflict", previous.prop, "a free supporting palm",
+          "The other hand already holds a prop.");
+      return prepareCradle(context, hold, part, rig, contacts);
+    }
     if (part.type === "custodyCarry") {
       const { start, end, sides, orientation } = part.props;
       const a = times.get(start), b = times.get(end);
@@ -212,14 +224,14 @@ export function prepareCustody(
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const action of actions) {
     const { row, parts } = action;
-    const entry = admitHands(action, history, supports, terminal);
+    const entry = admitHands(action, history, [...supports, ...contacts], terminal, verifyTakenAfterFit);
     if (!entry.success) {
       for (const error of entry.errors) errors.push({ ...error,
         segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
       continue;
     }
     if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
-        p.type === "custodyLaunch" || p.type === "custodyShare" || p.type === "custodyPlace" ||
+        p.type === "custodyCradle" || p.type === "custodyLaunch" || p.type === "custodyShare" || p.type === "custodyPlace" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || (p.type === "claim" && p.props.role === "grip")))
       continue;
     const context: ICustodyAction = {

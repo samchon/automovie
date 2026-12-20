@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
+import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 
@@ -10,6 +11,7 @@ export interface IGoalContext {
   readonly actors: ReadonlySet<string>;
   readonly driven: ReadonlyMap<string, ReadonlyMap<string, readonly IAutoMovieMotionInterval[]>>;
   readonly custody?: readonly Reader.ICustody[];
+  readonly locators?: readonly IStrikeLocator[];
   readonly terminal: number;
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
 }

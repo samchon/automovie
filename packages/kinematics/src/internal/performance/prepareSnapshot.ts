@@ -47,7 +47,7 @@ export function prepareSnapshot(
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
-        part.type === "custodyStrike" || part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
+        part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
       "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
     if (part.type === "custodyStrike") {

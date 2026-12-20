@@ -74,11 +74,13 @@ export function prepareHumanTracks(
         "continuous separation on the complete declared interval",
         "The moving shapes have no certified clearance bound.");
       if (pending) {
-        if (part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyPlace" ||
+        if (part.type === "custodyCradle" || part.type === "custodyStrike" ||
+            part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyPlace" ||
             part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
-        if (part.type === "gripDrive" || part.type === "traceAlong" ||
+        if (part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
+            part.type === "gripDrive" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {

@@ -20,6 +20,11 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
         break;
       case "gripDrive": select(part.props.effector.side); break;
       case "gripOn": select(part.props.side); break;
+      case "custodyCradle":
+        select(part.props.crook);
+        sites.add(part.props.crook === "left" ? "palmRight" : "palmLeft");
+        break;
+      case "custodyTool": select(part.props.side); break;
       case "custodyLaunch":
       case "custodyCarry":
         for (const side of part.props.sides) select(side);

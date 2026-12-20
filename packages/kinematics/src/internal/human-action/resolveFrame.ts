@@ -65,8 +65,12 @@ export function resolveFrame(
   locate: (id: string, name?: string) => Result,
   rigs?: Rigs,
   props?: IRetainedProps,
+  against?: (target: Extract<Target, { type: "against" }>) => Result,
 ): Result {
   switch (target.type) {
+    case "against":
+      if (against) return against(target);
+      break;
     case "world":
       return { success: true, value: structuredClone(target.transform) };
     case "centre": {
@@ -86,13 +90,13 @@ export function resolveFrame(
       break;
     case "link": return locate(target.entity ?? actor.id, target.link);
     case "proportional": {
-      const base = resolveFrame(actor, target.of, locate, rigs, props);
+      const base = resolveFrame(actor, target.of, locate, rigs, props, against);
       if (!base.success) return base;
       const { axes = "of", facing, yaw: turn = 0, pitch: tilt = 0 } = target;
       if (axes === "stance" || typeof turn !== "number" || typeof tilt !== "number") break;
       let basis = axes === "world" ? Q.identity() : base.value.rotation;
       if (target.toward || axes === "heading") {
-        const aim = target.toward && resolveFrame(actor, target.toward, locate, rigs, props);
+        const aim = target.toward && resolveFrame(actor, target.toward, locate, rigs, props, against);
         if (aim && !aim.success) return aim;
         const line = aim ? V.subtract(aim.value.position, base.value.position) : Q.rotateVector(basis, forward);
         if (!(Math.hypot(line.x, line.z) > 0))
@@ -116,7 +120,7 @@ export function resolveFrame(
           distance += amount * sphere.radius;
         }
         if (length.from) {
-          const source = resolveFrame(actor, length.from, locate, rigs, props);
+          const source = resolveFrame(actor, length.from, locate, rigs, props, against);
           if (!source.success) return source;
           distance += Q.rotateVector(Q.inverse(basis), V.subtract(source.value.position, base.value.position))[key];
         }
@@ -149,7 +153,7 @@ export function resolveFrame(
       return { success: true, value: { position, rotation } };
     }
     case "offset": {
-      const base = resolveFrame(actor, target.of, locate, rigs, props);
+      const base = resolveFrame(actor, target.of, locate, rigs, props, against);
       if (!base.success) return base;
       return { success: true, value: target.axes === "world" ? {
         position: V.add(base.value.position, target.transform.position),
@@ -157,7 +161,7 @@ export function resolveFrame(
       } : Rigid.prepareCompose(base.value)(target.transform) };
     }
     case "extended": {
-      const line = resolveFrame(actor, target.of, locate, rigs, props);
+      const line = resolveFrame(actor, target.of, locate, rigs, props, against);
       return line.success ? extended(actor, line.value, target) : line;
     }
   }
