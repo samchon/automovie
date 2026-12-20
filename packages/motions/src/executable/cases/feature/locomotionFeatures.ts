@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanLocomotion } from "../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -20,7 +21,13 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * leaves the body standing where it was sent, and each one's own events come in
  * the order its law states.
  */
-export function locomotionFeatures(): readonly IMotionFeatureCase[] {
+export function locomotionFeatures(cane?: {
+  clearance: number;
+  reach: number;
+  plantAt: number;
+  stepAt: number;
+  trailAt: number;
+}): readonly IMotionFeatureCase[] {
   return [
     ...(["walk", "run"] as const).map(
       (mode): IMotionFeatureCase =>
@@ -28,7 +35,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
           `travel-${mode}`,
           AutoMovieMotionHumanChain.subject("a").play({
             id: "travel",
-            location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 31, column: 13 },
+            location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 37, column: 13 },
             ...AutoMovieMotionHumanLocomotion.travel({ mode, path: [AHEAD], seconds: 6 }),
           }),
           AHEAD,
@@ -39,7 +46,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       "travel-backpedal",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "travel",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 42, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 48, column: 9 },
         ...AutoMovieMotionHumanLocomotion.travel({ mode: "backpedal", path: [BEHIND], seconds: 6 }),
       }),
       BEHIND,
@@ -49,7 +56,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       "navigate",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "navigate",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 52, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 58, column: 9 },
         ...AutoMovieMotionHumanLocomotion.navigate({ floor: floor(), to: ACROSS, seconds: 8 }),
       }),
       ACROSS,
@@ -59,7 +66,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       "turn-in-place",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "turnInPlace",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 62, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 68, column: 9 },
         ...AutoMovieMotionHumanLocomotion.turnInPlace({ facing: { type: "yaw", yaw: 90 }, seconds: 4 }),
       }),
       HERE,
@@ -69,7 +76,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       "side-shuffle",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "sideShuffle",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 72, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 78, column: 9 },
         ...AutoMovieMotionHumanLocomotion.sideShuffle({ travel: SIDE, leadSeconds: 0.5, followSeconds: 0.5 }),
       }),
       SIDE,
@@ -80,7 +87,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       "crouch-walk",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "crouchWalk",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 83, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 89, column: 9 },
         ...AutoMovieMotionHumanLocomotion.crouchWalk({
           target: world(AHEAD),
           pelvis: -0.15,
@@ -95,7 +102,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
         "route-with-stop",
         AutoMovieMotionHumanChain.subject("a").play({
           id: "routeWithStop",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 98, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 104, column: 11 },
           ...AutoMovieMotionHumanLocomotion.routeWithStop({
             target: world(AHEAD),
             stop: world(HALFWAY),
@@ -121,25 +128,29 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "locomotion-aid-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 124, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 130, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [
-        AutoMovieMotionHumanObject.prop({
+      get props() {
+        return [AutoMovieMotionHumanObject.prop({
           id: "cane",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 129, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 135, column: 11 },
           subject: requireArchetypeFixture(AutoMovieArchetypeCane.create()),
           frame: { position: CANE, rotation: AutoMovieGeometryQuaternion.identity() },
-        }),
-      ],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        id: "aidWalk",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 136, column: 9 },
-        ...AutoMovieMotionHumanLocomotion.aidWalk({
-          kind: "cane",
-          prop: "cane",
-          stations: [{ x: 0, z: 1.5, duration: 4 }],
-        }),
-      }),
+        })];
+      },
+      get composition() {
+        if (!cane) throw new MissingMotionFeatureInput("Missing cane clearance, reach, plant and toe-off times.");
+        const { clearance, reach, ...timing } = cane;
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "aidWalk",
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 145, column: 11 },
+          ...AutoMovieMotionHumanLocomotion.aidWalk({
+            kind: "cane", hand: "right", clearance, reach,
+            prop: "cane",
+            stations: [{ ...timing, x: 0, z: 1.5, duration: 4 }],
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: ["aidReady", "aidPlant1"] },
         {
@@ -164,7 +175,7 @@ function stands(
 ): IMotionFeatureCase {
   return {
     name: `locomotion-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 167, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 177, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: chain,
     promises: [
