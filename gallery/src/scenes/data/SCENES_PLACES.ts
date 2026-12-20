@@ -465,21 +465,24 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
     ],
     [
-      object(
-        "stairs",
-        "createStairs",
-        undefined,
-        -1.5,
-        TOE + STAIRS.start,
-        0,
-        0,
-        {
-          steps: STAIRS.count,
-          riser: STAIRS.riser,
-          tread: STAIRS.tread,
-          mass: 40,
-        },
-      ),
+      {
+        ...object(
+          "stairs",
+          "createStairs",
+          undefined,
+          -1.5,
+          TOE + STAIRS.start,
+          0,
+          0,
+          {
+            steps: STAIRS.count,
+            riser: STAIRS.riser,
+            tread: STAIRS.tread,
+            mass: 40,
+          },
+        ),
+        fixed: true,
+      },
       // A fixture, so the hands that grip its rungs bear on it.
       {
         ...object(
