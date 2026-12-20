@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -11,6 +12,7 @@ import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
+import { filmSequence } from "../test/filmSequence";
 import { guard } from "../test/guard";
 import { program } from "../test/program";
 import { query } from "../test/query";
@@ -95,6 +97,34 @@ test("bound owners shadow the live source without advancing its revision", (): v
   db.submit("", [program("a", "published")]);
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(read(db, (ctx) => name(ctx, "a")), "published");
+});
+
+test("isolate an exposure edit from the model and program nested under a play", (): void => {
+  const calls: string[] = [];
+  const db: IDatabase = createDatabase({
+    observe(event: IAutoMovieCompilerExecution): void {
+      if (event.type === "execute") calls.push(event.name);
+    },
+  });
+  const play: readonly IAutoMovieCompilerOwner[] = [{ type: "sequence", id: "film" }, { type: "play", id: "play" }];
+  const actor: readonly IAutoMovieCompilerOwner[] = [
+    ...play, { type: "shot", id: "fixed" }, { type: "scene", id: "stage" },
+    { type: "performance", id: "still" }, { type: "performer", id: "ball" },
+  ];
+  const body: ReturnType<typeof query<string | undefined>> = query(db, "body", (ctx, id) =>
+    ctx.member("model", id, actor)?.child("parts")?.child(0)?.child("id")?.value);
+  const motion: ReturnType<typeof query<string | undefined>> = query(db, "motion", (ctx, id) =>
+    ctx.member("program", id, [...actor, { type: "action", id: "rest" }])?.child("outputs")?.child(0)?.value);
+  const gain: ReturnType<typeof query<number | undefined>> = query(db, "gain", (ctx, id) =>
+    ctx.member("shot", id, play)?.child("exposure")?.child("iso")?.value);
+  for (const iso of [100, 200]) {
+    assert.ok(db.submit("", [filmSequence(iso, 0)]).success);
+    assert.equal(read(db, (ctx) => body(ctx, "sphere")), "root");
+    assert.equal(read(db, (ctx) => motion(ctx, "hold")), "pose");
+    assert.equal(read(db, (ctx) => gain(ctx, "fixed")), iso);
+    assert.equal(read(db, (ctx) => ctx.member("model", "sphere")), undefined);
+  }
+  assert.deepEqual(calls, ["body", "motion", "gain", "gain"]);
 });
 
 test("named projections survive reordering while ordinal projections follow the new slot", (): void => {
