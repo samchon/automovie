@@ -1,10 +1,8 @@
-export type * from "./AutoMovieDerivedArtifactEncoding";
 export type * from "./IAutoMovieAssetConsumerAudioCue";
 export type * from "./IAutoMovieAssetConsumerModelResource";
 export type * from "./IAutoMovieDecodedProductionAudioAsset";
 export type * from "./IAutoMovieDecodedScore";
 export type * from "./IAutoMovieDeriveSoundPropagation";
-export type * from "./IAutoMovieDerivedArtifactSource";
 export type * from "./IAutoMovieFilmSound";
 export type * from "./IAutoMovieLoudnessIntent";
 export type * from "./IAutoMovieLoudnessMeter";

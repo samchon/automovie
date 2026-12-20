@@ -22,7 +22,6 @@ export type * from "./IAutoMovieLightShadow";
 export type * from "./IAutoMovieLowerSkeletonNodes";
 export type * from "./IAutoMovieMedium";
 export type * from "./IAutoMoviePointLight";
-export type * from "./IAutoMovieProductionLighting";
 export type * from "./IAutoMovieProfileApplication";
 export type * from "./IAutoMovieResolveInput";
 export type * from "./IAutoMovieResolveOutput";

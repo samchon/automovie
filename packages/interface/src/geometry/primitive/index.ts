@@ -45,7 +45,6 @@ export type * from "./IAutoMoviePlanContourWalks64Plans";
 export type * from "./IAutoMoviePlanarRegion";
 export type * from "./IAutoMoviePlanarRegionExtrusion";
 export type * from "./IAutoMoviePlaneFrame";
-export type * from "./IAutoMoviePoses";
 export type * from "./IAutoMoviePrepareContourBoundaries64";
 export type * from "./IAutoMoviePrepareContourBoundaries64Group";
 export type * from "./IAutoMoviePrepareContourDocument64Document";

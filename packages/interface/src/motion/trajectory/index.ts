@@ -4,7 +4,6 @@ export type * from "./IAutoMovieFollowPathMotion";
 export type * from "./IAutoMovieIntegrateMotionTrajectory";
 export type * from "./IAutoMovieMinimumJerk";
 export type * from "./IAutoMovieMotionGround";
-export type * from "./IAutoMovieMotionLinearSpeedBound";
 export type * from "./IAutoMovieMotionTrajectory";
 export type * from "./IAutoMovieMotionTrajectoryClothoid";
 export type * from "./IAutoMovieMotionTrajectoryInterval";
