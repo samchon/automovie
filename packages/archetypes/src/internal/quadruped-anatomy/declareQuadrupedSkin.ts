@@ -75,7 +75,7 @@ export function declareQuadrupedSkin({
         ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
           (
             limb: AutoMovieArchetypeQuadrupedBody.Limb,
-          ): IAutoMovieModelShapeSkin.IChain => {
+          ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelShapeSkin.IChain, string> => {
             const fore: boolean = limb === "leftFore" || limb === "rightFore";
             return {
               type: "chain",
@@ -92,7 +92,17 @@ export function declareQuadrupedSkin({
               ),
               // Each joint takes the thicker bar's section and blends over
               // the thinner one's half-width.
-              joints: [{ steps: STEPS }, { steps: STEPS }, { steps: STEPS }],
+              joints: ([0, 1, 2] as const).map((index) => {
+                const left = radii[index];
+                const right = radii[index + 1]!;
+                const radius = { operator: "max", left, right } as const;
+                return {
+                  across: radius,
+                  along: radius,
+                  reach: { operator: "min", left, right } as const,
+                  steps: STEPS,
+                };
+              }),
               before: {
                 part:
                   limb === "leftFore" || limb === "rightFore"
