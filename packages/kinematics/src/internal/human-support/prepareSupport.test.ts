@@ -94,6 +94,14 @@ test("held support transfers keep the sole's entered orientation through the mov
     position: { x: 0, y: -0.125 + Number.EPSILON, z: 0 },
   } });
   const result = prepareSupport(move, part, { ...source, sites }, root, [], []);
+  const cuff = { id: "cuff", kind: "circular-aperture", aperture: 0.08, extent: null,
+    frame: { translation: origin, rotation: root.rotation, scale: { x: 1, y: 1, z: 1 } } } as const;
+  const missing = prepareSupport(move, part, { ...source, human: true, sites }, root, [], [], undefined, {
+    declarations: [{ id: "aid", points: {}, frame: root }],
+    participants: new Map([["aid", { subject: "aid", points: {}, frame: root, affordances: [cuff] }]]),
+    sites: new Map([["aid", new Map([["cuff", root]])]]),
+  });
+  assert.ok(!missing.success && missing.errors[0]!.kind === "reference");
   assert.ok(result.success);
   const count: number = calls;
   for (const second of [6, 3.5, 3.25, 3.75, 3.5]) {

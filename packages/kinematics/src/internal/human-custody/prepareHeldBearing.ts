@@ -42,6 +42,7 @@ export function prepareHeldBearing(
   const exit = base(performer, { filmSecond: stop, side: "left" });
   if (!owner || !exit) return fail("Missing performer at entry or exit.", 0, "reference");
   const entry: Frame = path.at(start, owner);
+  const course = context.props.cuffs?.get(row);
   const parent = Rigid.prepareParent(tip);
   const transfers: ITransfer[] = [];
   const loads: { start: number; end: number; share: number }[] = [];
@@ -60,13 +61,19 @@ export function prepareHeldBearing(
       return fail("The move or plant lies outside the action.", i, "timing");
     if (!target || !("type" in target) || target.type === "seat")
       return fail("A landing needs a material frame.", i);
-    const placed = context.resolve(target, entry, prop, owner, row.entry);
-    if (!placed.success) return placed;
-    const clearance = contacts[i - 1]!.lift ?? lift;
-    const swing = clearance === undefined ? undefined : supportSwing(from, placed.value, leave, land, clearance);
-    if (!swing) return fail("Missing or unrepresentable bearing clearance.", i, "range");
-    transfers.push({ start: leave, swing });
-    from = placed.value;
+    if (course) {
+      const match = course.transfers[i - 1];
+      if (course.prop !== prop || match?.start !== leave || match.end !== land)
+        return fail("The grip and supporting cuff need the same transfer.", i);
+    } else {
+      const placed = context.resolve(target, entry, prop, owner, row.entry);
+      if (!placed.success) return placed;
+      const clearance = contacts[i - 1]!.lift ?? lift;
+      const swing = clearance === undefined ? undefined : supportSwing(from, placed.value, leave, land, clearance);
+      if (!swing) return fail("Missing or unrepresentable bearing clearance.", i, "range");
+      transfers.push({ start: leave, swing });
+      from = placed.value;
+    }
     leave = until;
     if (load) {
       const a = load.start === undefined ? land : times.get(load.start);
@@ -78,12 +85,14 @@ export function prepareHeldBearing(
       loads.push({ start: a, end: b, share: load.share / hold.grips.length });
     }
   }
-  if (leave !== stop || !transfers.length) return fail("Missing terminal plant.", contacts.length - 1);
-  const carried: Frame = Rigid.prepareRelative(exit.root)(parent(from));
+  if (leave !== stop || !(course?.transfers ?? transfers).length) return fail("Missing terminal plant.", contacts.length - 1);
+  const carried: Frame = Rigid.prepareRelative(exit.root)(course?.at(stop) ?? parent(from));
   hold.paths.push({
     action, start, stop,
+    bend: course && ((instant) => course.pole(instant.filmSecond)),
     at(second, actor) {
       if (second > stop) return Rigid.prepareCompose(actor.root)(carried);
+      if (course) return course.at(second);
       let lo: number = 0, hi: number = transfers.length;
       while (hi - lo > 1) {
         const mid: number = Math.floor((lo + hi) / 2);

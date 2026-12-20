@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -22,6 +23,7 @@ import { footBend } from "./footBend";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import type { ISupportInput } from "./ISupportInput";
+import type { ICuffCourse } from "./ICuffCourse";
 import type { ISupportTrack } from "./ISupportTrack";
 import { sameAttitude } from "./sameAttitude";
 import { supportLength } from "./supportLength";
@@ -39,6 +41,7 @@ export function prepareFootwork(
   input: ISupportInput,
   props: Omit<Base.IFootwork<string>, "phases">,
   operation?: Extract<IHumanAction.Part, { type: "footPlant" | "footSlide" | "stepShuffle" }>,
+  cuff?: ICuffCourse,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, bones, root, rig, times } = input;
   const shuffle = operation?.type === "stepShuffle";
@@ -249,20 +252,85 @@ export function prepareFootwork(
     knots.add(t);
     last = t;
   }
-  function curve(values: Map<number, number>) {
-    return poseCurve([...values].sort(([x], [y]) => x - y).map(([second, value]) => ({ second, value, stop: true })));
+  const middle = V.scale(V.add(a.initial.position, b.initial.position), 0.5);
+  const offset = V.subtract(root.position, middle);
+  const rates = new Map<number, Vector>();
+  let yaw: ReturnType<typeof poseCurve> | undefined;
+  let turnBound: number = 0;
+  if (cuff) {
+    const guide = new Set([end, ...cuff.knots]);
+    for (const step of props.steps) {
+      if (step.leave !== undefined) guide.add(times.get(step.leave)!);
+      guide.add(times.get(step.time)!);
+    }
+    const entry = cuff.at(cuff.start);
+    const world = Rigid.preparePoint(entry);
+    const shoulder = V.add(root.position, cuff.shoulder);
+    const gap = V.subtract(world(cuff.elbow), shoulder);
+    const lateral = V.addScaled({ ...gap, y: 0 }, cuff.forward, -V.dot(gap, cuff.forward));
+    const square = cuff.upper * cuff.upper - V.dot(lateral, lateral);
+    const inverse = Q.inverse(entry.rotation);
+    const angles = new Map<number, number>([[start, 0]]);
+    let heading: number = 0;
+    for (const second of cuff.knots) {
+      const turn = Q.multiply(cuff.at(second).rotation, inverse);
+      const direction = Q.rotateVector(turn, { x: 0, y: 0, z: 1 });
+      const angle = V.heading(direction);
+      if (!Number.isFinite(angle) || Q.rotateVector(turn, { x: 0, y: 1, z: 0 }).y <
+          Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD))
+        return fail("steps", "The cuff must rotate about the vertical.", "service");
+      heading = angle + 360 * Math.round((heading - angle) / 360);
+      angles.set(second, heading);
+    }
+    yaw = curve(angles);
+    const width = Math.max(Math.hypot(a.hip.x, a.hip.z), Math.hypot(b.hip.x, b.hip.z));
+    turnBound = 2 * width * Math.sin(Math.min(180, yaw.extent) * Q.DEG2RAD / 2);
+    function aim(second: number): Vector | undefined {
+      const pose = cuff!.at(second);
+      const turn = Q.multiply(pose.rotation, inverse);
+      const forward = Q.rotateVector(turn, cuff!.forward);
+      const elbow = Rigid.preparePoint(pose)(cuff!.elbow);
+      const base = V.subtract(elbow, Q.rotateVector(turn, V.add(lateral, cuff!.shoulder)));
+      const rise = root.position.y - base.y;
+      if (!(square > rise * rise)) return undefined;
+      const origin = V.addScaled(base, forward, -Math.sqrt(square - rise * rise));
+      const left = a!.at(second, false).frame.position, right = b!.at(second, false).frame.position;
+      const center = V.add(offset, V.scale(V.add(left, right), 0.5));
+      return { ...V.subtract(origin, center), y: 0 };
+    }
+    for (const second of guide) {
+      const shift = aim(second);
+      if (!shift) return fail("steps", "The upper arm cannot reach the cuff.", "reach");
+      shifts.set(second, shift);
+      shiftBound = Math.max(shiftBound, V.length(shift));
+      knots.add(second);
+    }
+    for (const { start, end } of cuff.transfers) {
+      const mid = start + (end - start) / 2;
+      const shift = aim(mid);
+      if (!shift) return fail("steps", "The arm cannot follow the lifted support.", "reach");
+      // Horizontal swing progress is smoothstep. Its midpoint derivative
+      // is 3/2, while the vertical derivative there vanishes.
+      const delta = V.subtract(shifts.get(end)!, shifts.get(start)!);
+      rates.set(mid, V.scale(delta, 1.5 / (end - start)));
+      shifts.set(mid, shift);
+      shiftBound = Math.max(shiftBound, V.length(shift) + V.length(delta) / 4);
+      knots.add(mid);
+    }
+  }
+  function curve(values: Map<number, number>, axis?: "x" | "z") {
+    return poseCurve([...values].sort(([x], [y]) => x - y).map(([second, value]) =>
+      ({ second, value, stop: true, velocity: axis && rates.get(second)?.[axis] })));
   }
   const sink = curve(depths);
-  const x = curve(new Map([...shifts].map(([t, p]) => [t, p.x])));
-  const z = curve(new Map([...shifts].map(([t, p]) => [t, p.z])));
+  const x = curve(new Map([...shifts].map(([t, p]) => [t, p.x])), "x");
+  const z = curve(new Map([...shifts].map(([t, p]) => [t, p.z])), "z");
   if (!(x.speed + z.speed + sink.speed <= Number.MAX_VALUE))
     return fail("sink", "Unrepresentable pelvis velocity.", "range");
   // IHMC 4d2cfccb1e23 MovingMidFootZUpGroundFrame.java:47-84 and
   // MovingMidFootZUpGroundFrameTest.java:37-137. Follow the ankle midpoint
   // displacement. Each quadratic lies in its control triangle, so include
   // its off-curve vertices in the convex horizontal reach bound.
-  const middle = V.scale(V.add(a.initial.position, b.initial.position), 0.5);
-  const offset = V.subtract(root.position, middle);
   const ordered = [...knots].sort((p, q) => p - q);
   let dropBound = sinkBound;
   for (let i = 0; i < ordered.length + controls.length; ++i) {
@@ -273,7 +341,7 @@ export function prepareFootwork(
     for (const chain of [a, b]) {
       const ankle = chain === a ? p : q;
       const hip = V.add(centre, chain.hip);
-      const ratio = (Math.hypot(hip.x - ankle.x, hip.z - ankle.z) + shiftBound) / chain.reach;
+      const ratio = (Math.hypot(hip.x - ankle.x, hip.z - ankle.z) + shiftBound + turnBound) / chain.reach;
       if (!(ratio < 1)) return fail("steps", "The horizontal step exceeds the reach bound.", "reach");
       const depth = chain.reach * Math.sqrt((1 - ratio) * (1 + ratio));
       dropBound = Math.max(dropBound, root.position.y + chain.hip.y - chain.lowest - depth);
@@ -282,6 +350,7 @@ export function prepareFootwork(
   for (const chain of [a, b])
     if (!(root.position.y + chain.hip.y - chain.highest - dropBound > chain.inner))
       return fail("lift", "Pelvis and swing exceed the folded reach bound.", "reach");
+  const turnAround = yaw && Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function at(second: number, left: boolean): ITravelPose {
     const l = a!.at(second, left), r = b!.at(second, left);
     const dx = x.at(second, left), dz = z.at(second, left), dy = sink.at(second, left);
@@ -293,16 +362,22 @@ export function prepareFootwork(
     velocity.x += dx.rate;
     velocity.z += dz.rate;
     velocity.y = -dy.rate;
+    const angle = yaw?.at(second, left);
+    const turn = angle && turnAround?.(angle.value);
+    const spin = angle ? { x: 0, y: angle.rate * Q.DEG2RAD, z: 0 } : zero;
+    const displaced = (point: Vector) => turn ? Q.rotateVector(turn, point) : point;
     let kink = false;
     // ozz-animation 744eb9d99f60 samples/foot_ik/sample_foot_ik.cc:257-286.
     // Intersect the vertical through each hip with its ankle reach sphere.
     for (const chain of [legs.left, legs.right]) {
       const foot = chain === legs.left ? l : r;
-      const d = V.subtract(V.add(position, chain.hip), foot.frame.position);
+      const hip = displaced(chain.hip);
+      const d = V.subtract(V.add(position, hip), foot.frame.position);
       const ratio = Math.hypot(d.x, d.z) / chain.reach;
       const h = chain.reach * Math.sqrt((1 - ratio) * (1 + ratio));
       const ceiling = foot.frame.position.y + h - chain.hip.y;
-      const rate = foot.velocity.y - (d.x * (velocity.x - foot.velocity.x) + d.z * (velocity.z - foot.velocity.z)) / h;
+      const rate = foot.velocity.y - (d.x * (velocity.x + spin.y * hip.z - foot.velocity.x) +
+        d.z * (velocity.z - spin.y * hip.x - foot.velocity.z)) / h;
       if (ceiling < position.y) {
         position.y = ceiling;
         velocity.y = rate;
@@ -318,11 +393,13 @@ export function prepareFootwork(
       };
       return { point: foot.frame.position, rotation: foot.frame.rotation, reach: "exact",
         planted: foot.planted, contact: foot.contact, bend: rig.human
-          ? footBend(V.add(position, legs[side].hip), foot.frame, legs[side].thigh, legs[side].shin, V.add(position, legs[side].pole))
-          : V.add(position, legs[side].pole) };
+          ? footBend(V.add(position, displaced(legs[side].hip)), foot.frame, legs[side].thigh,
+            legs[side].shin, V.add(position, displaced(legs[side].pole)))
+          : V.add(position, displaced(legs[side].pole)) };
     }
-    return { root: shuffle && second <= opening ? root : { position, rotation: root.rotation }, velocity: kink ? null : velocity,
-      angularVelocity: zero, joints: [], limbs: { leftLeg: goal("left"), rightLeg: goal("right") } };
+    return { root: shuffle && second <= opening ? root :
+      { position, rotation: turn ? Q.multiply(turn, root.rotation) : root.rotation }, velocity: kink ? null : velocity,
+      angularVelocity: spin, joints: [], limbs: { leftLeg: goal("left"), rightLeg: goal("right") } };
   }
   return { success: true, value: { contacts, knots: ordered, footfalls, at } };
 }

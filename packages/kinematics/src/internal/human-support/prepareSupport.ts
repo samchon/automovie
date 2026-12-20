@@ -141,7 +141,7 @@ export function prepareSupport(
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
     : braced
-      ? prepareBracedSteps(input, part.props, action.parts)
+      ? prepareBracedSteps(input, part.props, action.parts, retained)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
   if (!result.success) return result;
   const track = result.value;
