@@ -1,3 +1,4 @@
+import { WRIST_INPUTS } from "../cases/internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "../cases/internal/CARE_INPUTS";
 import { STATIONERY_INPUTS } from "../cases/internal/STATIONERY_INPUTS";
 import { TEXTILE_INPUTS } from "../cases/internal/TEXTILE_INPUTS";
@@ -179,7 +180,7 @@ export function archetypeCaptureCatalog(): Readonly<
               model in AutoMovieArchetypeHandcuffs.MODELS,
           ),
           (model: AutoMovieArchetypeHandcuffs.Model): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeHandcuffs.create({ model }),
+            AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 183, column: 13 },  ...WRIST_INPUTS[model] }),
         ),
       }),
     tableware: (): IArchetypeCaptureSubject =>

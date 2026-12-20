@@ -1,3 +1,4 @@
+import { WRIST_INPUTS } from "./internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
@@ -100,7 +101,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-finger-ring": {
-    create: () => AutoMovieArchetypeFingerRing.create({ wire: 0.002 }),
+    create: () => AutoMovieArchetypeFingerRing.create({ location: { file: "src/executable/cases/personalCases.ts", line: 104, column: 19 },  circumference: 0.058, wire: 0.002, mass: 0.005 }),
     promises: [
       {
         // The band is faceted, so the law is read on the wire's centreline.
@@ -331,7 +332,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ model: "700C" }, 1),
+    create: () => AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/cases/personalCases.ts", line: 335, column: 19 },  ...WRIST_INPUTS["700C"] }, 1),
     promises: [
       RESTING,
       spans("x", "length"),
