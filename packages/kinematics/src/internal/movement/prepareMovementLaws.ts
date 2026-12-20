@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieMotionLeggedTimingBinding as Timing,
   IAutoMovieMotionLeggedFootfallsOutput,
+  IAutoMovieMotionMoved,
   IAutoMovieMotionOutput,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import type { IProgramServices } from "../program/IProgramServices";
 import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { bindMovement } from "./bindMovement";
+import { bindTow } from "./bindTow";
 import { movementFinding } from "./movementFinding";
 import { prepareStrideClock } from "./prepareStrideClock";
 import { publishFootfalls } from "./publishFootfalls";
@@ -28,6 +30,7 @@ export function prepareMovementLaws(
     readonly dimensions?: IEntityClock.IInputs["dimensions"];
   }
   const timings = new Map<IAutoMovieMotionOutput, ITiming>();
+  const leaders = new Map<IAutoMovieMotionOutput, { body: IAutoMovieMotionMoved.IBody; floor: number }>();
   return (command, occurrence, input, slot) => {
     if (command.type !== "solve") return null;
     const { law } = command;
@@ -97,9 +100,11 @@ export function prepareMovementLaws(
         if (!result.success) return { type, occurrence, value: result };
         const body = result.value;
         if (!body.entity) return null;
-        return { type, occurrence, value: { success: true, value: {
+        const output: IAutoMovieMotionOutput = { type, occurrence, value: { success: true, value: {
           footfalls: timing.value.value, plan: { ...body, entity: body.entity },
         } } };
+        if (ground?.type === "plane") leaders.set(output, { body, floor: ground.height });
+        return output;
       }
       case "ackermannDrive": {
         const vehicle = input(law.vehicle);
@@ -119,7 +124,21 @@ export function prepareMovementLaws(
         return body.entity ? { type: law.type, occurrence,
           value: { success: true, value: { ...body, entity: body.entity } } } : null;
       }
-      case "animalDraft":
+      case "animalDraft": {
+        const movement = slot(law.movement);
+        const cart = input(law.cart);
+        if (movement?.type !== "leggedMove" || cart?.type !== "draftCart") return null;
+        const type = law.type;
+        if (!movement.value.success) return { type, occurrence, value: movement.value };
+        const leader = leaders.get(movement);
+        if (!leader) return null;
+        const animal = movement.value.value;
+        const result = bindTow(request, occurrence, leader.body, leader.floor, cart);
+        if (!result.success) return { type, occurrence, value: { ...result, value: { animal, cart: null } } };
+        const body = result.value;
+        return body.entity ? { type, occurrence, value: { success: true,
+          value: { animal, cart: { ...body, entity: body.entity } } } } : null;
+      }
       case "flightContinuation":
       case "flightImpact":
       case "flightLaunch": return null;

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -14,6 +15,7 @@ import type {
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import type { IStrideClock } from "./IStrideClock";
 import { prepareClinicalLimb } from "./prepareClinicalLimb";
+import { sampleRoute } from "./sampleRoute";
 
 // Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:253-286
 // (steady forward velocity, centred stance), Gait.cpp:39-98, and
@@ -26,7 +28,7 @@ export function prepareStrideLimb(
   effector: IAutoMovieEffector,
   clock: IStrideClock,
   foot: IAutoMovieMotionCycle.IFootfall,
-  speed: number,
+  speed: number | undefined,
   height: number,
   fold: number,
   follow: number,
@@ -67,6 +69,13 @@ export function prepareStrideLimb(
   const arm = V.subtract(top.position, parent.position);
   const phase: number = clock.start + foot.touchdown * clock.period;
   const duration: number = foot.duty * clock.period;
+  // Place the attachment at each stance midpoint once. A constant straight
+  // has the same solution in local coordinates without a footprint table.
+  const anchors = speed === undefined ? Array.from({ length: clock.strides.length + 3 }, (_, i) => {
+    const time = phase + (i - 1) * clock.period + duration / 2;
+    const frame = sampleRoute(clock.route, time).frame;
+    return Rigid.preparePoint(frame)({ x: sole.x, y: 0, z: parent.position.z });
+  }) : undefined;
   function smooth(u: number): number {
     return u * u * (3 - 2 * u);
   }
@@ -77,15 +86,21 @@ export function prepareStrideLimb(
     t: number,
     toBody?: (point: IAutoMovieVector3) => IAutoMovieVector3,
     up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
+    localPoint?: (point: IAutoMovieVector3) => IAutoMovieVector3,
   ) {
     const cycles: number = (t - phase) / clock.period;
     const elapsed: number = (cycles - Math.floor(cycles)) * clock.period;
     const swing: number = Math.max(0, (elapsed - duration) / (clock.period - duration));
     const lift: number = smooth(2 * Math.min(swing, 1 - swing));
-    const travel: number = speed * (duration / 2 - elapsed + smooth(swing) * clock.period);
+    const index = Math.floor(cycles) + 1;
+    const planted = anchors && localPoint ? localPoint(swing
+      ? V.addScaled(anchors[index]!, V.subtract(anchors[index + 1]!, anchors[index]!), smooth(swing))
+      : anchors[index]!) : undefined;
+    const travel = planted ? planted.z - parent.position.z :
+      speed! * (duration / 2 - elapsed + smooth(swing) * clock.period);
     // The forward station is the chain attachment, not the standing
     // digit. Preserve the measured lateral offset from the attachment.
-    const step: IAutoMovieVector3 = { x: sole.x, y: lift * height, z: parent.position.z + travel };
+    const step: IAutoMovieVector3 = { x: planted?.x ?? sole.x, y: lift * height, z: parent.position.z + travel };
     const override = figure?.(t, id, step, peak * lift);
     const destination = override?.tip ?? step;
     const tip = toBody ? toBody(destination) : destination;

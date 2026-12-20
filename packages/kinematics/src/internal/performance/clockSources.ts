@@ -13,11 +13,13 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
+import { preparePerformanceClock } from "./preparePerformanceClock";
 
 /** Select the model products that determine durations before placing any action. */
 export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
   const root = context.member("performance", selection.id, selection.scope)!;
   const names = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
+  const animals = new Map<string, IAutoMovieCompilerSelection<"model" | "supplied-model">>();
   const drops = new Set<string>();
   const responses = new Set<string>();
   let external = false;
@@ -101,6 +103,14 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     }
   }
   for (const { action, performer, program, ordinal } of list.calls) {
+    for (const item of action.bindings) if (item.type === "movement") {
+      let source = item.value;
+      while (source.type === "vehicle" && source.guide.type === "leader") source = source.guide.leader;
+      if (source.type === "legged" && source.table.scaling !== "absolute") {
+        const { target, id, scope } = source.model;
+        animals.set(preparePerformanceClock.key(source.model), { target, id, scope });
+      }
+    }
     for (const item of action.bindings) if (item.type === "human") {
       for (const part of Object.values(item.binding?.operands ?? {})) if (part) visit(performer, part);
       for (const group of Object.values(item.binding?.groups ?? {})) for (const part of group ?? []) visit(performer, part);
@@ -168,5 +178,5 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const request = interceptRequest(call, 0);
     return request.success && request.value ? [request.value] : [];
   });
-  return { people, props, catches, forces: external ? root.field("forces")?.value : undefined };
+  return { people, props, catches, animals: [...animals], forces: external ? root.field("forces")?.value : undefined };
 }

@@ -23,6 +23,7 @@ import { bindPlacedMovement } from "./bindPlacedMovement";
 import { bindRecurring } from "./bindRecurring";
 import { bindRigid } from "./bindRigid";
 import { bindSway } from "./bindSway";
+import { bindTow } from "./bindTow";
 import { bindTrain } from "./bindTrain";
 import { bindWave } from "./bindWave";
 import { bindWaterSurface } from "./bindWaterSurface";
@@ -34,6 +35,22 @@ export function solveMovement(
   movement: Context.IData<IAutoMovieMotionMovement>,
   readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
+  if (movement.type === "vehicle" && movement.guide.type === "leader") {
+    const { leader, site, start, end, surface } = movement.guide;
+    const source = solveMovement(request, { ...occurrence, path: [...occurrence.path, "guide", "leader"] },
+      leader, readPerformance);
+    if (!source.value.success) return { ...source, occurrence };
+    const moved = source.value.value;
+    const body = moved.bodies.at(-1);
+    if (!body) return { type: "movement", occurrence, value: { success: false, value: null,
+      errors: [movementFinding(occurrence, "guide.leader", leader.type, "The tow needs a moving body.")] } };
+    const ground = surface ?? (leader.type === "legged" ? leader.ground :
+      leader.type === "vehicle" ? leader.guide.surface : undefined);
+    const result = bindTow(request, occurrence, body, ground?.type === "plane" ? ground.height : undefined,
+      { model: movement.model, travels: movement.travels, site, start, end });
+    return { type: "movement", occurrence, value: result.success ?
+      { success: true, value: { ...moved, bodies: [...moved.bodies, result.value] } } : result };
+  }
   if (movement.type === "drawn" || movement.type === "mate")
     return bindAttachment(request, occurrence, movement, readPerformance);
   if (movement.type === "rigid") return bindRigid(request, occurrence, movement, readPerformance);

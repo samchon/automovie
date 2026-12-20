@@ -14,6 +14,16 @@ export function prepareClockFacts(
   sources: ReturnType<typeof clockSources>,
 ): IAutoMovieResult<IClockFacts, IAutoMovieCompilerFinding, null> {
   const measures: IClockFacts["measures"][number][] = [];
+  const withers: Record<string, number> = {};
+  for (const [key, model] of sources.animals) {
+    const dimensions = request.model.product(model, { type: "dimensions" });
+    if (!dimensions.success) return dimensions;
+    const height = dimensions.value.withersHeight;
+    if (height === undefined || !(height > 0 && Number.isFinite(height)))
+      return motionFailure("motion.gait", "parameter", model.id, "a positive withers height",
+        "A scaled gait requires the animal's measured withers height.");
+    withers[key] = height;
+  }
   const bars: NonNullable<IClockFacts["bars"]>[number][] = [];
   const balances: NonNullable<IClockFacts["balances"]>[number][] = [];
   for (const { actor, id, scope, bar, response, sockets } of sources.people) {
@@ -70,6 +80,7 @@ export function prepareClockFacts(
         ...(site.aperture === undefined ? {} : { aperture: site.aperture }) });
     }
   }
-  return { success: true, value: { measures, stations, ...(targets.length && { targets }), ...(bars.length && { bars }),
+  return { success: true, value: { measures, stations, ...(sources.animals.length && { withers }),
+    ...(targets.length && { targets }), ...(bars.length && { bars }),
     ...(balances.length && { balances, forces: sources.forces }) } };
 }

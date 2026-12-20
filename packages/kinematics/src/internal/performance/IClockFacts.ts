@@ -3,6 +3,7 @@ import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader,
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
 export interface IClockFacts {
+  readonly withers?: Readonly<Record<string, number>>;
   readonly targets?: readonly { id: string; site?: string; frame: Frame; aperture?: number; fixed: boolean }[];
   readonly forces?: IPerformanceSnapshot["forces"];
   readonly balances?: readonly {

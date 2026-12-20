@@ -21,6 +21,12 @@ export function prepareWheels(
   height: number | undefined,
   independent: ReadonlySet<string>,
 ) {
+  // A single axle guided directly at its root has precisely the same
+  // no-slip wheel rates as a differential pair, including on an arc.
+  const axle = gear?.type === "towed" ? gear.axle : undefined;
+  if (axle && gear?.type === "towed" && !gear.front && gear.axle.x === 0 && gear.axle.z === 0 &&
+      gear.axle.y > 0 && gear.wheels.every(wheel => wheel.radius === axle.y))
+    gear = { type: "differential", rear: 0, wheels: gear.wheels };
   if (!gear || (gear.type !== "ackermann" && gear.type !== "differential") ||
       !(gear.rear >= 0) || !gear.wheels.length || (height !== undefined && !Number.isFinite(height))) return null;
   const steering = gear.type === "ackermann" ? gear : null;

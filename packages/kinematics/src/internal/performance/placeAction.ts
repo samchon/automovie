@@ -21,7 +21,7 @@ import { prepareHumanSelection } from "../human-selection/prepareHumanSelection"
 import { supportExit } from "../human-support/supportExit";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
-import { prepareMovementClock } from "../movement/prepareMovementClock";
+import { preparePerformanceClock } from "./preparePerformanceClock";
 import { executeProgram } from "../program/executeProgram";
 import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import type { IPerformanceCall } from "./IPerformanceCall";
@@ -146,7 +146,7 @@ export function placeAction(
         if (bound?.type !== "movement" || !("name" in bound) ||
             (bound.value.type !== "entity" && bound.value.type !== "vehicle" && bound.value.type !== "legged" &&
               bound.value.type !== "leggedPose" && bound.value.type !== "leggedAct" && bound.value.type !== "leggedSpans")) return null;
-        const timeline = prepareMovementClock(bound.value);
+        const timeline = preparePerformanceClock(bound.value, call.facts);
         if (!timeline) return null;
         // This evaluation selects timing outputs only. Keep the clock on
         // the occurrence and leave the body demand to prepareEntityTracks.

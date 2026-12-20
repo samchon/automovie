@@ -23,7 +23,7 @@ export function prepareStrideClock(
   const scale: number = table.scaling === "absolute" ? 1 : Math.sqrt(withers! / table.reference);
   const route: IRoute | null = prepareRoute(trajectory);
   if (!route || !(scale > 0 && scale <= Number.MAX_VALUE) || route.legs.some((leg, i) =>
-    leg.reverse || leg.grade || leg.profile.type !== "profile" || leg.profile.ramp || leg.profile.brake ||
+    leg.reverse || leg.grade || leg.profile.type !== "profile" ||
     (i && route.legs[i - 1]!.end !== leg.start))) return null;
   const name: string = table.order[0]!;
   const gait = table.gaits[name];
@@ -32,7 +32,9 @@ export function prepareStrideClock(
   if (!rows.length) return null;
   // At heel a slower leader shortens the distance between footfalls.
   // Keep the slowest measured cadence and the actual route speed.
-  const speed = Math.max(companion ? rows[0]!.speed : 0, trajectory.cruise / scale);
+  const stopping = rows.length > 1 && route.legs.some(({ profile }) =>
+    profile.type === "profile" && profile.brake > 0 && profile.final === 0);
+  const speed = Math.max(companion || stopping ? rows[0]!.speed : 0, trajectory.cruise / scale);
   if (rows.some((row, i) => !(row.speed > 0 && (!i || row.speed > rows[i - 1]!.speed) &&
     row.stride > row.deviation && row.deviation >= 0 && row.stance > 0 && row.stance < row.stride))) return null;
   const high: number = rows.findIndex((r) => r.speed >= speed);

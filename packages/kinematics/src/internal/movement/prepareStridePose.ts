@@ -26,7 +26,7 @@ export function prepareStridePose(
 ) {
   if (!(withers > 0 && withers <= Number.MAX_VALUE) || source.ground?.type !== "plane" ||
       !Number.isFinite(source.ground.height) || clock.gait.elevation || clock.gait.bob ||
-      (source.neck && clock.gait.nod.range) || clock.route.legs.some((leg) => leg.curvature)) return null;
+      (source.neck && clock.gait.nod.range)) return null;
   const floor: number = source.ground.height;
   const rest = rig.pose({ root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, links: {}, travels: {} });
   const figures = source.figures?.length ? prepareStrideFigures(source, clock, rig, withers, rest) : undefined;
@@ -35,7 +35,10 @@ export function prepareStridePose(
   if (figures === null || load === null) return null;
   const limbs: NonNullable<ReturnType<typeof prepareStrideLimb>>[] = [];
   const writers = new Set<string>();
-  const speed: number = sampleRoute(clock.route, clock.start).speed;
+  const steady = clock.route.legs.every(({ curvature, profile }) =>
+    !curvature && profile.type === "profile" && !profile.ramp && !profile.brake);
+  if (!steady && source.figures?.length) return null;
+  const speed = steady ? sampleRoute(clock.route, clock.start).speed : undefined;
   for (const [i, limb] of source.table.limbs.entries()) {
     const effector = rig.entity.effectors.find((row) => row.id === limb.effector);
     if (!effector || effector.chain.some((id) => writers.has(id))) return null;
@@ -63,7 +66,8 @@ export function prepareStridePose(
     const changed = body.root !== frame;
     const toBody = changed ? Rigid.preparePoint(Rigid.prepareRelative(body.root)(frame)) : undefined;
     const up = changed ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 }) : undefined;
-    const targets = limbs.map((read) => read(t, toBody, up));
+    const local = steady ? undefined : Rigid.prepareLocalPoint(frame);
+    const targets = limbs.map((read) => read(t, toBody, up, local));
     let drop: number = 0;
     for (const target of targets) {
       if (!target) throw new RangeError("A stance lies beyond the limb reach.");
@@ -87,12 +91,24 @@ export function prepareStridePose(
     }
     throw new RangeError("No shared body height reaches every contact at " + t + " s.");
   }
-  function pose(t: number): Pose {
-    const fitted = support(t);
-    if (!attention.length) return fitted;
-    const links: Record<string, IAutoMovieQuaternion> = Object.assign(Object.create(null), fitted.links);
-    for (const window of attention) window.apply(t, fitted.root, links);
-    return { ...fitted, links: { ...links } };
+  // Root, joint and hitch reads at one film second share the expensive
+  // constrained fit. Keep every published value detached from that fit.
+  let previous: { time: number; fitted: Pose } | undefined;
+  function sample(t: number): Pose {
+    if (previous?.time !== t) previous = { time: t, fitted: support(t) };
+    return previous.fitted;
   }
-  return { pose, root: (t: number) => support(t).root, peaks: attention.map(window => window.peak) };
+  function root(t: number) {
+    const { position, rotation } = sample(t).root;
+    return { position: { ...position }, rotation: { ...rotation } };
+  }
+  function pose(t: number): Pose {
+    const fitted = sample(t);
+    const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
+    for (const id of Object.keys(fitted.links)) links[id] = { ...fitted.links[id]! };
+    const frame = root(t);
+    for (const window of attention) window.apply(t, frame, links);
+    return { root: frame, links: { ...links }, travels: { ...fitted.travels } };
+  }
+  return { pose, root, peaks: attention.map(window => window.peak) };
 }
