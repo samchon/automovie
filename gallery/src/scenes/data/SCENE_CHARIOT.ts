@@ -74,7 +74,7 @@ export const SCENE_CHARIOT: IScene = scene(
   [
     {
       ...person("archer", "m1", 0.24, CHARIOT.z + DECK.z - 0.1, 0, [
-        act("stand", { on: { prop: CHARIOT.subject }, hold: 0.5, sway: 0 }),
+        act("ride", { carrier: CHARIOT.subject, deck: "floor", duration: 0.5, sway: 0 }),
         act(
           "ride",
           { carrier: CHARIOT.subject, duration: 7.2, sway: 0 },
@@ -132,7 +132,7 @@ export const SCENE_CHARIOT: IScene = scene(
     },
     {
       ...person("driver", "f1", -0.24, CHARIOT.z + DECK.z - 0.1, 0, [
-        act("stand", { on: { prop: CHARIOT.subject }, hold: 0.5, sway: 0 }),
+        act("ride", { carrier: CHARIOT.subject, deck: "floor", duration: 0.5, sway: 0 }),
         act("ride", { carrier: CHARIOT.subject, duration: 7.2, sway: 0 }),
       ]),
       y: DECK.y,

@@ -552,6 +552,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
+          at: worldAt(0, 1.25, 0),
           sides: { host: "right", guest: "right" },
         },
       }),
@@ -599,7 +600,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
     [
       // One place per side. Each bowl sits in front of its owner's right
       // shoulder, with a shared destination over the centre of the table.
-      object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }),
+      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }), fixed: true },
       object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736, { mass: 0.18, wall: 0.002 }),
       object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736, { mass: 0.18, wall: 0.002 }),
       object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736, { mass: 0.18, wall: 0.002 }),
@@ -614,6 +615,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
+          at: worldAt(0, 1.15, 0),
           sides: { host: "right", guest: "right" },
           glasses: {
             host: { prop: "g1", rim: "lip" },
