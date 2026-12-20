@@ -348,6 +348,16 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IRelease, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Return the root mean square distance from the arithmetic mean in the
+   * input unit. Give every observation equal weight and divide by the full
+   * count. A single observation or a constant series has zero dispersion.
+   * Refuse empty, mixed or nonfinite inputs and unrepresentable results.
+   */
+  dispersion(
+    request: IAutoMovieCompilerMotion.IDispersion,
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Compare two frames at one instant or on a regular sampling grid.
    *
    * Return the earliest sampled extremum. Refuse missing frames, including
@@ -579,7 +589,7 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly direction: "along" | "across";
   }
 
-  /** Signed support of a posed set of physical shapes at one instant. */
+  /** Signed support of physical shapes at a single instant or across a sampling grid. */
   export interface IBoneExtent {
     readonly subject: string;
     /** Select every physical segment or a nonempty list of bones. Exclude simulation-only shapes. */
@@ -601,6 +611,21 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly interval: IAutoMovieMotionInterval;
     readonly rate: IAutoMovieProductionFrameRate;
   }
+
+  /** Repeated observations of the same quantity across takes. */
+  export type IDispersion =
+    | {
+        /** Film seconds or signed elevation in degrees, without angle wrapping. */
+        readonly unit: "s" | "deg";
+        /** @minItems 1 */
+        readonly values: readonly number[];
+      }
+    | {
+        /** World positions or displacements in a common frame, in metres. */
+        readonly unit: "m";
+        /** @minItems 1 */
+        readonly values: readonly IAutoMovieVector3[];
+      };
 
   export interface IReleaseRequest {
     /** Unique id of a release in the reader's interactions. */
