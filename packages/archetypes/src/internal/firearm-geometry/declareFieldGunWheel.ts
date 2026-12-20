@@ -1,12 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { combine } from "../model-laws/combine";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
 
@@ -15,37 +12,37 @@ import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
  * nave standing out on both faces and the spokes on its outer face, each pair
  * of opposite spokes one bar through the nave.
  *
+ * @param location Source location inherited from the enclosing gun.
  * @param side `1` when its outer face looks along `+X`, `-1` along `-X`.
  */
 export function declareFieldGunWheel(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeCannon.Dimension>,
+  location: IAutoMovieCompilerLocation,
   side: 1 | -1,
 ): IAutoMovieModelDeclaration {
   const { wheel, tyre, arm, spokes, wheelMass } = FIELD_GUN_CARRIAGE;
-  const spoke: number = combine([FIELD_GUN_ESTIMATES.spoke, tyre]);
-  const nave: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { tyre: 1, nave: 1 } }] },
-    { tyre, nave: FIELD_GUN_ESTIMATES.naveLength },
-  );
+  const spoke: number = FIELD_GUN_ESTIMATES.spoke * tyre;
+  const nave: number = 0.5 * tyre * FIELD_GUN_ESTIMATES.naveLength;
   const color: string = "#6b5a3e";
   return {
+    type: "model",
+    location,
     name: "wheel",
-    dimensions,
+    draw: { family: "fieldGunWheel", units: {} },
     parts: [
       {
         id: "disc",
         color,
         shape: {
           type: "strut",
-          radius: combine([0.5, wheel]),
-          from: { part: null, offset: { x: combine([-0.5, tyre]) } },
-          to: { part: null, offset: { x: combine([0.5, tyre]) } },
+          radius: 0.5 * wheel,
+          from: { part: null, offset: { x: -0.5 * tyre } },
+          to: { part: null, offset: { x: 0.5 * tyre } },
         },
       },
       ...(
         [
-          { id: "nave-in", x: combine([-side, nave]) },
-          { id: "nave-out", x: combine([side, nave]) },
+          { id: "nave-in", x: -side * nave },
+          { id: "nave-out", x: side * nave },
         ] as const
       ).map(
         (half): IAutoMovieModelElement => ({
@@ -53,10 +50,7 @@ export function declareFieldGunWheel(
           color,
           shape: {
             type: "strut",
-            radius: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 0.5, powers: { arm: 1, nave: 1 } }] },
-              { arm, nave: FIELD_GUN_ESTIMATES.nave },
-            ),
+            radius: 0.5 * arm * FIELD_GUN_ESTIMATES.nave,
             from: { part: null },
             to: { part: null, offset: { x: half.x } },
           },
@@ -68,13 +62,8 @@ export function declareFieldGunWheel(
           part: "disc",
           align: { y: side > 0 ? "max" : "min" },
           axes: "model",
-          offset: { x: combine([side, spoke]) },
-          turn: {
-            x: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 360, powers: { k: 1, spokes: -1 } }] },
-              { k, spokes },
-            ),
-          },
+          offset: { x: side * spoke },
+          turn: { x: (360 * k) / spokes },
         } as const;
         return {
           id: `spoke-${k}`,
@@ -82,8 +71,8 @@ export function declareFieldGunWheel(
           shape: {
             type: "strut",
             radius: spoke,
-            from: { ...hub, reach: { y: combine([-0.5, wheel]) } },
-            to: { ...hub, reach: { y: combine([0.5, wheel]) } },
+            from: { ...hub, reach: { y: -0.5 * wheel } },
+            to: { ...hub, reach: { y: 0.5 * wheel } },
           },
         } as const;
       }),

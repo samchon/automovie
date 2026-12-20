@@ -1,4 +1,3 @@
-import { combine } from "../model-laws/combine";
 import { FIREARM_FLINTLOCK } from "../stage-mechanisms/FIREARM_FLINTLOCK";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -8,9 +7,9 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  * over it, and the cock, which rests forward with its jaw on the frizzen and is
  * drawn back by the thumb on its spur.
  */
-export function declareFlintlock(): IFirearmMechanism<
-  "cock" | "spur" | "frizzen" | "pan"
-> {
+export function declareFlintlock<
+  Dimension extends string = string,
+>(): IFirearmMechanism<"cock" | "spur" | "frizzen" | "pan", Dimension> {
   const { side, pan, frizzen, cock, rise, height, plate, depth, steel, jaw } =
     FIREARM_FLINTLOCK;
   const color: string = "#2c2f33";
@@ -30,7 +29,7 @@ export function declareFlintlock(): IFirearmMechanism<
           type: "box",
           width: plate,
           height,
-          depth: combine([1, cock], [1, frizzen]),
+          depth: cock + frizzen,
         },
       },
       {
@@ -59,7 +58,7 @@ export function declareFlintlock(): IFirearmMechanism<
       {
         parent: {
           ...hole,
-          offset: { x: combine([-1, side], [-1, plate]), z: -cock },
+          offset: { x: -side - plate, z: -cock },
         },
         child: { part: "lock-plate", align: { z: "min" } },
       },
@@ -94,7 +93,7 @@ export function declareFlintlock(): IFirearmMechanism<
         kind: "hinge",
         at: {
           ...pivot,
-          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: FIREARM_FLINTLOCK.full,
         carries: ["cock", "spur"],
@@ -119,14 +118,14 @@ export function declareFlintlock(): IFirearmMechanism<
           facing: {
             out: {
               x: 0,
-              y: combine([1, rise], [1, height]),
-              z: combine([1, frizzen], [1, cock]),
+              y: rise + height,
+              z: frizzen + cock,
             },
           },
         },
         grip: "precision",
-        aperture: combine([2, jaw]),
-        length: combine([2, jaw]),
+        aperture: 2 * jaw,
+        length: 2 * jaw,
       },
     ],
   };

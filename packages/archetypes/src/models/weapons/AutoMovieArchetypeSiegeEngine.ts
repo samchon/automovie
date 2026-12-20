@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SIEGE_BANDS } from "../../internal/siege-geometry/SIEGE_BANDS";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_KINDS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
@@ -35,7 +39,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export function create(
     params: AutoMovieArchetypeSiegeEngine.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSiegeEngine.Affordance,
     AutoMovieArchetypeSiegeEngine.Dimension
   > {
@@ -115,6 +119,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which engine. */
     kind: Kind;
 

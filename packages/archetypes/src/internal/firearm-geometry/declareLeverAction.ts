@@ -1,25 +1,29 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { QUOTIENT } from "../model-laws/QUOTIENT";
-import { combine } from "../model-laws/combine";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A lever action's lever under the grip, which swings down and forward, and the
  * hammer at the breech, which follows it back to full cock.
- *
- * @param pull The trigger's face along the gun.
  */
-export function declareLeverAction(
-  pull: number,
-): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance> {
+export function declareLeverAction(): IFirearmMechanism<
+  AutoMovieArchetypeLongGun.Affordance,
+  Dimension
+> {
   const { lever } = LONG_GUN_LOCK_ESTIMATES;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
-  const front: number = combine([1, pull], [1, lever.ahead]);
-  const loop: number = combine([1, front], [-1, lever.loop]);
+  const pull: Quantity = { dimension: "lengthOfPull" };
+  const front: Quantity = { operator: "+", left: pull, right: lever.ahead };
+  const loop: Quantity = { operator: "-", left: front, right: lever.loop };
   return {
     parts: [
       {
@@ -49,7 +53,7 @@ export function declareLeverAction(
             ...breech,
             offset: {
               y: lever.spur,
-              z: combine([1, lever.lean], [-1, lever.back]),
+              z: lever.lean - lever.back,
             },
           },
         },
@@ -85,10 +89,7 @@ export function declareLeverAction(
         follows: {
           type: "ratio",
           id: "lever",
-          ratio: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
-            a: lever.hammer,
-            b: lever.swing,
-          }),
+          ratio: lever.hammer / lever.swing,
         },
       },
     ],

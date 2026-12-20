@@ -1,39 +1,53 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { combine } from "../model-laws/combine";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
 
+type Dimension = AutoMovieArchetypeCannon.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const dim = (
+  dimension: Dimension,
+): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
+
+const scaled = (
+  value: Quantity,
+  factor: number,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "*",
+  left: value,
+  right: factor,
+});
+
 /** A mortar on its bed, its tube fixed at 45 degrees about its middle. */
 export function declareMortar(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeCannon.Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeCannon.Affordance,
-  AutoMovieArchetypeCannon.Dimension
-> {
-  const { length, bore, bedLength, bedWidth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeCannon.Dimension, number>
-    >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
+  const length: Quantity = dim("length");
+  const bedWidth: Quantity = dim("bedWidth");
   const trunnions = {
     part: "bed",
     align: { y: "max" },
-    offset: {
-      y: combine([CANNON_PIECES_ESTIMATES.mortar, bedWidth]),
-    },
-    turn: { x: combine([1, 90], [-1, CANNON_PIECES_MORTAR_ELEVATION]) },
+    offset: { y: scaled(bedWidth, CANNON_PIECES_ESTIMATES.mortar) },
+    turn: { x: 90 - CANNON_PIECES_MORTAR_ELEVATION },
   } as const;
-  const half: number = combine([0.5, length]);
+  const half: Quantity = scaled(length, 0.5);
   return {
+    type: "model",
+    location,
     id,
     name: "mortar",
-    dimensions,
+    draw,
     parts: [
       {
         id: "bed",
@@ -41,8 +55,8 @@ export function declareMortar(
         shape: {
           type: "box",
           width: bedWidth,
-          height: combine([CANNON_PIECES_ESTIMATES.bed, bedWidth]),
-          depth: bedLength,
+          height: scaled(bedWidth, CANNON_PIECES_ESTIMATES.bed),
+          depth: dim("bedLength"),
         },
       },
       {
@@ -50,11 +64,8 @@ export function declareMortar(
         color: "#3f4246",
         shape: {
           type: "strut",
-          radius: AutoMovieCoreModelCompiler.derive(
-            { terms: [{ factor: 0.5, powers: { tube: 1, bore: 1 } }] },
-            { tube: CANNON_PIECES_ESTIMATES.tube, bore },
-          ),
-          from: { ...trunnions, reach: { y: -half } },
+          radius: scaled(dim("bore"), 0.5 * CANNON_PIECES_ESTIMATES.tube),
+          from: { ...trunnions, reach: { y: scaled(half, -1) } },
           to: { ...trunnions, reach: { y: half } },
         },
       },
@@ -76,13 +87,11 @@ export function declareMortar(
         at: {
           part: "tube",
           align: { y: "min" },
-          offset: {
-            y: combine([CANNON_PIECES_ESTIMATES.vent, length]),
-          },
+          offset: { y: scaled(length, CANNON_PIECES_ESTIMATES.vent) },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: { mass: dim("mass"), material: "composite", acoustic: "metal" },
   };
 }

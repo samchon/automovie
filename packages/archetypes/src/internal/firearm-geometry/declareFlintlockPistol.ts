@@ -1,15 +1,21 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A flintlock pistol: the stock runs from the backstrap under the rear of the
@@ -17,32 +23,37 @@ import { declareHandgunSights } from "./declareHandgunSights";
  * barrel.
  */
 export function declareFlintlockPistol(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHandgun.Dimension>,
+  location: IAutoMovieCompilerLocation,
   rounds: number,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHandgun.Affordance,
-  AutoMovieArchetypeHandgun.Dimension
-> {
-  const { length, height, width, barrel, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHandgun.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
   const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const wood: string = "#6b4a2f";
-  const bore: number = combine([1, height], [-1, e.bore]);
-  const breech: number = combine([1, length], [-1, barrel]);
-  const stock: number = combine([1, breech], [e.fore, barrel]);
+  const length: Quantity = { dimension: "length" };
+  const barrel: Quantity = { dimension: "barrel" };
+  const bore: Quantity = {
+    operator: "-",
+    left: { dimension: "height" },
+    right: e.bore,
+  };
+  const breech: Quantity = { operator: "-", left: length, right: barrel };
+  const stock: Quantity = {
+    operator: "+",
+    left: breech,
+    right: { operator: "*", left: barrel, right: e.fore },
+  };
   const hold = declareHandgunHold(
-    dimensions,
-    combine([1, bore], [-1, e.bore]),
+    { operator: "-", left: bore, right: e.bore },
     wood,
   );
-  const lock = declareFlintlock();
+  const lock = declareFlintlock<Dimension>();
   return {
+    type: "model",
+    location,
     id,
     name: HANDGUN_NAMES.flintlock,
-    dimensions,
-    derived: { sightRadius: barrel },
+    draw,
     parts: [
       ...hold.parts,
       {
@@ -51,7 +62,7 @@ export function declareFlintlockPistol(
         density: e.density,
         shape: {
           type: "box",
-          width,
+          width: { dimension: "width" },
           height: e.stock,
           depth: stock,
         },
@@ -80,10 +91,13 @@ export function declareFlintlockPistol(
     sites: [
       ...hold.sites,
       ...lock.sites,
-      ...declareHandgunSights(barrel, 0, "socket"),
+      ...declareHandgunSights({ dimension: "sightRadius" }, 0, "socket"),
     ],
     physics: {
-      mass: combine([1, rounds], [1, mass]),
+      mass:
+        rounds > 0
+          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
+          : { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
     },

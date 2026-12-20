@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import { LONG_GUN_FORE_END } from "../../internal/stage-mechanisms/LONG_GUN_FORE_END";
@@ -36,7 +40,7 @@ export namespace AutoMovieArchetypeLongGun {
   export function create(
     params: AutoMovieArchetypeLongGun.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLongGun.Affordance,
     AutoMovieArchetypeLongGun.Dimension
   > {
@@ -198,6 +202,9 @@ export namespace AutoMovieArchetypeLongGun {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which long gun. */
     kind: K;
 

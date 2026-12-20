@@ -7,8 +7,10 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  */
 export function declareSlidingAction(
   kind: "carbine" | "shotgun",
-  travel: number,
-): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance> {
+): IFirearmMechanism<
+  AutoMovieArchetypeLongGun.Affordance,
+  AutoMovieArchetypeLongGun.Dimension
+> {
   return {
     parts: [],
     connections: [],
@@ -25,7 +27,7 @@ export function declareSlidingAction(
                 along: { x: 0, y: 0, z: -1 },
               },
             },
-            travel,
+            travel: { dimension: "travel" },
             carries: ["stock"],
             rides: null,
           }
@@ -40,7 +42,7 @@ export function declareSlidingAction(
                 along: { x: 0, y: 0, z: -1 },
               },
             },
-            travel,
+            travel: { dimension: "travel" },
             carries: ["fore-end"],
             rides: null,
           },

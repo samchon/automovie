@@ -3,6 +3,7 @@ import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
 import { CONTAINER_INPUTS } from "./CONTAINER_INPUTS";
 import { COSTUME_INPUTS } from "./COSTUME_INPUTS";
 import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
+import { FIREARM_SIEGE_INPUTS } from "./FIREARM_SIEGE_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
 import { LIGHT_INPUTS, TORCH_INPUTS } from "./LIGHT_INPUTS";
 import { LOAD_INPUTS } from "./LOAD_INPUTS";
@@ -156,12 +157,10 @@ const VARIANTS: Readonly<
     plate: { hardware: "plate", backset: 0.09 },
     sliding: { kind: "sliding" },
   },
-  AutoMovieArchetypeHandgun: {
-    fullSize: { frame: "fullSize" },
-    compact: { frame: "compact" },
-    revolver: { frame: "revolver" },
-    flintlock: { frame: "flintlock" },
-  },
+  AutoMovieArchetypeCannon: FIREARM_SIEGE_INPUTS.cannon,
+  AutoMovieArchetypeLongGun: FIREARM_SIEGE_INPUTS.longGun,
+  AutoMovieArchetypeSiegeEngine: FIREARM_SIEGE_INPUTS.siege,
+  AutoMovieArchetypeHandgun: FIREARM_SIEGE_INPUTS.handgun,
   AutoMovieArchetypeThrowingCircle: {
     shot: { event: "shot" },
     hammer: { event: "hammer" },
@@ -260,6 +259,10 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeConsole: { mass: 85 },
   AutoMovieArchetypeLectern: { mass: 22.5 },
   AutoMovieArchetypeCellFront: MOUNTED_FIXTURE_INPUTS.cellFront,
+  AutoMovieArchetypeTrebuchet: (() => {
+    const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
+    return trebuchet;
+  })(),
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {

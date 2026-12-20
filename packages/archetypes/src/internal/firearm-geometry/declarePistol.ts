@@ -1,49 +1,56 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_RACK } from "../stage-mechanisms/HANDGUN_RACK";
 import { declareHandgunHold } from "./declareHandgunHold";
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A self-loading pistol: the slide over the grip, as long as the pistol and
  * reaching behind the backstrap, with both sights on its top.
  */
 export function declarePistol(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHandgun.Dimension>,
+  location: IAutoMovieCompilerLocation,
   frame: "fullSize" | "compact",
   rounds: number,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHandgun.Affordance,
-  AutoMovieArchetypeHandgun.Dimension
-> {
-  const { length, height, width, sightRadius, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeHandgun.Dimension, number>
-    >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
   const { slide } = HANDGUN_ACTIONS_ESTIMATES;
   const steel: string = "#2c2f33";
+  const width: Quantity = { dimension: "width" };
   const hold = declareHandgunHold(
-    dimensions,
-    combine([1, height], [-1, slide.height]),
+    { operator: "-", left: { dimension: "height" }, right: slide.height },
     steel,
   );
   return {
+    type: "model",
+    location,
     id,
     name: HANDGUN_NAMES[frame],
-    dimensions,
+    draw,
     parts: [
       ...hold.parts,
       {
         id: "slide",
         color: steel,
-        shape: { type: "box", width, height: slide.height, depth: length },
+        shape: {
+          type: "box",
+          width,
+          height: slide.height,
+          depth: { dimension: "length" },
+        },
       },
     ],
     connections: [
@@ -92,7 +99,13 @@ export function declarePistol(
         at: {
           part: "slide",
           align: { y: "max", z: "min" },
-          offset: { z: combine([1, slide.sight], [1, sightRadius]) },
+          offset: {
+            z: {
+              operator: "+",
+              left: slide.sight,
+              right: { dimension: "sightRadius" },
+            },
+          },
         },
       },
       {
@@ -118,7 +131,10 @@ export function declarePistol(
       },
     ],
     physics: {
-      mass: combine([1, rounds], [1, mass]),
+      mass:
+        rounds > 0
+          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
+          : { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
     },

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { COSTUME_INPUTS } from "../cases/internal/COSTUME_INPUTS";
+import { FIREARM_SIEGE_INPUTS } from "../cases/internal/FIREARM_SIEGE_INPUTS";
 import { PROJECTILE_INPUTS } from "../cases/internal/PROJECTILE_INPUTS";
 import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -52,8 +53,18 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
-        (frame: AutoMovieArchetypeHandgun.Frame): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypeHandgun.create({ frame })),
+        (frame: AutoMovieArchetypeHandgun.Frame): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypeHandgun.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 55,
+                column: 11,
+              },
+              ...FIREARM_SIEGE_INPUTS.handgun[frame],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "holster",
@@ -82,14 +93,34 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "cannon",
         AutoMovieArchetypeCannon.KINDS,
-        (kind: AutoMovieArchetypeCannon.Kind): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypeCannon.create({ kind })),
+        (kind: AutoMovieArchetypeCannon.Kind): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypeCannon.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 86,
+                column: 11,
+              },
+              ...FIREARM_SIEGE_INPUTS.cannon[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "longGun",
         AutoMovieArchetypeLongGun.KINDS,
-        (kind: AutoMovieArchetypeLongGun.Kind): AutoMovieArchetype =>
-          requireArchetypeFixture(AutoMovieArchetypeLongGun.create({ kind })),
+        (kind: AutoMovieArchetypeLongGun.Kind): IAutoMovieModelDeclaration =>
+          AutoMovieArchetypeLongGun.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureArmoury.ts",
+                line: 92,
+                column: 11,
+              },
+              ...FIREARM_SIEGE_INPUTS.longGun[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "club",

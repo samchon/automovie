@@ -1,8 +1,14 @@
-import type { IAutoMovieModelDimensions } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * What the hand that holds a handgun takes: the grip standing on the origin
@@ -13,15 +19,11 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
  * @param color The grip's color.
  */
 export function declareHandgunHold(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHandgun.Dimension>,
-  height: number,
+  height: Quantity,
   color: string,
-): IFirearmMechanism<"grip" | "trigger"> {
-  const { gripDepth, triggerReach, triggerTravel } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeHandgun.Dimension, number>
-    >;
+): IFirearmMechanism<"grip" | "trigger", Dimension> {
   const { grip, density, trigger } = HANDGUN_ACTIONS_ESTIMATES;
+  const gripDepth: Quantity = { dimension: "gripDepth" };
   return {
     parts: [
       {
@@ -50,7 +52,7 @@ export function declareHandgunHold(
         parent: {
           part: "grip",
           align: { y: "max", z: "min" },
-          offset: { y: -trigger.drop, z: triggerReach },
+          offset: { y: -trigger.drop, z: { dimension: "triggerReach" } },
         },
         child: { part: "trigger", align: { z: "max" } },
       },
@@ -64,7 +66,7 @@ export function declareHandgunHold(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        travel: triggerTravel,
+        travel: { dimension: "triggerTravel" },
         carries: ["trigger"],
         rides: null,
       },

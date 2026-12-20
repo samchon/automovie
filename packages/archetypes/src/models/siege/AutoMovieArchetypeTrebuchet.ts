@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SIEGE_BANDS } from "../../internal/siege-geometry/SIEGE_BANDS";
 import { createSiegeEngineArchetype } from "../../internal/siege-geometry/createSiegeEngineArchetype";
 import { SIEGE_ENGINE_UNITS } from "../../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
@@ -21,14 +24,14 @@ export namespace AutoMovieArchetypeTrebuchet {
    * @returns The model, or every finding about the parameters.
    */
   export function create(
-    params: AutoMovieArchetypeTrebuchet.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTrebuchet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTrebuchet.Affordance,
     AutoMovieArchetypeTrebuchet.Dimension
   > {
     return createSiegeEngineArchetype(
-      { ...params, id: params?.id ?? "trebuchet", kind: "trebuchet" },
+      { ...params, id: params.id ?? "trebuchet", kind: "trebuchet" },
       seed,
     );
   }

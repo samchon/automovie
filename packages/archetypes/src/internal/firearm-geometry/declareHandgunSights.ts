@@ -1,7 +1,16 @@
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * The line of aim over a handgun's part `barrel` and the barrel's muzzle.
@@ -11,10 +20,13 @@ import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_E
  * @param mouth A muzzle-loader's muzzle is a socket.
  */
 export function declareHandgunSights(
-  radius: number,
+  radius: Quantity,
   behind: number,
   mouth: "socket" | "surface",
-): readonly IAutoMovieModelSite<"sight" | "frontSight" | "muzzle">[] {
+): readonly IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<"sight" | "frontSight" | "muzzle">,
+  Dimension
+>[] {
   const breech = {
     part: "barrel",
     align: { y: "min" },
@@ -33,7 +45,10 @@ export function declareHandgunSights(
       kind: "surface",
       at: {
         ...breech,
-        offset: { y, z: combine([1, radius], [-1, behind]) },
+        offset: {
+          y,
+          z: behind === 0 ? radius : { operator: "-", left: radius, right: behind },
+        },
       },
     },
     {

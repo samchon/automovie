@@ -1,6 +1,7 @@
 import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { CONTAINER_INPUTS } from "../cases/internal/CONTAINER_INPUTS";
+import { FIREARM_SIEGE_INPUTS } from "../cases/internal/FIREARM_SIEGE_INPUTS";
 import { GYM_INPUTS } from "../cases/internal/GYM_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
 import { LIGHT_INPUTS } from "../cases/internal/LIGHT_INPUTS";
@@ -698,8 +699,17 @@ export function archetypeCaptureCatalog(): Readonly<
         },
         ...CONTAINER_INPUTS.bag.suitcase,
       });
-      const carbine =
-        AutoMovieArchetypeLongGun.create({ kind: "carbine" });
+      const carbine = AutoMovieArchetypeLongGun.create(
+        {
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 689,
+            column: 9,
+          },
+          ...FIREARM_SIEGE_INPUTS.longGun.carbine,
+        },
+        1,
+      );
       return createStillArchetypeCaptureSubject({
         "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 37 },  hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
         "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 474, column: 45 },  kind: "sliding",

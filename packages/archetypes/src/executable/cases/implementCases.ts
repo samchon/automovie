@@ -1,4 +1,5 @@
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
+import { FIREARM_SIEGE_INPUTS } from "./internal/FIREARM_SIEGE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
@@ -194,7 +195,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-long-gun-carbine": {
-    create: () => AutoMovieArchetypeLongGun.create({ kind: "carbine" }, 1),
+    create: () =>
+      AutoMovieArchetypeLongGun.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 197,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.longGun.carbine,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the gun lies from its butt at the origin to its muzzle at its length",
@@ -238,7 +250,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-handgun-fullsize": {
-    create: () => AutoMovieArchetypeHandgun.create({ frame: "fullSize" }, 1),
+    create: () =>
+      AutoMovieArchetypeHandgun.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 241,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the pistol spans its length from backstrap to muzzle",
@@ -266,7 +289,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-cannon-field-gun": {
-    create: () => AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 1),
+    create: () =>
+      AutoMovieArchetypeCannon.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 269,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the field gun stands on its wheels and trail",
@@ -289,7 +323,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-siege-engine-trebuchet": {
     create: () =>
-      AutoMovieArchetypeSiegeEngine.create({ kind: "trebuchet" }, 1),
+      AutoMovieArchetypeSiegeEngine.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 292,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the engine stands on its base",
@@ -316,7 +360,20 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-trebuchet": {
-    create: () => AutoMovieArchetypeTrebuchet.create({}, 1),
+    create: () => {
+      const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
+      return AutoMovieArchetypeTrebuchet.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 319,
+            column: 14,
+          },
+          ...trebuchet,
+        },
+        1,
+      );
+    },
     promises: [
       {
         name: "the trebuchet stands on its base",
