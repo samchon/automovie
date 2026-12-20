@@ -4,7 +4,7 @@ import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import { refusedCapture } from "./refusedCapture";
 import type { IMotionFeatureFamily } from "./feature/IMotionFeatureFamily";
 import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
-import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
+import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
 /*
  * The captures one name stands for, or none for an unknown name: a sweep or a
@@ -14,10 +14,11 @@ import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 export async function prepareMotionCaptureCases(
   name: string,
   only?: (name: string) => boolean,
+  stage?: IMotionFeatureStaging,
 ): Promise<Iterable<IMotionCaptureCase> | undefined> {
   switch (name) {
     case "feature":
-      return featureCases(await listMotionFeatureFamilies(), only);
+      return featureCases(await listMotionFeatureFamilies(stage), only);
     case "gallery":
       return (await import("./galleryCases")).galleryCases().filter(
         (c: IMotionCaptureCase): boolean => c.name === "gallery",

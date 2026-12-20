@@ -1,12 +1,21 @@
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
+/** Independent staging for cases whose inputs are supplied by the caller. */
+export interface IMotionFeatureStaging {
+  catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
+  throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
+  court?: Parameters<typeof import("./courtFeatures").courtFeatures>[0];
+  exercise?: Parameters<typeof import("./exerciseFeatures").exerciseFeatures>[0];
+  reaction?: Parameters<typeof import("./reactionFeatures").reactionFeatures>[0];
+}
+
 /** List families in report order and retain both import and declaration failures. */
-export async function listMotionFeatureFamilies(): Promise<readonly IMotionFeatureFamily[]> {
+export async function listMotionFeatureFamilies(stage: IMotionFeatureStaging = {}): Promise<readonly IMotionFeatureFamily[]> {
   const families: IMotionFeatureFamily[] = [];
   for (const [family, list] of FAMILIES) {
     try {
-      families.push({ family, cases: await list() });
+      families.push({ family, cases: await list(stage) });
     } catch (error) {
       families.push({
         family,
@@ -18,7 +27,7 @@ export async function listMotionFeatureFamilies(): Promise<readonly IMotionFeatu
   return families;
 }
 
-type Family = readonly [string, () => Promise<readonly IMotionFeatureCase[]>];
+type Family = readonly [string, (stage: IMotionFeatureStaging) => Promise<readonly IMotionFeatureCase[]>];
 
 const FAMILIES: readonly Family[] = [
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
@@ -38,17 +47,17 @@ const FAMILIES: readonly Family[] = [
   ["crossbow", async () => (await import("./crossbowFeatures")).crossbowFeatures()],
   ["firearm", async () => (await import("./firearmFeatures")).firearmFeatures()],
   ["rifle", async () => (await import("./rifleFeatures")).rifleFeatures()],
-  ["court", async () => (await import("./courtFeatures")).courtFeatures()],
-  ["catch", async () => (await import("./catchFeatures")).catchFeatures()],
+  ["court", async (stage) => (await import("./courtFeatures")).courtFeatures(stage.court)],
+  ["catch", async (stage) => (await import("./catchFeatures")).catchFeatures(stage.catch)],
   ["release", async () => (await import("./releaseFeatures")).releaseFeatures()],
   ["sport", async () => (await import("./sportFeatures")).sportFeatures()],
   ["martialArt", async () => (await import("./martialArtFeatures")).martialArtFeatures()],
   ["stageFight", async () => (await import("./stageFightFeatures")).stageFightFeatures()],
-  ["throw", async () => (await import("./throwFeatures")).throwFeatures()],
+  ["throw", async (stage) => (await import("./throwFeatures")).throwFeatures(stage.throw)],
   ["carrier", async () => (await import("./carrierFeatures")).carrierFeatures()],
   ["carrying", async () => (await import("./carryingFeatures")).carryingFeatures()],
   ["exchange", async () => (await import("./exchangeFeatures")).exchangeFeatures()],
-  ["exercise", async () => (await import("./exerciseFeatures")).exerciseFeatures()],
+  ["exercise", async (stage) => (await import("./exerciseFeatures")).exerciseFeatures(stage.exercise)],
   ["floor", async () => (await import("./floorFeatures")).floorFeatures()],
   ["gymnastics", async () => (await import("./gymnasticsFeatures")).gymnasticsFeatures()],
   ["mat", async () => (await import("./matFeatures")).matFeatures()],
@@ -57,7 +66,7 @@ const FAMILIES: readonly Family[] = [
   ["crouch", async () => (await import("./crouchFeatures")).crouchFeatures()],
   ["dress", async () => (await import("./dressFeatures")).dressFeatures()],
   ["gesture", async () => (await import("./gestureFeatures")).gestureFeatures()],
-  ["reaction", async () => (await import("./reactionFeatures")).reactionFeatures()],
+  ["reaction", async (stage) => (await import("./reactionFeatures")).reactionFeatures(stage.reaction)],
   ["group", async () => (await import("./groupFeatures")).groupFeatures()],
   ["gait", async () => (await import("./gaitFeatures")).gaitFeatures()],
   ["jump", async () => (await import("./jumpFeatures")).jumpFeatures()],

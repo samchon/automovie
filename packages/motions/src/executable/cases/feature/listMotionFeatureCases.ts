@@ -1,5 +1,5 @@
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
+import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
 /**
  * Every feature case registered by {@link listMotionFeatureFamilies}.
@@ -7,6 +7,6 @@ import { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
  * @returns The cases, in report order. A family that failed to state its cases
  *   adds none; {@link listMotionFeatureFamilies} reports it.
  */
-export async function listMotionFeatureCases(): Promise<readonly IMotionFeatureCase[]> {
-  return (await listMotionFeatureFamilies()).flatMap(({ cases }) => cases);
+export async function listMotionFeatureCases(stage?: IMotionFeatureStaging): Promise<readonly IMotionFeatureCase[]> {
+  return (await listMotionFeatureFamilies(stage)).flatMap(({ cases }) => cases);
 }

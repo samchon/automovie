@@ -6,6 +6,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 export interface ICatchStage {
@@ -43,7 +44,7 @@ function caught(
   });
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 45, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 46, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
@@ -51,18 +52,18 @@ function caught(
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
     get composition() {
-      if (!stage) throw new Error("Missing chest pass timing, pose, palm marks and catch give duration.");
+      if (!stage) throw new MissingMotionFeatureInput("Missing chest pass timing, pose, palm marks and catch give duration.");
       return [
         AutoMovieMotionHumanChain.subject("a").play({
           id: "chestPass",
-          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 57, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 58, column: 11 },
           ...AutoMovieMotionHumanCourt.chestPass({
             ...stage.pass, prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
           }),
         }),
         AutoMovieMotionHumanChain.subject("b").play({
           id: "stageCatch",
-          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 64, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 65, column: 11 },
           ...AutoMovieMotionHumanCourt.stageCatch({
             partner: { performer: "a", action: "chestPass" },
             ball: THROW_CASE_BALL.id, intercept: FLIGHT, give: stage.give, ...selection,

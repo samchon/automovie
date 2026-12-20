@@ -7,6 +7,7 @@ import type {
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { captureFigures, requireValue } from "../capturePerformance";
 import { captureTimes } from "../captureTimes";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
@@ -57,7 +58,10 @@ export function checkMotionFeatureCase(
   } catch (error) {
     return {
       name, times: [], performers: [],
-      verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+      verdicts: [{
+        name: error instanceof MissingMotionFeatureInput ? "missing authored input" : "planned",
+        passed: false, detail: String(error),
+      }],
       ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
     };
   }

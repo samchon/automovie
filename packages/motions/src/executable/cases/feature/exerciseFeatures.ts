@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanExercise } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -94,7 +95,7 @@ export function exerciseFeatures(mountainHold?: number): readonly IMotionFeature
       performers: [PERFORMER],
       get composition() {
         if (mountainHold === undefined)
-          throw new Error("Mountain pose requires an authored hold in seconds.");
+          throw new MissingMotionFeatureInput("Mountain pose requires an authored hold in seconds.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "mountainPose",
           location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 100, column: 11 },
