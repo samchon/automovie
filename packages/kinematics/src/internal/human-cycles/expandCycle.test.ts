@@ -44,6 +44,41 @@ test("a crank starts from rest, passes through each revolution and stops once at
   assert.equal(drive.props.keys.length, 4);
 });
 
+test("one rope clearance window spans every turn from the first takeoff through the final landing", () => {
+  const sequence: IPhaseRequest["sequence"] = { phases: [
+    { name: "takeoff", length: 1 }, { name: "ropeUnder", length: 1 }, { name: "landed", length: 2 },
+  ] };
+  const cycle: IAutoMovieMotionHumanBinding.ICycle = {
+    first: "takeoff", last: "landed", count: 3, boundary: "next",
+  };
+  const clearance: Extract<IHumanAction.Part, { type: "keepClear" }> = {
+    type: "keepClear", props: {
+      regions: ["soleLeft", "soleRight"], obstacle: { type: "entity", entity: "rope" },
+      start: "takeoff1", end: "landed3",
+    },
+  };
+  const result: ReturnType<typeof expandCycle> = expandCycle(sequence, [
+    { type: "drive", props: {
+      prop: "rope", articulation: "ropeTurn", advance: 360,
+      keys: [{ time: "ropeUnder", travel: 180 }],
+    } },
+    clearance,
+  ], cycle);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.parts.filter((part) => part.type === "keepClear"), [clearance]);
+  const clock: ReturnType<typeof preparePhaseClock> = preparePhaseClock(result.value.sequence, { start: 0 });
+  assert.ok(clock.success);
+  const instants: Map<string, number> = new Map(clock.value.instants.map((row) => [row.name, row.filmSecond]));
+  assert.ok(nclose(instants.get(clearance.props.start)!, 0, 0));
+  assert.ok(nclose(instants.get(clearance.props.end)!, 10, 0));
+
+  const invalid: ReturnType<typeof expandCycle> = expandCycle(sequence, [{
+    ...clearance, props: { ...clearance.props, start: "takeoff", end: "next" },
+  }], cycle);
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map((error) => error.segments.at(-1)), ["start", "end"]);
+});
+
 test("rowing keeps the entry and return once and synchronizes both drives with each named finish", () => {
   const result: ReturnType<typeof expandCycle> = expandCycle({
     manner: { pace: 2 },

@@ -173,6 +173,7 @@ export function cyclePart(
       return { ...part, props: { ...part.props, path: rows(path, "path", (key) => key.time, timed) } };
     }
     case "custodyCarry":
+    case "keepClear":
       instant(part.props.start, ["start"]);
       instant(part.props.end, ["end"]);
       return part;
