@@ -22,6 +22,8 @@ Repeat the same views with [a 255 mm forearm](forearm-edit.json). The elbow and 
 pnpm capture --subject f1-registered@inputs --props docs/forearm-edit.json --at 0 --passes clay --views 'front@ortho;side@ortho;back@ortho' --timeout-ms 900000
 ```
 
+To change the material around an unchanged bone, pass `{"sections":{"arm":{"wrist":{"depth":32}}}}` in a props file. The `depth` and `breadth` values are full distances in millimetres along the section's local axes. Use the [native station names](../../interface/src/human/construction/IAutoMovieHumanNativeFields.ts) under `wall`, `roots`, `arm`, `leg` or `extremities`. Omitted axes keep the original calipers.
+
 To isolate a finger join, compare `f-average@hand-sources` and `f-average@hand-joined` with the same camera. Repeat with `m-average`. The source view accepts the `curve/section` mark.
 
 ## Comparing poses and expressions

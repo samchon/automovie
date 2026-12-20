@@ -22,6 +22,7 @@ import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSub
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { editNativeSections } from "./capture/editNativeSections";
 import { handSourceFigure } from "./capture/handSourceFigure";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { nativeCapture } from "./capture/nativeCapture";
@@ -104,11 +105,12 @@ export function subjects(props?: unknown): Readonly<
     };
   }
   const native = (person: string) => nativeCapture(person, (reference) => {
-    const forearm = (props as { forearmMm?: unknown } | undefined)?.forearmMm;
-    if (forearm === undefined) return reference;
+    const { forearmMm: forearm, sections } = (props ?? {}) as { forearmMm?: unknown; sections?: unknown };
+    const fields = sections === undefined ? reference : editNativeSections(reference, sections);
+    if (forearm === undefined) return fields;
     if (typeof forearm !== "number" || !Number.isFinite(forearm) || forearm <= 0)
       throw new Error("Expected a positive forearm length in millimetres.");
-    return { ...reference, lengths: { ...reference.lengths, forearm } };
+    return { ...fields, lengths: { ...fields.lengths, forearm } };
   });
   return {
     "f1-registered": {
