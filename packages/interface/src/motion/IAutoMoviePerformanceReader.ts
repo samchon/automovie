@@ -1,19 +1,23 @@
 import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerSelection } from "../compiler";
 import type { IAutoMovieInteractionEvent } from "../cinematics";
-import type { IAutoMovieFluidSpraySample } from "../fluid";
 import type { IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
 import type { IAutoMovieMesh } from "../model";
-import type { IAutoMovieModelAnchor } from "../model/declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
 import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
+import type { IAutoMoviePerformanceCloth } from "./IAutoMoviePerformanceCloth";
+import type { IAutoMoviePerformanceDisplaySite } from "./IAutoMoviePerformanceDisplaySite";
+import type { IAutoMoviePerformanceJoint } from "./IAutoMoviePerformanceJoint";
+import type { IAutoMoviePerformancePart } from "./IAutoMoviePerformancePart";
+import type { IAutoMoviePerformanceSite } from "./IAutoMoviePerformanceSite";
+import type { IAutoMoviePerformanceWater } from "./IAutoMoviePerformanceWater";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
 import type { AutoMovieHumanLimb } from "./human/body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanPreparedContact } from "./human/performance/IAutoMovieMotionHumanPreparedContact";
@@ -21,8 +25,9 @@ import type { IAutoMovieMotionInterval } from "./schedule/IAutoMovieMotionInterv
 import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
 
 /**
- * Prepared performance on the film clock. Reads include both endpoints for
- * posing. Refuse nonfinite times, requests beyond the interval and limits on
+ * Prepared performance on the film clock.
+ *
+ * Reads include both endpoints for posing. Refuse nonfinite times, requests beyond the interval and limits on
  * an absent side. The closing pose never emits a terminal event.
  * Every sample owns its writable buffers and survives later binds or edits.
  */
@@ -86,8 +91,8 @@ export namespace IAutoMoviePerformanceReader {
     /** Compare the original timing request with the realized interval. */
     readonly requested: IAutoMovieMotionPerformance.IAction["duration"];
     /** Named anchors, including internal pins without an emitted event. */
-    readonly instants: readonly { readonly name: string; readonly filmSecond: number }[];
-    readonly events: readonly IEvent[];
+    readonly instants: readonly IAutoMoviePerformanceReader.IAnchor[];
+    readonly events: readonly IAutoMoviePerformanceReader.IEvent[];
   }
 
   /** Omission requests the value at the instant. Rates at a kink are null. */
@@ -104,63 +109,47 @@ export namespace IAutoMoviePerformanceReader {
     /** Omit or supply an empty list for pose-only output. */
     readonly display?: readonly string[];
     /** Omit or supply an empty list to skip site and rigid part projections. */
-    readonly frames?: readonly IFrameRequest[];
+    readonly frames?: readonly IAutoMoviePerformanceReader.IFrameRequest[];
     /** Select physical shapes independently of visible surfaces. */
     readonly shapes?: readonly string[];
   }
 
-  export type IFrameRequest = {
-    readonly performer: string;
-  } & (
-    | ({ readonly type: "part" } & IAutoMovieModelAnchor.IPart)
-    | {
-        /** A displayed site includes skin and contact corrections. */
-        readonly type: "site" | "display-site" | "joint";
-        readonly path: readonly [string, ...string[]];
-        readonly feature?: never;
-      }
-  );
+  export type IFrameRequest =
+    | IAutoMoviePerformancePart
+    | IAutoMoviePerformanceJoint
+    | IAutoMoviePerformanceSite
+    | IAutoMoviePerformanceDisplaySite;
 
-  export type IFrame = IFrameRequest & {
-    /** Requested local frame to world, translation in metres. */
-    readonly world: IAutoMovieTransform;
-  };
+  /** Requested local frame to world, with translation in metres. */
+  export type IFrame = IAutoMoviePerformanceReader.IFrameRequest & Readonly<Record<"world", IAutoMovieTransform>>;
 
   export interface ISample {
     readonly filmSecond: number;
-    readonly performers: readonly ISubject[];
+    readonly performers: readonly IAutoMoviePerformanceReader.ISubject[];
     /** Shapes active at this instant or requested limit, in world frames. */
     readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
     /** Active free flights with world positions and velocities. */
-    readonly flights: readonly { readonly prop: string; readonly state: IAutoMovieProjectileState }[];
+    readonly flights: readonly IAutoMoviePerformanceReader.IFlight[];
     /** Grip-relative displacements at this instant, indexed into the reader's contacts. */
-    readonly inHand: readonly { readonly contact: number; readonly displacement: IAutoMovieRigidTransform }[];
+    readonly inHand: readonly IAutoMoviePerformanceReader.IGrip[];
     /** Water and textile surfaces in display request order, including their own simulation clocks. */
-    readonly effects: readonly IEffect[];
+    readonly effects: readonly IAutoMoviePerformanceReader.IEffect[];
   }
 
-  export type IEffect =
-    | {
-        readonly type: "water";
-        readonly subject: string;
-        readonly mesh: IAutoMovieMesh;
-        /** Null if no spray state exists. A sample with zero particles is still observed. */
-        readonly spray: IAutoMovieFluidSpraySample | null;
-      }
-    | { readonly type: "cloth"; readonly subject: string; readonly surface: IAutoMovieSoftBodySurface };
+  export type IEffect = IAutoMoviePerformanceWater | IAutoMoviePerformanceCloth;
 
   export interface ISubject {
     readonly id: string;
     /** Null for a new instance. An existing placement replaces its rest draw. */
     readonly placement: IAutoMovieMotionPlacement | null;
     /** Requested part, site and joint transformations in request order. */
-    readonly frames: readonly IFrame[];
+    readonly frames: readonly IAutoMoviePerformanceReader.IFrame[];
     /** Local to world, in metres. */
     readonly root: IAutoMovieRigidTransform;
     /** Null for rigid objects without an articulated pose. */
     readonly motion: IAutoMovieMotionSample | null;
     /** Full clinical coordinates and anatomical transforms without drawing the skin. */
-    readonly clinical: { readonly pose: IAutoMovieHumanPose; readonly projection: IAutoMovieHumanPoseProjection } | null;
+    readonly clinical: IAutoMoviePerformanceReader.IClinical | null;
     /** Null at a discontinuity with no unique rate. */
     readonly velocity: IAutoMovieVector3 | null;
     /** World radians per film second. Null at an unresolved two-sided limit. */
@@ -168,11 +157,11 @@ export namespace IAutoMoviePerformanceReader {
     /** Complete corrected meshes in model metres. Empty if display was omitted. */
     readonly surfaces: readonly IAutoMovieMesh[];
     /** Same order as surfaces. Empty for pose-only sampling. */
-    readonly bindings: readonly ISurface[];
+    readonly bindings: readonly IAutoMoviePerformanceReader.ISurface[];
     /** Coordinates and rates in the declared joint unit per film second. */
-    readonly travel: readonly ITravel[];
+    readonly travel: readonly IAutoMoviePerformanceReader.ITravel[];
     /** Final forward-kinematic observations of the selected goals. */
-    readonly limbs: readonly ILimb[];
+    readonly limbs: readonly IAutoMoviePerformanceReader.ILimb[];
     /** Displayed textile layers from inside to outside. */
     readonly layers: readonly IAutoMovieSoftBodySurface[];
     /** Same posed surfaces as the visible layers. Null without a coverage request. */
@@ -212,20 +201,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly actual: IAutoMovieRigidTransform;
     readonly positionErrorMetres: number;
     readonly orientationErrorDegrees: number | null;
-    readonly contacts: readonly {
-      readonly requested: IAutoMovieVector3;
-      readonly actual: IAutoMovieVector3;
-      readonly errorMetres: number;
-      readonly boundMetres: number | null;
-    }[];
-    readonly limits: readonly {
-      readonly joint: string;
-      readonly axis: string;
-      readonly requestedDegrees: number;
-      readonly appliedDegrees: number;
-      readonly actualDegrees: number;
-      readonly excessDegrees: number;
-    }[];
+    readonly contacts: readonly IAutoMoviePerformanceReader.IGoalContact[];
+    readonly limits: readonly IAutoMoviePerformanceReader.ILimit[];
   }
 
   type IContactData<Value> = { readonly [Key in keyof Value]: IContactData<Value[Key]> };
@@ -277,7 +254,7 @@ export namespace IAutoMoviePerformanceReader {
 
   /** A projection includes ancestor tracks and all interpolation support. */
   export interface IWindow {
-    readonly performance: ISource;
+    readonly performance: IAutoMoviePerformanceReader.ISource;
     readonly performer: string;
     readonly interval: IAutoMovieMotionInterval;
     /** Omit for all joints. Empty requests the root alone. */
@@ -292,9 +269,9 @@ export namespace IAutoMoviePerformanceReader {
     /** World metres per film second, null when no finite bound is known. */
     readonly maximumSpeed: number | null;
     /** Open continuous pieces, split wherever membership or motion changes. */
-    readonly pieces: readonly IPiece[];
+    readonly pieces: readonly IAutoMoviePerformanceReader.IPiece[];
     /** Ordered breakpoints, including both endpoints and isolated shapes. */
-    readonly boundaries: readonly IBoundary[];
+    readonly boundaries: readonly IAutoMoviePerformanceReader.IBoundary[];
   }
 
   export interface IPiece {
@@ -324,15 +301,51 @@ export namespace IAutoMoviePerformanceReader {
     readonly terminal?: boolean;
   }
 
-  export interface IAssessment extends IInspection {
+  export interface IAssessment extends IAutoMoviePerformanceReader.IInspection {
     readonly verdict: IAutoMovieCompilerVerdict;
     /** Unresolved portions and first witnesses with the two actual shapes. */
-    readonly evidence: readonly IEvidence[];
+    readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
   }
 
   export interface IEvidence {
     readonly shapes: readonly [first: string, second: string];
-    readonly domain: IAutoMovieMotionInterval | IInstant;
+    readonly domain: IAutoMovieMotionInterval | IAutoMoviePerformanceReader.IInstant;
     readonly verdict: IAutoMovieCompilerVerdict;
+  }
+
+  export interface IAnchor {
+    readonly name: string;
+    readonly filmSecond: number;
+  }
+
+  export interface IFlight {
+    readonly prop: string;
+    readonly state: IAutoMovieProjectileState;
+  }
+
+  export interface IGrip {
+    readonly contact: number;
+    readonly displacement: IAutoMovieRigidTransform;
+  }
+
+  export interface IClinical {
+    readonly pose: IAutoMovieHumanPose;
+    readonly projection: IAutoMovieHumanPoseProjection;
+  }
+
+  export interface IGoalContact {
+    readonly requested: IAutoMovieVector3;
+    readonly actual: IAutoMovieVector3;
+    readonly errorMetres: number;
+    readonly boundMetres: number | null;
+  }
+
+  export interface ILimit {
+    readonly joint: string;
+    readonly axis: string;
+    readonly requestedDegrees: number;
+    readonly appliedDegrees: number;
+    readonly actualDegrees: number;
+    readonly excessDegrees: number;
   }
 }

@@ -330,6 +330,10 @@ declare const stop: IAutoMovieIntentUntilProximity;
 const interrupted: IAutoMovieMotionPerformance.IAction = {
   ...quiet, until: stop, at: { type: "hit", on: "b", by: "a", latency: "reaction" },
 };
+compiler.motion.prepare({
+  ...session,
+  performers: [...session.performers, { id: "responder", location, source, actions: [interrupted] }],
+});
 compiler.motion.instant(session, { type: "hit", on: "b", by: "a" });
 // @ts-expect-error A hit needs a subject even when the striker is known.
 compiler.motion.instant(session, { type: "hit", by: "a" });

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieShotRegion,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryPointer,
@@ -413,3 +414,9 @@ if (starts.success)
   for (const cue of starts.value)
     if (cue.success && cue.value !== null) cue.value.delay satisfies number;
 compiler.close();
+
+const regionOrigin: IAutoMovieShotRegion.IFrame = {
+  type: "part", path: ["door"], feature: "knob", location: { file: "door.ts", line: 1, column: 1 },
+};
+// @ts-expect-error A site cannot select an additional part feature.
+({ ...regionOrigin, type: "site" } satisfies IAutoMovieShotRegion.IFrame);
