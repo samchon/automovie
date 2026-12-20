@@ -33,7 +33,7 @@ const LIMITS = {
   trolley: { ...HANDLES, length: LENGTH, width: LENGTH, mass: MASS },
   wheelbarrow: HANDLES,
   cart: {
-    girth: LENGTH, seatHeight: LENGTH, mass: MASS, withersHeight: LENGTH,
+    girth: LENGTH, seatHeight: LENGTH, mass: MASS,
     saddleBehind: { ...LENGTH, maximum: "buttockLength", open: "both" },
     buttockLength: LENGTH, terretX: LENGTH, terretHeight: LENGTH,
     tugHeight: LENGTH, draftHeight: LENGTH,
@@ -112,7 +112,7 @@ function modelOf(
     case "multiUse":
       return {
         figures,
-        bands: ranges.multiUse,
+        limits: { withersHeight: { ...ranges.multiUse!.withersHeight!, required: true } },
         choices: {
           shaft: { value: params.shaft, options: optionsOf(shafts.multiUse!) },
         },
@@ -125,7 +125,7 @@ function modelOf(
         figures,
         bands: { clearance },
         fixed: params.measurements?.dennettGig,
-        limits: { track: { ...LENGTH, maximum: 6 * 12 * 0.0254,
+        limits: { withersHeight: LENGTH, track: { ...LENGTH, maximum: 6 * 12 * 0.0254,
           source: "Wheel centres inside the 6 ft overall width, https://www.thecarriagefoundation.org.uk/item/dennett-gig" } },
         ...(params.shaft === undefined ? {} : {
           choices: { shaft: { value: params.shaft, options: {} } },

@@ -49,6 +49,17 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
     near(gig(0.45) - gig(0.3), 0.15);
   });
 
+  test("fits independent shoulder-to-buttock and harness measurements", () => {
+    const gig = (buttockLength: number, saddleBehind: number) =>
+      cart({ model: "dennettGig", buttockLength, saddleBehind, clearance: 0.3 });
+    const hitch = (model: ReturnType<typeof cart>) =>
+      model.model.affordances.find(({ id }) => id === "coupling")!.frame.translation;
+    const baseline = gig(1.72, 0.45);
+    near(shaft(gig(1.82, 0.45)) - shaft(baseline), 0.1);
+    near(hitch(baseline).z - hitch(gig(1.72, 0.5)).z, 0.05);
+    near(hitch(baseline).y, CART_INPUTS.cart.tugHeight);
+  });
+
   test("fits the measured girth independently of withers height", (): void => {
     const fitted = (withersHeight: number, girth: number) => {
       const publication = cart({ model: "dennettGig", withersHeight, girth });
