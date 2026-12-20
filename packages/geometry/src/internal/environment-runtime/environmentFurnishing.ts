@@ -5,6 +5,7 @@ import type {
 
 import { placedExtent } from "../family/placedExtent";
 import { restExtent } from "../model-runtime/restExtent";
+import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
@@ -19,6 +20,7 @@ import { environmentSpan } from "./environmentSpan";
 import { furnitureOrigin } from "./furnitureOrigin";
 import { furnitureRelations } from "./furnitureRelations";
 import { planOverlap } from "./planOverlap";
+import { planPieces } from "./planPieces";
 
 // Holodeck 362b8ed9 ai2holodeck/generation/floor_objects.py:710-766.
 // Author relations fix orientations. Only repeated groups enumerate slots.
@@ -43,18 +45,21 @@ export function environmentFurnishing(
   const outline = room.type === "size" ? rectangle(-room.width / 2, -room.depth / 2, room.width, room.depth) : interior![0]!;
   const limits = bounds(outline);
   const inside = prepareSurfaceContainsPoint(outline);
+  const clips = planPieces(outline).map(prepareClipConvexPlan);
   const zones: IZone[] = [];
   const placed: IItem[] = [];
   const extents = new Map<IEnvironmentInput.IModel, Box>();
   const world = prepareCompose(frame);
   const eps: number = SURFACE_EDGE_TOLERANCE;
-  for (const hole of interior?.slice(1) ?? []) zones.push({ name: "flight or void", ring: hole, bounds: bounds(hole) });
+  for (const hole of interior?.slice(1) ?? []) for (const ring of planPieces(hole))
+    zones.push({ name: "flight or void", ring, bounds: bounds(ring) });
   for (const area of body.keepClear ?? []) {
     const { boundary, holes } = environmentOutline(area.outline, environmentFrame());
-    if (holes.length) throw new EnvironmentFault([...field, "keepClear", area.id], "Use separate solid exclusion regions");
-    if (!boundary.every(inside)) throw new EnvironmentFault([...field, "keepClear", area.id],
-      'the area "' + area.id + '" reaches out of the room');
-    zones.push({ name: area.id, ring: boundary, bounds: bounds(boundary) });
+    for (const ring of planPieces(boundary, holes, area.id)) {
+      if (!contained(ring)) throw new EnvironmentFault([...field, "keepClear", area.id],
+        'the area "' + area.id + '" reaches out of the room');
+      zones.push({ name: area.id, ring, bounds: bounds(ring) });
+    }
   }
   const base = group(pieces, undefined, 0);
   admit(base);
@@ -67,10 +72,16 @@ export function environmentFurnishing(
     const dz = depth + row.aisle;
     const columns = Math.floor((limits.max.x - limits.min.x - row.aisle) / dx);
     const lines = Math.floor((limits.max.z - limits.min.z - row.aisle) / dz);
+    if (!(dx > 0 && dz > 0 && Number.isFinite(dx + dz) && Number.isSafeInteger(columns) &&
+      Number.isSafeInteger(lines) && Number.isSafeInteger(columns * lines)))
+      throw new EnvironmentFault([...field, "rows", row.id], "Row steps or grid capacity are not representable");
+    const first = placed.length;
     const detached = new Map<number, IItem[]>();
     for (const key of Object.keys(overrides ?? {})) {
       if (!key.startsWith(row.id + "-")) continue;
       const index = Number(key.slice(row.id.length + 1).split("/")[0]);
+      if (!Number.isSafeInteger(index) || index < 1 || index > row.count || !row.pieces.some((p) =>
+        row.id + "-" + index + (p.id === row.lead ? "" : "/" + p.id) === key)) continue;
       if (detached.has(index)) continue;
       const items = group(row.pieces, row.id, index, row.lead);
       const fixed = items.filter((p) => overrides?.[p.name] || p.piece.relation.type === "on" &&
@@ -92,16 +103,29 @@ export function environmentFurnishing(
         ++slot;
         const candidate = items.map((p) => make(p.piece, p.path,
           prepareCompose(environmentFrame({ x, y: 0, z }))(p.pose), p.iterations, p.wall, p.exempt));
-        if (candidate.some((p) => conflict(p, placed))) continue;
+        if (candidate.some((p) => conflict(p, placed, true))) continue;
         admit(candidate);
         found = true;
         break;
       }
       if (!found) throw new EnvironmentFault([...field, "rows", row.id, "count"],
-        "Only " + count + " groups fit in this room", { kind: "range", minimum: 1, maximum: count, whole: true,
+        "Only " + count + " groups fit in this room", !count ? undefined : { kind: "range", minimum: 1, maximum: count, whole: true,
           unit: "" }, "Reduce the count or enlarge the room.", row.count);
       ++count;
     }
+    if (detached.size) {
+      const members = row.pieces.map((piece) => piece.id);
+      const ordered = placed.splice(first).sort((a, b) => a.iterations[0]! - b.iterations[0]! ||
+        members.indexOf(a.piece.id) - members.indexOf(b.piece.id));
+      for (const item of ordered) placed.push(item);
+    }
+  }
+  if (overrides) {
+    const names = new Set(placed.map((p) => p.name));
+    const missing = Object.keys(overrides).filter((key) => !names.has(key));
+    if (missing.length) throw new AggregateError(missing.map((key) =>
+      new EnvironmentFault([...field, "overrides", key], 'no piece is named "' + key + '"',
+        { kind: "alternatives", values: [...names] })));
   }
   const ordered = placed.map((item) => {
     const stand = world(item.pose);
@@ -258,10 +282,25 @@ export function environmentFurnishing(
     }
   }
 
-  function conflict(item: IItem, others: IItem[]): EnvironmentFault | null {
+  function contained(ring: V[]): boolean {
+    if (!ring.every(inside)) return false;
+    if (clips.length === 1) return true;
+    const area = (points: V[]): number => Math.abs(points.reduce((sum, p, i) => {
+      const a = ring[0]!;
+      const q = points[(i + 1) % points.length]!;
+      return sum + (p.x - a.x) * (q.z - a.z) - (p.z - a.z) * (q.x - a.x);
+    }, 0)) / 2;
+    const perimeter = ring.reduce((sum, p, i) => {
+      const q = ring[(i + 1) % ring.length]!;
+      return sum + Math.hypot(p.x - q.x, p.z - q.z);
+    }, 0);
+    return area(ring) - clips.reduce((sum, clip) => sum + area(clip(ring)), 0) <= eps * perimeter;
+  }
+
+  function conflict(item: IItem, others: IItem[], probing: boolean = false): EnvironmentFault | null {
     const { name, ring, bounds: box } = item;
     const path = overrides?.[name] ? [...field, "overrides", name] : [...field, "pieces", name];
-    if (!ring.every(inside)) {
+    if (!contained(ring)) {
       for (const axis of ["x", "z"] as const) {
         const lo = limits.min[axis] - box.min[axis];
         const hi = limits.max[axis] - box.max[axis];
@@ -274,7 +313,7 @@ export function environmentFurnishing(
       !(other.exempt === item.piece.id || item.exempt === other.piece.id) &&
       Math.min(box.max.y - other.bounds.min.y, other.bounds.max.y - box.min.y) > eps);
     const exclude = [...zones, ...others.flatMap((p) => p === item ? [] : p.clear)];
-    const fix = (): string | undefined => room.type === "size" && [item, ...active, ...exclude].every((z) =>
+    const fix = (): string | undefined => !probing && room.type === "size" && [item, ...active, ...exclude].every((z) =>
       z.ring.length === 4 && z.ring.every((p, i) => Math.abs(p.x - z.ring[(i + 1) % 4]!.x) <= eps ||
         Math.abs(p.z - z.ring[(i + 1) % 4]!.z) <= eps))
       ? furnitureOrigin(item.pose.position, box, limits, [...active, ...exclude].map((z) => z.bounds)) : undefined;
@@ -285,7 +324,7 @@ export function environmentFurnishing(
           'the area "' + zone.name + '", which stays free') + ", by " + depth + " m", undefined, fix());
     }
     for (const free of item.clear) {
-      if (!free.ring.every(inside)) return new EnvironmentFault(path, free.name + " extends outside the room");
+      if (!contained(free.ring)) return new EnvironmentFault(path, free.name + " extends outside the room");
       if (others.some((p) => p !== item && planOverlap(free.ring, p.ring) > eps))
         return new EnvironmentFault(path, free.name + " of " + name + " is occupied");
     }

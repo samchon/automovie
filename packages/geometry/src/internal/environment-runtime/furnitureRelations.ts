@@ -7,14 +7,12 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
   const errors: EnvironmentFault[] = [];
   const field: string[] = ["entries", entry, "content"];
   const relations = new Map<string, IAutoMovieEnvironmentRelation>();
-  const names: string[] = [];
   const walls = new Map<string, string>();
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
     if (!(body.room[axis] > 0)) fail(["room", axis], "A room needs positive " + axis);
   for (const piece of body.pieces ?? []) {
     const { id } = piece;
     if (relations.has(id)) fail(["pieces", id], "Duplicate piece");
-    names.push(id);
     const path: string[] = ["pieces", id, "relation"];
     const rel = body.overrides?.[id] ?? piece.relation;
     if (rel.type === "furnishing") {
@@ -62,13 +60,7 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
       if (!["at", "on", "beside"].includes(piece.relation.type)) fail(path, "Use a group-local relation");
       clear(piece, [...path, "pieces", piece.id]);
     }
-    if (body.overrides && row.count <= 0xffffffff && Number.isSafeInteger(row.count))
-      for (let i = 1; i <= row.count; ++i) for (const p of row.pieces)
-        names.push(row.id + "-" + i + (p.id === row.lead ? "" : "/" + p.id));
   }
-  for (const id of Object.keys(body.overrides ?? {})) if (!names.includes(id))
-    errors.push(new EnvironmentFault([...field, "overrides", id], 'no piece is named "' + id + '"',
-      { kind: "alternatives", values: names }));
   if (errors.length) throw new AggregateError(errors);
   return relations;
 
