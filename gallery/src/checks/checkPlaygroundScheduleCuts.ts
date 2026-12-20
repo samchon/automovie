@@ -163,7 +163,7 @@ function checkActionParameters(): void {
     assert(!result.success);
     const finding = result.errors.find(({ path }) => path === `params.${field}`);
     assert.equal(finding?.location?.subject, "actor");
-    assert.deepEqual(result.value, { type: "sequence", parts: [] });
+    assert.deepEqual(result.value.get("actor")?.actions, []);
   }
 
   assert(bindSaved({ name: "crabWalk", params: { to: origin } }).success);

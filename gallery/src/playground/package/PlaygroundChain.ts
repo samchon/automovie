@@ -1,17 +1,17 @@
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import type {
-  IAutoMovieChain,
-  IAutoMovieComposition,
+  IAutoMovieMotionPerformance,
   IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieMotionHumanMutual,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import { AutoMovieMotionHumanChain, type AutoMovieMotionHumanChainCore } from "@automovie/motions";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { playMovement } from "./playMovement";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
@@ -24,16 +24,36 @@ export namespace PlaygroundChain {
     data: IPlaygroundComposition,
     models?: ReadonlyMap<string, SceneArchetype.Model>,
     hold?: true,
-  ): IAutoMovieResult<IAutoMovieComposition, IAutoMovieError> {
+  ): IAutoMovieResult<ReadonlyMap<string, AutoMovieMotionHumanChainCore>, IAutoMovieError> {
     const objects: readonly IPlaygroundComposition.IObject[] = data.objects ?? [];
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
 
+    const anchors = new Map<string, string>();
+    function index(subject: string, actions: readonly IPlaygroundComposition.IAction[]): void {
+      for (const action of actions) {
+        if (action.anchor !== undefined) {
+          if (anchors.has(action.anchor))
+            errors.push(PlaygroundConstraintRefusal.finding(subject, "anchor", action.anchor,
+              "Two actions use the same anchor.", "Give each occurrence a unique anchor."));
+          anchors.set(action.anchor, subject);
+        }
+        if (action.over) index(subject, action.over);
+      }
+    }
+    for (const person of data.performers) index(person.subject, person.actions);
+    function cue(of: string, event?: string, occurrence = 0, offset?: number): IAutoMovieMotionPerformance.ICue {
+      const performer = anchors.get(of);
+      return performer === undefined
+        ? { type: "cue", track: of, event: event ?? "", index: occurrence, offset }
+        : { type: "instant", performer, anchor: of, calls: [], iterations: [], name: event ?? null, offset };
+    }
+    let occurrence = 0;
     function prefix(
-      chain: AutoMovieMotionHumanChain,
+      chain: AutoMovieMotionHumanChainCore,
       actions: readonly IPlaygroundComposition.IAction[],
       subject: string,
-    ): AutoMovieMotionHumanChain {
+    ): AutoMovieMotionHumanChainCore {
       let next = chain;
       for (const action of actions) {
         const binding = MotionInventory.templates.get(action.name);
@@ -47,37 +67,46 @@ export namespace PlaygroundChain {
           errors.push(...params.errors);
           break;
         }
-        const result = PlaygroundConstraintRefusal.located(binding.bind(params.value, action.anchor), subject);
+        const result = PlaygroundConstraintRefusal.located(binding.bind(params.value), subject);
         warnings.push(...(result.warnings ?? []));
         if (!result.success) {
           errors.push(...result.errors);
           break;
         }
-        const base = result.value;
-        next = next.play(action.catching === undefined
-          ? base
-          : { ...base, catching: action.catching });
-        if (action.until !== undefined)
-          next = next.until(AutoMovieKinematicsScheduleCut.normalize(action.until));
+        const id = action.anchor ?? `action-${++occurrence}`;
+        if (action.catching && !Object.values(result.value.binding?.operands ?? {}).some(
+          (operand) => operand.type === "intercept" && operand.props.prop === action.catching!.prop,
+        )) {
+          errors.push(PlaygroundConstraintRefusal.finding(subject, "catching", action.catching,
+            "The action does not intercept the named prop.", "Declare a matching launch and receiver."));
+          break;
+        }
+        next = next.play({ ...result.value, id, location: playMovement.location });
+        if (action.until !== undefined) {
+          const cut = AutoMovieKinematicsScheduleCut.normalize(action.until);
+          next = next.until(cut.type === "anchor-event"
+            ? cue(cut.of, cut.event, cut.index)
+            : cut.type === "event"
+              ? { type: "instant", performer: subject, anchor: id, calls: [], iterations: [], name: cut.event }
+              : cut);
+        }
         const over = action.over;
         if (over !== undefined && over.length !== 0)
           next = next.over((overlay) => prefix(overlay, over, subject));
-        if (action.sync !== undefined) next = next.sync(action.sync);
+        if (action.sync !== undefined) {
+          const { hit, of, event, index, align, latency, offset } = action.sync;
+          if (hit) next = next.sync({ type: "hit", ...hit, offset, latency }, align);
+          else if (of) next = next.sync({ ...cue(of, event, index, offset), latency }, align);
+          else errors.push(PlaygroundConstraintRefusal.finding(subject, "sync", action.sync,
+            "A sync needs a track, action or hit.", "Name the event source."));
+        }
       }
       return next;
     }
 
-    const chains: AutoMovieMotionHumanChain[] = data.performers
-      .filter((performer) => performer.actions.length !== 0)
-      .map((performer) =>
-        prefix(
-          AutoMovieMotionHumanChain.subject(performer.subject),
-          performer.actions,
-          performer.subject,
-        ),
-      );
-
-    const joined: IAutoMovieChain[] = [];
+    const chains = new Map<string, AutoMovieMotionHumanChainCore>();
+    for (const person of data.performers)
+      chains.set(person.subject, prefix(AutoMovieMotionHumanChain.subject(person.subject), person.actions, person.subject));
     for (const mutual of errors.length === 0 ? data.mutuals : []) {
       const roles = parts(mutual, objects, models);
       warnings.push(...(roles.warnings ?? []));
@@ -86,7 +115,13 @@ export namespace PlaygroundChain {
         break;
       }
       const before = errors.length;
-      const bound = roles.value.flatMap(({ subject, act }) => {
+      const bound = roles.value.flatMap(({ subject, act, role }) => {
+        const chain = chains.get(subject);
+        if (!chain) {
+          errors.push(PlaygroundConstraintRefusal.finding(subject, "cast", subject,
+            "A mutual role has no performer.", "Cast a placed performer."));
+          return [];
+        }
         const binding = MotionInventory.templates.get(act.name);
         if (binding === undefined) {
           errors.push(missingAction(act.name, MotionInventory.missingAction(act.name), subject));
@@ -95,32 +130,32 @@ export namespace PlaygroundChain {
         const result = PlaygroundConstraintRefusal.located(binding.bind(act.params), subject);
         warnings.push(...(result.warnings ?? []));
         if (result.success)
-          return [{ chain: AutoMovieMotionHumanChain.subject(subject), playing: result.value }];
+          return [{ chain, playing: {
+            ...result.value, role, location: playMovement.location, id: `mutual-${++occurrence}`,
+          } }];
         errors.push(...result.errors);
         return [];
       });
       if (errors.length > before) break;
-      joined.push(AutoMovieMotionHumanChain.together(bound));
+      const [first, ...rest] = [...chains.values()].flatMap((chain) =>
+        chain.actions.map(({ id }) => ({ performer: chain.subject, action: id })));
+      for (const track of AutoMovieMotionHumanChain.together(bound))
+        chains.set(track.subject, first ? track.sync({ type: "join", after: [first, ...rest] }) : track);
     }
-    const people: IAutoMovieChain | undefined =
-      chains.length <= 1 ? chains[0] : chains[0]!.with(...chains.slice(1));
-    const head: IAutoMovieChain | undefined = people ?? joined[0];
-    const rest: IAutoMovieChain[] = people === undefined ? joined.slice(1) : joined;
-    if (head === undefined && errors.length === 0 && hold !== true)
+    if (![...chains.values()].some((chain) => chain.actions.length) && errors.length === 0 && hold !== true)
       errors.push(PlaygroundConstraintRefusal.finding(
         data.performers[0]?.subject ?? "composition", "performers.actions", [],
         "The composition has no action.",
         "Add an action to a performer.",
       ));
-    const value: IAutoMovieComposition = head === undefined
-      ? { type: "sequence", parts: [] }
-      : (rest.length === 0 ? head : head.next(...rest)).node;
+    const value = chains;
     return errors.length === 0
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };
   }
 
   export interface IPart {
+    role: string;
     subject: string;
     act: IAutoMovieMotionHumanMutual.IAct;
   }
@@ -151,7 +186,7 @@ export namespace PlaygroundChain {
     const params = PlaygroundObjects.resolve(mutual.params, objects, models);
     if (!params.success) return params;
     const value = binding.record.roles.map((role) => ({
-      subject: mutual.cast[role]!,
+      role, subject: mutual.cast[role]!,
       act: binding.record.act(role, params.value, mutual.cast),
     }));
     return { ...params, value };

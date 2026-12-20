@@ -397,10 +397,13 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 1 }),
         act(
           "fieldGrounder",
-          { hold: 1.8, grounder: { ball: "baseball", partner: "hit", glove: "fielder-glove" } },
+          {
+            set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
+            grounder: { ball: "baseball", partner: { performer: "batter", action: "hit" }, glove: "fielder-glove" },
+          },
           {
             sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
-            catching: { prop: "baseball", hands: ["left"] },
+
           },
         ),
       ]),
@@ -1024,12 +1027,12 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("ca", "f1", 0, 5, 180, [
         act(
           "catchObject",
-          { partner: "th", ball: "handball", intercept: YARD_THROW_SECONDS },
-          { catching: { prop: "handball", hands: ["left", "right"] } },
+          { partner: { performer: "th", action: "th" }, give: 1.15, ball: "handball", intercept: YARD_THROW_SECONDS },
         ),
         act(
           "chestPass",
           {
+            prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
             prop: "handball",
             at: { x: 1.45, y: 1.3, z: 2 },
             flightDuration: YARD_PASS_SECONDS,
@@ -1051,12 +1054,12 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureBeckon"),
         act(
           "catchObject",
-          { partner: "by-pass", ball: "handball", intercept: YARD_PASS_SECONDS },
-          { catching: { prop: "handball", hands: ["left", "right"] } },
+          { partner: { performer: "ca", action: "by-pass" }, give: 1.15, ball: "handball", intercept: YARD_PASS_SECONDS },
         ),
         // He lets the caught ball down to the ground beside his way, so his
         // hands are free to cheer. The aim is the ball's centre as it lands.
         act("chestPass", {
+          prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
           prop: "handball",
           at: { x: 1.1, y: 0.1, z: 2.3 },
           flightDuration: 0.5,

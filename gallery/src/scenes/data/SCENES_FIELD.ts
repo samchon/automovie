@@ -254,6 +254,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "chestPass",
           {
+            prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
             prop: "ball",
             at: { x: 0, y: 1.3, z: 3.45 },
             flightDuration: 0.42,
@@ -268,7 +269,10 @@ export const SCENES_FIELD: readonly IScene[] = [
         }),
         act(
           "highHandContest",
-          { at: { x: 0, y: 1.9, z: 4 } },
+          {
+            at: { x: 0, y: 1.9, z: 4 },
+            prepare: 0.34, attack: 0.55, follow: 0.22, hold: 0.24, relax: 0.34, depth: 0.05, pitch: 7,
+          },
           {
             anchor: "contest",
             sync: {
@@ -297,7 +301,8 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "stageCatch",
           {
-            partner: "chest",
+            partner: { performer: "eli", action: "chest" },
+            give: 1.15,
             ball: "ball",
             hands: ["left", "right"],
             intercept: 0.42,
@@ -305,7 +310,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           {
             // Lower the signalling hand into the receiving pose before the pass.
             sync: { of: "chest", offset: -0.5 },
-            catching: { prop: "ball", hands: ["left", "right"] },
+
           },
         ),
         // Both players' strokes use the same pass cue. The ring centre is

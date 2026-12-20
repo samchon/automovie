@@ -90,8 +90,8 @@ export const SCENES_LABOUR: readonly IScene[] = [
         // short of his chest: the scene's choice, which the bake checks.
         act(
           "stageCatch",
-          { partner: "ky-throw", ball: "apple", hand: "right", intercept: 0.5 },
-          { catching: { prop: "apple", hands: ["right"] } },
+          { partner: { performer: "nel", action: "ky-throw" }, give: 1.15, ball: "apple", hand: "right", intercept: 0.5 },
+
         ),
         act("thumbsUp", { hand: "left" }),
         act("gesture", { kind: "nod" }),

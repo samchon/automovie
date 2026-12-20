@@ -5,24 +5,18 @@ import type {
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanStageProp,
-  IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 import * as Motions from "@automovie/motions";
 import {
+  type AutoMovieMotionHumanChainCore,
   AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanAquatic,
   AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanFace,
   AutoMovieMotionHumanGroup,
-  AutoMovieMotionHumanHandling,
-  AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
-  AutoMovieMotionHumanToolUse,
-  AutoMovieMotionHumanUtensilTasks,
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
@@ -30,6 +24,9 @@ import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
+  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  type Builder<P> = (params: P) => Play;
+
   export interface ISource {
     expression: string;
     public: boolean;
@@ -48,7 +45,7 @@ export namespace MotionInventory {
     name: N;
     family: string;
     source: ISource;
-    bind(params: V, anchor?: string): IAutoMovieResult<IAutoMovieMotionHumanPlaying, IAutoMovieConstraintError, null>;
+    bind(params: V): IAutoMovieResult<Play, IAutoMovieConstraintError, null>;
   }
 
   /**
@@ -150,11 +147,9 @@ export namespace MotionInventory {
   function action<P extends object, const N extends string = string>(
     family: string,
     name: N,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: Builder<P> | undefined,
     expression: string,
     fixed?: undefined,
-    playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
-    playingExpression?: string,
   ): IBinding<N, P>;
   // `const F` keeps a fixed literal's values, such as `{ kind: "dig" }`: a
   // widened `{ kind: string }` fails `Partial<P>`, and inference then falls
@@ -166,18 +161,16 @@ export namespace MotionInventory {
   >(
     family: string,
     name: N,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: Builder<P> | undefined,
     expression: string,
     fixed: F,
   ): IBinding<N, FixedParams<P, F>>;
   function action<P extends object>(
     family: string,
     name: string,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: Builder<P> | undefined,
     expression: string,
     fixed?: Partial<P>,
-    playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
-    playingExpression?: string,
   ): IBinding {
     const required: readonly IRequiredParameter[] | undefined =
       requiredParameters.get(name);
@@ -190,7 +183,7 @@ export namespace MotionInventory {
         ...(fixed === undefined ? {} : { fixed }),
         ...(playingExpression === undefined ? {} : { playing: playingExpression }),
       },
-      bind(params: object, anchor?: string): IAutoMovieResult<IAutoMovieMotionHumanPlaying, IAutoMovieConstraintError, null> {
+      bind(params: object): IAutoMovieResult<Play, IAutoMovieConstraintError, null> {
         const input: Record<string, unknown> = (
           fixed === undefined ? params : { ...params, ...fixed }
         ) as Record<string, unknown>;
@@ -285,7 +278,7 @@ export namespace MotionInventory {
   }
 
   /** A public action template, whatever its parameters. */
-  type Template = IAutoMovieMotionHumanTemplate<never>;
+  type Template = Builder<never>;
 
   /** The members of a public owner that are action templates. */
   type TemplateMember<O> = {
@@ -830,6 +823,7 @@ export namespace MotionInventory {
       throwBall: "throwBall",
       strideThrow: "strideThrow",
       catchObject: "catchObject",
+      fieldGrounder: "fieldGrounder",
     },
     AutoMovieMotionHumanToolUse: {
       useTool: "useTool",
@@ -922,7 +916,7 @@ export namespace MotionInventory {
 
   /** The inputs a template takes. */
   type TemplateParams<T> =
-    T extends IAutoMovieMotionHumanTemplate<infer P> ? P : never;
+    T extends Builder<infer P> ? P : never;
 
   type Names = typeof PUBLIC_NAMES;
 
@@ -954,59 +948,8 @@ export namespace MotionInventory {
     ([owner, members]): IBinding[] =>
       Object.entries(members).map(
         ([member, name]): IBinding => {
-          if (name === "putDown")
-            return action(
-              "actions",
-              name,
-              AutoMovieMotionHumanHandling.putDown,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanHandling.putDownPlaying,
-              "AutoMovieMotionHumanHandling.putDownPlaying",
-            );
-          if (name === "turnFastener")
-            return action(
-              "utensilTasks",
-              name,
-              AutoMovieMotionHumanUtensilTasks.turnFastener,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying,
-              "AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying",
-            );
-          if (name === "useTool")
-            return action(
-              "toolUse",
-              name,
-              AutoMovieMotionHumanToolUse.useTool,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanToolUse.useToolPlaying,
-              "AutoMovieMotionHumanToolUse.useToolPlaying",
-            );
-          if (name === "photograph")
-            return action(
-              "face",
-              name,
-              AutoMovieMotionHumanFace.photograph,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanFace.photographPlaying,
-              "AutoMovieMotionHumanFace.photographPlaying",
-            );
-          if (name === "loadLaundry")
-            return action(
-              "household",
-              name,
-              AutoMovieMotionHumanHousehold.loadLaundry,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanHousehold.loadLaundryPlaying,
-              "AutoMovieMotionHumanHousehold.loadLaundryPlaying",
-            );
-          const template: Template = (
-            Motions as unknown as Record<string, Record<string, Template>>
-          )[owner]![member]!;
+          const template = (Motions as unknown as Record<string, Record<string, Builder<object>>>)
+            [owner]?.[member];
           const family: string =
             name === "handOnHeart" || name === "blownKiss" || name === "blownKissSend"
               ? "emblem"
@@ -1054,7 +997,6 @@ export namespace MotionInventory {
     action("sport", "relayIncoming", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "incoming" }),
     action("sport", "relayOutgoing", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "outgoing" }),
     action("sport", "catcherCrouch", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "catcherCrouch" }),
-    action("sport", "fieldGrounder", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "groundBall" }),
     action("aerial", "frontSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: 1 }),
     action("aerial", "backSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: -1 }),
     action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
