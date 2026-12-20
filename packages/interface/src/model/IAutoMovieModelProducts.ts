@@ -157,14 +157,22 @@ export namespace IAutoMovieModelProducts {
   /** Detached neutral inputs for constructing one skin in another process. */
   export interface ISkinPreparation {
     /**
-     * Identity of the resolved subject, skeleton, construction and producer version.
+     * Identity of the resolved subject, skeleton, bind stations, construction and producer version.
      *
      * @pattern ^sha256:[0-9a-f]{64}$
      */
     readonly identity: string;
     /** Observed and resolved measurements only. Leave unmeasured channels absent. */
     readonly parameters: Omit<IAutoMovieHumanInput.IParameters, "pose">;
+    /** Shared T-pose used by both drawings. */
     readonly skeleton: IAutoMovieHumanSharedSkeleton;
+    /**
+     * Observed native bind stations in canonical metres, when registered.
+     *
+     * Match stations to the T-pose by path and joint identity. Refuse a
+     * construction requiring a correspondence that has not been measured.
+     */
+    readonly bind?: readonly IAutoMovieHumanSharedSkeleton.ILine[];
     readonly construction: Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">;
     readonly jaw?: IAutoMovieHumanInput["jaw"];
   }
