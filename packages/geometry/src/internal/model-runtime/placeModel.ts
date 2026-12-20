@@ -17,6 +17,7 @@ import { floorChains } from "./floorChains";
 import { invertFrame } from "./invertFrame";
 import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
+import { nestedForms } from "./nestedForms";
 import { partSpan } from "./partSpan";
 import { placementExtent } from "./placementExtent";
 
@@ -138,8 +139,13 @@ export function placeModel(
       placed.set(name, item);
       return item;
     }
-    const forms: readonly IModelForm[] = build(shape, !!input.physics && !element.drawn, index);
+    const nested = shape.type === "assembly" ? input.assemblies?.[index] : undefined;
+    if (shape.type === "assembly" && (!nested || element.mass !== undefined ||
+        element.share !== undefined || element.density !== undefined))
+      throw new RangeError(`Assembly ${name} requires its own resolved mass source`);
+    const forms: readonly IModelForm[] = nested ? nestedForms(nested) : build(shape, !!input.physics && !element.drawn, index);
     const item: IModelPlacement = {
+      ...(nested && { nested }),
       element: shape === element.shape ? element : { ...element, shape }, forms, frame: identity(),
     };
     if (link) {

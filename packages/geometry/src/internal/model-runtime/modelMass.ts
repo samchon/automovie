@@ -31,7 +31,7 @@ export function modelMass(
   const masses: Map<string, number> = new Map();
   const centers: Map<string, IAutoMovieVector3> = new Map();
   for (const piece of pieces) {
-    if (piece.element.drawn || !piece.form.volume) continue;
+    if (piece.member !== undefined || piece.element.drawn || !piece.form.volume) continue;
     const name: string = piece.element.id;
     volumes.set(name, (volumes.get(name) ?? 0) + piece.form.volume);
     const center: IAutoMovieVector3 = preparePoint({
@@ -117,7 +117,19 @@ export function modelMass(
   const moments: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart> = new Map();
   let mass: number = 0;
   let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const { element, part, form, frame } of pieces) {
+  for (const { element, part, form, frame, member } of pieces) {
+    if (member !== undefined && !element.drawn) {
+      const { nested, frame: at } = layout.placed.get(element.id)!;
+      if (!nested || !Object.hasOwn(nested.model.masses, member)) continue;
+      const child = nested.moments[member];
+      byPart.set(part.id, nested.model.masses[member]!);
+      if (!Object.hasOwn(nested.moments, member) || !child) continue;
+      const centerOfMass = preparePoint({ position: at.translation, rotation: at.rotation })(child.centerOfMass);
+      moments.set(part.id, { ...child, centerOfMass, inertiaRotation: multiply(at.rotation, child.inertiaRotation) });
+      mass += child.mass;
+      first = add(first, scale(centerOfMass, child.mass));
+      continue;
+    }
     if (!centers.has(part.id)) continue;
     const value: number = masses.get(element.id)! * (form.volume / volumes.get(element.id)!);
     if (!(value >= 0 && Number.isFinite(value))) throw new RangeError(`Invalid mass of ${part.id}`);

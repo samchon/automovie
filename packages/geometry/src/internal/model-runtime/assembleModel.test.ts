@@ -43,6 +43,33 @@ test("a hinged panel includes the parallel axis term and the pull site's lever a
   assert.equal(modelProduct(record, { type: "acoustic" }), "wood");
 });
 
+test("an assembly moves its joints, collision and measured mass without parsing literal ids", (): void => {
+  const model = compile({
+    ...panel, assemblies: { 1: compile(panel) },
+    parts: [{ id: '["unit","leaf"]', shape: { type: "sphere", radius: 0.5 } },
+      { id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+        location: { file: "assembleModel.test.ts", line: 56, column: 54 } } } }],
+    joints: [],
+    connections: [{ child: { part: "unit" }, parent: { part: null, offset: { x: 3 } } }],
+    sites: [{ id: "edge", kind: "handle", at: { part: { path: ["unit", "leaf"] }, align: { x: "max" } } }],
+  });
+  assert.equal(model.model.properties?.mass, 24);
+  assert.equal(model.model.properties?.centerOfMass.x, 2);
+  const nested = model.features.find((f) => f.source.path.length === 2)!;
+  assert.deepEqual(nested.source.path, ["unit", "leaf"]);
+  assert.notEqual(nested.partId, model.model.parts[0]!.id);
+  assert.equal(model.model.affordances.find((site) => site.id === "edge")!.frame.translation.x, 5);
+  const reader = modelReader(model, { tables: ["solids", "pose"], sites: ["edge"] });
+  const sample = reader.read({ type: "solids", parts: ["unit"], state: { [reader.joints[0]!.id]: [90] } });
+  assert.ok(sample.success);
+  assert.equal(sample.value.solids.length, 1);
+  const centre = sample.value.solids[0]!.transform.position;
+  assert.ok(Math.abs(centre.x - 3) < 1e-12 && Math.abs(centre.z + 1) < 1e-12);
+  const posed = reader.read({ type: "pose", state: { [reader.joints[0]!.id]: [90] } });
+  assert.ok(posed.success);
+  assert.ok(Math.abs(posed.value.affordances.find((a) => a.id === "edge")!.frame.translation.z + 2) < 1e-12);
+});
+
 test("independent failed forms keep each authored slot and block dependent placement only", (): void => {
   const invalid: IModelInput = {
     ...panel,

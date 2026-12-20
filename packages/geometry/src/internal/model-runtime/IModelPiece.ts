@@ -7,4 +7,5 @@ export interface IModelPiece {
   readonly part: IAutoMovieModelPart;
   readonly form: IModelForm;
   readonly frame: IAutoMovieTransform;
+  readonly member?: string;
 }

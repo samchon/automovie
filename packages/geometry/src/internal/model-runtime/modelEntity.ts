@@ -91,7 +91,7 @@ export function modelEntity(
       continue;
     }
     if (element.share === 0 || element.mass === 0 || element.density === 0) driven.add(piece.part.id);
-    const link = owners.get(piece.element.id) ?? root;
+    const link = owners.get(piece.part.id) ?? owners.get(piece.element.id) ?? root;
     let group = groups.get(link);
     if (!group) groups.set(link, group = []);
     group.push(piece.part.id);

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieCompilerModel, IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerFinding, IAutoMovieCompilerModel, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieModel, IAutoMovieModelDraw,
   IAutoMovieModelProducts, IAutoMovieModelPublication, IAutoMovieModelReader, IAutoMovieResult,
   IAutoMovieSuppliedModel,
@@ -150,7 +150,18 @@ export function installModel(
         if (!scene.success) return scene;
         return request.run(site, (context) => supplied(context, { type: "content", input: { scene: scene.value } }));
       }
-      return request.run<IModelRecord, Finding>(site, (context: IAutoMovieCompilerQueryContext): Relative<IModelRecord> => {
+      const active = new Set<string>();
+      return request.run<IModelRecord, Finding>(site, (context) =>
+        compileAt(context, tag === "supplied-model" ? "supplied-model" : "model", id, scope, typeof source === "string"));
+
+      function compileAt(
+        context: IAutoMovieCompilerQueryContext, tag: "model" | "supplied-model", id: string,
+        scope: readonly IAutoMovieCompilerOwner[], fallback: boolean = false,
+      ): Relative<IModelRecord> {
+        const key = JSON.stringify([scope.map((item) => [item.type, item.id]), tag, id]);
+        if (active.has(key)) return { success: false, value: null, errors: [
+          familyFinding("model.assembly", "cycle", [], id, "Cyclic nested assembly.", "Remove the recursive member."),
+        ] };
         const member = tag === "model" && context.member("model", id, scope);
         if (member) {
           const raw = member.field("draw")!.value;
@@ -166,17 +177,41 @@ export function installModel(
             const bound: IModelInput = bindModel(context, member, scope, own,
               (input, path, dependency) => issues.take(draw(context, { type: "content", input }), path, dependency),
               issues);
+            const children: Record<number, IModelRecord> = {};
+            for (const [i, part] of bound.parts.entries()) {
+              if (part.shape.type !== "assembly") continue;
+              const use = part.shape.model;
+              const ordinal = bound.partIndices?.[i] ?? i;
+              const target = use.type === "reference" ? use.target : use.type;
+              let chain: readonly IAutoMovieCompilerOwner[] = [...scope,
+                { type: "model", id }, { type: "part", id: part.id }];
+              if (use.type === "reference") {
+                if (use.scope) chain = use.scope;
+                else while (chain.length && !context.member(target, use.id, chain)) chain = chain.slice(0, -1);
+              }
+              active.add(key);
+              try {
+                children[ordinal] = issues.take(compileAt(context, target, use.id, chain),
+                  ["parts", ordinal, "shape", "model"]);
+              } catch (error) {
+                issues.blocked.add(part.id);
+                issues.collect(error, "model.assembly", ["parts", ordinal, "shape", "model"]);
+              } finally {
+                active.delete(key);
+              }
+            }
+            const data = Object.keys(children).length ? { ...bound, assemblies: children } : bound;
             issues.errors.push(...finiteInputs("model.bind", {
               materials: bound.materials, images: bound.images, correction: bound.correction,
             }));
             if (issues.errors.length)
-              placeModel(bound, (shape, physical, index) =>
+              placeModel(data, (shape, physical, index) =>
                 issues.take(form(context, { type: "content", input: { shape, physical } }),
                   ["parts", index, "shape"]), issues);
-            return issues.take(assembly(context, { type: "content", input: bound }));
+            return issues.take(assembly(context, { type: "content", input: data }));
           });
         }
-        const asset = (tag === "supplied-model" || typeof source === "string") &&
+        const asset = (tag === "supplied-model" || fallback) &&
           context.member("supplied-model", id, scope);
         if (!asset) return { success: false, value: null, errors: [
           familyFinding("model.source", "reference", [], id, "Missing model.", "Select a model in this scope."),
@@ -188,7 +223,7 @@ export function installModel(
           entity: { ...input.entity, id },
         };
         return supplied(context, { type: "content", input: { scene, runningGear, asset: input.type === "asset" } });
-      });
+      }
     }
   };
 }

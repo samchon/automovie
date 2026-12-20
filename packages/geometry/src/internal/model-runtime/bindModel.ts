@@ -111,6 +111,9 @@ export function bindModel(
     if (typeof node === "number" && !Number.isFinite(node))
       issues.fail("model.bind", "range", path, "Expected a finite scalar.");
     if (node === null || typeof node !== "object" || ArrayBuffer.isView(node)) return node;
+    // A nested declaration owns its draw and its references. Only its own scope may bind them.
+    if (field === "model" && "type" in node && (node.type === "model" || node.type === "supplied-model"))
+      return node;
     if (Array.isArray(node)) return node.map((item: unknown, i: number): unknown => visit(item, field, [...path, i]));
     if (expression(node)) {
       const measure: IModelMeasure = modelArithmetic(node, read, path);

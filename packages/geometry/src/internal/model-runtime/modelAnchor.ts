@@ -36,12 +36,21 @@ export function modelAnchor(
   let frame: IAutoMovieTransform = placed?.frame ?? copy?.(anchor, resolve) ?? identity();
   let forms: readonly IModelForm[] = placed?.forms ?? [];
   const feature = typeof anchor.part === "object" && anchor.part ? anchor.part.feature : undefined;
-  if (placed && feature !== undefined) {
+  const nestedPath = typeof anchor.part === "object" && anchor.part ? anchor.part.path.slice(1) : [];
+  if (placed && nestedPath.length) {
+    if (!placed.nested) throw new RangeError(`Part ${name} is not an assembly`);
+    const selected = new Set(placed.nested.features.filter(({ source }) =>
+      (feature === undefined || source.feature === feature) && source.path.length === nestedPath.length &&
+      source.path.every((segment, i) => segment === nestedPath[i])).map((entry) => entry.partId));
+    const parts = placed.nested.model.parts;
+    forms = forms.filter((_, i) => selected.has(parts[i]!.id));
+    if (!forms.length) throw new RangeError(`Missing assembly path ${JSON.stringify(nestedPath)}`);
+  } else if (placed && feature !== undefined) {
     const i: number | undefined = typeof feature === "number" ? feature : placed.element.features?.[feature];
     if (i === undefined || !forms[i]) throw new RangeError(`No feature ${feature} on ${name}`);
     forms = [forms[i]!];
   }
-  if (forms.length === 1) {
+  if (forms.length === 1 && (!placed?.nested || nestedPath.length || feature !== undefined)) {
     frame = compose(frame, forms[0]!.frame);
     forms = [{ ...forms[0]!, frame: identity() }];
   }

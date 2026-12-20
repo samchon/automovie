@@ -21,6 +21,7 @@ import { modelMass } from "./modelMass";
 import { modelMaterial } from "./modelMaterial";
 import { modelPartName } from "./modelPartName";
 import { modelSite } from "./modelSite";
+import { placeAssembly } from "./placeAssembly";
 import { placeModel } from "./placeModel";
 
 export function assembleModel(
@@ -39,7 +40,16 @@ export function assembleModel(
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const surfaces: Map<string, AutoMovieModelMaterial> = new Map();
   const physics = input.physics;
-  for (const [name, { element, forms, frame }] of layout.placed) {
+  const images = [...input.images];
+  const names = new Set([...input.joints, ...input.sites].map((entry) => entry.id));
+  const mounts: ReturnType<typeof placeAssembly>[] = [];
+  for (const [name, placement] of layout.placed) {
+    const { element, forms, frame, nested } = placement;
+    if (nested) {
+      mounts.push(placeAssembly(placement, nested,
+        { used, names, images, materials, pieces, features, cells, solids, surfaces, physical: !!physics }));
+      continue;
+    }
     const material: string = modelMaterial(element, materials);
     const surface: AutoMovieModelMaterial | undefined = element.surface ?? physics?.material;
     for (const [index, form] of forms.entries()) {
@@ -73,6 +83,7 @@ export function assembleModel(
   const assembly = modelJoints(input, layout, pieces);
   const { joints, affordances, owners } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
+  for (const mount of mounts) mount(assembly, contacts);
   for (const [i, site] of input.sites.entries()) {
     let value: IAutoMovieAffordance;
     try {
@@ -81,8 +92,19 @@ export function assembleModel(
       issues.collect(error, "model.site", ["sites", i]);
       continue;
     }
+    const reference = site.at.part;
+    let part: string | null = modelPartName(reference);
+    if (reference && typeof reference !== "string" && reference.path.length > 1) {
+      const ids = features.filter(({ source }) => reference.path.length === source.path.length &&
+        reference.path.every((name, index) => name === source.path[index]) &&
+        (reference.feature === undefined || source.feature === reference.feature)).map((entry) => entry.partId);
+      const carriers = new Set(ids.map((id) => owners.get(id) ?? owners.get(reference.path[0])));
+      if (carriers.size !== 1) throw new RangeError(`Select a single carrier for site ${site.id}`);
+      part = ids[0]!;
+      const rides = owners.get(part);
+      if (site.rides === undefined && rides) value.rides = rides;
+    }
     affordances.push(value);
-    const part: string | null = modelPartName(site.at.part);
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
       normal: rotateVector(value.frame.rotation, { x: 0, y: 1, z: 0 }) });
   }
@@ -112,7 +134,7 @@ export function assembleModel(
   }
   const { entity, sites } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution);
   const model: IAutoMovieCompiledModel = {
-    id: input.id, name: input.name, archetype: input.family, parts, materials, images: [...input.images],
+    id: input.id, name: input.name, archetype: input.family, parts, materials, images,
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
     entity, material: physics?.material ?? null, contact: physics?.outcome ?? null,
     friction: null, kineticFriction: null, restitution,

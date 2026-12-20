@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelDraw } from "../model-draw/IModelDraw";
+import type { IModelRecord } from "./IModelRecord";
 
 export interface IModelInput extends IModelDraw {
   readonly id: string;
@@ -13,6 +14,8 @@ export interface IModelInput extends IModelDraw {
   readonly family: string;
   readonly parts: readonly IAutoMovieModelElement[];
   readonly partIndices?: readonly number[];
+  /** Child products by declaration ordinal, before repeat expansion. */
+  readonly assemblies?: Readonly<Record<number, IModelRecord>>;
   readonly connections: readonly IAutoMovieModelConnection[];
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly repeats?: readonly IAutoMovieModelRepeat[];

@@ -114,6 +114,7 @@ export function expandModel(input: IModelInput): {
 
     function rewrite(value: object, field: string): void {
       if (ArrayBuffer.isView(value)) return;
+      if (field === "model" && "type" in value) return;
       const which = "copy" in value ? value.copy : undefined;
       if (row && "part" in value && value.part === null) {
         const i = indexOf(row, which);
