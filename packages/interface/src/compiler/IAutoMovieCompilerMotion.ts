@@ -32,6 +32,8 @@ import type {
   IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
   IAutoMovieMotionDefinition,
+  IAutoMovieMotionFrameTargetRoot,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionInterval,
   IAutoMovieMotionMoved,
@@ -308,6 +310,28 @@ export interface IAutoMovieCompilerMotion {
     request: IAutoMovieCompilerMotion.IPenetration,
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IDepths, IAutoMovieCompilerFinding, null>;
 
+  /**
+   * Read the minimum signed gap to the prop across selected segments.
+   *
+   * Return metres, positive for separation and negative for penetration.
+   * Refuse unavailable shapes or frames. Skip self-collision work.
+   */
+  rigidGap(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IRigidGap,
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Compare two frames at one instant or on a regular sampling grid.
+   *
+   * Return the earliest sampled maximum. Refuse missing frames, including
+   * a missing orientation when the requested measurement depends on it.
+   */
+  compareFrames(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IFrameComparison,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
+
   /** Bind externally recorded particles to panel charts without running a cloth solve. */
   garment(
     input: IAutoMovieCompilerMotion.IGarment,
@@ -400,13 +424,22 @@ export interface IAutoMovieCompilerMotion {
 
 export declare namespace IAutoMovieCompilerMotion {
   /** Body segments and a rigid probe carried by a prop on the same clock. */
-  export interface IPenetration {
+  export interface IRigidProbe {
     readonly subject: string;
     /** Nonempty selection of the performer's own bones, excluding descendants unless named. */
     readonly bones: readonly AutoMovieHumanoidBone[];
     readonly prop: string;
     /** Shape in the named prop's local frame. */
     readonly shape: IAutoMoviePhysicalShape;
+  }
+
+  /** One signed separation at a chosen side of a contact transition. */
+  export interface IRigidGap extends IRigidProbe {
+    readonly instant: IAutoMoviePerformanceReader.IInstant;
+  }
+
+  /** Sample both ends of the interval and any supplied action keys. */
+  export interface IPenetration extends IRigidProbe {
     readonly interval: IAutoMovieMotionInterval;
     readonly rate: IAutoMovieProductionFrameRate;
     /** Additional performance seconds, including off-grid action keys. */
@@ -419,6 +452,37 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly self: number;
     /** Selected segments against the moving rigid probe. */
     readonly rigid: number;
+  }
+
+  /** A retained frame, a named subject's root or a fixed world frame. */
+  export type ComparisonFrame =
+    | IAutoMoviePerformanceReader.IFrameRequest
+    | Required<IAutoMovieMotionFrameTargetRoot>
+    | IAutoMovieMotionFrameTargetWorld;
+
+  /** Start at the opening and step by one frame through the last on-grid instant at or before the end. */
+  export interface ISampling {
+    readonly interval: IAutoMovieMotionInterval;
+    readonly rate: IAutoMovieProductionFrameRate;
+  }
+
+  /** Compare origins, relative displacement or the directions of two axes. */
+  export interface IFrameComparison {
+    readonly first: ComparisonFrame;
+    readonly second: ComparisonFrame;
+    /**
+     * Distance between origins in metres, drift of the first origin in the
+     * second frame from its opening position in metres, or angle between
+     * the two positive Y axes in degrees.
+     */
+    readonly measure: "distance" | "drift" | "tilt";
+    readonly at: IAutoMoviePerformanceReader.IInstant | ISampling;
+  }
+
+  /** One observation, with the time on the retained performance clock. */
+  export interface IPeak {
+    readonly value: number;
+    readonly filmSecond: number;
   }
 
   /** Recorded particle positions with independent drawing vertices at chart seams. */
