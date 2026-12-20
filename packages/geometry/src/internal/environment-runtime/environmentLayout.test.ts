@@ -9,6 +9,8 @@ import { test } from "vitest";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { createRandom } from "../counter-random/createRandom";
+import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
 import { environmentAttempt } from "./environmentAttempt";
 import { environmentGround } from "./environmentGround";
@@ -24,6 +26,19 @@ function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentSt
   return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
     (data: unknown): string => "sha256:" + createHash("sha256").update(serialize(data)).digest("hex"));
 }
+
+test("a planting count selects a stable prefix of separated points inside its disk", (): void => {
+  const disk = { type: "disk", center: { x: 0, z: 0 }, radius: 5 } as const;
+  const sample = (count?: number) => plantingPoints(disk, 1, createRandom("1234567890abcdef"),
+    (p) => p.x <= 2, count);
+  const all = sample();
+  assert.ok(all.length > 3);
+  assert.deepEqual(sample(3), all.slice(0, 3));
+  for (const [i, p] of all.entries()) {
+    assert.ok(p.x <= 2 && Math.hypot(p.x, p.z) <= disk.radius);
+    for (const q of all.slice(0, i)) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) >= 1);
+  }
+});
 
 test("a shifted terrain uses one grade for the road, route, ground and display", (): void => {
   const finish = { color: "#778899" };

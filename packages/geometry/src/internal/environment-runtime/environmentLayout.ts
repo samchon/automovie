@@ -27,6 +27,7 @@ import { environmentPassage } from "./environmentPassage";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { terrainPatches } from "./terrainPatches";
+import { terrainPlantings } from "./terrainPlantings";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -109,6 +110,8 @@ export function environmentLayout(
       case "terrain": {
         const terrain = prepared.get(id)!;
         terrain.emit();
+        if (body.plantings?.length) terrainPlantings(builder, id, frame, source.seed, body.plantings,
+          terrain.drawing, terrain.exclusions);
         space(owner, path, terrain.patches);
         const box = state.collisions.find((s) => s.entryId === owner && s.partId === null)?.bounds ?? null;
         placements.push({ id: owner, entryId: id, frame, path, iterations: [], model: null, formKey: digest(terrain.drawing),
