@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
@@ -52,4 +53,27 @@ test("reports independent invalid body, tack and tempo inputs", () => {
   assert.ok(!result.success);
   for (const field of ["withersHeight", "stirrupDrop", "tempo"])
     assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+});
+
+test("declares measured ear bones and maps the trunk oval forward along local +Y", () => {
+  const compiled = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeHorse.create(EQUID_INPUTS.horse, 3),
+  ));
+  const entity = compiled.model.entity;
+  assert.ok(entity);
+  const bones = new Map(entity.rig.bones.map((bone) => [bone.bone, bone]));
+  for (const id of ["leftEar", "rightEar"] as const) {
+    assert.ok(compiled.model.parts.some((part) => part.id === id), id);
+    const bone = bones.get(id);
+    assert.ok(bone, id);
+    assert.equal(bone.parent, "head");
+    assert.equal(bone.joint.type, "spherical");
+    assert.equal(bone.joint.limit.type, "free");
+  }
+  const trunk = bones.get("trunk");
+  assert.ok(trunk);
+  const forward = AutoMovieGeometryQuaternion.rotateVector(trunk.rest.rotation, { x: 0, y: 1, z: 0 });
+  const localZ = AutoMovieGeometryQuaternion.rotateVector(trunk.rest.rotation, { x: 0, y: 0, z: 1 });
+  assert.ok(Math.abs(forward.x) <= 1e-9 && Math.abs(forward.y) <= 1e-9 && Math.abs(forward.z - 1) <= 1e-9);
+  assert.ok(Math.abs(localZ.x) <= 1e-9 && Math.abs(localZ.y + 1) <= 1e-9 && Math.abs(localZ.z) <= 1e-9);
 });

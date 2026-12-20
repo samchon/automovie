@@ -201,7 +201,7 @@ export namespace AutoMovieMotionEquineRide {
     const { depth, ...breath } = props;
     return {
       ...breath,
-      ribcage: "ribcage-breathing",
+      ribcage: "trunk",
       nostrils: ["leftNostril", "rightNostril"],
       coupled: { gaits: ["canter", "gallop"], effector: "leftFore", depth },
     };

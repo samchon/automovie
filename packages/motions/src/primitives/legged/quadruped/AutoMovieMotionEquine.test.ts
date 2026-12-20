@@ -58,7 +58,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
   ["baulk", () => AutoMovieMotionEquine.baulk({ ...phases(), drop: 0.02, back: 0.12 })],
   ["setBack", () => AutoMovieMotionEquine.setBack({ ...phases(), pitch: 20 })],
   ["air", () => AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, air: "pesade" })],
-  ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, gather: 0.06, tuckHind: [20, -55, 35, 0] })],
+  ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, gather: 0.06, tuckHind: [20, 55, 35, 0] })],
   ["capriole", () => AutoMovieMotionEquine.capriole({ ...phases(), gather: 0.06, tuckFore: [-20, 50, 70, 0], kick: [20, -15, 5, 0] })],
   ["bow", () => AutoMovieMotionEquine.bow({ ...sided(), stretch: 0.3 })],
   ["stepAside", () => AutoMovieMotionEquine.stepAside({ ...sided(), lift: 0.08, width: 0.4 })],
@@ -93,7 +93,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
   ["kneel", () => AutoMovieMotionEquine.kneel(phases())],
   ["lie", () => AutoMovieMotionEquine.lie({ ...phases(), side: "left" })],
   ["lift", () => AutoMovieMotionEquine.lift({ ...limbed(), fold: [-20, 35, 50, 0] })],
-  ["cowKick", () => AutoMovieMotionEquine.cowKick({ ...sided(), fold: [-20, -45, 25, 0] })],
+  ["cowKick", () => AutoMovieMotionEquine.cowKick({ ...sided(), fold: [-20, 45, 25, 0] })],
   ["rest", () => AutoMovieMotionEquine.rest({ ...sided(), forward: 0.05 })],
   ["paw", () => AutoMovieMotionEquine.paw({ ...sided(), strokes: 2, ahead: 0.12, behind: 0.08 })],
   ["stamp", () => AutoMovieMotionEquine.stamp({ ...limbed(), height: 0.12 })],
@@ -129,8 +129,9 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
     assert.ok(frame);
     return frame;
   };
+  // The trunk oval runs along its local +Y axis from loin (-Z) to shoulder (+Z).
   const forward = (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
   /** Degrees the trunk's forward axis rises from the start to the middle of the hold. */
   const pitched = (movement: IAutoMovieMotionMovement): number => {
     const [start, held] = [trunk(movement, () => 0), trunk(movement, () => HOLD)];
@@ -223,14 +224,14 @@ const FACE_ACTS: readonly ActCase[] = [
   ["muzzle", () => AutoMovieMotionEquineFace.muzzle({ ...phases(), point: { x: 0.3, y: 0.8, z: 0.6 } })],
   [
     "threaten",
-    () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, turns: { neck: [0, 10, 0], head: [0, 5, 0] } }),
+    () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, turns: { neck: [0, 10, 0], head: [-5, 0, 0] } }),
   ],
   [
     "respond",
     () => {
       return AutoMovieMotionEquineFace.respond({
         ...horseSubject(), cue: 0, latency: 0.2, entry: 0.2, hold: 0.8, exit: 0.2, pinned,
-        turns: { neck: [0, 10, 0], head: [0, 5, 0] },
+        turns: { neck: [0, 10, 0], head: [-5, 0, 0] },
       });
     },
   ],
@@ -263,7 +264,7 @@ const QUADRUPED_ACTS: readonly QuadCase[] = [
       start: 0,
       cue: 0.5,
       focused: 1,
-      turns: { head: [0, 20, 0] },
+      turns: { neck: [0, 20, 0] },
       seated: 2,
     })],
   ["shake", () =>
@@ -314,7 +315,7 @@ test("legged pose compiles authored keys on the horse rig", (): void => {
     ...horseSubject(),
     keys: [
       { time: 0, posture: "stand" },
-      { time: 1, posture: "stand", turns: { head: [0, 12, 0] } },
+      { time: 1, posture: "stand", turns: { neck: [0, 12, 0] } },
     ],
   });
   const plan = playMovementRig(movement, HORSE);
