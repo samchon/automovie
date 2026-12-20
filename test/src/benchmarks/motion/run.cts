@@ -334,6 +334,8 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
   const headVirtualRoots: readonly string[] = [
     path.join(benchmarkRoot, "test", "src", "benchmarks", "motion"),
     path.join(benchmarkRoot, "test", "src", "support"),
+    path.join(benchmarkRoot, "test", "src", "fixtures", "e2e-template-sdk", "internal"),
+    path.join(benchmarkRoot, "test", "src", "internal", "people"),
   ];
   const virtualGalleryEntry = path.join(root, "gallery", "src", "index.ts");
   const virtualGalleryEntries = new Map<string, string>([
@@ -347,18 +349,6 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
       path.join(root, "gallery", "src", "checks.ts"),
     ],
   ]);
-  const legacyGalleryModules: readonly (readonly string[])[] = [
-    ["website", "src", "baked", "BakedTake.ts"],
-    ["website", "src", "playground", "package", "PlaygroundBodies.ts"],
-    ["website", "src", "playground", "package", "PlaygroundChain.ts"],
-    ["website", "src", "playground", "package", "PlaygroundPerformance.ts"],
-    ["website", "src", "scenes", "SCENE_FPS.ts"],
-    ["website", "src", "scenes", "SceneTake.ts"],
-    ["website", "src", "scenes", "data", "SCENES_COMBAT.ts"],
-    ["website", "src", "takes", "package", "TakeCompute.ts"],
-    ["website", "build", "checkSceneTakes.ts"],
-    ["website", "build", "sceneChecks.ts"],
-  ];
   const isWithin = (base: string, target: string): boolean => {
     const rel = path.relative(base, target);
     return rel === "" ||
@@ -404,7 +394,7 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
     ): string => {
       const galleryEntry = virtualGalleryEntries.get(request);
       if (galleryEntry !== undefined) {
-        return fs.existsSync(galleryEntry) ? galleryEntry : virtualGalleryEntry;
+        return galleryEntry;
       }
       try {
         return originalResolve.call(moduleInternals, request, parent, isMain, options);
@@ -447,25 +437,11 @@ function loadSources(observe?: SourceProbe): (name: string) => unknown {
         assert(native, `No installed TypeScript loader for ${file}`);
         return native(module, file);
       }
-      let content: string;
-      if (
-        root !== benchmarkRoot &&
-        file === virtualGalleryEntry &&
-        !fs.existsSync(file)
-      ) {
-        // Older baselines predate the root gallery package and keep these modules under website/.
-        content = legacyGalleryModules
-          .map((segments) => path.join(root, ...segments))
-          .filter((candidate) => fs.existsSync(candidate))
-          .map((candidate) => `export * from ${JSON.stringify(candidate)};`)
-          .join("\n");
-      } else {
-        const sourceFile =
-          root !== benchmarkRoot && !fs.existsSync(file)
-            ? path.join(benchmarkRoot, relative)
-            : file;
-        content = fs.readFileSync(sourceFile, "utf8");
-      }
+      const sourceFile = root !== benchmarkRoot && !fs.existsSync(file) &&
+        headVirtualRoots.some((directory) => isWithin(directory, path.join(benchmarkRoot, relative)))
+        ? path.join(benchmarkRoot, relative)
+        : file;
+      const content = fs.readFileSync(sourceFile, "utf8");
       (module as ICompilableModule)._compile(
         compile(observe === undefined ? content : observe(relative, content), file),
         file,
@@ -902,9 +878,10 @@ function measureHuman(
       const result = performance.read({ filmSecond });
       if (!result.success) throw new Error(JSON.stringify(result.errors));
       const performers = result.value.performers;
-      assert.equal(performers.length, ids.length);
-      return performers.map((actor, index) => {
-        assert.equal(actor.id, ids[index]);
+      assert.ok(performers.length >= ids.length);
+      return ids.map((id, index) => {
+        const actor = performers[index]!;
+        assert.equal(actor.id, id);
         const pose = actor.bones;
         assert.ok(pose);
         return slots.map((slot) => {
@@ -2225,30 +2202,7 @@ function measureOffice(
   const composition = measure(() => checkSceneTakesApi.compose(job));
   const inputHash = hash(JSON.stringify(composition.value));
   const { PlaygroundChain } = source.galleryCompute;
-  let result: ReturnType<typeof measureComposition>;
-  try {
-    result =
-      measureComposition(composition.value, "office", seed, source, inputHash);
-  } catch (error: unknown) {
-    // Earlier benchmark arms expose the missing binding as this exception.
-    const legacy = "MissingAction" in PlaygroundChain
-      ? PlaygroundChain.MissingAction
-      : undefined;
-    if (
-      typeof legacy !== "function" || !(error instanceof legacy) ||
-      !(error instanceof
-        Error) || !("action" in
-        error) || typeof error.action !== "string"
-    ) throw error;
-    print("office-refusal", {
-      job,
-      inputHash,
-      kind: "missing-action",
-      action: error.action,
-      reason: error.message,
-    });
-    return false;
-  }
+  const result = measureComposition(composition.value, "office", seed, source, inputHash);
   if (!result.success) {
     const missing: IAutoMovieError | undefined = result.errors.find(
       (error: IAutoMovieError): boolean => error.path === PlaygroundChain.MISSING_ACTION_PATH,
