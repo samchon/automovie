@@ -13,6 +13,7 @@ import { test } from "vitest";
 import { bindEntity } from "./bindEntity";
 import { prepareMovementClock } from "./prepareMovementClock";
 import { publishFootfalls } from "./publishFootfalls";
+import { sampleRoute } from "./sampleRoute";
 
 const reference = { type: "reference", target: "supplied-model", id: "rig" } as const;
 const x = { x: 1, y: 0, z: 0 };
@@ -43,6 +44,31 @@ const gait: Omit<IAutoMovieMotionMovementGait, "model"> = {
       bob: 0, nod: { timing: "support", range: 0 },
     } } },
 };
+
+test("companions distinguish rank, world and leader offsets and delay on a slower course", () => {
+  const leader = { ...gait, type: "legged" as const, model: reference, trajectory: {
+    start: { x: 1, z: 2, heading: 90 }, cruise: 0.75, startSpeed: 0.75, endSpeed: 0.75,
+    legs: [{ kind: "straight" as const, length: 6 }],
+  } };
+  const follow = prepareMovementClock({ ...gait, model: reference, trajectory: {
+    type: "beside", leader, offset: { x: 1, z: -2 },
+  } });
+  const team = prepareMovementClock({ ...gait, model: reference, trajectory: {
+    type: "hitched", leader, spacing: 2, spacings: -0.5, ranks: 1, length: 3, ahead: 0.25,
+  } });
+  const cut = prepareMovementClock({ ...gait, model: reference, trajectory: {
+    type: "beside", leader, offset: { x: 1, z: -2 }, frame: "world", delay: 0.25,
+  } });
+  assert.ok(follow?.stride && team?.stride && cut?.stride);
+  for (const [stride, x, z] of [[follow.stride, -1, 1], [team.stride, 4.25, 3], [cut.stride, 2, 0]] as const) {
+    const point = sampleRoute(stride.route, stride.start + 1).frame.position;
+    assert.ok(Math.abs(point.x - x - 0.75) < 1e-12 && Math.abs(point.z - z) < 1e-12);
+    assert.equal(stride.period, 1);
+  }
+  assert.equal(cut.start, 0.25);
+  assert.equal(cut.end, 8.25);
+  assert.equal(follow.end, 8);
+});
 
 test("a measured footfall clock needs neither a model nor a ground reader", () => {
   const { trajectory, table } = gait;

@@ -16,6 +16,7 @@ import type {
 
 import type { IJerkProfile } from "../path-timing/IJerkProfile";
 import type { prepareFlight } from "./prepareFlight";
+import type { prepareLeggedTarget } from "./prepareLeggedTarget";
 import type { IRoute } from "./IRoute";
 import type { IStrideClock } from "./IStrideClock";
 
@@ -36,6 +37,7 @@ export interface IEntityClock {
 
 export namespace IEntityClock {
   export interface IInputs {
+    readonly readPerformance?: Parameters<typeof prepareLeggedTarget>[1];
     readonly trajectory?: IAutoMovieMotionTrajectory.IPlan;
     readonly track?: IAutoMovieGeometryPath;
     readonly offset?: number;

@@ -91,7 +91,7 @@ export function solveMovement(
     return bindPlacedMovement(occurrence, movement, readPerformance?.());
   if (movement.type === "entity" && movement.travels?.some((travel) => travel.type === "sway"))
     return bindSway(request, occurrence, movement);
-  const result = bindMovement(request, occurrence, movement);
+  const result = bindMovement(request, occurrence, movement, { readPerformance });
   if (!result.success) return { type: "movement", occurrence, value: {
     ...result,
     errors: result.errors.map((error) => error.source?.domain === "constraint" && error.source.kind === "temporal"

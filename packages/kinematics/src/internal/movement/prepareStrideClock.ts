@@ -14,6 +14,7 @@ import { prepareRoute } from "./prepareRoute";
 // controller ticks. Preserve one clock across every limb and publication.
 export function prepareStrideClock(
   source: Timing.ICourse, tempo: number | undefined, withers?: number,
+  companion?: IStrideClock["companion"],
 ): IStrideClock | null {
   const { table, trajectory } = source;
   if (source.cues?.length || source.transition || (source.seed !== undefined && tempo === undefined) ||
@@ -27,8 +28,11 @@ export function prepareStrideClock(
   const name: string = table.order[0]!;
   const gait = table.gaits[name];
   if (!gait || !Object.hasOwn(table.gaits, name)) return null;
-  const speed: number = trajectory.cruise / scale;
   const rows = gait.rows;
+  if (!rows.length) return null;
+  // At heel a slower leader shortens the distance between footfalls.
+  // Keep the slowest measured cadence and the actual route speed.
+  const speed = Math.max(companion ? rows[0]!.speed : 0, trajectory.cruise / scale);
   if (rows.some((row, i) => !(row.speed > 0 && (!i || row.speed > rows[i - 1]!.speed) &&
     row.stride > row.deviation && row.deviation >= 0 && row.stance > 0 && row.stance < row.stride))) return null;
   const high: number = rows.findIndex((r) => r.speed >= speed);
@@ -94,5 +98,6 @@ export function prepareStrideClock(
   }
   stances.sort((x, y) => x.start - y.start);
   instants.sort((x, y) => x.time - y.time);
-  return { start, end, period, gait, route, strides, stances, instants };
+  return { start, end, period, gait, route, strides, stances, instants,
+    ...(companion ? { companion: { start: companion.start, delay: companion.delay } } : {}) };
 }

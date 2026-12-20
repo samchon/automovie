@@ -21,12 +21,13 @@ export function bindMovement(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   source: IEntityClock["source"],
-  options: { stride?: IStrideClock; dimensions?: IEntityClock.IInputs["dimensions"]; ackermann?: boolean } = {},
+  options: { stride?: IStrideClock; dimensions?: IEntityClock.IInputs["dimensions"]; ackermann?: boolean;
+    readPerformance?: IEntityClock.IInputs["readPerformance"] } = {},
 ): IAutoMovieResult<IAutoMovieMotionMoved.IBody, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null> {
   type Finding = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
   const errors: Finding[] = [];
   let entity: IAutoMovieEntity | null = null;
-  let inputs: IEntityClock.IInputs = { dimensions: options.dimensions };
+  let inputs: IEntityClock.IInputs = { dimensions: options.dimensions, readPerformance: options.readPerformance };
   if (source.type === "entity" || source.type === "vehicle") {
     const flight = source.type === "entity" && source.course?.type === "flight" ? source.course : undefined;
     for (const [i, drive] of (source.travels ?? []).entries()) {
@@ -52,7 +53,7 @@ export function bindMovement(
     } else entity = model.value;
     if (model.success && source.type === "legged" && !inputs.dimensions) {
       const result = request.model.product(ref, { type: "dimensions" });
-      if (result.success) inputs = { dimensions: result.value };
+      if (result.success) inputs = { ...inputs, dimensions: result.value };
       else for (const error of result.errors)
         errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));
     }
@@ -106,6 +107,16 @@ export function bindMovement(
     })
     : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
   if (errors.length) return { success: false, value: null, errors };
+  if (source.type === "legged" && "type" in source.trajectory) {
+    if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence, "trajectory",
+      source.trajectory.type, "The follower needs a steady straight leader course, finite spacings and an admitted gait.", "service")] };
+    const leader = source.trajectory.leader;
+    if (leader.type === "legged" || leader.type === "entity" || leader.type === "vehicle") {
+      const placed = bindMovement(request, { ...occurrence, path: [...occurrence.path, "trajectory", "leader"] },
+        leader, { readPerformance: options.readPerformance });
+      if (!placed.success) return placed;
+    }
+  }
   if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence,
     "movement", source.type, "No supported clock for the requested course, gait or joint schedule.", "service")] };
   try {
