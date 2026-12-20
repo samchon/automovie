@@ -1,0 +1,29 @@
+import type {
+  IAutoMovieCompiledModel, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { of } from "../rigid-transforms/transform/of";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic/midpoint";
+import { equals } from "../vectors/vector3";
+import type { IResolvedLine } from "./IResolvedLine";
+
+// MuJoCo da8449a12f4c src/engine/engine_vis_visualize.c:273-311,
+// test/engine/engine_vis_visualize_test.cc:282-348. Our cylinder uses
+// local Y and full height. Its mass stays with the rest assembly.
+export function drawLine(
+  part: IAutoMovieModelPart, line: IAutoMovieCompiledModel.ILine, resolved: IResolvedLine,
+  turn: (direction: IAutoMovieVector3) => IAutoMovieQuaternion,
+): IAutoMovieModelPart {
+  const { from, to, length: height } = resolved.span;
+  const center: IAutoMovieVector3 = {
+    x: midpoint(from.x, to.x), y: midpoint(from.y, to.y), z: midpoint(from.z, to.z),
+  };
+  if (equals(center, from) || equals(center, to) ||
+    ![center.x, center.y, center.z].every(Number.isFinite))
+    throw new RangeError(`Line ${line.id} has no representable midpoint`);
+  return {
+    ...part,
+    geometry: { type: "primitive", shape: { type: "cylinder", radius: line.radius, height } },
+    transform: of(center, turn(resolved.direction)),
+  };
+}
