@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the side-on trunk turn, gaze at target, aimed bow reach and string slide grip through the layered action; the compiler solves the raise and draw.
+Composes an entered-posture overlay on `raise`, `draw` and `drawn` phases combining a side-on `Trunk.turn`, `Look.at` gaze, bow-arm `Reach.arm` on the authored sight `line`, bow carry, `Grip.drive` sliding the bow `string` and curled drawing digits.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal phase durations with default draw one and hold 0.5, plus proportional sight-line targets and grip-drive travel or anchor distance from authored values, without computing bow deformation.
+Accepts authored `raise`, `draw`, `hold`, `line` and optional `drawTravel` directly, falling back only to a proportional anchor target on `line` for the compiler to measure string travel and limb kinematics.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanArchery.drawBow: Composes the side-on trunk turn, gaze at target, aimed bow reach and string slide grip through the layered action; the compiler solves the raise and draw. The feature case `archery-draw` in `packages/motions/src/executable/cases/feature/archeryFeatures.ts` has an archer stand, take a horse bow by its grip in the left hand, take a 0.78 m arrow with `quiverDraw`, `nock` it and `drawBow`. It requires the right hand's `gripRight` socket to meet the bow's `string` site within the shared site tolerance at `drawn`, and `draw` to come no later than `drawn`. It does not read the draw length or the line of aim.
+The runtime case `drawBow brings the drawing hand onto the string at full draw` in `packages/motions/src/templates/archery/AutoMovieMotionHumanArchery.test.ts` compiles `AutoMovieMotionHumanArchery.drawBow` through `AutoMovieCompiler` and checks `draw` before `drawn` plus `gripRight` meeting `bow.string` within site tolerance at `drawn`.

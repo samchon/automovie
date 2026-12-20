@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes grabbing the holstered firearm grip and lifting it clear through the handling template's pick-up; the compiler solves the hand contact and draw.
+Delegates to `AutoMovieMotionHumanHandling.pickUp` targeting the pistol's `grip` handle with the documented 0.15 m vertical clearance lift and names the resulting play `"draw"`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Spreads the cited HUMAN_FIREARM_DRAW preset values onto the authored params and forwards to Handling.pickUp, without computing the draw path.
+Forwards only the authored `prop` and `hand` fields with the explicit `"grip"` handle and 0.15 m lift into the pickup declaration; the compiler computes reach timing, grasp closure and lift trajectory.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFirearm.draw: Composes grabbing the holstered firearm grip and lifting it clear through the handling template's pick-up; the compiler solves the hand contact and draw. It promises the firearm taken by its grip and lifted 0.15 m clear. The feature case `firearm-draw` in `packages/motions/src/executable/cases/feature/firearmFeatures.ts` draws a pistol from beside the right hip, and requires the right hand gripping it at the film end and its `grip` site risen by at least 0.15 m less the site tolerance from the film start to the film end.
+The runtime case `draw takes the pistol grip and lifts it 15 cm clear` in `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` compiles `AutoMovieMotionHumanFirearm.draw` through `AutoMovieCompiler` and verifies the right-hand grip at film end plus at least 0.15 m vertical lift of `gun.grip`.

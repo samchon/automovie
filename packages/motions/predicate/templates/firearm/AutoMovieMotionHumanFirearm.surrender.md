@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes raise and surrendered phases with both flat palms reaching behind the head and a head yield; the compiler solves both arm reaches and head contact.
+Declares `raise` and `surrendered` phases over the entered base with paired left and right flat-hand `Reach.arm` touch goals targeting each side's `behindHead` place through `end`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Writes literal raise 0.8 and default hold two phases and two behind-head place goals with touch and contact align, from the authored hold, without solving hands.
+Passes only the authored `raise` and `hold` durations into the fixed `surrendered` hold and symbolic `behindHead` place targets; the compiler solves both arm paths and head contacts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFirearm.surrender: Composes raise and surrendered phases with both flat palms reaching behind the head and a head yield; the compiler solves both arm reaches and head contact. It promises both open hands laid on the head by `surrendered` and kept there. The feature case `firearm-surrender` in `packages/motions/src/executable/cases/feature/firearmFeatures.ts` surrenders for 1.2 s and requires a contact of each hand open from `surrendered` to the film end; it does not name the surface each hand bears on.
+The runtime case `surrender keeps both palms behind the head through the hold` in `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` compiles `AutoMovieMotionHumanFirearm.surrender` through `AutoMovieCompiler` and checks decisive `surrendered` plus sustained `leftHand` and `rightHand` contacts until film end.

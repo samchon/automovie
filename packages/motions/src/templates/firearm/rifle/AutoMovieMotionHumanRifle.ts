@@ -22,6 +22,8 @@ export namespace AutoMovieMotionHumanRifle {
   export interface IRifleAction {
     rifle: string;
     hand?: AutoMovieHumanSide;
+    /** Support-hand fore-end affordance id on the rifle; `"foreEnd"` when absent. */
+    foreEnd?: string;
     goal: IAutoMovieMotionFrameTarget;
     /** Signed trunk turn from the hips in degrees. */
     yaw: number;
@@ -186,8 +188,8 @@ export namespace AutoMovieMotionHumanRifle {
             prop: p.rifle, sides: [support], start: "start", end: "end",
           }),
           otherwise: AutoMovieMotionHumanGrip.on({
-            side: support, target: { type: "site", entity: p.rifle, site: "foreEnd" },
-            along: "nearest", time: decisive, take: false,
+            side: support, target: { type: "site", entity: p.rifle, site: p.foreEnd ?? "foreEnd" },
+            time: decisive, take: false,
           }),
         },
         ...effects,

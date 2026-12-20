@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the held rammer head's insertion down the muzzle and withdrawal; the compiler solves the bore stroke and contact.
+Delegates to `AutoMovieMotionHumanAffordance.operate` with a withdrawing `insert` operation driving the held staff's `rammer` head into the gun's `muzzle` socket and keeping the staff held through `relax`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Calls bore with the literal rammer head choice, which fills default tip, socket and withdraw fields before delegating to Affordance.operate without reading the bore.
+Assembles the authored bore-insert parameters with default `"rammer"` tip and `"muzzle"` socket into a pure affordance declaration without solving insertion travel, stroke length or posture.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCannon.ram: Composes the held rammer head's insertion down the muzzle and withdrawal; the compiler solves the bore stroke and contact. The SDK test file `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` plays the feature case `cannon-ram`. An average performer stands beside the stock field gun's muzzle, facing it, and takes a stage sponge-rammer by its `shaft`, first in the right hand and then in the left, where it lies at working height. The performer then plays `ram` with the right hand. The case requires `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax` in order, the right hand to grip the rammer from `strokeStart` to `relax`, and the rammer's `rammer` head to meet the gun's `muzzle` within the site tolerance at `strokeStart`.
+The runtime case `cannon-ram` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` compiles `AutoMovieMotionHumanCannon.ram` through `AutoMovieCompiler` and checks the `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax` order, retained right-hand grip on `rammer`, and `rammer`-to-`muzzle` contact at `strokeStart`.

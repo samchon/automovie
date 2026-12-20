@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes either the firing press, the failure press or a seeded chance branch choosing between them with the trigger press and recoil posed; the compiler solves the rifle motion and evaluates the chance.
+Composes `press`, `break`, `launch`, `risen` and `recovered` phases through `wield` with optional `Custody.loose` at `launch` and an optional `instead` misfire binding that replaces the entire discharge and launch when the compiler-evaluated `outcome` triggers.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal discharge, alternative failure action and rate branch from the authored outcome and default misfire rate 0.05 with the cited source, without sampling the chance here.
+Consumes authored `press`, `rise`, `recover`, `hold`, `yaw`, `goal`, `recoil`, optional `foreEnd` site, `shot` and `outcome` chance without drawing randomness locally or calculating recoil trajectories.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanRifle.fireRifle: Composes either the firing press, the failure press or a seeded chance branch choosing between them with the trigger press and recoil posed; the compiler solves the rifle motion and evaluates the chance. It promises a shot from the shouldered rifle with the support hand still on it after the recoil. The feature case `rifle-fire` in `packages/motions/src/executable/cases/feature/rifleFeatures.ts` picks a percussion rifle up by its `grip` in the right hand, presents it and fires, and requires the presentation's `presented` before the shot's `break` and the left hand gripping the rifle at `risen`.
+The runtime cases `fireRifle and misfireRifle keep both hands on the shouldered rifle` and `prepareVolleyTrack synchronizes line orders and draws only the named misfire` in `packages/motions/src/templates/firearm/rifle/AutoMovieMotionHumanRifle.test.ts` compile `AutoMovieMotionHumanRifle.fireRifle` through `AutoMovieCompiler` and check `presented < break < risen`, retained left-hand grip and drawn misfire replacement.
