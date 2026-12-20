@@ -27,7 +27,15 @@ function craft(
   ...more: IArchetypePromise[]
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCraftTool.create({ kind }),
+    create: () =>
+      AutoMovieArchetypeCraftTool.create({
+        location: {
+          file: "src/executable/cases/craftCases.ts",
+          line: 30,
+          column: 7,
+        },
+        kind,
+      }),
     promises: [
       placed("tip", "z", { equals: { read: { type: "dimension", id: "length" } } }),
       placed("grip", "z", {

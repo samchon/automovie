@@ -49,6 +49,12 @@ function reaches(along: "y" | "z"): IArchetypePromise {
   };
 }
 
+const SLEDGE_LOCATION = {
+  file: "src/executable/cases/implementCases.ts",
+  line: 53,
+  column: 25,
+} as const;
+
 /** A two-handed striking tool standing on its head with the handle up. */
 function sledge(
   params: AutoMovieArchetypeSledgehammer.IParams,
@@ -72,11 +78,24 @@ function sledge(
 /** The facts of long implements, a lure, a hose line and a stage jacket. */
 export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-sledgehammer": sledge(
-    { kind: "sledgehammer", length: 0.9 },
+    {
+      location: SLEDGE_LOCATION,
+      kind: "sledgehammer",
+      length: 0.9,
+      head: 0.19,
+      headMass: 3.5,
+      mass: 4.5,
+    },
     { read: { type: "dimension", id: "head" }, times: 0.5 },
   ),
   "implement-pickaxe": sledge(
-    { kind: "pickaxe" },
+    {
+      location: SLEDGE_LOCATION,
+      kind: "pickaxe",
+      length: 0.9,
+      headMass: 3.5,
+      mass: 4.5,
+    },
     {
       read: {
         type: "distance",
@@ -90,7 +109,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     // The whole weighs at least its head and its hickory handle.
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
+        location: SLEDGE_LOCATION,
         kind: "sledgehammer",
+        length: 0.9,
+        head: 0.19,
         headMass: 4.5,
         mass: 4.5,
       }),

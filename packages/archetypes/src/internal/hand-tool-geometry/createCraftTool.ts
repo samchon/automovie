@@ -1,9 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { combine } from "../model-laws/combine";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
+
+type Dimension = AutoMovieArchetypeCraftTool.Dimension;
 
 /**
  * A slender hand tool along `+Z`, its butt on the origin: an artist's
@@ -13,42 +13,41 @@ import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
  */
 export function createCraftTool(
   params: AutoMovieArchetypeCraftTool.IParams,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCraftTool.Affordance,
-  AutoMovieArchetypeCraftTool.Dimension
+  Dimension
 > {
   const figures = ({
     length,
     radius,
     mass,
   }: AutoMovieArchetypeCraftTool.ISize): {
-    figures: Readonly<Record<AutoMovieArchetypeCraftTool.Dimension, number>>;
+    figures: Readonly<Record<Dimension, number>>;
   } => ({ figures: { length, radius, mass } });
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeCraftTool.Dimension,
-    { kind: AutoMovieArchetypeCraftTool.Kind }
-  >({
-    family: "craftTool",
-    units: { length: "m", radius: "m", mass: "kg" },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          paintbrush: figures(CRAFT_TOOL_SIZES.paintbrush),
-          baton: figures(CRAFT_TOOL_SIZES.baton),
-          needle: figures(CRAFT_TOOL_SIZES.needle),
-          knittingNeedle: figures(CRAFT_TOOL_SIZES.knittingNeedle),
+  const { kind } = params;
+  const { grip } = CRAFT_TOOL_SIZES[kind];
+  const length = { dimension: "length" } as const;
+  const radius = { dimension: "radius" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? kind,
+    name: kind,
+    draw: {
+      family: "craftTool",
+      units: { length: "m", radius: "m", mass: "kg" },
+      choices: {
+        kind: {
+          value: kind,
+          options: {
+            paintbrush: figures(CRAFT_TOOL_SIZES.paintbrush),
+            baton: figures(CRAFT_TOOL_SIZES.baton),
+            needle: figures(CRAFT_TOOL_SIZES.needle),
+            knittingNeedle: figures(CRAFT_TOOL_SIZES.knittingNeedle),
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { kind } = dimensions.value.choices;
-  const { length, radius, grip, mass } = CRAFT_TOOL_SIZES[kind];
-  return AutoMovieArchetype.compile({
-    id: params.id ?? kind,
-    name: kind,
-    dimensions: dimensions.value,
     parts: [
       {
         id: "shaft",
@@ -67,11 +66,11 @@ export function createCraftTool(
         symmetry: "round",
         at: {
           part: null,
-          offset: { z: combine([0.5, grip]) },
+          offset: { z: 0.5 * grip },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: kind === "baton" ? "power" : "precision",
-        aperture: combine([2, radius]),
+        aperture: { operator: "*", left: 2, right: radius },
         length: grip,
       },
       {
@@ -87,7 +86,10 @@ export function createCraftTool(
               kind: "surface",
               at: {
                 part: null,
-                offset: { y: radius, z: combine([1, length], [-1, 0.02]) },
+                offset: {
+                  y: radius,
+                  z: { operator: "-", left: length, right: 0.02 },
+                },
               },
               width: 0.01,
               depth: 0.03,
@@ -95,6 +97,9 @@ export function createCraftTool(
           ]
         : []),
     ],
-    physics: { mass, material: kind === "needle" ? "steel" : "wood" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: kind === "needle" ? "steel" : "wood",
+    },
+  };
 }

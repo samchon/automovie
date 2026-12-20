@@ -65,7 +65,17 @@ function tops(part: string, dimension: string): IArchetypePromise {
 /** The facts that make each tool, hat and carried infant right. */
 export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-garden-rake": {
-    create: () => AutoMovieArchetypeRake.create(),
+    create: () =>
+      AutoMovieArchetypeRake.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 69,
+          column: 7,
+        },
+        length: 1.52,
+        width: 0.36,
+        mass: 1.25,
+      }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -85,7 +95,18 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hoe": {
-    create: () => AutoMovieArchetypeRake.create({ kind: "hoe" }),
+    create: () =>
+      AutoMovieArchetypeRake.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 100,
+          column: 7,
+        },
+        kind: "hoe",
+        length: 1.52,
+        width: 0.36,
+        mass: 1.25,
+      }),
     promises: [
       // The blade hangs below the head it rests on.
       tops("handle", "length"),
@@ -226,7 +247,14 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, tops("head", "height")],
   },
   "workshop-folding-knife": {
-    create: () => AutoMovieArchetypeFoldingKnife.create(),
+    create: () =>
+      AutoMovieArchetypeFoldingKnife.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 253,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the blade hinge turns through its full 180 degrees",

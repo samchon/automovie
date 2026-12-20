@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SLEDGEHAMMER_BANDS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_UNITS } from "../../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../../internal/hand-tool-geometry/createSledgehammerArchetype";
 
@@ -18,9 +20,9 @@ export namespace AutoMovieArchetypeSledgehammer {
    * @returns The admitted model or findings about the authored inputs.
    */
   export function create(
-    params: AutoMovieArchetypeSledgehammer.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSledgehammer.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSledgehammer.Affordance,
     AutoMovieArchetypeSledgehammer.Dimension
   > {
@@ -53,21 +55,35 @@ export namespace AutoMovieArchetypeSledgehammer {
   /** The overall length, the head's length, the head's mass and the whole mass. */
   export type Dimension = "length" | "head" | "headMass" | "mass";
 
-  /** Scene identity, the kind and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, kind, optional scene id and required dimensions. */
+  export type IParams = ISledgehammerParams | IPickaxeParams;
+
+  /** Sledgehammer parameters with explicit head length. */
+  export interface ISledgehammerParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene subject id. */
     id?: string;
 
-    /** The kind; a sledgehammer when absent. */
-    kind?: Kind;
+    /** Defaults to `sledgehammer`. */
+    kind?: "sledgehammer";
+  }
+
+  /** Pickaxe parameters (fixed 56 cm pick head). */
+  export interface IPickaxeParams
+    extends Record<Exclude<Dimension, "head">, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Scene subject id. */
+    id?: string;
+
+    /** Selects the pickaxe head. */
+    kind: "pickaxe";
   }
 
   /** Units of each dimension. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = SLEDGEHAMMER_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SLEDGEHAMMER_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SLEDGEHAMMER_UNITS;
 }

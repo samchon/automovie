@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
-import { combine } from "../model-laws/combine";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 
 /**
@@ -10,32 +8,36 @@ import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
  * back into the handle's slot. The blade opens half a turn about the pivot.
  */
 export function createFoldingKnifeArchetype(
-  params: AutoMovieArchetypeFoldingKnife.IParams = {},
-): AutoMovieArchetype.IConstruction<
+  params: AutoMovieArchetypeFoldingKnife.IParams,
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFoldingKnife.Affordance,
   AutoMovieArchetypeFoldingKnife.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeFoldingKnife.Dimension>({
-      family: "foldingKnife",
-      units: { blade: "m", handle: "m", mass: "kg" },
-    });
-  if (!dimensions.success) return dimensions;
   const { blade, handle, width, thickness, mass } = FOLDING_KNIFE_SIZE;
   const pivot = {
     part: "handle",
     align: { z: "max" },
     offset: { z: -0.008 },
   } as const;
-  return AutoMovieArchetype.compile({
+  return {
+    type: "model",
+    location: params.location,
     id: params.id ?? "foldingKnife",
     name: "folding knife",
-    dimensions: dimensions.value,
-    derived: { blade, handle, mass },
+    draw: {
+      family: "foldingKnife",
+      units: { blade: "m", handle: "m", mass: "kg" },
+      fixed: { blade, handle, mass },
+    },
     parts: [
       {
         id: "handle",
-        shape: { type: "box", width: thickness, height: width, depth: handle },
+        shape: {
+          type: "box",
+          width: thickness,
+          height: width,
+          depth: { dimension: "handle" },
+        },
         color: "#3b3430",
       },
       {
@@ -43,8 +45,8 @@ export function createFoldingKnifeArchetype(
         shape: {
           type: "box",
           width: 0.002,
-          height: combine([0.7, width]),
-          depth: blade,
+          height: 0.7 * width,
+          depth: { dimension: "blade" },
         },
         color: "#c9ccd0",
       },
@@ -90,7 +92,7 @@ export function createFoldingKnifeArchetype(
         },
         grip: "power",
         aperture: width,
-        length: handle,
+        length: { dimension: "handle" },
       },
       {
         id: "point",
@@ -98,6 +100,6 @@ export function createFoldingKnifeArchetype(
         at: { part: "blade", align: { z: "min" } },
       },
     ],
-    physics: { mass, material: "steel" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "steel" },
+  };
 }
