@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createClubArchetype } from "../../internal/seeded-parameters/createClubArchetype";
 import { CLUB_BUILD_BANDS } from "../../internal/stage-prop-geometry/CLUB_BUILD_BANDS";
 import { CLUB_BUILD_BARREL } from "../../internal/stage-prop-geometry/CLUB_BUILD_BARREL";
@@ -20,14 +20,14 @@ export namespace AutoMovieArchetypeClub {
    *
    * @param params The saved kind, optional identifier and any dimensions or
    *   choices the author supplied.
-   * @param seed The seed used by the selected producer.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Select an omitted catalogue row.
+   * @returns The model declaration for the compiler.
 
    */
   export function create(
     params: AutoMovieArchetypeClub.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeClub.Affordance,
     AutoMovieArchetypeClub.Dimension
   > {
@@ -142,13 +142,15 @@ export namespace AutoMovieArchetypeClub {
    * value inside its band.
    */
   export type IParams = {
-    [K in Kind]: IKindParams<K>;
+    [K in Kind]: IKindParams<K> & (K extends "bat" ? { diameter: number; handleDiameter: number } : { mass: number });
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    location: IAutoMovieCompilerLocation;
+
     /** Which club. */
     kind: K;
 
@@ -168,18 +170,18 @@ export namespace AutoMovieArchetypeClub {
   export interface IProducers {
     /** The named producer for the saved `bat` selector. */
     bat: (
-      params?: AutoMovieArchetypeBaseballBat.IParams,
+      params: AutoMovieArchetypeBaseballBat.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBaseballBat.Affordance,
       AutoMovieArchetypeBaseballBat.Dimension
     >;
 
     /** The named producer for the saved `baton` selector. */
     baton: (
-      params?: AutoMovieArchetypePracticeBaton.IParams,
+      params: AutoMovieArchetypePracticeBaton.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePracticeBaton.Affordance,
       AutoMovieArchetypePracticeBaton.Dimension
     >;

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -20,38 +20,40 @@ import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
  * never reach the first step.
  */
 export function declareBaseballBat(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBaseballBat.Dimension>,
-  id: string | undefined,
+  params: Pick<AutoMovieArchetypeBaseballBat.IParams, "id" | "location">,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeBaseballBat.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBaseballBat.Affordance,
   AutoMovieArchetypeBaseballBat.Dimension
 > {
-  const { length, diameter, handleDiameter, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeBaseballBat.Dimension, number>
-    >;
-  const thick: number = 0.5 * diameter;
-  const slim: number = 0.5 * handleDiameter;
-  const handle: number = 0.3 * length;
-  const barrel: number = length - CLUB_BUILD_BARREL;
-  // Where the `k`th of the three steps from the handle to the barrel ends.
-  const rise = (k: number): number =>
-    (0.3 + (0.7 * k) / 3) * length - (CLUB_BUILD_BARREL * k) / 3;
-  // The two hands' run is the handle above the knob, and at most their own
-  // width; `part` is that share of it.
-  const part = (share: number): number =>
-    Math.min(
-      CLUB_BUILD_HANDS * share,
-      (0.3 * length - CLUB_BUILD_KNOB_LENGTH) * share,
-    );
-  const span: number = part(1);
-  const half: number = part(0.5);
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const handleDiameter = { dimension: "handleDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  type Dimension = AutoMovieArchetypeBaseballBat.Dimension;
+  type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  const thick = { operator: "*", left: 0.5, right: diameter } as const;
+  const slim = { operator: "*", left: 0.5, right: handleDiameter } as const;
+  const handle = { operator: "*", left: 0.3, right: length } as const;
+  const barrel = { operator: "-", left: length, right: CLUB_BUILD_BARREL } as const;
+  const rise = (k: number): Measure => ({
+    operator: "-",
+    left: { operator: "*", left: 0.3 + (0.7 * k) / 3, right: length },
+    right: (CLUB_BUILD_BARREL * k) / 3,
+  });
+  const span = {
+    operator: "min",
+    left: CLUB_BUILD_HANDS,
+    right: { operator: "-", left: handle, right: CLUB_BUILD_KNOB_LENGTH },
+  } as const;
+  const part = (share: number): Measure => ({ operator: "*", left: share, right: span });
+  const half = part(0.5);
   const round = (
     id: string,
-    radius: number,
-    from: number,
-    to: number,
-  ): IAutoMovieModelElement => ({
+    radius: Measure,
+    from: Measure,
+    to: Measure,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id,
     shape: {
       type: "strut",
@@ -64,9 +66,9 @@ export function declareBaseballBat(
   const held = (
     id: "grip" | "primaryGrip" | "supportGrip",
     grip: "two-hand" | "power",
-    at: number,
-    length: number,
-  ): IAutoMovieModelSite<AutoMovieArchetypeBaseballBat.Affordance> => ({
+    at: Measure,
+    length: Measure,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBaseballBat.Affordance>, Dimension> => ({
     id,
     kind: "handle",
     symmetry: "round",
@@ -81,16 +83,22 @@ export function declareBaseballBat(
     length,
   });
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "club",
     name: "baseball bat",
-    dimensions,
+    draw,
     parts: [
       round("knob", CLUB_BUILD_KNOB / 2, 0, CLUB_BUILD_KNOB_LENGTH),
       round("handle", slim, CLUB_BUILD_KNOB_LENGTH, handle),
       ...[1, 2, 3].map((k) =>
         round(
           `taper-${k}`,
-          ((4 - k) / 8) * handleDiameter + (k / 8) * diameter,
+          {
+            operator: "+",
+            left: { operator: "*", left: (4 - k) / 8, right: handleDiameter },
+            right: { operator: "*", left: k / 8, right: diameter },
+          },
           rise(k - 1),
           rise(k),
         ),

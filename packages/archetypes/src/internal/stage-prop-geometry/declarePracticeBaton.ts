@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
@@ -8,26 +8,28 @@ import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
 
 /** One straight round shaft on its butt, held near the butt by one hand. */
 export function declarePracticeBaton(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePracticeBaton.Dimension>,
-  id: string | undefined,
+  params: Pick<AutoMovieArchetypePracticeBaton.IParams, "id" | "location">,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePracticeBaton.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePracticeBaton.Affordance,
   AutoMovieArchetypePracticeBaton.Dimension
 > {
-  const { length, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePracticeBaton.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "club",
     name: "baton",
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",
         color: "#2c2f33",
         shape: {
           type: "cylinder",
-          radius: 0.5 * diameter,
+          radius: { operator: "*", left: 0.5, right: diameter },
           height: length,
         },
       },

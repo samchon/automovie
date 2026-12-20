@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createPracticeBatonArchetype } from "../../internal/stage-prop-geometry/createPracticeBatonArchetype";
 import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
 
@@ -12,16 +12,14 @@ export namespace AutoMovieArchetypePracticeBaton {
    *
    * @param params The identifier, existing display profile and any free
    *   dimensions set within their bands.
-   * @param seed The seed selects an unspecified profile and draws free
-   *   dimensions. Without a seed, it uses the first profile and band
-   *   midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Select an omitted catalogue row.
+   * @returns The model declaration for the compiler.
 
    */
   export function create(
-    params: AutoMovieArchetypePracticeBaton.IParams | undefined = undefined,
+    params: AutoMovieArchetypePracticeBaton.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePracticeBaton.Affordance,
     AutoMovieArchetypePracticeBaton.Dimension
   > {
@@ -57,8 +55,11 @@ export namespace AutoMovieArchetypePracticeBaton {
   /** The identifier, recorded model choice and adjustable dimensions. */
   export interface IParams extends Pick<
     AutoMovieArchetypeClub.IParams,
-    "id" | "diameter" | "mass"
+    "id" | "diameter"
   > {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+
     /**
      * A recorded profile. Omission uses the seed or the first profile without a
      * seed.
