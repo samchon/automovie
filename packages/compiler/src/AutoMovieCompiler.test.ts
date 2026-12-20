@@ -23,6 +23,7 @@ import type {
   IAutoMovieCompilerPin,
   IAutoMovieCompilerStorage,
 } from "./index";
+import { rootKey } from "./internal/inputs";
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
 import { filmSequence } from "./internal/test/filmSequence";
@@ -126,6 +127,45 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
     }
   } finally {
     compiler.close();
+  }
+});
+
+test("inline placements share one source index across model demands and see edits", async () => {
+  const { createSession } = await import("./internal/session");
+  const { productionServices } = await import("./internal/session/productionServices");
+  const session: ISession = createSession({}, productionServices);
+  const db = session.database;
+  const view = session.open("");
+  const other = program("unrelated");
+  const original = stage();
+  const entry = original.entries[0];
+  assert.ok(entry.type === "place");
+  const scene: IAutoMovieEnvironmentDeclaration = {
+    ...original,
+    entries: Array.from({ length: 32 }, (_, i) => ({
+      ...entry, id: "crate" + i, place: { offset: { x: i * 5, y: 0, z: 0 } },
+    })),
+  };
+  try {
+    assert.ok(db.submit("", [box(), other]).success);
+    const root = db.snapshot("")!.roots.get(rootKey(other))!;
+    const bytes = root.bytes;
+    let visits = 0;
+    Object.defineProperty(root, "bytes", { get() { ++visits; return bytes; } });
+    for (const size of [1, 3]) {
+      if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
+      visits = 0;
+      const result = view.environment.compile(scene);
+      assert.ok(result.success);
+      assert.equal(result.value.placements.length, scene.entries.length);
+      for (const { bounds } of result.value.placements) {
+        assert.ok(bounds);
+        assert.equal(bounds.max.x - bounds.min.x, size);
+      }
+      assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
+    }
+  } finally {
+    db.close();
   }
 });
 

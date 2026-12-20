@@ -98,7 +98,13 @@ test("bound owners shadow the live source without advancing its revision", (): v
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(db.snapshot("")!.revision, 0);
   assert.equal(db.store.memos.values().next().value!.changed, 0);
+  assert.equal(call({ local }, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "mutated");
+  local.name = "changed";
+  assert.equal(call({ local }, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "changed");
+  assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   db.submit("", [program("a", "published")]);
+  db.submit("", { add: [program("b", "sibling")] });
+  assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "b") })).value, "sibling");
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(read(db, (ctx) => name(ctx, "a")), "published");
 });

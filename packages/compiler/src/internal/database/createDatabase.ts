@@ -107,6 +107,9 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     // caller can mutate its fields between requests on the same binding.
     const bound: IRoot[] = [...parents];
     for (const node of locals) bound.push(snapshotRoot(emptyForest(), node, [], admission, 0));
+    // Sibling demands share one immutable overlay. A live edit replaces the
+    // forest, and a retained binding must not keep an expired source alive.
+    const overlays = bound.length ? new WeakMap<IForest, { forest: IForest; suffix: string }>() : undefined;
     function run<Value, Kind extends string, Fallback = null>(
       site: IAutoMovieCompilerRequest.ISite,
       operation: (context: IAutoMovieCompilerQueryContext) =>
@@ -121,7 +124,11 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       };
       let forest: IForest = base;
       let namespace: string = JSON.stringify([entry, base === current ? null : base.revision]);
-      if (bound.length || site.local) {
+      const prepared = site.local ? undefined : overlays?.get(base);
+      if (prepared) {
+        forest = prepared.forest;
+        namespace += prepared.suffix;
+      } else if (bound.length || site.local) {
         const roots: Map<string, IRoot> = new Map(base.roots);
         const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(admission);
         const identities: unknown[] = [];
@@ -133,7 +140,9 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         if (errors.length) return { success: false, value: null, errors };
         const overlay: IForest = indexForest(base, roots, base.revision);
         forest = { ...overlay, modified: base.modified };
-        namespace += digest(identities);
+        const suffix: string = digest(identities);
+        if (!local) overlays?.set(base, { forest, suffix });
+        namespace += suffix;
       }
       const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
       const request: IRequest = {
