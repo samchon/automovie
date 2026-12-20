@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
+import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
  * Constructs an upright smartphone case with front screen and rear lens
@@ -21,7 +22,7 @@ export namespace AutoMovieArchetypePhone {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePhone.Affordance,
-    AutoMovieArchetypePhone.Dimension
+    AutoMovieArchetypeDevice.Dimension
   > {
     return createPhoneArchetype(params, seed);
   }

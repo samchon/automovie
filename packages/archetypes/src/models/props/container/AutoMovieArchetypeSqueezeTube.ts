@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
+import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs an Alltub squeeze tube with a body grip and rotating cap. */
 export namespace AutoMovieArchetypeSqueezeTube {
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSqueezeTube.Affordance,
-    AutoMovieArchetypeSqueezeTube.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createSqueezeTubeArchetype(params, seed);
   }

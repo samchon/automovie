@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
@@ -13,13 +14,6 @@ import { declareBoat } from "./declareBoat";
 
 type Dimension = AutoMovieArchetypeBoat.Dimension;
 type Model = AutoMovieArchetypeBoat.Model;
-
-/** The axes a boat is chosen on. */
-interface IChoices {
-  kind: AutoMovieArchetypeBoat.Kind;
-  model?: Model;
-  layup?: AutoMovieArchetypeBoat.Layup;
-}
 
 const DRAFT_LIMIT: IAutoMovieModelLimit<Dimension> = {
   minimum: 0,
@@ -75,11 +69,11 @@ export function createBoatArchetype(
   });
   // Only a canoe hull is laid up: refuse a stated layup on other kinds without
   // failing an omitted layup.
-  const unlaid =
+  const unlaid: Readonly<Record<string, IAutoMovieModelChoice<Dimension>>> =
     params.layup === undefined
       ? {}
       : { layup: { value: params.layup, options: {} } };
-  const draw: IAutoMovieModelDraw<Dimension, IChoices> = {
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "boat",
     units: BOAT_RECIPE_UNITS,
     seed,

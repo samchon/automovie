@@ -21,10 +21,7 @@ export function drawSmoking(
     readonly model?: SmokingPropDrawModel;
   },
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  SmokingPropDrawDimension,
-  { kind: SmokingPropDrawKind; model?: SmokingPropDrawModel }
-> {
+): IAutoMovieModelDraw<SmokingPropDrawDimension> {
   const cigarette: IAutoMovieModelOption<SmokingPropDrawDimension> = {
     bands: SMOKING_PROP_DRAW_BANDS.cigarette,
     limits: {

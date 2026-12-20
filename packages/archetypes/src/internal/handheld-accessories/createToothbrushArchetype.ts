@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -13,7 +14,7 @@ export function createToothbrushArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeToothbrush.Affordance,
-  AutoMovieArchetypeToothbrush.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
@@ -69,7 +70,7 @@ export function createToothbrushArchetype(
         direction: "normal",
         at: { part: "head", align: { y: "max" } },
         width,
-        depth: HEAD,
+        depth: headLength,
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },

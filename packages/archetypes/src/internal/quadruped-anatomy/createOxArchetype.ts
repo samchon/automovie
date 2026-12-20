@@ -12,10 +12,12 @@ import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 export function createOxArchetype(
   params: AutoMovieArchetypeOx.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<CreateCohortQuadrupedAffordance> {
+): IAutoMovieModelDeclaration<
+  CreateCohortQuadrupedAffordance | "horns" | "hind"
+> {
   const { withers, girth } = OX_BODY_MEASURES;
   const body = buildOxBody(params.rig);
-  return declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
+  return declareQuadrupedAnimal<"head" | "horns" | "hind">({
     ...params, seed, family: "ox", name: "Kathani working ox",
     cohort: "kathani-working-bullock",
     rows: [{

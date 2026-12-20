@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypePracticeBaton {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePracticeBaton.Affordance,
-    AutoMovieArchetypePracticeBaton.Dimension
+    AutoMovieArchetypeClub.Dimension
   > {
     return createPracticeBatonArchetype(params, seed);
   }

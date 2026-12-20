@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
+import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeLipstick {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLipstick.Affordance,
-    AutoMovieArchetypeLipstick.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createLipstickArchetype(params, seed);
   }

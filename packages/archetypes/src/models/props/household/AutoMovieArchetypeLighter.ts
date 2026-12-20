@@ -5,6 +5,7 @@ import type {
 
 import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
+import type { AutoMovieArchetypeSmoking } from "../equipment/AutoMovieArchetypeSmoking";
 
 /** Constructs the digital pocket lighter from its recipe. */
 export namespace AutoMovieArchetypeLighter {
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypeLighter {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLighter.Affordance,
-    AutoMovieArchetypeLighter.Dimension
+    AutoMovieArchetypeSmoking.Dimension
   > {
     return createLighterArchetype(params, seed);
   }

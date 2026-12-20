@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -9,7 +10,7 @@ export function createLipstickArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLipstick.Affordance,
-  AutoMovieArchetypeLipstick.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
   const caseLength = { dimension: "caseLength" } as const;
   const width = { dimension: "width" } as const;

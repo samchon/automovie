@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -9,7 +10,7 @@ export function createCombArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeComb.Affordance,
-  AutoMovieArchetypeComb.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;

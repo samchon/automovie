@@ -144,12 +144,12 @@ function hinged(
   // section stands upright; a leaf of a given depth is a box on its neighbour.
   const bar: boolean = span === undefined;
   const reach: Bind<number> = { operator: "*", left: 0.5, right: CAR_RECIPE_HANDLE.length };
-  const grip = {
+  const grip: { x: Bind<number>; y: Bind<number>; z: number } = {
     x: { operator: "+", left: x, right: { operator: "*", left: sign, right: 0.03 } },
     y: { operator: "-", left: { operator: "-", left: belt, right: CAR_RECIPE_HANDLE.drop }, right: floor },
     z: CAR_RECIPE_HANDLE.aft,
   };
-  const pane = {
+  const pane: { y: Bind<number> } = {
     y: { operator: "+", left: height, right: { operator: "*", left: 0.5, right: CAR_RECIPE_WINDOW } },
   };
   const halfway: Bind<number> = { operator: "*", left: 0.5, right: height };

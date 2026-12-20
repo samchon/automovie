@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -31,7 +34,9 @@ export function createDeerArchetype(
         choices: {
           antlers: {
             value: String(params.antlers ?? male),
-            options: { false: {}, ...(male ? { true: {} } : {}) },
+            options: (male
+              ? { false: {}, true: {} }
+              : { false: {} }) satisfies Record<string, IAutoMovieModelOption>,
           },
         },
         fragments: male && params.antlers !== false ? [declareDeerAntlers(body.head.radius * withers)] : [],

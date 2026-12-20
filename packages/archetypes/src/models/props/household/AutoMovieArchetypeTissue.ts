@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createTissueArchetype } from "../../../internal/handheld-accessories/createTissueArchetype";
+import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeTissue {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTissue.Affordance,
-    AutoMovieArchetypeTissue.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createTissueArchetype(params, seed);
   }

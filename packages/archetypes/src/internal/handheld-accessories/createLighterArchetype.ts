@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { drawSmoking } from "./drawSmoking";
 
@@ -9,7 +10,7 @@ export function createLighterArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLighter.Affordance,
-  AutoMovieArchetypeLighter.Dimension
+  AutoMovieArchetypeSmoking.Dimension
 > {
   const width = { dimension: "width" } as const;
   const height = { dimension: "length" } as const;

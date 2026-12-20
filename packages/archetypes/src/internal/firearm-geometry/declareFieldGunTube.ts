@@ -25,6 +25,7 @@ export function declareFieldGunTube(
   return {
     type: "model",
     location,
+    id: "tube",
     name: "tube",
     draw: { family: "fieldGunTube", units: {} },
     parts: [

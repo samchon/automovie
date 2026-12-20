@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeBunkBed {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBunkBed.Affordance,
-    AutoMovieArchetypeBunkBed.Dimension
+    AutoMovieArchetypeBed.Dimension
   > {
     return createBunkBedArchetype(params, seed);
   }

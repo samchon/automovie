@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
+import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
  * Constructs an upright two-way radio with a front speaker surface and
@@ -21,7 +22,7 @@ export namespace AutoMovieArchetypeRadio {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRadio.Affordance,
-    AutoMovieArchetypeRadio.Dimension
+    AutoMovieArchetypeDevice.Dimension
   > {
     return createRadioArchetype(params, seed);
   }

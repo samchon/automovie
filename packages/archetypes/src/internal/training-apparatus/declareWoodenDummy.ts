@@ -139,11 +139,7 @@ export function declareWoodenDummy(
           part: null,
           offset: {
             y: knee,
-            z: sum(
-              { factor: 0.55 / 2, powers: { diameter: 1 } },
-              { factor: 0.55, powers: { leg: 1 } },
-              { factor: thigh },
-            ),
+            z: { operator: "+", left: bend, right: legRadius },
           },
           facing: { out: { x: 0, y: 0.4, z: 1 }, along },
         },

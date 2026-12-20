@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { ISmokingPropDrawParams } from "../../../internal/handheld-accessories/ISmokingPropDrawParams";
 import { createCigaretteArchetype } from "../../../internal/handheld-accessories/createCigaretteArchetype";
+import type { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
 
 /** Public operations for Auto Movie Archetype Cigarette. */
 export namespace AutoMovieArchetypeCigarette {
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeCigarette {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCigarette.Affordance,
-    AutoMovieArchetypeCigarette.Dimension
+    AutoMovieArchetypeSmoking.Dimension
   > {
     return createCigaretteArchetype(params, seed);
   }

@@ -1,5 +1,5 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
   IAutoMovieModelOption,
@@ -134,7 +134,7 @@ export function createCarArchetype(
     declareCarRear(layout),
     declareCarWheels(layout),
     declareCarDoors(layout),
-    declareCarSeats(layout),
+    declareCarSeats(layout, params.recline === undefined || params.recline > 0),
     declareCarControls(layout),
   ];
   return {

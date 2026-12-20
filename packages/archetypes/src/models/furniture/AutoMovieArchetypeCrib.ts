@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeCrib {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCrib.Affordance,
-    AutoMovieArchetypeCrib.Dimension
+    AutoMovieArchetypeBed.Dimension
   > {
     return createCribArchetype(params, seed);
   }

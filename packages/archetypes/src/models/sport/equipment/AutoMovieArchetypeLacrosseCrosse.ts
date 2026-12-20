@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
+import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** Public operations for Auto Movie Archetype Lacrosse Crosse. */
 export namespace AutoMovieArchetypeLacrosseCrosse {

@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBasketballHoopArchetype } from "../../../internal/field-and-court/createBasketballHoopArchetype";
+import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
 export namespace AutoMovieArchetypeBasketballHoop {

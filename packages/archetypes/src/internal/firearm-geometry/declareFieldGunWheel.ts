@@ -26,6 +26,7 @@ export function declareFieldGunWheel(
   return {
     type: "model",
     location,
+    id: side === 1 ? "wheel-left" : "wheel-right",
     name: "wheel",
     draw: { family: "fieldGunWheel", units: {} },
     parts: [

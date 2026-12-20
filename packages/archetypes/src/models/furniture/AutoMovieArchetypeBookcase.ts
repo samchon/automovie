@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeBookcase {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBookcase.Affordance,
-    AutoMovieArchetypeBookcase.Dimension
+    AutoMovieArchetypeStorage.Dimension
   > {
     return createBookcaseArchetype(params, seed);
   }

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
+import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import { drawSmoking } from "./drawSmoking";
 
 /** A cigarette lying along `+Z`, from its filter's end to its lit end. */
@@ -9,7 +10,7 @@ export function createCigaretteArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCigarette.Affordance,
-  AutoMovieArchetypeCigarette.Dimension
+  AutoMovieArchetypeSmoking.Dimension
 > {
   const radius = {
     operator: "*",

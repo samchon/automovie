@@ -19,9 +19,9 @@ export function createServingTrayArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeServingTray.Affordance,
-  AutoMovieArchetypeServingTray.Dimension
+  AutoMovieArchetypeTray.Dimension
 > {
-  const well = declareTrayWell<AutoMovieArchetypeServingTray.Dimension>("#6b4a2f");
+  const well = declareTrayWell<AutoMovieArchetypeTray.Dimension>("#6b4a2f");
   const depth = { dimension: "depth" } as const;
   const wall = { dimension: "wall" } as const;
   const mass = { dimension: "mass" } as const;

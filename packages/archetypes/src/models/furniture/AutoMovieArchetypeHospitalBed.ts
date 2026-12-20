@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeHospitalBed {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHospitalBed.Affordance,
-    AutoMovieArchetypeHospitalBed.Dimension
+    AutoMovieArchetypeBed.Dimension
   > {
     return createHospitalBedArchetype(params, seed);
   }

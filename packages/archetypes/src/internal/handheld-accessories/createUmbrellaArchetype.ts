@@ -48,6 +48,12 @@ export function createUmbrellaArchetype(
   const open: boolean = params.open === true;
   const form: Form = open ? declareCanopy() : declareFurled();
   const gripDiameter = { dimension: "gripDiameter" } as const;
+  const fixed: Partial<Record<string, number>> = {};
+  if (params.length !== undefined) fixed.length = params.length;
+  if (params.canopy !== undefined) fixed.canopy = params.canopy;
+  if (params.gripDiameter !== undefined)
+    fixed.gripDiameter = params.gripDiameter;
+  if (params.mass !== undefined) fixed.mass = params.mass;
   return {
     type: "model",
     location: params.location,
@@ -64,7 +70,7 @@ export function createUmbrellaArchetype(
             rib: "m",
           },
       seed,
-      fixed: params,
+      fixed,
       limits: {
         gripDiameter: {
           required: true,

@@ -12,7 +12,7 @@ export function createPracticeBatonArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePracticeBaton.Affordance,
-  AutoMovieArchetypePracticeBaton.Dimension
+  AutoMovieArchetypeClub.Dimension
 > {
   return declarePracticeBaton(params, {
     family: "club",

@@ -2,7 +2,6 @@ export * from "./AutoMovieArchetypeArticulation";
 export * from "./AutoMovieArchetypeBand";
 export * from "./AutoMovieArchetypeBandUnit";
 export * from "./AutoMovieArchetypeDensity";
-export * from "./AutoMovieArchetypeFracture";
 export * from "./AutoMovieArchetypeFrame";
 export * from "./AutoMovieArchetypeFriction";
 export * from "./AutoMovieArchetypeMarks";

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
+import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
  * Constructs an upright iPad-sized case with a front screen and full-height
@@ -22,7 +23,7 @@ export namespace AutoMovieArchetypeTablet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTablet.Affordance,
-    AutoMovieArchetypeTablet.Dimension
+    AutoMovieArchetypeDevice.Dimension
   > {
     return createTabletArchetype(params, seed);
   }

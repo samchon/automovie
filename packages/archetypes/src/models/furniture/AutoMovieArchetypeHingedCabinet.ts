@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHingedCabinet.Affordance,
-    AutoMovieArchetypeHingedCabinet.Dimension
+    AutoMovieArchetypeStorage.Dimension
   > {
     return createHingedCabinetArchetype(params, seed);
   }

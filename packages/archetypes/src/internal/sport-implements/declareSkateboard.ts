@@ -43,7 +43,7 @@ export function declareSkateboard(
       [
         { name: `wheel-${end}-left`, truck: `truck-${end}`, side: "max", out: 1 },
         {
-          name: "skateboard",
+          name: `wheel-${end}-right`,
           truck: `truck-${end}`,
           side: "min",
           out: -1,

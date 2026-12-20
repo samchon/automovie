@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -12,7 +13,7 @@ export function createShavingRazorArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShavingRazor.Affordance,
-  AutoMovieArchetypeShavingRazor.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
   const length = { dimension: "length" } as const;
   const mass = { dimension: "mass" } as const;

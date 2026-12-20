@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
 
 /** Public operations for Auto Movie Archetype Forest Axe. */
@@ -16,7 +17,7 @@ export namespace AutoMovieArchetypeForestAxe {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeForestAxe.Affordance,
-    AutoMovieArchetypeForestAxe.Dimension
+    LongImplementDrawDimension
   > {
     return createForestAxeArchetype(params, seed);
   }

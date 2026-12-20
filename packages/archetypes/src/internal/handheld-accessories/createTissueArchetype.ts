@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -9,7 +10,7 @@ export function createTissueArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTissue.Affordance,
-  AutoMovieArchetypeTissue.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;

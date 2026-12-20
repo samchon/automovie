@@ -1,10 +1,12 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelOption } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
+import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
@@ -21,7 +23,9 @@ export function declareQuadrupedAnimal<Id extends string>(
     const { key, withers, girth, body, hump } = row;
     const { ears } = body.head;
     const neckRadius = body.neck.radius * withers;
-    const fragments = [
+    const fragments: readonly IQuadrupedFragment<
+      Id | AutoMovieArchetypeQuadrupedEquipment.Affordance
+    >[] = [
       ...row.fragments,
       ...(lead ? [declareQuadrupedLead(lead, neckRadius)] : []),
       ...(equipment ? [declareQuadrupedEquipment({ params: equipment, body, withers, girth, hump })] : []),

@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeGurney {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGurney.Affordance,
-    AutoMovieArchetypeGurney.Dimension
+    AutoMovieArchetypeBed.Dimension
   > {
     return createGurneyArchetype(params, seed);
   }

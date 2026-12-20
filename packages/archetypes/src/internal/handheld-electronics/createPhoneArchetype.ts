@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { declarePhone } from "./declarePhone";
 import { drawHandheldDevice } from "./drawHandheldDevice";
@@ -9,7 +10,7 @@ export function createPhoneArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePhone.Affordance,
-  AutoMovieArchetypePhone.Dimension
+  AutoMovieArchetypeDevice.Dimension
 > {
   return declarePhone({
     type: "model", location: params.location, id: params.id ?? "device",

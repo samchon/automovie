@@ -21,7 +21,10 @@ const DEPTH = 0.48;
  * The front pair of seats and, except in a van, the rear bench, each with its
  * reclining back.
  */
-export function declareCarSeats(l: ICarLayout): ICarGroup {
+export function declareCarSeats(
+  l: ICarLayout,
+  reclines: boolean = true,
+): ICarGroup {
   const row = shiftCarAnchor;
   const seats = [
     {
@@ -86,7 +89,7 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
     ),
     // A back whose recline is 0 does not recline, so it has no hinge.
     joints:
-      l.d.recline > 0
+      reclines
         ? rows.map(({ id, name }) => ({
             id: `${id}Back` as const,
             kind: "hinge",

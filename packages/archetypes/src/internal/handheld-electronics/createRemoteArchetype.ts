@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
 import { declareRemote } from "./declareRemote";
 import { drawHandheldDevice } from "./drawHandheldDevice";
@@ -9,7 +10,7 @@ export function createRemoteArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRemote.Affordance,
-  AutoMovieArchetypeRemote.Dimension
+  AutoMovieArchetypeDevice.Dimension
 > {
   return declareRemote({
     type: "model", location: params.location, id: params.id ?? "device",

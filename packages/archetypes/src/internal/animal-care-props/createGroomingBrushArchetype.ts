@@ -25,6 +25,13 @@ export function createGroomingBrushArchetype(
   const width = { dimension: "width" } as const;
   const bristle = { dimension: "bristle" } as const;
   const backThickness = { dimension: "backThickness" } as const;
+  const fixed: Partial<Record<string, number>> = {
+    mass: params.mass,
+    backThickness: params.backThickness,
+  };
+  if (params.length !== undefined) fixed.length = params.length;
+  if (params.width !== undefined) fixed.width = params.width;
+  if (params.bristle !== undefined) fixed.bristle = params.bristle;
   return {
     type: "model",
     id: params.id ?? "groomingBrush",
@@ -34,7 +41,7 @@ export function createGroomingBrushArchetype(
       family: "groomingBrush",
       seed,
       units: { ...GROOMING_BRUSH_UNITS, mass: "kg", backThickness: "m" },
-      fixed: { ...params },
+      fixed,
       limits: {
         mass: { minimum: 0, maximum: null, open: "minimum", required: true,
           unit: "kg", source: "Weigh the complete brush." },

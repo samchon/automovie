@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeMattress {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMattress.Affordance,
-    AutoMovieArchetypeMattress.Dimension
+    AutoMovieArchetypeBed.Dimension
   > {
     return createMattressArchetype(params, seed);
   }

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
 import { createShavingRazorArchetype } from "../../../internal/handheld-accessories/createShavingRazorArchetype";
+import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
 export namespace AutoMovieArchetypeShavingRazor {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeShavingRazor {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShavingRazor.Affordance,
-    AutoMovieArchetypeShavingRazor.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createShavingRazorArchetype(params, seed);
   }

@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
+import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Volleyball Net. */
 export namespace AutoMovieArchetypeVolleyballNet {

@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDrawerUnit.Affordance,
-    AutoMovieArchetypeDrawerUnit.Dimension
+    AutoMovieArchetypeStorage.Dimension
   > {
     return createDrawerUnitArchetype(params, seed);
   }

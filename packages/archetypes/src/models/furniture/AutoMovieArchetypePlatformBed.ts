@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypePlatformBed {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePlatformBed.Affordance,
-    AutoMovieArchetypePlatformBed.Dimension
+    AutoMovieArchetypeBed.Dimension
   > {
     return createPlatformBedArchetype(params, seed);
   }

@@ -1,13 +1,14 @@
-import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
+import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * A forest axe standing on its head, the edge toward `+Z` and the poll set back
@@ -21,7 +22,7 @@ export function createForestAxeArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeForestAxe.Affordance,
-  AutoMovieArchetypeForestAxe.Dimension
+  LongImplementDrawDimension
 > {
   const length = { dimension: "length" } as const;
   const edge = { dimension: "edge" } as const;
@@ -84,7 +85,7 @@ export function createForestAxeArchetype(
     ],
     sites: [
       ...(["face", "edge", "strike"] as const).map(
-        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, AutoMovieArchetypeForestAxe.Dimension> => ({
+        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
           id,
           kind: "surface",
           direction: "normal",

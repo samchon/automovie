@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createCombArchetype } from "../../../internal/handheld-accessories/createCombArchetype";
+import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /**
  * Constructs a pocket comb with a sideways spine grip and downward working
@@ -21,7 +22,7 @@ export namespace AutoMovieArchetypeComb {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeComb.Affordance,
-    AutoMovieArchetypeComb.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createCombArchetype(params, seed);
   }

@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeOx {
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
-    CreateCohortQuadrupedAffordance
+    CreateCohortQuadrupedAffordance | "horns" | "hind"
   > {
     return createOxArchetype(params, seed);
   }

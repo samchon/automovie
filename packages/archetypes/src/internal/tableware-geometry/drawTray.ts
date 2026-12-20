@@ -32,10 +32,7 @@ export function drawTray(
   kind: AutoMovieArchetypeTray.Kind,
   params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeTray.Dimension,
-  { kind: AutoMovieArchetypeTray.Kind; model?: AutoMovieArchetypeTray.Model }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeTray.Dimension> {
   const { model, id: _id, location: _location, ...fixed } = params;
   const option = (
     of: AutoMovieArchetypeTray.Kind,

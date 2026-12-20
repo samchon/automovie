@@ -15,8 +15,8 @@ import { FOOD_STALK } from "./FOOD_STALK";
 import { FOOD_TEAR } from "./FOOD_TEAR";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 
-type Site = IAutoMovieModelSite<
-  AutoMovieArchetypeFood.Affordance,
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<AutoMovieArchetypeFood.Affordance>,
   AutoMovieArchetypeFood.Dimension
 >;
 type Form = Pick<
@@ -181,7 +181,10 @@ function declareBread(): Form {
     parts: ["half", "torn"].map(
       (
         id,
-      ): IAutoMovieModelElement<AutoMovieArchetypeFood.Dimension> => ({
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelElement,
+        AutoMovieArchetypeFood.Dimension
+      > => ({
         id,
         shape: {
           type: "box",

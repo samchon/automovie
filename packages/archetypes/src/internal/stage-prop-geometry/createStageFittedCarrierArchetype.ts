@@ -56,7 +56,7 @@ export function createStageFittedCarrierArchetype(
       ...(["left-wall", "right-wall"] as const).map(
         (id) =>
           ({
-            type: "model", id: params.id ?? "stageFittedCarrier", location: params.location,
+            id,
             color: "#756688",
             shape: { type: "box", width: wall, height: channel, depth: outer },
           }) as const,
@@ -64,7 +64,7 @@ export function createStageFittedCarrierArchetype(
       ...(["front-wall", "rear-wall"] as const).map(
         (id) =>
           ({
-            type: "model", id: params.id ?? "stageFittedCarrier", location: params.location,
+            id,
             color: "#8a789c",
             shape: {
               type: "box",
@@ -106,7 +106,7 @@ export function createStageFittedCarrierArchetype(
       ).map(
         ([id, above]) =>
           ({
-            type: "model", id: params.id ?? "stageFittedCarrier", location: params.location,
+            id,
             kind: "socket",
             at: {
               part: "base",

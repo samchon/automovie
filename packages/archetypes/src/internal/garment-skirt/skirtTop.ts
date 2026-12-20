@@ -38,7 +38,7 @@ export function skirtTop(
     {
       id: id("lean"),
       value: {
-        type: "product", values: [{ type: "tan", value: inclination }, "hipDrop", SKIRT_EXTENT[face]],
+        type: "product", values: [{ type: "tan", degrees: inclination }, "hipDrop", SKIRT_EXTENT[face]],
       },
     },
     { id: id("run"), value: { type: "least", values: [id("lean"), id("excess")] } },
@@ -56,6 +56,6 @@ export function skirtTop(
       },
     },
     // 136, the left side lower by what the right side is higher.
-    { id: id("tilt"), value: { type: "product", values: [{ type: "tan", value: lowAngle }, id("low")] } },
+    { id: id("tilt"), value: { type: "product", values: [{ type: "tan", degrees: lowAngle }, id("low")] } },
   ];
 }

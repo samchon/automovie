@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
+import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /** Constructs an upright remote with two grasp frames and a front thumb contact. */
 export namespace AutoMovieArchetypeRemote {
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeRemote {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRemote.Affordance,
-    AutoMovieArchetypeRemote.Dimension
+    AutoMovieArchetypeDevice.Dimension
   > {
     return createRemoteArchetype(params, seed);
   }

@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeServingTray {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeServingTray.Affordance,
-    AutoMovieArchetypeServingTray.Dimension
+    AutoMovieArchetypeTray.Dimension
   > {
     return createServingTrayArchetype(params, seed);
   }

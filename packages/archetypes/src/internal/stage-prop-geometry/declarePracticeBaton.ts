@@ -3,16 +3,17 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
 
 /** One straight round shaft on its butt, held near the butt by one hand. */
 export function declarePracticeBaton(
   params: Pick<AutoMovieArchetypePracticeBaton.IParams, "id" | "location">,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypePracticeBaton.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeClub.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePracticeBaton.Affordance,
-  AutoMovieArchetypePracticeBaton.Dimension
+  AutoMovieArchetypeClub.Dimension
 > {
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;

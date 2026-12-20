@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
+import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 
 /** Constructs a toothbrush with an upward bristle contact and a handle grip. */
 export namespace AutoMovieArchetypeToothbrush {
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeToothbrush {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeToothbrush.Affordance,
-    AutoMovieArchetypeToothbrush.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createToothbrushArchetype(params, seed);
   }

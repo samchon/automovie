@@ -12,12 +12,37 @@ import { declareDeviceSlab } from "./declareDeviceSlab";
  * @param name The device's readable name.
  * @param face The front's site id.
  */
-export function declareFacedDevice<Face extends "screen" | "speaker">(
-  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>, "type" | "id" | "location" | "draw">,
+export function declareFacedDevice(
+  header: Pick<
+    IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
   name: string,
-  face: Face,
+  face: "screen",
 ): IAutoMovieModelDeclaration<
-  "grip" | Face,
+  "grip" | "screen",
+  AutoMovieArchetypeDevice.Dimension
+>;
+export function declareFacedDevice(
+  header: Pick<
+    IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
+  name: string,
+  face: "speaker",
+): IAutoMovieModelDeclaration<
+  "grip" | "speaker",
+  AutoMovieArchetypeDevice.Dimension
+>;
+export function declareFacedDevice(
+  header: Pick<
+    IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
+  name: string,
+  face: "screen" | "speaker",
+): IAutoMovieModelDeclaration<
+  "grip" | "screen" | "speaker",
   AutoMovieArchetypeDevice.Dimension
 > {
   const height = { dimension: "height" } as const;
