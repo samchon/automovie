@@ -1,11 +1,11 @@
 import path from "node:path";
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 import {
   SymbolFlags,
   type Checker,
   type Symbol as ExportedSymbol,
   type Project,
-} from "typescript/unstable/sync";
+} from "typescript/sync";
 
 import type { ISdkInventory } from "./ISdkInventory.ts";
 import { prepareSdkShipped } from "./prepareSdkShipped.ts";

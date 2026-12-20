@@ -19,7 +19,8 @@ export function createLintConfig(
     { type: "test", pattern: "packages/*/src/**/*.test.tsx" },
     { type: "test", pattern: "packages/*/src/internal/test/**" },
     { type: "test", pattern: "packages/*/test/integration/**" },
-    { type: "package", pattern: "packages/*/src/**", entry: "*/src/index.ts" },
+    // Build tools and source share one package. Other packages enter through its root.
+    { type: "package", pattern: "packages/*/**", entry: "*/src/index.ts" },
     { type: "test", pattern: "test/**" },
     { type: "website", pattern: "website/**" },
   ];

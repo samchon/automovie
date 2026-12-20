@@ -13,7 +13,7 @@ import {
   type Project,
   type Snapshot,
   type Type,
-} from "typescript/unstable/sync";
+} from "typescript/sync";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 

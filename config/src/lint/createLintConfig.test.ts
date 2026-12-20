@@ -16,6 +16,7 @@ test("import restrictions distinguish private paths from public or similarly nam
   }
   for (const specifier of [
     "../packages/exchange",
+    "../../packages/recovery/build/faceModelSource",
     "../../../packages/human/src/internal/test/fixture",
     "../../packages/geometry/src",
     "../../packages/geometry/lib/index",
@@ -31,6 +32,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../testing/helpers",
     "../geometry/library",
     "./src/local",
+    "../src/internal/photo-training/trainFaceFit",
     "@automovie/gallery",
     "@automovie/gallery/checks",
     "@automovie/gallery/compute",

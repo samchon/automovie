@@ -7,9 +7,9 @@
     "resolveJsonModule": false,
     "jsx": "react-jsx",
     "paths": {
-      "typescript/unstable/ast": ["./node_modules/typescript/dist/ast/index"],
-      "typescript/unstable/fs": ["./node_modules/typescript/dist/api/fs"],
-      "typescript/unstable/sync": ["./node_modules/typescript/dist/api/sync/api"]
+      "typescript/ast": ["./node_modules/typescript/dist/ast/index"],
+      "typescript/fs": ["./node_modules/typescript/dist/api/fs"],
+      "typescript/sync": ["./node_modules/typescript/dist/api/sync/api"]
     },
     "types": ["*"]
   },

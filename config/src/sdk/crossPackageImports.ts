@@ -2,7 +2,7 @@ import path from "node:path";
 import {
   isStringLiteralLikeNode,
   type SourceFile,
-} from "typescript/unstable/ast";
+} from "typescript/ast";
 
 import { sdkRelativePath } from "./sdkRelativePath.ts";
 import { sdkSourceLocation } from "./sdkSourceLocation.ts";

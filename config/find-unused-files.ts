@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { isStringLiteralLikeNode, type SourceFile } from "typescript/unstable/ast";
-import { API, type Project, type Snapshot } from "typescript/unstable/sync";
+import { isStringLiteralLikeNode, type SourceFile } from "typescript/ast";
+import { API, type Project, type Snapshot } from "typescript/sync";
 
 import { readSdkPackage } from "./src/sdk/readSdkPackage.ts";
 import type { IUnusedFiles } from "./src/unused/IUnusedFiles.ts";

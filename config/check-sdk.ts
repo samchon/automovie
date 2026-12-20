@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import type { SourceFile } from "typescript/unstable/ast";
-import { API, type Project, type Snapshot } from "typescript/unstable/sync";
+import type { SourceFile } from "typescript/ast";
+import { API, type Project, type Snapshot } from "typescript/sync";
 
 import type { ISdkInventory } from "./src/sdk/ISdkInventory.ts";
 import { crossPackageImports } from "./src/sdk/crossPackageImports.ts";

@@ -1,0 +1,60 @@
+name: face-coefficients
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/face-coefficients.yml"
+      - "packages/geometry/src/random/**"
+      - "packages/geometry/src/internal/counter-random/**"
+      - "packages/recovery/build/**"
+      - "packages/recovery/src/internal/photo-training/**"
+      - "packages/recovery/src/internal/photo-runtime/**"
+      - "packages/recovery/tsconfig*.json"
+      - "packages/recovery/package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  face-coefficients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPFB_REVISION: d9648f3257a0b9712281d466245f30d656250154
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.18.0
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @automovie/recovery exec ttsc --noEmit -p build/tsconfig.json
+      - name: Read the pinned synthetic training assets
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: makehumancommunity/mpfb2
+          ref: ${{ env.MPFB_REVISION }}
+          path: mpfb-assets
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE.md
+            /LICENSE.ASSETS.md
+            /src/mpfb/data/3dobjs/base.obj
+            /src/mpfb/data/targets/macrodetails/
+            /src/mpfb/data/targets/eyes/
+            /src/mpfb/data/targets/mouth/
+            /src/mpfb/data/targets/nose/
+      - name: Reproduce the packaged face coefficients and independent evaluation
+        run: pnpm --filter @automovie/recovery exec ttsx --no-plugins -P build/tsconfig.json build/checkFaceAsset.ts "$env:GITHUB_WORKSPACE/mpfb-assets"

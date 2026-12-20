@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { createFileSystem } from "typescript/unstable/fs";
-import { API, type Project, type Snapshot } from "typescript/unstable/sync";
+import { createFileSystem } from "typescript/fs";
+import { API, type Project, type Snapshot } from "typescript/sync";
 import { describe, it } from "vitest";
 
 import type { ISdkInventory } from "./ISdkInventory";
