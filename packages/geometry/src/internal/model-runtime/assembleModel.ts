@@ -106,7 +106,8 @@ export function assembleModel(
     id: model.id, name: model.name, origin: "generated", parts, materials, images: model.images, body,
     skeleton: null, affordances, asset: null, ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
-  return { key: digest({ model, joints, features, solids }), model, scene, joints, contacts, features,
+  const { id: _id, ...content } = model;
+  return { key: digest({ content, joints, features, solids }), model, scene, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {

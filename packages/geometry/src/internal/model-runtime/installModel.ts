@@ -37,6 +37,14 @@ export function installModel(
   type Asset = { scene: IAutoMovieModel; runningGear?: IModelRecord["runningGear"] };
   const publications: WeakMap<IAutoMovieModelPublication, IModelRecord> = new WeakMap();
   const cut = installCut(registry);
+  const projection = registry.register<{
+    record: IModelRecord; demand: Product[1];
+  }, ReturnType<typeof modelProduct>, Finding, "content">({
+    name: "model.product", keying: "content",
+    execute: (context, { input }) => modelAttempt("model.product", () =>
+      context.service("model." + input.demand.type,
+        ({ record, demand }: typeof input) => modelProduct(record, demand), input)),
+  });
   const draw = registry.register<IAutoMovieModelDraw, IModelDraw, Finding, "content">({
     name: "model.draw", keying: "content",
     execute: (context, key) => context.service("model.draw", drawModel, key.input),
@@ -108,6 +116,9 @@ export function installModel(
       }
       const result = resolve(source);
       if (!result.success) return result;
+      if (demand.type === "restExtent" || demand.type === "moment" || demand.type === "jointMoment" ||
+        demand.type === "jointResistance" || demand.type === "drivenParts")
+        return request.run({}, (context) => projection(context, { type: "content", input: { record: result.value, demand } }));
       return modelAttempt("model.product", () => structuredClone(modelProduct(result.value, demand)));
     }
 

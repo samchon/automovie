@@ -77,7 +77,8 @@ export function suppliedModel(
     fractures: [], spans: [], stems: scene.stems ?? {}, dimensions: body ? { mass: body.mass } : {},
     provenance: { bands: {}, models: {}, units: body ? { mass: "kg" } : {}, figures: {} },
   };
-  return { key: digest({ scene, runningGear }), scene: { ...scene, affordances }, model, features,
+  const { id: _id, ...content } = scene;
+  return { key: digest({ content, runningGear }), scene: { ...scene, affordances }, model, features,
     joints, links: Object.fromEntries(links), solids: Object.fromEntries(solids), contacts: [],
     moments: {}, ...(runningGear ? { runningGear } : {}) };
 }
