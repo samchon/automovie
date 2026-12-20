@@ -239,7 +239,7 @@ export namespace AutoMovieMotionHumanThrowing {
       law: {
         type: "human",
         timing: { type: "input" },
-        base: { type: "stand", props: {} },
+        base: { type: "input", name: "feet", operation: "stand" },
         parts: [
           { type: "input", name: "crouch", operation: "trunkCrouch", over: ["base"], as: "low" },
           { type: "input", name: "receive", operation: "intercept", over: ["base", "low"] },
@@ -259,6 +259,7 @@ export namespace AutoMovieMotionHumanThrowing {
           ],
         },
         operands: {
+          feet: { type: "stand", props: {} },
           crouch: AutoMovieMotionHumanTrunk.crouch({
             start: "start", end: "end",
             rise: { start: "start", end: "ready" },
