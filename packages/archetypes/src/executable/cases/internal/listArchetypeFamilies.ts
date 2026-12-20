@@ -1,6 +1,14 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { BICYCLE_INPUTS } from "./BICYCLE_INPUTS";
+import { CAR_INPUTS } from "./CAR_INPUTS";
+import { CART_INPUTS, CART_SPECIMENS } from "./CART_INPUTS";
+import { CHAIN_INPUTS } from "./CHAIN_INPUTS";
+import { MOTORCYCLE_INPUTS } from "./MOTORCYCLE_INPUTS";
+import { OBSTACLE_INPUTS } from "./OBSTACLE_INPUTS";
+import { STREET_INPUTS } from "./STREET_INPUTS";
 import * as animals from "../../../models/animals";
 import * as architecture from "../../../models/architecture";
 import * as furniture from "../../../models/furniture";
@@ -23,6 +31,15 @@ import { isArchetypeFamily } from "./isArchetypeFamily";
 const VARIANTS: Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
 > = {
+  AutoMovieArchetypeStreetFixture: byKind(STREET_INPUTS),
+  AutoMovieArchetypeObstacle: byKind(OBSTACLE_INPUTS),
+  AutoMovieArchetypeCart: byKind(CART_INPUTS),
+  AutoMovieArchetypeCar: byKind(CAR_INPUTS),
+  AutoMovieArchetypeMotorcycle: MOTORCYCLE_INPUTS,
+  AutoMovieArchetypeKerb: {
+    kerb: { kind: "kerb" },
+    step: { kind: "step", length: 1, mass: 60 },
+  },
   AutoMovieArchetypeCloth: {
     towel: { model: "towel" },
     sheet: { model: "sheet" },
@@ -38,8 +55,8 @@ const VARIANTS: Readonly<
   },
   AutoMovieArchetypeDoor: {
     lever: { hardware: "lever" },
-    knob: { hardware: "knob" },
-    plate: { hardware: "plate" },
+    knob: { hardware: "knob", grip: 0.055, projection: 0.065, latchTurn: 45 },
+    plate: { hardware: "plate", backset: 0.09 },
     sliding: { kind: "sliding" },
   },
   AutoMovieArchetypeHandgun: {
@@ -90,24 +107,37 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
 };
 
-/**
- * The consumers some families offer for dimensions the frame does not carry,
- * by export name.
- */
-const CONSUMERS: Readonly<
-  Record<string, (family: unknown, model: AutoMovieArchetype) => unknown>
-> = {
-  AutoMovieArchetypeSwing: (family, model) =>
-    (family as { seat: (swing: AutoMovieArchetype) => unknown }).seat(model),
-  // A sliding door has no hinge to resist, so nothing here consumes its force.
-  AutoMovieArchetypeDoor: (family, model) =>
-    model.affordances.some(({ id }) => id === "slide")
-      ? undefined
-      : (
-          family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
-        ).hingeResistance(model),
+/** Complete only the measurements absent from a catalogue entry. */
+const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
+  AutoMovieArchetypeBicycle: BICYCLE_INPUTS,
+  AutoMovieArchetypeFish: CHAIN_INPUTS.fish,
+  AutoMovieArchetypeSnake: CHAIN_INPUTS.snake,
+  AutoMovieArchetypeElevator: { wall: 0.05, leaf: 0.03, mass: 750 },
+  AutoMovieArchetypeEscalator: {
+    rise: 4, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+  },
+  AutoMovieArchetypeMovingWalkway: {
+    mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+  },
 };
 
+function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {
+  return Object.fromEntries(Object.entries(inputs).map(([kind, row]) => [kind, { kind, ...row }]));
+}
+
+/** Read force through the actual carried joint, separately from the frame. */
+const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
+  AutoMovieArchetypeDoor: (compiler, publication) => {
+    if (publication.model.affordances.some(({ id }) => id === "slide")) return undefined;
+    const joints = requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }));
+    const hinge = joints.find(({ id }) => id === "hinge")!;
+    return requireArchetypeFixture(compiler.model.product(publication, {
+      type: "jointResistance", joint: hinge.id, channel: hinge.axes[0]!.channel,
+      site: "pull", force: publication.model.dimensions.force!,
+    }));
+  },
+};
 /**
  * Every public family of animals, architecture, nature and vehicles that builds
  * models, by its export name; a family that states its bands for each kind is
@@ -137,7 +167,7 @@ export function listArchetypeFamilies(): Readonly<
   for (const [name, value] of exported) {
     if (!isArchetypeFamily(value)) continue;
     const base: Record<string, unknown> =
-      (value as { REFERENCE?: Record<string, unknown> }).REFERENCE ?? {};
+      { ...(value as { REFERENCE?: Record<string, unknown> }).REFERENCE, ...SPECIMENS[name] };
     const bands: Record<string, unknown> = value.BANDS;
     const nested: boolean = !Object.values(bands).every(isBand);
     const choices: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
@@ -149,9 +179,9 @@ export function listArchetypeFamilies(): Readonly<
         : {});
     if (Object.keys(choices).length === 0) {
       listed[name] = {
-        create: (params, seed) => value.create({ ...base, ...params }, seed),
+        create: (params, seed) => value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 182, column: 35 },  ...base, ...params }, seed),
         alternatives: alternativesOf(name, value, base),
-        consumers: consumerOf(name, value),
+        consumers: CONSUMERS[name],
         records: RECORDS[name],
         BANDS: bands as Record<string, IAutoMovieModelBand>,
       };
@@ -160,7 +190,7 @@ export function listArchetypeFamilies(): Readonly<
     for (const [key, choice] of Object.entries(choices))
       listed[`${name}/${key}`] = {
         create: (params, seed) =>
-          value.create({ ...base, ...choice, ...params }, seed),
+          value.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 193, column: 11 },  ...base, ...choice, ...params }, seed),
         alternatives: modelFormsOf(value, key, { ...base, ...choice }),
         excludes: (form, dimension, figure) => {
           // Read shafts settle a cart's gap behind the horse, so a model that
@@ -184,7 +214,7 @@ export function listArchetypeFamilies(): Readonly<
             (figure < range.minimum || range.maximum < figure)
           );
         },
-        consumers: consumerOf(name, value),
+        consumers: CONSUMERS[name],
         records: RECORDS[`${name}/${key}`] ?? RECORDS[name],
         BANDS: (nested ? bands[key] : bands) as Record<
           string,
@@ -206,7 +236,7 @@ function modelFormsOf(
     create: (
       params?: Record<string, unknown>,
       seed?: number,
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
+    ) => IAutoMovieModelDeclaration;
   },
   kind: string,
   base: Record<string, unknown>,
@@ -221,7 +251,7 @@ function modelFormsOf(
     Object.keys(models).map((model: string) => [
       model,
       (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ ...base, model, ...params }, seed),
+        family.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 254, column: 9 },  ...base, model, ...params }, seed),
     ]),
   );
 }
@@ -232,7 +262,7 @@ function alternativesOf(
     create: (
       params?: Record<string, unknown>,
       seed?: number,
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
+    ) => IAutoMovieModelDeclaration;
   },
   base: Record<string, unknown>,
 ): IArchetypeFamily["alternatives"] {
@@ -242,19 +272,9 @@ function alternativesOf(
     Object.entries(forms).map(([form, choice]) => [
       form,
       (params?: Record<string, unknown>, seed?: number) =>
-        family.create({ ...base, ...choice, ...params }, seed),
+        family.create({ location: { file: "src/executable/cases/internal/listArchetypeFamilies.ts", line: 275, column: 9 },  ...base, ...choice, ...params }, seed),
     ]),
   );
-}
-
-function consumerOf(
-  name: string,
-  family: unknown,
-): ((model: AutoMovieArchetype) => unknown) | undefined {
-  const consumer = CONSUMERS[name];
-  return consumer === undefined
-    ? undefined
-    : (model: AutoMovieArchetype): unknown => consumer(family, model);
 }
 
 function isBand(value: unknown): value is IAutoMovieModelBand {
