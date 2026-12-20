@@ -1,3 +1,4 @@
+import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
 import { SWING_INPUTS } from "./internal/SWING_INPUTS";
 import { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
@@ -9,7 +10,6 @@ import { AutoMovieArchetypeMirror } from "../../models/architecture/interior/Aut
 import { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { placedAt } from "./internal/placedAt";
@@ -21,11 +21,8 @@ const INCH: number = 0.0254;
 const MM: number = 1e-3;
 
 /** The seesaw's beam, taken from a 3 m seesaw. */
-function beam(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
-  const seesaw = AutoMovieArchetypeSeesaw.create({ length: 3 });
-  return seesaw.success
-    ? { success: true, value: AutoMovieArchetypeSeesaw.beam(seesaw.value) }
-    : seesaw;
+function beam() {
+  return AutoMovieArchetypeSeesaw.beam({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 25, column: 10 },  ...PLAYGROUND_INPUTS.seesaw });
 }
 
 /** The swing's seat, taken from a swing of these dimensions. */
@@ -37,17 +34,8 @@ function seat() {
  * The roundabout's disc, taken from a 1.5 m radius roundabout whose platform
  * stands 0.2 m high, the top of the band the disc is declared for.
  */
-function disc(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
-  const roundabout = AutoMovieArchetypeRoundabout.create({
-    radius: 1.5,
-    height: 0.2,
-  });
-  return roundabout.success
-    ? {
-        success: true,
-        value: AutoMovieArchetypeRoundabout.disc(roundabout.value),
-      }
-    : roundabout;
+function disc() {
+  return AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 38, column: 10 },  ...PLAYGROUND_INPUTS.roundabout });
 }
 
 /** The directions a site's axis makes with the model's, in degrees. */

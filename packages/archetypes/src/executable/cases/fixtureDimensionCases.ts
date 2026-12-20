@@ -1,3 +1,4 @@
+import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
 import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
@@ -36,8 +37,8 @@ function stands(
 export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
   {
     "roundabout-deck-over-its-band-refused": {
-      // The band states a playground deck of 0.1 to 0.2 m; 0.3 m is outside it.
-      create: () => AutoMovieArchetypeRoundabout.create({ height: 0.3 }),
+      // The installation permits a deck up to 0.2 m.
+      create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 41, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, height: 0.3 }),
       refused: true,
     },
     "bollard-reliance-stands-36-in": {

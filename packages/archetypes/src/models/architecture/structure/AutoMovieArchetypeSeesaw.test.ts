@@ -1,3 +1,5 @@
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { PLAYGROUND_INPUTS } from "../../../executable/cases/internal/PLAYGROUND_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,35 +9,41 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { AutoMovieArchetypeSeesaw } from "./AutoMovieArchetypeSeesaw";
 
 describe("AutoMovieArchetypeSeesaw.beam", (): void => {
-  for (const seed of [1, 5]) {
-    const seesaw = requireArchetypeFixture(AutoMovieArchetypeSeesaw.create({}, seed));
-    const beam = AutoMovieArchetypeSeesaw.beam(seesaw);
-    const { length } = seesaw.dimensions;
-
-    test(`rocks the seesaw's own beam about its pivot at the origin (seed ${seed})`, (): void => {
+  for (const length of [2.8, 3.8]) {
+    const inputs = { ...PLAYGROUND_INPUTS.seesaw, length };
+    const base = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeSeesaw.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 15, column: 7 },  ...inputs }),
+    ));
+    const beam = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeSeesaw.beam({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 18, column: 7 },  ...inputs }),
+    ));
+    const reader = requireArchetypeFixture(compiler.model.prepare(beam, { tables: ["extent"], sites: [] }));
+    assert.equal(base.model.dimensions.length, length);
+    assert.equal(beam.model.properties!.mass, inputs.beamMass);
+    test(`rocks the seesaw's own beam about its pivot at the origin (length ${length})`, (): void => {
       assert.ok(length !== undefined);
-      const along = archetypeExtent(beam, "z", ["beam"]);
+      const along = archetypeExtent(reader, "z", ["beam"]);
       assert.ok(Math.abs(along.size - length) <= 1e-12);
       assert.ok(Math.abs(along.low + along.high) <= 1e-12);
     });
 
-    test(`seats a rider at each end, facing the pivot behind a handle (seed ${seed})`, (): void => {
+    test(`seats a rider at each end, facing the pivot behind a handle (length ${length})`, (): void => {
       for (const [seat, handles, end] of [
         ["frontSeat", ["frontLeftHandle", "frontRightHandle"], 1],
         ["rearSeat", ["rearLeftHandle", "rearRightHandle"], -1],
       ] as const) {
-        const at = beam.affordance(seat).frame.translation;
+        const at = beam.model.affordances.find(({ id }) => id === seat)!.frame.translation;
         assert.ok(end * at.z > 0, `${seat} on its end`);
         for (const handle of handles) {
-          const grip = beam.affordance(handle).frame.translation;
+          const grip = beam.model.affordances.find(({ id }) => id === handle)!.frame.translation;
           assert.ok(end * grip.z < end * at.z, `${handle} inboard of ${seat}`);
           assert.ok(grip.y > at.y, `${handle} above ${seat}`);
         }
       }
     });
 
-    test(`keeps the shared model laws (seed ${seed})`, (): void => {
-      assert.deepEqual(inspectArchetypeModel(beam), []);
+    test(`keeps the shared model laws (length ${length})`, (): void => {
+      assert.deepEqual(inspectArchetypeModel(compiler, beam), []);
     });
   }
 });
