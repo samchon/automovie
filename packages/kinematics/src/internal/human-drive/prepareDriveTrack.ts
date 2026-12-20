@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryOutwardIntervalOperations as Bounds,
 } from "@automovie/geometry";
@@ -50,7 +51,7 @@ export function prepareDriveTrack(
           "travel inside the model joint range", "The requested coordinate exceeds its travel.", [...key, "travel"]).errors);
       else if (!i && (travel === "rest" ? exit !== 0 : travel !== 0))
         errors.push(...motionFailure("motion.drive", "conflict", travel,
-        "the entered coordinate at the first key", "The drive jumps from its entry state.", [...key, "travel"]).errors);
+          "the entered coordinate at the first key", "The drive jumps from its entry state.", [...key, "travel"]).errors);
       if (second != null) points.push({ time: second, x, z: 0 });
     }
     if (errors.length || points.length < 2) continue;
@@ -90,6 +91,7 @@ export function prepareDriveTrack(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
+  const firstAfter: (second: number) => number = Search.prepareFirstAfter(spans.length, (i) => spans[i]!.end);
   return { success: true, value: {
     min, max,
     at(second) {
@@ -105,17 +107,6 @@ export function prepareDriveTrack(
       return speed;
     },
   } };
-
-  function firstAfter(second: number): number {
-    let low: number = 0;
-    let high: number = spans.length;
-    while (low < high) {
-      const mid: number = Math.floor((low + high) / 2);
-      if (spans[mid]!.end <= second) low = mid + 1;
-      else high = mid;
-    }
-    return low;
-  }
 
   // TinySpline bb3b02cd src/tinyspline.c:2053-2067 and test/c/derive.c:71-95.
   // The quadratic derivative lies in the hull of its three Bernstein controls.
