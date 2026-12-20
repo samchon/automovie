@@ -2,6 +2,7 @@ import type { IAutoMovieBoxShape } from "../IAutoMovieBoxShape";
 import type { IAutoMovieCapsuleShape } from "../IAutoMovieCapsuleShape";
 import type { IAutoMovieConeShape } from "../IAutoMovieConeShape";
 import type { IAutoMovieCylinderShape } from "../IAutoMovieCylinderShape";
+import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieSphereShape } from "../IAutoMovieSphereShape";
 import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembly";
 import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
@@ -40,6 +41,7 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  * other shape is a solid with both.
  */
 export type IAutoMovieModelShape =
+  | IAutoMovieMeshGeometry
   | IAutoMovieBoxShape
   | IAutoMovieSphereShape
   | IAutoMovieCapsuleShape

@@ -62,9 +62,6 @@ export namespace IAutoMovieModelShapeSkin {
     latitudes?: number;
   }
 
-  /** An oval section of the tube. */
-  export interface IOval extends IAutoMovieModelOvalSection {}
-
   /**
    * A tube along bars that meet end to end. Each bar's skin follows it alone and
    * passes to the next bar across their joint.
@@ -95,7 +92,7 @@ export namespace IAutoMovieModelShapeSkin {
   }
 
   /** The skin's section on one bar. */
-  export interface IBar extends IOval {
+  export interface IBar extends IAutoMovieModelOvalSection {
     /** Id of a part that runs `from` one anchor `to` another, such as a strut. */
     part: string;
   }
@@ -122,21 +119,10 @@ export namespace IAutoMovieModelShapeSkin {
     steps: number;
   }
 
-  /**
-   * The joint of two bars, with the skin's section at its centre. Without a
-   * section it takes, on each axis, the larger of its two bars', as a limb's
-   * joint holds both; without a reach it blends over the least half-width of
-   * either bar.
-   */
-  export interface IJoint extends Omit<IBlend, "reach">, IOval {
-    /**
-     * Metres from the joint to where the skin follows one bar alone; the least
-     * half-width of either bar when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    reach?: number;
-  }
+  /** Explicit section and reach. Blender MOD_skin.cc:617–630 reads supplied radii. */
+  export type IJoint = IBlend &
+    (Required<Pick<IAutoMovieModelOvalSection, "across" | "along">> |
+      Required<Pick<IAutoMovieModelOvalSection, "perimeter" | "ratio">>);
 
   /**
    * The joint of an end bar with a part outside the chain. The skin follows both
@@ -187,7 +173,7 @@ export namespace IAutoMovieModelShapeSkin {
   }
 
   /** One oval section and the parts its vertices follow. */
-  export interface ISection extends IOval {
+  export interface ISection extends IAutoMovieModelOvalSection {
     /** The section's centre; its orientation is ignored. */
     at: IAutoMovieModelAnchor;
 

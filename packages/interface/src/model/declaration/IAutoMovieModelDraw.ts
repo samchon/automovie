@@ -27,8 +27,8 @@ export interface IAutoMovieModelDraw<
   /** Unit of every dimension the family has, in any variant. */
   units: Readonly<Record<Dimension, AutoMovieModelUnit>>;
 
-  /** Seed of the drawn values; absent, every band gives its midpoint. */
-  seed?: number | undefined;
+  /** Seed for standalone draws. Without an effective seed only fixed inputs resolve. */
+  seed?: number;
 
   /**
    * The author's values. A family's whole parameter record fits here; only the

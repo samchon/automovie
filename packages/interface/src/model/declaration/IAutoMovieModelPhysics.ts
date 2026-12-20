@@ -70,7 +70,7 @@ export interface IAutoMovieModelPhysics {
   /** The material it rests on its support with; absent, its friction is unknown. */
   rests?: AutoMovieModelMaterial;
 
-  /** The support's material; concrete when absent. */
+  /** Support material. When omitted, no ground pair is established. */
   ground?: AutoMovieModelMaterial;
 
   /**

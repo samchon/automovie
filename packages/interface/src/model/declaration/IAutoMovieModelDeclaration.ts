@@ -1,8 +1,17 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerReference,
+} from "../../compiler";
+import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
+import type { AutoMovieHumanJointName } from "../../human/construction/AutoMovieHumanJointName";
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
+import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
+import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
-import type { IAutoMovieModelDimensions } from "./IAutoMovieModelDimensions";
+import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
@@ -17,8 +26,8 @@ import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
  * computes the geometry, placement, mass, contact frames and posed model from
  * it.
  *
- * Declare parts in their own frames and place them by connections. Compute only
- * the family's own dimensions, then pass them as values.
+ * Author literal values or dimension references. S0a alone resolves choices
+ * and measured relationships, as in GarmentCode garmentcode/params.py:11–54.
  *
  * @template Id The model's joint and site ids.
  * @template Dimension The family's dimensions.
@@ -26,24 +35,34 @@ import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 export interface IAutoMovieModelDeclaration<
   Id extends string = string,
   Dimension extends string = string,
-> {
-  /** Model id, unique in a scene; the family's name when absent. */
-  id?: string | undefined;
+> extends IAutoMovieCompilerNode {
+  readonly type: "model";
 
   /** Readable name, such as `dining chair`. */
   name: string;
 
-  /** The decided dimensions and choices the declaration was written from. */
-  dimensions: IAutoMovieModelDimensions<Dimension, object>;
-
-  /**
-   * Dimensions the family derived from the decided ones by its own formulas, in
-   * their declared units. Each replaces the recorded value.
-   */
-  derived?: Readonly<Partial<Record<Dimension, number>>>;
+  /** Authored dimensions. Derived quantities are sourced laws of the draw. */
+  draw: IAutoMovieModelDraw<Dimension>;
 
   /** The parts, in the order the model lists them. */
-  parts: readonly IAutoMovieModelElement[];
+  parts: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelElement, Dimension>[];
+
+  /** Authored material definitions. Absent or empty means no named materials. */
+  materials?: readonly IAutoMovieMaterial[];
+
+  /** Armour attachment in joint-local rest metres. Absent means unattached. */
+  attachment?: {
+    readonly wearer: IAutoMovieCompilerReference;
+    readonly bone: AutoMovieHumanJointName;
+    readonly frame: IAutoMovieTransform;
+  };
+
+  /** Explicit S4 lower mass bound in kg as in MuJoCo boundmass. Omission forbids correction. */
+  correction?: {
+    readonly type: "bound-mass";
+    readonly minimum: number;
+    readonly source: string;
+  };
 
   /**
    * The images the parts' `texture` cites, carried with the model. Absent and
@@ -55,7 +74,7 @@ export interface IAutoMovieModelDeclaration<
    * Parts that stand many times along a course. The copies take the place of the
    * first part repeated, one whole copy after another.
    */
-  repeats?: readonly IAutoMovieModelRepeat[];
+  repeats?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelRepeat, Dimension>[];
 
   /**
    * Stands the model on the floor: its parts are placed as declared, then all are
@@ -71,29 +90,64 @@ export interface IAutoMovieModelDeclaration<
    * then all are moved together and level. Joints and sites on the model's own
    * frame read the moved origin. No model with a `skin` takes it.
    */
-  origin?: IAutoMovieModelAnchor;
+  origin?: IAutoMovieModelDeclaration.Node<IAutoMovieModelAnchor, Dimension>;
 
   /** How the parts meet. */
-  connections?: readonly IAutoMovieModelConnection[];
+  connections?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelConnection, Dimension>[];
 
   /** The joints at rest. */
-  joints?: readonly IAutoMovieModelJoint<Id>[];
+  joints?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelJoint<Id>, Dimension>[];
 
   /** The bars that bend as links on hinges. */
-  bends?: readonly IAutoMovieModelBend[];
+  bends?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelBend, Dimension>[];
 
   /** The contact sites. */
-  sites?: readonly IAutoMovieModelSite<Id>[];
+  sites?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelSite<Id>, Dimension>[];
 
   /** What motion laws read of a body that moves itself, such as an animal. */
-  entity?: IAutoMovieModelEntity;
+  entity?: IAutoMovieModelDeclaration.Node<IAutoMovieModelEntity, Dimension>;
 
   /** The taut lines between moving parts. */
-  lines?: readonly IAutoMovieModelLine[];
+  lines?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelLine, Dimension>[];
 
   /** The parts a hit breaks off. */
-  fragments?: readonly IAutoMovieModelFragment[];
+  fragments?: readonly IAutoMovieModelDeclaration.Node<IAutoMovieModelFragment, Dimension>[];
 
   /** Mass, material and contact data, or `null` for a drawn-only model. */
-  physics: IAutoMovieModelPhysics | null;
+  physics: IAutoMovieModelDeclaration.Node<IAutoMovieModelPhysics, Dimension> | null;
+}
+
+export namespace IAutoMovieModelDeclaration {
+  /** A declaration occurrence. The compiler expands only the selected option. */
+  export type Node<Value, Dimension extends string> = Bind<Value, Dimension> & {
+    readonly location: IAutoMovieCompilerLocation;
+    /** Omission includes the occurrence in every variant. */
+    readonly when?: { readonly axis: string; readonly option: string };
+  };
+
+  /**
+   * Only numeric parameters accept named quantities. A reference retains the
+   * destination's units. Mesh buffers and nested declarations own their data.
+   * The compiler rejects a mismatched unit or unresolved shared dimension.
+   */
+  export type Bind<Value, Dimension extends string> =
+    Value extends IAutoMovieCompilerNode | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView
+      ? Value
+      : Value extends number
+        ? number extends Value
+          ? Value | IQuantity<Dimension>
+          : Value
+        : Value extends object
+          ? { readonly [K in keyof Value]: Bind<Value[K], Dimension> }
+          : Value;
+
+  /** A draw output, for example the car width shared by its landing doors. */
+  export interface IQuantity<Dimension extends string = string> {
+    /** Named dimension, resolved in the declared model's draw. */
+    readonly dimension: Dimension;
+    /** Omission refers to the local draw. */
+    readonly model?: IAutoMovieCompilerReference;
+    /** Authored parameter use, distinct from its definition. */
+    readonly location: IAutoMovieCompilerLocation;
+  }
 }

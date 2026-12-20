@@ -66,11 +66,16 @@ export interface IAutoMovieModelShapeTorus {
   winds?: IAutoMovieModelShapeTorus.IWinds;
 }
 export namespace IAutoMovieModelShapeTorus {
-  /**
-   * The rope a coil holds. The number of turns is the nearest whole number that
-   * uses it up, at least one.
-   */
+  /** Stacked circular turns. The compiler checks the available length. */
   export interface IWinds {
+    /**
+     * Authored whole turns. Omit the coil part for zero turns.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    turns: number;
+
     /**
      * Length of the whole rope along its centre, metres.
      *

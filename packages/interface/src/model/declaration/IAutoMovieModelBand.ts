@@ -17,9 +17,6 @@ export interface IAutoMovieModelBand {
    */
   whole?: true;
 
-  /** Measurement, reference or estimate the range comes from. */
+  /** Source locating the supported measurement or authored design range. */
   source: string;
-
-  /** True when the range is estimated or relies on a secondary source. */
-  provisional?: boolean;
 }

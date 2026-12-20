@@ -16,6 +16,9 @@ export interface IAutoMovieModelElement {
   /** The part's shape. */
   shape: IAutoMovieModelShape;
 
+  /** Named material id. Omit to declare the surface directly on the part. */
+  material?: string;
+
   /**
    * Draws the shape as one whole surface without mass or collider, for a part
    * another part weighs and collides for. Only an `extrusion` takes it.
