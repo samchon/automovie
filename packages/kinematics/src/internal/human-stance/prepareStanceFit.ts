@@ -1,0 +1,136 @@
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieFitDigitDescent as Descent,
+  IAutoMovieJointPose as Joint,
+  IAutoMovieResolvedBones as Bones,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { ISupportInput } from "../human-support/ISupportInput";
+import { supportBalance } from "../human-support/supportBalance";
+import { rigSite } from "../performance/retainedRigs";
+import type { IStanceTask } from "./IStanceTask";
+import type { prepareStanceJoints } from "./prepareStanceJoints";
+
+const up: Vector = { x: 0, y: 1, z: 0 };
+const yaw = Q.prepareAxisAngle(up);
+const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+// Convert a unit-normal chord into metres so each film refinement
+// (site displacement or angular difference) spends the same error budget.
+const precision: number = Film.FILM_REFINEMENT;
+const lever: number = precision / (2 * Math.sin(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD / 2));
+
+interface IReading extends Descent.IReading {
+  readonly root: Frame;
+  readonly joints: Joint[];
+  readonly bones: Bones;
+  readonly outside: number;
+  readonly miss: number;
+  readonly where: string;
+}
+
+// Geometry's projected task descent uses Ceres 70d6efc7c7,
+// internal/ceres/levenberg_marquardt_strategy.cc:157-170 and
+// levenberg_marquardt_strategy_test.cc:78-111. Use the outer iteration
+// budget in include/ceres/solver.h:264. Convergence alone never admits a key.
+export function prepareStanceFit(
+  input: ISupportInput,
+  model: ReturnType<typeof prepareStanceJoints>,
+  floor: number,
+) {
+  const { rig, root } = input;
+  const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
+  return function fit(
+    tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
+    prior: readonly number[], entered: boolean, equilibrium: boolean = true,
+  ) {
+    const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
+      tasks.find((t) => t.target && !t.moving);
+    const turn = Q.multiply(root.rotation, yaw(heading));
+    function read(x: readonly number[]): IReading {
+      const joints = model.unpack(x);
+      const bones = entered ? input.bones : model.resolve(joints);
+      const rotation = Q.multiply(Q.multiply(turn, pitch(x[0]!)), roll(x[1]!));
+      const first = pin ?? tasks[0]!;
+      const local = rigSite(rig, bones, first.bearing.site)!;
+      const offset = Q.rotateVector(rotation, local.position);
+      const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
+        : { ...root.position, y: floor - offset.y };
+      const frame = { position, rotation };
+      const world = Rigid.prepareCompose(frame);
+      const points: Vector[] = [];
+      const primary: number[] = [];
+      let miss: number = 0;
+      let where: string = "";
+      for (const { bearing, target, moving } of tasks) {
+        const actual = world(rigSite(rig, bones, bearing.site)!);
+        const goal = target?.position ?? { ...actual.position, y: floor };
+        const delta = V.subtract(actual.position, goal);
+        primary.push(delta.x, delta.y, delta.z);
+        let error = V.length(delta);
+        if (!moving) {
+          const normal = Q.rotateVector(actual.rotation, up);
+          const face = target ? Q.rotateVector(target.rotation, up) : up;
+          const angle = V.scale(V.add(normal, face), lever);
+          primary.push(angle.x, angle.y, angle.z);
+          error = Math.max(error, V.length(angle));
+          points.push(goal);
+          if (bearing.part === "leftFoot" || bearing.part === "rightFoot") {
+            const side: string = bearing.part === "leftFoot" ? "Left" : "Right";
+            // The heel and ball share the sole datum. The terminal toe
+            // can sit above it. A raised toe supplies no bearing area.
+            for (const prefix of ["heel", "toe"]) {
+              const p = world(rigSite(rig, bones, prefix + side)!).position;
+              const gap = V.dot(V.subtract(p, goal), face);
+              const residual = prefix === "heel" ? gap : Math.min(0, gap);
+              primary.push(residual);
+              error = Math.max(error, Math.abs(residual));
+              if (prefix === "heel" || Math.abs(gap) <= precision) points.push(p);
+            }
+          }
+        }
+        if (error > miss) {
+          miss = error;
+          where = bearing.site;
+        }
+      }
+      const outside: number = equilibrium ? supportBalance(rig, frame, bones, points) ?? Infinity : 0;
+      primary.push(outside);
+      return { primary, secondary: x.map((value, i) => (value - preferred[i]!) * Q.DEG2RAD * lever),
+        root: frame, joints, bones, outside, miss, where };
+    }
+    function valid(r: IReading): boolean {
+      return r.outside === 0 && r.miss <= precision && Number.isFinite(Math.hypot(...r.primary)) &&
+        model.valid(r.joints);
+    }
+    // A feasible preferred posture has zero secondary cost. In particular
+    // a stationary hold needs no Jacobian and no iterative fit.
+    let x = entered ? preferred : model.project(preferred);
+    let result = read(x);
+    if (!entered && !valid(result)) {
+      for (const seed of equilibrium ? [prior, model.middle] : [x]) {
+        const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
+          primary: read(x).primary, secondary: [],
+        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium,
+          tolerance: () => precision, maxIterations: 50 });
+        const candidate = read(attempt.values);
+        const accepted = valid(candidate);
+        if (accepted || Math.hypot(...candidate.primary) < Math.hypot(...result.primary)) {
+          result = candidate;
+          x = attempt.values;
+        }
+        if (accepted) break;
+      }
+    }
+    return { ...result, x, accepted: valid(result) };
+  };
+}
