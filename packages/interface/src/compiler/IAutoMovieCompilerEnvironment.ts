@@ -1,5 +1,6 @@
 import type {
   AutoMovieEnvironmentFindingKind,
+  IAutoMovieBuiltEnvironment,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSelection,
@@ -15,10 +16,12 @@ import type {
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
   IAutoMovieEnvironmentWalkable,
+  IAutoMovieExplicitInstanceTransform,
   IAutoMovieModel,
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieSetPieceSupport,
   IAutoMovieSpaceObservationStation,
   IAutoMovieWallMount,
@@ -87,6 +90,21 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentLightSet[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
+  /** Enumerate every resolved world frame in expansion order. */
+  anchors(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentAnchor[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Inspect detached building records, including stationary openings and connectors. */
+  architecture(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieBuiltEnvironment[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Resolve repeated placements and their appearance in declared set order. */
+  instances(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IInstances[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
   /** Include generated terrain and construction in addition to placed models. */
   display(
     environment: IAutoMovieCompilerEnvironment.IKey,
@@ -125,6 +143,15 @@ export interface IAutoMovieCompilerEnvironment {
 
 /** Structural keys retain occurrence identity independently of content. */
 export declare namespace IAutoMovieCompilerEnvironment {
+  /** A detached set of explicit transforms, with no further draws required. */
+  export interface IInstances {
+    readonly path: readonly [entry: string, ...owners: string[]];
+    /** Set frame to world in metres. */
+    readonly frame: IAutoMovieRigidTransform;
+    /** Each translation and rotation is relative to the set frame. */
+    readonly transforms: readonly IAutoMovieExplicitInstanceTransform[];
+  }
+
   /** Rest model with meshes, materials and images in this placement's frame. */
   export interface IDraw {
     readonly placement: string;
