@@ -3,6 +3,7 @@ import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -29,6 +30,18 @@ export function humanSegmentProperties(
   const solids: ISolid[] = [];
   for (const { carrier, shapes } of geometry) {
     try {
+      const first: IAutoMoviePhysicalShape | undefined = shapes[0];
+      if (shapes.length === 1 && first?.kind === "capsule") {
+        const solid: Physics.ICapsuleMass = Physics.capsuleMass(first.radius, first.halfLength);
+        solids.push({
+          carrier, shapes,
+          properties: {
+            mass: solid.volume, centerOfMass: first.transform.position,
+            inertia: V.scale(solid.inertia, solid.volume), inertiaRotation: first.transform.rotation,
+          },
+        });
+        continue;
+      }
       const parts: Part[] = shapes.map((shape): Part => {
         if (shape.kind !== "hull" || !shape.hull) throw new Error(`Missing ring hull for ${shape.id}.`);
         const solid = Physics.hullFacesMass(shape.hull);

@@ -14,6 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
+import { humanPhalanxCapsule } from "../canonical-body/canonical-solids/humanPhalanxCapsule";
 import { humanFinding } from "./humanFinding";
 import type { humanSegmentLayout } from "./humanSegmentLayout";
 
@@ -24,6 +26,7 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
 interface IGeometry {
   readonly layout: Layout;
   readonly joints: IAutoMovieModelProducts.IHumanoid["joints"];
+  readonly bones: IAutoMovieModelProducts["polygonBind"];
   readonly modules: IAutoMovieCompilerModel.IRings["modules"];
 }
 
@@ -38,23 +41,47 @@ interface ISolid {
 export function humanSegmentGeometry(
   input: IGeometry,
 ): IAutoMovieResult<readonly ISolid[], Finding, null> {
-  const { layout, joints, modules } = input;
-  const bindings = new Map(joints.map((joint) => [joint.bone, joint.carrier]));
+  const { layout, joints, bones, modules } = input;
+  const bindings: Map<string, IGeometry["joints"][number]> = new Map(joints.map((joint) => [joint.bone, joint]));
+  const radii: Map<string, number> = new Map();
+  for (const { bone, radius } of bones)
+    if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone)) radii.set(bone, radius);
+  const ends: Map<AutoMovieHumanoidBone, Point> = new Map();
+  for (const { parent, origin } of layout)
+    if (parent && HUMAN_CANONICAL_SOLIDS_DIGIT.test(parent)) ends.set(parent, origin);
   const carriers = new Map(layout.map((row) => [row.bone, row]));
   const shapes = new Map<AutoMovieHumanoidBone, IAutoMoviePhysicalShape[]>();
   const factory = AutoMovieGeometryPhysicalHull.createShapeFactory();
   const errors: Finding[] = [];
   const solids: ISolid[] = [];
   for (const module of modules) {
-    const bone = bindings.get(module.bone);
-    const carrier = bone && carriers.get(bone);
-    if (!carrier || !bone) {
+    const joint: IGeometry["joints"][number] | undefined = bindings.get(module.bone);
+    const carrier: Layout[number] | undefined = joint && carriers.get(joint.carrier);
+    if (!carrier || !joint) {
       errors.push(humanFinding("human.segmentGeometry", "reference", ["observations"],
         "a registered physical carrier", `Unbound module ${module.bone}.`));
       continue;
     }
+    const { bone } = carrier;
     const pieces = shapes.get(bone) ?? [];
     shapes.set(bone, pieces);
+    if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone)) {
+      const radius: number | undefined = radii.get(bone);
+      const { tip } = joint;
+      const end: Point | undefined = tip ? { x: tip[0], y: tip[1], z: tip[2] } : ends.get(bone);
+      if (!end || radius === undefined || pieces.length || bone !== module.bone) {
+        errors.push(humanFinding("human.segmentGeometry", "unsupported", ["observations"],
+          "one measured phalanx per carrier", `Incomplete or duplicate phalanx on ${bone}.`));
+        continue;
+      }
+      try {
+        pieces.push(humanPhalanxCapsule(carrier.origin, end, radius, tip !== null));
+      } catch (error) {
+        errors.push(humanFinding("human.segmentGeometry", "range", ["observations"],
+          `a measured capsule for ${bone}`, error instanceof Error ? error.message : "Invalid phalanx."));
+      }
+      continue;
+    }
     const local = (p: Point): Point => V.subtract({ x: p.z, y: p.y, z: p.x }, carrier.origin);
     const layers: Point[][] = module.rings.map((ring) => ring.points.map(local));
     if (module.basePole !== undefined) layers.unshift([local(module.basePole)]);

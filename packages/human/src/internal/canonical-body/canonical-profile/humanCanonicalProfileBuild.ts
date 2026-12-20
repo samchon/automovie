@@ -22,6 +22,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeCapsule,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,6 +30,7 @@ import type {
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { readHumanJointStrength } from "../../joint/read-human-joint-strength/readHumanJointStrength";
 import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";
+import { humanPhalanxCapsule } from "../canonical-solids/humanPhalanxCapsule";
 
 /**
  * Build the physical profile for a complete stock joint map at the canonical
@@ -92,61 +94,6 @@ export function humanCanonicalProfileBuild(
       inertia: solid.inertia,
       inertiaRotation: solid.inertiaRotation,
     });
-  // A phalanx between two joints ends in the joints' balls; a distal one
-  // ends with its cap on the fingertip.
-  function capsule(
-    bone: AutoMovieHumanoidBone,
-    from: IAutoMovieVector3,
-    end: IAutoMovieVector3,
-    radius: number,
-    tip: boolean,
-  ): void {
-    const span: number = AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.subtract(end, from),
-    );
-    const inward: number = tip ? Math.min(radius, span) : 0;
-    const to: IAutoMovieVector3 =
-      span > 1e-9
-        ? AutoMovieGeometryVector3.subtract(
-            end,
-            AutoMovieGeometryVector3.scale(
-              AutoMovieGeometryVector3.subtract(end, from),
-              inward / span,
-            ),
-          )
-        : end;
-    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
-    const length: number = AutoMovieGeometryVector3.length(axis);
-    const rotation: IAutoMovieQuaternion =
-      length > 1e-9
-        ? AutoMovieGeometryMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis)
-        : identity;
-    const full: number = length + 2 * radius;
-    const transverse: number = (3 * radius * radius + full * full) / 12;
-    put(bone, {
-      shape: {
-        id: "body",
-        material: "skin",
-        transform: {
-          position: AutoMovieGeometryVector3.subtract(
-            AutoMovieGeometryVector3.scale(
-              AutoMovieGeometryVector3.add(from, to),
-              0.5,
-            ),
-            origin(bone),
-          ),
-          rotation,
-        },
-        kind: "capsule",
-        radius,
-        halfLength: length / 2,
-      },
-      volume:
-        Math.PI * radius * radius * length + (4 / 3) * Math.PI * AutoMovieGeometryMath.pow(radius, 3),
-      inertia: { x: transverse, y: (radius * radius) / 2, z: transverse },
-      inertiaRotation: rotation,
-    });
-  }
 
   const parentOf: Partial<
     Record<AutoMovieHumanoidBone, AutoMovieHumanoidBone>
@@ -176,13 +123,16 @@ export function humanCanonicalProfileBuild(
       chain.forEach((name: string, i: number): void => {
         const joint: IAutoMovieHumanCanonicalSolids.IJoint = j(b(name));
         const next: string | undefined = chain[i + 1];
-        capsule(
-          b(name),
-          joint.position,
-          next === undefined ? (joint.tip ?? joint.position) : at(b(next)),
-          joint.radius,
-          next === undefined && joint.tip !== null,
+        const end: IAutoMovieVector3 | null = next === undefined ? joint.tip : at(b(next));
+        if (!end) throw new Error(`Missing fingertip on ${b(name)}`);
+        const shape: IAutoMoviePhysicalShapeCapsule = humanPhalanxCapsule(
+          joint.position, end, joint.radius, next === undefined,
         );
+        put(b(name), {
+          shape,
+          ...AutoMovieGeometryPhysics.capsuleMass(shape.radius, shape.halfLength),
+          inertiaRotation: shape.transform.rotation,
+        });
         parentOf[b(name)] = i === 0 ? b("Hand") : b(chain[i - 1]!);
         hand.push(b(name));
       });

@@ -49,6 +49,6 @@ export function humanSegments(
   return { success: true, value: {
     id: "human", segments, mass: measured.mass, centerOfMass, joints,
     provenance: "Measured carrier masses. Centres and inertias assume uniform density within each carrier's " +
-      "compound of polygon ring hulls. " + sources.join(". "),
+      "polygon ring hulls or hand phalanx capsule. " + sources.join(". "),
   } };
 }

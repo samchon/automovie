@@ -142,7 +142,7 @@ export function installHumanModel(
       const surface = rings(context, { type: "content", input: key.input.bones });
       if (!surface.success) return surface;
       return humanSegmentGeometry({
-        layout: key.input.layout, joints: key.input.joints, modules: surface.value.modules,
+        ...key.input, modules: surface.value.modules,
       });
     },
   });
