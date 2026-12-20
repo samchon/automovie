@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanGlutealCutRecords } from "../../trunk/gluteal-cut/humanGlutealCutRecords";
 import { humanSeatReliefApply } from "../../trunk/seat-relief/humanSeatReliefApply";
 import { humanTrunkBuildDefine } from "../../trunk/trunk-build/humanTrunkBuildDefine";
@@ -89,6 +90,16 @@ export function humanBodyLaneDefine(
       },
       radius: f.radius,
       cap: f.cap ?? cap,
+    };
+  }
+
+  // A narrow band can be shorter than one display step. Give each rail
+  // an interior neighbour to show both turning ends of its G2 section.
+  function arcJoin(join: IAutoMovieConstructionJoin): IAutoMovieConstructionJoin {
+    return {
+      ...join,
+      rows: Math.max(3, join.rows),
+      parameter: { type: "arc", rail: "station" },
     };
   }
 
@@ -190,7 +201,7 @@ export function humanBodyLaneDefine(
         // As in humanRootMergeJoin, narrow both rails together wherever
         // the nominal web width folds over the local bend.
         tree = branch.type === "digit"
-          ? { ...join, parameter: { type: "arc", rail: "station" }, clamp: true }
+          ? arcJoin({ ...join, clamp: true })
           : join;
       }
       return tree;
@@ -239,6 +250,14 @@ export function humanBodyLaneDefine(
         side.leg.trunk.cap ?? Infinity,
         clearance / 3,
       );
+      if (!(cap > limits.tolerance))
+        return humanResultFailure(
+          `${leg.name}: the inner rail has no resolvable clearance at the trunk pole`,
+          `$input.sides.${name}.leg.trunk`,
+          cap,
+          "a rail width above the trace tolerance",
+          "surface",
+        );
       const lower: IAutoMovieConstructionNode =
         foot === null || toes === null
           ? leg
@@ -253,17 +272,22 @@ export function humanBodyLaneDefine(
               ),
               limits,
             );
-      // Preserve the thigh's angular order around the narrow inner rail.
-      // Longitudinal rows cannot recover a circumferential chord that
-      // passes through the trunk. Keep the part rail along the femur.
-      root = {
-        ...humanBodyTreeJoin(
+      // The inner rail turns around the trunk pole. A long arc chord
+      // cuts through the remaining cap even when both ends lie on it.
+      // Estimate columns from one rail width of the measured thigh tape
+      // per chord, preserving the four quadrants and the leg's source order.
+      const columns: number = Math.max(
+        limits.count,
+        legSource.part.order,
+        4 * Math.ceil(side.leg.law("thigh").girth / (4 * cap)),
+      );
+      root = arcJoin(
+        humanBodyTreeJoin(
           root,
           fold(lower, leg.name, trunk.trunk.name, { ...side.leg.trunk, cap }, cap),
-          { ...limits, count: Math.max(limits.count, legSource.part.order) },
+          { ...limits, count: columns },
         ),
-        parameter: { type: "arc", rail: "station" },
-      };
+      );
     }
 
     // The arm with its hand onto the trunk.
@@ -291,6 +315,8 @@ export function humanBodyLaneDefine(
       root !== null &&
       trunk.trunk !== null
     )
+      // The shoulder trim turns along the side of the trunk. Retain the
+      // arm's section order there to keep the host triangles unfolded.
       root = humanBodyTreeJoin(
         root,
         fold(
@@ -300,7 +326,7 @@ export function humanBodyLaneDefine(
           placed.value.trunk,
           placed.value.trunk.radius,
         ),
-        limits,
+        { ...limits, count: Math.max(limits.count, arm.order) },
       );
   }
   for (const mass of trunk.masses) {

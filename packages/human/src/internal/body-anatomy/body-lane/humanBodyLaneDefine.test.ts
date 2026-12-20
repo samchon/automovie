@@ -84,6 +84,13 @@ test.each([
       lane: lane.diagnostics,
       core: realized.diagnostics,
     }));
+  // The shared seat displaces all three hosts across the leg joins.
+  // Every host needs exactly one active net and no detached gluteal mass.
+  for (const name of ["trunk", "leg.left", "leg.right"]) {
+    const nets = lane.sourceParts.get(name)?.reliefs?.filter((r) => r.name === `seat.${name}`);
+    assert.equal(nets?.length, 1, name);
+    assert.ok(nets![0]!.heights.some((height) => height !== 0), name);
+  }
   for (const side of ["left", "right"]) {
     const arm: string = `arm.${side}`;
     // Inspect the same hand subtree before adding the torso. A closed
@@ -120,7 +127,7 @@ test.each([
         j.name === name && j.partFace === part && j.hostFace === host,
       ).length, 1, name);
     }
-    assert.equal(realized.joins.filter((j) => j.partFace === `gluteal.${side}`).length, 1);
+    assert.ok(!realized.joins.some((j) => j.partFace === `gluteal.${side}`));
   }
   const incidence: Set<string>[] = realized.body.points.map(() => new Set<string>());
   for (const face of realized.body.faces)

@@ -30,7 +30,7 @@ export function humanArmFrameCreate(
     order,
   }: IAutoMovieHumanArmFrame.IInput = input;
   const laws: IAutoMovieHumanArmWalk.ISiteLaw[] = sites;
-  // The crease follows the middle phalanx's spread as well as flexion.
+  // The crease follows the middle finger's spread as well as flexion.
   // Bound the inward reach at the turn by the farthest knuckle-box
   // corner. The cap's axial reach alone misses the ulnar side, where
   // a section beyond the bend radius reverses its longitudinal tangent.
