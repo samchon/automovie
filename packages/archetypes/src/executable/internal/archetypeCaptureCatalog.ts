@@ -1,3 +1,4 @@
+import { MOBILITY_INPUTS } from "../cases/internal/MOBILITY_INPUTS";
 import { WRIST_INPUTS } from "../cases/internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "../cases/internal/CARE_INPUTS";
 import { STATIONERY_INPUTS } from "../cases/internal/STATIONERY_INPUTS";
@@ -209,7 +210,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "mobilityAid",
           AutoMovieArchetypeMobilityAid.KINDS,
           (kind: AutoMovieArchetypeMobilityAid.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeMobilityAid.create({ kind }),
+            AutoMovieArchetypeMobilityAid.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 213, column: 13 }, ...MOBILITY_INPUTS[kind] }, 1),
         ),
         ...archetypeCaptureKinds(
           "vessel",

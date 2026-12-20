@@ -1,9 +1,12 @@
+import { MOBILITY_INPUTS } from "../../../executable/cases/internal/MOBILITY_INPUTS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
@@ -13,19 +16,19 @@ import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 const OWN: Readonly<
   Record<
     AutoMovieArchetypeMobilityAid.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
+    (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  cane: (seed) => AutoMovieArchetypeCane.create({}, seed),
-  walker: (seed) => AutoMovieArchetypeWalker.create({}, seed),
-  infusionStand: (seed) => AutoMovieArchetypeInfusionStand.create({}, seed),
+  cane: (seed) => AutoMovieArchetypeCane.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 22, column: 19 }, ...MOBILITY_INPUTS.cane }, seed),
+  walker: (seed) => AutoMovieArchetypeWalker.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 23, column: 21 }, ...MOBILITY_INPUTS.walker }, seed),
+  infusionStand: (seed) => AutoMovieArchetypeInfusionStand.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 24, column: 28 }, ...MOBILITY_INPUTS.infusionStand }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeMobilityAid.KINDS,
-      (kind, seed) => AutoMovieArchetypeMobilityAid.create({ kind }, seed),
+      (kind, seed) => AutoMovieArchetypeMobilityAid.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 31, column: 23 }, ...MOBILITY_INPUTS[kind] }, seed),
       OWN,
     ),
     [],
@@ -35,11 +38,33 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeMobilityAid.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeMobilityAid.create(
-        { kind, ...dimensions } as AutoMovieArchetypeMobilityAid.IParams,
-        1,
-      ),
+      AutoMovieArchetypeMobilityAid.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 41, column: 7 }, ...MOBILITY_INPUTS[kind], ...dimensions }, 1),
     ),
     [],
   );
+});
+
+test("the walker contacts the floor on each front wheel and rear foot", () => {
+  for (const model of ["adult", "junior"] as const) {
+    const { reader } = prepareStationery(AutoMovieArchetypeWalker.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 49, column: 42 }, ...MOBILITY_INPUTS.walker, model }, 9));
+    for (const side of ["Left", "Right"]) {
+      const wheel = archetypeExtent(reader, "y", ["legFront" + side + "Wheel"]);
+      const foot = archetypeExtent(reader, "y", ["legBack" + side]);
+      assert.ok(Math.abs(wheel.low) <= 1e-12 && Math.abs(foot.low) <= 1e-12);
+      assert.ok(Math.abs(wheel.size - 0.127) <= 1e-12);
+    }
+  }
+});
+
+test("the cane hand closes around the handle independently of the aluminium shaft", () => {
+  const { reader, model } = prepareStationery(AutoMovieArchetypeCane.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 60, column: 47 }, ...MOBILITY_INPUTS.cane }, 3));
+  assert.equal(stationerySite(model, "grip").aperture, MOBILITY_INPUTS.cane.handleDiameter);
+  assert.ok(Math.abs(archetypeExtent(reader, "x", ["shaft"]).size - 0.01905) <= 1e-12);
+  assert.ok(Math.abs(archetypeExtent(reader, "z", ["handle"]).size - MOBILITY_INPUTS.cane.handleLength) <= 1e-12);
+});
+
+test("the weighted base contributes exactly once to the mobile stand", () => {
+  const { model } = prepareStationery(AutoMovieArchetypeInfusionStand.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeMobilityAid.test.ts", line: 67, column: 39 }, ...MOBILITY_INPUTS.infusionStand, height: 1.8 }, 1));
+  assert.ok(Math.abs(model.properties!.mass - 12) <= 1e-12);
+  assert.ok(Math.abs(stationerySite(model, "hook").frame.translation.y - 1.8) <= 1e-12);
 });
