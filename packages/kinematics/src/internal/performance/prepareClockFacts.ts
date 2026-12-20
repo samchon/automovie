@@ -5,6 +5,7 @@ import {
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieResult } from "@automovie/interface";
 
 import { humanSocket } from "./humanSocket";
+import { carrierGeometry } from "./carrierGeometry";
 import type { IClockFacts } from "./IClockFacts";
 import type { clockSources } from "./clockSources";
 import { motionFailure } from "../motion/motionFailure";
@@ -26,8 +27,8 @@ export function prepareClockFacts(
   }
   const bars: NonNullable<IClockFacts["bars"]>[number][] = [];
   const balances: NonNullable<IClockFacts["balances"]>[number][] = [];
-  for (const { actor, id, scope, bar, response, sockets } of sources.people) {
-    if (!bar && !response && !sockets.length) continue;
+  for (const { actor, id, scope, bar, response, sockets, tumble } of sources.people) {
+    if (!bar && !response && !sockets.length && !tumble) continue;
     const source = { target: "human" as const, id, scope };
     if (response) {
       const profile = request.model.product(source, { type: "humanSegments" });
@@ -46,7 +47,7 @@ export function prepareClockFacts(
         center: V.scale(total, 1 / profile.value.mass),
         left: left.neutral.position, right: right.neutral.position });
     }
-    if (!bar && !sockets.length) continue;
+    if (!bar && !sockets.length && !tumble) continue;
     const body = request.model.product(source, { type: "humanoid" });
     if (!body.success) return body;
     const sites = [];
@@ -57,7 +58,15 @@ export function prepareClockFacts(
       if (!socket.success) return socket;
       sites.push({ name: site, ...humanSocket(socket.value) });
     }
-    bars.push({ actor, skeleton: body.value.skeleton, sites });
+    const { skeleton } = body.value;
+    if (tumble) {
+      const solids = request.model.product(source, { type: "solids" });
+      if (!solids.success) return solids;
+      const geometry = carrierGeometry(new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])), solids.value);
+      if (!geometry) return motionFailure("motion.tumble", "reference", actor,
+        "solids bound to the rolling skeleton", "The floor envelope has an unknown carrier.");
+      bars.push({ actor, skeleton, sites, geometry });
+    } else bars.push({ actor, skeleton, sites });
   }
   const stations: IClockFacts["stations"][number][] = [];
   for (const { actor, id, scope, dimensions } of sources.people) for (const name of dimensions) {

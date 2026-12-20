@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader, IAutoMovieBodyMeasure, IAutoMovieSkeleton, AutoMovieHumanoidBone, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import type { IBodyGeometry } from "./IBodyGeometry";
 
 export interface IClockFacts {
   readonly withers?: Readonly<Record<string, number>>;
@@ -19,6 +20,7 @@ export interface IClockFacts {
   readonly bars?: readonly {
     actor: string;
     skeleton: IAutoMovieSkeleton;
+    geometry?: IBodyGeometry;
     sites: readonly { name: string; bone: AutoMovieHumanoidBone; frame: Frame }[];
   }[];
   readonly measures: readonly { actor: string; name: keyof IAutoMovieBodyMeasure; value: number }[];

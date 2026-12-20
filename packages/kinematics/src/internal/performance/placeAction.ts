@@ -19,6 +19,7 @@ import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
+import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
 import { preparePerformanceClock } from "./preparePerformanceClock";
@@ -86,7 +87,7 @@ export function placeAction(
   const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
-    return !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
+    return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
       part.type === "lieDown" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
@@ -118,6 +119,8 @@ export function placeAction(
       item.row.interval.end <= cursor && movesRoot(item));
     if (!priorRoot) return call.entry?.();
     const { row, step, travel, travelOffset = 0 } = priorRoot;
+    if (priorRoot.tumble) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
+      ? priorRoot.tumble.exit : undefined;
     if (priorRoot.standingEntry && row.exitBase === "standing") return standingExit(priorRoot, call);
     if (priorRoot.barEntry && row.exitBase === "hanging") {
       const entry = call.bar?.();
@@ -188,6 +191,12 @@ export function placeAction(
       const { output, clock: phases } = prepared.value;
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) {
+        const turn = prepared.value.parts.find((p) => p.type === "tumble");
+        const tumble = turn && prepareTumbleClock(turn, travelEntry(), call.bar?.()?.rig);
+        if (tumble && !tumble.success) {
+          errors.push(...tumble.errors);
+          return null;
+        }
         const restore = prepared.value.parts.some((p) => p.type === "standUp" ||
           (p.type === "support" && p.props.stances && p.props.ends === "standing"));
         const standingEntry = restore
@@ -202,6 +211,7 @@ export function placeAction(
         append(occurrence, intercept?.clock.secured ?? cursor + part.end, phases.instants,
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive, intercept);
         const item: IPlacedHuman = {
+          tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
@@ -290,6 +300,9 @@ export function placeAction(
         ride.props.posture === "seat" && ride.props.site.type === "site" &&
         ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
         ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
+    if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || aerial))
+      return motionFailure("motion.tumble", "base", row.action, "a standing root movement",
+        "A transverse roll must start from standing and control the root.");
     if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
       return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
@@ -343,7 +356,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ force: human.force, intercept: human.intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
+    humans.push({ tumble: human.tumble, force: human.force, intercept: human.intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
       row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }

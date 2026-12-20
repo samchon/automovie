@@ -14,6 +14,7 @@ import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
+import type { ITumbleClock } from "../human-tumble/ITumbleClock";
 
 export interface IHumanAction {
   readonly force?: IForceClock;
@@ -27,6 +28,7 @@ export interface IHumanAction {
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
   readonly travel?: ITravelClock;
+  readonly tumble?: ITumbleClock;
   readonly travelOffset?: number;
   readonly row: Reader.IAction;
   readonly parts: readonly IHumanAction.Part[];

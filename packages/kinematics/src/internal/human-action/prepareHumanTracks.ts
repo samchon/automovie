@@ -14,6 +14,7 @@ import type {
 import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
+import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
 import { prepareFollow } from "../human-follow/prepareFollow";
 import { prepareAnswerForce } from "../human-force/prepareAnswerForce";
 import { prepareHanging } from "../human-hanging/prepareHanging";
@@ -83,6 +84,7 @@ export function prepareHumanTracks(
   }
   let carried = false;
   let previousStart = 0, previousEnd = 0;
+  let previousStop: number | undefined;
   const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
@@ -116,7 +118,8 @@ export function prepareHumanTracks(
             part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
-        if (part.type === "ride" || isMount(action, part) || (part.type === "stand" && part.props.on !== undefined)) {
+        if (part.type === "bearPerson" || part.type === "ride" || isMount(action, part) ||
+            (part.type === "stand" && part.props.on !== undefined)) {
           carried = true;
           pending.add(part);
           continue;
@@ -144,7 +147,7 @@ export function prepareHumanTracks(
             !required?.bearing?.length && !required?.hoist)) {
           const entry = enteredSupports(action, base, contacts.slice(previousStart, previousEnd), fixed,
             opening === action && rig && subject.bones && !subject.clinical && !subject.motion?.pose.root
-              ? { rig, root: placement, bones: subject.bones } : undefined);
+              ? { rig, root: placement, bones: subject.bones } : undefined, previousStop);
           if (!entry.success) return entry;
           contacts.push(...entry.value);
           continue;
@@ -164,7 +167,7 @@ export function prepareHumanTracks(
       const foot = part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
       const ground = part.type === "lieDown" || part.type === "standUp" || part.type === "answerForce" || reaction;
-      if ((part.type === "support" || part.type === "footwork" || foot || ground ||
+      if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || air) &&
           rig?.skeleton && rig.resolve) {
         if ((part.type === "stepOver" || part.type === "stepClimb") && (subject.clinical || subject.motion?.pose.root ||
@@ -179,6 +182,7 @@ export function prepareHumanTracks(
             ? prepareBar(action, part, rig, placement, entered, contacts, fixed)
           : drop ? prepareHangingRelease(action, rig, placement, entered, contacts, fixed)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
+          : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
           : reaction ? prepareContactLean(action, part, actions, rig, placement, entered)
           : part.type === "support" || part.type === "standUp" || part.type === "footwork" || foot
@@ -206,6 +210,7 @@ export function prepareHumanTracks(
         let bones = rig.resolve(pose);
         for (const limb of chains) {
           const goal = final.limbs[limb];
+          if (!goal && part.type === "tumble") continue;
           if (!goal && (hanging || (drop && limb.endsWith("Arm")) || !track.contacts.some((c) => c.part === limb.replace("Leg", "Foot").replace("Arm", "Hand")))) continue;
           if (!bindFit(limb)) return motionFailure("motion.support", "reference", limb,
             "a complete support chain", "The bearing limb has no articulated carrier.");
@@ -243,7 +248,7 @@ export function prepareHumanTracks(
         const plants = { left: row.interval.start, right: row.interval.start };
         function plant(side: "left" | "right", until: number): void {
           const end = Math.min(row.interval.end, until);
-          if (plants[side] >= end) return;
+          if (plants[side] > end || (plants[side] === end && end !== row.interval.end)) return;
           contacts.push({ performer: subject.id, action: row.action, kind: "plant",
             part: side === "left" ? "leftFoot" : "rightFoot", support: { kind: "ground", height: placement.position.y },
             start: plants[side], end, counterpart: null });
@@ -350,6 +355,7 @@ export function prepareHumanTracks(
     if (row.overlay === null && row.interval.start < row.interval.end) {
       previousStart = firstContact;
       previousEnd = contacts.length;
+      previousStop = row.interval.end;
     }
   }
   const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);

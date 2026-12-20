@@ -22,6 +22,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const animals = new Map<string, IAutoMovieCompilerSelection<"model" | "supplied-model">>();
   const drops = new Set<string>();
   const responses = new Set<string>();
+  const tumblers = new Set<string>();
   let external = false;
   const grips = new Map<string, Set<Target>>();
   const landings = new Map<string, Set<Target>>();
@@ -57,6 +58,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   }
   function visit(actor: string, part: IHumanAction.Part): void {
     const need = dimensionsOf(actor);
+    if (part.type === "tumble" && part.props.axis === "transverse") {
+      tumblers.add(actor);
+      if (!names.has(actor)) names.set(actor, new Set());
+    }
     if (part.type === "answerForce") {
       responses.add(actor);
       external ||= !part.props.push && !part.props.impulse;
@@ -178,7 +183,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions],
       sockets: [...approaches.get(actor) ?? [], ...(travelers.has(actor) && landings.has(actor)
         ? ["soleLeft", "soleRight"] as const : [])],
-      response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
+      tumble: tumblers.has(actor), response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
   });
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
