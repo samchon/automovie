@@ -315,3 +315,21 @@ test("two complete soles bound a signed stability margin at a covered central ob
   assert.ok(!motion.stabilityMargin(take(() => person()), request).success);
   assert.ok(!motion.stabilityMargin(take(() => ({ ...soles(0), velocity: null })), request).success);
 });
+
+test("a new shape in the left limit can witness a breach even when absent at the exact closing pose", () => {
+  const reader = preparePerformanceReader({
+    actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
+  }, interval, ({ filmSecond, side }) => {
+    const a = { ...person(), motion: null, frames: [] };
+    const entry = { id: "old", partId: "body", frame, anchored: false, material: null,
+      geometry: { kind: "sphere", radius: 0.125 } as const,
+      bounds: { min: { x: -0.125, y: -0.125, z: -0.125 }, max: { x: 0.125, y: 0.125, z: 0.125 } } };
+    const shapes = [{ ...entry, entryId: "a" }];
+    if (filmSecond === 1 && side === "left") shapes.push({ ...entry, entryId: "b", id: "late" });
+    return { success: true, value: { filmSecond, performers: [a, { ...a, id: "b" }], shapes,
+      effects: [], flights: [], inHand: [], groupContacts: [] } };
+  });
+  const result = audit(reader).inspect(reader, { pair: ["a", "b"], interval, clearance: 0, representation: "proxy" });
+  assert.ok(result.success && result.value.verdict.type === "violation");
+  assert.deepEqual(result.value.evidence.find((e) => e.shapes[1] === "late")?.domain, { filmSecond: 1, side: "left" });
+});

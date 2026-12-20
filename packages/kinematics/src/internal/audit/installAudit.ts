@@ -5,6 +5,7 @@ import type { installPerformance } from "../performance/installPerformance";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { assess } from "./assess";
 import { auditCast } from "./auditCast";
+import { auditTimes } from "./auditTimes";
 import { boneExtent } from "./boneExtent";
 import { compareFrames } from "./compareFrames";
 import { continuity } from "./continuity";
@@ -61,9 +62,16 @@ export function installAudit(
       if (!prepared.success) return prepared;
       let reader: Reader = prepared.value;
       if (typeof source === "string" || !("read" in source)) {
-        const opening = reader.read({ filmSecond: reader.interval.start });
-        if (!opening.success) return opening;
-        const ids = opening.value.performers.map((row) => row.id);
+        const grid = auditTimes(reader, rate, reader.interval);
+        if (!grid) return motionFailure("motion.audit", "range", null, "a covered positive-rate grid",
+          "The sampling interval or rate is invalid.");
+        const members = new Set<string>();
+        for (const filmSecond of grid) {
+          const sample = reader.read({ filmSecond });
+          if (!sample.success) return sample;
+          for (const row of sample.value.performers) members.add(row.id);
+        }
+        const ids = [...members];
         const shaped = performance.prepare(source, { shapes: ids, keypoints: ids });
         if (!shaped.success) return shaped;
         reader = shaped.value;

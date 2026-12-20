@@ -33,8 +33,8 @@ export function assess(
       keys.add(piece.interval.end);
     }
   }
+  for (const time of samples) keys.add(time);
   if (bounds.some((bound) => !bound)) {
-    for (const time of samples) keys.add(time);
     for (const action of reader.actions) if (pair.includes(action.performer)) {
       keys.add(action.interval.start);
       keys.add(action.interval.end);
@@ -69,7 +69,8 @@ export function assess(
     }
   }
   function select(sample: Reader.ISample, id: string): Shape[] {
-    if (sample.performers.some((s) => s.id === id)) seen.add(id);
+    if (!sample.performers.some((s) => s.id === id)) return [];
+    seen.add(id);
     return sample.shapes.filter((s) => s.entryId === id);
   }
   function matching(actual: Shape[], expected: Shape[]): boolean {
@@ -89,19 +90,33 @@ export function assess(
     const hi = close.filmSecond;
     const first = select(open, pair[0]);
     const second = select(open, pair[1]);
+    const closing = lo === hi ? [first, second] : pair.map((id) => select(close, id));
     if (representation === "display") return;
+    let changed = false;
     for (const [i, shapes] of [first, second].entries()) {
       const id = pair[i]!;
       const ids = new Set(shapes.map((s) => s.id));
-      const expected = lo === hi ? bounds[i]?.boundaries.find((b) => b.filmSecond === lo)?.at :
+      const openingKey = bounds[i]?.boundaries.find((b) => b.filmSecond === lo);
+      const closingKey = bounds[i]?.boundaries.find((b) => b.filmSecond === hi);
+      const expected = lo === hi ? [openingKey?.at] : [
+        openingKey?.right, closingKey?.left,
         bounds[i]?.pieces.filter((p) => p.body === id && p.interval.start <= lo &&
-          hi <= p.interval.end).map((p) => p.shape);
+          hi <= p.interval.end).map((p) => p.shape),
+      ];
       if (!shapes.length || ids.size !== shapes.length ||
-          !open.performers.some((s) => s.id === id) ||
-          !close.performers.some((s) => s.id === id) ||
-          (expected && (expected.length !== ids.size || expected.some((key) => !ids.has(key)))) ||
-          (lo !== hi && !matching(select(close, id), shapes)))
+          expected.some((list) => list === null || (list !== undefined &&
+            (list.length !== ids.size || list.some((key) => !ids.has(key))))) ||
+          (lo !== hi && !matching(closing[i]!, shapes))) {
+        changed = true;
         record(unknown("Unresolved shape membership or geometry for " + id + " at " + lo + "."), domain);
+      }
+    }
+    if (changed && lo !== hi) {
+      // A changed shape cannot reuse an earlier distance query. Both limits
+      // may still give a concrete witness even without a continuous bound.
+      check(open, open, { filmSecond: lo, side: "right" });
+      check(close, close, { filmSecond: hi, side: "left" });
+      return;
     }
     for (const a of first) for (const b of second) {
       const x = readPhysicalShape(a);
