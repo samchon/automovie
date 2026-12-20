@@ -1,12 +1,11 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometrySpatialPath } from "@automovie/geometry";
 import type { IAutoMovieCompilerQueryContext, IAutoMovieRigidTransform, IAutoMovieShotPath } from "@automovie/interface";
-import { AutoMovieKinematicsSpatialPath } from "@automovie/kinematics";
 
 // Godot 7c97c297793c curve.cpp:1927–1962. Resolve distance on the shot
 // clock before looking up the spatial frame. Never clamp authored travel.
 export function rail(input: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotPath>):
   ((second: number) => IAutoMovieRigidTransform | null) | null {
-  const path: ReturnType<typeof AutoMovieKinematicsSpatialPath.prepare> = AutoMovieKinematicsSpatialPath.prepare(input.path);
+  const path: ReturnType<typeof AutoMovieGeometrySpatialPath.prepare> = AutoMovieGeometrySpatialPath.prepare(input.path);
   if (!path || input.keys.length < 2) return null;
   const { keys, rotation } = input;
   let previous: number = -Infinity;

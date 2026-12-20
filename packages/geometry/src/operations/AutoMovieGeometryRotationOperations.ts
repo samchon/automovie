@@ -1,3 +1,4 @@
+import { aimPlane as internalAimPlane } from "../internal/rotation/aimPlane";
 import { axisAngle as internalAxisAngle } from "../internal/rotation/quaternion/axisAngle";
 import { ORDINARY_QUATERNION_SQUARED_MAX as internalORDINARY_QUATERNION_SQUARED_MAX } from "../internal/rotation/ORDINARY_QUATERNION_SQUARED_MAX";
 import { ORDINARY_QUATERNION_SQUARED_MIN as internalORDINARY_QUATERNION_SQUARED_MIN } from "../internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN";
@@ -12,6 +13,7 @@ import { shortestArcBetween as internalShortestArcBetween } from "../internal/ro
 
 /** Shared rotation operations. */
 export namespace AutoMovieGeometryRotationOperations {
+  export const aimPlane = internalAimPlane;
   export const axisAngle = internalAxisAngle;
   export const ORDINARY_QUATERNION_SQUARED_MAX = internalORDINARY_QUATERNION_SQUARED_MAX;
   export const ORDINARY_QUATERNION_SQUARED_MIN = internalORDINARY_QUATERNION_SQUARED_MIN;
