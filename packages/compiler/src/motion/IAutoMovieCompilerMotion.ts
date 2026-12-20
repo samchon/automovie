@@ -3,12 +3,14 @@ import type {
   IAutoMovieCompilerResult,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
+  IAutoMovieMotionError,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionInterval,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionPlan,
   IAutoMoviePerformanceReader,
   IAutoMovieProductionFrameRate,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -32,7 +34,7 @@ export interface IAutoMovieCompilerMotion {
   prepare(
     performance: IAutoMoviePerformanceReader.ISource,
     request?: IAutoMoviePerformanceReader.IRequest,
-  ): IAutoMovieCompilerResult<IAutoMoviePerformanceReader>;
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding | IAutoMovieMotionError, IAutoMoviePerformanceReader | null>;
   /** Inspect all independent actions, including those after a dropped action. */
   diagnose(
     performance: IAutoMoviePerformanceReader.ISource,
@@ -60,11 +62,11 @@ export interface IAutoMovieCompilerMotion {
     performance: IAutoMoviePerformanceReader.ISource,
     rates: readonly IAutoMovieProductionFrameRate[],
     request?: IAutoMoviePerformanceReader.IRequest,
-  ): IAutoMovieCompilerResult<IAutoMovieCompilerMotion.IRecording>;
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerFinding | IAutoMovieMotionError, IAutoMovieCompilerMotion.IPreview | null>;
   /** Check coverage, source and track order, then reconstruct held props. */
   replay(
     recording: IAutoMovieCompilerMotion.IRecording,
-    tracks: readonly IAutoMovieCompilerMotion.ITrack[],
+    decoded: IAutoMovieCompilerMotion.IDecoded,
   ): IAutoMovieCompilerResult<IAutoMoviePerformanceReader>;
 }
 
@@ -73,6 +75,8 @@ export declare namespace IAutoMovieCompilerMotion {
   interface IOutcome {
     readonly performer: string;
     readonly action: string;
+    /** Native findings preserve the action, occurrence, axis, value and feasible range. */
+    readonly findings: readonly IAutoMovieMotionError[];
     /** A failed row has no played span. Dependent skips identify firstDroppedAction. */
     readonly outcome: IAutoMovieCompilerResult<IAutoMoviePerformanceReader.IAction>;
   }
@@ -81,16 +85,34 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly condition: string;
     readonly interval: IAutoMovieMotionInterval;
     readonly samples: readonly number[];
-    readonly verdict: IAutoMovieCompilerVerdict;
+    readonly verdict: IAutoMovieCompilerVerdict | { readonly type: "sampled" | "empty" };
+    readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
     readonly findings: readonly IAutoMovieCompilerFinding[];
   }
 
-  interface IRecording {
+  interface IPreview {
     readonly reader: IAutoMoviePerformanceReader;
     readonly schedules: readonly ISchedule[];
     readonly terminal: IAutoMoviePerformanceReader.ISample;
-    /** An incomplete preview cannot be admitted as a take. */
-    readonly complete: boolean;
+  }
+
+  interface IRecording extends IPreview {
+    /** Compiler-computed identity covering the source, bind, placement and schedules. */
+    readonly source: string;
+  }
+
+  /** Match each rate, instant, link, attachment and particle before playback. */
+  interface IDecoded {
+    readonly source: string;
+    readonly rate: IAutoMovieProductionFrameRate;
+    readonly tracks: readonly ITrack[];
+    readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
+    readonly particles: readonly {
+      readonly prop: string;
+      readonly filmSecond: number;
+      /** Packed world xyz metres in the source's physical vertex order. */
+      readonly positions: readonly number[];
+    }[];
   }
 
   interface ISchedule {

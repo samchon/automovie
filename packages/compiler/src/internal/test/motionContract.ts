@@ -95,9 +95,40 @@ if (program.success) {
   const refusal = program.value.bind([actor, { type: "seconds", name: "hold", value: 5 }], { performance: session });
   if (!refusal.success) refusal.errors.map(error => error.occurrence);
 }
-compiler.motion.prepare(session, {
+const prepared = compiler.motion.prepare(session, {
   frames: [{ performer: "a", type: "display-site", path: ["indexTip"] }],
 });
+if (!prepared.success) {
+  prepared.errors.map(error => error.domain === "motion" ? error.axis : error.segments);
+  prepared.value?.read({ filmSecond: 0 });
+}
+if (prepared.success) {
+  const take = prepared.value;
+  const instant = { filmSecond: 0.5 };
+  take.soft("cloth", instant);
+  take.softRim("cloth", "hem", instant);
+  take.softLoad("cloth", "a", "right", instant);
+  const missing = take.softRim("cloth", "unknown", instant);
+  if (!missing.success) missing.errors.map(error => error.axis);
+  take.contacts.map(contact => [contact.performer, contact.counterpart, contact.kind]);
+  take.interactions.map(hit => [hit.filmSecond, hit.point, hit.force, hit.impulse]);
+  // @ts-expect-error A caller cannot alter the attachment retained for replay.
+  take.custody[0]!.frame.position.x = 0;
+  const request = { performance: take, performer: "a", interval: { start: 0, end: 1 } };
+  const window = compiler.motion.shapeWindow(request);
+  const bound = compiler.motion.boundWindow(request);
+  if (window.success && bound.success) {
+    for (const boundary of bound.value.boundaries) {
+      const sample = window.value.read({ filmSecond: boundary.filmSecond });
+      if (sample.success) sample.value.shapes.map(shape => [shape.id, shape.geometry]);
+      if (boundary.left !== null) window.value.read({ filmSecond: boundary.filmSecond, side: "left" });
+    }
+  }
+  const check = compiler.motion.inspect(take, {
+    interval: request.interval, pair: ["a", "b"], representation: "proxy", clearance: 0, terminal: true,
+  });
+  if (check.success) check.value.evidence.map(row => [row.shapes, row.domain, row.verdict.type]);
+}
 const tow = { ...load, leader: { type: "occurrence", performer: "ox2", action: "walk" } } satisfies IAutoMovieMotionMovementDrawn;
 const twoHands = {
   type: "reachBoth", clock: { type: "prepared", command: "approach" }, props: { left: hand, right: hand },

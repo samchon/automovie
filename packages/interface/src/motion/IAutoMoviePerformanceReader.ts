@@ -1,12 +1,16 @@
 import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
-import type { IAutoMovieCompilerVerdict } from "../errors";
+import type { IAutoMovieInteractionEvent } from "../cinematics";
+import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
+import type { IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
+import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
+import type { IAutoMovieMotionHumanPreparedContact } from "./human/performance/IAutoMovieMotionHumanPreparedContact";
 import type { IAutoMovieMotionInterval } from "./schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
 
@@ -27,6 +31,26 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   readonly events: readonly IAutoMoviePerformanceReader.IEvent[];
   /** Prop custody used for exact reconstruction between recording samples. */
   readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
+  /** All contact windows, including brief grips missed by a frame grid. */
+  readonly contacts: readonly IAutoMoviePerformanceReader.IContact[];
+  /** Launch, strike, impact and reaction facts on the film clock. */
+  readonly interactions: readonly IAutoMoviePerformanceReader.IInteraction[];
+  /** Independent track reads refuse a missing particle domain, rim or grip. */
+  soft(
+    prop: string,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
+  softRim(
+    prop: string,
+    rim: string,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<readonly IAutoMovieVector3[], IAutoMovieMotionError, null>;
+  softLoad(
+    prop: string,
+    performer: string,
+    side: "left" | "right",
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
 }
 
 export namespace IAutoMoviePerformanceReader {
@@ -51,6 +75,10 @@ export namespace IAutoMoviePerformanceReader {
     readonly interval: IAutoMovieMotionInterval;
     /** Film second, null if no decisive event was declared. */
     readonly decisive: number | null;
+    /** Compare the original timing request with the realized interval. */
+    readonly requested: IAutoMovieMotionPerformance.IAction["duration"];
+    /** Named anchors, including internal pins without an emitted event. */
+    readonly instants: readonly { readonly name: string; readonly filmSecond: number }[];
     readonly events: readonly IEvent[];
   }
 
@@ -69,6 +97,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly display?: readonly string[];
     /** Omit or supply an empty list to skip site and rigid part projections. */
     readonly frames?: readonly IFrameRequest[];
+    /** Select physical shapes independently of visible surfaces. */
+    readonly shapes?: readonly string[];
   }
 
   export interface IFrameRequest {
@@ -87,6 +117,10 @@ export namespace IAutoMoviePerformanceReader {
   export interface ISample {
     readonly filmSecond: number;
     readonly performers: readonly ISubject[];
+    /** Shapes active at this instant or requested limit, in world frames. */
+    readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
+    /** Active free flights with world positions and velocities. */
+    readonly flights: readonly { readonly prop: string; readonly state: IAutoMovieProjectileState }[];
   }
 
   export interface ISubject {
@@ -105,8 +139,44 @@ export namespace IAutoMoviePerformanceReader {
     readonly angularVelocity: IAutoMovieVector3 | null;
     /** Complete corrected meshes in model metres. Empty if display was omitted. */
     readonly surfaces: readonly IAutoMovieMesh[];
+    /** Same order as surfaces. Empty for pose-only sampling. */
+    readonly bindings: readonly ISurface[];
+    /** Coordinates and rates in the declared joint unit per film second. */
+    readonly travel: readonly ITravel[];
     /** Displayed textile layers from inside to outside. */
     readonly layers: readonly IAutoMovieSoftBodySurface[];
+  }
+
+  export interface ISurface {
+    readonly mesh: string;
+    readonly part: readonly string[];
+    /** Changes when rest geometry, weights, correction targets or rig change. */
+    readonly bind: string;
+    /** Source row and physical identity for each displayed vertex, including seams. */
+    readonly rows: readonly number[];
+    readonly physicalVertices: readonly number[];
+  }
+
+  export interface ITravel {
+    readonly joint: string;
+    readonly channel: string;
+    readonly unit: "m" | "deg";
+    readonly value: number;
+    readonly rate: number | null;
+    readonly driven: boolean;
+  }
+
+  export interface IContact extends Readonly<IAutoMovieMotionHumanPreparedContact> {
+    readonly performer: string;
+    readonly action: string;
+    readonly counterpart: string | null;
+  }
+
+  export interface IInteraction extends Omit<IAutoMovieInteractionEvent, "time"> {
+    readonly filmSecond: number;
+    readonly occurrence: IAutoMovieMotionOccurrence | null;
+    /** World force in newtons when measured, distinct from the impulse. */
+    readonly force: IAutoMovieVector3 | null;
   }
 
   export interface IEvent {
@@ -123,7 +193,9 @@ export namespace IAutoMoviePerformanceReader {
     readonly carrier: string;
     readonly site: string;
     /** Prop to carrier site in metres. */
-    readonly frame: IAutoMovieRigidTransform;
+    readonly frame: {
+      readonly [Key in keyof IAutoMovieRigidTransform]: Readonly<IAutoMovieRigidTransform[Key]>;
+    };
   }
 
   /** A projection includes ancestor tracks and all interpolation support. */
@@ -142,6 +214,27 @@ export namespace IAutoMoviePerformanceReader {
     readonly bounds: IAutoMovieWorldBounds;
     /** World metres per film second, null when no finite bound is known. */
     readonly maximumSpeed: number | null;
+    /** Open continuous pieces, split wherever membership or motion changes. */
+    readonly pieces: readonly IPiece[];
+    /** Ordered breakpoints, including both endpoints and isolated shapes. */
+    readonly boundaries: readonly IBoundary[];
+  }
+
+  export interface IPiece {
+    readonly interval: IAutoMovieMotionInterval;
+    readonly body: string;
+    readonly shape: string;
+    readonly bounds: IAutoMovieWorldBounds;
+    /** Upper speed of every material point in m/s. Null precludes a speed proof. */
+    readonly maximumSpeed: number | null;
+  }
+
+  export interface IBoundary {
+    readonly filmSecond: number;
+    /** Stable active shape ids. Null denotes a side outside the requested window. */
+    readonly left: readonly string[] | null;
+    readonly at: readonly string[];
+    readonly right: readonly string[] | null;
   }
 
   export interface IInspection {
@@ -150,9 +243,19 @@ export namespace IAutoMoviePerformanceReader {
     readonly representation: "proxy" | "display";
     /** Required separation in metres, including contact at zero. */
     readonly clearance: number;
+    /** Test the exact closing pose as well as the half-open interval. */
+    readonly terminal?: boolean;
   }
 
   export interface IAssessment extends IInspection {
+    readonly verdict: IAutoMovieCompilerVerdict;
+    /** Unresolved portions and first witnesses with the two actual shapes. */
+    readonly evidence: readonly IEvidence[];
+  }
+
+  export interface IEvidence {
+    readonly shapes: readonly [first: string, second: string];
+    readonly domain: IAutoMovieMotionInterval | IInstant;
     readonly verdict: IAutoMovieCompilerVerdict;
   }
 }
