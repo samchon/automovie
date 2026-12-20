@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+
+import type { IAutoMovieDressingSurface } from "@automovie/interface";
+import { test } from "vitest";
+
+import { suppliedSection } from "./suppliedSection";
+import { suppliedWearer } from "./suppliedWearer";
+
+const surface: IAutoMovieDressingSurface = {
+  type: "surface",
+  positions: [-1, 0, -1, 2, 0, -1, 2, 0, 1, -1, 0, 1, -1, 1, -1, 2, 1, -1, 2, 1, 1, -1, 1, 1],
+  indices: [0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4],
+  joints: {},
+};
+
+test("a supplied plane splits the actual surface and respects explicit exclusions", (): void => {
+  const wearer: ReturnType<typeof suppliedWearer> = suppliedWearer(surface);
+  assert.ok(wearer.success);
+  const section: ReturnType<typeof suppliedSection> = suppliedSection(
+    wearer.value, undefined, "waist", { x: 0, y: 0.5, z: 0 },
+  );
+  assert.ok(section.success);
+  assert.equal(section.value.frontLeft, 3);
+  assert.equal(section.value.backRight, 2);
+  assert.equal(suppliedSection(wearer.value, [], "waist", section.value.center).success, false);
+});
+
+test("a damaged mesh and out-of-range region both report their own source", (): void => {
+  const result: ReturnType<typeof suppliedWearer> = suppliedWearer({
+    ...surface, indices: [0, 1, 8], vertices: [-1],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["wearer", "indices", 2]);
+  assert.deepEqual(result.errors[1]!.segments, ["wearer", "vertices", 0]);
+});
