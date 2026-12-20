@@ -7,13 +7,16 @@ import {
 import type { IAutoMovieMotionCourseStates as Course, IAutoMovieMotionFrameSample } from "@automovie/interface";
 
 import { prepareMove } from "../movement/prepareMove";
+import { prepareDescent } from "../movement/prepareDescent";
 import { sampleMove } from "../movement/sampleMove";
 import { orbitDock } from "./orbitDock";
 import { orbitLand } from "./orbitLand";
 import { zero } from "./zero";
 
 /** Select a law only when all authored constraints belong to it. */
-export function prepareStates({ states, pull, limits = {}, start: offset = 0 }: Course) {
+export function prepareStates(course: Course) {
+  const { states, pull, limits = {}, start: offset = 0 } = course;
+  if (pull?.type === "uniform" && states.some(({ pitch }) => pitch !== undefined)) return prepareDescent(course);
   const [first, second, last] = states;
   if (!first || !second || first.time === undefined || first.approach ||
       states.some(({ heading, pitch, position, rotation, velocity }) =>
@@ -40,7 +43,7 @@ export function prepareStates({ states, pull, limits = {}, start: offset = 0 }: 
     const rotate = Q.prepareAxisAngle(axis);
     return {
       start, end: move.end,
-      instants: [{ label: "depart", time: start }, { label: "arrive", time: move.end }],
+      instants: [{ label: "slewStart", time: start }, { label: "slewEnd", time: move.end }],
       at(time: number): IAutoMovieMotionFrameSample {
         const sample = sampleMove(move, time);
         return { transform: { position: V.copy(position), rotation: Q.multiply(rotate(sample.value), from) },

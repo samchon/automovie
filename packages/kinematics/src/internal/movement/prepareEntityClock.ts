@@ -1,7 +1,8 @@
-import { AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
+import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { prepareOrbit } from "../orbit/prepareOrbit";
 import { prepareOrbitAscent } from "../orbit/prepareOrbitAscent";
 import { prepareStates } from "../orbit/prepareStates";
@@ -53,6 +54,7 @@ export function prepareEntityClock(
   let jet: IEntityClock["jet"];
   let orbit: IEntityClock["orbit"];
   let states: IEntityClock["states"];
+  let banked: IEntityClock["banked"];
   if (course?.type === "states" || course?.type === "ascent") {
     const plan = course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course);
     if (!plan) return null;
@@ -85,13 +87,24 @@ export function prepareEntityClock(
     include(plan.start, plan.end);
     for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
   } else if (course?.type === "trajectory") {
-    if (course.bank !== undefined && course.bank !== 0) return null;
+    const { bank } = course;
+    if (bank !== undefined && !(bank >= 0 && Number.isFinite(bank))) return null;
+    if (!trajectory && bank !== undefined && course.trajectory.kind === "timed") {
+      const result = planTrajectory(course.trajectory);
+      if (!result.success) return null;
+      trajectory = result.value;
+      banked = trajectory;
+    }
     if (trajectory) {
+      if (bank !== undefined && trajectory.bends.some(({ speed, radius }) =>
+        Math.atan(speed ** 2 / radius / Gravity.STANDARD) * Rotation.RAD2DEG > bank)) return null;
       include(trajectory.knots[0]!, trajectory.end);
       for (const { label, time } of trajectory.instants) if (!cue(label, time)) return null;
     } else {
       const prepared = prepareRoute(course.trajectory);
       if (!prepared) return null;
+      if (bank !== undefined && prepared.legs.some(({ profile, curvature }) => profile.type === "profile" &&
+          Math.atan(profile.peak ** 2 * Math.abs(curvature) / Gravity.STANDARD) * Rotation.RAD2DEG > bank)) return null;
       route = prepared;
       if (!cue("depart", route.start) || !cue("stop", route.end)) return null;
       include(route.start, route.end);
@@ -232,6 +245,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states,
+  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

@@ -14,9 +14,11 @@ import type {
 
 import type { IEntityClock } from "./IEntityClock";
 import { bindOrbit } from "../orbit/bindOrbit";
+import { bindBank } from "./bindBank";
 import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
+import { prepareHull } from "./prepareHull";
 import { prepareJet } from "./prepareJet";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareLeggedSkin } from "./prepareLeggedSkin";
@@ -41,6 +43,8 @@ export function bindEntity(
   const { start, end, channels, source, instants } = clock;
   const orbit = clock.orbit && bindOrbit(clock.orbit);
   const course = source.type === "entity" ? source.course : undefined;
+  const airborne = course?.type === "trajectory" ? inputs.trajectory ?? clock.banked : undefined;
+  const bank = airborne && bindBank(airborne);
   const entity = model ? structuredClone(model) : undefined;
   if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
     if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
@@ -71,7 +75,11 @@ export function bindEntity(
   }
   const surface = source.type === "vehicle" ? source.guide.surface : undefined;
   const height = surface?.type === "plane" ? surface.height : undefined;
-  const wheels = source.type === "vehicle" && rig && inputs.gear?.type === "two-wheel" && source.guide.type === "trajectory"
+  if (source.type === "vehicle" && source.guide.type === "trajectory" && inputs.gear?.type !== "hull" &&
+      (source.guide.rowing || surface?.type === "surface")) return null;
+  const wheels = source.type === "vehicle" && rig && inputs.gear?.type === "hull" && source.guide.type === "trajectory" && clock.route
+    ? prepareHull(clock.route, rig.prepared, inputs.gear, source.guide, driven)
+    : source.type === "vehicle" && rig && inputs.gear?.type === "two-wheel" && source.guide.type === "trajectory"
     ? prepareSingleTrack(source.guide.trajectory, inputs.trajectory, rig.prepared, inputs.gear, height, driven)
     : source.type === "vehicle" && rig && clock.route
     ? prepareWheels(clock.route, rig.prepared, inputs.gear, height, driven)
@@ -111,11 +119,12 @@ export function bindEntity(
     if (clock.jet) return prepareJet.frame(clock.jet, t).transform;
     if (stride) return stride.root(t);
     if (wheels) return wheels.root(t);
+    if (bank) return bank.root(t);
     if (inputs.trajectory) {
       const { translation, rotation } = inputs.trajectory.at(t).placement;
       return { position: { ...translation }, rotation: { ...rotation } };
     }
-    if (clock.route) return sampleRoute(clock.route, t).frame;
+    if (clock.route) return sampleRoute(clock.route, t, course?.type === "trajectory").frame;
     if (course?.type === "translation") return {
       position: V.addScaled(course.frame.position, course.velocity, t), rotation: { ...course.frame.rotation },
     };
@@ -196,6 +205,7 @@ export function bindEntity(
     rate(time) {
       if (orbit && time >= clock.orbit!.epoch && time >= start && time <= end) return orbit.rate(time);
       if (clock.states && time >= start && time <= end) return clock.states.at(time);
+      if (bank && time >= start && time <= end) return bank.rate(time);
       if (clock.jet && time >= start && time <= end) return prepareJet.frame(clock.jet, time);
       if (course?.type === "path" || wheels || clock.route || inputs.trajectory) return null;
       if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)

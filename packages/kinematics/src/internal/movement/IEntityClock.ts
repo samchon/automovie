@@ -30,6 +30,7 @@ export interface IEntityClock {
   readonly posture?: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes">;
   readonly flight?: NonNullable<ReturnType<typeof prepareFlight>>;
   readonly orbit?: NonNullable<ReturnType<typeof prepareOrbit>>;
+  readonly banked?: IAutoMovieMotionTrajectory.IPlan;
   readonly states?: NonNullable<ReturnType<typeof prepareStates>>;
   readonly jet?: prepareJet.IPlan;
   readonly route?: IRoute;
