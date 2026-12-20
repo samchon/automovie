@@ -10,6 +10,7 @@ import { test } from "vitest";
 
 import { admitDressingLayers } from "./admitDressingLayers";
 import { bindDressingFit } from "./bindDressingFit";
+import { dressingScene } from "./dressingScene";
 import { placeDressingLayers } from "./placeDressingLayers";
 
 const surface: IAutoMovieModelProducts["wearer"] = {
@@ -70,4 +71,22 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   assert.equal(fit.value.update(posed, [draw]).success, false);
   assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + 2 ** 25), [draw]).success, false);
   assert.equal(fit.value.update(surface.positions, []).success, false);
+});
+
+test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const scene: ReturnType<typeof dressingScene> = dressingScene("outfit", [{ ...layer, color: "#ff0000" }], {
+    body: [{ positions: Array.from(surface.positions), indices: [0, 1, 2], uvs: null, normals: null, skin: null }],
+    layers: placed.value, coverage: [], report: null,
+  });
+  assert.equal(scene.id, "outfit");
+  assert.equal(scene.parts[0]!.id, "body.0");
+  const chart: typeof scene.parts[number] = scene.parts[1]!;
+  assert.equal(chart.id, "layer.patch");
+  assert.equal(chart.geometry.type, "mesh");
+  assert.deepEqual(chart.geometry.mesh.colors, [1, 0, 0, 1, 0, 0, 1, 0, 0]);
+  chart.geometry.mesh.positions[0] = 42;
+  assert.equal(placed.value[0]!.surface.mesh.positions[0], 0);
+  assert.equal(placed.value[0]!.surface.mesh.colors, undefined);
 });

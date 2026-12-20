@@ -23,6 +23,7 @@ import type {
 
 import { bindDressingFit } from "./bindDressingFit";
 import { dressingCuts } from "./dressingCuts";
+import { dressingScene } from "./dressingScene";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { humanFinding } from "./humanFinding";
@@ -184,14 +185,21 @@ export function installHumanModel(
               const member: ReturnType<typeof dressing> = dressing()!;
               return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value, member.field("coverage")?.value);
             },
+            scene: (): IProjection<"scene"> => {
+              const member: ReturnType<typeof dressing> = dressing();
+              if (!member) return unavailable("scene", "a registered dressing or a bound Human drawing");
+              const dressed: IProjection<"dressed"> = results.dressed!();
+              if (!dressed.success) return dressed;
+              return { success: true, value: dressingScene(member.id, member.field("layers")!.value, dressed.value) };
+            },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
               if (!placed.success) return placed;
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
-              if (demand.type !== "dressed" || Object.keys(demand.pose).length)
+              if (demand.type === "dressed" && Object.keys(demand.pose).length)
                 return unavailable("dressed", "a posed surface binding");
-              if (dressing()?.field("coverage")?.value)
+              if (dressing()?.field("coverage")?.value?.regions.length)
                 return unavailable("dressed", "certified coverage over each requested region");
               const { positions, indices, physicalVertices }: IAutoMovieModelProducts["wearer"] = neutral.value;
               return { success: true, value: {
