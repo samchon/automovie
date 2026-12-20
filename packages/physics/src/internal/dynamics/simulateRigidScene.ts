@@ -56,9 +56,20 @@ export function simulateRigidScene(
     return refuse("budget", "maximumSegments", "The scene exceeds the segment limit.");
   if (!body || !segment || !shape)
     return refuse("body", "bodies", "A physical playback requires a nonempty body and collider set.");
+  for (const [i, row] of input.bodies.entries()) {
+    const ids = new Set(row.profile.materials.map((entry) => entry.id));
+    if (ids.size !== row.profile.materials.length || row.profile.materials.some((entry) => !entry.id.trim()))
+      return refuse("body", "bodies[" + i + "].profile.materials", "Material identities must be unique and nonblank.");
+  }
+  for (const [i, event] of input.impulses.entries())
+    if (event.pointFrame !== undefined && event.pointFrame !== "world" && event.pointFrame !== "bone")
+      return refuse("target", "impulses[" + i + "].pointFrame", "Choose a world or bone application point.");
   if (input.bodies.length > 1 || body.profile.segments.length > 1 || segment.shapes.length > 1 ||
       input.forces?.length || input.impulses.some((event) => event.pointFrame === "bone") ||
-      body.releaseOnContact || (body.maximumRootForce && body.targets.some((target) => target.strength)) ||
+      body.releaseOnContact || body.selfAvoidance || body.compensateGravity || body.actuation === "internal" ||
+      body.targets.some((target) => (body.maximumRootForce && target.strength) || target.coupledGroup !== undefined ||
+        target.releasedJointStrength || Object.keys(target.jointStrength ?? {}).length ||
+        Object.keys(target.supportStrength ?? {}).length || target.unavailableSupports?.length) ||
       shape.kind !== "sphere" || V.length(segment.centerOfMass) !== 0 ||
       V.length(shape.transform.position) !== 0 || segment.contactShapes?.length ||
       (body.mode.kind === "simulated" && input.impulses.length && body.profile.materials.some(

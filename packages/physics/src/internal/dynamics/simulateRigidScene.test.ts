@@ -37,6 +37,20 @@ test("a compliant shell records transferred impulse separately from the rigid co
   assert.equal(result.value.ownership[0]!.kind, "dynamic");
 });
 
+test("a centered sphere refuses ambiguous materials and invalid impulse frames before dispatch", () => {
+  const input = drop(0);
+  const materials = input.bodies[0]!.profile.materials;
+  materials.push({ ...materials[0]!, restitution: 1 });
+  const duplicate = simulateRigidScene(input);
+  assert.ok(!duplicate.success && duplicate.value === null && duplicate.errors[0]!.kind === "body");
+  materials.pop();
+  const point = { x: 0, y: 0, z: 0 };
+  input.impulses.push({ body: "ball", bone: "root", step: 1, point, impulse: point });
+  Object.assign(input.impulses[0]!, { pointFrame: "camera" });
+  const frame = simulateRigidScene(input);
+  assert.ok(!frame.success && frame.value === null && frame.errors[0]!.kind === "target");
+});
+
 test("step budgets are applied before allocation", () => {
   const input = drop(0);
   input.maximumSteps = 119;

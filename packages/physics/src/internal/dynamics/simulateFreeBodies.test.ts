@@ -73,6 +73,59 @@ test("invalid trees and active requests refuse before any passive simulation", (
   assert.ok(!motor.success && motor.errors[0]!.kind === "target" && motor.value === null);
 });
 
+test("an angular motor respects each direction's impulse cap and preserves net spin momentum", () => {
+  for (const sign of [-1, 1]) {
+    const profile = chain();
+    profile.joints[0]!.axes = [{ axis: "x", minimum: -1, maximum: 1, channel: "turn",
+      stiffness: 1000, damping: 1, maximumTorque: 0.03, reverseTorque: 0.01 }];
+    const body = F.body("chain", profile, 1 / 120);
+    body.targets[1]!.strength = 1;
+    body.targets[1]!.segments.tip!.rotation = { x: sign * Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) };
+    const input = F.input([body], 1 / 120);
+    input.substeps = 1;
+    const result = simulateRigidScene(input);
+    assert.ok(result.success);
+    const { root, tip } = result.value.frames[1]!.bodies.chain!;
+    const momentum = tip!.angularVelocity.x * profile.segments[1]!.inertia.x;
+    assert.ok(Math.abs(momentum - (sign > 0 ? 0.03 : -0.01) / 120) < 1e-12);
+    assert.ok(Math.abs(root!.angularVelocity.x + tip!.angularVelocity.x) < 1e-12);
+    assert.deepEqual(result.value.tracking[0]!.saturated, ["x"]);
+  }
+});
+
+test("only a positive impulse on the selected shape withdraws the bounded root drive", () => {
+  const profile = cube();
+  const root = profile.segments[0]!;
+  const sole = structuredClone(root.shapes[0]!);
+  sole.id = "sole";
+  sole.transform.position.y = -0.25;
+  root.contactShapes = [sole];
+  const body = F.body("foot", profile, 2 / 120);
+  body.complianceDuration = 0;
+  body.maximumRootForce = 12;
+  body.rootStiffness = 100;
+  for (const target of body.targets.slice(1)) {
+    target.strength = 1;
+    target.segments.root!.position.x = 1;
+  }
+  body.releaseOnContact = { otherBody: "floor", shapes: ["sole"], otherShapes: ["floor"],
+    start: 1 / 120, end: 1 / 120 };
+  const input = F.input([body], 2 / 120);
+  input.substeps = 1;
+  input.floor = 0.251;
+  const hit = simulateRigidScene(input);
+  assert.ok(hit.success);
+  assert.deepEqual(hit.value.steps.map((step) => step.released), [[], ["foot"], ["foot"]]);
+  assert.ok(Math.abs(hit.value.frames[2]!.bodies.foot!.root!.velocity.x - 0.1) < 1e-12);
+  body.releaseOnContact.shapes = ["surface"];
+  const miss = simulateRigidScene(input);
+  assert.ok(miss.success);
+  assert.deepEqual(miss.value.steps[2]!.released, []);
+  assert.ok(Math.abs(miss.value.frames[2]!.bodies.foot!.root!.velocity.x - 0.2) < 1e-12);
+  body.releaseOnContact.shapes = ["unknown"];
+  assert.equal(simulateRigidScene(input).success, false);
+});
+
 test("a simulation-only pad transmits floor load to its segment without adding another mass", () => {
   const profile = F.sphere();
   const root = profile.segments[0]!;

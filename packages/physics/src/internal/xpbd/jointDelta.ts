@@ -62,8 +62,9 @@ export function jointDelta(link: ILink, dt: number): void {
     const limit = joint.axes.find((row) => row.axis === axis);
     const angle: number = angles[axis];
     const error: number = angle - Math.max(limit?.minimum ?? 0, Math.min(limit?.maximum ?? 0, angle));
-    const damping: number = !error ? limit?.passiveDamping ?? 0 : 0;
-    if (!error && !damping) continue;
+    const passive: number = !error ? limit?.passiveDamping ?? 0 : 0;
+    const motor = !error && limit ? link.motor : undefined;
+    if (!error && !passive && !motor) continue;
     let gradient: Vector | undefined = gradients[axis];
     if (!gradient) {
       // xpbd/kernels.py:1361-1391,1475-1488. The independent coordinate
@@ -76,9 +77,30 @@ export function jointDelta(link: ILink, dt: number): void {
     }
     const mobility: number = angularMobility(a, gradient) + angularMobility(b, gradient);
     const speed: number = V.dot(gradient, V.subtract(b.spin, a.spin));
-    const compliance: number = damping ? 1 / damping : 0;
-    const ratio: number = damping * compliance;
-    const impulse: number = -0.4 * (error + ratio * speed) / ((dt + ratio) * mobility + compliance / dt);
+    const compliance: number = passive ? 1 / passive : 0;
+    const ratio: number = passive * compliance;
+    let impulse: number = -0.4 * (error + ratio * speed) / ((dt + ratio) * mobility + compliance / dt);
+    if (motor && limit) {
+      // Newton f895949f xpbd/kernels.py:1305-1350,1788-1821. A stop
+      // supersedes the drive. Do not cap passive damping or a stop impulse.
+      const stiffness = limit.stiffness * motor.strength;
+      const damping = limit.damping * motor.strength;
+      const target = Math.max(limit.minimum, Math.min(limit.maximum, motor.angles[axis]));
+      const offset = stiffness ? angle - target : 0;
+      if (stiffness || damping) {
+        const alpha = 1 / (stiffness || damping);
+        const gamma = alpha * damping;
+        const demand = -0.4 * (offset + gamma * speed) / ((dt + gamma) * mobility + alpha / dt);
+        // JoltPhysics 7f019b73 SwingTwistConstraint.cpp:385-412.
+        // Only one angular pass runs per native step in this scene.
+        const lower = -(limit.reverseTorque ?? limit.maximumTorque) * dt;
+        const upper = limit.maximumTorque * dt;
+        const delivered = Math.max(lower, Math.min(upper, demand));
+        if (delivered !== demand && !motor.diagnostic.saturated.includes(axis))
+          motor.diagnostic.saturated.push(axis);
+        impulse += delivered;
+      }
+    }
     a.torque = V.addScaled(a.torque, gradient, -impulse);
     b.torque = V.addScaled(b.torque, gradient, impulse);
   }
