@@ -21,7 +21,8 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
   if (!key) return;
   const posture = supportPosture(key, new Map(), new Map());
   if (!posture || posture.pitch || posture.yaw || posture.roll) return;
-  const final = stances?.at(-1)?.contacts ?? contacts?.filter((c) => !c.end || c.end === "end");
+  const final = stances?.at(-1)?.contacts ?? contacts?.filter((c) =>
+    !c.end || (c.end === "end" && c.effector.type === "foot"));
   if (final?.length !== 2 || !["left", "right"].every((side) => final.some(({ effector }) =>
     effector.type === "foot" && effector.side === side && (!effector.point || effector.point === "sole")))) return;
   if (final.every((c) => !c.target)) return standingEntry;
@@ -29,6 +30,8 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
   const bones = entry?.bones;
   if (!entry || !bones) return;
   const actor = { id: row.performer, root: standingEntry, bones, frames: [] };
+  const measures = new Map(call.facts?.measures.filter((m) => m.actor === actor.id).map((m) => [m.name, m.value]));
+  const rigs = new Map([[actor.id, { ...entry.rig, measures }]]);
   const { rotation } = standingEntry;
   let sum = { x: 0, y: 0, z: 0 };
   for (const { effector, target } of final) {
@@ -39,9 +42,12 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
       const found = call.facts?.stations.find((s) => s.id === id && s.site === site);
       return found ? { success: true, value: found.frame } :
         motionFailure("motion.travel", "reference", id, "a fixed station", "The landing surface is not fixed.");
-    });
+    }, rigs, { depthAt: (id, site) => call.facts?.stations.find((s) => s.id === id && s.site === site)?.depth });
     if (!placed.success) return;
-    sum = V.add(sum, V.subtract(placed.value.position, Q.rotateVector(rotation, sole.position)));
+    // The placed sole defines the ground plane. The standing frame is
+    // already grounded, so FK roundoff in a rest sole cannot move it.
+    const offset = Q.rotateVector(rotation, sole.position);
+    sum = V.add(sum, V.subtract(placed.value.position, { ...offset, y: 0 }));
   }
   // The same least-squares translation as prepareBearings at the final knot.
   return { position: V.scale(sum, 0.5), rotation };

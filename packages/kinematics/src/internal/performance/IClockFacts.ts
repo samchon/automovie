@@ -24,5 +24,5 @@ export interface IClockFacts {
     sites: readonly { name: string; bone: AutoMovieHumanoidBone; frame: Frame }[];
   }[];
   readonly measures: readonly { actor: string; name: keyof IAutoMovieBodyMeasure; value: number }[];
-  readonly stations: readonly { id: string; site?: string; frame: Frame }[];
+  readonly stations: readonly { id: string; site?: string; frame: Frame; depth?: number }[];
 }

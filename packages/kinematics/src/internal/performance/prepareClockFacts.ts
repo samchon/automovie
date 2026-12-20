@@ -84,7 +84,7 @@ export function prepareClockFacts(
     const place = Rigid.prepareCompose(frame);
     for (const site of sites.value) if (selected.includes(site.id)) {
       const station = { id, site: site.id, frame: place({ position: site.frame.translation, rotation: site.frame.rotation }) };
-      if (fixed) stations.push(station);
+      if (fixed) stations.push(site.depth === undefined ? station : { ...station, depth: site.depth });
       if (aimed.includes(site.id)) targets.push({ ...station, fixed,
         ...(site.aperture === undefined ? {} : { aperture: site.aperture }) });
     }

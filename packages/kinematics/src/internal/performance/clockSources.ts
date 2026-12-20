@@ -39,10 +39,22 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (site !== undefined) sites.add(site);
     stations.set(id, sites);
   }
-  function station(target?: Target): void {
+  function station(target?: Target, actor?: string): void {
     if (!target) return;
-    if (target.type === "offset" || target.type === "extended" || target.type === "proportional")
-      return station(target.of);
+    if (target.type === "proportional") {
+      station(target.toward, actor);
+      for (const length of [target.x, target.y, target.z]) if (length) {
+        station(length.from, actor);
+        if (actor && length.shares)
+          for (const name of Object.keys(length.shares) as (keyof typeof length.shares)[])
+            if (length.shares[name]) dimensionsOf(length.person ?? actor)(name);
+      }
+    }
+    if (target.type === "surfacePatch" && target.placement.type === "depth")
+      station(target.placement.from, actor);
+    if (target.type === "offset" || target.type === "extended" || target.type === "proportional" ||
+        target.type === "surfacePatch")
+      if ("type" in target.of) return station(target.of, actor);
     if ((target.type === "site" || target.type === "root") && target.entity)
       select(target.entity, target.type === "site" ? target.site : undefined);
   }
@@ -173,7 +185,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   for (const actor of travelers) {
     const targets = landings.get(actor);
     if (!targets) continue;
-    for (const target of targets) station(target);
+    for (const target of targets) station(target, actor);
     if (!names.has(actor)) names.set(actor, new Set());
   }
   const people = [...names].flatMap(([actor, dimensions]) => {

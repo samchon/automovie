@@ -15,6 +15,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
+import { prepareFloorRise } from "../human-floor/prepareFloorRise";
 import { coupledStance } from "../human-stance/coupledStance";
 import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
 import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
@@ -125,11 +126,14 @@ export function prepareSupport(
         } else return undefined;
       } else {
         if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained);
-        const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs);
+        const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs, retained);
         if (!result.success) return undefined;
         frame = result.value;
         let source: Target = target;
-        while (source.type === "offset" || source.type === "proportional") source = source.of;
+        while (source.type === "offset" || source.type === "proportional" || source.type === "surfacePatch") {
+          if (!("type" in source.of)) return undefined;
+          source = source.of;
+        }
         if ((source.type === "root" || source.type === "site") && source.entity && source.entity !== id)
           support = { kind: "prop", subject: source.entity, point: source.type === "site" ? source.site : undefined };
       }
@@ -138,7 +142,10 @@ export function prepareSupport(
       return { frame, support: support ?? { kind: "ground", frame } };
     },
   };
-  const result = part.type === "standUp" || (part.type === "support" &&
+  const result = part.type === "support" && part.props.stances && part.props.ends === "standing" &&
+      action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated")
+    ? prepareFloorRise(input, part.props, action.standingEntry)
+    : part.type === "standUp" || (part.type === "support" &&
       part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat"))
     ? prepareSeating(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)

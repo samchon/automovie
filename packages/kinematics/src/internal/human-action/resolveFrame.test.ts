@@ -6,6 +6,29 @@ import { test } from "vitest";
 import type { Rigs } from "../performance/retainedRigs";
 import { resolveFrame } from "./resolveFrame";
 
+test("a bounded top projects the near and far edges once in its own axes", () => {
+  const centre = { position: { x: 3, y: 1, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  let reads = 0;
+  const locate = () => { ++reads; return { success: true, value: centre } as const; };
+  function sample(z: number, share: number, depth?: number) {
+    const root = { ...centre, position: { ...centre.position, z } };
+    return resolveFrame({ id: "a", root, bones: null, frames: [] }, {
+      type: "surfacePatch", of: { type: "site", entity: "box", site: "top" },
+      placement: { type: "depth", from: { type: "root" }, share },
+    }, locate, undefined, { depthAt: (id, site) => id === "box" && site === "top" ? depth : undefined });
+  }
+  for (const [z, share, expected] of [[0, 0, 1], [0, 1, 3], [5, 0.25, 2.5]] as const) {
+    const frame = sample(z, share, 2);
+    assert.ok(frame.success);
+    assert.deepEqual(frame.value, { ...centre, position: { ...centre.position, z: expected } });
+  }
+  assert.equal(reads, 3);
+  assert.equal(sample(0, 1).success, false);
+  assert.equal(sample(0, 1.1, 2).success, false);
+  assert.equal(reads, 3);
+  assert.equal(sample(2, 0, 2).success, false);
+});
+
 test("a turn reads the common pivot once and rotates the origin and basis together", () => {
   const root = { position: { x: 1, y: 0, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const actor = { id: "a", root, bones: null, frames: [] };

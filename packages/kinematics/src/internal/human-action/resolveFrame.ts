@@ -65,7 +65,9 @@ export function resolveFrame(
   target: Target,
   locate: (id: string, name?: string) => Result,
   rigs?: Rigs,
-  props?: IRetainedProps,
+  props?: Partial<IRetainedProps> & {
+    depthAt?: (id: string, site: string) => number | undefined;
+  },
   against?: (target: Extract<Target, { type: "against" }>) => Result,
 ): Result {
   switch (target.type) {
@@ -126,8 +128,30 @@ export function resolveFrame(
     case "station":
     case "string":
     case "surface":
-    case "surfacePatch":
     case "worn": break;
+    case "surfacePatch": {
+      const { of, placement } = target;
+      if (!("type" in of) || of.type !== "site" || placement.type !== "depth") break;
+      const id = of.entity ?? actor.id;
+      const depth = props?.depthAt?.(id, of.site) ??
+        props?.participants?.get(id)?.affordances?.find((item) => item.id === of.site)?.depth;
+      if (!(depth && depth > 0 && Number.isFinite(depth) && placement.share >= 0 && placement.share <= 1))
+        return motionFailure("motion.frame", "range", of.site, "a bounded surface and depth share",
+          "The patch needs a positive measured depth and a share between its edges.");
+      const centre = resolveFrame(actor, of, locate, rigs, props, against);
+      if (!centre.success) return centre;
+      const from = resolveFrame(actor, placement.from, locate, rigs, props, against);
+      if (!from.success) return from;
+      const { position, rotation } = centre.value;
+      const axis = Q.rotateVector(rotation, forward);
+      const toward = V.dot(axis, V.subtract(from.value.position, position));
+      if (!toward && placement.share !== 0.5)
+        return motionFailure("motion.frame", "range", of.site, "a distinct near edge",
+          "The entry lies midway between the two edges.");
+      return { success: true, value: {
+        position: V.addScaled(position, axis, Math.sign(toward) * (0.5 - placement.share) * depth), rotation,
+      } };
+    }
     case "within": {
       const { of } = target;
       const socket = resolveFrame(actor, of, locate, rigs, props, against);
