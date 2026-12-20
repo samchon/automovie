@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
 
 import type {
@@ -11,7 +12,7 @@ import type {
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -26,8 +27,14 @@ import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handli
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
-import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
+import { type BallDeclaration, ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+interface IEquipment {
+  football?: BallDeclaration;
+  tennis?: BallDeclaration;
+  racket?: Omit<AutoMovieArchetypeRacket.IParams, "kind" | "id"> & { seed?: number };
+}
 
 /*
  * Capture cases of the ball-strike family.
@@ -68,93 +75,97 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  */
 export function* ballStrikeCases(
   bodies: readonly string[] = ["m-average"],
+  equipment: IEquipment = {},
 ): Iterable<IMotionCaptureCase> {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
-    out.push(ballForehandCase(id, bodies.length === 1 ? "" : `-${id}`));
-    out.push(ballHeaderCase(id, bodies.length === 1 ? "" : `-${id}`));
-    const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const foot: IAutoMovieVector3 =
-      who.body.rest[AutoMovieGeometryBoneIndex.rightFoot]!;
-    const toe: number =
-      foot.z + prepareHumanFootOffset(who.body, "right", "toe")().z;
-    const preparedBall = ballStrikeCaseBall(
-      (radius: number): IAutoMovieVector3 => ({
-        x: foot.x,
-        y: radius,
-        z: toe + 0.15 + radius,
-      }),
-    );
-    if (!preparedBall.success) {
-      out.push(FamilyCaseKit.declined(name, preparedBall));
-      continue;
+    const suffix = bodies.length === 1 ? "" : `-${id}`;
+    for (const [name, build] of [
+      ["ball-forehand", ballForehandCase],
+      ["ball-header", ballHeaderCase],
+      ["ball-kick", ballKickCase],
+    ] as const) {
+      const result = FamilyCaseKit.attempt(out, name + suffix, () => build(id, suffix, equipment));
+      if (result) out.push(result);
     }
-    const ball = preparedBall.value;
-    const { centre, radius } = ball;
-    const params: IAutoMovieMotionHumanKickBall.IParams = {
-      ball: "ball",
-      backswing: 0.35,
-      followThrough: 0.15,
-      recovery: 0.45,
-      speed: 20,
-    };
-    const planned = FamilyCaseKit.prepare(
-        "ball",
-        [{ subject: "a", body: who.body }],
-        AutoMovieMotionHumanChain.subject("a").play({
-          name: "kickBall",
-          template: AutoMovieMotionHumanSport.kickBall,
-          params,
-        }).node,
-        [ball.prop],
-      );
-    if (!planned.success) {
-      out.push(FamilyCaseKit.partial(name, planned, who.man));
-      yield* out.splice(0);
-      continue;
-    }
-    const performance = planned.value;
-    const contact: number = FamilyCaseKit.event(performance, "stroke");
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones("a");
-    const instep: IAutoMovieVector3 = bonesOf(contact)[
-      AutoMovieGeometryBoneIndex.rightToes
-    ]!.worldPosition;
-    const sockets: ReturnType<typeof prepareHumanFootSockets> =
-      prepareHumanFootSockets(who.body, "right");
-    let under: number = Infinity;
-    for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-      for (const s of sockets(bonesOf(t))) under = Math.min(under, s.point.y);
-    out.push({
-      name,
-      times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
-      performers: [FamilyCaseKit.figure(performance, who.man)],
-      targets: [{ at: centre, radius, color: 0xe0e0e0 }],
-      verdicts: [
-        ...everydayVerdicts.standard(performance, "a"),
-        everydayVerdicts.within(
-          "instep on the ball at contact",
-          Math.abs(
-            AutoMovieGeometryVector3.length(
-              AutoMovieGeometryVector3.subtract(instep, centre),
-            ) - radius,
-          ),
-          0.015,
-          "mm",
-        ),
-        everydayVerdicts.within(
-          "kicking foot below the floor",
-          Math.max(0, -under),
-          0.01,
-          "mm",
-        ),
-      ],
-    });
-    // Release this body's performances before the next body is built.
     yield* out.splice(0);
   }
-  yield* out;
+}
+
+function ballKickCase(id: string, suffix: string, equipment: IEquipment): IMotionCaptureCase {
+  const name = `ball-kick${suffix}`;
+  const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
+  const foot: IAutoMovieVector3 =
+    who.body.rest[AutoMovieGeometryBoneIndex.rightFoot]!;
+  const toe: number =
+    foot.z + prepareHumanFootOffset(who.body, "right", "toe")().z;
+  const preparedBall = ballStrikeCaseBall(
+    (radius: number): IAutoMovieVector3 => ({
+      x: foot.x,
+      y: radius,
+      z: toe + 0.15 + radius,
+    }),
+    "football",
+    equipment.football,
+  );
+  if (!preparedBall.success) return FamilyCaseKit.declined(name, preparedBall);
+  const ball = preparedBall.value;
+  const { centre, radius } = ball;
+  const params: IAutoMovieMotionHumanKickBall.IParams = {
+    ball: "ball",
+    backswing: 0.35,
+    followThrough: 0.15,
+    recovery: 0.45,
+    speed: 20,
+  };
+  const planned = FamilyCaseKit.prepare(
+      "ball",
+      [{ subject: "a", body: who.body }],
+      AutoMovieMotionHumanChain.subject("a").play({
+        name: "kickBall",
+        template: AutoMovieMotionHumanSport.kickBall,
+        params,
+      }).node,
+      [ball.prop],
+    );
+  if (!planned.success) return FamilyCaseKit.partial(name, planned, who.man);
+  const performance = planned.value;
+  const contact: number = FamilyCaseKit.event(performance, "stroke");
+  const bonesOf: ReturnType<typeof performance.bones> =
+    performance.bones("a");
+  const instep: IAutoMovieVector3 = bonesOf(contact)[
+    AutoMovieGeometryBoneIndex.rightToes
+  ]!.worldPosition;
+  const sockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(who.body, "right");
+  let under: number = Infinity;
+  for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
+    for (const s of sockets(bonesOf(t))) under = Math.min(under, s.point.y);
+  return {
+    name,
+    times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
+    performers: [FamilyCaseKit.figure(performance, who.man)],
+    targets: [{ at: centre, radius, color: 0xe0e0e0 }],
+    verdicts: [
+      ...everydayVerdicts.standard(performance, "a"),
+      everydayVerdicts.within(
+        "instep on the ball at contact",
+        Math.abs(
+          AutoMovieGeometryVector3.length(
+            AutoMovieGeometryVector3.subtract(instep, centre),
+          ) - radius,
+        ),
+        0.015,
+        "mm",
+      ),
+      everydayVerdicts.within(
+        "kicking foot below the floor",
+        Math.max(0, -under),
+        0.01,
+        "mm",
+      ),
+    ],
+  };
 }
 
 /*
@@ -163,13 +174,15 @@ export function* ballStrikeCases(
  * Parameter suffix: The case name's body suffix.
  * Returns: The case, or its refusal.
  */
-function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
+function ballHeaderCase(id: string, suffix: string, equipment: IEquipment): IMotionCaptureCase {
   const name: string = `ball-header${suffix}`;
   const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
   const head: IAutoMovieVector3 =
     who.body.rest[AutoMovieGeometryBoneIndex.head]!;
   const preparedBall = ballStrikeCaseBall(
     (): IAutoMovieVector3 => ({ x: head.x, y: head.y, z: head.z + 0.25 }),
+    "football",
+    equipment.football,
   );
   if (!preparedBall.success) return FamilyCaseKit.declined(name, preparedBall);
   const ball = preparedBall.value;
@@ -239,39 +252,41 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
  * Parameter suffix: The case name's body suffix.
  * Returns: The case, or its refusal.
  */
-function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
+function ballForehandCase(id: string, suffix: string, equipment: IEquipment): IMotionCaptureCase {
   const name: string = `ball-forehand${suffix}`;
   const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
   // The gallery's receiver meets the feed here (`tennis-rally`'s throw `at`).
   const preparedBall = ballStrikeCaseBall(
     (): IAutoMovieVector3 => ({ x: -0.81, y: 1.28, z: 0.55 }),
     "tennis",
+    equipment.tennis,
   );
   if (!preparedBall.success) return FamilyCaseKit.declined(name, preparedBall);
   const ball = preparedBall.value;
   const { centre, radius } = ball;
-  const built = AutoMovieArchetypeRacket.create({
-    id: "racket",
-    kind: "tennis",
-  });
-  if (!built.success) return FamilyCaseKit.declined(name, built);
-  const model = built.value;
+  if (!equipment.racket)
+    throw new Error("The tennis racket requires its own thickness, handle length and dimensions or seed.");
+  const { seed, ...settings } = equipment.racket;
+  const subject = AutoMovieArchetypeRacket.create({ ...settings, id: "racket", kind: "tennis" }, seed);
+  const compiler = new AutoMovieCompiler();
+  let face: IAutoMovieAffordance | undefined;
+  try {
+    const sites = compiler.model.product(subject, { type: "affordances" });
+    if (!sites.success) return FamilyCaseKit.declined(name, sites);
+    face = sites.value.find((site) => site.id === "face");
+  } finally {
+    compiler.close();
+  }
   // Laid as the gallery's `ana-racket` lies on its bench, the head ahead and
   // the grip taken from above.
-  const racket: IAutoMovieMotionHumanProp = {
-    subject: "racket",
+  const racket: IAutoMovieMotionPerformance.IProp = {
+    id: "racket", location: settings.location, subject,
     frame: {
       position: { x: -0.36, y: 0.452, z: 0.19 },
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     },
     points: {},
-    affordances: model.affordances,
-    shapes: model.shapes(),
-    body: model.body,
   };
-  const face: IAutoMovieAffordance | undefined = model.affordances.find(
-    (a: IAutoMovieAffordance): boolean => a.id === "face",
-  );
   if (face === undefined) throw new Error("The tennis racket has no face");
   const goal: IAutoMovieVector3 = { x: 0.8, y: 0, z: 5.6 };
   const params: IAutoMovieMotionHumanForehand.IParams = {
@@ -402,8 +417,8 @@ function launchVerdict(
   speed: number,
   contact: number,
 ): IMotionCaptureCase.IVerdict {
-  const offset: IAutoMovieVector3 = ball.prop.shapes![0]!.transform.position;
-  const after: IAutoMovieRigidTransform = performance.prop(ball.prop.subject)(
+  const offset: IAutoMovieVector3 = ball.shapes[0].transform.position;
+  const after: IAutoMovieRigidTransform = performance.prop(ball.prop.id)(
     contact + 0.1,
   );
   const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
