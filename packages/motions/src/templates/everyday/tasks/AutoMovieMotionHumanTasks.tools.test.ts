@@ -309,14 +309,21 @@ for (const name of ["paint", "hoe", "bandage", "sew", "knit"]) {
 
   test(`${name} refuses an unheld tool without publishing its stroke`, () => {
     const row = strokes().rows.find((candidate) => candidate.name === name)!;
-    refused(prepare(row.prepare(), name === "knit", false), "affordance", "effector.prop");
+    const result = prepare(row.prepare(), name === "knit", false);
+    if (name === "sew" || name === "knit") {
+      // The needle's carry requirement precedes the tool trace.
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.ok(result.errors.some((error) =>
+        error.kind === "reference" && error.value === "tool" && error.producer === "motion.custody"));
+    } else refused(result, "reference", "effector.prop");
   });
 }
 
 test("refuses missing sites, collapsed pulls and simultaneous digit keys", () => {
   const { bandage, hoe, sew } = strokes();
-  refused(prepare(Tasks.wrapBandage({ ...bandage, site: "absent" }), false), "affordance", "effector.site");
-  refused(prepare(Tasks.hoeBed({ ...hoe, pullSeconds: 0 }), false), "parameter", "ratios");
+  refused(prepare(Tasks.wrapBandage({ ...bandage, site: "absent" }), false), "reference", "effector.site");
+  refused(prepare(Tasks.hoeBed({ ...hoe, pullSeconds: 0 }), false), "timing", "times[2]");
   refused(prepare(Tasks.sewStitch({ ...sew, digits: [sew.digits[0]!, sew.digits[0]!] }), false),
     "parameter", "keys[1].time");
 });
