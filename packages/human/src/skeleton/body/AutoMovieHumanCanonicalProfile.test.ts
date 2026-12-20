@@ -1,3 +1,4 @@
+import { AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
 import {
   AutoMovieCoreHumanoidSurfaceRays,
   AutoMovieCoreKinematics,
@@ -272,7 +273,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
   test("builds display ring modules of rings across nonzero axes that a rigid shift carries, and refuses a body missing a bone", () => {
     const bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[] =
       AutoMovieHumanCanonicalBody.display(BODY).bones;
-    const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(bones);
+    const modules = AutoMovieGeometryHumanoidRings.resolve(bones);
     assert.ok(modules.length > 0);
     for (const module of modules) {
       const axis: number = Math.hypot(module.axis.x, module.axis.y, module.axis.z);
@@ -297,7 +298,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
       t[1] + LIFTED.y,
       t[2] + LIFTED.z,
     ];
-    const shiftedModules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
+    const shiftedModules = AutoMovieGeometryHumanoidRings.resolve(
       bones.map(
         (bone: IAutoMovieResolveHumanoidRingModules.IBone): IAutoMovieResolveHumanoidRingModules.IBone => ({
           ...bone,
@@ -327,7 +328,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
     }
 
     assert.throws(
-      () => AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules([]),
+      () => AutoMovieGeometryHumanoidRings.resolve([]),
       /Missing ring module skeleton bone/,
     );
   });

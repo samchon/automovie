@@ -1,3 +1,4 @@
+import { AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
 import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieCompilerModel,
@@ -25,7 +26,7 @@ export function humanRings(
     names.add(bone.bone);
   }
   try {
-    const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(bones);
+    const modules = AutoMovieGeometryHumanoidRings.resolve(bones);
     for (const module of modules)
       for (const ring of module.rings)
         if (!(ring.breadth > 0 && ring.depth > 0) || ring.points.length < 3 ||

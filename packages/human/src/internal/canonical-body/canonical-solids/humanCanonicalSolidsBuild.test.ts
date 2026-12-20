@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryHumanoidRings,
   AutoMovieGeometryPhysicalHullFaces,
   AutoMovieGeometryPhysics,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -82,7 +82,7 @@ describe("humanCanonicalSolidsBuild", () => {
         });
       byBone.set(id, vertices);
     }
-    for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(display.bones)) {
+    for (const module of AutoMovieGeometryHumanoidRings.resolve(display.bones)) {
       if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(module.bone)) continue;
       const drawn: IAutoMovieVector3[] = module.rings.flatMap(
         (ring: IAutoMovieResolveHumanoidRingModules.IRing): IAutoMovieVector3[] => ring.points,

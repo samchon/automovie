@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryHumanoidRings,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryPhysics,
@@ -37,7 +38,7 @@ test("a measured wrist closes the palm and forearm at the same circumference", (
   const input = createHumanParameterExample();
   input.body.anatomy.wristCircumference = 160;
   const body = humanCanonicalBodyPrepare(input, { id: "wrist", mass: 68 });
-  const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
+  const modules = AutoMovieGeometryHumanoidRings.resolve(
     humanCanonicalBodyPrepareDisplay(body).bones,
   );
   for (const side of ["left", "right"]) {
@@ -91,7 +92,7 @@ test("the displayed and colliding torso retain measured calipers at the natural 
   });
   const body = humanCanonicalBodyPrepare(input, { id: "calipers", mass: 68 });
   assert.equal(reads, 1);
-  const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
+  const modules = AutoMovieGeometryHumanoidRings.resolve(
     humanCanonicalBodyPrepareDisplay(body).bones,
   );
   for (const [bone, breadth, depth] of [

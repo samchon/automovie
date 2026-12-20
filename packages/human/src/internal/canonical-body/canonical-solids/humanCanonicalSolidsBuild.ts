@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryHumanoidRings,
   AutoMovieGeometryPhysicalHullFaces,
   AutoMovieGeometryPhysics,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanCanonicalSolids,
@@ -85,7 +85,7 @@ export function humanCanonicalSolidsBuild(
     return hull;
   }
   const solids: IAutoMovieHumanCanonicalSolids.ISolid[] = [];
-  for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
+  for (const module of AutoMovieGeometryHumanoidRings.resolve(
     [...joints.entries()].map(
       ([bone, joint]): IAutoMovieResolveHumanoidRingModules.IBone => ({
         bone,
