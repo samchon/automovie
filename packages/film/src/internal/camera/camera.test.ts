@@ -1,0 +1,59 @@
+import type { IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { aimRotation } from "./aimRotation";
+import { axialDepth } from "./axialDepth";
+import { blurDiameter } from "./blurDiameter";
+import { exposure } from "./exposure";
+import { fitGroup } from "./fitGroup";
+import { picturePoint } from "./picturePoint";
+import { projection } from "./projection";
+import { rail } from "./rail";
+
+const lens: IAutoMovieFilmView["lens"] = {
+  near: 1, far: 20, focalLength: 20, sensorWidth: 40, sensorHeight: 20, shiftX: 10, shiftY: 0,
+};
+const camera: IAutoMovieResolvedCamera = {
+  position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+test("fits actual limiting points to a shifted gate and rejects behind-camera projection", (): void => {
+  const p: IAutoMovieFilmView.IProjection | null = projection(lens);
+  assert.ok(p);
+  assert.equal(p.left, -0.5);
+  assert.equal(p.right, 1.5);
+  const a: IAutoMovieVector3 = { x: -2, y: 0, z: 0 };
+  const b: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
+  const fit: IAutoMovieResolvedCamera | null = fitGroup(camera.rotation, p, [a, b]);
+  assert.ok(fit);
+  assert.deepEqual(fit.position, { x: -1, y: 0, z: 2 });
+  const view: Pick<IAutoMovieFilmView, "projection" | "camera"> = { projection: p, camera: fit };
+  assert.deepEqual(picturePoint(view, a), { x: 0, y: 0.5 });
+  assert.deepEqual(picturePoint(view, b), { x: 1, y: 0.5 });
+  assert.equal(picturePoint(view, { x: 1, y: 1, z: 3 }), null);
+  assert.equal(fitGroup(camera.rotation, p, [a, a]), null);
+  assert.equal(axialDepth(fit, b), 2);
+});
+
+test("separates aperture from gain and measures blur in millimetres", (): void => {
+  const settings: IAutoMovieFilmView["settings"] = { aperture: 2, shutter: 0.25, iso: 100, circleOfConfusion: 0.03 };
+  assert.deepEqual(exposure({ settings, focalLength: 20 }), { pupilDiameter: 10, exposure: 1 / 19.2 });
+  assert.equal(blurDiameter({ focus: 2, lens, pupilDiameter: 10 }, 2), 0);
+  assert.equal(blurDiameter({ focus: 2, lens, pupilDiameter: 10 }, 1), 200 / 1980);
+  assert.equal(blurDiameter({ focus: 0.02, lens, pupilDiameter: 10 }, 2), null);
+});
+
+test("refuses singular aims and samples path distance only inside authored keys", (): void => {
+  const forward: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+  assert.equal(aimRotation(camera, camera.position, forward, null), null);
+  assert.equal(aimRotation(camera, forward, forward, forward), null);
+  assert.equal(aimRotation(camera, { ...forward, z: 1 }, forward, null), null);
+  const path: ReturnType<typeof rail> = rail({ type: "path", path: {
+    points: [camera.position, { x: 0, y: 0, z: 4 }], join: "straight",
+  }, keys: [{ seconds: 1, distance: 0 }, { seconds: 2, distance: 4 }] });
+  assert.ok(path);
+  assert.equal(path(0), null);
+  assert.equal(path(1.5)?.position.z, 2);
+  assert.equal(path(3), null);
+});
