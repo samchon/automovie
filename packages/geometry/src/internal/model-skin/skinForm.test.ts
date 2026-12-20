@@ -211,6 +211,25 @@ test("a convex cover diffuses heat across faces and splits coincident sources ev
   assert.throws(() => build([tube], [box, stem("left", 3), stem("right", -3)]), /visible/);
 });
 
+test("three ellipsoid sectors contribute one cover vertex per ring station and pole", (): void => {
+  const sectors = [0, 120, 240].map((from): IAutoMovieModelElement => ({
+    id: `sector-${from}`,
+    shape: {
+      type: "ellipsoid", radii: { x: 1, y: 0.7, z: 1 },
+      latitudes: 6, longitudes: 6, arc: { from, to: from + 120 },
+    },
+  }));
+  const mesh = drawing(build([{
+    type: "cover", parts: sectors.map(({ id }) => id), bones: ["left", "right"],
+  }], [
+    ...sectors,
+    bar("left", { x: 0.3, y: -0.25 }, { x: 0.3, y: 0.25 }),
+    bar("right", { x: -0.3, y: -0.25 }, { x: -0.3, y: 0.25 }),
+  ]).model.parts);
+  assert.equal(mesh.positions.length / 3, 5 * 18 + 2);
+  assert.ok(inspectMeshTopology(mesh).watertight);
+});
+
 test("missing joints, detached bars, overlapping blends and deforming carriers are refused", (): void => {
   const tube: IAutoMovieModelShapeSkin.IChain = {
     type: "chain", sides: 4, bars: [{ part: "a", across: 1, along: 1 }, { part: "b", across: 1, along: 1 }],
