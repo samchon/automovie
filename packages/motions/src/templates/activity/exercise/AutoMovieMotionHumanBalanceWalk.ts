@@ -38,7 +38,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
     /** Hip depths in metres at named phases. Omit to use the fitted height. */
     sink?: IAutoMovieMotionHumanBase.IFootwork<string>["sink"];
 
-    /** Metres of swing clearance. Omit for the shared step clearance. */
+    /** Swing clearance in metres. Omit only if no swing or a sourced step clearance is available. */
     lift?: number;
 
     /** Optional balance pole already held in both hands at entry. */
