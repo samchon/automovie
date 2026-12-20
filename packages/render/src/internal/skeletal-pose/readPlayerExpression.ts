@@ -6,5 +6,5 @@ import type { IPlayer } from "./IPlayer";
 export function readPlayerExpression(
   player: IPlayer,
 ): IAutoMovieExpression | null {
-  return player.lastSample?.expression ?? null;
+  return player.lastExpression;
 }

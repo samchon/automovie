@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionSample } from "@automovie/interface";
+import type { IAutoMovieExpression } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
@@ -6,7 +6,7 @@ import type { prepareDeferredMotionSampler } from "./prepareDeferredMotionSample
 
 /**
  * A clip bound to a built model: the prepared sampler, expression joints,
- * gaze, ROM clamp and pose writer, and the last sample written.
+ * gaze, ROM clamp and pose writer, and the last expression written.
  *
  * {@link createPlayer} binds one, {@link setPlayerMotion} swaps its clip,
  * {@link updatePlayer} samples and applies it, and
@@ -22,8 +22,8 @@ export interface IPlayer {
   /** Commit one complete rig sample to the bound Three objects. */
   readonly play: IRebindableApplyPose["play"];
 
-  /** The last sample written, or null before the first update. */
-  lastSample: IAutoMovieMotionSample | null;
+  /** The last expression written, or null before the first update. */
+  lastExpression: IAutoMovieExpression | null;
 
   /** The seconds of the last update, or null before the first. */
   lastUpdateSeconds: number | null;

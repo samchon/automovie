@@ -37,7 +37,7 @@ export function createPlayer(
       ...(target.lookAt && { lookAt: target.lookAt }),
       visemeTargets: target.visemeTargets === true,
     }).play,
-    lastSample: null,
+    lastExpression: null,
     lastUpdateSeconds: null,
   };
 }
