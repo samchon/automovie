@@ -4,7 +4,6 @@ import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieEntity, 
 import { describe, test } from "vitest";
 import { createModel } from "../internal/test/engine/createModel";
 import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionFrame } from "../motion/evaluation/AutoMovieCoreMotionFrame";
 import { AutoMovieCoreEntity } from "./AutoMovieCoreEntity";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -899,8 +898,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
    *    differs, two slots on one site, a zero capacity, a broken effector chain
    *    and a part riding two links. A pose rotating a revolute link is refused.
    * 5. The reader of a plan answers root, link and site frames at film seconds, the
-   *    root's analytic rate (and null elsewhere, so the engine frame
-   *    differentiates a site centrally: the handle moves at the plan's 1 m/s),
+   *    root's analytic rate and null elsewhere,
    *    its cycle by name, and proves rest only through the plan's start.
    * 6. A collider tilted 30 degrees about the door's long axis intersects the middle
    *    station's front ray at its depth divided by cos 30 degrees. The hit and
@@ -1064,18 +1062,10 @@ describe("AutoMovieCoreEntity.pose", (): void => {
     };
     const reader: IAutoMovieMotionEntityReader =
       AutoMovieCoreEntity.prepareReader(plan);
-    const scope: IAutoMovieMotionEntityReader.IScope = {
-      actor: "car",
-      reader: (): IAutoMovieMotionEntityReader => reader,
-    };
-    const handleTarget = { type: "site", site: "handle" } as const;
-    const handle = AutoMovieCoreMotionFrame.prepareSample(scope, handleTarget)(
-      handleTarget,
-    )(3);
+    const handle = reader.site("handle")(3);
     assert.ok(vclose(reader.root(3).position, { x: 2, y: 0, z: 0 }) &&
         vclose(reader.link("door")(3).position, { x: 2, y: 1, z: 0 }) &&
-        vclose(handle.transform.position, { x: 2.8, y: 1, z: 0 }) &&
-        vclose(handle.velocity, { x: 1, y: 0, z: 0 }, 1e-9) &&
+        vclose(handle.position, { x: 2.8, y: 1, z: 0 }) &&
         reader.rate({ type: "root" })(3) !== null &&
         reader.rate({ type: "site", site: "handle" })(3) === null &&
         reader.cycle("stride") === cycle &&
@@ -1086,14 +1076,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
     // A segment runs from a link toward its only child. Branching links and
     // faces without a collider are refused.
     const knuckle3: IAutoMovieRigidTransform = reader.link("knuckle")(3);
-    const segmentTarget = {
-      type: "segment",
-      link: "knuckle",
-      share: 0.5,
-    } as const;
-    const segment = AutoMovieCoreMotionFrame.prepareTransform(scope, segmentTarget)(
-      segmentTarget,
-    )(3);
+    const segment = reader.segment("knuckle", 0.5, undefined)(3);
     assert.ok(vclose(segment.position, knuckle3.position), "segment along a single child");
     assert.throws(
       (): unknown => reader.segment("chassis", 0.5, undefined)(3),
@@ -1155,16 +1138,7 @@ describe("AutoMovieCoreEntity.pose", (): void => {
     panel.transform.position.z = 0.3;
     const cosine: number = Math.sqrt(3) / 2;
     const depth: number = 0.1 + 0.2 / cosine;
-    const faceTarget = {
-      type: "segment",
-      link: "door",
-      share: 0.5,
-      face: "front",
-    } as const;
-    const readFace = AutoMovieCoreMotionFrame.prepareTransform(
-      { ...scope, reader: (): IAutoMovieMotionEntityReader => faced },
-      faceTarget,
-    )(faceTarget);
+    const readFace = faced.segment("door", 0.5, "front");
     for (const { seconds, point, normal, along } of [
       {
         seconds: 1,

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieExpressionPreset, AutoMovieHumanoidBone, IAutoMovieAngleRange, type IAutoMovieArticulatedRig, type IAutoMovieArticulatedRigReader, IAutoMovieBlendshapeChannel, type IAutoMovieBodyMomentum, IAutoMovieBone, type IAutoMovieCombinePhysicalMassProperties, type IAutoMovieConstraintViolation, IAutoMovieExpression, type IAutoMovieFitDigitToTarget, type IAutoMovieIntegrateAirborneRotation, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, type IAutoMovieJointSpherical, type IAutoMovieLookAtBone, type IAutoMovieMotionSample, IAutoMoviePose, type IAutoMovieQuaternion, type IAutoMovieResolveCenterOfMass, type IAutoMovieResolvedBone, type IAutoMovieResolvedBones, IAutoMovieSkeleton, type IAutoMovieSkeletonPoseResolution, type IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieExpressionPreset, AutoMovieHumanoidBone, IAutoMovieAngleRange, type IAutoMovieArticulatedRig, type IAutoMovieArticulatedRigReader, IAutoMovieBlendshapeChannel, type IAutoMovieBodyMomentum, IAutoMovieBone, type IAutoMovieCombinePhysicalMassProperties, type IAutoMovieConstraintViolation, IAutoMovieExpression, type IAutoMovieFitDigitToTarget, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, type IAutoMovieJointSpherical, type IAutoMovieLookAtBone, type IAutoMovieMotionSample, IAutoMoviePose, type IAutoMovieQuaternion, type IAutoMovieResolveCenterOfMass, type IAutoMovieResolvedBone, type IAutoMovieResolvedBones, IAutoMovieSkeleton, type IAutoMovieSkeletonPoseResolution, type IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { namedFacts } from "../../internal/test/archetypes/namedFacts";
-import { AIRBORNE_CORE } from "../../internal/test/engine/AIRBORNE_CORE";
 import { airbornePlaced } from "../../internal/test/engine/airbornePlaced";
 import { joint } from "../../internal/test/engine/joint";
 import { makePose } from "../../internal/test/engine/makePose";
@@ -13,7 +12,6 @@ import { uniform } from "../../internal/test/kinematics/uniform";
 import { AutoMovieCoreViolationCollector } from "../../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import { AutoMovieCoreMotionAirborneRotation } from "../../motion/trajectory/AutoMovieCoreMotionAirborneRotation";
 import { AutoMovieCorePhysicalInertiaTensor } from "../../physics/dynamics/AutoMovieCorePhysicalInertiaTensor";
 import { AutoMovieCoreDefaultHumanoidRom } from "../../rom/AutoMovieCoreDefaultHumanoidRom";
 import { AutoMovieCoreHumanoidRestFrame } from "../../rom/AutoMovieCoreHumanoidRestFrame";
@@ -22,14 +20,6 @@ import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 import { AutoMovieCoreValidation } from "../../validation/AutoMovieCoreValidation";
 import { AutoMovieCoreKinematics } from "./AutoMovieCoreKinematics";
 import { AutoMovieCoreSkeletonPose } from "./AutoMovieCoreSkeletonPose";
-
-function admitFlight(
-  props: Parameters<typeof AutoMovieCoreMotionAirborneRotation.prepareIntegrate>[0],
-) {
-  const result = AutoMovieCoreMotionAirborneRotation.prepareIntegrate(props);
-  assert.ok(result.success);
-  return result.value;
-}
 
 describe("AutoMovieCoreKinematics.prepareFitDigitToTarget prepared baseline", (): void => {
   /** Construct one plain kernel bone; only finger flexion is mobile. */
@@ -1192,68 +1182,6 @@ describe("AutoMovieCoreKinematics momentum", (): void => {
       place(positions, turn((0.25 * t * 180) / Math.PI));
   }
 
-  /** Scenario 4: the momentum read from the posed bones is the flight's. */
-  function readBack(): boolean {
-    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const place: ReturnType<typeof airbornePlaced> =
-      airbornePlaced(["hips", "head", "leftFoot"]);
-    const measure: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieMomentum> =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieMomentum(AIRBORNE_CORE);
-    function shape(t: number): IAutoMovieResolvedBones {
-      const oscillation: number = 0.3 * Math.sin(2 * Math.PI * t);
-      return place([
-        origin,
-        { x: 0, y: 0.6, z: oscillation },
-        { x: 0, y: -0.6, z: -oscillation },
-      ]);
-    }
-    const momentum: { x: number; y: number; z: number } = { x: 35, y: 6, z: -4 };
-    const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      admitFlight({
-        history: AutoMovieCoreMotionAirborneRotation.prepareHistory(
-          AIRBORNE_CORE,
-          shape,
-        ),
-        start: 0,
-        end: 1,
-        q0: IDENTITY,
-        momentum,
-      });
-    function turned(t: number): IAutoMovieResolvedBones {
-      const q: IAutoMovieQuaternion = flight.orientation(t);
-      return shape(t).map(
-        (resolved: IAutoMovieResolvedBone | undefined): IAutoMovieResolvedBone | undefined =>
-          resolved === undefined
-            ? undefined
-            : {
-                ...resolved,
-                worldPosition: AutoMovieCoreQuaternion.rotateVector(
-                  q,
-                  resolved.worldPosition,
-                ),
-                worldRotation: AutoMovieCoreQuaternion.multiply(
-                  q,
-                  resolved.worldRotation,
-                ),
-              },
-      );
-    }
-    const step: number = 1e-3;
-    let holds: boolean = true;
-    for (let index: number = 1; index <= 20; ++index) {
-      const t: number = index / 21;
-      const read: IAutoMovieVector3 =
-        measure(turned(t - step), turned(t + step), 2 * step).angular;
-      holds &&=
-        AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(read, momentum),
-        ) /
-          AutoMovieCoreVector3.length(momentum) <=
-        1e-3;
-    }
-    return holds;
-  }
-
   /**
    * `AutoMovieCoreKinematics.prepareResolveAutoMovieMomentum` reduces posed parts to a
    * centre of mass, an inertia tensor and, between two poses, a linear and
@@ -1267,11 +1195,6 @@ describe("AutoMovieCoreKinematics momentum", (): void => {
    * 2. The composite tensor is 4 I: the intrinsic (2, 1, 1) plus the parallel-axis
    *    terms (0, 2, 2) of masses 1 at distance 1.
    * 3. An interval of zero seconds is refused.
-   * 4. Read-back: for the three-mass body whose head and foot oscillate along z (0.3
-   *    sin 2 pi t, the foot opposite) over a one second flight of momentum (35,
-   *    6, -4), the angular momentum read from the displayed bones (the shape
-   *    turned by the integrated orientation) equals the take-off momentum within
-   *    1e-3 relative at 20 instants.
    */
   test("AutoMovieCoreKinematics.prepareResolveAutoMovieMomentum reduces posed parts to a centre of mass, an inertia tensor and, between two poses, a linear and angular momentum", (): void => {
     const bones: ReturnType<typeof prepareRings> = prepareRings();
@@ -1301,7 +1224,6 @@ describe("AutoMovieCoreKinematics momentum", (): void => {
             Math.abs(value - (i === j ? 4 : 0)) <= ROUNDING,
         ),
       ), "the composite tensor");
-    assert.ok(readBack(), "read-back of a moving shape");
     assert.ok(throwsError((): void => {
         between(before, after, 0);
       }), "zero seconds");
@@ -2084,9 +2006,7 @@ describe("AutoMovieCoreKinematics.bodyRegionBones", (): void => {
    *
    * Current bodyRegionBones declares its three lists with satisfies readonly
    * AutoMovieHumanoidBone[], which admits each named element but does not prove
-   * vocabulary exhaustiveness. No AutoMovieCoreRigIsPartitioned declaration
-   * exists in that source owner, so this comment does not claim a compiler
-   * completeness guard that the current implementation lacks.
+   * vocabulary exhaustiveness.
    *
    * Scenarios:
    *

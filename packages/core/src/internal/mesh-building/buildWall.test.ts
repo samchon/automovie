@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieWallOpening } from "@automovie/interface";
 
-import { validateMeshTopology } from "../shape-validation/validateMeshTopology";
+import { appendMeshTopology } from "../shape-validation/appendMeshTopology";
+import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { buildWall } from "./buildWall";
+
+function assertClosed(mesh: IAutoMovieMesh): void {
+  const collector = new AutoMovieCoreViolationCollector();
+  appendMeshTopology(mesh, "$input", collector, true);
+  assert.deepEqual(collector.toValidation(), { success: true, value: null });
+}
 
 function requireWall(result: ReturnType<typeof buildWall>): IAutoMovieMesh {
   assert.ok(result.success, JSON.stringify(result));
@@ -122,10 +129,7 @@ describe("buildWall", (): void => {
     const exact: IAutoMovieMesh = wall(0.9);
     for (const noisy of [0.9000000000000002, 0.8999999999999999]) {
       const mesh: IAutoMovieMesh = wall(noisy);
-      assert.deepEqual(
-        validateMeshTopology({ mesh, expectClosed: true }),
-        { success: true, value: null },
-      );
+      assertClosed(mesh);
       assert.equal(mesh.positions.length, exact.positions.length);
       assert.ok(Math.abs(signedVolume(mesh) - 8) < 1e-12);
     }
@@ -156,10 +160,7 @@ describe("buildWall", (): void => {
       [0.1 + 0.2, 0, 0.6, 1],
     ] as const) {
       const mesh: IAutoMovieMesh = wall(x, y, width, height);
-      assert.deepEqual(
-        validateMeshTopology({ mesh, expectClosed: true }),
-        { success: true, value: null },
-      );
+      assertClosed(mesh);
       assert.ok(Math.abs(signedVolume(mesh) - 9 + width * height) < 1e-12);
     }
     const atStart: IAutoMovieMesh = wall(2.498001805406602e-16, 0, 1, 1);
@@ -179,10 +180,7 @@ describe("buildWall", (): void => {
         ],
       });
     const gap: IAutoMovieMesh = requireWall(wall(0.9 + 2e-9));
-    assert.deepEqual(
-      validateMeshTopology({ mesh: gap, expectClosed: true }),
-      { success: true, value: null },
-    );
+    assertClosed(gap);
     assert.ok(signedVolume(gap) > signedVolume(requireWall(wall(0.9))));
     assertRefused(
       wall(0.9 - 2e-9),
@@ -199,10 +197,7 @@ describe("buildWall", (): void => {
         openings: [opening("window", 0.5, 0.5, 1, 1)],
       }),
     );
-    assert.deepEqual(
-      validateMeshTopology({ mesh, expectClosed: true }),
-      { success: true, value: null },
-    );
+    assertClosed(mesh);
     for (const props of [
       { width: NaN, height: 2, depth: 0.2, openings: [] },
       { width: 2, height: Infinity, depth: 0.2, openings: [] },

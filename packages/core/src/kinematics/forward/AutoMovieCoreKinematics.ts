@@ -5,9 +5,6 @@ import {
   type AutoMovieHumanoidRegion,
   type AutoMovieJointTwistPlacement,
   type IAutoMovieActionCall,
-  type IAutoMovieActionTarget,
-  type IAutoMovieActorContext,
-  type IAutoMovieActorWorldFrame,
   type IAutoMovieAngleRange,
   type IAutoMovieArmChainFault,
   type IAutoMovieArticulatedRig,
@@ -40,12 +37,9 @@ import {
   type IAutoMovieMark,
   type IAutoMovieMarkBalance,
   type IAutoMovieMarkRomOvershoot,
-  type IAutoMovieMotion,
   type IAutoMovieMotionSample,
   type IAutoMoviePhysicalProfile,
   type IAutoMoviePose,
-  type IAutoMoviePoseJointCodec,
-  type IAutoMoviePoseRig,
   type IAutoMoviePreparedJointRotationFrame,
   type IAutoMoviePrincipalTensorFrame,
   type IAutoMovieQuaternion,
@@ -71,8 +65,6 @@ import {
 
 import { actionRegion as actionRegionOwner } from "../../internal/actor-targets/actionRegion";
 import { bodyRegionBones as bodyRegionBonesOwner } from "../../internal/actor-targets/bodyRegionBones";
-import { prepareResolveActorWorldFrame as prepareResolveActorWorldFrameOwner } from "../../internal/actor-targets/prepareResolveActorWorldFrame";
-import { prepareResolveBoneTarget as prepareResolveBoneTargetOwner } from "../../internal/actor-targets/prepareResolveBoneTarget";
 import { prepareArticulatedRig as prepareArticulatedRigOwner } from "../../internal/articulated-rig/prepareArticulatedRig";
 import { prepareArticulatedTravelRanges as prepareArticulatedTravelRangesOwner } from "../../internal/articulated-rig/prepareArticulatedTravelRanges";
 import type { IMomentumMeasure as IMomentumMeasureOwner } from "../../internal/body-momentum/IMomentumMeasure";
@@ -179,7 +171,6 @@ import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose
 import { indexPoseJoints as indexPoseJointsOwner } from "../../internal/pose-resolution/indexPoseJoints";
 import { prepareDecomposeJointRotation as prepareDecomposeJointRotationOwner } from "../../internal/pose-resolution/prepareDecomposeJointRotation";
 import { prepareJointToQuaternion as prepareJointToQuaternionOwner } from "../../internal/pose-resolution/prepareJointToQuaternion";
-import { preparePoseJointCodec as preparePoseJointCodecOwner } from "../../internal/pose-resolution/preparePoseJointCodec";
 import { prepareResolvePose as prepareResolvePoseOwner } from "../../internal/pose-resolution/prepareResolvePose";
 import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../../internal/pose-resolution/prepareResolvePoseMap";
 import type { IHingedArmSolve } from "../../internal/two-bone-reach/IHingedArmSolve";
@@ -511,41 +502,6 @@ export namespace AutoMovieCoreKinematics {
     pose: IAutoMovieHelperPose,
   ): IAutoMovieHelperPose {
     return clampHelperPoseOwner(helper, pose);
-  }
-
-  /**
-   * The two maps between a joint's clinical angles and its bone-local rotation
-   * on one rig, for work that must treat a pose's joints as rotations.
-   *
-   * A joint's `[flexion, abduction, twist]` is an Euler chart of a rotation: at
-   * the chart's gimbal (a hanging arm on a T-pose rig, where the shoulder's
-   * abduction is 90 degrees from rest) two of the angles turn about one axis,
-   * so nearly equal rotations have far apart triples, and a difference or blend
-   * taken per angle swings the bone through poses neither side holds.
-   * Differences and blends are therefore taken on the rotation, and the result
-   * is lowered to angles once.
-   *
-   * `rotation` is {@link prepareJointToQuaternion} with the rig's axes (a bone's own
-   * declaration before the host table, {@link skeletonJointAxes}) and rest
-   * frame. `angles` is {@link prepareDecomposeJointRotation} with the same two and the
-   * bone's effective range of motion ({@link getConstraint}), so of the
-   * equivalent triples it returns the one the range admits best, as the limb
-   * fits do. Without a rig both use the default basis with rest-relative angles
-   * and the principal chart.
-   *
-   * That holds for a joint free about all three axes. A hinge or a two-axis
-   * joint spans a lower-dimensional set of rotations, which a composed rotation
-   * leaves, and its angles have no gimbal inside their range; `ball` tells the
-   * two apart so a caller keeps such a joint on its own angles.
-   *
-   * @param rig The rig the angles are read through; the default basis when
-   *   omitted.
-   * @returns The forward and inverse maps, by a bone's index.
-   */
-  export function preparePoseJointCodec(
-    rig?: IAutoMoviePoseRig,
-  ): IAutoMoviePoseJointCodec.ICodec {
-    return preparePoseJointCodecOwner(rig);
   }
 
   /**
@@ -2286,41 +2242,6 @@ export namespace AutoMovieCoreKinematics {
   }
 
   /**
-   * Prepare an admitted motion root's frame through the context's staged rigid
-   * world frame. Missing motion or a null sampled root gives null. Output
-   * rotation and heading include the motion root; root scale is not represented.
-   *
-   * @param context The actor's context.
-   * @param motion Its motion.
-   * @returns The reader of a shot-local time, seconds.
-   */
-  export function prepareResolveActorWorldFrame(
-    context: IAutoMovieActorContext,
-    motion: IAutoMovieMotion | undefined,
-  ): (t: number) => IAutoMovieActorWorldFrame | null {
-    return prepareResolveActorWorldFrameOwner(context, motion);
-  }
-
-  /**
-   * Prepare a bone action target's place, world metres, on its actor's rig and
-   * sampled motion, or the rest pose when motion is absent. Non-bone targets, an
-   * absent actor or rig or an absent resolved bone give null. Staged
-   * heading/position are applied after pose-root FK exactly once.
-   *
-   * @param target The action's target.
-   * @param context The context of the actor the target names, when there is one.
-   * @param motion That actor's motion, when it has one.
-   * @returns The reader of a shot-local time, seconds.
-   */
-  export function prepareResolveBoneTarget(
-    target: IAutoMovieActionTarget,
-    context: IAutoMovieActorContext | undefined,
-    motion: IAutoMovieMotion | undefined,
-  ): (t: number) => IAutoMovieVector3 | null {
-    return prepareResolveBoneTargetOwner(target, context, motion);
-  }
-
-  /**
    * Resolve an action's explicit body region, else its gesture-kind default,
    * verb default, or fullBody. Head-only and whole-body gesture defaults match
    * the actual reference gesture channels; explicit overrides remain
@@ -2744,7 +2665,7 @@ export namespace AutoMovieCoreKinematics {
    *
    * Each segment's velocity is the chord of its centre over the interval and its
    * angular velocity the rotation vector of its relative turn `Q1 Q0⁻¹`, taken on
-   * the shorter arc (`AutoMovieCoreMotionSampling.samplePoseVelocityRotationVector`), over the interval:
+   * the shorter arc over the interval:
    * both are central differences about the middle, with second-order error in
    * the interval for sufficiently smooth segment trajectories. Each segment's
    * position and principal frame are read at the middle (the mean of its centres

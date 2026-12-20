@@ -8,15 +8,13 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreDefaultHumanoidRom,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionDistalTwist,
-  AutoMovieCoreMotionJointProjection,
-  AutoMovieCoreQuaternion,
-  type AutoMovieCoreMotionJointProjectionPairReader,
-  type AutoMovieCoreMotionWristChord,
-} from "../../index";
+import { AutoMovieCoreKinematics } from "../../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreDefaultHumanoidRom } from "../../rom/AutoMovieCoreDefaultHumanoidRom";
+import { AutoMovieCoreMotionJointProjection } from "../retarget/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjectionPairReader } from "../retarget/AutoMovieCoreMotionJointProjectionPairReader";
+import { AutoMovieCoreMotionDistalTwist } from "./AutoMovieCoreMotionDistalTwist";
+import type { AutoMovieCoreMotionWristChord } from "./AutoMovieCoreMotionWristChord";
 
 /** Hamilton product of a Z turn and 20 degrees about X. */
 function wrist(turn: number): IAutoMovieQuaternion {

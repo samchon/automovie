@@ -1,21 +1,15 @@
 import assert from "node:assert/strict";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieModel, type IAutoMovieMotion, type IAutoMovieMotionClipBridge, IAutoMovieNode, type IAutoMoviePose, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, IAutoMovieQuaternion, type IAutoMovieResolvedBone, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, IAutoMovieScene, type IAutoMovieSkeleton, IAutoMovieTrack, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieNode, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, IAutoMovieQuaternion, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, IAutoMovieScene, type IAutoMovieSkeleton, IAutoMovieTrack, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { createDoorPropSpec } from "../internal/test/engine/createDoorPropSpec";
 import { createModel } from "../internal/test/engine/createModel";
 import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
-import { joint } from "../internal/test/engine/joint";
-import { keyframe } from "../internal/test/engine/keyframe";
-import { makeMotion } from "../internal/test/engine/makeMotion";
-import { makePose } from "../internal/test/engine/makePose";
 import { resolveScene } from "../internal/test/resolve/resolveScene";
-import { AutoMovieCoreKinematics } from "../kinematics/forward/AutoMovieCoreKinematics";
 import { AutoMovieCoreMatrix4 } from "../math/algebra/AutoMovieCoreMatrix4";
 import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionClip } from "../motion/schedule/AutoMovieCoreMotionClip";
 import { AutoMovieCoreResolve } from "./AutoMovieCoreResolve";
 
 function readShotLighting(
@@ -1936,10 +1930,7 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
 
   /**
    * Lower scene rest structure into placement groups, camera/light payloads and
-   * prefixed skeleton subtrees, then play a held pose through clip overrides.
-   * Checks cover placement position/rotation, camera/light positions, bone
-   * position/rotation parity and the folded root position; full matrix and scale
-   * parity are not established.
+   * prefixed skeleton subtrees.
    *
    * Scenarios:
    *
@@ -1948,14 +1939,8 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
    *    light and scale parity is not separately checked here.
    * 2. A skeleton-less prop placement lowers no subtree: its group node is the only
    *    node carrying its id prefix.
-   * 3. A held pose played as a constant clip (bridged with the placement's
-   *    `nodePrefix`) reproduces the specialized path on every bone: world ≡
-   *    `placement ∘ resolvePose(pose)` (position and rotation).
-   * 4. The actor's synthetic root world position matches `placement ∘ pose.root`
-   *    (the fold contract), not the placement alone: the negative twin
-   *    distinguishes the two whenever `pose.root` is non-identity.
    */
-  test("lower scene rest structure into placement groups, camera/light payloads and prefixed skeleton subtrees, then play a held pose through clip overrides", (): void => {
+  test("lower scene rest structure into placement groups, camera/light payloads and prefixed skeleton subtrees", (): void => {
     const skeleton: IAutoMovieSkeleton = createSkeleton();
     const actorModel: IAutoMovieModel = { ...createModel(skeleton), id: "hero" };
     const propModel: IAutoMovieModel = { ...createModel(null), id: "crate" };
@@ -2012,11 +1997,6 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
     const rest: Map<string, number[]> =
       AutoMovieCoreResolve.composeScene(nodes);
     const placement: IAutoMovieTransform = scene.nodes[0]!.transform;
-    const placementMatrix: number[] = AutoMovieCoreMatrix4.compose(
-      placement.translation,
-      placement.rotation,
-      placement.scale,
-    );
     assert.deepEqual(namedFacts([
         [
           "vcloseMatrix4Position",
@@ -2065,78 +2045,6 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
             ),
         ],
       ]), { nodesSomeNode: true, nodesSomeNode2: true }, "the actor lowers its bone subtree under the placement");
-
-    // 3.-4. held pose through the clip path ≡ placement ∘ resolvePose(pose)
-    const pose: IAutoMoviePose = makePose(
-      [
-        joint("leftUpperArm", { flexion: 30, abduction: 45 }),
-        joint("leftLowerArm", { flexion: 90 }),
-      ],
-      T(0.5, 0, 0, { y: Math.SQRT1_2, w: Math.SQRT1_2 }),
-    );
-    const held: IAutoMovieMotion = makeMotion(
-      [keyframe(0, pose), keyframe(1, pose)],
-      1,
-    );
-    const bridge: IAutoMovieMotionClipBridge =
-      AutoMovieCoreMotionClip.motionToClip({
-        motion: held,
-        skeleton,
-        nodePrefix: "actor/",
-      });
-    const world: Map<string, number[]> = AutoMovieCoreResolve.resolveFrame({
-      nodes,
-      clip: bridge.clip,
-      limits: [],
-      seconds: 0.5,
-    }).world;
-    const expected: IAutoMovieResolvedBone[] =
-      AutoMovieCoreKinematics.prepareResolvePose(skeleton)(pose);
-    let bonesMatch: boolean = true;
-    for (const bone of expected) {
-      const matrix: number[] | undefined = world.get(`actor/${bone.bone}`);
-      if (matrix === undefined) {
-        bonesMatch = false;
-        break;
-      }
-      const specialized: number[] = AutoMovieCoreMatrix4.multiply(
-        placementMatrix,
-        AutoMovieCoreMatrix4.compose(bone.worldPosition, bone.worldRotation, {
-          x: 1,
-          y: 1,
-          z: 1,
-        }),
-      );
-      if (
-        !vclose(
-          AutoMovieCoreMatrix4.position(matrix),
-          AutoMovieCoreMatrix4.position(specialized),
-        ) ||
-        !qclose(
-          AutoMovieCoreMatrix4.decompose(matrix).rotation,
-          AutoMovieCoreMatrix4.decompose(specialized).rotation,
-        )
-      ) {
-        bonesMatch = false;
-        break;
-      }
-    }
-    assert.ok(bonesMatch, "held pose through the clip path equals placement ∘ resolvePose");
-
-    const rootWorld: number[] = world.get("actor/root")!;
-    const folded: number[] = AutoMovieCoreMatrix4.multiply(
-      placementMatrix,
-      AutoMovieCoreMatrix4.compose(
-        pose.root!.translation,
-        pose.root!.rotation,
-        pose.root!.scale,
-      ),
-    );
-    assert.ok(vclose(
-        AutoMovieCoreMatrix4.position(rootWorld),
-        AutoMovieCoreMatrix4.position(folded),
-      ), "the synthetic root sits at placement ∘ pose.root");
-    assert.ok(!vclose(AutoMovieCoreMatrix4.position(rootWorld), placement.translation), "…which differs from the bare placement (the fold is real)");
   });
 });
 

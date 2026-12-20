@@ -14,7 +14,6 @@ export * from "./AutoMovieCorePhysicalGlitchFilter";
 export * from "./AutoMovieCorePhysicalInertiaTensor";
 export * from "./AutoMovieCorePhysicalOneStepCaptureRegion";
 export * from "./AutoMovieCorePhysicalPlayback";
-export * from "./AutoMovieCorePhysicalProjectile";
 export * from "./AutoMovieCorePhysicalProp";
 export * from "./AutoMovieCorePhysicalPushRecovery";
 export * from "./AutoMovieCorePhysicalRootDemand";

@@ -18,8 +18,7 @@ import type { IAutoMovieCoreMotionPlan } from "../../motion/evaluation/IAutoMovi
 /**
  * A loose prop rolling, sliding, spinning down or fluttering to the ground.
  *
- * Use it for balls, barrels, wheels, dice, coins, leaves and paper. For flight
- * and bounces use `AutoMovieCoreMotionBallistic`.
+ * Use it for balls, barrels, wheels, dice, coins, leaves and paper.
  *
  * Skill and seed change nothing here.
  */

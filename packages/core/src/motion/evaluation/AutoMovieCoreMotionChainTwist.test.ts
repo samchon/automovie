@@ -15,11 +15,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionChainTwist,
-  AutoMovieCoreMotionPlanting,
-} from "../../index";
+import { AutoMovieCoreKinematics } from "../../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreMotionPlanting } from "../retarget/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreMotionChainTwist } from "./AutoMovieCoreMotionChainTwist";
 
 /** A model-space Z turn and translation along its axis in metres. */
 function transform(turn: number, z: number): IAutoMovieTransform {

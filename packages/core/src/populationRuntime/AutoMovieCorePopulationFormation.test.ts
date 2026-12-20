@@ -4,8 +4,6 @@ import { IAutoMovieFormationDesign, IAutoMovieFormationMotion, type IAutoMovieFo
 import { describe, test } from "vitest";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
-import { AutoMovieCoreTransform } from "../math/algebra/AutoMovieCoreTransform";
-import { AutoMovieCoreMotionValidation } from "../validation/AutoMovieCoreMotionValidation";
 import { AutoMovieCorePopulationFormation } from "./AutoMovieCorePopulationFormation";
 
 describe("AutoMovieCorePopulationFormation.formationSlotRecord", (): void => {
@@ -812,8 +810,7 @@ describe("AutoMovieCorePopulationFormation.compileFormationStageMarks", (): void
    *    retains the last assigned facing when the next mark omits it.
    * 2. A late joiner, an unset slot and a separately rotated block keep their own
    *    rest placement.
-   * 3. Compiled cues and raw shared-slot cues enter an ordinary shot. Invalid slots
-   *    fail through both compilation and raw cue admission.
+   * 3. A shared cue moves only its named slots. Invalid marks fail compilation.
    */
   test("A quarter-turned ensemble holds the correct individual marks through multiple sets", (): void => {
     const motions = AutoMovieCorePopulationFormation.compileFormationStageMarks(
@@ -914,32 +911,11 @@ describe("AutoMovieCorePopulationFormation.compileFormationStageMarks", (): void
           epsilon,
         ), "a turned block reaches its absolute mark from its own rest position");
 
-    const admit = AutoMovieCoreMotionValidation.validateAutoMovieFormationSlotMotions;
-    const shot: Parameters<typeof admit>[0] = {
-      id: "field",
-      durationSeconds: 8,
-      participants: [{ id: design.id, kind: "formation" }],
-    };
-    const formations: Parameters<typeof admit>[1]["formations"] = [
-      {
-        id: design.id,
-        count: design.count,
-        heroes: [
-          {
-            slot: 3,
-            actor: "leader",
-            transform: AutoMovieCoreTransform.identity(),
-          },
-        ],
-      },
-    ];
-    assert.deepEqual(admit(shot, { formations, formationSlotMotions: motions }), [], "ordinary shot cue admission");
     const raw: IAutoMovieFormationSlotMotion = {
       ...motions[0]!,
       id: "group",
       slots: [0, 2],
     };
-    assert.deepEqual(admit(shot, { formations, formationSlotMotions: [raw] }), [], "a raw cue can name two unique anonymous slots");
     function read(slot: number) {
       return AutoMovieCorePopulationFormation.prepareSampleFormationSlotMotion(
         [raw],
@@ -950,18 +926,6 @@ describe("AutoMovieCorePopulationFormation.compileFormationStageMarks", (): void
     assert.ok(read(0) === raw.to &&
         read(2) === raw.to &&
         vclose(read(1).offset, { x: 0, y: 0, z: 0 }, 0), "the two named slots alone hold the authored destination");
-    for (const slots of [[Infinity], [-1], [design.count], [0, 0], []]) {
-      const diagnostics = admit(shot, {
-        formations,
-        formationSlotMotions: [{ ...raw, slots }],
-      });
-      assert.ok(diagnostics.length === 1 &&
-          diagnostics[0]!.category === "error" &&
-          diagnostics[0]!.target === "shot:field" &&
-          diagnostics[0]!.message.includes(
-            `formationSlotMotion:group.slots must name at least one unique slot inside 0..${design.count - 1}`,
-          ), `raw cue slot refusal: ${slots.join(", ")}`);
-    }
 
     const mark = first.marks[0]!;
     const refused: readonly IAutoMovieFormationStageMarkSet[][] = [

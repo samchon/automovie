@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IFixedTurn } from "./IFixedTurn";
@@ -16,13 +16,9 @@ export function prepareFixedMotionTrajectoryQuaternion(
 ): (t: number) => IAutoMovieQuaternion | null {
   const { start, end, from, to, first, last }: IFixedTurn = step;
   const duration: number = end - start;
-  const vector: IAutoMovieVector3 =
-    AutoMovieCoreMotionSampling.samplePoseVelocityRotationVector(
-      AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.inverse(from),
-        to,
-      ),
-    );
+  const vector: IAutoMovieVector3 = rotationVectorLog(
+    AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(from), to),
+  );
   const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
     vector,
     last,

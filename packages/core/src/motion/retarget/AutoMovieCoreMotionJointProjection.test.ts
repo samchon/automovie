@@ -15,8 +15,8 @@ import type {
 import {
   AutoMovieCoreKinematics,
   AutoMovieCoreKinematicsJointRotation,
-  AutoMovieCoreMotionJointProjection,
 } from "../../index";
+import { AutoMovieCoreMotionJointProjection } from "./AutoMovieCoreMotionJointProjection";
 
 describe("AutoMovieCoreMotionJointProjection.prepare", (): void => {
   /**

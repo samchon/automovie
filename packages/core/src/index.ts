@@ -15,7 +15,6 @@ export * from "./material";
 export * from "./math";
 export * from "./model";
 export * from "./motion";
-export * from "./perform";
 export * from "./physics";
 export * from "./populationRuntime";
 export * from "./random";

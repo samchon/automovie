@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreModelValidation } from "../../validation/AutoMovieCoreModelValidation";
-import { AutoMovieCoreProductionValidation } from "../../validation/AutoMovieCoreProductionValidation";
 import { AutoMovieCoreValidation } from "../../validation/AutoMovieCoreValidation";
+import { validateSpace } from "../production-validation/validateSpace";
 import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { appendNested } from "../validation-shared/appendNested";
@@ -287,7 +287,7 @@ export function validateBuiltEnvironment(
   // `surface` field of the building's surface entry at the same index.
   appendNested(
     collector,
-    AutoMovieCoreProductionValidation.validateSpace({
+    validateSpace({
       space: {
         id: `${environment.id}-support`,
         surfaces: environment.surfaces.map(

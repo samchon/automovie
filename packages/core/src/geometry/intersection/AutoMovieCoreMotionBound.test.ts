@@ -13,7 +13,7 @@ import type {
 import {
   AutoMovieCoreMotionBound as Bound,
   AutoMovieCoreMotionBound,
-} from "../../index";
+} from "./AutoMovieCoreMotionBound";
 
 const second = { start: 0, end: 1 };
 const zero = { x: 0, y: 0, z: 0 };

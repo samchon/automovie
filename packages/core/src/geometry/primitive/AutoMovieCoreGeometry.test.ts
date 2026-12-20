@@ -16,12 +16,13 @@ import type {
 import {
   AutoMovieCoreGeometry,
   AutoMovieCoreMath,
-  AutoMovieCoreShapeValidation,
 } from "../../index";
+import { appendMeshTopology } from "../../internal/shape-validation/appendMeshTopology";
 import {
   createBicubicPlaneRecipe,
 } from "../../internal/test/engine/createBicubicPlaneRecipe";
 import { createPhysicalMesh } from "../../internal/test/engine/createPhysicalMesh";
+import { AutoMovieCoreViolationCollector } from "../../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
 
 /**
  * The first triangle of an indexed mesh that contains a point lying on its
@@ -1181,7 +1182,9 @@ describe("AutoMovieCoreGeometry.mergeMeshes", (): void => {
     // 1.
     const combined: IAutoMovieMesh = AutoMovieCoreGeometry.mergeMeshes([a, b]);
     assert.deepEqual(vertices(combined), [0, 1, 2, 1, 0, 3], "shared edge");
-    assert.deepEqual(AutoMovieCoreShapeValidation.validateMeshTopology({ mesh: combined }), { success: true, value: null }, "manifold");
+    const collector = new AutoMovieCoreViolationCollector();
+    appendMeshTopology(combined, "$input", collector, false);
+    assert.deepEqual(collector.toValidation(), { success: true, value: null }, "manifold");
     const remerged: IAutoMovieMesh = AutoMovieCoreGeometry.mergeMeshes([
       combined,
       a,

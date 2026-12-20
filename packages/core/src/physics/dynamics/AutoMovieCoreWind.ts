@@ -57,7 +57,7 @@ export namespace AutoMovieCoreWind {
     /** Use both faces, or only the face whose normal points into the flow. */
     twoSided: boolean;
 
-    /** Kilograms per cubic metre; `AutoMovieCoreAir.DENSITY` when absent. */
+    /** Kilograms per cubic metre. */
     density?: number;
   }
 
@@ -234,8 +234,7 @@ export namespace AutoMovieCoreWind {
   /**
    * Prepare how a branch, a stalk or a blade of grass sways in a wind.
    *
-   * Pose a drawn branch by `angle` along its length. For a tail or hair use
-   * `AutoMovieCoreMotionSecondary`. The wind's seed is the only seed.
+   * Pose a drawn branch by `angle` along its length. The wind's seed is the only seed.
    *
    * A tapered cantilever uses the wind at its rest midpoint as a uniform
    * transverse load over the length. Gusts from `prepare` drive one damped

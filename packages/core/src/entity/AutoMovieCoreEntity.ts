@@ -147,9 +147,8 @@ export namespace AutoMovieCoreEntity {
    * segment face reads the link's own collider at the requested station. Its +Y
    * is the outward surface normal and its +Z follows the link's axis along the
    * surface when the two directions are independent. `rate` answers the root's
-   * analytic derivatives where the plan has them and null otherwise, so
-   * `AutoMovieCoreMotionFrame.prepareSample` differentiates links and sites
-   * centrally. The plan states no claims: `claims` is empty, and the
+   * analytic derivatives where the plan has them and null otherwise.
+   * The plan states no claims: `claims` is empty, and the
    * performance's ledger answers for occupancy. Rest is proven through any
    * time before its start, where the plan holds its first pose.
    *
