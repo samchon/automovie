@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionTravelWave,
   IAutoMovieMotionWaveTransverse,
@@ -17,7 +16,7 @@ export namespace AutoMovieMotionFish {
   /** A body wave on a fish's own hinges at a fixed placement. */
   export interface IBodyTailPose<Link extends string> extends IBodyTail {
     /** The fish, facing its root's `+Z`, with every joint off the chain at rest. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /**
      * The body's hinges, head to tail, one fewer than `links`: the first rides
@@ -71,10 +70,10 @@ export namespace AutoMovieMotionFish {
   export function bodyTailPose<Link extends string>(
     props: IBodyTailPose<Link>,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, hinges, placement, start, end, amplitudes, ...wave } = props;
+    const { model, hinges, placement, start, end, amplitudes, ...wave } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
       travels: [
         {

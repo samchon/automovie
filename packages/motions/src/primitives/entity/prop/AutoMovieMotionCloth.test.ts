@@ -7,7 +7,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionCloth } from "./AutoMovieMotionCloth";
-import { playMovement } from "../../../internal/test/motions/entity/playMovement";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovement,
+} from "../../../internal/test/motions/entity/playMovement";
 
 /** A triangle of cloth, one corner free and two pinned. */
 const PATCH: IAutoMovieIndexedSoftCloth = {
@@ -88,18 +92,20 @@ test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
     { particle: 1, position: { x: 1, y: 0, z: 0 } },
     { particle: 2, position: { x: 1, y: 0, z: 1 } },
   ];
-  const moved = playMovement(
+  const prop: IMovementModel = movementModel(PROP);
+  const moved: ReturnType<typeof playMovement> = playMovement(
     AutoMovieMotionCloth.capsuleExchange({
       domain: PATCH,
       start: 0,
       pins: [pins, pins, pins, pins],
-      prop: PROP,
+      prop: prop.reference,
       from: {
         position: { x: -0.5, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       velocity: { x: 0.75, y: 0, z: 0 },
     }),
+    prop,
   );
   if (!moved.success) assert.fail(JSON.stringify(moved.errors));
   const value: IAutoMovieMotionMoved = moved.value;

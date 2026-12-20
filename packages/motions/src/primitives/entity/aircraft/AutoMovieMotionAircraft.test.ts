@@ -18,7 +18,7 @@ import { type IMovementModel, movementModel, playMovementRig } from "../../../in
  * 960 ft from brake release, near 1.3 m/s^2 to a 55 KIAS rotation.
  */
 test("the flight takes the stock aircraft archetype off the runway", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create());
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 21, column: 47 } }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionAircraft.flight({
       model: model.reference,
@@ -63,7 +63,7 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
 
 /** A powered aircraft flies its timed trajectory at cruise power and banks in the turn. */
 test("along carries the aircraft along its trajectory at cruise propeller speed", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create());
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 66, column: 47 } }));
   const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: -10, heading: 0 },
     time: 0,

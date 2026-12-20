@@ -183,7 +183,7 @@ function breach(verdict: IAutoMovieMotionConditionVerdict) {
 
 /** A ball named by its subject. */
 function ball(id: string): IMovementModel {
-  return movementModel(AutoMovieArchetypeSphericalBall.create({ id }));
+  return movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts", line: 186, column: 24 }, id }));
 }
 
 /** An entity standing unrotated at a point throughout. */

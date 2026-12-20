@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionTravelWave,
   IAutoMovieMotionWaveSerpenoid,
@@ -17,7 +16,7 @@ export namespace AutoMovieMotionSnake {
   /** A serpentine wave on a snake's own hinges at a fixed placement. */
   export interface ISerpentinePose<Link extends string> extends ISerpentine {
     /** The snake, facing its root's `+Z`, with every joint off the chain at rest. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /**
      * The body's hinges, head to tail, one fewer than `links`: the first rides
@@ -65,10 +64,10 @@ export namespace AutoMovieMotionSnake {
   export function serpentinePose<Link extends string>(
     props: ISerpentinePose<Link>,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, hinges, placement, start, end, winding, bias, ...wave } = props;
+    const { model, hinges, placement, start, end, winding, bias, ...wave } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
       travels: [
         {

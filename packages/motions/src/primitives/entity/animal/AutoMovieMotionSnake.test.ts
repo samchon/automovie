@@ -1,10 +1,6 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeSnake } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,8 +8,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSnake } from "./AutoMovieMotionSnake";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import {
+  type IMovementModel,
+  movementDimensions,
+  movementModel,
+  playMovement,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 
 /**
  * The stock snake's own joints play the serpentine wave: the wave bends its
@@ -21,37 +22,36 @@ import { requireArchetypeFixture } from "../../../internal/test/requireArchetype
  * its first and last poses outside its span.
  */
 test("the serpentine pose undulates the stock snake archetype on its own hinges", (): void => {
-  const snake = requireArchetypeFixture(AutoMovieArchetypeSnake.create());
-  const length: number = snake.dimensions.length ?? Number.NaN;
+  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionSnake.test.ts", line: 25, column: 47 } }));
+  const length: number | undefined = movementDimensions(model).length;
+  assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeSnake.SEGMENTS;
   // The archetype states its body as equal links with hinges `segment1` on.
   const hinges: string[] = Array.from(
     { length: count - 1 },
     (_, i): string => `segment${i + 1}`,
   );
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(snake);
+
   const placement: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0.5, z: -1 },
-    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+    rotation: { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
   };
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionSnake.serpentinePose({
       links: Array.from({ length: count }, (): number => length / count),
       wavelength: length / 1.5,
       frequency: 1,
       winding: 40,
-      entity,
+      model: model.reference,
       hinges,
       placement,
       start: 1,
       end: 4,
     }),
+    model,
   );
-  const prepared = AutoMovieCoreEntity.prepare(entity);
-  const joints = (t: number): IAutoMovieVector3[] => {
-    const links = prepared.pose(plan.pose(t)).links;
-    return hinges.map((hinge: string) => links[hinge]!.position);
-  };
+  const joints = (t: number): IAutoMovieVector3[] =>
+    hinges.map((hinge: string) => plan.frame("link", hinge, t)!.position);
   const spacing = (points: readonly IAutoMovieVector3[]): number[] =>
     points
       .slice(1)

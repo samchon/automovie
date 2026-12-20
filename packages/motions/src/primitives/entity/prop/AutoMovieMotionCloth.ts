@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieEntity,
+  IAutoMovieMotionRigidBody,
   IAutoMovieMotionMovementRigid,
   IAutoMovieMotionRigidCloth,
   IAutoMovieRigidTransform,
@@ -9,9 +9,9 @@ import type {
 /** A pinned cloth patch in contact with a rigid scene prop. */
 export namespace AutoMovieMotionCloth {
   /** A cloth patch, pin positions and a capsule prop at their shared cue. */
-  export interface ICapsuleExchange<Link extends string> extends IAutoMovieMotionRigidCloth {
+  export interface ICapsuleExchange extends IAutoMovieMotionRigidCloth {
     /** A single fixed root link with one positive-mass capsule body. */
-    readonly prop: IAutoMovieEntity<Link>;
+    readonly prop: NonNullable<IAutoMovieMotionRigidBody["model"]>;
 
     /** Initial world placement of the prop root. */
     readonly from: IAutoMovieRigidTransform;
@@ -24,15 +24,15 @@ export namespace AutoMovieMotionCloth {
   }
 
   /** Let a capsule prop run into a pinned patch and push it, and be pushed. */
-  export function capsuleExchange<Link extends string>(
-    props: ICapsuleExchange<Link>,
+  export function capsuleExchange(
+    props: ICapsuleExchange,
   ): IAutoMovieMotionMovementRigid {
     const { prop, from, velocity, spin, ...cloth } = props;
     return {
       type: "rigid",
       bodies: [
         {
-          entity: prop,
+          model: prop,
           shape: { type: "entity" },
           from,
           start: cloth.start,

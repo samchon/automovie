@@ -20,7 +20,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
  * hub stays on the mast.
  */
 test("the autorotation lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create());
+  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts", line: 23, column: 47 } }));
   const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionRotorcraft.autorotate({
       model: model.reference,

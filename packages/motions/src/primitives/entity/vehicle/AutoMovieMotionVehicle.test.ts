@@ -34,7 +34,7 @@ function chairOn(
   spin?: (index: number) => string,
 ): IChairRide {
   const source: IAutoMovieModelDeclaration =
-    AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" });
+    AutoMovieArchetypeWheelchair.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 37, column: 5 }, kind: "selfPropelled" });
   const gear: IAutoMovieModelDeclaration["runningGear"] = source.runningGear;
   assert.ok(gear?.type === "differential");
   const chair: IMovementModel = movementModel(spin === undefined ? source : {
@@ -204,7 +204,7 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
 
 /** A towed cart trails behind the leader's hitch while its wheels roll. */
 test("tow trails a cart behind its leader's coupling site", (): void => {
-  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ kind: "cart" }));
+  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 207, column: 46 }, kind: "cart" }));
   const site = {
     id: "hitch",
     link: "base",

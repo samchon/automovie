@@ -19,7 +19,7 @@ const span: number = 0.647;
 const mass: number = 0.32;
 
 function pigeon(): IMovementModel {
-  return movementModel(AutoMovieArchetypeBird.create({ span, mass }));
+  return movementModel(AutoMovieArchetypeBird.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionBird.test.ts", line: 22, column: 24 }, span, mass }));
 }
 
 /**

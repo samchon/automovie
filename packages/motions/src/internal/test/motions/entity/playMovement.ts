@@ -4,6 +4,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieError,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelProducts,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMoved,
   IAutoMovieMotionMovement,
@@ -45,6 +46,17 @@ export function movementModel(
       location: { file: "playMovement.ts", line: 34, column: 7 },
     },
   };
+}
+
+/** Ask for the archetype's measured rest dimensions without playing a motion. */
+export function movementDimensions(
+  model: IMovementModel,
+): IAutoMovieModelProducts["dimensions"] {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const dimensions = compiler.model.product(model.declaration, { type: "dimensions" });
+  if (!dimensions.success) assert.fail(JSON.stringify(dimensions.errors));
+  return dimensions.value;
 }
 
 /**
