@@ -28,7 +28,7 @@ import { suppliedModel } from "./suppliedModel";
 
 export function installModel(
   registry: IAutoMovieCompilerRegistry,
-  human: (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin">,
+  human: (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings">,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
   type Finding = IAutoMovieModelReader.Finding;
   type Source = IAutoMovieCompilerModel.ISource;
@@ -100,6 +100,7 @@ export function installModel(
         return modelAttempt("model.prepare", () => modelReader(result.value, preparation));
       },
       product,
+      rings: (bones) => people().rings(bones),
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
       encodeSkin: (input) => people().encodeSkin(input),
     };
@@ -116,7 +117,8 @@ export function installModel(
         const tag = "target" in source ? source.target : source.type;
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
           ["scene", "anthropometry", "measure", "skeleton", "jointTable", "kinematics", "control",
-            "profile", "polygon", "skin", "skinPreparation", "wearer", "section", "layers", "fit", "dressed"]
+            "profile", "polygon", "skin", "skinPreparation", "wearer", "garmentMeasurements",
+            "section", "layers", "fit", "dressed"]
             .includes(demand.type)) return people().product(...args);
       }
       const result = resolve(source);
