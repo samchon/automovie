@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.fosburyFlop
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe final push feeds the measured flight clock. The athlete turns backwards through a quarter turn and holds the authored arch over the bar. Clearance and back landing refer to separate props. The receiving mat supplies its loaded frequency and travel.
 
-Composes the high-jump takeoff, twisted arching flight over the bar, cushion landing on the mat and bar clearance over flight; the compiler solves the launch, flight and landing contacts.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playLaunchedFall, which writes literal twist and somersault signs from the authored twist choice and arrival land and clearance declarations from mat, bar, frequency and travel, without computing the jump.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.fosburyFlop binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

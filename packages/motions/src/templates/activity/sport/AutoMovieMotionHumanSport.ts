@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHammerTurn,
   IAutoMovieMotionHumanBase,
@@ -34,7 +35,7 @@ import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/auth
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanTrunk as Trunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
-import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
+import { AutoMovieMotionHumanClearance as Clearance } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke";
@@ -152,6 +153,9 @@ export namespace AutoMovieMotionHumanSport {
     /** A half turn to face back toward the run-up, or zero from a turned entry. */
     twists: -0.5 | 0 | 0.5;
 
+    /** The athlete’s back arch while passing the bar, in degrees. */
+    arch: IAutoMovieMotionHumanExerciseKey.IShape;
+
     /** A fixed arrival location on the mat. The natural ballistic location when absent. */
     to?: IAutoMovieMotionFrameTarget;
 
@@ -179,17 +183,58 @@ export namespace AutoMovieMotionHumanSport {
    *
    * Events: `flight` and `touchdown`.
    *
-   * @param context The take-off foot, the push and launch, the bar and the mat.
-   * @returns The jump, decisive at `touchdown`.
+   * @param props The final push, flight, bar and landing surface.
+   * @returns The jump, decisive at touchdown.
    */
-  export function fosburyFlop(
-    context: IAutoMovieMotionHumanActionContext<IFosburyFlop>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playFosburyFlop(context);
+  export function fosburyFlop(props: IFosburyFlop): Play {
+    const { velocity, takeoffFoot, twists, arch, bar, mat, to, frequency, travel } = props;
+    const flight = Flight.rotate({
+      start: "flight", end: "touchdown", launch: velocity,
+      land: to ?? mat, landing: "body", landingPlacement: to === undefined ? "height" : "frame",
+      turns: { axis: "transverse", somersaults: -0.25, twists }, shape: arch,
+    });
+    return {
+      name: "fosburyFlop",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "flightTakeoff", name: "push" },
+        parts: [{ type: "inputs", name: "jump", over: ["base"], chained: true }],
+        policy: { decisive: "touchdown" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "push", length: props.push, fixed: true, event: false },
+            { name: "flight", length: { type: "operation", operation: flight }, fixed: true },
+            { name: "touchdown", length: props.absorb, fixed: true },
+          ],
+        },
+        operands: {
+          push: Flight.takeoff({ start: "start", time: "flight", feet: takeoffFoot, launch: velocity }),
+        },
+        groups: {
+          jump: [
+            flight,
+            Clearance.keep({
+              start: "flight", end: "touchdown", obstacle: { type: "entity", entity: bar },
+              regions: [
+                "crown", "shoulderLeft", "shoulderRight", "upperBack", "lowerBack", "seat",
+                "upperArmLeft", "upperArmRight", "elbowLeft", "elbowRight",
+                "forearmLeft", "forearmRight", "handBackLeft", "handBackRight",
+                "hipLeft", "hipRight", "thighOuterLeft", "thighOuterRight",
+                "kneeLeft", "kneeRight", "calfLeft", "calfRight",
+                "heelLeft", "heelRight", "soleLeft", "soleRight",
+              ],
+            }),
+            Flight.land({
+              time: "touchdown", end: "end", feet: "back",
+              on: { kind: "prop", subject: mat.entity, point: mat.site, carries: false },
+              give: { type: "cushion", frequency, travel },
+            }),
+          ],
+        },
+      },
+    };
   }
 
   /** A two-handed drive through a golf ball or baseball, or a level putt. */
