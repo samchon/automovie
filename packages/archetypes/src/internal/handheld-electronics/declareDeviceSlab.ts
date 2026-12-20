@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
@@ -10,20 +9,16 @@ import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/Aut
  * edge with its front toward `+Z`. Its contacts are the caller's.
  */
 export function declareDeviceSlab(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDevice.Dimension,
-    object
-  >,
-  id: string | undefined,
+  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>, "type" | "id" | "location" | "draw">,
   name: string,
 ): IAutoMovieModelDeclaration<never, AutoMovieArchetypeDevice.Dimension> {
-  const { width, height, thickness, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDevice.Dimension, number>
-  >;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
   return {
-    id,
+    ...header,
     name,
-    dimensions,
     parts: [
       {
         id: "body",

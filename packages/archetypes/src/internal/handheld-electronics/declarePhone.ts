@@ -1,8 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
@@ -15,26 +12,15 @@ import { declareDeviceSlab } from "./declareDeviceSlab";
  * lens 90% up its back.
  */
 export function declarePhone(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDevice.Dimension,
-    object
-  >,
-  id: string | undefined,
+  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>, "type" | "id" | "location" | "draw">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePhone.Affordance,
   AutoMovieArchetypeDevice.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDevice.Dimension, number>
-  >;
-  /** A sum of drawn figures, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeDevice.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   return {
-    ...declareDeviceSlab(dimensions, id, "smartphone"),
+    ...declareDeviceSlab(header, "smartphone"),
     sites: [
-      ...declareDeviceGrips(dimensions),
+      ...declareDeviceGrips(),
       {
         id: "screen",
         kind: "surface",
@@ -44,8 +30,8 @@ export function declarePhone(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: sum({ factor: 0.94, powers: { width: 1 } }),
-        depth: sum({ factor: 0.94, powers: { height: 1 } }),
+        width: { operator: "*", left: 0.94, right: { dimension: "width" } },
+        depth: { operator: "*", left: 0.94, right: { dimension: "height" } },
       },
       {
         id: "lens",
@@ -54,7 +40,7 @@ export function declarePhone(
         at: {
           part: "body",
           align: { y: "min", z: "min" },
-          offset: { y: sum({ factor: 0.9, powers: { height: 1 } }) },
+          offset: { y: { operator: "*", left: 0.9, right: { dimension: "height" } } },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
       },

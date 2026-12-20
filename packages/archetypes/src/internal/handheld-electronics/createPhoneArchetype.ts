@@ -1,21 +1,18 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { declarePhone } from "./declarePhone";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 
 /** An upright smartphone facing model `+Z`. */
 export function createPhoneArchetype(
-  params: AutoMovieArchetypePhone.IParams = {},
+  params: AutoMovieArchetypePhone.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePhone.Affordance,
   AutoMovieArchetypePhone.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandheldDevice("phone", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declarePhone(dimensions.value, params.id));
+  return declarePhone({
+    type: "model", location: params.location, id: params.id ?? "device",
+    draw: drawHandheldDevice("phone", params, seed),
+  });
 }

@@ -1,10 +1,8 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { HANDHELD_DEVICE_BANDS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_BANDS";
 import { HANDHELD_DEVICE_MODELS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { createDeviceArchetype } from "../../../internal/handheld-electronics/createDeviceArchetype";
@@ -19,17 +17,14 @@ export namespace AutoMovieArchetypeDevice {
   /**
    * Build the saved phone, camera, remote, tablet or two-way radio.
    *
-   * @param params Saved kind, optional scene ID and applicable fixed settings.
-   *   Camera, tablet and radio use `model`. Saved phone and remote records
-   *   ignore the field and use their bands.
-   * @param seed Numeric seed for omitted dimensions or model. Without it, bands
-   *   use midpoints and catalogues use their first entry.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source, optional scene id and catalogue selection.
+   * @param seed Draw a complete row when the selection is open.
+   * @returns An upright device declaration.
    */
   export function create(
     params: AutoMovieArchetypeDevice.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDevice.Affordance,
     AutoMovieArchetypeDevice.Dimension
   > {
@@ -81,9 +76,9 @@ export namespace AutoMovieArchetypeDevice {
 
   /**
    * Case width along X, height along Y and thickness along Z in metres, and body
-   * mass in kilograms. Camera thickness excludes its forward lens projection.
+   * mass in kilograms. Camera thickness excludes the lens and depth includes it.
    */
-  export type Dimension = "width" | "height" | "thickness" | "mass";
+  export type Dimension = "width" | "height" | "thickness" | "mass" | "depth";
 
   /** Units shared by the device bands and catalogue figures. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -91,7 +86,7 @@ export namespace AutoMovieArchetypeDevice {
 
   /**
    * Saved kind, optional ID and applicable fixed dimensions or catalogue model.
-   * Saved phone and remote recipes ignore a recorded model field.
+   * The selected model determines all dimensions together.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -101,13 +96,11 @@ export namespace AutoMovieArchetypeDevice {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
-    /** Selects the producer and its bands or catalogue. */
+    location: IAutoMovieCompilerLocation;
+    /** Selects the catalogue. */
     kind: K;
 
-    /**
-     * Catalogue choice for camera, tablet or radio. Saved phone and remote
-     * recipes ignore this field. Their named inputs require its omission.
-     */
+    /** Catalogue row for the selected kind. */
     model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `device`. */
@@ -122,14 +115,14 @@ export namespace AutoMovieArchetypeDevice {
    * without read models.
    */
   export interface IKindModels {
-    /** A phone takes its dimensions from bands. */
-    phone: never;
+    /** Paired Apple handset sizes. */
+    phone: "iphone16" | "iphone16Plus";
 
     /** Ricoh's GR III and Fujifilm's X100VI. */
     camera: "grIII" | "x100vi";
 
-    /** A remote takes its dimensions from bands. */
-    remote: never;
+    /** Apple Siri Remote. */
+    remote: "siri";
 
     /** Apple's 10th-generation iPad without and with a cellular radio. */
     tablet: "wifi" | "cellular";
@@ -152,57 +145,50 @@ export namespace AutoMovieArchetypeDevice {
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
   }> = HANDHELD_DEVICE_MODELS;
 
-  /**
-   * Applicable free dimensions by kind. Phone and remote use bands for their
-   * entire size and mass.
-   */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = HANDHELD_DEVICE_BANDS;
 
   /** Named device factories by saved selector. */
   export interface IProducers {
-    /** Smartphone factory with optional fixed band dimensions. */
+    /** Smartphone factory with a catalogue choice. */
     phone: (
-      params?: AutoMovieArchetypePhone.IParams,
+      params: AutoMovieArchetypePhone.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePhone.Affordance,
       AutoMovieArchetypePhone.Dimension
     >;
 
     /** Compact camera factory with a catalogue body choice. */
     camera: (
-      params?: AutoMovieArchetypeCamera.IParams,
+      params: AutoMovieArchetypeCamera.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCamera.Affordance,
       AutoMovieArchetypeCamera.Dimension
     >;
 
-    /** Remote-control factory with optional fixed band dimensions. */
+    /** Remote-control factory with a catalogue choice. */
     remote: (
-      params?: AutoMovieArchetypeRemote.IParams,
+      params: AutoMovieArchetypeRemote.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeRemote.Affordance,
       AutoMovieArchetypeRemote.Dimension
     >;
 
     /** Tablet factory for Wi-Fi and cellular configurations. */
     tablet: (
-      params?: AutoMovieArchetypeTablet.IParams,
+      params: AutoMovieArchetypeTablet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeTablet.Affordance,
       AutoMovieArchetypeTablet.Dimension
     >;
 
     /** Radio factory with a catalogue battery and body configuration. */
     walkieTalkie: (
-      params?: AutoMovieArchetypeRadio.IParams,
+      params: AutoMovieArchetypeRadio.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeRadio.Affordance,
       AutoMovieArchetypeRadio.Dimension
     >;

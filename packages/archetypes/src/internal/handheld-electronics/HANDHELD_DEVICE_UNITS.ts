@@ -9,5 +9,6 @@ export const HANDHELD_DEVICE_UNITS: Readonly<
   width: "m",
   height: "m",
   thickness: "m",
+  depth: "m",
   mass: "kg",
 };

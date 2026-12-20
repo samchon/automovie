@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
 
 /**
@@ -12,16 +12,14 @@ export namespace AutoMovieArchetypePhone {
    * The front `screen` frame covers 94 percent of each case-face dimension. The
    * rear `lens` frame lies at 90 percent of the model height.
    *
-   * @param params Optional scene ID and finite dimensions in the phone bands.
-   *   The ID defaults to `device`.
-   * @param seed Numeric seed for omitted dimensions. Omit it for band
-   *   midpoints, including case height 0.14745 metres.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source, optional scene id and catalogue selection.
+   * @param seed Draw a complete row when the selection is open.
+   * @returns An upright device declaration.
    */
   export function create(
-    params: AutoMovieArchetypePhone.IParams | undefined = undefined,
+    params: AutoMovieArchetypePhone.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePhone.Affordance,
     AutoMovieArchetypePhone.Dimension
   > {
@@ -35,15 +33,12 @@ export namespace AutoMovieArchetypePhone {
   /** Rear `grip`, lower lateral `pinch`, centred front `screen` and rear `lens`. */
   export type Affordance = "grip" | "lens" | "pinch" | "screen";
 
-  /**
-   * Optional scene ID and fixed finite case dimensions or mass from the phone
-   * bands.
-   */
+  /** Select a measured row and optionally constrain its dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
-    /** Keep this field absent. The phone takes its dimensions from the bands. */
-    model?: never;
+    model?: "iphone16" | "iphone16Plus";
   }
 }
