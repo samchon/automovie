@@ -57,7 +57,6 @@ import {
   type IAutoMovieQuaternion,
   type IAutoMovieResolveBalanceOutcome,
   type IAutoMovieResolveCenterOfMass,
-  type IAutoMovieResolveHumanoidRingModules,
   type IAutoMovieResolvedBone,
   type IAutoMovieResolvedBones,
   type IAutoMovieResolvedJointAngles,
@@ -123,7 +122,6 @@ import type { IHumanoidNeutralBounds as IHumanoidNeutralBoundsOwner } from "../.
 import type { IMeasuredBody as IMeasuredBodyOwner } from "../../internal/humanoid-body-measure/IMeasuredBody";
 import { measureHumanoidBody } from "../../internal/humanoid-body-measure/measureHumanoidBody";
 import { measureHumanoidBodyWithSurfaces } from "../../internal/humanoid-body-measure/measureHumanoidBodyWithSurfaces";
-import { resolveHumanoidRingModules } from "../../internal/humanoid-ring-modules/resolveHumanoidRingModules";
 import { GRIP_RADIUS } from "../../internal/humanoid-surfaces/GRIP_RADIUS";
 import { HUMANOID_SKIN_GIVE as HUMANOID_SKIN_GIVEOwner } from "../../internal/humanoid-surfaces/HUMANOID_SKIN_GIVE";
 import { humanoidDigitBones as humanoidDigitBonesOwner } from "../../internal/humanoid-surfaces/humanoidDigitBones";
@@ -1044,38 +1042,6 @@ export namespace AutoMovieCoreKinematics {
     )[],
   ) => IAutoMovieBodyMomentum {
     return prepareResolveMomentumRates(model);
-  }
-
-  /**
-   * Build the rigid rest-pose ring modules shared by the polygon body mesh and
-   * its collision solids.
-   *
-   * A forward and lower jaw tip shapes the head's lower ring, pitched along the
-   * line from behind the neck to the jaw tip, while the cranial rings stay
-   * level and the supplied crown is kept. A ring's points lie in its own
-   * section plane, so two rings of one module need not be parallel. When a foot
-   * supplies a heel and a same-side hallux tip, their horizontal direction
-   * aligns the rigid foot and toe rings. Otherwise, each region follows the
-   * joint-based shape. The forefoot rings centre on the toe roots' span across
-   * the foot and reach its borders, each root's girth radius beyond its centre,
-   * so the drawn breadth across the metatarsal heads is that span. A trapezius
-   * section rounds the shoulder slope, and the adjoining elbow, wrist and
-   * knee sections bevel onto each hinge's shared sphere. The supplied joints
-   * remain the pivots of the finished modules.
-   *
-   * @param bones Required torso, arm, finger, leg and toe rest joints in
-   *   parent-before-child order. Coordinates and half-dimensions use metres in
-   *   the Human frame, +X forward, +Y up and +Z to the left.
-   * @returns Modules in drawing order, followed by the remaining segments in
-   *   joint order.
-   * @throws {Error} When a required joint or endpoint is missing, a palm has no
-   *   length to its fingers, or a supplied foot outline has zero horizontal
-   *   direction.
-   */
-  export function resolveAutoMovieHumanoidRingModules(
-    bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
-  ): IAutoMovieResolveHumanoidRingModules.IModule[] {
-    return resolveHumanoidRingModules(bones);
   }
 
   /**

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBicubicAtlasOperations,
+  AutoMovieGeometryConicOperations,
   AutoMovieGeometryMeshBuildingOperations,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryMeshQueryHierarchyOperations,
@@ -93,7 +94,6 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
 import { ellipseSemiAxisRamanujan1 as ellipseSemiAxisRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipseSemiAxisRamanujan1";
 import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../../internal/feature-edges/featureEdgeDistance";
 import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
@@ -232,7 +232,7 @@ export namespace AutoMovieCoreGeometry {
    *   range.
    */
   export function ellipsePerimeterRamanujan1(a: number, b: number): number {
-    return ellipsePerimeterRamanujan1Implementation(a, b);
+    return AutoMovieGeometryConicOperations.ellipsePerimeterRamanujan1(a, b);
   }
 
   /**

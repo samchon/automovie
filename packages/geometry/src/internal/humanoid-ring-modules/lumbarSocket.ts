@@ -1,14 +1,10 @@
-import {
-  AutoMovieGeometryVector3,
-  AutoMovieGeometryVectorsOperations,
-} from "@automovie/geometry";
+import { addScaled } from "../vectors/vector3";
+import { UP } from "../vectors/vector3/UP";
+
 import type { ISection } from "./ISection";
 import { SIDES } from "./SIDES";
 import { fitLumbarBend } from "./fitLumbarBend";
 import { halfFacetSupport } from "./halfFacetSupport";
-
-const addScaled = AutoMovieGeometryVector3.addScaled;
-const UP = AutoMovieGeometryVectorsOperations.UP;
 
 /**
  * Fit the lumbar octagon under a twist of half a facet in either direction.

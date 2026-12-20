@@ -1,7 +1,10 @@
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { ellipsePerimeterRamanujan1 } from "./ellipsePerimeterRamanujan1";
+
 import { ellipseSemiAxisRamanujan1 } from "./ellipseSemiAxisRamanujan1";
+
+const { ellipsePerimeterRamanujan1 } = AutoMovieGeometryConicOperations;
 
 describe("ellipseSemiAxisRamanujan1", () => {
   test("gives an ellipse of the stated perimeter, longer or shorter than the known semi-axis", () => {

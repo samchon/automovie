@@ -1,0 +1,30 @@
+import type { IAutoMovieResolveHumanoidRingModules } from "@automovie/interface";
+
+import { resolveHumanoidRingModules } from "../internal/humanoid-ring-modules/resolveHumanoidRingModules";
+
+/** Rest sections shared by the polygon drawing, contact solids and hand sites. */
+export namespace AutoMovieGeometryHumanoidRings {
+  /**
+   * Build rigid modules in the Human frame, in metres with +X forward, +Y up
+   * and +Z left. A jaw tip may pitch the lower head ring. A measured heel and
+   * hallux tip orient the foot and toe rings.
+   *
+   * With no selection, supply a complete parent-first bind. Modules follow
+   * drawing order, then joint order for the remaining segments. The wrist
+   * joins the hand and forearm at their smaller radius unless measured.
+   *
+   * Select a left or right hand by bone name to return only its palm. Supply
+   * the wrist radius and the centres and radii of the hand and the proximal
+   * index, middle, ring and little fingers. Selecting a distal finger or thumb
+   * requires only that bone's centre, radius and tip.
+   *
+   * @throws Error for an unsupported selection, missing required bone or
+   *   measurement, or a degenerate section frame.
+   */
+  export function resolve(
+    bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+    selected?: string,
+  ): IAutoMovieResolveHumanoidRingModules.IModule[] {
+    return resolveHumanoidRingModules(bones, selected);
+  }
+}

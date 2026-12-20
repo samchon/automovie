@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { resolveHumanoidRingModules } from "./resolveHumanoidRingModules";
+import { AutoMovieGeometryHumanoidRings } from "./AutoMovieGeometryHumanoidRings";
+
+const resolveHumanoidRingModules: typeof AutoMovieGeometryHumanoidRings.resolve =
+  AutoMovieGeometryHumanoidRings.resolve;
 
 type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
 type Ring = IAutoMovieResolveHumanoidRingModules.IRing;
@@ -305,6 +308,111 @@ test("reads a new toe's parent once and extends the forefoot to its outer edge",
   near(wider.centre.z + wider.breadth, 0.192);
   assert.equal(reads, 1);
 });
+
+for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+  test(`builds the ${side} palm from only the wrist and four knuckles`, (): void => {
+    const bones: Bone[] = bindBones();
+    const name: string = `${side}Hand`;
+    const hand: Bone = bones.find((item: Bone): boolean => item.bone === name)!;
+    hand.wristRadius = 0.022;
+    const roots: Bone[] = bones.filter((item: Bone): boolean => item.parent === name);
+    const isolated: Bone[] = [
+      { ...hand, parent: null },
+      ...roots.map((item: Bone): Bone => ({ ...item, parent: null, tip: null })),
+    ];
+    const palm: Module = compareSelection(bones, isolated, name);
+    near(palm.rings[1]!.depth, 0.022);
+    near(palm.rings[2]!.centre.z, sign * 0.75);
+    assert.throws(
+      () => resolveHumanoidRingModules(isolated.slice(0, -1), name),
+      new RegExp(`${side}LittleProximal`),
+    );
+    delete hand.wristRadius;
+    assert.throws(
+      () => resolveHumanoidRingModules(bones, name),
+      new RegExp(`Missing wrist radius on ${name}`),
+    );
+  });
+
+  test(`keeps all five isolated ${side} fingertips on their capsule caps`, (): void => {
+    for (const finger of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
+      const name: string = `${side}${finger}Distal`;
+      const digit: Bone = bone(name, null, [0, 0, 0], 0.008, [0, 0, sign * 0.03]);
+      const module: Module = compareSelection([...bindBones(), digit], [digit], name);
+      for (const point of module.rings.at(-1)!.points)
+        near(Math.hypot(point.x, point.y, point.z - sign * 0.022), 0.008);
+    }
+  });
+}
+
+test("does not inspect other bones' measurements or hierarchy for a fingertip", (): void => {
+  const name: string = "leftIndexDistal";
+  const digit: Bone = bone(name, null, [0, 0, 0], 0.008, [0.03, 0, 0]);
+  let reads: number = 0;
+  const other: Bone = {
+    ...digit,
+    bone: "rightHand",
+    get parent(): null {
+      ++reads;
+      return null;
+    },
+    get radius(): number {
+      ++reads;
+      return 0;
+    },
+  };
+  const result: Module[] = resolveHumanoidRingModules([other, digit], name);
+  near(result[0]!.rings[1]!.centre.x, 0.015);
+  assert.equal(reads, 0);
+});
+
+test("identifies the missing or degenerate hand measurement", (): void => {
+  const name: string = "rightThumbDistal";
+  const digit: Bone = bone(name, null, [0, 0, 0], 0.008);
+  assert.throws(() => resolveHumanoidRingModules([], name), /bone: rightThumbDistal/);
+  assert.throws(() => resolveHumanoidRingModules([digit], name), /Missing fingertip on rightThumbDistal/);
+  digit.tip = digit.position;
+  assert.throws(() => resolveHumanoidRingModules([digit], name), /rightThumbDistal must differ/);
+  digit.radius = 0;
+  assert.throws(() => resolveHumanoidRingModules([digit], name), /positive ring radius on rightThumbDistal/);
+  assert.throws(() => resolveHumanoidRingModules([], "hips"), /Unsupported hand ring selection: hips/);
+
+  const hand: Bone = { ...bone("leftHand", null, [0, 0, 0], 0.03), wristRadius: 0.02 };
+  const roots: Bone[] = ["Index", "Middle", "Ring", "Little"].map(
+    (finger: string, i: number): Bone =>
+      bone(`left${finger}Proximal`, "leftHand", [0, 0, i + 1], 0.01),
+  );
+  assert.throws(
+    () => resolveHumanoidRingModules([hand, ...roots], hand.bone),
+    /leftHand have no transverse span/,
+  );
+  hand.wristRadius = 0;
+  assert.throws(
+    () => resolveHumanoidRingModules([hand, ...roots], hand.bone),
+    /Invalid wrist radius on leftHand/,
+  );
+});
+
+function compareSelection(full: Bone[], isolated: Bone[], name: string): Module {
+  const all: Module[] = resolveHumanoidRingModules(full);
+  const reference: Module = all.find((item: Module): boolean => item.bone === name)!;
+  const selected: Module[] = resolveHumanoidRingModules(isolated, name);
+  assert.equal(selected.length, 1);
+  const module: Module = selected[0]!;
+  assert.equal(module.bone, name);
+  assert.equal(module.rings.length, reference.rings.length);
+  for (const [i, ring] of module.rings.entries()) {
+    const expected: Ring = reference.rings[i]!;
+    assert.equal(ring.points.length, expected.points.length);
+    for (const [j, point] of ring.points.entries()) {
+      const target: IAutoMovieVector3 = expected.points[j]!;
+      near(point.x, target.x);
+      near(point.y, target.y);
+      near(point.z, target.z);
+    }
+  }
+  return module;
+}
 
 function bindBones(): Bone[] {
   const bones: Bone[] = [

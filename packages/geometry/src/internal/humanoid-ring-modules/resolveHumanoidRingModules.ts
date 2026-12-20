@@ -1,14 +1,22 @@
-import {
-  AutoMovieGeometryPrimitiveMeshingOperations,
-  AutoMovieGeometryVector3,
-  AutoMovieGeometryVectorsOperations,
-} from "@automovie/geometry";
 import type {
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
+import { circleDirections } from "../primitive-meshing/circleDirections";
+import {
+  add as addVector3,
+  addScaled,
+  cross as crossVector3,
+  dot,
+  length as lengthVector3,
+  normalize,
+  prepareLerp,
+  scale,
+  subtract,
+} from "../vectors/vector3";
+import { UP } from "../vectors/vector3/UP";
 
 import { CHEST_SHARE } from "./CHEST_SHARE";
 import { HAND_DIGIT } from "./HAND_DIGIT";
@@ -24,20 +32,9 @@ import { lumbarSocket } from "./lumbarSocket";
 import { section } from "./section";
 import { vector } from "./vector";
 
-const circleDirections = AutoMovieGeometryPrimitiveMeshingOperations.circleDirections;
-const addScaled = AutoMovieGeometryVector3.addScaled;
-const addVector3 = AutoMovieGeometryVector3.add;
-const crossVector3 = AutoMovieGeometryVector3.cross;
-const dot = AutoMovieGeometryVector3.dot;
-const lengthVector3 = AutoMovieGeometryVector3.length;
-const normalize = AutoMovieGeometryVector3.normalize;
-const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
-const scale = AutoMovieGeometryVector3.scale;
-const subtract = AutoMovieGeometryVector3.subtract;
-const UP = AutoMovieGeometryVectorsOperations.UP;
-
 export function resolveHumanoidRingModules(
   bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+  selected?: string,
 ): IAutoMovieResolveHumanoidRingModules.IModule[] {
   // Index before binding, as in three.js 7817146e973c SkeletonUtils.clone.
   // Display bones also include non-rig joints. Keep the last named record
@@ -47,6 +44,7 @@ export function resolveHumanoidRingModules(
   const children: Map<string, Bone[]> = new Map();
   for (const bone of bones) {
     named.set(bone.bone, bone);
+    if (selected !== undefined) continue;
     const parent: string | null = bone.parent;
     if (parent === null) continue;
     const siblings: Bone[] | undefined = children.get(parent);
@@ -57,6 +55,8 @@ export function resolveHumanoidRingModules(
     const bone: Bone | undefined = named.get(name);
     if (bone === undefined)
       throw new Error(`Missing ring module skeleton bone: ${name}`);
+    if (!(bone.radius > 0))
+      throw new Error(`Expected a positive ring radius on ${name}`);
     return bone;
   }
   function at(
@@ -104,7 +104,7 @@ export function resolveHumanoidRingModules(
           dot(u, normal),
         ),
       );
-      if (dot(u, u) < Number.EPSILON)
+      if (breadth === null && dot(u, u) < Number.EPSILON)
         u = subtract(
           { x: 0, y: 1, z: 0 },
           scale(normal, normal.y),
@@ -149,6 +149,21 @@ export function resolveHumanoidRingModules(
     });
   }
 
+  const footAxes: IFootAxes = { left: undefined, right: undefined };
+  if (selected !== undefined) {
+    if (selected === "leftHand" || selected === "rightHand")
+      palm(selected === "leftHand" ? "left" : "right");
+    else if (
+      /^(left|right)(Thumb|Index|Middle|Ring|Little)Distal$/.test(selected)
+    ) {
+      const digit: Bone = boneAt(selected);
+      if (digit.tip === null)
+        throw new Error(`Missing fingertip on ${selected}`);
+      segment(digit);
+    } else throw new Error(`Unsupported hand ring selection: ${selected}`);
+    return modules;
+  }
+
   // Shared horizontal boundaries keep the rest torso's adjoining modules
   // aligned.
   const hips: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("hips");
@@ -179,7 +194,8 @@ export function resolveHumanoidRingModules(
   ]);
   function trunk(bone: Bone, defaultBreadth: number): ISection {
     const centre: IAutoMovieVector3 = at(bone);
-    const site = bone.section;
+    const site: IAutoMovieResolveHumanoidRingModules.ISection | undefined =
+      bone.section;
     if (site === undefined) return section(centre, bone.radius, defaultBreadth);
     if (site.height !== undefined) centre.y = site.height;
     if (!(site.breadth > 0 && site.depth > 0 &&
@@ -356,20 +372,21 @@ export function resolveHumanoidRingModules(
     null,
   );
 
-  const footAxes: IFootAxes = { left: undefined, right: undefined };
-  for (const side of ["left", "right"] as const) {
-    const hand: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
-      `${side}Hand`,
-    );
-    const roots: IAutoMovieResolveHumanoidRingModules.IBone[] = [
+  function palm(side: "left" | "right"): void {
+    const hand: Bone = boneAt(`${side}Hand`);
+    const measured: number | undefined = hand.wristRadius;
+    if (selected !== undefined && measured === undefined)
+      throw new Error(`Missing wrist radius on ${hand.bone}`);
+    const wrist: number =
+      measured ?? Math.min(hand.radius, boneAt(`${side}LowerArm`).radius);
+    if (!(Number.isFinite(wrist) && wrist > 0))
+      throw new Error(`Invalid wrist radius on ${hand.bone}`);
+    const roots: Bone[] = [
       "Index",
       "Middle",
       "Ring",
       "Little",
-    ].map(
-      (digit: string): IAutoMovieResolveHumanoidRingModules.IBone =>
-        boneAt(`${side}${digit}Proximal`),
-    );
+    ].map((digit: string): Bone => boneAt(`${side}${digit}Proximal`));
     // The palm's axis aims at the mean of the finger roots and its end
     // section sits at the farthest root along that axis, so every finger
     // starts on or inside the palm and no knuckle is left bare beyond it.
@@ -377,15 +394,17 @@ export function resolveHumanoidRingModules(
     const mean: IAutoMovieVector3 = average(roots);
     const toward: IAutoMovieVector3 = subtract(mean, wristCentre);
     const reach: number = lengthVector3(toward);
-    if (reach <= 0)
+    if (!(reach > 0))
       throw new Error(
         `The palm of ${hand.bone} has no length to its fingers`,
       );
     const palmDirection: IAutoMovieVector3 = scale(toward, 1 / reach);
     const across: IAutoMovieVector3 = subtract(at(roots[0]!), at(roots[3]!));
     // Project onto the palm plane before measuring the row (three.js
-    // r187 Vector3.projectOnPlane, MIT). Each finger contributes its own
-    // radius to both support limits, independently of its forward reach.
+    // 7817146e973c src/math/Vector3.js:890-915, MIT). Each finger contributes
+    // its radius to both support limits independently of its forward reach.
+    if (!(lengthVector3(crossVector3(across, toward)) > 0))
+      throw new Error(`The finger roots of ${hand.bone} have no transverse span`);
     const row: IAutoMovieVector3 = normalize(
       addScaled(across, palmDirection, -dot(across, palmDirection)),
     );
@@ -405,12 +424,6 @@ export function resolveHumanoidRingModules(
       (low + high) / 2,
     );
     const width: number = (high - low) / 2;
-    const wrist: number = hand.wristRadius ?? Math.min(
-      hand.radius,
-      boneAt(`${side}LowerArm`).radius,
-    );
-    if (!(Number.isFinite(wrist) && wrist > 0))
-      throw new Error(`Invalid wrist radius on ${hand.bone}`);
     add(
       hand,
       [
@@ -422,7 +435,10 @@ export function resolveHumanoidRingModules(
       across,
       null,
     );
+  }
 
+  for (const side of ["left", "right"] as const) {
+    palm(side);
     const subtalar: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
       `${side}Subtalar`,
     );
@@ -574,6 +590,11 @@ export function resolveHumanoidRingModules(
       bone.bone === "atlas"
     )
       continue;
+    segment(bone);
+  }
+  return modules;
+
+  function segment(bone: Bone): void {
     const next: Bone | undefined = bone.tip === null
       ? children.get(bone.bone)?.find(
           (child: Bone): boolean =>
@@ -582,12 +603,16 @@ export function resolveHumanoidRingModules(
       : undefined;
     const end: readonly [number, number, number] | undefined =
       bone.tip ?? next?.position;
-    if (end === undefined) continue;
+    if (end === undefined) return;
     const start: IAutoMovieVector3 = at(bone);
     const finish: IAutoMovieVector3 = vector(end);
     const axis: IAutoMovieVector3 = subtract(finish, start);
-    const squaredLength: number = dot(axis, axis);
-    if (squaredLength <= 0) continue;
+    const length: number = lengthVector3(axis);
+    if (!(length > 0)) {
+      if (selected !== undefined)
+        throw new Error(`The fingertip of ${bone.bone} must differ from its joint`);
+      return;
+    }
     const distal: number =
       bone.tip === null
         ? (next?.wristRadius ?? Math.min(bone.radius, next?.radius ?? bone.radius))
@@ -602,7 +627,6 @@ export function resolveHumanoidRingModules(
     // set back from the tip until it does too: the cap's centre lies
     // c = min(r, span) behind the tip, so a ring of radius rho at depth s
     // behind the tip lies on the cap when (c - s)^2 + rho^2 = r^2.
-    const length: number = Math.sqrt(squaredLength);
     const setBack: number =
       bone.tip !== null && HAND_DIGIT.test(bone.bone)
         ? Math.max(
@@ -650,5 +674,4 @@ export function resolveHumanoidRingModules(
       null,
     );
   }
-  return modules;
 }
