@@ -7,9 +7,7 @@ import { prepareSpectralFieldSample } from "../internal/spectral-field/prepareSp
  * A field of travelling sine waves drawn from a spectrum, the synthesis behind
  * wind gusts, sea surfaces and sway.
  *
- * Use it to author another wave-driven field. For wind use
- * `AutoMovieCoreWind.prepare`, and for a sea
- * `AutoMovieCoreWaterSurface.prepare`. Skill changes nothing here.
+ * The wind sampler uses this field for gusts.
  */
 export namespace AutoMovieCoreSpectralField {
   /**

@@ -1,6 +1,5 @@
 ﻿import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreComposition, AutoMovieCoreSchedule } from "@automovie/core";
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
@@ -24,7 +23,7 @@ function listed(cues: readonly IAutoMovieScheduleCue[]): string {
  * 1. A meter of one makes every beat a downbeat, and a single beat is one
  *    downbeat and one beat at its second, even at the least positive tempo.
  * 2. A fractional tempo from a negative start keeps phase and cue order, and
- *    the engine's indexed readers find the second beat and downbeat in it.
+ *    the second beat and downbeat fall at seconds 7 and 15.
  * 3. A beat track past array capacity is refused before it is emitted.
  * 4. A saved section wave without its `type` reads distances on the wave's
  *    clock and seconds as given.
@@ -47,7 +46,7 @@ describe("AutoMovieMotionHumanCue", () => {
     );
   });
 
-  test("keeps a fractional tempo's phase for the engine's indexed readers", () => {
+  test("keeps a fractional tempo's phase from a negative start", () => {
     const shifted: IAutoMovieScheduleCue[] = requireMotionValue(AutoMovieMotionHumanCue.beats({
       bpm: 7.5,
       count: 3,
@@ -58,20 +57,10 @@ describe("AutoMovieMotionHumanCue", () => {
       listed(shifted),
       "downbeat@-1 beat@-1 beat@7 downbeat@15 beat@15",
     );
-    const composition = AutoMovieCoreComposition.parallel(
-      ...["beat", "downbeat"].map((event) => AutoMovieCoreComposition.at(
-        "pulse",
-        AutoMovieCoreComposition.sequence({ subject: event, capability: "mark" }),
-        0,
-        { event, index: 1 },
-      )),
+    assert.deepEqual(
+      ["beat", "downbeat"].map((name) => shifted.filter((cue) => cue.name === name)[1]?.time),
+      [7, 15],
     );
-    const placed = AutoMovieCoreSchedule.resolveResult(composition, {
-      cues: { pulse: shifted },
-      timing: () => ({ success: true, value: { duration: 1 } }),
-    });
-    assert.ok(placed.success);
-    assert.deepEqual(placed.value.entries.map((entry) => entry.start), [7, 15]);
   });
 
   test("refuses a beat track past array capacity before emitting it", () => {

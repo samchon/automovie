@@ -3,7 +3,6 @@ export * from "./AutoMovieCoreArchitectureAssembly";
 export * from "./AutoMovieCoreBuiltEnvironment";
 export * from "./AutoMovieCoreBuiltEnvironmentWorkflow";
 export * from "./AutoMovieCoreBuiltPlanarEpsilon";
-export * from "./AutoMovieCoreBuiltRoute";
 export * from "./AutoMovieCoreDesignLineage";
 export * from "./AutoMovieCoreEnvelopeFacadeLimit";
 export * from "./AutoMovieCoreFullTurnEpsilon";

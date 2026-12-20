@@ -21,7 +21,6 @@ export * from "./render";
 export * from "./resolve";
 export * from "./rom";
 export * from "./scene";
-export * from "./service";
 export * from "./skinning";
 export * from "./soft";
 export * from "./sound";

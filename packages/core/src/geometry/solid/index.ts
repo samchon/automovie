@@ -1,4 +1,3 @@
-export * from "./AutoMovieCoreConvexFracture";
 export * from "./AutoMovieCoreSolidBlend";
 export * from "./AutoMovieCoreSolidBlendChain";
 export * from "./AutoMovieCoreSolidBody";

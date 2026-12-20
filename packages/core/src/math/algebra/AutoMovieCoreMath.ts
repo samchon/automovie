@@ -34,7 +34,6 @@ import {
   type IAutoMovieSingularDecomposition,
   type IAutoMovieSingularMatrixBudget,
   type IAutoMovieSolveBoundedDisplacement,
-  type IAutoMovieSolveHalfPlaneProgram,
   type IAutoMovieSolveQuadraticKernel,
   type IAutoMovieSolveQuadraticProgram,
   type IAutoMovieSubjectBox,
@@ -98,9 +97,7 @@ import {
   mixSeed as mixSeedImplementation,
   seededValue as seededValueImplementation,
 } from "../../internal/numeric-seeds/seedMixing";
-import { assignMinimumCost as assignMinimumCostImplementation } from "../../internal/optimization/assignMinimumCost";
 import { minimizeSimplexQuadratic as minimizeSimplexQuadraticImplementation } from "../../internal/optimization/minimizeSimplexQuadratic";
-import { solveHalfPlaneProgram as solveHalfPlaneProgramImplementation } from "../../internal/optimization/solveHalfPlaneProgram";
 import { addCompensatedProduct } from "../../internal/quadratic-program/addCompensatedProduct";
 import { equilibrateQuadraticCoefficients } from "../../internal/quadratic-program/equilibrateQuadraticCoefficients";
 import { orderKktPattern } from "../../internal/quadratic-program/orderKktPattern";
@@ -334,30 +331,6 @@ export namespace AutoMovieCoreMath {
 
     /** A warm-start point x; absent, the solver starts cold. */
     initial?: readonly number[];
-  }
-
-  /**
-   * The assignment of rows to distinct columns of least total cost: the
-   * Hungarian method (Kuhn 1955) in its shortest-augmenting-path form, for a
-   * rectangular cost table with no more rows than columns.
-   *
-   * Row `i` is given column `result[i]`; no two rows share a column, and the
-   * sum of `cost[i][result[i]]` is the least any such assignment reaches. Ties
-   * are broken by the scan order of rows and columns, so the same table always
-   * gives the same assignment.
-   *
-   * @param cost The cost of giving each row each column: `rows` arrays of
-   *   `columns` finite numbers, `rows <= columns`.
-   * @returns The column of each row.
-   * @throws {Error} When the table is ragged or has more rows than columns: a
-   *   caller's defect. Also when finite costs are so far apart that the
-   *   potentials' reduced costs overflow binary64 (differences beyond the
-   *   largest double), which the shortest-path search cannot order.
-   */
-  export function assignMinimumCost(
-    cost: readonly (readonly number[])[],
-  ): number[] {
-    return assignMinimumCostImplementation(cost);
   }
 
   /**
@@ -1517,51 +1490,6 @@ export namespace AutoMovieCoreMath {
     input: IAutoMovieSolveBoundedDisplacement.IInput,
   ): IAutoMovieSolveBoundedDisplacement.IResult {
     return solveBoundedDisplacementImplementation(input);
-  }
-
-  /**
-   * The point of a disc nearest a preferred point that satisfies a set of
-   * half-planes in the plane, or, when no point satisfies them all, the point
-   * of the disc that violates the worst of them least: the two- and
-   * three-dimensional linear programs of optimal reciprocal collision avoidance
-   * (van den Berg, Guy, Lin and Manocha 2011, Reciprocal n-body collision
-   * avoidance, Robotics Research, Springer Tracts in Advanced Robotics 70,
-   * sections 5.2 and 5.3).
-   *
-   * A half-plane is a directed line, a point and a unit direction; a point `v`
-   * lies inside it when `det(direction, point - v) <= 0`, on the direction's
-   * left. The program is solved incrementally, the half-planes added in their
-   * given order (Seidel's randomised incremental algorithm in its deterministic
-   * order, which keeps the result reproducible): while the current optimum
-   * satisfies the next half-plane it stays; otherwise the new optimum lies on
-   * that half-plane's line and is found by a one-dimensional program along it
-   * against the earlier half-planes and the disc. When that fails, the
-   * three-dimensional program takes the point of the disc whose greatest signed
-   * distance into the violated half-planes is least, by the same incremental
-   * method on the projected half-planes of the planes that bound it.
-   *
-   * The first `hard` half-planes stay hard in that fallback: the paper's
-   * obstacle half-planes, which the projected programs carry unchanged while
-   * only the later ones are relaxed. When the hard half-planes leave no point
-   * of the disc between them, every half-plane is relaxed alike.
-   *
-   * @param lines The half-planes, in order.
-   * @param radius The disc's radius about the origin, positive.
-   * @param preferred The preferred point.
-   * @param hard How many leading half-planes the fallback keeps, from 0 (the
-   *   default) to their count.
-   * @returns The point found, and whether every half-plane holds at it.
-   * @throws {Error} When the radius is not positive, `hard` is not a whole
-   *   count within the half-planes, or a direction is not a unit vector: a
-   *   caller's defect.
-   */
-  export function solveHalfPlaneProgram(
-    lines: readonly IAutoMovieSolveHalfPlaneProgram.ILine[],
-    radius: number,
-    preferred: IAutoMovieSolveHalfPlaneProgram.IPoint,
-    hard: number = 0,
-  ): IAutoMovieSolveHalfPlaneProgram.IResult {
-    return solveHalfPlaneProgramImplementation(lines, radius, preferred, hard);
   }
 
   /**
