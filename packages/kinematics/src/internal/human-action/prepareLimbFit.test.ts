@@ -47,8 +47,13 @@ function rig(locked = false): IRig {
 }
 
 test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {
-  const body: IRig = { ...rig(), human: true };
-  const bones = body.resolve!(rest);
+  const base: IRig = rig();
+  const bones = base.resolve!(rest);
+  let resolutions: number = 0;
+  const body: IRig = { ...base, human: true, resolve(pose) {
+    ++resolutions;
+    return base.resolve!(pose);
+  } };
   const world = Rigid.preparePoint(frame);
   const solve = prepareLimbFit(body, "rightLeg")!;
   const foot = bones[Index.rightFoot]!;
@@ -57,6 +62,8 @@ test("a straight supporting leg preserves the foot attitude despite a lateral kn
     bend: world({ ...foot.worldPosition, x: -1 }),
   }, "side-step");
   assert.ok(result.success, JSON.stringify(result.value?.observation));
+  assert.equal(resolutions, 0);
+  assert.equal(result.value.bones, bones);
   assert.ok(result.value.observation.positionErrorMetres < 1e-12);
   assert.ok(result.value.observation.orientationErrorDegrees! <= 0.01);
   assert.deepEqual(result.value.observation.limits, []);

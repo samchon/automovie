@@ -122,8 +122,9 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       axis: Q.rotateVector(Q.multiply(start.worldRotation, second.rest.rotation), b.axis),
       branch: 1 as const, minimum: -Math.PI, maximum: Math.PI,
     } : undefined;
-    const solver = prepareLimbIK(V.subtract(middle.worldPosition, origin),
-      V.subtract(finish.worldPosition, middle.worldPosition), hinge);
+    const firstLink = V.subtract(middle.worldPosition, origin);
+    const secondLink = V.subtract(finish.worldPosition, middle.worldPosition);
+    const solver = prepareLimbIK(firstLink, secondLink, hinge);
     const point = local(goal.point);
     // At a reach boundary the entered wrist and elbow may already be
     // the exact requested frames. A straight limb has no unique bend
@@ -131,8 +132,13 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     // still admitting joint ranges and measuring every material point.
     const world = Rigid.preparePoint(root);
     const current = solver.success && V.equals(goal.point, world(finish.worldPosition)) &&
-      V.equals(goal.bend, world(middle.worldPosition)) && (!goal.rotation ||
-        sameTurn(goal.rotation, Q.multiply(root.rotation, finish.worldRotation)));
+      (!goal.rotation || sameTurn(goal.rotation, Q.multiply(root.rotation, finish.worldRotation))) &&
+      (V.equals(goal.bend, world(middle.worldPosition)) ||
+        // At full extension a pole cannot displace the middle joint.
+        // Retain the exact effector attitude instead of reconstructing
+        // a singular rotation and introducing twist on locked axes.
+        (goal.rotation && Number.isFinite(V.length(goal.bend)) &&
+          V.equals(V.normalize(firstLink), V.normalize(secondLink))));
     const errors: IAutoMovieCompilerFinding[] = [];
     let limits: Reader.ILimit[] = [];
     let joints = new Map(pose.joints.map((joint) => [joint.bone, joint]));
