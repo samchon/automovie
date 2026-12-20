@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 
 /**
@@ -13,21 +12,18 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
  * clears the head when the bead lands.
  */
 export function createDrumstick(
-  params: AutoMovieArchetypeInstrument.ICreateDrumstickParams = {},
-): AutoMovieArchetype.IConstruction<"grip" | "face", never> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
-    family: "drumstick",
-    units: {},
-  });
-  if (!dimensions.success) return dimensions;
+  params: AutoMovieArchetypeInstrument.ICreateDrumstickParams,
+): IAutoMovieModelDeclaration<"grip" | "face", never> {
   const length: number = 0.4064;
   const diameter: number = 0.014351;
-  const bead: number = 0.009;
+  const { bead } = params;
   const color: string = "#c58b54";
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "drumstick",
     name: "drumstick",
-    dimensions: dimensions.value,
+    draw: { family: "drumstick", units: {} },
     parts: [
       {
         id: "shaft",
@@ -35,7 +31,7 @@ export function createDrumstick(
           type: "strut",
           radius: diameter / 2,
           from: { part: null },
-          to: { part: null, offset: { y: 0.8 * length } },
+          to: { part: null, offset: { y: params.shaftFraction * length } },
         },
         color,
       },
@@ -43,7 +39,7 @@ export function createDrumstick(
         id: "neck",
         shape: {
           type: "strut",
-          radius: (diameter / 2) * 0.55,
+          radius: (diameter / 2) * params.neckRatio,
           from: { part: "shaft", align: { y: "max" } },
           to: { part: "bead" },
         },
@@ -64,7 +60,7 @@ export function createDrumstick(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: 0.105, z: bead },
+          offset: { y: params.grip, z: bead },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",
@@ -80,6 +76,6 @@ export function createDrumstick(
         },
       },
     ],
-    physics: { mass: 0.05, material: "wood" },
-  });
+    physics: { mass: params.mass, material: "wood" },
+  };
 }

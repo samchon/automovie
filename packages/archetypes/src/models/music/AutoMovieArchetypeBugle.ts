@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
-import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Bugle. */
 export namespace AutoMovieArchetypeBugle {
@@ -10,17 +9,14 @@ export namespace AutoMovieArchetypeBugle {
    * The bugle lies on its side with the bell toward +X. The mouthpiece is the
    * socket a wind performance meets.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params The source location, construction sizes and measured overrides.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeBugle.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBugle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBugle.Affordance,
     AutoMovieArchetypeBugle.Dimension
   > {
@@ -28,7 +24,7 @@ export namespace AutoMovieArchetypeBugle {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
+   * The dimensions the compiler resolves, in metres unless the draw
    * records kilograms.
    */
   export type Dimension = "bell" | "length" | "mass";
@@ -45,9 +41,11 @@ export namespace AutoMovieArchetypeBugle {
    */
   export type Affordance = "grip" | "mouthpiece";
 
-  /** The identifier and dimension overrides for this instrument. */
-  export type IParams = Pick<
-    AutoMovieArchetypeInstrument.IParams,
-    "id" | "length" | "bell" | "mass"
-  >;
+  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  export type IParams = Record<Dimension, number> & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    tube: number;
+    flare: number;
+  };
 }

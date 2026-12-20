@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
@@ -11,39 +10,24 @@ import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieA
  * origin to the grille, whose far end is the mouth's side.
  */
 export function declareHandheldMicrophone(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeMicrophone.Dimension>,
-  id: string | undefined,
+  params: AutoMovieArchetypeMicrophone.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeMicrophone.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeMicrophone.Dimension, number>
-  >;
-  const { tail, mass } = values;
-  // The handle's run from the tail to where the grille begins.
-  const neck: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { head: 1 } },
-      ],
-    },
-    values,
-  );
-  // The axis lies the grille's radius above the floor.
-  const axis: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { head: 1 } }] },
-    values,
-  );
-  const handle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { tail: 1 } }] },
-    values,
-  );
+  const mass = { dimension: "mass" } as const;
+  const tail = { dimension: "tail" } as const;
+  const head = { dimension: "head" } as const;
+  const neck = { operator: "-", left: { dimension: "length" }, right: head } as const;
+  const axis = { operator: "/", left: head, right: 2 } as const;
+  const handle = { operator: "/", left: tail, right: 2 } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "microphone",
     name: "microphone",
-    dimensions,
+    draw,
     parts: [
       {
         id: "handle",

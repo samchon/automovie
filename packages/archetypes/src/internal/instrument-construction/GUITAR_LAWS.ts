@@ -1,6 +1,6 @@
-import type { IAutoMovieModelLaw } from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { STRINGED_CONSTRUCTION_JOINT } from "../stringed-instruments/STRINGED_CONSTRUCTION_JOINT";
 
 /**
@@ -9,42 +9,31 @@ import { STRINGED_CONSTRUCTION_JOINT } from "../stringed-instruments/STRINGED_CO
  * `INSTRUMENT_D28_SOURCE`. The midpoint sequence uses octave spacing, following
  * librosa `cqt_frequencies` in `librosa/core/convert.py` (`af8c839fb1`).
  */
-export const GUITAR_LAWS: Readonly<
-  Partial<
-    Record<
-      AutoMovieArchetypeInstrument.Dimension,
-      IAutoMovieModelLaw<AutoMovieArchetypeInstrument.Dimension>
-    >
-  >
-> = {
+export const GUITAR_LAWS: IAutoMovieModelDraw<AutoMovieArchetypeGuitar.Dimension>["laws"] = {
   guitarNeckReach: {
-    terms: [
-      { factor: 1, powers: { scale: 1 } },
-      { factor: -(2 ** (-STRINGED_CONSTRUCTION_JOINT / 12)), powers: { scale: 1 } },
-    ],
+    type: "octave", length: "scale", step: STRINGED_CONSTRUCTION_JOINT, octave: 12,
   },
+  guitarFirstFret: { type: "octave", length: "scale", step: 1, octave: 12 },
   guitarFingerboardLength: {
-    terms: [
-      { factor: 2 ** (-STRINGED_CONSTRUCTION_JOINT / 12), powers: { scale: 1 } },
-    ],
+    operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarNeckReach" },
   },
   guitarFingerboardMidWidth: {
-    terms: [
-      { factor: 1, powers: { nut: 1 } },
-      { factor: 0.5, powers: { saddle: 1, guitarNeckReach: 1, scale: -1 } },
-      { factor: -0.5, powers: { nut: 1, guitarNeckReach: 1, scale: -1 } },
-    ],
+    operator: "+",
+    left: { dimension: "nut" },
+    right: {
+      operator: "*",
+      left: {
+        operator: "/", left: { dimension: "guitarNeckReach" }, right: { dimension: "scale" },
+      },
+      right: {
+        operator: "/",
+        left: { operator: "-", left: { dimension: "saddle" }, right: { dimension: "nut" } },
+        right: 2,
+      },
+    },
   },
-  guitarFretStart: {
-    terms: [
-      { factor: 0.5, powers: { scale: 1 } },
-      { factor: -0.5 * 2 ** (-1 / 12), powers: { scale: 1 } },
-    ],
-  },
+  guitarFretStart: { operator: "/", left: { dimension: "guitarFirstFret" }, right: 2 },
   guitarFretSpan: {
-    terms: [
-      { factor: 0.5, powers: { scale: 1 } },
-      { factor: 0.5 * 2 ** (-1 / 12), powers: { scale: 1 } },
-    ],
+    operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarFretStart" },
   },
 };

@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
-import { MARCHING_CONSTRUCTION_ESTIMATES } from "../percussion-geometry/MARCHING_CONSTRUCTION_ESTIMATES";
-import { drawInstrument } from "./drawInstrument";
+import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /**
  * A bugle lying on its side: two straight runs of tube along `X`, a bell's
@@ -13,58 +11,51 @@ import { drawInstrument } from "./drawInstrument";
  * the mouthpiece on the upper run's `-X` end.
  */
 export function createBugleArchetype(
-  params: AutoMovieArchetypeBugle.IParams = {},
+  params: AutoMovieArchetypeBugle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBugle.Affordance,
   AutoMovieArchetypeBugle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawInstrument("bugle", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeBugle.Dimension, number>
-  >;
-  const { mass } = values;
-  // The bell's radius, to either side of the bugle's middle plane.
-  const half = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { bell: 1 } }] },
-      values,
-    );
-  const rim: number = half(0.5);
-  const opposite: number = half(-0.5);
-  const radius: number = MARCHING_CONSTRUCTION_ESTIMATES.tube / 2;
-  // A place along the bugle: a share of its length, and a gap from that.
-  const along = (factor: number, gap: number = 0): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { length: 1 } }, { factor: gap }] },
-      values,
-    );
-  const back: number = along(-1 / 2);
-  const front: number = along(1 / 2, -MARCHING_CONSTRUCTION_ESTIMATES.flare);
-  const tube = (
+  type Dimension = AutoMovieArchetypeBugle.Dimension;
+  type Size = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  const rim = { operator: "/", left: { dimension: "bell" }, right: 2 } as const;
+  const opposite = { operator: "*", left: -1, right: rim } as const;
+  const radius: number = params.tube / 2;
+  const end = { operator: "/", left: { dimension: "length" }, right: 2 } as const;
+  const back = { operator: "*", left: -1, right: end } as const;
+  const front = { operator: "-", left: end, right: params.flare } as const;
+  function tube(
     id: string,
-    radius: number,
-    from: { x: number; z: number },
-    to: { x: number; z: number },
+    radius: Size,
+    from: { x: Size; z: Size },
+    to: { x: Size; z: Size },
     round?: boolean,
-  ): IAutoMovieModelElement => ({
-    id,
-    shape: {
-      type: "strut",
-      radius,
-      from: { part: null, offset: { y: rim, ...from } },
-      to: { part: null, offset: { y: rim, ...to } },
-      round,
-    },
-    color: BUGLE_MARCHING_BRASS,
-  });
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
+    return {
+      id,
+      shape: {
+        type: "strut",
+        radius,
+        from: { part: null, offset: { y: rim, ...from } },
+        to: { part: null, offset: { y: rim, ...to } },
+        round,
+      },
+      color: BUGLE_MARCHING_BRASS,
+    };
+  }
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "instrument",
     name: "bugle",
-    dimensions: dimensions.value,
+    draw: {
+      family: "instrument",
+      units: INSTRUMENT_BUILD_UNITS,
+      seed,
+      fixed: params,
+      choices: { kind: { value: "bugle", options: INSTRUMENT_OPTIONS } },
+    },
     parts: [
       tube(
         "run-lower",
@@ -92,7 +83,7 @@ export function createBugleArchetype(
         "bell",
         rim,
         { x: front, z: opposite },
-        { x: along(1 / 2), z: opposite },
+        { x: end, z: opposite },
       ),
     ],
     sites: [
@@ -122,6 +113,6 @@ export function createBugleArchetype(
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
+  };
 }

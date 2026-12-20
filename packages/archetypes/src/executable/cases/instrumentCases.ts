@@ -1,3 +1,4 @@
+import { CYMBAL_INPUTS, DRUMSTICK_INPUTS, INSTRUMENT_INPUTS, VIOLIN_BOW_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
@@ -8,7 +9,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "instrument-dispatch-violin": {
-    create: () => AutoMovieArchetypeInstrument.create({ kind: "violin" }, 1),
+    create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 12, column: 19 }, ...INSTRUMENT_INPUTS.violin }, 1),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -29,7 +30,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal": {
-    create: () => AutoMovieArchetypeInstrument.createCymbal({ id: "cymbal" }),
+    create: () => AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/executable/cases/instrumentCases.ts", line: 33, column: 19 }, ...CYMBAL_INPUTS, id: "cymbal" }),
     promises: [
       {
         name: "the stand rests on the floor",
@@ -78,7 +79,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-drumstick": {
-    create: () => AutoMovieArchetypeInstrument.createDrumstick({ id: "stick" }),
+    create: () => AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/executable/cases/instrumentCases.ts", line: 82, column: 19 }, ...DRUMSTICK_INPUTS, id: "stick" }),
     promises: [
       {
         name: "the 5A stick runs its 16-inch length along +Y from the butt",
@@ -106,7 +107,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-bow": {
-    create: () => AutoMovieArchetypeInstrument.createViolinBow({ id: "bow" }),
+    create: () => AutoMovieArchetypeInstrument.createViolinBow({ location: { file: "src/executable/cases/instrumentCases.ts", line: 110, column: 19 }, ...VIOLIN_BOW_INPUTS, id: "bow" }),
     promises: [
       {
         name: "the full-size bow is 745 mm long along +X",
@@ -133,7 +134,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin": {
-    create: () => AutoMovieArchetypeViolin.create({}, 1),
+    create: () => AutoMovieArchetypeViolin.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 137, column: 19 }, ...INSTRUMENT_INPUTS.violin }, 1),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -160,7 +161,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-side-drum": {
-    create: () => AutoMovieArchetypeSideDrum.create({}, 1),
+    create: () => AutoMovieArchetypeSideDrum.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 164, column: 19 }, ...INSTRUMENT_INPUTS.sideDrum }, 1),
     promises: [
       {
         name: "the side drum weighs its mass dimension",
@@ -181,7 +182,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-guitar": {
-    create: () => AutoMovieArchetypeGuitar.create({}, 1),
+    create: () => AutoMovieArchetypeGuitar.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 185, column: 19 }, ...INSTRUMENT_INPUTS.guitar }, 1),
     promises: [
       {
         name: "the guitar weighs its mass dimension",

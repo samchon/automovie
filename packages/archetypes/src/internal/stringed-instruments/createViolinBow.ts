@@ -1,7 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 
 /**
@@ -15,19 +13,13 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
  * ribbon at the frog and tip, with outward normals facing the string.
  */
 export function createViolinBow(
-  params: AutoMovieArchetypeInstrument.ICreateViolinBowParams = {},
-): AutoMovieArchetype.IConstruction<"grip" | "hairFrog" | "hairTip", never> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
-    family: "violin bow",
-    units: {},
-  });
-  if (!dimensions.success) return dimensions;
+  params: AutoMovieArchetypeInstrument.ICreateViolinBowParams,
+): IAutoMovieModelDeclaration<"grip" | "hairFrog" | "hairTip", never> {
   const overall: number = 0.745;
   const hair: number = 0.649;
   const head: number = 0.023;
   const frog: number = overall - hair;
-  const radius: number = 0.004;
-  const grip: number = 0.042;
+  const { radius, grip } = params;
   const wood: string = "#744426";
   const touch = (
     id: "hairFrog" | "hairTip",
@@ -42,10 +34,12 @@ export function createViolinBow(
       facing: { out: { x: 0, y: -1, z: 0 }, along: "x" },
     },
   });
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "violin bow",
     name: "violin bow",
-    dimensions: dimensions.value,
+    draw: { family: "violin bow", units: {} },
     parts: [
       {
         id: "stick",
@@ -59,17 +53,17 @@ export function createViolinBow(
       },
       {
         id: "frog",
-        shape: { type: "box", width: 0.038, height: head, depth: 0.013 },
+        shape: { type: "box", width: params.frogWidth, height: head, depth: params.frogDepth },
         color: "#29221e",
       },
       {
         id: "head",
-        shape: { type: "box", width: 0.01, height: head, depth: 0.01 },
+        shape: { type: "box", width: params.tipWidth, height: head, depth: params.tipWidth },
         color: wood,
       },
       {
         id: "ribbon",
-        shape: { type: "box", width: hair, height: 0.001, depth: 0.008 },
+        shape: { type: "box", width: hair, height: params.ribbonThickness, depth: params.ribbonWidth },
         color: "#efe2c6",
       },
     ],
@@ -107,5 +101,5 @@ export function createViolinBow(
       touch("hairTip", "max"),
     ],
     physics: { mass: 0.061, material: "composite", acoustic: "wood" },
-  });
+  };
 }

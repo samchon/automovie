@@ -1,21 +1,23 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { declareViolin } from "../stringed-instruments/declareViolin";
-import { drawInstrument } from "./drawInstrument";
+import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /** A violin with four bowed-string contacts and a neck grasp. */
 export function createViolinArchetype(
-  params: AutoMovieArchetypeViolin.IParams = {},
+  params: AutoMovieArchetypeViolin.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeViolin.Affordance,
   AutoMovieArchetypeViolin.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawInstrument("violin", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareViolin(dimensions.value, params.id));
+  return declareViolin(params, {
+    family: "instrument",
+    units: INSTRUMENT_BUILD_UNITS,
+    seed,
+    fixed: params,
+    choices: { kind: { value: "violin", options: INSTRUMENT_OPTIONS } },
+  });
 }

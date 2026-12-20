@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { MICROPHONE_BANDS } from "./MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
@@ -14,14 +13,11 @@ import { declareMicrophoneStand } from "./declareMicrophoneStand";
 export function createMicrophoneArchetype(
   params: AutoMovieArchetypeMicrophone.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeMicrophone.Dimension,
-    { kind: AutoMovieArchetypeMicrophone.Kind }
-  >({
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeMicrophone.Dimension> = {
     family: "microphone",
     units: MICROPHONE_UNITS,
     seed,
@@ -35,11 +31,8 @@ export function createMicrophoneArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    params.kind === "handheld"
-      ? declareHandheldMicrophone(dimensions.value, params.id)
-      : declareMicrophoneStand(dimensions.value, params.id),
-  );
+  };
+  return params.kind === "handheld"
+    ? declareHandheldMicrophone(params, draw)
+    : declareMicrophoneStand(params, draw);
 }

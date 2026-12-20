@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { createInstrumentArchetype } from "../../internal/instrument-construction/createInstrumentArchetype";
@@ -21,13 +21,12 @@ export namespace AutoMovieArchetypeInstrument {
    * @param params The saved kind, optional identifier and any dimensions or
    *   choices the author supplied.
    * @param seed The seed used by the selected producer.
-   * @returns The admitted model or independent authored input findings.
-
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeInstrument.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeInstrument.Affordance,
     AutoMovieArchetypeInstrument.Dimension
   > {
@@ -38,18 +37,15 @@ export namespace AutoMovieArchetypeInstrument {
    * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
    * and raised bell follow Zildjian's cymbal anatomy
    * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
-   * The 0.85 m plate height is a scenic setting within Yamaha's CS650A range
-   * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
-   * The plate thickness, bell and stand proportions and assembly mass are
-   * scenic estimates for the rigid prop.
+   * The author supplies the stand dimensions and mass.
    *
-   * @param params The scene id.
+   * @param params The scene identity and authored construction inputs.
    * @returns The mounted cymbal with the upward-facing `edge` on the rim at
    *   local −Z and `bell` at the raised center.
    */
   export function createCymbal(
-    params: ICreateCymbalParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<"edge" | "bell", never> {
+    params: ICreateCymbalParams,
+  ): IAutoMovieModelDeclaration<"edge" | "bell", never> {
     return createCymbalImplementation(params);
   }
 
@@ -57,17 +53,16 @@ export namespace AutoMovieArchetypeInstrument {
    * A scenic wooden drumstick along +Y, with its butt at the origin. The
    * overall length and shaft diameter follow the Vic Firth American Classic 5A
    * (https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish).
-   * The shoulder, spherical bead, grip placement and 50 g mass are scenic
-   * estimates. `face` is the bead's tangent point on +Z. The grip frame is
+   * The author supplies the shoulder, bead, grip and mass. `face` is the bead's tangent point on +Z. The grip frame is
    * offset by the same amount, so the line to the face follows the stick and
    * the shaft clears the head when the bead lands.
    *
-   * @param params The scene id.
+   * @param params The scene identity and authored construction inputs.
    * @returns A rigid wooden stick with `grip` and `face` contacts.
    */
   export function createDrumstick(
-    params: ICreateDrumstickParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<"grip" | "face", never> {
+    params: ICreateDrumstickParams,
+  ): IAutoMovieModelDeclaration<"grip" | "face", never> {
     return createDrumstickImplementation(params);
   }
 
@@ -77,16 +72,15 @@ export namespace AutoMovieArchetypeInstrument {
    * head height (23 mm) follow Birmingham City University's James Tubbs bow
    * catalogue 10.31
    * (https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31).
-   * Stick diameter, frog width, grip placement and ribbon section are coarse
-   * estimates. The stick is rigid. The hair contacts mark the underside of the
+   * The author supplies the stick, frog, grip and ribbon dimensions. The stick is rigid. The hair contacts mark the underside of the
    * ribbon at the frog and tip, with outward normals facing the string.
    *
-   * @param params The scene id.
+   * @param params The scene identity and authored construction inputs.
    * @returns A bow with grip, hairFrog and hairTip affordances.
    */
   export function createViolinBow(
-    params: ICreateViolinBowParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<"grip" | "hairFrog" | "hairTip", never> {
+    params: ICreateViolinBowParams,
+  ): IAutoMovieModelDeclaration<"grip" | "hairFrog" | "hairTip", never> {
     return createViolinBowImplementation(params);
   }
 
@@ -180,6 +174,7 @@ export namespace AutoMovieArchetypeInstrument {
     | "guitarNeckReach"
     | "guitarFingerboardLength"
     | "guitarFingerboardMidWidth"
+    | "guitarFirstFret"
     | "guitarFretStart"
     | "guitarFretSpan"
     | "nut"
@@ -210,19 +205,12 @@ export namespace AutoMovieArchetypeInstrument {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Exclude<Dimension,
-    | "guitarNeckReach"
-    | "guitarFingerboardLength"
-    | "guitarFingerboardMidWidth"
-    | "guitarFretStart"
-    | "guitarFretSpan"
-  >, number>> {
-    /** Which instrument. */
-    kind: Kind;
-
-    /** The model's id, unique in a scene; `instrument` when absent. */
-    id?: string;
-  }
+  export type IParams =
+    | (AutoMovieArchetypeUprightPiano.IParams & { kind: "uprightPiano" })
+    | (AutoMovieArchetypeGuitar.IParams & { kind: "guitar" })
+    | (AutoMovieArchetypeViolin.IParams & { kind: "violin" })
+    | (AutoMovieArchetypeBugle.IParams & { kind: "bugle" })
+    | (AutoMovieArchetypeSideDrum.IParams & { kind: "sideDrum" });
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
@@ -233,45 +221,45 @@ export namespace AutoMovieArchetypeInstrument {
   export interface IProducers {
     /** The named producer for the saved `uprightPiano` selector. */
     uprightPiano: (
-      params?: AutoMovieArchetypeUprightPiano.IParams,
+      params: AutoMovieArchetypeUprightPiano.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeUprightPiano.Affordance,
       AutoMovieArchetypeUprightPiano.Dimension
     >;
 
     /** The named producer for the saved `guitar` selector. */
     guitar: (
-      params?: AutoMovieArchetypeGuitar.IParams,
+      params: AutoMovieArchetypeGuitar.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeGuitar.Affordance,
       AutoMovieArchetypeGuitar.Dimension
     >;
 
     /** The named producer for the saved `violin` selector. */
     violin: (
-      params?: AutoMovieArchetypeViolin.IParams,
+      params: AutoMovieArchetypeViolin.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeViolin.Affordance,
       AutoMovieArchetypeViolin.Dimension
     >;
 
     /** The named producer for the saved `sideDrum` selector. */
     sideDrum: (
-      params?: AutoMovieArchetypeSideDrum.IParams,
+      params: AutoMovieArchetypeSideDrum.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeSideDrum.Affordance,
       AutoMovieArchetypeSideDrum.Dimension
     >;
 
     /** The named producer for the saved `bugle` selector. */
     bugle: (
-      params?: AutoMovieArchetypeBugle.IParams,
+      params: AutoMovieArchetypeBugle.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBugle.Affordance,
       AutoMovieArchetypeBugle.Dimension
     >;
@@ -286,21 +274,42 @@ export namespace AutoMovieArchetypeInstrument {
     bugle: AutoMovieArchetypeBugle.create,
   };
 
-  /** The parameters of `createCymbal`: only the scene identity. */
+  /** Construction sizes in metres, mass in kilograms and ratios without units. */
   export interface ICreateCymbalParams {
-    /** Scene object ID; the archetype's name when absent. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    height: number;
+    thickness: number;
+    joint: number;
+    leg: number;
+    bellRadius: number;
+    bellRise: number;
+    mastRadius: number;
+    reach: number;
+    mass: number;
   }
 
-  /** The parameters of `createDrumstick`: only the scene identity. */
+  /** Construction sizes in metres, mass in kilograms and ratios without units. */
   export interface ICreateDrumstickParams {
-    /** Scene object ID; the archetype's name when absent. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    bead: number;
+    grip: number;
+    shaftFraction: number;
+    neckRatio: number;
+    mass: number;
   }
 
-  /** The parameters of `createViolinBow`: only the scene identity. */
+  /** Construction sizes in metres, mass in kilograms and ratios without units. */
   export interface ICreateViolinBowParams {
-    /** Scene object ID; the archetype's name when absent. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    radius: number;
+    grip: number;
+    frogWidth: number;
+    frogDepth: number;
+    tipWidth: number;
+    ribbonThickness: number;
+    ribbonWidth: number;
   }
 }

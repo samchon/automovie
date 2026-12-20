@@ -1,13 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
-import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
 import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
 import { declareStrings } from "./declareStrings";
@@ -22,56 +20,45 @@ import { declareStrings } from "./declareStrings";
  * the frets are the equal-tempered stops of the scale length from the nut.
  */
 export function declareGuitar(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeGuitar.Dimension>,
-  id: string | undefined,
+  params: AutoMovieArchetypeGuitar.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGuitar.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGuitar.Affordance,
   AutoMovieArchetypeGuitar.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeGuitar.Dimension, number>
-  >;
-  const {
-    nut,
-    saddle,
-    bodyLength,
-    bodyWidth,
-    bodyDepth,
-    mass,
-    guitarNeckReach,
-    guitarFingerboardLength,
-    guitarFingerboardMidWidth,
-    guitarFretSpan,
-  } = values;
-  const { neck, head } = STRINGED_CONSTRUCTION_ESTIMATES;
+  const nut = { dimension: "nut" } as const;
+  const saddle = { dimension: "saddle" } as const;
+  const bodyLength = { dimension: "bodyLength" } as const;
+  const bodyWidth = { dimension: "bodyWidth" } as const;
+  const bodyDepth = { dimension: "bodyDepth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const guitarNeckReach = { dimension: "guitarNeckReach" } as const;
+  const guitarFingerboardLength = { dimension: "guitarFingerboardLength" } as const;
+  const guitarFingerboardMidWidth = { dimension: "guitarFingerboardMidWidth" } as const;
+  const guitarFretSpan = { dimension: "guitarFretSpan" } as const;
+  const neck = { dimension: "neckThickness" } as const;
   const end = { part: "neck", align: { x: "max", y: "max" } } as const;
-  // A share of one dimension.
-  const part = (
-    dimension: AutoMovieArchetypeGuitar.Dimension,
-    factor: number,
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { [dimension]: 1 } }] },
-      values,
-    );
-  // The strings' outer edges where the fret's own frame crosses them.
-  const cross = (side: 1 | -1): IAutoMovieModelAnchor => ({
-    part: null,
-    cast: {
-      from: { ...end, offset: { z: part("nut", side / 2) } },
-      toward: {
-        to: {
-          ...end,
-          offset: { x: part("scale", -1), z: part("saddle", side / 2) },
+  const bridge = { operator: "*", left: -1, right: { dimension: "scale" } } as const;
+  function cross(side: 1 | -1): IAutoMovieModelDeclaration.IBind<
+    IAutoMovieModelAnchor, AutoMovieArchetypeGuitar.Dimension
+  > {
+    return {
+      part: null,
+      cast: {
+        from: { ...end, offset: { z: { operator: "*", left: nut, right: side / 2 } } },
+        toward: {
+          to: { ...end, offset: { x: bridge, z: { operator: "*", left: saddle, right: side / 2 } } },
         },
+        stop: { plane: { part: null, turn: { z: -90 } } },
       },
-      stop: { plane: { part: null, turn: { z: -90 } } },
-    },
-  });
+    };
+  }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "instrument",
     name: "guitar",
-    dimensions,
+    draw,
     parts: [
       {
         id: "body",
@@ -97,9 +84,9 @@ export function declareGuitar(
         id: "headstock",
         shape: {
           type: "box",
-          width: head,
-          height: neck / 2,
-          depth: part("nut", 1.6),
+          width: params.head,
+          height: { operator: "/", left: neck, right: 2 },
+          depth: { operator: "*", left: nut, right: params.headWidthRatio },
         },
         color: STRINGED_CONSTRUCTION_WOOD,
       },
@@ -154,7 +141,7 @@ export function declareGuitar(
       ...declareStrings(
         6,
         { at: end, span: nut },
-        { at: { ...end, offset: { x: part("scale", -1) } }, span: saddle },
+        { at: { ...end, offset: { x: bridge } }, span: saddle },
       ),
       {
         id: "neck",
@@ -170,7 +157,7 @@ export function declareGuitar(
         at: {
           part: "body",
           align: { x: "max", y: "max" },
-          offset: { x: part("guitarFingerboardLength", -1 / 2) },
+          offset: { x: { operator: "*", left: guitarFingerboardLength, right: -0.5 } },
         },
         width: guitarFingerboardLength,
         depth: saddle,
@@ -195,7 +182,7 @@ export function declareGuitar(
         ],
         at: {
           ...end,
-          offset: { x: part("guitarFretStart", -1) },
+          offset: { x: { operator: "*", left: { dimension: "guitarFretStart" }, right: -1 } },
           turn: { y: 180 },
         },
         course: {

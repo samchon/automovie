@@ -1,36 +1,34 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
-import { drawInstrument } from "./drawInstrument";
+import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /**
  * A side drum standing on its bottom head: its shell, the batter head on top
  * and the sling's hook on the shell's side at its top edge.
  */
 export function createSideDrumArchetype(
-  params: AutoMovieArchetypeSideDrum.IParams = {},
+  params: AutoMovieArchetypeSideDrum.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSideDrum.Affordance,
   AutoMovieArchetypeSideDrum.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawInstrument("sideDrum", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeSideDrum.Dimension, number>
-  >;
-  const { diameter, depth, mass } = values;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    values,
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const diameter = { dimension: "diameter" } as const;
+  const radius = { operator: "/", left: diameter, right: 2 } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "instrument",
     name: "side drum",
-    dimensions: dimensions.value,
+    draw: {
+      family: "instrument",
+      units: INSTRUMENT_BUILD_UNITS,
+      seed,
+      fixed: params,
+      choices: { kind: { value: "sideDrum", options: INSTRUMENT_OPTIONS } },
+    },
     parts: [
       {
         id: "shell",
@@ -38,7 +36,7 @@ export function createSideDrumArchetype(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { y: depth } },
+          to: { part: null, offset: { y: { dimension: "depth" } } },
         },
         color: "#a3262d",
       },
@@ -57,6 +55,6 @@ export function createSideDrumArchetype(
         at: { part: "shell", align: { x: "max", y: "max" } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "wood" },
+  };
 }

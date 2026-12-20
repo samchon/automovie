@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
-import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -11,16 +10,14 @@ export namespace AutoMovieArchetypeUprightPiano {
    * bass keys at -X. A foot presses damperPedal and each key has its own
    * travel.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The source location, construction sizes and measured overrides.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeUprightPiano.IParams | undefined = undefined,
+    params: AutoMovieArchetypeUprightPiano.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeUprightPiano.Affordance,
     AutoMovieArchetypeUprightPiano.Dimension
   > {
@@ -28,7 +25,7 @@ export namespace AutoMovieArchetypeUprightPiano {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
+   * The dimensions the compiler resolves, in metres unless the draw
    * records kilograms.
    */
   export type Dimension =
@@ -72,19 +69,27 @@ export namespace AutoMovieArchetypeUprightPiano {
     | "lid"
     | `key${number}`;
 
-  /** The identifier and dimension overrides for this instrument. */
-  export type IParams = Pick<
-    AutoMovieArchetypeInstrument.IParams,
-    | "id"
-    | "height"
-    | "width"
-    | "depth"
-    | "keyHeight"
-    | "octave"
-    | "keyLength"
-    | "blackLength"
-    | "dip"
-    | "blackRise"
-    | "mass"
-  >;
+  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  export type IParams = Record<Dimension, number> & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    white: number;
+    blackWidth: number;
+    gap: number;
+    cheek: number;
+    fallboard: number;
+    bedThickness: number;
+    pedal: IPedal;
+  };
+
+  /** Damper linkage dimensions and hinge travel. */
+  export interface IPedal {
+    right: number;
+    restHeight: number;
+    projection: number;
+    width: number;
+    depth: number;
+    thickness: number;
+    travel: number;
+  }
 }
