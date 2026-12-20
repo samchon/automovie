@@ -440,3 +440,35 @@ test("joint segments supply the included knee angle without inventing a roll", (
   assert.ok(!compareFrames(reader, { first, second: { ...second, bones: ["leftFoot", "leftFoot"] },
     at, measure: "tilt" }).success);
 });
+test("distance peaks use the first plateau sample and never inject contact boundaries", () => {
+  const times: number[] = [];
+  const reader = take((t) => {
+    times.push(t);
+    return person(t === 1 / 48 ? 99 : [0, 2, 2, 0, 3][Math.round(t * 24)]!);
+  }, [{ ...feet[0]!, start: 1 / 48 }]);
+  const at = { interval: { start: 0, end: 4 / 24 }, rate: { numerator: 24, denominator: 1 } };
+  const first = { type: "joint", performer: "a", path: ["hips"] } as const;
+  const second = { type: "point", point: { x: 0, y: 1, z: 0 } } as const;
+  const pairs = [{ first, second }, { first: second, second: first }];
+  const motion = audit(reader);
+  assert.deepEqual(motion.distancePeaks(reader, { at, pairs, above: 1 }).value, [
+    { pair: 0, filmSecond: 1 / 24, value: 2 },
+    { pair: 1, filmSecond: 1 / 24, value: 2 },
+  ]);
+  assert.deepEqual(times, [0, 1 / 24, 2 / 24, 3 / 24, 4 / 24]);
+  assert.deepEqual(motion.distancePeaks(reader, { at, pairs, above: 2 }).value, []);
+  assert.equal(motion.distancePeaks(reader, { at, pairs: [], above: 2 }).success, false);
+});
+
+test("speed uses adjacent samples, timestamps the later sample and refuses incomplete observations", () => {
+  const reader = take((t) => person(t === 0.5 ? 2 : 0));
+  const frames = [{ type: "joint", performer: "a", path: ["hips"] }] as const;
+  const motion = audit(reader);
+  const at = { rate, interval };
+  assert.deepEqual(motion.peakSpeed(reader, { at, frames }).value, { filmSecond: 0.5, value: 4 });
+  assert.equal(motion.peakSpeed(reader, { at: { rate, interval: { start: 0, end: 0.25 } }, frames }).success, false);
+  const missing = { type: "site", performer: "a", path: ["fistLeft"] } as const;
+  assert.equal(motion.peakSpeed(reader, { at, frames: [...frames, missing] }).success, false);
+  assert.equal(motion.distancePeaks(reader, { at, pairs: [{ first: frames[0], second: missing }], above: 0 }).success, false);
+});
+

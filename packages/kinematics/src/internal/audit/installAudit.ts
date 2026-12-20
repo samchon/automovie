@@ -10,6 +10,8 @@ import { auditTimes } from "./auditTimes";
 import { boneExtent } from "./boneExtent";
 import { compareFrames } from "./compareFrames";
 import { continuity } from "./continuity";
+import { distancePeaks } from "./distancePeaks";
+import { peakSpeed } from "./peakSpeed";
 import { dispersion } from "./dispersion";
 import { release } from "./release";
 import { humanInspection } from "./humanInspection";
@@ -22,10 +24,12 @@ import { stabilityMargin } from "./stabilityMargin";
 
 export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
-): Pick<Motion, "powerGrip" | "release" | "dispersion" | "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
+): Pick<Motion, "distancePeaks" | "peakSpeed" | "powerGrip" | "release" | "dispersion" | "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
   "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> {
   return {
     powerGrip,
+    distancePeaks,
+    peakSpeed,
     release,
     dispersion,
     boneExtent,
