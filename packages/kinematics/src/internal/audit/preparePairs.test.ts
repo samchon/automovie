@@ -8,6 +8,35 @@ function frame(x: number) {
   return { position: { x, y: 0, z: 0 }, rotation: Q.identity() };
 }
 
+test("sibling thighs and nonadjacent limbs retain contact while each joint is indexed once", () => {
+  const names = ["hips", "leftUpperLeg", "rightUpperLeg", "spine", "chest", "leftUpperArm"];
+  const segments = names.map((bone) => ({ bone, shapes: [{
+    id: bone, transform: frame(0), material: "test", kind: "sphere" as const, radius: 0.5,
+  }] }));
+  let reads = 0;
+  const joints = ["hips", "hips", "hips", "spine", "chest"].map((bone, i) => ({
+    get parent() { ++reads; return bone; }, child: names[i + 1]!,
+  }));
+  const pairs = preparePairs({ segments, joints }, null);
+  const poses = new Map(names.map((bone, i) => [bone, frame(2 * i)]));
+  poses.set("hips", frame(2));
+  assert.deepEqual(pairs(poses), { depth: 0, where: "" });
+  poses.set("hips", frame(0));
+  poses.set("rightUpperLeg", frame(2.25));
+  assert.deepEqual(pairs(poses), { depth: 0.75, where: "leftUpperLeg/rightUpperLeg" });
+  poses.set("leftUpperArm", frame(6));
+  assert.deepEqual(pairs(poses), { depth: 1, where: "spine/leftUpperArm" });
+  assert.equal(reads, joints.length);
+  const selected = preparePairs({ segments, joints, collisionExclusions: [
+    { a: "leftUpperArm", b: "spine", reason: "test only" },
+  ] }, null, new Set(["leftUpperArm"]));
+  poses.delete("spine");
+  poses.delete("chest");
+  assert.deepEqual(selected(poses), { depth: 0, where: "" });
+  poses.set("leftUpperArm", frame(2));
+  assert.deepEqual(selected(poses), { depth: 1, where: "leftUpperLeg/leftUpperArm" });
+});
+
 test("separated shapes read each placement once and build no distance readers until contact", () => {
   let radii = 0;
   const segments = Array.from({ length: 32 }, (_, i) => ({

@@ -7,7 +7,7 @@ import { AutoMoviePhysicsCompositionContact as Contact } from "@automovie/physic
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 
 function carriers(body: IBodyGeometry) {
-  return body.segments.map(({ bone, shapes }) => ({
+  return body.segments.filter(({ shapes }) => shapes.length).map(({ bone, shapes }) => ({
     bone, solids: shapes.map((shape) => ({ shape, bounds: Geometry.preparePhysicalShapeBounds(shape) })),
   }));
 }
@@ -21,30 +21,35 @@ export function preparePairs(
 ) {
   const left = carriers(first);
   const segments = second ? carriers(second) : left;
-  const allowed = left.map(() => new Set<number>());
-  const needed = new Set<typeof left[number]>();
-  for (const [i, a] of left.entries()) {
-    for (let j = second ? 0 : i + 1; j < segments.length; j++) {
-      const b = segments[j]!;
-      if (!second) {
-        if (selected && !selected.has(a.bone) && !selected.has(b.bone)) continue;
-        // MuJoCo da8449a1 src/engine/engine_collision_driver.c:546-553,
-        // test/engine/engine_collision_driver_test.cc:219-236 (parent filtering).
-        if (first.joints.some(({ parent, child }) =>
-          (parent === a.bone && child === b.bone) || (child === a.bone && parent === b.bone))) continue;
-        if (first.collisionExclusions?.some((p) =>
-          (p.a === a.bone && p.b === b.bone) || (p.b === a.bone && p.a === b.bone))) continue;
-      }
-      if (a.solids.length && b.solids.length) {
-        allowed[i]!.add(j);
-        needed.add(a);
-        needed.add(b);
-      }
+  const excluded = new Map<string, Set<string>>();
+  const active = new Set<string>();
+  if (!second) {
+    // MuJoCo da8449a1 src/engine/engine_collision_driver.c:546-553,
+    // test/engine/engine_collision_driver_test.cc:219-236 (parent filtering).
+    for (const { bone } of left) {
+      excluded.set(bone, new Set([bone]));
+      if (!selected || selected.has(bone)) active.add(bone);
     }
+    function exclude(a: string, b: string) {
+      if (!excluded.has(a) || !excluded.has(b)) return;
+      excluded.get(a)!.add(b);
+      excluded.get(b)!.add(a);
+    }
+    for (const { parent, child } of first.joints) exclude(parent, child);
+    for (const { a, b } of first.collisionExclusions ?? []) exclude(a, b);
+  }
+  // Count eligible neighbours without materializing the quadratic complement.
+  function needed(bone: string) {
+    if (second) return left.length > 0 && segments.length > 0;
+    const skip = excluded.get(bone)!;
+    if (active.has(bone)) return skip.size < left.length;
+    let count = active.size;
+    for (const other of skip) if (active.has(other)) --count;
+    return count > 0;
   }
   const places: { bone: string; solid: Solid; other: boolean; segment: number }[] = [];
   function append(body: typeof left, other: boolean) {
-    for (const [segment, carrier] of body.entries()) if (needed.has(carrier))
+    for (const [segment, carrier] of body.entries()) if (needed(carrier.bone))
       for (const solid of carrier.solids) places.push({ bone: carrier.bone, solid, other, segment });
   }
   append(left, false);
@@ -75,7 +80,8 @@ export function preparePairs(
     candidates.length = 0;
     sweep(boxes, (i, j) => {
       const a = places[i]!, b = places[j]!;
-      if (!a.other && b.other === !!second && allowed[a.segment]!.has(b.segment))
+      if (!a.other && b.other === !!second && (second ||
+          ((active.has(a.bone) || active.has(b.bone)) && !excluded.get(a.bone)!.has(b.bone))))
         candidates.push(i * places.length + j);
     });
     // Restore the authored segment order before reducing equally deep pairs.
