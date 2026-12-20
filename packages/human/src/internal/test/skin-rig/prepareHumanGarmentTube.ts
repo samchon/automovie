@@ -37,10 +37,14 @@ export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
       positions[i]! *= (low[2] + share * (high[2] - low[2])) / radius;
       positions[i + 1] = level;
       positions[i + 2]! *= (low[1] + share * (high[1] - low[1])) / radius;
-    } else if (/^(?:root\.)?arm(?:\.mirror)?$/u.test(owner) && y > 1.22) {
+    } else if (/^(?:root\.)?arm(?:\.mirror)?$/u.test(owner)) {
       // The synthetic sleeves end at the armpit. Only the common shoulder
       // section continues over both arm joints, as on the measured torso.
-      positions[i + 1] = 1.22 + (y - 1.22) * (1.31 - 1.22) / (1.41 - 1.22);
+      if (y > 1.22) positions[i + 1] = 1.22 + (y - 1.22) * (1.31 - 1.22) / (1.41 - 1.22);
+      // Carry the arm root laterally clear of the trunk. Taper the
+      // displacement to zero at the elbow while preserving seam copies.
+      const distance = owner.startsWith("root.") ? 0 : coordinates[i + 1]! / 1000;
+      positions[i + 2]! += side * (0.19 - 0.1) * Math.max(0, 1 - distance / Math.hypot(0.24, 0.14));
     } else if (/^(?:band\.)?leg(?:\.mirror)?$/u.test(owner)) {
       // Preserve the ring that both parts share.
       const phase: number = coordinates[i + 2]!;

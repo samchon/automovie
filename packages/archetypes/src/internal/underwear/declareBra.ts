@@ -318,7 +318,10 @@ function pieces(
       y: of({ waistBack: 1 }, -drop),
       z: GARMENT_STAND.bodice[face],
     },
-    turn: { y: face === "front" ? 0 : 180 },
+    // Each quarter faces the bisector between centre and side. Drawing
+    // its lateral seam straight in from a frontal plane can trap an arm
+    // between the front and back panels before the armhole is sewn.
+    turn: { y: (face === "front" ? 0 : 180) + (mirror ? -45 : 45) },
   });
   const curve = { segments, allowance };
   const seam = sidePoints();
