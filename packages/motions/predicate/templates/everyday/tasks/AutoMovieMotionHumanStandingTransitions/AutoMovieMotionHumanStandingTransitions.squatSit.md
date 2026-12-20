@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the deep squat-and-rise row from src/internal/standing-transitions/standingTransitionsSquatSit.ts#standingTransitionsSquatSit, composing AutoMovieMotionHumanEveryday.crouch with the authored manner and balance.
+The performer holds the raised-heel squat for three seconds and returns to standing.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanStandingTransitions.squatSit delegates to standingTransitionsSquatSit, which forwards the deep, raised-heel crouch row parameters to the crouch template; the Motion compiler computes the squat.
+The crouch takes the requested knee angle and trunk pitch. Heel elevation requires a supported compiler law.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStandingTransitions.squatSit declares: Returns the deep squat-and-rise row from src/internal/standing-transitions/standingTransitionsSquatSit.ts#standingTransitionsSquatSit, composing AutoMovieMotionHumanEveryday.crouch with the authored manner and balance. The public SDK feature cases in packages/motions/src/executable/cases/feature/mannerFeatures.ts ("cross", "genuflect", "kneel") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The squat case in `mannerFeatures.ts` requires descent, lowest posture and ascent in order and a standing exit.

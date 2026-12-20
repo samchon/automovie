@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared seated heel raise-and-return beats from src/internal/seated-transitions/seatedHeelBounce.ts#seatedHeelBounce for the authored foot, count, cadence and rocker angle.
+The heel rocks over the planted ball and returns before the next rise.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce calls seatedHeelBounce, which declares the repeated heel rocker stroke, seat support and events from parameters; the Motion compiler solves the rocking foot.
+The foot primitive gets the count and angle. The clock places the first peak at half a beat and ends after the full count.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce` rocks one heel about its planted ball for the authored count and cadence, keeps the seat and other foot supported, preserves the entered seated base and opens rise and repeat cuts at `heelDown`; its test `Preserve authored cues and chair support for seated continuations` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` verifies heelPeak and heelDown cues and durations, left-foot ball bearing through the beats, seat and right-foot support, the heelDown cut and the preserved base.
+The three-beat case at five beats per second requires a peak at 0.1 seconds and heel contact at 0.6 seconds.
