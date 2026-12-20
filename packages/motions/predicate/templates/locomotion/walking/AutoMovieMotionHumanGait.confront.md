@@ -1,13 +1,7 @@
 # src/templates/locomotion/walking/AutoMovieMotionHumanGait.ts#AutoMovieMotionHumanGait.confront
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdCome face to face from the front. Bind one travel operation as the base and as the source of phase duration.
 
-Calls approach with the authored confrontation context combined with HUMAN_GAIT_CONFRONT, returning the prepared face-to-face approach.
+## @evidence .agents/skills/contracts/templates.mdKinematics resolves the route, footfalls, heading and elapsed time. The declaration only names the operation and the interruption windows.
 
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-confront only merges the fixed HUMAN_GAIT_CONFRONT data into params before calling approach; target mapping, gap declaration and compilation remain in Step.approach and performTravel with no calculation here.
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-AutoMovieMotionHumanGait.confront declares: Calls approach with the authored confrontation context combined with HUMAN_GAIT_CONFRONT, returning the prepared face-to-face approach. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+## @evidence .agents/skills/contracts/templates.mdCome face to face from the front. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

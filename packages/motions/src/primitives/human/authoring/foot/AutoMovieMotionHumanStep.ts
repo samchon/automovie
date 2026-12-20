@@ -1,4 +1,7 @@
 import type {
+  IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieVector3,
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartAnswerForce,
@@ -16,8 +19,6 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { declareTimedTravel } from "../../../../internal/locomotion/declareTimedTravel";
-import { declareWalk } from "../../../../internal/locomotion/declareWalk";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
 
 /**
@@ -142,12 +143,27 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The travel on a clock as long as it takes.
    */
   export function prepareWalk(
-    props: IAutoMovieMotionHumanWalkParams,
+    props: Omit<IAutoMovieMotionHumanWalkParams, "pace"> &
+      Pick<IAutoMovieMotionHumanBase.IRoute, "pace" | "gait" | "within">,
   ): IAutoMovieMotionHumanTimedOperation<
     "travel",
     IAutoMovieMotionHumanPartTravel<"start" | "end">
   > {
-    return declareWalk(props);
+    const { to, via, face, limp, width, unevenness, gait, ...route } = props;
+    return declareTimedTravel(AutoMovieMotionHumanBase.travel({
+      ...route,
+      target: floorPoint(to),
+      arrivalFacing: face === undefined ? "path" : { type: "yaw", yaw: face },
+      ...(via === undefined ? {} : { via: via.map(floorPoint) }),
+      gait: {
+        ...gait,
+        ...(limp === undefined ? {} : { limp }),
+        ...(width === undefined ? {} : { width }),
+        ...(unevenness === undefined ? {} : { unevenness }),
+      },
+      start: "start",
+      end: "end",
+    }));
   }
 
   /**
@@ -339,5 +355,20 @@ export namespace AutoMovieMotionHumanStep {
     props: Omit<IAutoMovieMotionHumanStep.IBoard<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartBoard<Instant> {
     return { type: "board", props };
+  }
+
+  function floorPoint(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
+    return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  }
+
+  function declareTimedTravel(
+    operation: IAutoMovieMotionHumanPartTravel<"start" | "end">,
+  ): IAutoMovieMotionHumanTimedOperation<"travel", IAutoMovieMotionHumanPartTravel<"start" | "end">> {
+    return {
+      clock: {
+        phases: [{ name: "travel", length: { type: "operation", operation }, fixed: true, event: false }],
+      },
+      operation,
+    };
   }
 }
