@@ -30,7 +30,7 @@ export function prepareComposition(
   request: Omit<IPhaseRequest, "sequence">,
   placed: boolean = false,
   entry?: () => IAutoMovieRigidTransform | undefined,
-): IAutoMovieResult<{ readonly travel?: ITravelClock; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
+): IAutoMovieResult<{ readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
   const { timing, base, parts, policy } = command.law;
   const { binding } = input;
@@ -71,8 +71,9 @@ export function prepareComposition(
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
-  if (travel && (request.start + travel.seconds !== request.start + phases.value.seconds ||
-      route?.props.start !== "start" || route.props.end !== "end"))
+  const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
+  const arrival = route && phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
+  if (travel && (travelOffset === undefined || arrival === undefined || travelOffset + travel.seconds !== arrival))
     return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
       "The placed phase clock does not cover exactly the requested steps.");
   const decisive: string | undefined = binding?.decisive ?? policy.decisive;
@@ -93,7 +94,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues: [], weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: bound.value, travel, clock: phases.value, output: {
+  return { success: true, value: { parts: bound.value, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

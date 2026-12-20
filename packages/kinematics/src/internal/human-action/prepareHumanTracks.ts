@@ -18,7 +18,8 @@ import { poseKeys } from "./poseKeys";
 
 type Keys = NonNullable<ReturnType<typeof poseKeys>>;
 
-type Walk = { track: ITravelTrack; row: Reader.IAction; knots: ReadonlyMap<number, number> };
+type Walk = { track: ITravelTrack; row: Reader.IAction; start: number; stop: number;
+  offset: number; knots: ReadonlyMap<number, number> };
 type Goal = Pick<IAutoMovieHumanLimbGoal, "point" | "bend" | "rotation" | "reach" | "contact" | "limits">;
 type Hold = { limb: AutoMovieHumanLimb; start: number; end: number; action: string; goal: Goal };
 type Fit = NonNullable<ReturnType<typeof prepareLimbFit>>;
@@ -44,7 +45,7 @@ export function prepareHumanTracks(
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
   let root = subject.root;
   const joints = new Map(subject.motion?.pose.joints.map((joint) => [joint.bone, joint]));
-  for (const { row, parts, travel } of ordered) {
+  for (const { row, parts, travel, travelOffset = 0 } of ordered) {
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const entered = [...joints.values()];
     const placement = root;
@@ -68,13 +69,34 @@ export function prepareHumanTracks(
             "The step plan requires the measured standing pose.");
         const track = prepareTravelTrack(travel, rig);
         if (!track.success) return track;
-        const knots = new Map<number, number>([[row.entry, 0], [row.interval.end, travel.seconds]]);
-        for (const step of travel.footfalls) {
-          knots.set(row.entry + step.leave, step.leave);
-          knots.set(row.entry + step.time, step.time);
+        const film = (time: number) => row.entry + (travelOffset + time);
+        const start = film(0);
+        if (start >= row.interval.end) continue;
+        const stop = Math.min(film(travel.seconds), row.interval.end);
+        const knots = new Map<number, number>([[start, 0]]);
+        const plants = { left: row.interval.start, right: row.interval.start };
+        function plant(side: "left" | "right", until: number): void {
+          const end = Math.min(row.interval.end, until);
+          if (plants[side] >= end) return;
+          contacts.push({ performer: subject.id, action: row.action, kind: "plant",
+            part: side === "left" ? "leftFoot" : "rightFoot", support: { kind: "ground", height: placement.position.y },
+            start: plants[side], end, counterpart: null });
         }
-        walk.push({ row, track: track.value, knots });
-        root = travel.exit;
+        for (const step of travel.footfalls) {
+          const leave = film(step.leave), touch = film(step.time);
+          if (leave >= stop) break;
+          if (!(leave < touch) || (knots.has(leave) && knots.get(leave) !== step.leave))
+            return motionFailure("motion.travel", "timing", row.action, "distinct footfall instants",
+              "Film time cannot distinguish these steps.");
+          plant(step.side, leave);
+          plants[step.side] = touch;
+          knots.set(leave, step.leave);
+          if (touch <= stop) knots.set(touch, step.time);
+        }
+        plant("left", row.interval.end);
+        plant("right", row.interval.end);
+        walk.push({ row, track: track.value, start, stop, offset: travelOffset, knots });
+        root = stop === film(travel.seconds) ? travel.exit : track.value.at(stop - start).root;
         continue;
       }
       if (part.type === "limb") {
@@ -134,9 +156,11 @@ function bind(
   const rates = new Map<Bone, number>();
   let speed = 0, spin = 0;
   let continuous = !walk.length && !holds.length;
-  const footfalls = walk.flatMap(({ row, track }) => track.footfalls.map(({ side, point, velocity, time }, i): Reader.IFootfall => ({
+  const footfalls = walk.flatMap(({ row, track, offset, stop }) => track.footfalls
+    .filter(({ time }) => row.entry + (offset + time) <= stop)
+    .map(({ side, point, velocity, time }, i): Reader.IFootfall => ({
     id: JSON.stringify([subject.id, row.action, row.occurrence.path, row.occurrence.iterations, i]),
-    performer: subject.id, filmSecond: row.entry + time, point, velocity, foot: side === "left" ? "leftFoot" : "rightFoot",
+    performer: subject.id, filmSecond: row.entry + (offset + time), point, velocity, foot: side === "left" ? "leftFoot" : "rightFoot",
   })));
   for (const { keys, stop } of tracks) {
     const first = keys.read(keys.start, false);
@@ -174,11 +198,14 @@ function bind(
     }
     let walking: Walk | undefined;
     for (const segment of walk) {
-      if (segment.row.entry > second || (segment.row.entry === second && left)) break;
+      if (segment.start > second || (segment.start === second && left)) break;
       walking = segment;
     }
-    if (walking && placedAt >= walking.row.entry) walking = undefined;
-    const route = walking?.track.at(walking.knots.get(second) ?? second - walking.row.entry);
+    if (walking && placedAt >= walking.start) walking = undefined;
+    const time = walking ? Math.min(second, walking.stop) : second;
+    const current = walking?.track.at(walking.knots.get(time) ?? time - walking.start);
+    const route = walking && current && (second > walking.stop || (second === walking.stop && !left))
+      ? { ...current, velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } } : current;
     if (route) for (const joint of route.joints) joints.set(joint.bone, joint);
     let motion = subject.motion;
     let bones = subject.bones;

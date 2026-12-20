@@ -9,6 +9,7 @@ import type { ITravelClock } from "../human-travel/ITravelClock";
 
 export interface IHumanAction {
   readonly travel?: ITravelClock;
+  readonly travelOffset?: number;
   readonly row: Reader.IAction;
   readonly parts: readonly IHumanAction.Part[];
 }

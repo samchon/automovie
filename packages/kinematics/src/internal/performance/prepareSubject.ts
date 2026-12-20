@@ -153,11 +153,18 @@ export function prepareSubject(
         if (!bind.success) return bind;
         display = AutoMovieHumanModel.prepareDisplay(rig.value, bind.value);
       }
-      for (const site of names) {
+      const soles = snapshot.timing.humans?.some((a) => a.row.performer === id && (a.travel ||
+        a.parts.some((part) => part.type === "contact" && part.props.kind === "plant")))
+        ? ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"] : [];
+      for (const site of new Set([...names, ...soles])) {
         if (!humanSite(site)) return motionFailure("motion.frame", "reference", site,
           "a measured socket or region", "The Human site name is unknown.");
         const result = request.model.product(human, { type: "humanoidSite", site });
-        if (!result.success) return result;
+        if (!result.success) {
+          // A missing optional observation withholds the sole verdict only.
+          if (!names.has(site)) continue;
+          return result;
+        }
         const { bone, point, normal, forward } = result.value;
         sites.set(site, { bone, frame: { position: point, rotation: Rotation.aimPlane(
           { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, forward, 0) } });

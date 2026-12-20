@@ -14,6 +14,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import { plantPeaks } from "../audit/plantPeaks";
+import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { prepareRootTracks } from "../performance/prepareRootTracks";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareHumanTracks } from "./prepareHumanTracks";
@@ -92,4 +95,41 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
     assert.ok(sample.limbs.every((limb) => limb.positionErrorMetres <= 0.001));
   }
   assert.deepEqual(result.value.at(1.9, false), end);
+  const contacts = result.value.contacts;
+  assert.deepEqual(contacts.map(({ part, start, end }) => [part, start, end]), [
+    ["leftFoot", 0.4, 0.5], ["rightFoot", 0.4, 1], ["leftFoot", 0.9, 1.5], ["rightFoot", 1.4, 1.9],
+  ]);
+  const cut = prepareHumanTracks(subject, body, [{ row: { ...row, interval: { start: 0.4, end: 1.2 } },
+    parts: [part], travel: planned.value }]);
+  assert.ok(cut.success);
+  assert.deepEqual(cut.value.footfalls.map((f) => f.filmSecond), [0.9]);
+  assert.deepEqual(cut.value.contacts.map(({ part, start, end }) => [part, start, end]), [
+    ["leftFoot", 0.4, 0.5], ["rightFoot", 0.4, 1], ["leftFoot", 0.9, 1.2],
+  ]);
+  assert.deepEqual(cut.value.at(1.3, false).route?.root, cut.value.at(1.2, true).route?.root);
+  const sites = new Map(body.sites);
+  for (const side of ["left", "right"] as const)
+    for (const [i, key] of ["heel", "ball", "toe"].entries())
+      sites.set(key + (side === "left" ? "Left" : "Right"), {
+        bone: side === "left" ? "leftFoot" : "rightFoot",
+        frame: { ...frame, position: { x: 0, y: -0.1, z: (i - 1) * 0.1 } },
+      });
+  const plan = prepareRootTracks(subject, [], [], row.interval, [], body, result.value);
+  function peaks(contacts: readonly Reader.IContact[]) {
+    const reader = preparePerformanceReader({
+      actions: [row], events: [], cues: [], custody: [], contacts, interactions: [], simulations: [],
+    }, row.interval, (instant) => {
+      const sample = plan.sample(instant);
+      assert.deepEqual(sample.errors, []);
+      return { success: true, value: { filmSecond: instant.filmSecond, performers: [sample.subject],
+        shapes: [], flights: [], inHand: [], effects: [], groupContacts: [] } };
+    }, undefined, undefined, undefined, new Map([["a", { ...body, sites }]]));
+    return plantPeaks(reader, { subject: "a", rate: { numerator: 24, denominator: 1 } });
+  }
+  const measured = peaks(contacts);
+  assert.ok(measured.success && measured.value.slip && measured.value.grounded);
+  assert.ok(measured.value.slip.value <= 0.001 && measured.value.grounded.value <= 0.001);
+  const free = peaks([]);
+  assert.ok(free.success);
+  assert.deepEqual(free.value, { slip: null, grounded: null });
 });

@@ -66,7 +66,8 @@ export function placeAction(
     const preceding = humans.filter(({ row }) => row.performer === performer && !row.overlay &&
       row.interval.end <= cursor).sort((a, b) => b.row.interval.end - a.row.interval.end);
     for (const previous of preceding) {
-      if (previous.travel) return previous.travel.exit;
+      if (previous.travel) return previous.row.entry + ((previous.travelOffset ?? 0) + previous.travel.seconds)
+        <= previous.row.interval.end ? previous.travel.exit : undefined;
       if (previous.parts.some((part) => part.type === "poseKeys" && (!part.props.channels ||
           part.props.channels.includes("root")))) return undefined;
     }
@@ -109,7 +110,8 @@ export function placeAction(
         return null;
       }
       const { output, clock: phases } = prepared.value;
-      placed.set(occurrence, { parts: prepared.value.parts, travel: prepared.value.travel });
+      placed.set(occurrence, { parts: prepared.value.parts, travel: prepared.value.travel,
+        travelOffset: prepared.value.travelOffset });
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) append(occurrence, cursor + part.end, phases.instants,
         part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
@@ -190,17 +192,17 @@ export function placeAction(
   for (const [index, row] of rows.entries()) {
     const human = placed.get(row.occurrence);
     if (!human) continue;
-    const { parts, travel } = human;
-    if (travel && (base !== "standing" || row.overlay !== null || row.entry + travel.seconds !== row.interval.end))
-      return motionFailure("motion.travel", "base", row.action, "a complete standing walk",
-        "Travel requires a standing base and an uninterrupted step sequence.");
+    const { parts, travel, travelOffset } = human;
+    if (travel && (base !== "standing" || row.overlay !== null))
+      return motionFailure("motion.travel", "base", row.action, "a standing walk",
+        "Travel requires a standing base without another root controller.");
     const kind = parts[0]?.type;
     const exit = kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
     const resolved = { ...row, entryBase: base, exitBase: exit,
       defaults: parts.flatMap((part) => part.type === "add" ? part.defaults ?? [] : []) };
     rows[index] = resolved;
-    humans.push({ row: resolved, parts, travel });
+    humans.push({ row: resolved, parts, travel, travelOffset });
     base = exit;
   }
   const closing: number = rows[rows.length - 1]?.interval.end ?? start;
