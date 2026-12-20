@@ -8,16 +8,21 @@ import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/Aut
 import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
+export interface ICatchStage {
+  pass: Omit<AutoMovieMotionHumanCourt.IChestPass, "prop" | "at" | "flightDuration" | "moving">;
+  give: number;
+}
+
 /**
  * A partner passes a ball from the chest and the receiver catches it out of its
  * flight, with one hand or both palms: the release comes before the contact and
  * the contact before the ball is secured, the passer has let go and the
  * receiver's hands keep the ball.
  */
-export function catchFeatures(): readonly IMotionFeatureCase[] {
+export function catchFeatures(staging?: { one?: ICatchStage; paired?: ICatchStage }): readonly IMotionFeatureCase[] {
   return [
-    caught("catch-one-hand", { hand: "right" }, ["right"]),
-    caught("catch-two-palms", { hands: ["left", "right"] }, ["left", "right"]),
+    caught("catch-one-hand", { hand: "right" }, ["right"], staging?.one),
+    caught("catch-two-palms", { hands: ["left", "right"] }, ["left", "right"], staging?.paired),
   ];
 }
 
@@ -28,6 +33,7 @@ function caught(
     | { hand: AutoMovieHumanSide }
     | { hands: readonly ["left", "right"] },
   hands: readonly AutoMovieHumanSide[],
+  stage: ICatchStage | undefined,
 ): IMotionFeatureCase {
   const received = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
@@ -35,34 +41,35 @@ function caught(
     event,
     action: "stageCatch",
   });
-  const passer = AutoMovieMotionHumanChain.subject("a").play({
-    id: "chestPass",
-    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 40, column: 5 },
-    ...AutoMovieMotionHumanCourt.chestPass({ prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT }),
-  });
-  const receiver = AutoMovieMotionHumanChain.subject("b").play({
-    id: "stageCatch",
-    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 45, column: 5 },
-    ...AutoMovieMotionHumanCourt.stageCatch({
-      partner: { performer: "a", action: "chestPass" },
-      ball: THROW_CASE_BALL.id,
-      intercept: FLIGHT,
-      ...selection,
-    }),
-  });
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 55, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 45, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
     ],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
-    composition: [
-      passer,
-      receiver,
-    ],
+    get composition() {
+      if (!stage) throw new Error("Missing chest pass timing, pose, palm marks and catch give duration.");
+      return [
+        AutoMovieMotionHumanChain.subject("a").play({
+          id: "chestPass",
+          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 57, column: 11 },
+          ...AutoMovieMotionHumanCourt.chestPass({
+            ...stage.pass, prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
+          }),
+        }),
+        AutoMovieMotionHumanChain.subject("b").play({
+          id: "stageCatch",
+          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 64, column: 11 },
+          ...AutoMovieMotionHumanCourt.stageCatch({
+            partner: { performer: "a", action: "chestPass" },
+            ball: THROW_CASE_BALL.id, intercept: FLIGHT, give: stage.give, ...selection,
+          }),
+        }),
+      ];
+    },
     promises: [
       {
         type: "order",
