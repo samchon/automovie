@@ -222,6 +222,28 @@ test("the seat follows the lower cap of the observed pelvis in the hips frame", 
   assert.ok(section && !read(bare, waist, left, right).success);
 });
 
+test("the elbow exits the posterior forearm at the shared hinge", (): void => {
+  for (const side of ["left", "right"] as const) {
+    const sign = side === "left" ? 1 : -1;
+    const common = { posture: "T", source: "synthetic", frame: "left-up-forward-m" } as const;
+    const rows: Observation[] = [
+      { ...common, joint: `${side}UpperArm`, center: { x: 0.2 * sign, y: 1.4, z: 0 }, radius: 0.05 },
+      { ...common, joint: `${side}LowerArm`, center: { x: 0.5 * sign, y: 1.4, z: 0 }, radius: sign > 0 ? 0.04 : 0.06 },
+      { ...common, joint: `${side}Hand`, center: { x: 0.75 * sign, y: 1.4, z: 0 }, radius: 0.04, wristRadius: 0.03 },
+    ];
+    const site = side === "left" ? "elbowLeft" : "elbowRight";
+    const result = humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
+    assert.ok(result.success);
+    const { bone, point, normal, forward } = result.value;
+    assert.equal(bone, `${side}LowerArm`);
+    // The shared hinge takes the smaller adjoining radius, to metre roundoff.
+    assert.ok(V.distance(point, { x: 0, y: 0, z: sign > 0 ? -0.04 : -0.05 }) < 1e-12);
+    assert.ok(normal.z < 0 && forward.x * sign > 0 && Math.abs(V.dot(normal, forward)) < 1e-12);
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(1))).success);
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(0, -1))).success);
+  }
+});
+
 test("the knee exits the anterior shank at its hinge using both adjoining radii", (): void => {
   const rows: Observation[] = [];
   for (const side of ["left", "right"] as const) {

@@ -179,6 +179,13 @@ export function resolveHumanoidRingModules(
       if (shank.parent !== `${side}UpperLeg` || shank.tip !== null || ankle.parent !== selected)
         throw new Error(`Expected a thigh, shank and ankle for ${selected}`);
       segment(shank, ankle);
+    } else if (selected === "leftLowerArm" || selected === "rightLowerArm") {
+      const side = selected === "leftLowerArm" ? "left" : "right";
+      const forearm: Bone = boneAt(selected);
+      const wrist: Bone = boneAt(`${side}Hand`);
+      if (forearm.parent !== `${side}UpperArm` || forearm.tip !== null || wrist.parent !== selected)
+        throw new Error(`Expected an upper arm, forearm and wrist for ${selected}`);
+      segment(forearm, wrist);
     } else if (footSide) {
       if (!boneAt(selected).heel || !boneAt(`${footSide}HalluxDistal`).tip)
         throw new Error(`Missing heel or hallux tip on ${selected}`);

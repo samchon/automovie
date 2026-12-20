@@ -485,6 +485,19 @@ for (const side of ["left", "right"] as const)
     assert.throws(() => resolveHumanoidRingModules([thigh, knee], thigh.bone), /must differ/);
   });
 
+for (const side of ["left", "right"] as const)
+  test(`the isolated ${side} forearm retains the elbow and wrist bevels`, (): void => {
+    const full: Bone[] = bindBones();
+    const arm: Bone = full.find((item) => item.bone === side + "UpperArm")!;
+    const forearm: Bone = full.find((item) => item.bone === side + "LowerArm")!;
+    const hand: Bone = full.find((item) => item.bone === side + "Hand")!;
+    hand.wristRadius = 0.025;
+    compareSelection(full, [arm, forearm, hand], forearm.bone);
+    assert.throws(() => resolveHumanoidRingModules([forearm, hand], forearm.bone), /UpperArm/);
+    assert.throws(() => resolveHumanoidRingModules([arm, forearm], forearm.bone), /Hand/);
+    assert.throws(() => resolveHumanoidRingModules([arm, forearm, { ...hand, parent: null }], forearm.bone), /wrist/);
+  });
+
 test("shares the measured sternum surface without a lower body or head tip", (): void => {
   const full: Bone[] = bindBones();
   const chest: Bone = full.find((item: Bone): boolean => item.bone === "chest")!;

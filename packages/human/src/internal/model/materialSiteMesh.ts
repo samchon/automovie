@@ -67,7 +67,7 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
           depth: section.depth / unit, breadth: section.breadth / unit,
           ...(section.height === undefined ? {} : { height: section.height / unit }),
         } } : {}),
-        bone: name, parent: bone.endsWith("LowerLeg")
+        bone: name, parent: bone.endsWith("LowerLeg") || bone.endsWith("LowerArm")
           ? name === bone ? names[2]! : name === names[1] ? bone : null
           : name === bone || bone === "chest" ? null : bone,
         position: convert(item.center), radius: item.radius / unit,
