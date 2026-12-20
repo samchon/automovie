@@ -14,6 +14,7 @@ export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
   readonly stature?: number;
+  readonly hipHeight?: number;
   readonly human?: boolean;
   readonly skeleton?: IAutoMovieSkeleton;
   readonly resolve?: (pose: IAutoMoviePose) => IAutoMovieResolvedBones;

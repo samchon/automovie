@@ -239,6 +239,7 @@ export function prepareSubject(
     if (profile && !profile.success) return profile;
     const measured = marker ? undefined : request.model.product(human, { type: "measure" });
     retained = { ...retained, profile: profile?.value,
+      hipHeight: measured?.success ? measured.value.hipHeight : undefined,
       stature: measured?.success ? measured.value.stature : undefined };
     const segments = !shaped ? [] : marker ? [{ bone: marker.bone, shapes: [{
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",

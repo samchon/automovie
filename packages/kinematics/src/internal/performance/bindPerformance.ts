@@ -99,9 +99,13 @@ export function bindPerformance(
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
     cues: timing.cues, interactions: timing.interactions,
+    footfalls: plans.flatMap((plan) => plan.footfalls).filter((row) => ids.has(row.performer))
+      .sort((a, b) => a.filmSecond - b.filmSecond),
     custody: custody.value, contacts: plans.flatMap((plan) => plan.contacts), simulations,
   }, domains ? timing.interval : interval, (instant) => {
     const sampled = plans.map((plan) => plan.sample(instant, groups?.value?.offsets.get(plan.id)));
+    if (sampled.some((row) => row.errors?.length))
+      return { success: false, value: null, errors: sampled.flatMap((row) => row.errors ?? []) };
     const rows = sampled.map((row) => {
       const { id, bones, root } = row.subject;
       const rig = rigs.get(id);

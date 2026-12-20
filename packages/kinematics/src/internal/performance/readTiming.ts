@@ -59,7 +59,12 @@ export function readTiming(
       }
       const program: ReturnType<typeof admitProgram> = admitProgram(context, node,
         ref.type === "program" ? scope : ref.scope ?? []);
-      if (program.success) calls.push({ performer, index: i, ordinal, action, program: program.value });
+      if (program.success) calls.push({ performer, index: i, ordinal, action, program: program.value,
+        entry: () => {
+          const source = row.child("source")!;
+          return source.child("type")?.value === "spawn" ? source.child("frame")?.value : undefined;
+        },
+      });
       else errors.push(...program.errors.map((e) => ({ ...e, segments: [...site, "program", ...e.segments] })));
     }
   }

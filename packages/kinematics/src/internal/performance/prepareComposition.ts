@@ -8,9 +8,12 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionOccurrence,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import type { ITravelClock } from "../human-travel/ITravelClock";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
@@ -26,7 +29,8 @@ export function prepareComposition(
   occurrence: IAutoMovieMotionOccurrence,
   request: Omit<IPhaseRequest, "sequence">,
   placed: boolean = false,
-): IAutoMovieResult<{ readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
+  entry?: () => IAutoMovieRigidTransform | undefined,
+): IAutoMovieResult<{ readonly travel?: ITravelClock; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
   const { timing, base, parts, policy } = command.law;
   const { binding } = input;
@@ -37,21 +41,44 @@ export function prepareComposition(
     "the prepared timing source", "The requested clock has no bound sequence.");
   const lengths: Readonly<Partial<Record<string, number>>> | undefined =
     binding?.lengths;
+  const bound = humanParts(command.law, binding);
+  if (!bound.success) return bound;
+  const route = bound.value.find((item) => item.type === "travel");
+  let travel: ITravelClock | undefined;
+  if (route) {
+    const frame = entry?.();
+    if (!frame) return motionFailure("motion.travel", "reference", input.performer,
+      "a resolved entry placement", "The route has no placed origin.");
+    const planned = prepareTravelClock({ entry: frame, part: route });
+    if (!planned.success) return planned;
+    travel = planned.value;
+  }
   const phases: ReturnType<typeof clock> = clock(context, { type: "content", input: {
     ...request,
-    sequence: !lengths ? sequence : { ...sequence, phases: sequence.phases.map((phase) =>
-      Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined
-        ? { ...phase, length: lengths[phase.name]! } : phase) },
+    sequence: !lengths && !travel ? sequence : { ...sequence, phases: sequence.phases.map((phase) => {
+      if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
+        return { ...phase, length: lengths[phase.name]! };
+      const { length } = phase;
+      if (!travel || typeof length === "number" || length.type !== "operation" || length.start || length.end)
+        return phase;
+      const op = length.operation;
+      const matching = op.type === "input"
+        ? base.type === "input" && base.name === op.name && base.operation === "travel"
+        : op.type === "travel" && route && context.digest(op) === context.digest(route);
+      return matching ? { ...phase, length: travel.seconds } : phase;
+    }) },
   } });
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
+  if (travel && (request.start + travel.seconds !== request.start + phases.value.seconds ||
+      route?.props.start !== "start" || route.props.end !== "end"))
+    return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
+      "The placed phase clock does not cover exactly the requested steps.");
   const decisive: string | undefined = binding?.decisive ?? policy.decisive;
   if (decisive && !phases.value.instants.some((row) => row.name === decisive))
     return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
       "The decisive instant is missing.");
-  const bound = humanParts(command.law, binding);
-  if (!bound.success) return bound;
   if (!placed && (base.type !== "entered" || base.props.require || base.props.releaseArm ||
       parts.length || command.law.stages?.length || command.law.each || command.law.tail?.length))
     return motionFailure("motion.action", "service", base.type, "a resolved pose and part law",
@@ -66,7 +93,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues: [], weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: bound.value, clock: phases.value, output: {
+  return { success: true, value: { parts: bound.value, travel, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

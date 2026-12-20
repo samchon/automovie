@@ -5,7 +5,10 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import type { ITravelClock } from "../human-travel/ITravelClock";
+
 export interface IHumanAction {
+  readonly travel?: ITravelClock;
   readonly row: Reader.IAction;
   readonly parts: readonly IHumanAction.Part[];
 }

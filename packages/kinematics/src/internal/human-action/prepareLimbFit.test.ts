@@ -1,0 +1,95 @@
+import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieBone,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import type { IRig } from "../performance/retainedRigs";
+import type { IHumanAction } from "./IHumanAction";
+import { prepareHumanTracks } from "./prepareHumanTracks";
+import { prepareLimbFit } from "./prepareLimbFit";
+
+const frame = { position: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const rest: IAutoMoviePose = { skeleton: "walker", root: null, joints: [] };
+
+function rig(locked = false): IRig {
+  function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, y: number): IAutoMovieBone {
+    return { bone, parent, rest: { ...Transform.identity(), translation: { x, y, z: 0 } },
+      constraint: locked && bone === "rightUpperLeg" ? { flexion: null, abduction: null, twist: null } : null };
+  }
+  const skeleton: IAutoMovieSkeleton = { id: rest.skeleton, bones: [
+    bone("hips", null, 0, 0.9),
+    bone("rightUpperLeg", "hips", -0.1, 0), bone("rightLowerLeg", "rightUpperLeg", 0, -0.4),
+    bone("rightFoot", "rightLowerLeg", 0, -0.4),
+    bone("leftUpperLeg", "hips", 0.1, 0), bone("leftLowerLeg", "leftUpperLeg", 0, -0.4),
+    bone("leftFoot", "leftLowerLeg", 0, -0.4),
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
+    resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
+}
+
+test("forward endpoint error is independent of the clinical range verdict", () => {
+  const body = rig();
+  const solve = prepareLimbFit(body, "rightLeg");
+  assert.ok(solve);
+  const target = { point: { x: 1.9, y: -0.2, z: 0 }, bend: { x: 1.9, y: 0.9, z: 1 } };
+  const bones = body.resolve!(rest);
+  const result = solve(frame, rest, bones, target, "reach");
+  assert.ok(result.success);
+  assert.ok(Math.abs(result.value.observation.positionErrorMetres - 0.3) <= 1e-14);
+  const exact = solve(frame, rest, bones, { ...target, reach: "exact" }, "reach");
+  assert.ok(!exact.success);
+  assert.equal(exact.errors[0]?.kind, "reach");
+  const locked = rig(true);
+  const failure = prepareLimbFit(locked, "rightLeg")!(frame, rest, locked.resolve!(rest),
+    { ...target, point: { ...target.point, y: 0.3, z: 0.15 }, reach: "exact" }, "reach");
+  assert.ok(!failure.success && failure.value);
+  assert.ok(failure.errors.some((error) => error.kind === "range"));
+  assert.ok(failure.value.observation.positionErrorMetres < 1e-12);
+  assert.ok(failure.value.observation.limits.length);
+});
+
+test("the 0.4 second standing prefix keeps touchdown instants on the native step clock", () => {
+  const body = { ...rig(), human: true };
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const part: Extract<IHumanAction.Part, { type: "travel" }> = {
+    type: "travel", props: { start: "start", end: "end", arrivalFacing: "path",
+      target: { type: "world", transform: { ...frame, position: { ...frame.position, z: 0.6 } } },
+      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 } },
+  };
+  const planned = prepareTravelClock({ entry: frame, part });
+  assert.ok(planned.success);
+  const row: Reader.IAction = {
+    action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
+    role: null, overlay: null, entry: 0.4, interval: { start: 0.4, end: 1.9 },
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+    instants: [{ name: "start", filmSecond: 0.4 }, { name: "end", filmSecond: 1.9 }], events: [], decisive: null,
+  };
+  const result = prepareHumanTracks(subject, body, [{ row, parts: [part], travel: planned.value }]);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.footfalls.map((row) => row.filmSecond), [0.9, 1.4, 1.9]);
+  const end = result.value.at(1.9, false);
+  assert.equal(end.route?.root.position.z, 0.6);
+  for (const second of [1.9, 0.5, 1.4, 1, 0.9, 1.5, 1.9]) {
+    const sample = result.value.at(second, false);
+    assert.deepEqual(sample.errors, []);
+    assert.equal(sample.limbs.length, 2);
+    assert.ok(sample.limbs.every((limb) => limb.positionErrorMetres <= 0.001));
+  }
+  assert.deepEqual(result.value.at(1.9, false), end);
+});

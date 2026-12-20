@@ -9,6 +9,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMovieCompilerFinding,
   IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionTrack,
   IAutoMoviePerformanceReader as Reader,
@@ -128,17 +129,24 @@ export function prepareRootTracks(
       }
     }
     const keys = animation?.animated ? animation.at(time, left) : undefined;
-    if (keys?.pose?.frame) {
+    if (keys?.route) {
+      position = keys.route.root.position;
+      rotation = keys.route.root.rotation;
+      velocity = keys.route.velocity ?? zero;
+      angularVelocity = keys.route.angularVelocity;
+    } else if (keys?.pose?.frame) {
       position = keys.pose.frame.position;
       rotation = keys.pose.frame.rotation;
       velocity = keys.pose.velocity!;
       angularVelocity = keys.pose.angularVelocity!;
     }
     return { root: { position, rotation }, velocity, angularVelocity, travel,
+      unknownVelocity: keys?.route?.velocity === null, errors: keys?.errors ?? [],
+      limbs: keys?.limbs ?? subject.limbs,
       motion: keys?.motion ?? subject.motion, bones: keys?.bones ?? subject.bones };
   }
-  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector): { subject: Reader.ISubject; shapes: Shape[] } {
-    const state = pose(filmSecond, side === "left");
+  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
+    const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
       (animation?.groupMotion?.times.includes(filmSecond) || rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
@@ -149,7 +157,7 @@ export function prepareRootTracks(
     const world = Rigid.prepareCompose(state.root);
     const value: Reader.ISubject = {
       ...subject, ...state,
-      velocity: discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
+      velocity: unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
       angularVelocity: discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
         ? null : state.angularVelocity,
       frames: frames.map(({ frame, relative, scale }) => {
@@ -161,7 +169,7 @@ export function prepareRootTracks(
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }),
     };
-    return { subject: value, shapes: solids.map(({ shape, frame, bounds, carrier }) => {
+    return { subject: value, errors, shapes: solids.map(({ shape, frame, bounds, carrier }) => {
       const anchor = carrier && rig && state.bones && rigSite(rig, state.bones, carrier);
       const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
       return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
@@ -170,5 +178,5 @@ export function prepareRootTracks(
   const groupMotion = rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
   return { id: subject.id, sample, rows, pose, movements, groupMotion, animated: !!animation?.animated,
-    contacts: animation?.contacts ?? [] };
+    contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
 }
