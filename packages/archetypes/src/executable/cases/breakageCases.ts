@@ -61,7 +61,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "breakage-door-hinged": {
-    create: () => AutoMovieArchetypeDoor.create({ kind: "hinged" }),
+    create: () => AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 64, column: 19 },  kind: "hinged" }, 31),
     promises: [
       {
         name: "the hinged door holds at 79 J",

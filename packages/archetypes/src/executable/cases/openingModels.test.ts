@@ -2,7 +2,8 @@ import { vclose } from "@automovie/config";
 import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
@@ -57,45 +58,31 @@ function point(
 }
 
 describe("a door", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll((): void => compiler.close());
+
   test("slides on a slider or swings on a hinge, its clear opening off-centre by half the leaf", (): void => {
-    const sliding = requireArchetypeFixture(
-      AutoMovieArchetypeDoor.create(
-        { kind: "sliding", latchBackset: "2-3/4in" },
-        31,
-      ),
-    );
-    assert.equal(sliding.affordance("slide").kind, "slider");
-    for (const [hinge, sign] of [
-      ["right", -1],
-      ["left", 1],
-    ] as const) {
-      const door = requireArchetypeFixture(
-        AutoMovieArchetypeDoor.create({
+    const sliding = requireArchetypeFixture(compiler.model.product(
+      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 66, column: 7 },  kind: "sliding", latchBackset: "2-3/4in" }, 31),
+      { type: "affordances" },
+    ));
+    assert.equal(sliding.find(({ id }) => id === "slide")?.kind, "slider");
+    for (const [hinge, sign] of [["right", -1], ["left", 1]] as const) {
+      const sites = requireArchetypeFixture(compiler.model.product(
+        AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 72, column: 9 },
           kind: "hinged",
           hinge,
           nominalWidth: "3ft0in",
           nominalHeight: "6ft8in",
           nominalThickness: "1-3/4in",
-        }),
-      );
-      assert.equal(door.affordance("hinge").kind, "hinge");
-      const aperture = door.affordance("aperture");
+        }, 31),
+        { type: "affordances" },
+      ));
+      assert.equal(sites.find(({ id }) => id === "hinge")?.kind, "hinge");
+      const aperture = sites.find(({ id }) => id === "aperture");
+      assert.ok(aperture);
       near(aperture.height!, 80 * IN, `${hinge} height`);
       near(aperture.frame.translation.x, (sign * 1.75 * IN) / 2, hinge);
-    }
-  });
-
-  test("stands either hinge's clear opening on the floor in the wall's plane, the leaf's width less its thickness", (): void => {
-    for (const hinge of ["right", "left"] as const) {
-      const aperture = requireArchetypeFixture(
-        AutoMovieArchetypeDoor.create({
-          kind: "hinged",
-          hinge,
-          nominalWidth: "3ft0in",
-          nominalHeight: "6ft8in",
-          nominalThickness: "1-3/4in",
-        }),
-      ).affordance("aperture");
       assert.equal(aperture.kind, "aperture");
       exact(aperture.width!, (36 - 1.75) * IN, `${hinge} width`);
       exact(aperture.frame.translation.y, 0, `${hinge} on the floor`);
@@ -105,26 +92,34 @@ describe("a door", (): void => {
 
   test("resists opening with its carried inertia, which grows with mass while friction does not", (): void => {
     const [light, heavy] = [25, 45].map((mass: number) => {
-      const door = requireArchetypeFixture(
-        AutoMovieArchetypeDoor.create({ mass }),
-      );
+      const publication = requireArchetypeFixture(compiler.model.compile(
+        AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 96, column: 9 },  mass }, 31),
+      ));
+      const hinge = requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }))
+        .find(({ id }) => id === "hinge");
+      assert.ok(hinge);
       return {
-        door,
-        resistance: requireArchetypeFixture(
-          AutoMovieArchetypeDoor.hingeResistance(door),
-        ),
+        publication,
+        resistance: requireArchetypeFixture(compiler.model.product(publication, {
+          type: "jointResistance",
+          joint: "hinge",
+          channel: hinge.axes[0]!.channel,
+          force: publication.model.dimensions.force!,
+          site: "pull",
+        })),
       };
     });
-    const { door, resistance } = heavy!;
+    const { publication, resistance } = heavy!;
+    const door = publication.model;
     const { width, thickness, force } = door.dimensions;
-    const pin = door.affordance("hinge").frame.translation;
-    const pull = door.affordance("pull").frame.translation;
-    // The leaf alone bounds the carried inertia below, the whole door above.
-    const leaf: number =
-      (door.masses["leaf"]! * (width! ** 2 + thickness! ** 2)) / 3;
-    const whole: number = requireArchetypeFixture(
-      door.moment(pin, { x: 0, y: 1, z: 0 }),
-    );
+    const pin = door.affordances.find(({ id }) => id === "hinge")!.frame.translation;
+    const pull = door.affordances.find(({ id }) => id === "pull")!.frame.translation;
+    const leaf = (door.masses["leaf"]! * (width! ** 2 + thickness! ** 2)) / 3;
+    const whole = requireArchetypeFixture(compiler.model.product(publication, {
+      type: "moment",
+      point: pin,
+      direction: { x: 0, y: 1, z: 0 },
+    }));
     assert.ok(resistance.inertia > leaf && resistance.inertia < whole);
     near(resistance.inertia / light!.resistance.inertia, 45 / 25, "mass ratio");
     near(
@@ -136,13 +131,19 @@ describe("a door", (): void => {
   });
 
   test("refuses a sliding door's hinge resistance", (): void => {
-    const sliding = requireArchetypeFixture(
-      AutoMovieArchetypeDoor.create(
-        { kind: "sliding", latchBackset: "2-3/4in" },
-        31,
-      ),
-    );
-    assert.ok(!AutoMovieArchetypeDoor.hingeResistance(sliding).success);
+    const sliding = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingModels.test.ts", line: 135, column: 7 },  kind: "sliding", latchBackset: "2-3/4in" }, 31),
+    ));
+    const slide = requireArchetypeFixture(compiler.model.product(sliding, { type: "joints" }))
+      .find(({ id }) => id === "slide");
+    assert.ok(slide);
+    assert.ok(!compiler.model.product(sliding, {
+      type: "jointResistance",
+      joint: slide.id,
+      channel: slide.axes[0]!.channel,
+      site: "pull",
+      force: sliding.model.dimensions.force!,
+    }).success);
   });
 });
 

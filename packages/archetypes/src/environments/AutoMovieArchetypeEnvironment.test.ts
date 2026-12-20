@@ -16,7 +16,6 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
-import { deriveArchetypeSeed } from "../internal/seeded-parameters/deriveArchetypeSeed";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 type Views = Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>;
@@ -53,8 +52,7 @@ function prepare() {
       {
         id: "house",
         place: { offset: { x: 0, y: 0, z: 0 } },
-        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: requireArchetypeFixture(
-          AutoMovieArchetypeEnvironment.building(
+        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 55, column: 132 },
             {
               type: "levels",
               levels: [
@@ -71,9 +69,7 @@ function prepare() {
                 },
               ],
             },
-            deriveArchetypeSeed(5, "set/house"),
           ),
-        ),
       },
       {
         id: "wardrobe",

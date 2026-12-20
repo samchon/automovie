@@ -1,34 +1,54 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelChoice } from "@automovie/interface";
+import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
-import type { IDoorChoices } from "./IDoorChoices";
 import { declareDoor } from "./declareDoor";
 
-/** Draw and compile a framed door with a moving leaf and its hardware. */
+/** Declare a framed door with a moving leaf and its hardware. */
 export function createDoorArchetype(
-  params: AutoMovieArchetypeDoor.IParams = {},
+  params: AutoMovieArchetypeDoor.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeDoor.Affordance,
+  joint: "leaf" | "hinge" = "hinge",
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeDoor.Affordance | "leaf",
   AutoMovieArchetypeDoor.Dimension
 > {
   const latchBackset: IAutoMovieModelChoice<
     AutoMovieArchetypeDoor.Dimension,
     AutoMovieArchetypeDoor.Backset
   > = { value: params.latchBackset, options: DOOR_SIZES.backset };
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeDoor.Dimension,
-    IDoorChoices
-  >({
+  const { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
+  const bands = (hardware: keyof typeof DOOR_BANDS) => {
+    const { mass: stockMass, force: stockForce, ...rest } = DOOR_BANDS[hardware];
+    return {
+      ...rest,
+      ...(mass === undefined ? { mass: stockMass! } : {}),
+      ...(force === undefined ? { force: stockForce! } : {}),
+    };
+  };
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeDoor.Dimension> = {
     family: "door",
     units: DOOR_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset },
+    limits: {
+      ...(params.hardware === "knob" ? {
+        grip: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob diameter" },
+        projection: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob centre projection" },
+        latchTurn: { minimum: 0, maximum: null, open: "minimum", unit: "degrees", source: "Positive spindle travel" },
+      } : {}),
+      ...(params.hardware === "plate" ? {
+        backset: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive plate centre inset" },
+      } : {}),
+      ...(mass === undefined ? {} : {
+        mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "Positive authored mass of the framed assembly" },
+      }),
+      ...(force === undefined ? {} : {
+        force: { minimum: 0, maximum: 22.2, unit: "N", source: "2010 ADA Standards 404.2.9, interior door opening force" },
+      }),
+    },
     choices: {
       hinge: {
         value: params.hinge ?? "right",
@@ -52,23 +72,22 @@ export function createDoorArchetype(
                 value: params.hardware ?? "lever",
                 options: {
                   lever: {
-                    bands: DOOR_BANDS.lever,
+                    bands: bands("lever"),
                     choices: {
                       latchBackset,
                       lever: { value: params.lever, options: DOOR_SIZES.lever },
                     },
                   },
-                  knob: { bands: DOOR_BANDS.knob, choices: { latchBackset } },
-                  plate: { bands: DOOR_BANDS.plate },
+                  knob: { bands: bands("knob"), choices: { latchBackset } },
+                  plate: { bands: bands("plate") },
                 },
               },
             },
           },
-          sliding: { bands: DOOR_BANDS.sliding, choices: { latchBackset } },
+          sliding: { bands: bands("sliding"), choices: { latchBackset } },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareDoor(dimensions.value, params.id));
+  };
+  return declareDoor(params, draw, joint);
 }

@@ -1,10 +1,10 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieHingeResistance,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CREATE_DOOR_MEASURES_BREAKING } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
@@ -45,37 +45,17 @@ export namespace AutoMovieArchetypeDoor {
    *   sizes, a latch's backset, a lever's style and any dimension the author
    *   fixes.
    * @param seed The seed that draws each size and style not given and every
-   *   dimension left free inside its band; absent, the first of each list and
-   *   the middle of each band.
-   * @returns The admitted model or findings about the authored inputs.
+   *   dimension left free inside its band. An environment can provide it.
+   * @returns The model declaration for compiler.model.
    */
   export function create(
-    params: AutoMovieArchetypeDoor.IParams | undefined = undefined,
+    params: AutoMovieArchetypeDoor.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDoor.Affordance,
     AutoMovieArchetypeDoor.Dimension
   > {
     return createDoorArchetype(params, seed);
-  }
-
-  /**
-   * Read a hinged door's moving inertia and effective opening resistance.
-   *
-   * The drawn opening force is the continuous force at the pull. Represent it
-   * as an equivalent constant dry-friction torque about the hinge.
-   *
-   * @param door An admitted door from `create`, at rest.
-   * @returns Inertia and opposing torque for a hinged door, or a finding
-   *   identifying the missing hinge of a sliding door.
-   */
-  export function hingeResistance(
-    door: AutoMovieArchetype<Affordance, Dimension>,
-  ): AutoMovieArchetype.IAdmission<IAutoMovieHingeResistance> {
-    return door.jointResistance("hinge", {
-      force: door.dimensions.force!,
-      at: "pull",
-    });
   }
 
   /** Prototype impact threshold in joules for releasing a hinged leaf. */
@@ -116,6 +96,7 @@ export namespace AutoMovieArchetypeDoor {
    */
   export type Affordance =
     | "hinge"
+    | "leaf"
     | "slide"
     | "aperture"
     | "pull"
@@ -184,7 +165,7 @@ export namespace AutoMovieArchetypeDoor {
    * and style, and any remaining free dimension fixed to a value inside its
    * band.
    */
-  export type IParams = IHingedParams | ISlidingParams;
+  export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
 
   /** A hinged leaf, selected by its hardware. */
   export type IHingedParams = ILeverParams | IKnobParams | IPlateParams;
@@ -205,6 +186,12 @@ export namespace AutoMovieArchetypeDoor {
 
     /** Knob hardware. */
     hardware: "knob";
+    /** Knob diameter in metres. */
+    grip: number;
+    /** Centre offset from the face in metres. */
+    projection: number;
+    /** Turn required to retract the latch in degrees. */
+    latchTurn: number;
 
     /** A knob has no lever style. */
     lever?: never;
@@ -217,6 +204,8 @@ export namespace AutoMovieArchetypeDoor {
 
     /** Push plate and pull bar hardware. */
     hardware: "plate";
+    /** Pull and push plate centre from the leaf edge, metres. */
+    backset: number;
 
     /** A plate has no latch, so no backset. */
     latchBackset?: never;

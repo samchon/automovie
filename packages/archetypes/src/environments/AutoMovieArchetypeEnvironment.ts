@@ -404,15 +404,15 @@ export namespace AutoMovieArchetypeEnvironment {
    * pointing from the first room toward the second or outdoors.
    *
    * @param props Floor plans or an exterior shell.
-   * @param seed Draws the doors, each from its own name.
-   * @returns The building or mass declaration, or the findings of a door that
-   *   cannot be drawn. Placement reports plan, opening and orientation findings.
+   * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
+   * @returns The building or mass declaration. The compiler validates its openings.
    */
   export function building(
+    location: IAutoMovieCompilerLocation,
     props: IBuildingProps,
     seed?: number,
   ): ReturnType<typeof declareEnvironmentBuilding> {
-    return declareEnvironmentBuilding(props, seed);
+    return declareEnvironmentBuilding(location, props, seed);
   }
 
   /**

@@ -9,13 +9,13 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hinged-clear-opening": {
     create: () =>
-      AutoMovieArchetypeDoor.create({
+      AutoMovieArchetypeDoor.create({ location: { file: "src/executable/cases/openingCases.ts", line: 12, column: 7 },
         kind: "hinged",
         hinge: "left",
         nominalWidth: "3ft0in",
         nominalHeight: "6ft8in",
         nominalThickness: "1-3/4in",
-      }),
+      }, 31),
     promises: [
       {
         name: "an opened leaf leaves 34 1/4 in clear of its 3 ft width",

@@ -206,8 +206,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
     },
     {
       id: "house",
-      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 210, column: 7 }, content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.building(
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 210, column: 7 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 209, column: 130 },
           {
             type: "levels",
             levels: [
@@ -282,9 +281,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
               },
             ],
           },
-          seedOf("site", "house", 5),
         ),
-      ),
     },
     {
       id: "living",
@@ -344,8 +341,7 @@ function gatehouse(
   return {
     id,
     place: { offset: { x, y, z } },
-    type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 348, column: 5 }, content: requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.building(
+    type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 348, column: 5 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 344, column: 128 },
         {
           type: "levels",
           levels: [
@@ -372,7 +368,6 @@ function gatehouse(
         },
         seed,
       ),
-    ),
   };
 }
 

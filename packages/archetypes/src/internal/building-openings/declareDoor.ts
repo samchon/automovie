@@ -1,23 +1,20 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { TWICE } from "../model-laws/TWICE";
 import { CREATE_DOOR_MEASURES_BREAKING } from "./CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_PLATE as PLATE } from "./CREATE_DOOR_MEASURES_PLATE";
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_HEIGHT";
 import { CREATE_DOOR_MEASURES_PULL as PULL } from "./CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HEIGHT";
 import { DOOR_BAR as BAR } from "./DOOR_BAR";
-import type { IDoorChoices } from "./IDoorChoices";
 
 /**
  * A leaf in a frame of two jambs and a head. A sliding frame has no jamb on the
@@ -27,55 +24,33 @@ import type { IDoorChoices } from "./IDoorChoices";
  * stays.
  */
 export function declareDoor(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDoor.Dimension,
-    IDoorChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeDoor.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeDoor.Dimension>,
+  joint: "leaf" | "hinge",
 ): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeDoor.Affordance,
+  AutoMovieArchetypeDoor.Affordance | "leaf",
   AutoMovieArchetypeDoor.Dimension
 > {
-  const { kind, hinge, hardware } = dimensions.choices;
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDoor.Dimension, number>
-  >;
-  const { width, height, thickness, backset, grip, projection } = values;
-  const sliding: boolean = kind === "sliding";
-  const turns: boolean = hardware === "lever" || hardware === "knob";
-  const grasp: number =
-    dimensions.values.hardwareHeight ?? CREATE_DOOR_MEASURES_PULL_HEIGHT;
+  type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeDoor.Dimension>;
+  type Length = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeDoor.Dimension>;
+  const { kind = "hinged", hinge = "right", id = "door", location } = params;
+  const hardware = kind === "sliding" ? undefined : params.hardware ?? "lever";
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const backset = { dimension: "backset" } as const;
+  const grip = { dimension: "grip" } as const;
+  const sliding = kind === "sliding";
+  const turns = hardware === "lever" || hardware === "knob";
+  const grasp: Length = hardware === "plate" ? CREATE_DOOR_MEASURES_PULL_HEIGHT : { dimension: "hardwareHeight" };
   // The hinges' side, toward which a sliding leaf runs.
   const side = hinge === "right"
     ? ({ sign: 1, hinge: "max", latch: "min", pin: "min" } as const)
     : ({ sign: -1, hinge: "min", latch: "max", pin: "max" } as const);
 
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      {
-        width,
-        height,
-        thickness,
-        backset,
-        grip,
-        projection,
-        hardwareHeight: grasp,
-      },
-    );
-  // The room an open leaf keeps of its own opening: a sliding leaf's 0.1 m, a
-  // hinged leaf's thickness.
-  const opening: number = law([
-    { factor: 1, powers: { width: 1 } },
-    sliding ? { factor: -0.1 } : { factor: -1, powers: { thickness: 1 } },
-  ]);
-  const middle: number = law([
-    sliding
-      ? { factor: -side.sign * 0.05 }
-      : { factor: -side.sign * 0.5, powers: { thickness: 1 } },
-  ]);
+  const obstruction: Length = sliding ? 0.1 : thickness;
+  const opening: Length = { operator: "-", left: width, right: obstruction };
+  const middle: Length = { operator: "*", left: -side.sign * 0.5, right: obstruction };
   const inward: IAutoMovieVector3 = { x: side.sign, y: 0, z: 0 };
   const jambs = (
     [
@@ -89,19 +64,14 @@ export function declareDoor(
   ] as const;
 
   // From the latch edge toward the hinges: the backset, and there a lever's arm.
-  const axis: number = law([{ factor: side.sign, powers: { backset: 1 } }]);
-  const tip: number = turns
-    ? law([
-        { factor: side.sign, powers: { backset: 1 } },
-        { factor: side.sign, powers: { grip: 1 } },
-      ])
-    : 0;
+  const axis: Length = { operator: "*", left: side.sign, right: backset };
+  const tip: Length = { operator: "*", left: side.sign, right: { operator: "+", left: backset, right: grip } };
 
   /** The hardware's axis on one face, so high and so far off the face. */
   const at = (
     edge: "min" | "max",
-    offset: { x?: number; y: number; z?: number },
-  ): IAutoMovieModelAnchor => ({
+    offset: { x?: Length; y: Length; z?: Length },
+  ): Node<IAutoMovieModelAnchor> => ({
     part: "leaf",
     align: { x: side.latch, y: "min", z: edge },
     offset: {
@@ -111,18 +81,15 @@ export function declareDoor(
     },
   });
 
-  const parts: IAutoMovieModelElement[] = [
+  const parts: Node<IAutoMovieModelElement>[] = [
     ...jambs.map(
-      (jamb): IAutoMovieModelElement => ({
+      (jamb): Node<IAutoMovieModelElement> => ({
         id: jamb.id,
         color: FRAME,
         shape: {
           type: "box",
           width: JAMB,
-          height: law([
-            { factor: 1, powers: { height: 1 } },
-            { factor: JAMB },
-          ]),
+          height: { operator: "+", left: height, right: JAMB },
           depth: 0.1,
         },
       }),
@@ -138,10 +105,10 @@ export function declareDoor(
       shape: { type: "box", width, height, depth: thickness },
     },
   ];
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: Node<IAutoMovieModelConnection>[] = [
     { parent: { part: null }, child: { part: "leaf", align: { y: "min" } } },
     ...jambs.map(
-      (jamb): IAutoMovieModelConnection => ({
+      (jamb): Node<IAutoMovieModelConnection> => ({
         parent: { part: "leaf", align: { x: jamb.of, y: "min" } },
         child: { part: jamb.id, align: { x: jamb.on, y: "min" } },
       }),
@@ -151,7 +118,7 @@ export function declareDoor(
       child: { part: "head", align: { y: "min" } },
     },
   ];
-  const sites: IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>[] = [
+  const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>>[] = [
     {
       id: "aperture",
       kind: "aperture",
@@ -165,7 +132,7 @@ export function declareDoor(
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
-      const off: number = law([{ factor: out, powers: { projection: 1 } }]);
+      const off: Length = { operator: "*", left: out, right: { dimension: "projection" } };
       latched.push(`${face}-stem`, `${face}-grip`);
       parts.push({
         id: `${face}-stem`,
@@ -195,7 +162,7 @@ export function declareDoor(
           color: METAL,
           shape: {
             type: "sphere",
-            radius: law([{ factor: 0.5, powers: { grip: 1 } }]),
+            radius: { operator: "/", left: grip, right: 2 },
           },
         });
         connections.push({
@@ -218,7 +185,7 @@ export function declareDoor(
         },
         ...(hardware === "lever"
           ? {
-              aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: BAR }),
+              aperture: 2 * BAR,
               length: grip,
             }
           : { aperture: grip }),
@@ -250,15 +217,7 @@ export function declareDoor(
         depth: PLATE.height,
       });
     } else {
-      const off: number = AutoMovieCoreModelCompiler.derive(
-        {
-          terms: [
-            { factor: 1, powers: { out: 1, clearance: 1 } },
-            { factor: 1, powers: { out: 1, bar: 1 } },
-          ],
-        },
-        { out, clearance: PULL.clearance, bar: BAR },
-      );
+      const off = out * (PULL.clearance + BAR);
       fixed.push(`${face}-bar`);
       parts.push({
         id: `${face}-bar`,
@@ -267,17 +226,11 @@ export function declareDoor(
           type: "strut",
           radius: BAR,
           from: at(edge, {
-            y: law([
-              { factor: 1, powers: { hardwareHeight: 1 } },
-              { factor: -PULL.length / 2 },
-            ]),
+            y: { operator: "-", left: grasp, right: PULL.length / 2 },
             z: off,
           }),
           to: at(edge, {
-            y: law([
-              { factor: 1, powers: { hardwareHeight: 1 } },
-              { factor: PULL.length / 2 },
-            ]),
+            y: { operator: "+", left: grasp, right: PULL.length / 2 },
             z: off,
           }),
         },
@@ -292,16 +245,18 @@ export function declareDoor(
           axes: "model",
           facing: { out: outward, along: UP },
         },
-        aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: BAR }),
+        aperture: 2 * BAR,
         length: PULL.length,
       });
     }
   }
 
   return {
+    type: "model",
+    location,
     id,
     name: sliding ? "sliding door" : "hinged door",
-    dimensions,
+    draw,
     parts,
     connections,
     sites,
@@ -319,7 +274,7 @@ export function declareDoor(
             rides: null,
           }
         : {
-            id: "hinge",
+            id: joint,
             kind: "hinge",
             at: {
               part: "leaf",
@@ -330,7 +285,7 @@ export function declareDoor(
                 along: { x: -side.sign, y: 0, z: 0 },
               },
             },
-            travel: values.swing,
+            travel: { dimension: "swing" },
             carries: fixed,
             rides: null,
           },
@@ -347,7 +302,7 @@ export function declareDoor(
                   along: inward,
                 },
               },
-              travel: values.latchTurn,
+              travel: { dimension: "latchTurn" } as const,
               carries: latched,
             },
           ]
@@ -357,7 +312,7 @@ export function declareDoor(
       ? {}
       : { fragments: [{ id: "leaf", parts: [...fixed, ...latched] }] }),
     physics: {
-      mass: values.mass,
+      mass: { dimension: "mass" },
       material: "composite",
       acoustic: "wood",
       ...(sliding

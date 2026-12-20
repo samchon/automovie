@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { deriveArchetypeSeed } from "../internal/seeded-parameters/deriveArchetypeSeed";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
@@ -70,12 +69,9 @@ function compose(
 function declare(
   props: AutoMovieArchetypeEnvironment.IBuildingProps = HOUSE,
 ): IAutoMovieEnvironmentContent {
-  return requireArchetypeFixture(
-    AutoMovieArchetypeEnvironment.building(
+  return AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 72, column: 10 },
       props,
-      deriveArchetypeSeed(5, "town/house"),
-    ),
-  );
+    );
 }
 
 function stand(): IAutoMovieCompiledEnvironment {
@@ -192,9 +188,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     const draw = (
       door?: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening>,
     ) =>
-      requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.building(house(door), 5),
-      );
+      AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 191, column: 7 }, house(door), 5);
     const built = (
       door?: Partial<AutoMovieArchetypeEnvironment.IBuildingDoorOpening>,
     ) => {
@@ -451,7 +445,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
         },
       ],
     };
-    const family = AutoMovieArchetypeEnvironment.building({
+    const invalid = AutoMovieArchetypeEnvironment.building({ file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 448, column: 21 }, {
       ...base,
       levels: [
         {
@@ -465,9 +459,15 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
         },
       ],
     }, 5);
+    const family = compose([{
+      id: "house",
+      type: "place",
+      location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 462, column: 21 },
+      content: invalid,
+    }]);
     assert.ok(!family.success);
     assert.equal(family.errors.length, 1);
-    assert.equal(family.errors[0]!.archetype, "door");
+    assert.match(family.errors[0]!.path, /door.*latchTurn/);
     const far = compose([
       {
         id: "house",
