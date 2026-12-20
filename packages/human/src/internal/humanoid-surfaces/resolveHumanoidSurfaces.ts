@@ -27,6 +27,7 @@ import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
+import { regionSurfaceRay } from "./regionSurfaceRay";
 import { resolveHumanoidSurfaceCentred } from "./resolveHumanoidSurfaceCentred";
 import { resolveHumanoidSurfaceMedian } from "./resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
@@ -63,10 +64,10 @@ export function resolveHumanoidSurfaces(
       name,
       def.station,
     );
+    const ray = regionSurfaceRay(name, origin, def.direction,
+      (o, d) => exit(def.station.bone, o, d));
     const hit: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = surface(
-      def.station.bone,
-      origin,
-      def.direction,
+      def.station.bone, ray.origin, ray.direction,
     );
     regions[name] = local(def.station.bone, hit.point, hit.normal);
   }

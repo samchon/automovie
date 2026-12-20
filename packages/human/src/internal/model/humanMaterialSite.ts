@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
 
@@ -120,7 +121,8 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
         } else start = V.prepareLerp(origin, end)(region.station.share);
         direction = unit(region.direction);
       }
-      const hit = exit(start, direction);
+      const ray = regionSurfaceRay(site, start, direction, (o, d) => exit(o, d).point);
+      const hit = exit(ray.origin, ray.direction);
       // The station defines the ray. The sloped facet defines the contact plane.
       // Trimesh b185452cfbb1 ray/ray_triangle.py:232-290 retains the triangle
       // with each forward crossing. See tests/test_ray_upstream.py:35-54.
@@ -131,7 +133,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       };
       const a = vertex(0);
       const normal = unit(V.cross(V.subtract(vertex(1), a), V.subtract(vertex(2), a)));
-      if (!(V.dot(normal, direction) > 0)) throw new Error(`No outward exit for ${site}.`);
+      if (!(V.dot(normal, ray.direction) > 0)) throw new Error(`No outward exit for ${site}.`);
       return { success: true, value: {
         bone, point: V.subtract(hit.point, origin), normal, forward: tangent(reference, normal),
       } };
