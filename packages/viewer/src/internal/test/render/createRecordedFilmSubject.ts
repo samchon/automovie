@@ -1,9 +1,6 @@
-import { AutoMovieCoreEditorial } from "@automovie/core";
 import type {
   IAutoMovieFilmOptics,
-  IAutoMovieSequence,
-  IAutoMovieShot,
-  IAutoMovieTransition,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderDrawFilm,
@@ -27,7 +24,7 @@ import * as THREE from "three";
  */
 export function createRecordedFilmSubject(props: {
   /** The transition into shot B, or null for a hard cut. */
-  transition: IAutoMovieTransition | null;
+  transition: IAutoMovieSequenceDisplay["shots"][number]["transition"];
 
   /** Whether the subject supplies `seekShot`. */
   seekShot: boolean;
@@ -36,7 +33,7 @@ export function createRecordedFilmSubject(props: {
   optics: boolean;
 }): createRecordedFilmSubject.IDouble {
   const calls: createRecordedFilmSubject.ICall[] = [];
-  const sequence: IAutoMovieSequence = {
+  const sequence: IAutoMovieSequenceDisplay = {
     id: "seq",
     name: null,
     fps: 24,
@@ -55,6 +52,7 @@ export function createRecordedFilmSubject(props: {
   hero.position.set(-1, 0, -5);
   scene.add(hero);
   const start: number = props.transition === null ? 2 : 1;
+  const runtime: number = props.transition === null ? 6 : 5;
   function show(shot: string): void {
     hero.position.x = shot === "shot:a" ? -1 : 1;
     scene.updateMatrixWorld(true);
@@ -63,15 +61,18 @@ export function createRecordedFilmSubject(props: {
     {
       scene,
       camera: new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100),
-      durationSeconds: props.transition === null ? 6 : 5,
+      durationSeconds: runtime,
       fps: 24,
       width: 64,
       height: 36,
       sequence,
-      cut: AutoMovieCoreEditorial.sequenceTimeline(sequence, [
-        shot("shot:a", 3),
-        shot("shot:b", 4),
-      ]),
+      cut: {
+        runtime,
+        entries: [
+          { entry: 0, shot: "shot:a", start: 0, played: 2, offset: 1 },
+          { entry: 1, shot: "shot:b", start, played: 4, offset: 0 },
+        ],
+      },
       seek: async (seconds: number): Promise<void> => {
         calls.push({ name: "seek", shot: null, numbers: [seconds] });
         show(seconds < start ? "shot:a" : "shot:b");
@@ -114,20 +115,6 @@ export function createRecordedFilmSubject(props: {
       dispose: (): void => {},
     };
   return { subject, calls };
-}
-
-/** An authored empty-motion shot of the given id and length. */
-function shot(id: string, duration: number): IAutoMovieShot {
-  return {
-    id,
-    name: null,
-    scene: "scene-room",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  };
 }
 
 /** Types of the recording film subject. */

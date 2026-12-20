@@ -10,7 +10,7 @@ describe("setViewerTransportSpeed", (): void => {
       options: {
         place: (): void => {},
         available: { start: 0, end: 4 },
-        fps: 10,
+        frameRate: { numerator: 10, denominator: 1 },
         ...(speeds === undefined ? {} : { speeds }),
       },
       rate: 1,

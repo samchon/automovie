@@ -31,7 +31,7 @@ describe("playViewerTransport", (): void => {
             placed.push(at);
           },
           available: { start: 0, end: 4 },
-          fps: 10,
+          frameRate: { numerator: 10, denominator: 1 },
           now: (): number => 500,
           ...(audio === undefined ? {} : { audio }),
         },

@@ -15,7 +15,7 @@ describe("seekViewerTransport", (): void => {
   function drive(place: (seconds: number) => void): IDriven {
     return {
       state: {
-        options: { place, available: { start: 1, end: 4 }, fps: 10 },
+        options: { place, available: { start: 1, end: 4 }, frameRate: { numerator: 10, denominator: 1 } },
         rate: 1,
         wall: 0,
         origin: 1,
