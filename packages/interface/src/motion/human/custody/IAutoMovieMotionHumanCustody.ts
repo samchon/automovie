@@ -108,13 +108,22 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionFrameTargetProportional.IDistance;
 
   /**
-   * A slack tie from a placed prop to a frame (a bond, a leash), within a
-   * length.
+   * Limit the distance from the placed socket (`via`, or the prop origin
+   * when omitted) to a second moving frame. The limit applies continuously
+   * from first bearing at `time`, including any hold before release, until
+   * the prop is taken off or the performance ends.
+   *
+   * This constrains two positions. It grants no second grip or attachment
+   * and makes no claim about the orientation of the far end.
    */
   export interface IBond {
     /** The frame the tie runs to. */
     to: IAutoMovieMotionFrameTarget;
-    /** The tie's length, metres. */
+    /**
+     * Maximum separation of the two positions in metres, inclusive.
+     *
+     * @minimum 0
+     */
     length: number;
   }
 
