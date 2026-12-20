@@ -1,21 +1,18 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreArticulation, AutoMovieCoreValidation } from "@automovie/core";
-import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieConstraintValidation,
   IAutoMovieFitHumanPhysicalStandingPose,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieCompilerInspection,
+  IAutoMovieHumanInput,
+  IAutoMoviePerformanceReader,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,7 +23,7 @@ import {
 
 import { createPhysicalBalanceInput } from "../internal/createPhysicalBalanceInput";
 import { PhysicalSupportFixtures } from "../internal/engine/PhysicalSupportFixtures";
-import { motionHumanLaw } from "../internal/motions/motionHumanLaw";
+import { motionHumanFrame } from "../internal/motions/motionHumanFrame";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
 
 /** A declared starting stance. The canonical neutral pose is an onset control. */
@@ -190,52 +187,71 @@ export namespace preparePhysicalSupportInput {
    * Read halfway between the settled event and the film end. Use the displayed
    * bone frames as projection targets and keep both pose observations.
    */
-  export function stand(human: IAutoMovieMotionHumanBody): IStand {
-    const { profile }: IAutoMovieMotionHumanBody = human;
-    const film: motionHumanLaw.IFilm = motionHumanLaw.perform(
-      "physical-support-geometry",
-      [{ subject: profile.id, body: human }],
-      AutoMovieMotionHumanChain.subject(profile.id).play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 1, sway: 0 },
-      }),
-    );
-    const settled: number = motionHumanLaw.event(film, "settled", profile.id);
-    const seconds: number = settled + (film.end - settled) / 2;
-    if (!(seconds > settled && seconds < film.end))
+  export function stand(
+    compiler: AutoMovieCompiler,
+    human: IAutoMovieHumanInput,
+    profile: IAutoMoviePhysicalProfile,
+  ): IStand {
+    const { location } = human;
+    const scene = compiler.model.product(human, { type: "scene" });
+    if (!scene.success) throw new Error(JSON.stringify(scene.errors));
+    if (!scene.value.skeleton) throw new Error("Stand requires an articulated skeleton");
+    const prepared: ReturnType<typeof compiler.motion.prepare> =
+      compiler.motion.prepare({
+        type: "performance",
+        id: "physical-support-geometry",
+        location,
+        performers: [{
+          id: profile.id,
+          location,
+          seed: "physical-support-geometry",
+          source: {
+            type: "spawn",
+            subject: human,
+            frame: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+          profile: { proficiency: { type: "level", level: "trained" } },
+          actions: AutoMovieMotionHumanChain.subject(profile.id).play({
+            id: "stand", location,
+            ...AutoMovieMotionHumanEveryday.stand({ hold: 1, sway: 0 }),
+          }).actions,
+        }],
+      }, {
+        keypoints: [profile.id],
+      });
+    if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
+    const film: IAutoMoviePerformanceReader = prepared.value;
+    const settled: number | undefined = film.events.find(
+      (event) => event.performer === profile.id && event.name === "settled",
+    )?.filmSecond;
+    if (settled === undefined) throw new Error("Public Stand never settled");
+    const seconds: number = settled + (film.interval.end - settled) / 2;
+    if (!(seconds > settled && seconds < film.interval.end))
       throw new Error("Public Stand has no post-settle interval");
-    const bones: IAutoMovieResolvedBones = film.bones(profile.id)(seconds);
-    const poses: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
-      profile.segments.map(
-        (
-          segment: IAutoMoviePhysicalSegment,
-        ): [string, IAutoMovieRigidTransform] => {
-          const bone: IAutoMovieResolvedBone | undefined =
-            bones[
-              AutoMovieGeometryBoneIndex[segment.bone as AutoMovieHumanoidBone]
-            ];
-          if (!bone) throw new Error(`Public Stand is missing ${segment.bone}`);
-          return [
-            segment.bone,
-            { position: bone.worldPosition, rotation: bone.worldRotation },
-          ];
-        },
-      ),
-    );
-
+    const sample: ReturnType<typeof film.read> = film.read({ filmSecond: seconds });
+    if (!sample.success) throw new Error(JSON.stringify(sample.errors));
+    const actor: IAutoMoviePerformanceReader.ISubject = sample.value.performers[0]!;
+    if (!actor.motion) throw new Error("Public Stand is missing its articulated pose");
+    if (!actor.bones) throw new Error("Public Stand is missing its displayed bones");
+    motionHumanFrame(actor.bones, `${profile.id} at ${seconds} s`);
+    const poses: Record<string, IAutoMovieRigidTransform> = {};
+    for (const bone of actor.bones)
+      if (bone)
+        poses[bone.bone] = { position: bone.worldPosition, rotation: bone.worldRotation };
+    for (const segment of profile.segments)
+      if (!poses[segment.bone]) throw new Error(`Public Stand is missing ${segment.bone}`);
     const observation: IStand["observation"] = {
       seconds,
       settled,
-      duration: film.end,
-      clinical: AutoMovieCoreValidation.validatePoseResult(
-        film.performance.pose(profile.id)(seconds),
-        human.skeleton,
-      ),
-      authored: observePhysicalPose(profile, poses),
+      duration: film.interval.end,
+      clinical: compiler.motion.validatePose(actor.motion.pose, scene.value.skeleton),
+      authored: observePhysicalPose(compiler.motion.inspection, profile, poses),
     };
-    const fit: ReturnType<typeof AutoMovieHumanPhysicalStandingPose.fit> =
-      AutoMovieHumanPhysicalStandingPose.fit({
+    const fit: ReturnType<typeof compiler.motion.fitStanding> =
+      compiler.motion.fitStanding({
         profile,
         targets: poses,
         floor: 0,
@@ -254,6 +270,7 @@ export namespace preparePhysicalSupportInput {
       return { profile, observation };
     }
     const strict: IPhysicalPoseObservation = observePhysicalPose(
+      compiler.motion.inspection,
       profile,
       targets,
     );
@@ -272,6 +289,7 @@ export namespace preparePhysicalSupportInput {
  * pose.
  */
 function observePhysicalPose(
+  inspection: IAutoMovieCompilerInspection,
   profile: IAutoMoviePhysicalProfile,
   poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): IPhysicalPoseObservation {
@@ -295,13 +313,10 @@ function observePhysicalPose(
       ),
     );
     if (error > anchor.error) anchor = { joint: joint.id, error };
-    for (const {
-      axis,
-      violation,
-    } of AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint)(
-      parent,
-      child,
-    ))
+    const measured: ReturnType<typeof inspection.jointLimits> =
+      inspection.jointLimits(joint, parent, child);
+    if (!measured.success) throw new Error(JSON.stringify(measured.errors));
+    for (const { axis, violation } of measured.value)
       if (violation > rom.violation) rom = { joint: joint.id, axis, violation };
   }
   const carrierGaps: IPhysicalPoseObservation["carrierGaps"] = {};

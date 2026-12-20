@@ -55,7 +55,7 @@ export async function readMotionArchive(
     });
     return [
       times.length,
-      audit.value.some(({ condition }) => condition === JSON.stringify(["human-balance", "actor"])),
+      audit.value.some(({ condition }) => condition[0] === "human-balance" && condition[1] === "actor"),
       decoded.tracks.some(({ performer, joint }) => performer === "actor" && joint !== "root"),
       !track.filmSeconds.includes(interval.start + 0.125),
       ...recorded,

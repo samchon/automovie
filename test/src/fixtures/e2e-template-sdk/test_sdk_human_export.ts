@@ -118,10 +118,10 @@ export async function test_sdk_human_export(): Promise<void> {
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
     assert.ok(Math.abs(after.position.z - before.position.z - shift) < 1e-12);
   }
-  const polygon: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
-    compiler.model.product(edited, { type: "polygon" });
-  if (!polygon.success) assert.fail(JSON.stringify(polygon.errors));
-  assert.ok(polygon.value.skeleton);
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
+    compiler.model.product(edited, { type: "scene" });
+  if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+  assert.ok(scene.value.skeleton);
   const take: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare({
     type: "performance", id: "sdk-human-export", location,
     performers: [{
@@ -177,7 +177,7 @@ export async function test_sdk_human_export(): Promise<void> {
   const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
-    skeleton: polygon.value.skeleton,
+    skeleton: scene.value.skeleton,
     body: null,
     materials: [],
     asset: null,

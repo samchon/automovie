@@ -6,7 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieFootfallPattern,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieHumanInput,
   IAutoMoviePhysicalProfile,
   IAutoMovieCompilerInspection,
   IAutoMoviePhysicalFrame,
@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { PhysicalModelFixtures } from "../internal/engine/PhysicalModelFixtures";
-import { motionHumanBody } from "../internal/human/motionHumanBody";
+import { sdkBody } from "../fixtures/e2e-template-sdk/internal/sdkBody";
 import { preparePhysicalSupportInput } from "./preparePhysicalSupportInput";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
 
@@ -66,13 +66,14 @@ type Case = {
 async function main(): Promise<void> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    await qualify(compiler.motion.inspection);
+    await qualify(compiler);
   } finally {
     compiler.close();
   }
 }
 
-async function qualify(inspection: IAutoMovieCompilerInspection): Promise<void> {
+async function qualify(compiler: AutoMovieCompiler): Promise<void> {
+  const inspection: IAutoMovieCompilerInspection = compiler.motion.inspection;
   const selection: string = process.argv[2] ?? "";
   if (
     process.argv.length !== 3 ||
@@ -83,12 +84,14 @@ async function qualify(inspection: IAutoMovieCompilerInspection): Promise<void> 
     );
   const failures: string[] = [];
   const prepare: number = performance.now();
-  const human: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const human: IAutoMovieHumanInput = sdkBody("m-average");
+  const physical = compiler.model.product(human, { type: "profile" });
+  if (!physical.success) throw new Error(JSON.stringify(physical.errors));
   const control: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
   const providerPreparationMs: number = performance.now() - prepare;
   console.log(JSON.stringify({ selection, providerPreparationMs }));
-  for (const profile of [human.profile, control]) {
-    const canonical: boolean = profile === human.profile;
+  for (const profile of [physical.value, control]) {
+    const canonical: boolean = profile === physical.value;
     let stand: preparePhysicalSupportInput.IStand | undefined;
     const cases: Case[] = [{ name: "quiet", duration: 1, impulse: 0 }];
     if (selection === "onset" && canonical)
@@ -104,7 +107,7 @@ async function qualify(inspection: IAutoMovieCompilerInspection): Promise<void> 
       const cpu: NodeJS.CpuUsage = process.cpuUsage();
       try {
         if (canonical && selection !== "onset")
-          stand ??= preparePhysicalSupportInput.stand(human);
+          stand ??= preparePhysicalSupportInput.stand(compiler, human, profile);
         const {
           input,
           body,
