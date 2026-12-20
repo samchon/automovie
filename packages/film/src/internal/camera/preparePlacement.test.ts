@@ -1,6 +1,6 @@
 import { vclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera } from "@automovie/interface";
+import type { IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -40,11 +40,19 @@ function sample(filmSecond: number, x: number): IAutoMoviePerformanceReader.ISam
 }
 
 test("a move uses both current compositions only inside the shot-local interval", (): void => {
-  const plan: ReturnType<typeof preparePlacement> = preparePlacement(move, inputs, gate, 10, [10, 14]);
+  let preparations: number = 0;
+  const tracked: Move = {
+    ...move, from: { ...from, get bearing(): IAutoMovieVector3 {
+      ++preparations;
+      return from.bearing;
+    } },
+  };
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement(tracked, inputs, gate, 10, [10, 14]);
   assert.ok(plan.success);
+  assert.equal(preparations, 1);
   for (const [time, x, cameraX, cameraZ, calls] of [
     [13, 7, 11, 0, 1], [12, 3, 5, 2, 2], [10, 0, 0, 4, 1],
-    [14, 8, 12, 0, 1], [11, 1, 1, 4, 1], [12, 3, 5, 2, 2],
+    [14, 8, 12, 0, 1], [11, 1, 1, 4, 1], [11.5, 2, 3, 3, 2], [12, 3, 5, 2, 2],
   ] as const) {
     let count: number = 0;
     const camera: IAutoMovieResolvedCamera | null = plan.value(sample(time, x), null, (key) => {
@@ -58,7 +66,11 @@ test("a move uses both current compositions only inside the shot-local interval"
     if (time === 12)
       assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 0, z: -1 }),
         { x: -Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }, 1e-12));
+    if (time === 11.5)
+      assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 0, z: -1 }),
+        { x: -Math.sin(Math.PI / 8), y: 0, z: -Math.cos(Math.PI / 8) }, 1e-12));
   }
+  assert.equal(preparations, 1);
 });
 
 test("a trimmed or held move refuses only the required unsupported compositions", (): void => {
