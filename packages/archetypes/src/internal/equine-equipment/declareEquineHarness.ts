@@ -1,18 +1,13 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { HALF } from "../model-laws/HALF";
-import { PRODUCT } from "../model-laws/PRODUCT";
-import { TWICE } from "../model-laws/TWICE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
-import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_HEAD } from "./EQUINE_HARNESS_HEAD";
 import { EQUINE_HARNESS_LEATHER } from "./EQUINE_HARNESS_LEATHER";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
@@ -31,28 +26,20 @@ import { placeEquineRump } from "./placeEquineRump";
  * terrets and girth, backstrap and crupper, breeching on its hip straps, and the
  * bridle with blinkers and a bit.
  */
-export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
-  const { d, body } = props;
+export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): IEquineTackForm {
+  const { body } = d;
   const {
     strap: radius,
     pad,
     terret,
     ring,
     blinker,
-    arc: segments,
-  } = EQUINE_HARNESS_ESTIMATES;
+    segments,
+  } = d;
   const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   // From the head's middle to the strap that lies on its side.
-  const beside: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { head: 1, withersHeight: 1 } },
-        { factor: 1, powers: { strap: 1 } },
-      ],
-    },
-    { head: body.head.radius, withersHeight: d.withersHeight, strap: radius },
-  );
+  const beside: number = body.head.radius * d.withersHeight + radius;
   const last: number = segments - 1;
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
   const collar: IAutoMovieModelAnchor = {
@@ -78,7 +65,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
     const left: boolean = sign > 0;
     /** A width out to this side. */
     const out = (x: number): number =>
-      AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: x });
+      sign * x;
     const toward = { x: sign, y: 0, z: 0 };
     /** A curved strap's end on this side, for one that begins on the left. */
     const endOf = (id: string): IAutoMovieModelAnchor => ({
@@ -189,15 +176,15 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
       }),
       ball(
         `tug-${side}`,
-        AutoMovieCoreModelCompiler.derive(TWICE, { a: ring }),
+        2 * ring,
         strap,
-        placeEquineFlank(sign, { x: out(radius) }),
+        placeEquineFlank(d.saddleBehind, sign, { x: out(radius) }),
       ),
       ball(
         EQUINE_HARNESS_ENDS.bit[side],
         ring,
         metal,
-        placeEquineMouth(props, out(beside)),
+        placeEquineMouth(d, out(beside)),
       ),
     ];
     return {
@@ -324,7 +311,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
         {
           id: "bit",
           ...metal,
-          radius: AutoMovieCoreModelCompiler.derive(HALF, { a: ring }),
+          radius: ring / 2,
           from: { part: "bit-left" },
           to: { part: "bit-right" },
         },
@@ -333,7 +320,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
     ],
     connections: [
       {
-        parent: placeEquineBack(),
+        parent: placeEquineBack(d.saddleBehind),
         child: { part: "pad", align: { y: "min" } },
       },
       ...sides.flatMap(({ connections }) => connections),
@@ -355,7 +342,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
       {
         id: "hitch",
         kind: "hook",
-        at: placeEquineAxis(),
+        at: placeEquineAxis(d.saddleBehind),
       },
       ...sides.flatMap(({ sites }) => sites),
     ],

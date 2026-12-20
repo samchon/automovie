@@ -1,9 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
-import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 
 /**
  * A place in the model's axes from the barrel's widest point on one side, at
@@ -16,6 +13,7 @@ import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
  *   middle.
  */
 export function placeEquineFlank(
+  saddleBehind: number,
   sign: number,
   offset: NonNullable<IAutoMovieModelAnchor["offset"]> = {},
 ): IAutoMovieModelAnchor {
@@ -25,10 +23,7 @@ export function placeEquineFlank(
     ...UPRIGHT,
     offset: {
       ...offset,
-      z: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-        a: offset.z ?? 0,
-        b: EQUINE_SADDLE_BEHIND,
-      }),
+      z: (offset.z ?? 0) - saddleBehind,
     },
   };
 }

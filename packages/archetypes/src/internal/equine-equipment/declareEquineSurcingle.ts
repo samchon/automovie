@@ -1,15 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IEquineTackProps } from "./IEquineTackProps";
 
-import { HALF } from "../model-laws/HALF";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_SURCINGLE_AHEAD } from "./EQUINE_SURCINGLE_AHEAD";
-import { EQUINE_SURCINGLE_HANDLE } from "./EQUINE_SURCINGLE_HANDLE";
-import { EQUINE_SURCINGLE_PAD } from "./EQUINE_SURCINGLE_PAD";
-import { EQUINE_SURCINGLE_SEAT } from "./EQUINE_SURCINGLE_SEAT";
-import { EQUINE_SURCINGLE_SPREAD } from "./EQUINE_SURCINGLE_SPREAD";
-import { EQUINE_SURCINGLE_STRAP } from "./EQUINE_SURCINGLE_STRAP";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineFlank } from "./placeEquineFlank";
@@ -19,17 +12,14 @@ import { placeEquineFlank } from "./placeEquineFlank";
  * and the back pad behind it, which a vaulter kneels, stands and sits astride
  * on.
  */
-export function declareEquineSurcingle(): IEquineTackForm {
-  const { thick, length, width } = EQUINE_SURCINGLE_PAD;
-  const { rise, length: grip } = EQUINE_SURCINGLE_HANDLE;
-  const { radius, segments } = EQUINE_SURCINGLE_STRAP;
+export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquineTackForm {
+  const { thick, length, width } = d.pad;
+  const { rise, length: grip } = d.handle;
+  const { radius, segments } = d;
   const quiet = { color: "#2f3a4a", share: 0 } as const;
-  const z: number = EQUINE_SURCINGLE_AHEAD;
-  const foreGrip: number = AutoMovieCoreModelCompiler.derive(HALF, { a: grip });
-  const aftGrip: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { grip: 1 } }] },
-    { grip },
-  );
+  const z: number = d.ahead;
+  const foreGrip: number = grip / 2;
+  const aftGrip: number = -grip / 2;
   const onTop = (x: number, y: number, ahead: number) =>
     ({
       part: "surcingle",
@@ -67,7 +57,7 @@ export function declareEquineSurcingle(): IEquineTackForm {
                   toward: { x: 0, y: -1, z: 0 },
                 },
               },
-              to: placeEquineFlank(sign, { z }),
+              to: placeEquineFlank(d.saddleBehind, sign, { z }),
               radius,
               segments,
             },
@@ -75,10 +65,7 @@ export function declareEquineSurcingle(): IEquineTackForm {
       ),
       ...declareBars(
         EQUINE_HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
-          const x: number = AutoMovieCoreModelCompiler.derive(
-            { terms: [{ factor: 0.5, powers: { sign: 1, spread: 1 } }] },
-            { sign, spread: EQUINE_SURCINGLE_SPREAD },
-          );
+          const x: number = sign * d.spread / 2;
           const aft = onTop(x, rise, aftGrip);
           const fore = onTop(x, rise, foreGrip);
           return [
@@ -115,7 +102,7 @@ export function declareEquineSurcingle(): IEquineTackForm {
     ],
     connections: [
       {
-        parent: placeEquineBack({ z }),
+        parent: placeEquineBack(d.saddleBehind, { z }),
         child: { part: "surcingle", align: { y: "min" } },
       },
       {
@@ -155,7 +142,7 @@ export function declareEquineSurcingle(): IEquineTackForm {
           align: { y: "max", z: "max" },
           offset: { z: -0.03 },
         },
-        depth: EQUINE_SURCINGLE_SEAT,
+        depth: d.seatSize,
         width,
         astride: true,
         mount: "left",

@@ -1,5 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -11,10 +9,7 @@ import { placeEquineBack } from "./placeEquineBack";
  * The places on an equid's own body that a handler touches and another equid
  * aims at, under any tack.
  */
-export function declareEquineSites({
-  d,
-  body,
-}: IEquineTackProps): IEquineTackForm {
+export function declareEquineSites(d: IEquineTackProps): IEquineTackForm {
   const poll = { part: "head", align: { y: "min" } } as const;
   const aim = (
     id: "aimNeck" | "aimHead" | "aimShoulder" | "aimBarrel" | "aimHindquarters",
@@ -58,7 +53,7 @@ export function declareEquineSites({
       // A fitted halter's seat is laid on it, `+Y` along the head.
       { id: "headgear", kind: "socket", at: poll },
       // The top of the back where a saddle's middle lies, `+Y` out of the back.
-      { id: "saddle", kind: "socket", at: placeEquineBack() },
+      { id: "saddle", kind: "socket", at: placeEquineBack(d.saddleBehind) },
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.map(
         (limb) =>
           ({
@@ -74,10 +69,7 @@ export function declareEquineSites({
               },
             },
             grip: "power",
-            aperture: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 2, powers: { pastern: 1, withersHeight: 1 } }] },
-              { pastern: body.bones.pastern, withersHeight: d.withersHeight },
-            ),
+            aperture: 2 * d.body.bones.pastern * d.withersHeight,
           }) as const,
       ),
       {

@@ -1,9 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { PRODUCT } from "../model-laws/PRODUCT";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
-import { placeEquineFlank } from "./placeEquineFlank";
+
 
 /**
  * The place a line from `from`, straight out to the equid's left or right, ends
@@ -29,9 +27,10 @@ export function placeEquineBeside(
       toward,
       stop: {
         plane: {
-          ...placeEquineFlank(sign, {
-            x: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: out }),
-          }),
+          part: "trunk",
+          align: { x: sign > 0 ? "max" : "min" },
+          axes: "model",
+          offset: { x: sign * out },
           facing: { out: toward, along: { x: 0, y: 1, z: 0 } },
         },
       },

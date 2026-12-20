@@ -1,115 +1,107 @@
-import type {
-  AutoMovieModelUnit,
-  IAutoMovieModelBand,
-  IAutoMovieModelLaw,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { EQUINE_MASS } from "../../../internal/equine-body-placement/EQUINE_MASS";
-import { EQUINE_SADDLE_BEHIND } from "../../../internal/equine-equipment/EQUINE_SADDLE_BEHIND";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 
-/**
- * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,
- * `AutoMovieArchetypeDonkey`, `AutoMovieArchetypeMule` and
- * `AutoMovieArchetypeFoal` share: one build, one tack set, one dimension set
- * and one mass law, so every equid offers the same contacts and is ridden,
- * driven and packed the same way.
- *
- * - Build: an equid is the shared quadruped body
- *   (`AutoMovieArchetypeQuadrupedBody`) drawn by a profile (`IProfile`): its
- *   name under each tack, its bands, any read figures, its girth's ratio to
- *   its height and its proportions. `equid` builds the model from a profile.
- * - Breed: a horse cohort whose profile replaces the warmblood one (`Breed`); a
- *   pony's breeds are `AutoMovieArchetypePony.Breed`, read figures rather than
- *   a profile change.
- * - Tack: what the equid wears (`Tack`) decides which contacts (`Affordance`) it
- *   offers and which tack parts it carries.
- * - Dimensions: the withers height scales every bone; the girth follows the
- *   height by the profile and the mass follows both by `MASS`, unless a model
- *   was weighed whole.
- *
- * The model faces `+Z` with its left on `+X`, stands square on level ground
- * with the middle of its trunk over the origin, and measures in metres and
- * kilograms.
- */
+/** Equids face +Z with their left on +X. Lengths are metres and masses kilograms. */
 export namespace AutoMovieArchetypeEquine {
-  /**
-   * The riding, harness, combined, pack and untacked configurations, and the
-   * alternative mounted supports: a bareback bridle, a side saddle and a
-   * vaulting surcingle, a double saddle and a trick saddle.
-   */
-  export type Tack =
-    | "saddle"
-    | "harness"
-    | "both"
-    | "pack"
-    | "bare"
-    | "bareback"
-    | "sidesaddle"
-    | "surcingle"
-    | "double"
-    | "trick";
+  /** Body proportions belong to this specimen, including its distal limbs and ears. */
+  export interface IBody {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    body: AutoMovieArchetypeQuadrupedBody.IBody;
+    withersHeight: number;
+    girth: number;
+    /** Weighed total including all worn equipment. */
+    mass: number;
+    /** Centre of the intended saddle site behind the shoulder joints. */
+    saddleBehind: number;
+    /** Stride time in standard deviations from the cohort mean. */
+    tempo?: number;
+  }
 
-  /**
-   * The alternative mounted supports, which a profile may leave unnamed: the
-   * model then takes the producer's name.
-   */
-  export type Alternative =
-    | "bareback"
-    | "sidesaddle"
-    | "surcingle"
-    | "double"
-    | "trick";
+  /** Lead and rein lengths refer to the runs held by the handler. */
+  export interface IBridle {
+    leadGrip: number;
+    reinGrip: number;
+    reinWidth: number;
+  }
 
-  /**
-   * The tacks a profile may leave unnamed: the untacked equid and the
-   * alternative supports.
-   */
-  export type Unnamed = "bare" | Alternative;
+  /** The drop is measured to the tread in the chosen riding configuration. */
+  export interface IRiding extends IBridle {
+    seatSize: number;
+    saddleMass: number;
+    stirrupWidth: number;
+    stirrupDrop: number;
+    /** Available lengthening and shortening from the measured drop. */
+    letOut: number;
+    takeUp: number;
+    /** Outward swing limit in degrees. */
+    swing: number;
+    segments: number;
+  }
 
-  /** The tacks every profile names. */
-  export type Named = Exclude<Tack, Unnamed>;
+  /** The blinker's station is a fraction along the cheekpiece from the poll. */
+  export interface IHarness {
+    breechingDrop: number;
+    strap: number;
+    pad: { width: number; thickness: number; length: number };
+    terret: { x: number; rise: number };
+    ring: number;
+    blinker: { height: number; length: number; along: number };
+    /** Multiple of three for the two collar strap stations. */
+    segments: number;
+  }
 
-  /**
-   * The model's name under each tack: required for the named tacks, optional
-   * for the others.
-   */
-  export type Names = Readonly<
-    Record<Named, string> & Partial<Record<Unnamed, string>>
-  >;
+  /** Full pad span across both sides and length along the spine. */
+  export interface IPack {
+    along: number;
+    across: number;
+    thickness: number;
+    /** Mass carried by each pad including its share of the rigging. */
+    padMass: number;
+    strap: number;
+    /** Even subdivision count so the pad has a central edge. */
+    segments: number;
+    croupClearance: number;
+    leadGrip: number;
+  }
 
-  /** Every tack the equid builder admits. */
-  export const TACKS: readonly Tack[] = [
-    "saddle",
-    "harness",
-    "both",
-    "pack",
-    "bare",
-    "bareback",
-    "sidesaddle",
-    "surcingle",
-    "double",
-    "trick",
-  ];
+  export interface IVault {
+    pad: { length: number; width: number; thick: number };
+    handle: { rise: number; length: number };
+    radius: number;
+    segments: number;
+    spread: number;
+    ahead: number;
+    seatSize: number;
+  }
 
-  /**
-   * The horse cohorts with their own profile: the warmblood default, the
-   * Icelandic horse, and the ambling breeds: the Tennessee Walking Horse
-   * (`walking`), the racking horse, the Missouri Fox Trotter, the Peruvian
-   * Paso and the Paso Fino.
-   */
-  export type Breed =
-    | "warmblood"
-    | "icelandic"
-    | "walking"
-    | "racking"
-    | "foxTrotter"
-    | "peruvian"
-    | "pasoFino";
+  /** Only the selected equipment needs measurements. */
+  export type IParams = IBody & (
+    | { tack: "bare" }
+    | ({ tack: "bareback"; seatSize: number } & IBridle)
+    | ({ tack: "saddle" } & IRiding)
+    | ({ tack: "both" } & IRiding & IHarness)
+    | ({ tack: "harness" } & IHarness)
+    | ({ tack: "pack" } & IPack)
+    | ({ tack: "double"; pillion: { depth: number; thick: number; gap: number } } & IRiding)
+    | ({ tack: "trick"; trick: { horn: number; strap: number; hippodrome: number } } & IRiding)
+    | ({ tack: "sidesaddle"; near: number; rise: number; seatWidth: number } & IRiding)
+    | ({ tack: "surcingle" } & IVault)
+  );
+
+  export type Tack = IParams["tack"];
+
+  /** Declare a measured equid under the selected equipment. */
+  export function equid(
+    family: string,
+    params: IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<Affordance> {
+    return createEquidArchetype(family, params, seed);
+  }
 
   /**
    * The joint and contact ids.
@@ -149,7 +141,7 @@ export namespace AutoMovieArchetypeEquine {
    *   leather's free run from where it leaves the barrel, riding its swing and
    *   carrying the iron; travel lengthens the tread's drop, reverse travel
    *   shortens it, in metres, within the leathers' range (`travel` and
-   *   `reverse` on the affordance). At rest each tread keeps its drawn
+   *   `reverse` on the affordance). At rest each tread keeps its authored
    *   `stirrupDrop`.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
@@ -240,172 +232,6 @@ export namespace AutoMovieArchetypeEquine {
     | "rightStrap"
     | "hippodrome";
 
-  /**
-   * The dimensions, metres unless stated:
-   *
-   * - `withersHeight`: the withers above the ground, which scales every bone.
-   * - `mass`: body mass, kilograms: the read mass of a model weighed whole, else
-   *   `MASS` of the height and the girth.
-   * - `girth`: the heart girth's circumference, the perimeter of the barrel's
-   *   oval section the rider's legs lie round: the profile's ratio of the
-   *   height (`IProfile.girth`), or its read figure.
-   * - `seatSize`: the saddle's seat from the pommel's nail to the cantle, one of
-   *   `SEATS`.
-   * - `stirrupDrop`: a stirrup's tread below the saddle's seat.
-   * - `stirrupWidth`: the tread's width.
-   * - `reinWidth`: a rein's width, one of `REINS`.
-   * - `tempo`: how far this equid's stride time lies from the mean, in standard
-   *   deviations.
-   * - `breechingDrop`: in harness, the breeching's seat below the point of
-   *   buttock.
-   * - `croupClearance`: under a pack saddle, the croup piece's end above the
-   *   tail's root, a packer's hand's breadth.
-   */
-  export type Dimension =
-    | "withersHeight"
-    | "mass"
-    | "girth"
-    | "seatSize"
-    | "stirrupDrop"
-    | "stirrupWidth"
-    | "reinWidth"
-    | "tempo"
-    | "breechingDrop"
-    | "croupClearance"
-    | Bone;
-
-  /**
-   * The bone lengths a profile may state as a dimension, as fractions of the
-   * height at the withers, where its source does not measure what the body's
-   * slot holds: the fore digit, the hind cannon with its tarsus, the hind digit
-   * and the trunk's span from shoulder to hip. A profile without them keeps its
-   * body's own lengths.
-   */
-  export type Bone = "foreDigit" | "hindCannon" | "hindDigit" | "trunkSpan";
-
-  /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    withersHeight: "m",
-    mass: "kg",
-    girth: "m",
-    seatSize: "m",
-    stirrupDrop: "m",
-    stirrupWidth: "m",
-    reinWidth: "m",
-    tempo: "",
-    breechingDrop: "m",
-    croupClearance: "m",
-    foreDigit: "",
-    hindCannon: "",
-    hindDigit: "",
-    trunkSpan: "",
-  };
-
-  /**
-   * The dimensions that follow from others (`girth`, `mass`) or are a read
-   * model's (`seatSize`, `reinWidth`).
-   */
-  export type Derived = "girth" | "mass" | "seatSize" | "reinWidth";
-
-  /** The dimensions drawn from a band. */
-  export type Free = Exclude<Dimension, Derived | Bone>;
-
-  /**
-   * The parameters every equid producer takes: the tack, the seat and the reins
-   * by their read sizes, any free dimension fixed inside its band, and the id.
-   */
-  export interface IParams extends Partial<Record<Free, number>> {
-    /** The saddle's seat size; drawn from the seed when absent. */
-    seat?: Seat;
-
-    /** The reins' width; drawn from the seed when absent. */
-    rein?: Rein;
-
-    /** What the equid wears; `saddle` when absent. */
-    tack?: Tack;
-
-    /** The model's id, unique in a scene; the producer's name when absent. */
-    id?: string;
-  }
-
-  /**
-   * The saddle's middle behind the shoulder joints, metres: an estimate, no
-   * source read gives it. A harness's tugs hang on the saddle pad there, so a
-   * cart's shafts are held there too.
-   */
-  export const SADDLE: number = EQUINE_SADDLE_BEHIND;
-
-  /**
-   * An equid of a profile with its tack: the shared quadruped body in the
-   * profile's proportions, under the chosen tack as
-   * `AutoMovieArchetypeHorse.create` describes it. A saddle's read weight is
-   * added on top of the equid's own mass, and every tack part whose weight no
-   * maker states is massless.
-   *
-   * @param profile The equid's name, bands and body.
-   * @param params The tack, the seat and reins by their read sizes, and any
-   *   free dimension the author fixes.
-   * @param seed Seed for profile dimensions the author leaves open.
-   * @returns The equid or all independent construction findings.
-   */
-  export function equid(
-    profile: IProfile,
-    params: IParams,
-    seed?: number,
-  ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
-    return createEquidArchetype(
-      {
-        archetype: profile.archetype,
-        axis: "breed",
-        profiles: { [profile.archetype]: profile },
-      },
-      params,
-      seed,
-    );
-  }
-
-  /** An equid's build: what `equid` builds one from. */
-  export interface IProfile {
-    /**
-     * The producer's name, which refusals carry and the species is found by; a
-     * foal's is the horse's.
-     */
-    archetype: string;
-
-    /** The model's name under each tack. */
-    names: Names;
-
-    /** The band of each free dimension the read figures do not give. */
-    bands: Readonly<Partial<Record<Free, IAutoMovieModelBand>>>;
-
-    /**
-     * The band of each bone length the profile's source does not measure, which
-     * replaces the body's own length for that slot; each is provisional.
-     */
-    bones?: Readonly<Partial<Record<Bone, IAutoMovieModelBand>>>;
-
-    /**
-     * A read model's figures, such as a pony breed's height at the withers and
-     * girth, laid over the drawn dimensions; absent for the horse, whose height
-     * is drawn.
-     */
-    figures?: Readonly<Partial<Record<Dimension, number>>>;
-
-    /**
-     * The heart girth over the height at the withers; absent where `figures`
-     * give the girth itself.
-     */
-    girth?: number;
-
-    /**
-     * The read mass of a model weighed whole, kilograms; absent, the mass
-     * follows the height and the girth by `MASS`.
-     */
-    mass?: number;
-
-    /** The body's proportions. */
-    body: AutoMovieArchetypeQuadrupedBody.IBody;
-  }
 
   /** A measured cohort's mean size. */
   export interface IMeans {
@@ -420,62 +246,10 @@ export namespace AutoMovieArchetypeEquine {
   }
 
   /**
-   * The measured warmbloods every equid's size is anchored on, means: withers
+   * Warmblood cohort means: withers
    * 172 cm, heart girth 204 cm and body weight 640 kg, weighed on a scale
    * (Jensen et al. 2019, Acta Vet Scand 61, Table 2, 38 adult warmbloods,
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
-   * The paper reports no relation between the measures, so the relation is
-   * `MASS`.
    */
   export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
-
-  /**
-   * An equid's mass from its height at the withers and its heart girth, where
-   * no mass was read with its size: the warmbloods' mean mass scaled by the
-   * girth's ratio squared times the height's.
-   *
-   * The girth-based equine weight formulas take mass as proportional to the
-   * heart girth squared times the body's length (Carroll and Huntington 1988,
-   * Equine Vet J 20:41), the volume of a barrel; the length is taken as
-   * proportional to the height at the withers, as isometric similarity scales
-   * every length together. Anchored on `JENSEN`'s means, an equid whose girth
-   * is in the warmbloods' proportion to its height has the mass the cube of its
-   * height gives. A model weighed whole carries its own read mass instead
-   * (`IProfile.mass`). The compiler evaluates the law
-   * (`AutoMovieCoreModelCompiler.derive`) on the withers height and the heart
-   * girth, metres, and returns kilograms.
-   */
-  export const MASS: IAutoMovieModelLaw<"withers" | "girth"> = EQUINE_MASS;
-
-  /**
-   * The seat sizes, inches: Wintec's 16, 16.5, 17, 17.5 and 18 in seats,
-   * measured from the saddle nail to the middle of the cantle
-   * (https://wintec-saddles.com.au/pages/measuring-your-seat-size).
-   */
-  export type Seat = "16in" | "16.5in" | "17in" | "17.5in" | "18in";
-
-  /** Each seat size's seat, metres. */
-  export const SEATS: Readonly<
-    Record<Seat, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "16in": { seatSize: 16 * AutoMovieArchetypeUnits.INCH },
-    "16.5in": { seatSize: 16.5 * AutoMovieArchetypeUnits.INCH },
-    "17in": { seatSize: 17 * AutoMovieArchetypeUnits.INCH },
-    "17.5in": { seatSize: 17.5 * AutoMovieArchetypeUnits.INCH },
-    "18in": { seatSize: 18 * AutoMovieArchetypeUnits.INCH },
-  };
-
-  /**
-   * The rein widths: Dover Saddlery's snaffle reins, 5/8 and 3/4 in wide
-   * (https://www.doversaddlery.com/pages/reins-for-english-riding-disciplines).
-   */
-  export type Rein = "5/8in" | "3/4in";
-
-  /** Each rein's width, metres. */
-  export const REINS: Readonly<
-    Record<Rein, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "5/8in": { reinWidth: (5 / 8) * AutoMovieArchetypeUnits.INCH },
-    "3/4in": { reinWidth: (3 / 4) * AutoMovieArchetypeUnits.INCH },
-  };
 }

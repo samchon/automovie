@@ -1,16 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
-import { HALF } from "../model-laws/HALF";
-import { PRODUCT } from "../model-laws/PRODUCT";
-import { SUM } from "../model-laws/SUM";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
-import { EQUINE_SADDLE_TRICK } from "./EQUINE_SADDLE_TRICK";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
@@ -21,30 +14,23 @@ import { placeEquineBeside } from "./placeEquineBeside";
  * handhold on each side of it, a foot strap hanging on each side for the drags
  * and a hippodrome strap across the seat that a standing rider's feet go under.
  */
-export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
+export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackForm {
   const { deck, gripRise } = EQUINE_SADDLE_TREE_STOCK;
-  const { horn, strap, hippodrome } = EQUINE_SADDLE_TRICK;
-  const sum = (a: number, b: number): number =>
-    AutoMovieCoreModelCompiler.derive(SUM, { a, b });
-  const halve = (a: number): number =>
-    AutoMovieCoreModelCompiler.derive(HALF, { a });
+  const { horn, strap, hippodrome } = d.trick;
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
-  const pommel: number = halve(d.seatSize);
-  const half: number = halve(EQUINE_SADDLE_SEAT_WIDTH);
-  const crest: number = sum(top, gripRise);
-  const hornTop: number = sum(crest, horn);
-  const strapTop: number = halve(deck);
-  const strapEnd: number = AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-    a: top,
-    b: strap,
-  });
-  const hippodromeTop: number = sum(top, hippodrome);
+  const pommel: number = d.seatSize / 2;
+  const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
+  const crest: number = top + gripRise;
+  const hornTop: number = crest + horn;
+  const strapTop: number = deck / 2;
+  const strapEnd: number = top - strap;
+  const hippodromeTop: number = top + hippodrome;
   const leather = { color: "#4a3324", share: 0 } as const;
   const place = (x: number, y: number, z: number) =>
-    placeEquineBack({ x, y, z });
+    placeEquineBack(d.saddleBehind, { x, y, z });
   const hang = (sign: number, y: number) =>
-    placeEquineBeside(placeEquineBack({ y, z: pommel }), sign, 0.03);
+    placeEquineBeside(placeEquineBack(d.saddleBehind, { y, z: pommel }), sign, 0.03);
   return {
     parts: declareBars([
       {
@@ -89,7 +75,7 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
               kind: "handle",
               symmetry: "none",
               at: place(
-                AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: half }),
+                sign * half,
                 top,
                 pommel,
               ),

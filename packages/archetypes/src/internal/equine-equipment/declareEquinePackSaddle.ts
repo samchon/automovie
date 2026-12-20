@@ -1,19 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { HALF } from "../model-laws/HALF";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_PACK_BREECHING } from "./EQUINE_PACK_BREECHING";
 import { EQUINE_PACK_CANVAS } from "./EQUINE_PACK_CANVAS";
-import { EQUINE_PACK_PAD } from "./EQUINE_PACK_PAD";
-import type { IEquinePackSaddleResult } from "./IEquinePackSaddleResult";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineAxis } from "./placeEquineAxis";
@@ -26,18 +21,15 @@ import { placeEquineRump } from "./placeEquineRump";
  * barrel, the breast collar, the breeching an inch behind the buttocks on its
  * hip straps, and the croup piece along the spine.
  *
- * The rigging's straps share its mass by their bars.
+ * Each pad carries its side of the rigging.
  */
 export function declareEquinePackSaddle(
-  { d }: IEquineTackProps,
-  size: Readonly<IEquinePackSaddleResult>,
+  d: IEquineTackProps<"pack">,
 ): IEquineTackForm {
-  const { strap: radius, arc: segments } = EQUINE_HARNESS_ESTIMATES;
+  const { strap: radius, segments } = d;
   const color = EQUINE_PACK_CANVAS;
   const last: number = segments - 1;
-  const run: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: size.across,
-  });
+  const run: number = d.across / 2;
   const chest: number = segments + 2;
   const croup: IAutoMovieModelAnchor = {
     part: "tail",
@@ -49,7 +41,7 @@ export function declareEquinePackSaddle(
   const strap = { color, radius, share: 0 } as const;
   // The plane across the barrel at the saddle's middle.
   const across: IAutoMovieModelAnchor = {
-    ...placeEquineAxis(),
+    ...placeEquineAxis(d.saddleBehind),
     facing: { out: { x: 0, y: 0, z: 1 } },
   };
   return {
@@ -58,7 +50,7 @@ export function declareEquinePackSaddle(
         ([side, sign]): IAutoMovieModelElement => ({
           id: `pad-${side}`,
           color,
-          mass: AutoMovieCoreModelCompiler.derive(HALF, { a: size.rigged }),
+          mass: d.padMass,
           shape: {
             type: "drape",
             round: "trunk",
@@ -66,8 +58,8 @@ export function declareEquinePackSaddle(
             out: { x: 0, y: 1, z: 0 },
             toward: { x: sign, y: 0, z: 0 },
             length: run,
-            width: size.along,
-            thickness: EQUINE_PACK_PAD,
+            width: d.along,
+            thickness: d.thickness,
             segments,
           },
         }),
@@ -175,7 +167,7 @@ export function declareEquinePackSaddle(
                 along: { x: 0, y: 0, z: sign },
               },
             },
-            width: size.along,
+            width: d.along,
             depth: run,
           }) as const,
       ),
@@ -183,12 +175,9 @@ export function declareEquinePackSaddle(
         id: "tie",
         kind: "rein",
         symmetry: "round",
-        at: placeEquineBack({
+        at: placeEquineBack(d.saddleBehind, {
           y: radius,
-          z: AutoMovieCoreModelCompiler.derive(
-            { terms: [{ factor: -0.5, powers: { along: 1 } }] },
-            { along: size.along },
-          ),
+          z: -d.along / 2,
         }),
       },
     ],

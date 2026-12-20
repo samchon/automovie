@@ -1,7 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { HALF } from "../model-laws/HALF";
-import { EQUINE_SADDLE_BAREBACK } from "./EQUINE_SADDLE_BAREBACK";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
@@ -13,7 +9,7 @@ import { placeEquineBack } from "./placeEquineBack";
  * saddle would sit, astride and mounted from the near side.
  */
 export function declareEquineBareback(
-  props: IEquineTackProps,
+  d: IEquineTackProps<"bareback">,
 ): IEquineTackForm[] {
   return [
     {
@@ -21,18 +17,16 @@ export function declareEquineBareback(
         {
           id: "seat",
           kind: "seat",
-          at: placeEquineBack({
-            z: AutoMovieCoreModelCompiler.derive(HALF, {
-              a: EQUINE_SADDLE_BAREBACK,
-            }),
+          at: placeEquineBack(d.saddleBehind, {
+            z: d.seatSize / 2,
           }),
-          depth: EQUINE_SADDLE_BAREBACK,
+          depth: d.seatSize,
           width: EQUINE_SADDLE_SEAT_WIDTH,
           astride: true,
           mount: "left",
         },
       ],
     },
-    declareEquineReins(props),
+    declareEquineReins(d),
   ];
 }
