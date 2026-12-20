@@ -85,12 +85,25 @@ export namespace IAutoMovieMotionHumanTrace {
     /** The path. */
     path: IPath;
 
-    /** The frame the path is expressed in, read at every second. */
+    /**
+     * The frame of the path, read throughout the trace. A held tool keeps
+     * its material site's rotation relative to this frame at trace entry,
+     * except for turns explicitly freed by the contact. Follow the path
+     * with the site itself under the same grip.
+     */
     frame: IAutoMovieMotionFrameTarget;
 
     /**
-     * The contact held while tracing (a slab for writing or wiping); none for
-     * a passage in free space.
+     * Closed interval of required surface contact within the trace. The
+     * approach and lift outside it still follow the path. Refuse missing,
+     * reversed or out-of-range instants. Without an interval, a declared
+     * contact spans the trace and a free path carries no contact claim.
+     */
+    touch?: readonly [start: Instant, end: Instant];
+
+    /**
+     * Freedom at the contact, such as a slab for wiping. Without a freedom
+     * the tool retains its entered turn even during a declared touch.
      */
     contact?: IAutoMovieMotionContactFreedom;
 
