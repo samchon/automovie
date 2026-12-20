@@ -1,59 +1,52 @@
-import type {
-  IAutoMovieModelDraw,
-  IAutoMovieModelOption,
-} from "@automovie/interface";
+import type { IAutoMovieModelDraw } from "@automovie/interface";
 
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_MODELS } from "./STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
-import type { StationeryDrawFigures } from "./StationeryDrawFigures";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { StationeryDrawModel } from "./StationeryDrawModel";
 
-/**
- * The dimensions of a piece of stationery. A clipboard is one of Esselte's two
- * models whole.
- */
+/** Keep the Esselte rows whole. Only the map has a measured sampling band. */
 export function drawStationery(
   kind: StationeryDrawKind,
-  params: Readonly<Partial<Record<StationeryDrawDimension, number>>> & {
-    readonly model?: StationeryDrawModel;
-  },
+  fixed: Readonly<Partial<Record<StationeryDrawDimension, number>>>,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  StationeryDrawDimension,
-  { kind: StationeryDrawKind; model?: StationeryDrawModel }
-> {
-  const option = (
-    name: StationeryDrawKind,
-  ): IAutoMovieModelOption<StationeryDrawDimension> => ({
-    bands: STATIONERY_DRAW_BANDS[name],
-    choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          Object.entries<StationeryDrawFigures>(
-            STATIONERY_DRAW_MODELS[name] ?? {},
-          ).map(([model, figures]) => [model, { figures }]),
-        ),
-      },
-    },
-  });
+  model?: StationeryDrawModel,
+): IAutoMovieModelDraw<StationeryDrawDimension> {
+  const thickness = { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Closed thickness or barrel diameter." } as const;
+  const mass = { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Mass of the specimen." } as const;
+  const width = { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured panel width." } as const;
+  const length = { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured length." } as const;
   return {
     family: "stationery",
     units: STATIONERY_DRAW_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: kind,
         options: {
-          book: option("book"),
-          paper: option("paper"),
-          pen: option("pen"),
-          clipboard: option("clipboard"),
-          map: option("map"),
+          book: { limits: {
+            width, length, thickness, mass,
+            leaf: { ...thickness, maximum: "thickness", open: "both", source: "One leaf inside the closed book." },
+          } },
+          paper: { limits: {
+            width, thickness, mass,
+            length: { ...length, minimum: 0.02, source: "The pinch lies 20 mm inside the near edge." },
+          } },
+          pen: { limits: {
+            thickness, mass,
+            length: { ...length, minimum: 0.06, source: "The grip sits 30 mm behind the tip on the front half." },
+          } },
+          clipboard: { choices: { model: {
+            value: model,
+            options: {
+              "56055": { figures: STATIONERY_DRAW_MODELS.clipboard!["56055"] },
+              "604037": { figures: STATIONERY_DRAW_MODELS.clipboard!["604037"] },
+            },
+          } } },
+          map: { bands: STATIONERY_DRAW_BANDS.map, limits: { thickness, mass } },
         },
       },
     },

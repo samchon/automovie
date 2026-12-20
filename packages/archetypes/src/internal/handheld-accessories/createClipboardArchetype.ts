@@ -1,28 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
 
 /** A level A4 clipboard, held at its near edge at `+Z`. */
 export function createClipboardArchetype(
-  params: AutoMovieArchetypeClipboard.IParams = {},
+  params: AutoMovieArchetypeClipboard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClipboard.Affordance,
-  AutoMovieArchetypeClipboard.Dimension
+  StationeryDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStationery("clipboard", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, length, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeClipboard.Dimension, number>>;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { location, id, model } = params;
+  const draw = drawStationery("clipboard", {}, seed, model);
+  return {
+    type: "model", location, id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES.clipboard,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: "board",
@@ -53,5 +52,5 @@ export function createClipboardArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

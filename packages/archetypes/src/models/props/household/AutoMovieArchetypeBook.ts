@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IStationeryDrawParams } from "../../../internal/handheld-accessories/IStationeryDrawParams";
+import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
 
 /** Constructs a closed book with independently moving cover and leaf. */
@@ -11,21 +11,16 @@ export namespace AutoMovieArchetypeBook {
    * and edge, and `page` carries a separate leaf and its edge grip. Both
    * controls have 180 degrees of authored travel.
    *
-   * @param params Optional ID and finite dimensions in the book bands. The ID
-   *   defaults to `stationery`.
-   * @param seed Numeric seed for omitted dimensions. Without it the book is
-   *   0.133 by 0.206 metres and 0.024 metres thick.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The source, variant and physical measurements.
+   * @param seed Selects unspecified catalogue values.
+   * @returns A stationery declaration for the model compiler.
    */
   export function create(
-    params: Pick<
-      IStationeryDrawParams,
-      "id" | "width" | "length" | "thickness" | "mass"
-    > | undefined = undefined,
+    params: AutoMovieArchetypeBook.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBook.Affordance,
-    AutoMovieArchetypeBook.Dimension
+    StationeryDrawDimension
   > {
     return createBookArchetype(params, seed);
   }
@@ -44,7 +39,14 @@ export namespace AutoMovieArchetypeBook {
 
   /**
    * Closed width across X, length along Z and thickness along Y in metres. Mass
-   * is in kilograms.
+   * is in kilograms. The separate turning leaf is measured in metres.
    */
-  export type Dimension = "length" | "mass" | "thickness" | "width";
+  export type Dimension = "length" | "mass" | "thickness" | "width" | "leaf";
+
+
+  /** Measurements for one physical specimen. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+  }
 }

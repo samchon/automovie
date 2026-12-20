@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
 
@@ -19,49 +17,31 @@ const INSET: number = 0.02;
  * them at `+X`, so both rest on one plane when it is unfolded.
  */
 export function createPaperArchetype(
-  params: AutoMovieArchetypePaper.IParams = {},
+  params: AutoMovieArchetypePaper.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePaper.Affordance,
-  AutoMovieArchetypePaper.Dimension
+  StationeryDrawDimension
 > {
-  const format: AutoMovieArchetypePaper.Format = params.format ?? "sheet";
-  if (!Object.hasOwn(KINDS, format))
-    return refuseArchetypeVariant("stationery", "format", format, KINDS);
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { location, id, format = "sheet", ...fixed } = params;
   const kind = KINDS[format];
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStationery(kind, params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, length, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypePaper.Dimension, number>>;
-  const folded: boolean = format === "foldedMap";
-  const base: string = folded ? "map" : "sheet";
-  // Half the closed thickness: one layer of a map, and the middle of either.
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { thickness: 1 } }] },
-    { thickness },
-  );
-  // A loose sheet is pinched inside its near edge, a map at it.
-  const pinch: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { length: 1 } },
-        { factor: folded ? 0 : -INSET },
-      ],
-    },
-    { length },
-  );
+  const draw = drawStationery(kind, fixed, seed);
+  const folded = format === "foldedMap";
+  const base = folded ? "map" : "sheet";
+  const half = { operator: "*", left: 0.5, right: thickness } as const;
+  const edge = { operator: "*", left: 0.5, right: length } as const;
+  const pinch = folded ? edge : { operator: "-", left: edge, right: INSET } as const;
   const layer = {
-    type: "box",
-    width,
-    height: folded ? half : thickness,
-    depth: length,
+    type: "box", width, height: folded ? half : thickness, depth: length,
   } as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model", location, id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES[kind],
-    dimensions: dimensions.value,
+    draw,
     parts: [
       { id: base, shape: layer, color: "#f4f2ec" },
       ...(folded ? [{ id: "panel", shape: layer, color: "#e4e2cd" }] : []),
@@ -147,5 +127,5 @@ export function createPaperArchetype(
         : []),
     ],
     physics: { mass, material: "paper", acoustic: "soft" },
-  });
+  };
 }
