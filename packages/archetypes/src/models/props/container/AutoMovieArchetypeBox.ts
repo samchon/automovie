@@ -1,10 +1,9 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { BOX_BANDS } from "../../../internal/container-geometry/BOX_BANDS";
 import { BOX_LOAD } from "../../../internal/container-geometry/BOX_LOAD";
 import { BOX_UNITS } from "../../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../../internal/container-geometry/createBoxArchetype";
@@ -21,24 +20,20 @@ export namespace AutoMovieArchetypeBox {
    * single box collider.
    *
    * @param params Load, fixed dimensions, and whether to add round side handles.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Optional stream identity for a surrounding composition.
+   * @returns The carton declaration, including the contents in the carried mass.
    */
   export function create(
-    params: AutoMovieArchetypeBox.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBox.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBox.Affordance,
     AutoMovieArchetypeBox.Dimension
   > {
     return createBoxArchetype(params, seed);
   }
 
-  /**
-   * The greatest load, kilograms: HSE INDG143 Figure 1, a man's lift close to
-   * the body between knuckle and elbow height
-   * (https://www.hse.gov.uk/pubns/indg143.pdf).
-   */
+  /** Authored payload limit of this carton design, kilograms. */
   export const LOAD: number = BOX_LOAD;
 
   /**
@@ -65,7 +60,8 @@ export namespace AutoMovieArchetypeBox {
     BOX_UNITS;
 
   /** Box dimensions, load and the optional supported side handles. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Exclude<Dimension, "load">, number> {
+    location: IAutoMovieCompilerLocation;
     /** Scene model id. Uses `box` when omitted. */
     id?: string;
 
@@ -79,8 +75,4 @@ export namespace AutoMovieArchetypeBox {
      */
     sideHandles?: boolean;
   }
-
-  /** The band of each dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    BOX_BANDS;
 }

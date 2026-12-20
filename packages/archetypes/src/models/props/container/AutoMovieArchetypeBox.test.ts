@@ -1,10 +1,8 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../../internal/test/archetypes/assertArchetypeRefused";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 
 function near(got: number, wanted: number, label: string): void {
@@ -16,38 +14,70 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
-test("adds its load to the carton's weight up to the 25 kg lifted close to the body, and refuses a negative load", (): void => {
-  const empty: number = requireArchetypeFixture(AutoMovieArchetypeBox.create({}, 3)).body.mass;
-  near(requireArchetypeFixture(AutoMovieArchetypeBox.create({ load: 25 }, 3)).body.mass, empty + 25, "full");
-  assertArchetypeRefused(AutoMovieArchetypeBox.create({ load: 25.5 }, 3), { axis: "load" });
-  assertArchetypeRefused(AutoMovieArchetypeBox.create({ load: -1 }, 3), { axis: "load", value: -1 });
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function carton(params: Partial<AutoMovieArchetypeBox.IParams>) {
+  return compiler.model.compile(AutoMovieArchetypeBox.create({ location: { file: "src/models/props/container/AutoMovieArchetypeBox.test.ts", line: 21, column: 33 },
+    width: 0.44, height: 0.4, depth: 0.4, mass: 0.6, ...params,
+  }));
+}
+
+function build(params: Partial<AutoMovieArchetypeBox.IParams>) {
+  const publication = requireArchetypeFixture(carton(params));
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    tables: ["extent", "direction"], sites: ["left", "right"],
+  }));
+  return { model: publication.model, reader };
+}
+
+function archetypeExtent(box: ReturnType<typeof build>, axis: string, parts: string[]) {
+  const { min, max } = requireArchetypeFixture(box.reader.read({
+    type: "extent", state: {}, parts, along: { x: 0, y: 0, z: 0, [axis]: 1 },
+  }));
+  return { low: min, high: max, size: max - min };
+}
+
+test("adds the payload to the carton mass and refuses loads outside its rating", (): void => {
+  const empty = requireArchetypeFixture(carton({})).model.properties!.mass;
+  near(requireArchetypeFixture(carton({ load: 25 })).model.properties!.mass, empty + 25, "full");
+  for (const load of [-1, 25.5]) {
+    const result = carton({ load });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ segments, value }) => [segments.at(-1), value]), [["load", load]]);
+  }
 });
 
+test("refuses a carton that leaves either mount off the side wall", (): void => {
+  const result = carton({ depth: 0.22, sideHandles: true });
+  assert.ok(!result.success);
+  assert.ok(result.errors.some(({ segments }) => segments.at(-1) === "depth"));
+});
 test("takes a plain carton two-handed at the middle of each side wall, palms facing in", (): void => {
-  const box = requireArchetypeFixture(AutoMovieArchetypeBox.create({ width: 0.44, height: 0.4, depth: 0.4 }, 1));
+  const box = build({ width: 0.44, height: 0.4, depth: 0.4 });
   const x = archetypeExtent(box, "x", ["box"]);
   const y = archetypeExtent(box, "y", ["box"]);
   const z = archetypeExtent(box, "z", ["box"]);
   for (const [id, sign] of SIDES) {
-    const side = box.affordance(id);
+    const side = box.model.affordances.find((site) => site.id === id)!;
     near(side.frame.translation.x, sign > 0 ? x.high : x.low, `${id} on its wall`);
     near(side.frame.translation.y, (y.low + y.high) / 2, `${id} halfway up`);
     near(side.frame.translation.z, (z.low + z.high) / 2, `${id} halfway along`);
-    const out = AutoMovieGeometryQuaternion.rotateVector(side.frame.rotation, { x: 0, y: 1, z: 0 });
+    const { unit: out } = requireArchetypeFixture(box.reader.read({
+      type: "direction", state: {}, from: { site: id, axis: "y" },
+    }));
     near(out.x, sign, `${id} faces out of its wall`);
     assert.equal(side.grip, "two-hand");
     near(side.length!, z.size, `${id} spans the wall`);
   }
-  assert.equal(box.parts.some((part) => part.id.includes("handle")), false);
+  assert.equal(box.model.parts.some((part) => part.id.includes("handle")), false);
 });
 
 test("mounts a round side handle on each wall when asked, held at its bar's middle", (): void => {
-  const box = requireArchetypeFixture(
-    AutoMovieArchetypeBox.create({ width: 0.44, height: 0.4, depth: 0.4, sideHandles: true }, 1),
-  );
+  const box = build({ width: 0.44, height: 0.4, depth: 0.4, sideHandles: true });
   const wall = archetypeExtent(box, "x", ["box"]);
   for (const [id, sign] of SIDES) {
-    const side = box.affordance(id);
+    const side = box.model.affordances.find((site) => site.id === id)!;
     assert.equal(side.grip, "power");
     const bar = (axis: "x" | "y" | "z") => archetypeExtent(box, axis, [`${id}-handle`]);
     near(side.frame.translation.x, (bar("x").low + bar("x").high) / 2, `${id} at the bar`);
@@ -67,18 +97,18 @@ test("mounts a round side handle on each wall when asked, held at its bar's midd
 });
 
 test("stacks on its whole top and shows its front face", (): void => {
-  const box = requireArchetypeFixture(AutoMovieArchetypeBox.create({ width: 0.44, height: 0.4, depth: 0.36 }, 1));
+  const box = build({ width: 0.44, height: 0.4, depth: 0.36 });
   const x = archetypeExtent(box, "x", ["box"]);
   const y = archetypeExtent(box, "y", ["box"]);
   const z = archetypeExtent(box, "z", ["box"]);
-  const top = box.affordance("top");
+  const top = box.model.affordances.find((site) => site.id === "top")!;
   near(top.frame.translation.y, y.high, "top on the lid");
   assert.ok(top.extent !== null && top.extent !== undefined, "the top has an extent");
   near(Math.min(...top.extent.map((p) => p.x)), x.low - top.frame.translation.x, "top -X");
   near(Math.max(...top.extent.map((p) => p.x)), x.high - top.frame.translation.x, "top +X");
   near(Math.min(...top.extent.map((p) => p.z)), z.low - top.frame.translation.z, "top -Z");
   near(Math.max(...top.extent.map((p) => p.z)), z.high - top.frame.translation.z, "top +Z");
-  const front = box.affordance("front");
+  const front = box.model.affordances.find((site) => site.id === "front")!;
   near(front.frame.translation.z, z.high, "front on the face");
   near(front.frame.translation.y, (y.low + y.high) / 2, "front halfway up");
   near(front.depth!, y.size, "front as tall as the box");

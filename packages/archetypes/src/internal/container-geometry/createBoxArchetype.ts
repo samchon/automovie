@@ -1,14 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
-import { PRODUCT } from "../model-laws/PRODUCT";
-import { TWICE } from "../model-laws/TWICE";
-import { BOX_BANDS } from "./BOX_BANDS";
+import { BOX_LOAD } from "./BOX_LOAD";
 import { BOX_UNITS } from "./BOX_UNITS";
 
 /** A side handle's bar radius, length and distance from the wall, metres. */
@@ -26,27 +23,36 @@ const ENDS: readonly number[] = [-1, 1];
 
 /** A cardboard carton, plain or with a round handle on each side. */
 export function createBoxArchetype(
-  params: AutoMovieArchetypeBox.IParams = {},
+  params: AutoMovieArchetypeBox.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "box",
-    units: BOX_UNITS,
-    seed,
-    fixed: { ...params, load: params.load ?? 0 },
-    bands: BOX_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  const { width, height, depth, mass, load } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeBox.Dimension, number>>;
-  const bars: boolean = params.sideHandles === true;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const { location, id, sideHandles, load = 0, ...fixed } = params;
+  const { width, height, depth, mass } = fixed;
+  const bars: boolean = sideHandles === true;
+  return {
+    type: "model",
+    location,
+    id: id ?? "box",
     name: "cardboard box",
-    dimensions: dimensions.value,
+    draw: {
+      family: "box",
+      units: BOX_UNITS,
+      seed,
+      fixed: { ...fixed, load },
+      limits: {
+        width: LENGTH,
+        height: bars ? { ...LENGTH, minimum: 2 * MOUNT_RADIUS } : LENGTH,
+        depth: bars ? { ...LENGTH, minimum: BAR_LENGTH + 2 * MOUNT_RADIUS } : LENGTH,
+        mass: { ...LENGTH, unit: "kg", source: "Empty carton and installed hardware." },
+        load: {
+          required: true, minimum: 0, maximum: BOX_LOAD, unit: "kg",
+          source: "Payload rating of the selected carton design.",
+        },
+      },
+    },
     parts: [
       {
         id: "box",
@@ -116,22 +122,14 @@ export function createBoxArchetype(
       ),
       material: "paper",
     },
-  });
+  };
 }
 
 /** One side's round bar at half height and its two mounts to the wall. */
 function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
   const wall = { part: "box", align: { x: side.edge } } as const;
-  const x: number = AutoMovieCoreModelCompiler.derive(PRODUCT, {
-    a: side.out,
-    b: BAR_STAND,
-  });
-  /** The bar's end on one side of its middle. */
-  const along = (end: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.5, powers: { end: 1, length: 1 } }] },
-      { end, length: BAR_LENGTH },
-    );
+  const x: number = side.out * BAR_STAND;
+  const along = (end: number): number => end * BAR_LENGTH / 2;
   return [
     {
       id: `${side.id}-handle`,
@@ -159,3 +157,8 @@ function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
     }),
   ];
 }
+
+const LENGTH = {
+  minimum: 0, maximum: null, required: true, unit: "m", open: "minimum",
+  source: "Positive carton dimensions with room for the selected mounts.",
+} as const;

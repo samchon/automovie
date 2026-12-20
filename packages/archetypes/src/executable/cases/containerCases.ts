@@ -48,11 +48,11 @@ function umbrellaRunnerTravel(): number {
 /** The facts that make each container right beyond what every model keeps. */
 export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-box-over-lifting-limit": {
-    create: () => AutoMovieArchetypeBox.create({ load: 25.5 }, 3),
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 51, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5 }, 3),
     refused: true,
   },
   "container-box-two-hand-grips": {
-    create: () => AutoMovieArchetypeBox.create({ load: 10 }, 3),
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 55, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 10 }, 3),
     promises: [
       {
         name: "the box stands on the floor",
@@ -302,7 +302,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-box-negative-load": {
-    create: () => AutoMovieArchetypeBox.create({ load: -1 }, 3),
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 305, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: -1 }, 3),
     refused: true,
   },
   "container-cup": {
