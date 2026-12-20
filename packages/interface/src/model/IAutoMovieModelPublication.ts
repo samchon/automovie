@@ -1,19 +1,25 @@
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 
 /**
- * Immutable result of one compilation. Subsequent product and preparation
- * calls use this retained model even if its id also names a submitted model.
- * Reject a foreign publication instead of resolving its id again.
+ * Keep one compiled model across edits.
+ *
+ * Product and preparation requests use this snapshot even if the id was
+ * reused. A publication from another compiler refuses.
  */
 export interface IAutoMovieModelPublication {
   /** Content identity of the compiled snapshot, including supplied assets. */
   readonly key: string;
 
   /**
-   * Detached rest data. Mutating an exported mesh cannot affect this publication
-   * or a later query. The compiler retains its own private immutable copy.
+   * Detached rest data.
+   *
+   * Modifying a mesh never changes the compiler's retained copy.
    */
-  readonly model: Omit<Readonly<IAutoMovieCompiledModel>, "parts"> & {
+  readonly model: IAutoMovieModelPublication.IRest;
+}
+
+export namespace IAutoMovieModelPublication {
+  export interface IRest extends Omit<Readonly<IAutoMovieCompiledModel>, "parts"> {
     readonly parts: readonly Readonly<IAutoMovieCompiledModel["parts"][number]>[];
-  };
+  }
 }

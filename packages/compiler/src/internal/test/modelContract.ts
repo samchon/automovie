@@ -5,6 +5,9 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelReader,
+  IAutoMovieModelPoseRequest,
+  IAutoMovieModelSpanRequest,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -102,4 +105,19 @@ if (result.success) {
   // @ts-expect-error A published part list cannot be reordered in place.
   result.value.model.parts.pop();
   compiler.model.product(result.value, { type: "convexCells" });
+  const prepared: ReturnType<AutoMovieCompiler["model"]["prepare"]> =
+    compiler.model.prepare(result.value, { tables: ["pose", "span"], sites: [] });
+  if (prepared.success) {
+    const state: IAutoMovieModelReader.IState = {};
+    const samples: IAutoMovieModelReader.IBatch<readonly [
+      IAutoMovieModelPoseRequest,
+      IAutoMovieModelSpanRequest,
+    ]> = prepared.value.batch([{ type: "pose", state }, { type: "span", state, line: "tether" }]);
+    if (samples[0].success) samples[0].value.parts;
+    if (samples[1].success) {
+      samples[1].value.span;
+      // @ts-expect-error A line measurement never yields posed parts.
+      samples[1].value.parts;
+    }
+  }
 }

@@ -17,12 +17,15 @@ import type {
 import type { IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { AutoMovieSkinJoint, IAutoMovieBodyMeasure } from "../skeleton";
-import type { IAutoMovieSoftBodySurface } from "../soft";
+import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieMesh } from "./IAutoMovieMesh";
+import type { IAutoMovieModelEstimate } from "./IAutoMovieModelEstimate";
+import type { IAutoMovieModelMissingMeasure } from "./IAutoMovieModelMissingMeasure";
+import type { IAutoMovieModelObservation } from "./IAutoMovieModelObservation";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
@@ -35,21 +38,13 @@ import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
  */
 export interface IAutoMovieModelProducts {
   /** Lossless mapping from authored features to published part and cell ids. */
-  readonly features: readonly {
-    readonly source: IAutoMovieModelAnchor.IPart;
-    readonly partId: string;
-    readonly cells: readonly number[];
-    readonly frame: IAutoMovieTransform;
-  }[];
+  readonly features: readonly IAutoMovieModelProducts.IFeature[];
 
   /** Rigid body projection. A visual-only model has no body. */
   readonly body: IAutoMovieBody | null;
 
   /** Axis-aligned rest bounds in model metres. */
-  readonly restExtent: {
-    readonly min: IAutoMovieVector3;
-    readonly max: IAutoMovieVector3;
-  };
+  readonly restExtent: IAutoMovieModelProducts.IExtent;
 
   /** Scene projection retaining imported payload and rig references. */
   readonly scene: IAutoMovieModel;
@@ -97,24 +92,12 @@ export interface IAutoMovieModelProducts {
   readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
 
   /** Neutral observations and rig products. A skeleton needs no skin. */
-  readonly anthropometry: {
-    readonly [Name in keyof IAutoMovieHumanBodyMeasures]:
-      | { readonly type: "observed"; readonly value: IAutoMovieHumanBodyMeasures[Name] }
-      | { readonly type: "estimated"; readonly value: IAutoMovieHumanBodyMeasures[Name]; readonly source: string }
-      | { readonly type: "missing"; readonly reason: string };
-  };
+  readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
   readonly measure: IAutoMovieBodyMeasure;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
   readonly jointTable: IAutoMovieHumanJointTable;
   /** Evaluate the selected control against this pose, including related axes. */
-  readonly control: {
-    readonly path: AutoMovieHumanPoseChannel;
-    readonly unit: "deg" | "mm";
-    readonly neutral: number;
-    readonly minimum: number;
-    readonly maximum: number;
-    readonly source: string;
-  };
+  readonly control: IAutoMovieModelProducts.IControl;
   readonly kinematics: IAutoMovieHumanPoseProjection;
   /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
   readonly profile: IAutoMoviePhysicalProfile;
@@ -127,27 +110,13 @@ export interface IAutoMovieModelProducts {
   readonly cut: IAutoMovieGarmentCut;
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
   /** Posed draw copy and per-layer coverage before any renderer-specific upload. */
-  readonly dressed: {
-    readonly body: readonly IAutoMovieMesh[];
-    readonly layers: readonly IAutoMovieModelProducts.ILayer[];
-    /** Square metres per requested region. Null when unchecked. Only a passing report certifies coverage. */
-    readonly report: IAutoMovieGarmentStretchFit.IReport | null;
-    readonly coverage: readonly {
-      readonly mesh: string;
-      readonly triangle: number;
-      readonly layers: readonly string[];
-    }[];
-  };
+  readonly dressed: IAutoMovieModelProducts.IDressed;
 
   /** Physical material at the requested part. */
   readonly surface: AutoMovieModelMaterial;
 
   /** Measured dimensionless coefficients for the requested material pair. */
-  readonly friction: {
-    readonly static: number;
-    readonly kinetic: number;
-    readonly source: string;
-  };
+  readonly friction: IAutoMovieModelProducts.IFriction;
 
   /** Inertia in kg m² about the requested line. */
   readonly moment: number;
@@ -178,6 +147,13 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  export type IAnthropometry = {
+    readonly [Name in keyof IAutoMovieHumanBodyMeasures]:
+      | IAutoMovieModelObservation<IAutoMovieHumanBodyMeasures[Name]>
+      | IAutoMovieModelEstimate<IAutoMovieHumanBodyMeasures[Name]>
+      | IAutoMovieModelMissingMeasure;
+  };
+
   /**
    * One anatomical rig, with a separate bind per shape and detail. Coordinate
    * and contact products must be explicitly available for their respective reads.
@@ -187,25 +163,17 @@ export namespace IAutoMovieModelProducts {
   > {
     readonly skeleton: IAutoMovieHumanSharedSkeleton;
     readonly bind: string;
-    readonly joints: readonly {
-      readonly joint: AutoMovieSkinJoint;
-      readonly pivot: AutoMovieHumanJointName;
-      readonly inverseBind: IAutoMovieRigidTransform;
-    }[];
+    readonly joints: readonly IAutoMovieModelProducts.IBindJoint[];
     /** Every render row has one physical source. Never weld by proximity. */
-    readonly meshes: readonly {
-      readonly mesh: string;
-      readonly part: string;
-      readonly rows: readonly number[];
-      readonly physicalVertices: readonly number[];
-      readonly corrections: readonly string[];
-    }[];
+    readonly meshes: readonly IAutoMovieModelProducts.IBindMesh[];
     readonly coordinates: Pick<IAutoMovieHumanPreparedSkin, "coordinate" | "locate"> | null;
   }
 
   export interface ILayer {
     readonly id: string;
     readonly cut: IAutoMovieGarmentCut;
+    /** A detached sewn rest domain. Null for cuts without a cloth simulation. */
+    readonly rest: IAutoMovieIndexedSoftCloth | null;
     readonly surface: IAutoMovieSoftBodySurface;
   }
 
@@ -232,7 +200,7 @@ export namespace IAutoMovieModelProducts {
     /** Joint to parent at rest, metres and unit scale. */
     readonly rest: IAutoMovieTransform;
     /** Ordered motion coordinates. */
-    readonly axes: readonly IAxis[];
+    readonly axes: readonly IAutoMovieModelProducts.IAxis[];
     /** Rigidly attached parts, excluding child joints. */
     readonly parts: readonly string[];
   }
@@ -247,5 +215,60 @@ export namespace IAutoMovieModelProducts {
     readonly unit: "m" | "deg";
     /** Inclusive travel in the stated unit, null only for free rotation. */
     readonly range: readonly [number, number] | null;
+  }
+
+  export interface IFeature {
+    readonly source: IAutoMovieModelAnchor.IPart;
+    readonly partId: string;
+    readonly cells: readonly number[];
+    readonly frame: IAutoMovieTransform;
+  }
+
+  export interface IExtent {
+    readonly min: IAutoMovieVector3;
+    readonly max: IAutoMovieVector3;
+  }
+
+  export interface IControl {
+    readonly path: AutoMovieHumanPoseChannel;
+    readonly unit: "deg" | "mm";
+    readonly neutral: number;
+    readonly minimum: number;
+    readonly maximum: number;
+    readonly source: string;
+  }
+
+  export interface ICoverage {
+    readonly mesh: string;
+    readonly triangle: number;
+    readonly layers: readonly string[];
+  }
+
+  export interface IDressed {
+    readonly body: readonly IAutoMovieMesh[];
+    readonly layers: readonly IAutoMovieModelProducts.ILayer[];
+    /** Square metres per requested region. Null when unchecked. Only a passing report certifies coverage. */
+    readonly report: IAutoMovieGarmentStretchFit.IReport | null;
+    readonly coverage: readonly IAutoMovieModelProducts.ICoverage[];
+  }
+
+  export interface IFriction {
+    readonly static: number;
+    readonly kinetic: number;
+    readonly source: string;
+  }
+
+  export interface IBindJoint {
+    readonly joint: AutoMovieSkinJoint;
+    readonly pivot: AutoMovieHumanJointName;
+    readonly inverseBind: IAutoMovieRigidTransform;
+  }
+
+  export interface IBindMesh {
+    readonly mesh: string;
+    readonly part: string;
+    readonly rows: readonly number[];
+    readonly physicalVertices: readonly number[];
+    readonly corrections: readonly string[];
   }
 }
