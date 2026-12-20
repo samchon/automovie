@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareMovementClock } from "./prepareMovementClock";
@@ -10,6 +10,16 @@ const rowing = {
   slide: { driveEnd: 0.7, recoveryStart: 0.25 },
 };
 const model = { type: "reference", target: "model", id: "boat" } as const;
+
+test("a catch at a stop is published on arrival, once", () => {
+  const clock = prepareMovementClock({ type: "vehicle", model, guide: { type: "trajectory", rowing, trajectory: {
+    start: { x: 0, z: 0, heading: 0 }, cruise: 1, acceleration: 1, deceleration: 1, speeds: [0, 0],
+    legs: [{ kind: "straight", length: 2.4, pause: 2 }, { kind: "straight", length: 2.4 }],
+  } } });
+  assert.ok(clock?.route);
+  assert.deepEqual(clock.instants.filter(({ name }) => name === "catch1"),
+    [{ name: "catch1", time: clock.route.legs[0]!.end }]);
+});
 
 test("rowing events invert accelerating, cruising, braking and timed distances", () => {
   for (const trajectory of [

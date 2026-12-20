@@ -183,7 +183,10 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
       const id: string = member.performer;
       assert.deepEqual(["catch", "extract", "nextCatch"].map((name) => instant(id, name)),
         [catchTime, extract, next]);
-      const interval = reader.actions.find((action) => action.performer === id)!.interval;
+      const action = reader.actions.find((row) => row.performer === id)!;
+      assert.equal(action.entryBase, "seated");
+      assert.equal(action.exitBase, "seated");
+      const { interval } = action;
       for (const part of ["seat", "leftFoot", "rightFoot", "leftHand", "rightHand"]) {
         const contacts = reader.contacts.filter((contact) =>
           contact.performer === id && contact.part === part && contact.counterpart === "shell" &&

@@ -1,4 +1,4 @@
-﻿import { AutoMovieGeometryMotionSampling as Sampling } from "@automovie/geometry";
+import { AutoMovieGeometryMotionSampling as Sampling } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanPartPoseKeys, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanAction } from "./IHumanAction";
@@ -18,7 +18,7 @@ export function prepareLeanSequence(
   root: Parameters<typeof prepareTrunk>[2],
   entered: Parameters<typeof prepareTrunk>[3],
   rig: Parameters<typeof prepareTrunk>[4],
-) {
+): (ReturnType<typeof prepareTrunk> & { first?: Lean }) | null | undefined {
   const leans = parts.filter((p): p is Lean => p.type === "trunkLean");
   if (leans.length < 2 || leans.some(({ props }) => props.share !== "spine" || props.shift !== undefined)) return;
   const first = leans[0]!.props;
@@ -33,6 +33,7 @@ export function prepareLeanSequence(
         previous.end !== fall.end || leans[i]!.props.start !== rise.start) return;
     peaks.push(fall.end);
   }
+  if (peaks.at(-1) !== leans.at(-1)!.props.end) return;
   const instants = peaks.map((name) => ({ name, filmSecond: times.get(name) ?? NaN }));
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = [];
   for (const [i, lean] of leans.entries()) {

@@ -274,6 +274,13 @@ export function placeAction(
     const human = placed.get(row.occurrence);
     if (!human) continue;
     const { parts, travel, travelOffset, step, aerial, climb } = human;
+    // At spawn the named seat and both footrests on one carrier define
+    // the entered support. The ride still admits the measured contacts.
+    const ride = parts[0];
+    if (!entry && index === 0 && row.overlay === null && ride?.type === "ride" &&
+        ride.props.posture === "seat" && ride.props.site.type === "site" &&
+        ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
+        ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
     if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
       return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");

@@ -60,7 +60,7 @@ export function prepareRideSpan(
     feet !== undefined && feet.left.entity === props.site.entity && feet.right.entity === props.site.entity &&
     start === snapshot.timing.interval.start && prior.length === 0 &&
     snapshot.timing.entities?.some((item) => item.performer === props.site.entity && item.clock.route?.rowing);
-  if (!initialSeat && row.entryBase !== (standing ? "standing" : "seated"))
+  if (row.entryBase !== (standing ? "standing" : "seated"))
     return fail("base", "posture", "The previous action did not establish the requested support.");
   if (props && (props.average || (props.attitude ?? 0) !== 0 ||
       (props.share !== 0 && !(props.share === undefined && posture === "astride" && feet))))
