@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { preparePoseTuples } from "./preparePoseTuples";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 

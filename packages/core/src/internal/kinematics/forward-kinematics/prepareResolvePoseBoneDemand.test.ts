@@ -7,7 +7,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";

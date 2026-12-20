@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { IPoseCompositionTables } from "./IPoseCompositionTables";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPoseCompositionTables = SharedKinematics.IPoseCompositionTables;
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
 
 /** Bind an ancestor closure to consecutive frame and articulation slots. */

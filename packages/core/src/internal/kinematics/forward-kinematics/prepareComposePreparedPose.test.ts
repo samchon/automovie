@@ -6,10 +6,11 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import type { IPoseFrames } from "./IPoseFrames";
-import { createIdentityArticulations } from "./createIdentityArticulations";
+type IPoseFrames = SharedKinematics.IPoseFrames;
+const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 import { prepareComposePreparedPose } from "./prepareComposePreparedPose";
 

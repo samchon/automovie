@@ -27,7 +27,8 @@ import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidN
 
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
 import { preparePhysicalShapeNormal } from "../physical-shape/normal/preparePhysicalShapeNormal";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";

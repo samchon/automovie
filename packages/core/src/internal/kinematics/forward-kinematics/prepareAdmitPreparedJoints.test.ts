@@ -8,7 +8,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 

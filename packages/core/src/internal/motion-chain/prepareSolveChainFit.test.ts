@@ -8,7 +8,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareChainFitWorkspace } from "./prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "./prepareSolveChainFit";
 

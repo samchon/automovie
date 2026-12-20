@@ -4,9 +4,10 @@ import type {
   IAutoMovieJointAxes,
 } from "@automovie/interface";
 
-import type { IPoseFrameTables } from "./IPoseFrameTables";
+type IPoseFrameTables = SharedKinematics.IPoseFrameTables;
 
-import type { IPreparedRigJoint } from "./IPreparedRigJoint";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 
 type IPreparedJointConvention = AutoMovieGeometryKinematicsOperations.IPreparedJointConvention;
 

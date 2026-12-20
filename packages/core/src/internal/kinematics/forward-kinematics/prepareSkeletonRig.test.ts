@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;

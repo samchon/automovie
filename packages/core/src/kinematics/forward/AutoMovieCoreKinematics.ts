@@ -172,13 +172,14 @@ import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovi
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 import { restRelativeConstraint as convertRestRelativeConstraint } from "../../internal/joint-rom/restRelativeConstraint";
 
-import { indexSkeletonTopology as indexTopology } from "../../internal/kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexTopology = SharedKinematics.indexSkeletonTopology;
 
 import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
 import { indexPoseJoints as indexPoseJointsOwner } from "../../internal/pose-resolution/indexPoseJoints";
 import { prepareDecomposeJointRotation as prepareDecomposeJointRotationOwner } from "../../internal/pose-resolution/prepareDecomposeJointRotation";
 
-import { prepareResolvePose as prepareResolvePoseOwner } from "../../internal/pose-resolution/prepareResolvePose";
+const prepareResolvePoseOwner = SharedKinematics.prepareResolvePose;
 import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../../internal/pose-resolution/prepareResolvePoseMap";
 import type { IHingedArmSolve } from "../../internal/two-bone-reach/IHingedArmSolve";
 import { armChainFault as armChainFaultOwner } from "../../internal/two-bone-reach/armChainFault";

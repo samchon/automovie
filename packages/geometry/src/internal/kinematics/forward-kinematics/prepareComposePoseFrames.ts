@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,

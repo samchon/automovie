@@ -12,7 +12,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 

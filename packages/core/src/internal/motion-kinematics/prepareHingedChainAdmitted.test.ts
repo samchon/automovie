@@ -18,7 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;

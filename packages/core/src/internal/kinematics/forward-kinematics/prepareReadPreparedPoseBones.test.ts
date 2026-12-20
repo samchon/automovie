@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { createIdentityArticulations } from "./createIdentityArticulations";
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";

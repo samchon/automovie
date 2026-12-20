@@ -29,13 +29,14 @@ import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovi
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 
 import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
 import { prepareDirectionJacobian } from "../kinematics/jacobian/prepareDirectionJacobian";
 import { preparePointJacobian } from "../kinematics/jacobian/preparePointJacobian";
 
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";

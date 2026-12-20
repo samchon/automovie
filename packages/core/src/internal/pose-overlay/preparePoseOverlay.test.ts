@@ -12,8 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
+type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
 import { prepareSkeletonRig } from "../kinematics/forward-kinematics/prepareSkeletonRig";
 import { preparePoseOverlay } from "./preparePoseOverlay";

@@ -3,7 +3,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import type { IPoseFrames } from "./IPoseFrames";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPoseFrames = SharedKinematics.IPoseFrames;
 
 /** Read a named bone as a fresh record with independently owned fields. */
 export function prepareReadPoseFrameBone(

@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
-import type { IPoseFrames } from "./IPoseFrames";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedPoseBoneReaders } from "./IPreparedPoseBoneReaders";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";

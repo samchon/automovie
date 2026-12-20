@@ -28,7 +28,8 @@ const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import { prepareJointReader } from "../pose-resolution/prepareJointReader";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import type { IClinicalJoint } from "./IClinicalJoint";
 import type { IHingedArmSolve } from "./IHingedArmSolve";
 import type { IReachPoseScoreResult } from "./IReachPoseScoreResult";

@@ -18,7 +18,8 @@ import {
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 
 import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
 import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";

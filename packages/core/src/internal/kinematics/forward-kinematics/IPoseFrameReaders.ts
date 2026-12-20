@@ -3,7 +3,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IPoseFrames } from "./IPoseFrames";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPoseFrames = SharedKinematics.IPoseFrames;
 
 /** The list and map projections of an already composed demand. */
 export interface IPoseFrameReaders {

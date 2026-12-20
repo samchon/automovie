@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareResolveChainEffectorBaseRotation } from "../motion-chain/resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import type { IPlaced } from "./IPlaced";
 
 /**

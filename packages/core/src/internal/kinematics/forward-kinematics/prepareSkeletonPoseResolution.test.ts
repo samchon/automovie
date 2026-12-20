@@ -18,9 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareAdmitPreparedSkeletonPoseSource } from "./prepareAdmitPreparedSkeletonPoseSource";
-import { preparePoseResolution } from "./preparePoseResolution";
+const preparePoseResolution = SharedKinematics.preparePoseResolution;
 import { prepareRigNeutralChildDirection } from "./prepareRigNeutralChildDirection";
 import { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 import { preparedSkeletonRest } from "./preparedSkeletonRest";

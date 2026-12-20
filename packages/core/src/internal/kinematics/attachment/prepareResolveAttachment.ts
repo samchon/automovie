@@ -15,7 +15,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 const multiply = AutoMovieGeometryQuaternion.multiply;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieResolvedBone } from "@automovie/interface";
 
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 
 const prepareSkinMesh = AutoMovieGeometrySkinning.prepareSkinMesh;

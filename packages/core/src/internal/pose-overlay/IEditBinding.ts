@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 
 export interface IEditBinding {
   readonly bone: AutoMovieHumanoidBone;

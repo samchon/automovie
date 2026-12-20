@@ -7,9 +7,10 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import { prepareFitHingedChainBend } from "./prepareFitHingedChainBend";
 
 const AXES: IAutoMovieJointAxes = {

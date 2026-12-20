@@ -10,7 +10,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import { prepareReachPose } from "./prepareReachPose";
 
 const HUMANOID_REST_FRAMES = AutoMovieGeometryHumanoidRomOperations.HUMANOID_REST_FRAMES;

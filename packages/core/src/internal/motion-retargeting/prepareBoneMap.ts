@@ -10,8 +10,9 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 /**
  * List root-reachable FK results by humanoid bone index using the same clinical

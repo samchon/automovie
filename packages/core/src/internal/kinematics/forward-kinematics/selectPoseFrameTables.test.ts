@@ -8,7 +8,8 @@ import type {
 
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";
 

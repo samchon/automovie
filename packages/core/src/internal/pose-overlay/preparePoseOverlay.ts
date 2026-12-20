@@ -9,11 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
-import type { IPoseFrames } from "../kinematics/forward-kinematics/IPoseFrames";
+type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedPoseDemand } from "../kinematics/forward-kinematics/IPreparedPoseDemand";
-import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
+type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
-import { createIdentityArticulations } from "../kinematics/forward-kinematics/createIdentityArticulations";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
 import { prepareComposePreparedPose } from "../kinematics/forward-kinematics/prepareComposePreparedPose";
 import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseDemand";
 import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";

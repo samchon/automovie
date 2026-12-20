@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,

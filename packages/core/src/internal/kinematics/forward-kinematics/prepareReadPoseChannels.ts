@@ -12,13 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ZERO } from "../../vectors/vector3/ZERO";
-import type { IPoseFrames } from "./IPoseFrames";
+const ZERO = SharedKinematics.ZERO;
+type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { createPoseFrames } from "./createPoseFrames";
-import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const createPoseFrames = SharedKinematics.createPoseFrames;
+const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
 import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
 

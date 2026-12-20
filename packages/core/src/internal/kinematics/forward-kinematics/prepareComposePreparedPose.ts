@@ -5,9 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPoseFrames } from "./IPoseFrames";
+type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
 
 const identity = AutoMovieGeometryQuaternion.identity;
 const create = AutoMovieGeometryVector3.create;

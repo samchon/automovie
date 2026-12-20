@@ -8,8 +8,9 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
-import { preparePoseResolution } from "../kinematics/forward-kinematics/preparePoseResolution";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
+const preparePoseResolution = SharedKinematics.preparePoseResolution;
 
 export function prepareResolvePoseMap(
   skeleton: IAutoMovieSkeleton,

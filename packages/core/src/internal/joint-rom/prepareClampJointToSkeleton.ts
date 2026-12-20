@@ -12,7 +12,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const refusedOnUse = SharedKinematics.refusedOnUse;
 
 import type { IPair } from "./IPair";
 import { declareOwnedClamp } from "./declareOwnedClamp";

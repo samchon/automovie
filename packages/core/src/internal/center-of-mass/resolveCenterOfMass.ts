@@ -4,7 +4,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import { massModelFromRest } from "./massModelFromRest";
 
 export function resolveCenterOfMass(

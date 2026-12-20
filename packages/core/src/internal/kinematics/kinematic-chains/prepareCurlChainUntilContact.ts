@@ -23,7 +23,8 @@ import type {
 
 import { prepareClampJointToSkeletonOf } from "../../joint-rom/prepareClampJointToSkeletonOf";
 
-import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 import type { DigitColliderGap } from "../digit-fit/DigitColliderGap";
 import { prepareCurlColliderGap } from "../digit-fit/prepareCurlColliderGap";

@@ -12,7 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-import type { IPreparedRigJoint } from "./IPreparedRigJoint";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { NeutralChildDirection } from "./NeutralChildDirection";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";

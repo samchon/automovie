@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFitChainToTargetProps, IAutoMovieJointAxes, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
 
-import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import { prepareProximalAngles } from "./prepareProximalAngles";

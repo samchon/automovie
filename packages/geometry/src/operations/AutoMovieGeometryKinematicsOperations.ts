@@ -1,3 +1,17 @@
+import type { IPoseCompositionTables as internalIPoseCompositionTables } from "../internal/kinematics/forward-kinematics/IPoseCompositionTables";
+import type { IPoseFrameTables as internalIPoseFrameTables } from "../internal/kinematics/forward-kinematics/IPoseFrameTables";
+import { prepareResolvePose as internalPrepareResolvePose } from "../internal/pose-resolution/prepareResolvePose";
+import type { IPoseFrames as internalIPoseFrames } from "../internal/kinematics/forward-kinematics/IPoseFrames";
+import { preparePoseResolution as internalPreparePoseResolution } from "../internal/kinematics/forward-kinematics/preparePoseResolution";
+import type { IPreparedRigJoint as internalIPreparedRigJoint } from "../internal/kinematics/forward-kinematics/IPreparedRigJoint";
+import { ZERO as internalZERO } from "../internal/vectors/vector3/ZERO";
+import { preparePoseFrameTables as internalPreparePoseFrameTables } from "../internal/kinematics/forward-kinematics/preparePoseFrameTables";
+import { prepareComposePoseFrames as internalPrepareComposePoseFrames } from "../internal/kinematics/forward-kinematics/prepareComposePoseFrames";
+import { refusedOnUse as internalRefusedOnUse } from "../internal/kinematics/joint-axes/refusedOnUse";
+import { createIdentityArticulations as internalCreateIdentityArticulations } from "../internal/kinematics/forward-kinematics/createIdentityArticulations";
+import { createPoseFrames as internalCreatePoseFrames } from "../internal/kinematics/forward-kinematics/createPoseFrames";
+import type { IPoseFrameNode as internalIPoseFrameNode } from "../internal/kinematics/forward-kinematics/IPoseFrameNode";
+import { indexSkeletonTopology as internalIndexSkeletonTopology } from "../internal/kinematics/forward-kinematics/indexSkeletonTopology";
 import { CLINICAL_AXES as internalCLINICAL_AXES } from "../internal/kinematics/joint-axes/CLINICAL_AXES";
 import { DEFAULT_JOINT_AXES as internalDEFAULT_JOINT_AXES } from "../internal/kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { hingedSwivelReach as internalHingedSwivelReach } from "../internal/kinematics/hinged-swivel/hingedSwivelReach";
@@ -93,4 +107,18 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export const swivelReadingRig = internalSwivelReadingRig;
   export type SwivelReadInput = internalSwivelReadInput;
   export const validateClinicalJointAxesBasis = internalValidateClinicalJointAxesBasis;
+  export const indexSkeletonTopology = internalIndexSkeletonTopology;
+  export type IPoseFrameNode = internalIPoseFrameNode;
+  export const createPoseFrames = internalCreatePoseFrames;
+  export const createIdentityArticulations = internalCreateIdentityArticulations;
+  export const refusedOnUse = internalRefusedOnUse;
+  export const prepareComposePoseFrames = internalPrepareComposePoseFrames;
+  export const preparePoseFrameTables = internalPreparePoseFrameTables;
+  export const ZERO = internalZERO;
+  export type IPreparedRigJoint = internalIPreparedRigJoint;
+  export const preparePoseResolution = internalPreparePoseResolution;
+  export type IPoseFrames = internalIPoseFrames;
+  export const prepareResolvePose = internalPrepareResolvePose;
+  export type IPoseFrameTables = internalIPoseFrameTables;
+  export type IPoseCompositionTables = internalIPoseCompositionTables;
 }

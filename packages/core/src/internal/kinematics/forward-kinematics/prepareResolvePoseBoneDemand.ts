@@ -8,15 +8,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPoseCompositionTables } from "./IPoseCompositionTables";
+type IPoseCompositionTables = SharedKinematics.IPoseCompositionTables;
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
-import type { IPoseFrames } from "./IPoseFrames";
+type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { createPoseFrames } from "./createPoseFrames";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const createPoseFrames = SharedKinematics.createPoseFrames;
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
-import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
+const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";
 

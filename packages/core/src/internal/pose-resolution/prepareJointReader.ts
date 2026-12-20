@@ -6,7 +6,8 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const refusedOnUse = SharedKinematics.refusedOnUse;
 import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";
 
 /*
