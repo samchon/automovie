@@ -1,3 +1,4 @@
+import type { IMotionFeatureStaging } from "../cases/feature/listMotionFeatureFamilies";
 import { refusedCapture } from "../cases/refusedCapture";
 import { listMotionCaptureCases } from "../cases/listMotionCaptureCases";
 import { prepareMotionCaptureCases } from "../cases/prepareMotionCaptureCases";
@@ -19,11 +20,13 @@ import type { IMotionCaptureCase } from "./IMotionCaptureCase";
  * after the last name when a filter matched nothing.
  * Parameter names: Factory names, such as `walk` or `handling-grasp`.
  * Parameter only: Pattern a case's name must match, or null for every case.
+ * Parameter stage: Independently authored feature inputs, when supplied.
  * Returns: The cases, built on demand; iterate once.
  */
 export function buildMotionCaptureCases(
   names: readonly string[],
   only: RegExp | null,
+  stage?: IMotionFeatureStaging,
 ): AsyncIterable<IMotionCaptureCase> {
   const known: readonly string[] = listMotionCaptureCases();
   for (const name of names)
@@ -37,7 +40,7 @@ export function buildMotionCaptureCases(
     for (const name of names) {
       const before: number = built;
       try {
-        for (const capture of (await prepareMotionCaptureCases(name, filter)) ?? [])
+        for (const capture of (await prepareMotionCaptureCases(name, filter, stage)) ?? [])
           if (filter === undefined || filter(capture.name)) {
             ++built;
             yield capture;
