@@ -4,12 +4,10 @@ import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanFormationMember,
   IAutoMovieMotionHumanObstacle,
-  IAutoMovieScheduleCue,
   IAutoMovieSteerCrowd,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,9 +24,7 @@ import { readMotionFinding } from "../../../../internal/test/motions/readMotionF
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGroup,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanVariation,
 } from "../../../../index";
 import { AutoMovieMotionHumanGait } from "../../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
@@ -112,52 +108,6 @@ function keep(frame: IAutoMovieMotionHumanFormationMember, to: IAutoMovieVector3
 
 function ensemble(count: number = 2, seed: string = "group"): IAutoMovieMotionHumanEnsemble.IInput {
   return { id: "team", seed, count, bodies: [body], formation: FORMATION };
-}
-
-function standPerformance(
-  subjects: readonly string[],
-  entries: Readonly<Record<string, readonly IAutoMovieMotionHumanCueTrack[]>>,
-): AutoMovieMotionHumanPerformance {
-  const cues: Record<
-    string,
-    readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack
-  > = {};
-  for (const [name, tracks] of Object.entries(entries))
-    tracks.forEach((track, index) => {
-      cues[`${name}.${index}`] = track;
-    });
-  return new AutoMovieMotionHumanPerformance({
-    seed: "standing-ensemble",
-    performers: subjects.map((subject, index) => ({
-      subject,
-      body,
-      at: { x: index, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" } as const,
-    })),
-    cues,
-    composition: {
-      type: "parallel",
-      parts: subjects.map((subject) =>
-        AutoMovieMotionHumanChain.subject(subject).play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 3, sway: 0 },
-        }).node,
-      ),
-    },
-  });
-}
-
-function cueTime(
-  performance: AutoMovieMotionHumanPerformance,
-  track: string,
-  event: string,
-  index: number,
-): number {
-  return requireMotionValue(
-    performance.time({ type: "reference", of: track, event, index }),
-  );
 }
 
 describe("AutoMovieMotionHumanGroup", () => {
@@ -458,79 +408,6 @@ describe("AutoMovieMotionHumanGroup", () => {
         ],
       },
     );
-  });
-
-  test("places each member's wave rise, peak and down time from the front, direction, start, speed and width", () => {
-    const wave = AutoMovieMotionHumanGroup.wave({
-      ensemble: ensemble(2),
-      from: { x: 0, y: 0, z: 0 },
-      direction: { x: 0, y: 0, z: 1 },
-      time: 1,
-    });
-    assert.deepEqual(wave.map(({ member }) => member), [0, 1]);
-    const performance = standPerformance(
-      ["team.0", "team.1"],
-      { wave: wave.map(({ passing }) => passing) },
-    );
-    assert.deepEqual(
-      [0, 1].map((member) => [
-        cueTime(performance, `wave.${member}`, "rise", 0),
-        cueTime(performance, `wave.${member}`, "peak", 0),
-        cueTime(performance, `wave.${member}`, "down", 0),
-      ]),
-      [[1, 1.375, 1.75], [1, 1.375, 1.75]],
-    );
-    const customized = AutoMovieMotionHumanGroup.wave({
-      ensemble: ensemble(1),
-      from: { x: 0, y: 0, z: 0 },
-      direction: { x: 1, y: 0, z: 0 },
-      time: 2,
-      speed: 2,
-      width: 4,
-    });
-    assert.equal(customized[0]!.passing.speed, 2);
-    assert.equal(customized[0]!.passing.width, 4);
-    const timed = standPerformance(["team.0"], { wave: [customized[0]!.passing] });
-    assert.equal(cueTime(timed, "wave.0", "rise", 0), 2);
-    assert.equal(cueTime(timed, "wave.0", "peak", 0), 3);
-    assert.equal(cueTime(timed, "wave.0", "down", 0), 4);
-  });
-
-  test("places each member's applause pulses in the shared beat, in their own rate or at their start", () => {
-    const tracks = AutoMovieMotionHumanGroup.applause({
-      ensemble: ensemble(2, "clap"),
-      start: 0.5,
-      end: 2,
-      sync: 0,
-    });
-    assert.deepEqual(tracks.map(({ member }) => member), [0, 1]);
-    const own = standPerformance(
-      ["team.0", "team.1"],
-      { applause: tracks.map(({ claps }) => claps) },
-    );
-    const firstZero = cueTime(own, "applause.0", "beat", 0);
-    assert.equal(firstZero, 0.5);
-    const secondZero = cueTime(own, "applause.0", "beat", 1);
-    assert.ok(secondZero > 0.5 && secondZero < 2);
-    const periodZero = secondZero - firstZero;
-    assert.ok(periodZero >= 1 / 4.4 - 1e-9 && periodZero <= 1 / 3.6 + 1e-9);
-    const firstOne = cueTime(own, "applause.1", "beat", 0);
-    assert.ok(firstOne >= 0.5 && firstOne < 0.5 + 1 / 3.6 + 1e-9);
-    assert.ok(secondZero < 2);
-    const shared = standPerformance(
-      ["team.0", "team.1"],
-      { applause: AutoMovieMotionHumanGroup.applause({
-        ensemble: ensemble(2, "clap"),
-        start: 0.5,
-        end: 2,
-        sync: 1,
-      }).map(({ claps }) => claps) },
-    );
-    for (const member of [0, 1] as const) {
-      assert.equal(cueTime(shared, `applause.${member}`, "beat", 0), 0.5);
-      assert.equal(cueTime(shared, `applause.${member}`, "beat", 1), 1);
-      assert.ok(cueTime(shared, `applause.${member}`, "beat", 2) < 2);
-    }
   });
 
   test("assigns the helper and helped roles to each other's partner on one shared action", () => {

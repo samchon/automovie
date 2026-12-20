@@ -1,246 +1,345 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanAssistedTransfer,
-  IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanFormationMember,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanManoeuvre,
-  IAutoMovieMotionHumanMutual,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartBearPerson,
+  IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionMovementGroup,
+  IAutoMovieMotionSpacingAdvancing,
+  IAutoMovieMotionSpacingAvoiding,
+  IAutoMovieMotionSpacingReforming,
 } from "@automovie/interface";
 
-import { assistedTransferMutual } from "../../../../internal/assisted-transitions/assistedTransferMutual";
-import { humanCarriedBearing } from "../../../../internal/assisted-transitions/humanCarriedBearing";
-import { humanCarriedBorne } from "../../../../internal/assisted-transitions/humanCarriedBorne";
-import { prepareAssistedTransferRole } from "../../../../internal/assisted-transitions/prepareAssistedTransferRole";
-import { groupApplause } from "../../../../internal/group/groupApplause";
-import { groupCrowd } from "../../../../internal/group/groupCrowd";
-import { groupManoeuvre } from "../../../../internal/group/groupManoeuvre";
-import { groupQueue } from "../../../../internal/group/groupQueue";
-import { groupStation } from "../../../../internal/group/groupStation";
-import { groupWave } from "../../../../internal/group/groupWave";
-import { prepareGroupReaction } from "../../../../internal/group/prepareGroupReaction";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
+
+type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+type Weight = IAutoMovieMotionHumanPartBearPerson<string>["props"];
+
+/** Give the compiler a single coupled support, contact clock or group path. */
+export namespace AutoMovieMotionHumanGroup {
+  /** Bind one role to the common partners and load keys for a carry. */
+  export function bearPerson<Instant extends string>(
+    props: IAutoMovieMotionHumanPartBearPerson<Instant>["props"],
+  ): IAutoMovieMotionHumanPartBearPerson<Instant> {
+    return { type: "bearPerson", props };
+  }
+
+  /** Durations of the lift, supported travel and set-down in seconds. */
+  export interface ICarry extends Omit<Weight, "role" | "start" | "end" | "reach" | "back"> {
+    lift: number;
+    hold: number;
+    setDown: number;
+  }
+
+  /** The carried role can direct the head independently of the shared lift. */
+  export function borne(props: ICarry): IPlay {
+    return carry("borne", props);
+  }
+
+  /** A bearer's coupling is an overlay on the support or gait supplying the feet. */
+  export function bearing(props: ICarry, role: "bearer" | "second"): IPlay {
+    return carry(role, props);
+  }
+
+  /** One transfer with a shared hand choice, contact timing and final seated pose. */
+  export interface ITransfer extends Required<IAutoMovieMotionHumanAssistedTransfer> {
+    seated: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+  }
+
+  /** Pair the helped performer with the helper holding their hand. */
+  export function assistedTransfer(
+    props: ITransfer,
+    partners: Record<"helper" | "helped", string>,
+  ): Record<"helper" | "helped", IPlay> {
+    return {
+      helped: assistedTransferBody(props, "helped", partners.helper),
+      helper: assistedTransferBody(props, "helper", partners.helped),
+    };
+  }
+
+  /** Keep both feet or the seated pelvis supported while the helper grips the palm. */
+  export function assistedTransferBody(
+    props: ITransfer,
+    role: "helper" | "helped",
+    partner: string,
+  ): IPlay {
+    const { duration, hand: side, clasp } = props;
+    const palm = side === "left" ? "palmLeft" : "palmRight";
+    const target: IAutoMovieMotionFrameTarget = { type: "site", entity: partner, site: palm };
+    const helper = role === "helper";
+    return {
+      name: "assistedTransfer",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: helper ? { type: "enteredStanding", props: {} }
+          : { type: "input", name: "support", operation: "support" },
+        parts: [{ type: "inputs", name: "clasp", over: ["base"], chained: true }],
+        policy: helper ? {} : { yields: ["head"] },
+      },
+      binding: {
+        timing: {
+          phases: ["settle", "clasp", "stand", "lead", "follow", "sit", "release"]
+            .map((name) => ({ name, length: duration, fixed: true })),
+          names: {
+            clasp: "sourceSupported", stand: "clasped", lead: "standingTogether",
+            follow: "leadingFoot", sit: "destinationFeet", release: "destinationSupported", end: "released",
+          },
+        },
+        ...(helper ? {} : { operands: { support: transferSupport(props) } }),
+        groups: {
+          clasp: helper ? [{
+            type: "gripOn",
+            props: {
+              target, side, freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 }, of: target },
+              time: "stand", release: "release", back: "end",
+            },
+          }] : [
+            {
+              type: "reachArm",
+              props: {
+                side,
+                stages: [{
+                  type: "goal", start: "stand", end: "release",
+                  goal: {
+                    effector: { type: "hand", side },
+                    target: {
+                      type: "kept",
+                      of: { type: "world", transform: { position: clasp, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+                      from: { type: "link", link: "chest" }, to: { type: "link", link: "chest" },
+                    },
+                    track: "live",
+                  },
+                }],
+                back: "end",
+              },
+            },
+            {
+              type: "contact",
+              props: {
+                part: `${side}Hand`, kind: "grip", start: "stand", end: "release",
+                support: { kind: "person", subject: partner, type: "region", region: palm },
+              },
+            },
+          ],
+        },
+      },
+    };
+  }
+
+  /** An authored gesture and the cue it answers. */
+  export interface IReaction extends IAutoMovieMotionHumanGroup.IReaction {
+    clock: IAutoMovieMotionHumanPhases.ISequence<string, string>;
+    operations: readonly IAutoMovieMotionHumanOperand<string>[];
+    latency: IAutoMovieMotionHumanPhases.Length;
+  }
+
+  /** Keep the scene's cue target in sight during the declared reaction. */
+  export function reactToCue(props: IReaction): IPlay {
+    return {
+      name: props.reaction,
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "response", over: ["base"] }], policy: {},
+      },
+      binding: {
+        timing: {
+          ...props.clock,
+          phases: [
+            { name: "waiting", length: props.latency, fixed: true, event: false },
+            ...props.clock.phases,
+          ],
+          names: { ...props.clock.names, prepare: "reaction", end: "reactionSettled" },
+        },
+        groups: { response: [
+          ...props.operations,
+          {
+            type: "lookAt",
+            props: {
+              target: AutoMovieMotionHumanFrame.of({ target: props.target }),
+              recruit: props.reaction === "deject" ? "head" : "auto",
+              track: "live", start: "start", end: "end", fall: 0,
+            },
+          },
+        ] },
+      },
+    };
+  }
+
+  /** Select a slot in a declared formation. Drift is optional and explicit. */
+  export function station(
+    props: IAutoMovieMotionHumanFormation.IStation,
+  ): IAutoMovieMotionHumanFormation.IStation {
+    return { ...props };
+  }
+
+  /** Share the opening, wheel and arrival rule across the formation. */
+  export function manoeuvre(
+    props: Omit<IAutoMovieMotionSpacingReforming, "type">,
+  ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
+    return members({ type: "reforming", ...props }).map((frame, member) => ({
+      member, frame,
+      ...(props.rule.arrive === undefined ? {} : { arrive: props.rule.arrive }),
+    }));
+  }
+
+  /** Keep all declared goals, obstacles and social groups in a single avoid query. */
+  export function crowd(
+    props: Omit<IAutoMovieMotionSpacingAvoiding, "type">,
+  ): readonly IAutoMovieMotionHumanFormationMember[] {
+    return members({ type: "avoiding", ...props });
+  }
+
+  /** Advance each follower to the preceding place when the head exits. */
+  export function queue(
+    props: Omit<IAutoMovieMotionSpacingAdvancing, "type">,
+  ): readonly IAutoMovieMotionHumanFormationMember[] {
+    return members({ type: "advancing", ...props });
+  }
+
+  /** Wave dimensions are explicit metres and metres per second. */
+  export function wave(
+    props: Omit<IAutoMovieMotionHumanCueTrack.IPassing, "type" | "at"> & {
+      subjects: readonly string[];
+    },
+  ): readonly IAutoMovieMotionHumanGroup.IRaised[] {
+    const { subjects, ...front } = props;
+    return subjects.map((entity, member) => ({
+      member,
+      passing: { type: "passing", at: { type: "root", entity }, ...front },
+    }));
+  }
+
+  /** Share a clap rate with the group while retaining independent member seeds. */
+  export function applause(
+    props: Omit<IAutoMovieMotionHumanCueTrack.IPulse, "type" | "key" | "staggered"> & {
+      subjects: readonly string[];
+    },
+  ): readonly IAutoMovieMotionHumanGroup.IClaps[] {
+    const { subjects, ...pulse } = props;
+    return subjects.map((key, member) => ({
+      member,
+      claps: { type: "pulse", ...pulse, key, staggered: member !== 0 },
+    }));
+  }
+}
+
+function members(
+  spacing: IAutoMovieMotionSpacingAdvancing | IAutoMovieMotionSpacingAvoiding | IAutoMovieMotionSpacingReforming,
+): readonly IAutoMovieMotionHumanFormationMember[] {
+  const group: IAutoMovieMotionMovementGroup = { type: "group", spacing };
+  return spacing.members.map(({ subject }) => ({ kind: "member", group, subject }));
+}
+
+function carry(role: Weight["role"], props: AutoMovieMotionHumanGroup.ICarry): IPlay {
+  const { lift, hold, setDown, ...coupling } = props;
+  return {
+    name: role === "borne" ? "borne" : "bearing",
+    law: {
+      type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+      parts: [{ type: "input", operation: "bearPerson", name: "weight", over: ["base"] }],
+      policy: {
+        ...(role === "borne" ? { yields: ["head"] as const } : { overlay: true }),
+        interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+      },
+    },
+    binding: {
+      timing: { phases: [
+        { name: "lift", length: lift, fixed: true },
+        { name: "held", length: hold, fixed: true },
+        { name: "setDown", length: setDown, fixed: true },
+      ] },
+      operands: {
+        weight: AutoMovieMotionHumanGroup.bearPerson({
+          ...coupling, role, start: "held", end: "setDown",
+          ...(lift === 0 ? {} : { reach: "start" }),
+          ...(setDown === 0 ? {} : { back: "end" }),
+        }),
+      },
+    },
+  };
+}
 
 /**
- * Moves many people together: formations, drill manoeuvres, crowds, queues,
- * stadium waves and applause.
+ * Declare the supports of a body that changes seats through its feet.
  *
- * A group is the `IAutoMovieMotionHumanEnsemble.IInput` the performance's
- * `performers` states; the film casts its members, so every command here names
- * a member by `${id}.${index}` and declares what it does.
+ * The left foot steps first, then the right one. The seat bones and both feet
+ * take the places before the second seat that they had before the first.
  */
-export namespace AutoMovieMotionHumanGroup {
-  /**
-   * Assign the helper and helped roles to the same supported transfer.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function assistedTransfer(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanAssistedTransfer,
-    IAutoMovieMotionHumanAssistedTransfer.Role
-  > {
-    return assistedTransferMutual();
+function transferSupport(
+  props: AutoMovieMotionHumanGroup.ITransfer,
+): IAutoMovieMotionHumanPartSupport<string> {
+  const from: IAutoMovieMotionFrameTarget = seat(props.from);
+  const to: IAutoMovieMotionFrameTarget = seat(props.to);
+  return AutoMovieMotionHumanBase.support<string>({
+      contacts: [
+        { effector: { type: "pelvis" }, end: "stand" },
+        { effector: { type: "foot", side: "left" }, end: "lead" },
+        { effector: { type: "foot", side: "right" }, end: "follow" },
+        {
+          effector: { type: "foot", side: "left" },
+          target: grounded("soleLeft"),
+          start: "follow",
+        },
+        {
+          effector: { type: "foot", side: "right" },
+          target: grounded("soleRight"),
+          start: "sit",
+        },
+        {
+          effector: { type: "pelvis" },
+          target: beside("seat"),
+          start: "release",
+        },
+      ],
+      keys: [
+        { time: "stand", posture: "entered" },
+        { time: "lead", posture: { trunk: { pitch: 0 } } },
+        { time: "follow", posture: { trunk: { pitch: 0 } }, facing: to },
+        { time: "sit", posture: { trunk: { pitch: 0 } }, facing: to },
+        { time: "release", posture: props.seated, facing: to },
+        { time: "end", posture: props.seated, facing: to },
+      ],
+      ends: "seated",
+  });
+
+  /** The same place on the floor, since the two seats may differ in height. */
+  function grounded(
+    site: "soleLeft" | "soleRight",
+  ): IAutoMovieMotionFrameTarget {
+    return {
+      type: "proportional",
+      of: beside(site),
+      y: { from: { type: "root" } },
+    };
   }
 
-  /**
-   * Help a person from one seat to another, or be helped.
-   *
-   * Both stand together, step across on a shared clasp and let go once the second
-   * seat bears.
-   *
-   * @param context The performer, role, partner and named support sites.
-   * @returns The role's prepared body on the shared transfer clock.
-   */
-  export function assistedTransferBody(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareAssistedTransferRole(context);
+  /** Where the second seat has what the first one had at the entry. */
+  function beside(
+    site: "soleLeft" | "soleRight" | "seat",
+  ): IAutoMovieMotionFrameTarget {
+    return { type: "kept", of: { type: "site", site }, from, to };
   }
+}
 
-  /**
-   * Be carried by another performer through a shared span.
-   *
-   * @param context The carried performer and its bearer.
-   * @returns The prepared body, which goes wherever the bearer goes.
-   */
-  export function borne(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanCarriedBorne(context);
-  }
-
-  /**
-   * Carry another performer through a shared span, over whatever the carrier
-   * does.
-   *
-   * @param context The bearer and carried partner.
-   * @returns The prepared bearing role on the shared clock.
-   */
-  export function bearing(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanCarriedBearing(context);
-  }
-
-  /**
-   * Watch a group's shared focus and show one brief reaction of one's own.
-   *
-   * Sync each performer's action to the same cue. Each reacts after a simple
-   * reaction time of their own to the seen cue, and in a size of their own. The
-   * limbs return to rest while the gaze stays on the focus.
-   *
-   * @param context The reacting performer, focus and response.
-   * @returns The prepared response with its `reaction` and `reactionSettled` events.
-   */
-  export function reactToCue(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareGroupReaction(context);
-  }
-
-  /**
-   * Name a member's moving place in a formation, for `station` of
-   * `AutoMovieMotionHumanBase.travel`.
-   *
-   * Use it for marches and processions, where a walker fits their steps to a moving
-   * place. For a change of formation use `manoeuvre`. A drilled member drifts
-   * less from the place.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/Formation.java`: slot locations from the
-   * anchor.
-   *
-   * @param props The group, the member's index, the formation and its end.
-   * @returns The station, or a `parameter` finding on `formation` when the group
-   *   has none: pass one.
-   */
-  export function station(
-    props: IAutoMovieMotionHumanGroup.IStationProps,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanFormation.IStation,
-    IAutoMovieMotionError,
-    null
-  > {
-    return groupStation(props);
-  }
-
-  /**
-   * Move a group from one formation to another.
-   *
-   * Use it for a wheel, a deployment, opening ranks or a free change. No two
-   * members cross one point at once. Give each member a travel whose station's
-   * formation stands on the part's frame, synced to the word.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/SlotAssignmentStrategy.java`.
-   *
-   * @param ensemble The group, as the performance's `performers` states it.
-   * @param props The two formations, the rule, the cue and the gait.
-   * @returns The parts in member order.
-   */
-  export function manoeuvre(
-    ensemble: IAutoMovieMotionHumanEnsemble.IInput,
-    props: IAutoMovieMotionHumanManoeuvre,
-  ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
-    return groupManoeuvre(ensemble, props);
-  }
-
-  /**
-   * Send members to their goals around one another and fixed obstacles.
-   *
-   * Use it for milling and walking groups. For members in ranks use `station`
-   * or `manoeuvre`. Give each member a travel whose station's formation stands on
-   * the returned frame. Skill and attributes set each member's speed and reaction,
-   * and the seed varies both. Members of one of `groups` keep their spacing and
-   * follow the first one's goals. In a `panic`, broken morale hurries members and
-   * overlapping shoulders press and rub.
-   *
-   * Modeled on RVO2 `662cbf7`, `src/RVOSimulator.h`. Source: Helbing, Farkas and
-   * Vicsek 2000 (escape panic).
-   *
-   * @param props The group, goals, gait, window, obstacles and panic.
-   * @returns Each member's frame, in member order.
-   */
-  export function crowd(
-    props: IAutoMovieMotionHumanGroup.ICrowd,
-  ): readonly IAutoMovieMotionHumanFormationMember[] {
-    return groupCrowd(props);
-  }
-
-  /**
-   * Advance a queue: the head leaves for the exit and each other member steps up
-   * into the place ahead.
-   *
-   * Use it for ticket lines, boarding and counters. Call it again for the next
-   * head. Each follower sets out when the one ahead has walked and the wait is
-   * over. Give each member a travel whose station's formation stands on the
-   * returned frame.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/BoundedSlotAssignmentStrategy.java`.
-   *
-   * @param props The group, exit, time and delay.
-   * @returns Each member's frame, in member order.
-   */
-  export function queue(
-    props: IAutoMovieMotionHumanGroup.IQueue,
-  ): readonly IAutoMovieMotionHumanFormationMember[] {
-    return groupQueue(props);
-  }
-
-  /**
-   * Pass a stadium wave over a seated group.
-   *
-   * The wave reaches each seat after its distance along `direction`. Seats at or
-   * behind `from` rise at `time`. Cue each member's rise, raised pose and return
-   * to the seat on `rise`, `peak` and `down`.
-   *
-   * @see {@link https://arxiv.org/abs/cond-mat/0210073 | Farkas, Helbing and Vicsek (2002), stadium wave speed and width}
-   *
-   * @param props The group, from, direction, time, speed and width.
-   * @returns Each member's declared cue track, in member order. Give it to the
-   *   performance's `cues`.
-   */
-  export function wave(
-    props: IAutoMovieMotionHumanGroup.IWave,
-  ): readonly IAutoMovieMotionHumanGroup.IRaised[] {
-    return groupWave(props);
-  }
-
-  /**
-   * Declare every member's claps, alone or falling into step.
-   *
-   * `sync` gives each member its seeded chance of joining the shared 2 Hz
-   * beat. The others draw independent rates from 3.6 to 4.4 Hz and start
-   * within one clap period. Member zero always starts at `start`. Claps can
-   * land on `start` and must precede `end`.
-   *
-   * @see {@link https://arxiv.org/abs/cond-mat/0006423 | Neda et al. (2000), period doubling in rhythmic applause}
-   *
-   * @param props The group, window and synchrony.
-   * @returns Each member's declared cue track, in member order. Give it to the
-   *   performance's `cues` and sync the member's claps to its beats.
-   */
-  export function applause(
-    props: IAutoMovieMotionHumanGroup.IApplause,
-  ): readonly IAutoMovieMotionHumanGroup.IClaps[] {
-    return groupApplause(props);
-  }
+/** The station along a seat's front edge. */
+function seat(
+  ref: IAutoMovieMotionHumanAssistedTransfer.ISeatReference,
+): IAutoMovieMotionFrameTarget {
+  return {
+    type: "offset",
+    of: { type: "site", entity: ref.prop, site: ref.point },
+    transform: {
+      position: { x: ref.along ?? 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
 }
