@@ -111,7 +111,7 @@ export function solveMovement(
   if (movement.type === "entity" && movement.travels?.some((travel) => travel.type === "sway"))
     return bindSway(request, occurrence, movement);
   if (movement.type === "entity" && movement.travels?.some((travel) =>
-    (travel.type === "wave" || travel.type === "chainWave") && travel.shape.type === "serpenoid"))
+    travel.type === "wave" || travel.type === "chainWave"))
     return bindWave(request, occurrence, movement);
   const carrier = movement.type === "entity" && movement.loads?.length
     ? { ...movement, loads: undefined } : movement;

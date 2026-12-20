@@ -11,6 +11,7 @@ import type { IEntityClock } from "./IEntityClock";
 import { movementEntity } from "./movementEntity";
 import { movementFinding } from "./movementFinding";
 import { prepareEntityRig } from "./prepareEntityRig";
+import { prepareTransverse } from "./prepareTransverse";
 import { prepareSerpenoid } from "./prepareSerpenoid";
 
 /** Measure the ordered neutral chain once, before binding its travelling wave. */
@@ -25,17 +26,22 @@ export function bindWave(
     return { type: "movement", occurrence, value: { success: false, value: null,
       errors: [movementFinding(occurrence, field, value, reason)] } };
   }
-  if (!(wave && (wave.type === "wave" || wave.type === "chainWave") && wave.shape.type === "serpenoid") ||
+  if (!(wave && (wave.type === "wave" || wave.type === "chainWave")) ||
       source.travels?.length !== 1 || source.loads?.length ||
       (course && (course.type !== "placement" || course.carrier)))
-    return refuse("Use one serpenoid wave with a fixed head position.");
+    return refuse("Use one travelling wave with a fixed head position.");
   const neutral: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
   const placement = course?.placement ?? neutral;
-  const { frequency, phase = 0, shape: { winding, bias = 0 }, plane, hinges = [] } = wave;
+  const { frequency, phase = 0, shape, plane, hinges = [] } = wave;
+  function prepare(lengths: readonly number[], wavelength: number) {
+    return shape.type === "serpenoid"
+      ? prepareSerpenoid(lengths, wavelength, frequency, phase, shape.winding, shape.bias ?? 0, plane, placement, start, end)
+      : prepareTransverse(lengths, wavelength, frequency, phase, shape.type === "quadratic" ? shape.tailRatio : shape.amplitudes,
+          plane, placement, start, end);
+  }
   if (!model) {
     if (wave.type !== "wave" || hinges.length) return refuse("Supply a rig for the chain hinges.");
-    const plan = prepareSerpenoid(wave.links, wave.wavelength, frequency, phase, winding, bias,
-      plane, placement, start, end);
+    const plan = prepare(wave.links, wave.wavelength);
     if (!plan) return refuse("Use finite positive lengths and keep adjacent links from folding back.");
     return { type: "movement", occurrence, value: { success: true, value: { bodies: plan.parts() } } };
   }
@@ -67,7 +73,7 @@ export function bindWave(
     lengths = wave.links;
     wavelength = wave.wavelength;
   }
-  const plan = prepareSerpenoid(lengths, wavelength, frequency, phase, winding, bias, plane, placement, start, end);
+  const plan = prepare(lengths, wavelength);
   if (!plan || plan.turns.length !== hinges.length)
     return refuse("Use increasing chain stations and a wave that cannot fold back.");
   for (const [i, name] of hinges.entries()) {
