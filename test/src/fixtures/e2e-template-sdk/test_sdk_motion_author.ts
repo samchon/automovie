@@ -120,7 +120,7 @@ export function test_sdk_motion_author(): void {
   try {
     const started: number = performance.now();
     const played: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input(), {
-      display: ["a"],
+      shapes: ["a"], keypoints: ["a"], mass: ["a"],
       frames: [{ type: "display-site", performer: "a", path: ["indexTipRight"] }],
     });
     if (!played.success) assert.fail(JSON.stringify(played.errors));

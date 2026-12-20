@@ -182,7 +182,8 @@ export function prepareRootTracks(
       frames: frames.map(({ frame, relative, scale }) => {
         const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
           frame.path[0]!, Math.min(filmSecond, entity.stop));
-        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site")
+        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site" ||
+          (rig.human && frame.type === "display-site"))
           ? rigSite(rig, state.bones, frame.path[0]) : undefined;
         const posed: Frame = link ?? world(bone ?? relative);
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };

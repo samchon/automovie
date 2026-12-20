@@ -13,6 +13,28 @@ import type { IRig } from "./retainedRigs";
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const identity = { position: { x: 0, y: 0, z: 0 }, rotation };
 
+test("the displayed terminal material follows the fitted digit, including rotated seeks", () => {
+  const sites: IRig["sites"] = new Map([["indexTipRight", { bone: "rightIndexDistal",
+    frame: { position: { x: 0.02, y: 0, z: 0 }, rotation } }]]);
+  const actor: Reader.ISubject = {
+    id: "a", root: identity, motion: null, placement: null, bones: null, clinical: null,
+    frames: [{ type: "display-site", path: ["indexTipRight"], performer: "a",
+      world: { translation: identity.position, rotation, scale: { x: 1, y: 1, z: 1 } } }],
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [],
+    coverage: null, surfaces: [], bindings: [],
+  };
+  const plan = prepareRootTracks(actor, [], [], { start: 0, end: 2 }, [], { sites, human: true, parents: new Map() });
+  for (const filmSecond of [2, 0, 1, 2]) {
+    const sample = plan.sample({ filmSecond }, undefined, (_, owner) => ({
+      success: true, value: { ...owner, bones: K.indexResolvedBones([{
+        bone: "rightIndexDistal", localRotation: rotation, worldRotation: { x: 0, y: 1, z: 0, w: 0 },
+        worldPosition: { x: filmSecond, y: 0, z: 0 },
+      }]) },
+    }));
+    assert.equal(sample.subject.frames[0]!.world.translation.x, filmSecond - 0.02);
+  }
+});
+
 test("bounds-only seeks leave hull points unread and each narrow-phase reader owns its points", () => {
   let reads = 0;
   const actor: Reader.ISubject = {

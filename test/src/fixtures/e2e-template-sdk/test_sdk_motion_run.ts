@@ -50,7 +50,7 @@ export function test_sdk_motion_run(): void {
         .play({ id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }) })
         .play({ id: "cross", location, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }) })
         .play({ id: "arrive", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }) })
-        .actions));
+        .actions), { shapes: ["a"], keypoints: ["a"], mass: ["a"] });
     const prepared: number = performance.now() - started;
     if (!played.success) assert.fail(JSON.stringify(played.errors));
     const take: IAutoMoviePerformanceReader = played.value;

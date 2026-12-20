@@ -152,6 +152,41 @@ test("paced transport measures entry travel once without needing a target apertu
   assert.equal(reads, 2);
 });
 
+test("a plain stand retains the opening reach once, but sway invalidates the stationary frame", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "gripRight", bone: "hips", frame }],
+  });
+  const target = { type: "site", entity: "sponge", site: "handle" } as const;
+  const length = { type: "aimed", target: 0, reach: {
+    type: "effector", side: "right", limb: "rightArm", target,
+    effector: { type: "hand", side: "right", surface: "grip" },
+  } } as const;
+  let reads = 0;
+  function schedule(sway?: number) {
+    const hold = call("a", { timing: { phases: [{ name: "wait", length: 1 }] },
+      groups: { parts: [{ type: "stand", props: { sway } }] } }, 0);
+    const pick = call("a", { timing: { phases: [{ name: "go", length }, { name: "back", length }] },
+      groups: { parts: [] } }, 1);
+    return schedulePerformance(context, clock, ["a"], [hold, {
+      ...pick, ordinal: 1, action: { ...pick.action, id: "pick" }, entry: () => frame,
+      bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [], targets: [{
+        id: "sponge", site: "handle", fixed: false, get frame() {
+          ++reads;
+          return { ...frame, position: { x: 1, y: 0, z: 0 } };
+        },
+      }] },
+    }], []);
+  }
+  const result = schedule();
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 2 * 0.58574, 1e-14));
+  assert.ok(!schedule(0.1).success);
+  assert.equal(reads, 1);
+});
+
 test("alternate touches measure the entered fingertip once across distinct targets", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig = prepareBarRig({

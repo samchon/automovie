@@ -54,8 +54,10 @@ const sockets: ReadonlySet<string> = new Set([
   "ballLeft", "ballRight", "instepLeft", "instepRight", "seat", "back",
 ] satisfies AutoMovieHumanoidSocket[]);
 
+const terminal = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
+
 function humanSite(name: string): name is Model.IHumanoidSite["site"] {
-  return /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/.test(name) ||
+  return terminal.test(name) ||
     name === "thighInnerLeft" || name === "thighInnerRight" || sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
 }
 
@@ -198,6 +200,15 @@ export function prepareSubject(
     if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
   const human = typeof model !== "string" && "target" in model && model.target === "human"
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  // Human measures the terminal surface against its distal segment. Reuse
+  // the same material station for aiming and observing the final fitted pose.
+  if (human) for (const frame of requests)
+    if (frame.type === "display-site" && terminal.test(frame.path[0])) names.add(frame.path[0]);
+  const first = human && ownActions.find(({ row }) => row.overlay === null);
+  if (first?.row.entryBase === "standing" && first.parts.some((part) =>
+    part.type === "entered" || part.type === "standingEntry" || part.type === "enteredStanding" ||
+    (part.type === "stand" && !part.props.on && !part.props.sway && !part.props.side)))
+    names.add("ballLeft").add("ballRight");
   if (row.measures?.length && !human) return motionFailure("motion.measure", "reference", id,
     "a measured human", "Body dimensions are unavailable for this performer.");
   if (demand.mass?.includes(id) && !human) return motionFailure("motion.mass", "parameter", id,
@@ -245,8 +256,9 @@ export function prepareSubject(
     }
     if (skeleton) {
       const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection)
-        : resolve(motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
+      const base = motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+      if (human && !motion && !clinical) motion = { expression: null, pose: base };
+      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection) : resolve(base);
       bones = K.indexResolvedBones(posed);
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
@@ -264,11 +276,11 @@ export function prepareSubject(
       if (frame.type !== "part" && frame.path.length !== 1)
         return motionFailure("motion.frame", "reference", frame.path.join("/"),
           "a frame in the selected rig", "Nested paths cannot be resolved by their final name alone.");
-      if (frame.type === "display-site" && (motion || clinical || row.skins))
+      if (frame.type === "display-site" && (clinical || row.skins || (human ? !terminal.test(frame.path[0]) : motion)))
         return motionFailure("motion.frame", "service", frame.path[0],
           "a corrected display binding", "The deformed site requires its surface binding.");
     }
-    const modelSites: string[] = requests.filter((f) => (!human && f.type === "site") || f.type === "display-site")
+    const modelSites: string[] = requests.filter((f) => !human && (f.type === "site" || f.type === "display-site"))
       .map((f) => f.path[f.path.length - 1]!);
     let reader: IAutoMovieModelReader | undefined;
     const joints: Map<string, IAutoMovieTransform> = new Map();
@@ -289,7 +301,7 @@ export function prepareSubject(
       if (frame.type === "joint") {
         const bone: IAutoMovieRigidTransform | undefined = projected.get(name);
         world = bone ? Transform.compose(placement, Transform.of(bone.position, bone.rotation)) : joints.get(name);
-      } else if (human && frame.type === "site") {
+      } else if (human && (frame.type === "site" || frame.type === "display-site")) {
         const local = retained && bones && rigSite(retained, bones, name);
         if (local) world = Transform.compose(placement, Transform.of(local.position, local.rotation));
       } else if (frame.type === "part") {

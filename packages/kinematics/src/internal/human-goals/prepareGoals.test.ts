@@ -155,6 +155,26 @@ function five(subject: "a" | "b", at?: Target, end = "release"): IHumanAction {
   } });
 }
 
+test("a declined handshake reaches the authored offer without claiming the responder's palm", () => {
+  const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
+  const point = { x: 0.1, y: 1.1, z: 0.4 };
+  function offer(touch: boolean) {
+    return action("a", { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release", ...(touch ? { touch: true } : {}),
+        goal: { effector: right, align: "frame", target: {
+          type: "meeting", role: "first", meeting: { kind: "handshake", roles,
+            at: { type: "world", transform: { position: point, rotation } } },
+        } } }],
+    } });
+  }
+  const result = prepare(offer(false));
+  assert.ok(result.success);
+  assert.equal(result.value.arms.length, 1);
+  const goal = read(result.value.arms[0]!, 1);
+  assert.ok(!goal.touch && vclose(goal.point, { ...point, y: point.y - 0.04 }, precision));
+  assert.ok(!prepare(offer(true)).success);
+});
+
 test("the first listed palm owns the tilted frame even when the second role binds first", () => {
   const point = { x: 2, y: 1.8, z: -1 };
   const q = Math.SQRT1_2;
