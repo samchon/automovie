@@ -48,6 +48,8 @@ export function galleryGestureStroke(
       kind: "palmsTogether",
       site: chestSite,
       hold,
+      approach: 0.35,
+      retract: 0.35,
     });
   }
 

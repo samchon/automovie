@@ -44,6 +44,10 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0.02,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
         }),
         // The carrying hand releases at the collar. The right arm threads
         // first, then the left arm follows.
@@ -71,6 +75,10 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0.04,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
         }),
         // The hand that holds the shoe dons the opposite foot.
         act("thread", {
@@ -94,6 +102,9 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           prop: "shoe",
           to: { x: 0.43, y: DESK_TOP, z: 0.12 },
           hand: "left",
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right", ...ZIP_TIMING }),
         act("thread", {
@@ -113,12 +124,16 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           handle: "hold",
           hand: "left",
           lift: 0,
+          reach: 0.4,
         }),
         act("putDown", {
           type: "world",
           prop: "jacket",
           to: { x: 0, y: 1.06, z: 0.24 },
           hand: "left",
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         act("walk", { to: to(0.65, 0.4) }),
       ]),

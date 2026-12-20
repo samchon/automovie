@@ -32,6 +32,8 @@ const COVERED_PRODUCERS: ReadonlySet<string> = new Set([
   "createLaceUpShoe",
   "createStageFootwear",
   "createStageJacket",
+  "createDinghy",
+  "createDoubleScull",
 ]);
 
 describe("authored scene props across the catalog", () => {

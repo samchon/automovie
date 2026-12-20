@@ -382,9 +382,10 @@ export namespace SceneBuild {
     hand: AutoMovieHumanSide = "right",
   ): Action[] {
     return [
-      act("takeFromCarrier", { prop: blade, handle, hand, lift: 0 }),
+      act("takeFromCarrier", { prop: blade, handle, hand, lift: 0, reach: 0.4 }),
       act("drawFromCarrier", {
         prop: blade,
+        duration: 0.45,
         from: {
           prop: holder,
           aperture: "sheathEntry",

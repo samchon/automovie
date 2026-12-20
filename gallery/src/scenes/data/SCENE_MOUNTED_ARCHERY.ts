@@ -47,7 +47,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
   "mounted-archery",
   [
     person("archer", "f1", 0.6, -0.2, 0, [
-      act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0 }),
+      act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0, reach: 0.4 }),
       act(
         "sitCarried",
         { seat: seat("horse"), descent: 0.6, forward: 0.4, settle: 0.4, hold: 0.5 },
@@ -63,6 +63,9 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
               quiver: "quiver",
               hand: "right",
               lift: 0.12,
+              reach: 0.4,
+              gripClosed: 0.12,
+              liftOff: 0.35,
             }),
             act("nock", {
               bow: "bow",

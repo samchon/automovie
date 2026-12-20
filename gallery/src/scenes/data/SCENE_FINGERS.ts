@@ -93,10 +93,11 @@ export const SCENE_FINGERS: IScene = scene(
       act("play", GUITAR, { anchor: "guitar-phrase" }),
     ]),
     person("wri", "f1", 3, 0, 0, [
-      act("pickUp", { prop: "pen", handle: "grip", hand: "right", lift: 0.06 }),
+      act("pickUp", { prop: "pen", handle: "grip", hand: "right", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
       act("bring", {
         width: 0.06,
         hold: 0.2,
+        approach: 0.4,
         hands: { right: { prop: "pen", site: "face", target: {
           type: "offset", of: PAPER, transform: { position: READY, rotation: { x: 1, y: 0, z: 0, w: 0 } },
         } } },
@@ -111,11 +112,12 @@ export const SCENE_FINGERS: IScene = scene(
         lifted: { x: 0.007, y: 0.018, z: -0.018 }, approach: 0.2, lift: 0.25,
       }, { anchor: "written-mark" }),
       act("regrasp", { prop: "pen", side: "right", move: { type: "twist", axis: "grip", angle: 25 }, duration: 0.55 }, { anchor: "pen-turn" }),
-      act("putDown", { type: "world", prop: "pen", hand: "right", to: { x: 2.78, y: BAR_TOP, z: 0.45 } }),
-      act("pickUp", { prop: "phone", handle: "grip", hand: "left", lift: 0.06 }),
+      act("putDown", { type: "world", prop: "pen", hand: "right", to: { x: 2.78, y: BAR_TOP, z: 0.45 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+      act("pickUp", { prop: "phone", handle: "grip", hand: "left", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
       act("bring", {
         width: 0.08,
         hold: 0.2,
+        approach: 0.4,
         hands: { left: { prop: "phone", site: "screen", target: {
           type: "world",
           transform: {

@@ -26,6 +26,9 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
     effector: { type: "hand" as const, side, surface: "indexTip" as const },
     mechanism: { type: "press" as const, travel: BUTTON_TRAVEL },
     grip: false,
+    reach: 0.35,
+    stroke: 0.15,
+    relax: 0.35,
   };
 }
 
@@ -207,7 +210,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "changing-a-mug-grip",
     [
       person("gst", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
 
         // Both grips belong to the real mug. The shift takes the body's
         // round grip after pickUp has established the handle hold, over the
@@ -304,7 +307,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       person("partner", "f1", 0, 2, 0, [
         act("look", lookAt(0, 1.5, 0, 0.4)),
         act("gestureNod", { count: 1 }),
-        act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),
         act("gestureWave", { hand: "left", count: 1 }),
         act("thumbsUp", { hand: "left" }),
@@ -383,7 +386,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "sorting-recycling",
     [
       person("volunteer", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "bottle", handle: "body", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bottle", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("throwObject", {
           prop: "bottle",
           side: "right",
@@ -396,7 +399,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
           approach: OVERARM_APPROACH,
           recover: 0.4,
         }),
-        act("pickUp", { prop: "bottle2", handle: "body", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "bottle2", handle: "body", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("throwObject", {
           prop: "bottle2",
           side: "left",

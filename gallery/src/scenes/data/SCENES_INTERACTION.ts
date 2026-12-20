@@ -225,7 +225,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
     "letting-go",
     [
       person("gst", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act(
           "stand",
           { hold: 1 },
@@ -233,7 +233,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         ),
         act("look", { target: FLOOR_RIGHT, rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("dontKnow"),
-        act("pickUp", { prop: "mug2", handle: "handle", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "mug2", handle: "handle", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act(
           "stand",
           { hold: 1 },

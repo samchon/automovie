@@ -124,6 +124,7 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
             handle: "grip",
             hand: "right",
             lift: 0,
+            reach: 0.4,
             use: { tip: "muzzle", line: "forearm" },
           }),
           act(

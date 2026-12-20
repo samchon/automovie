@@ -85,12 +85,18 @@ export const SCENE_CHARIOT: IScene = scene(
                 hand: "left",
                 site: "grip",
                 lift: 0,
+                reach: 0.4,
+                gripClosed: 0.12,
+                liftOff: 0.35,
               }),
               act("quiverDraw", {
                 arrow: "arrow",
                 quiver: "quiver",
                 hand: "right",
                 lift: 0.12,
+                reach: 0.4,
+                gripClosed: 0.12,
+                liftOff: 0.35,
               }),
               act("nock", {
                 bow: "bow",

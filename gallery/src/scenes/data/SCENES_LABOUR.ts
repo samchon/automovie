@@ -67,7 +67,10 @@ export const SCENES_LABOUR: readonly IScene[] = [
           hand: "right",
           handle: "grip",
           lift: 0.08,
+          reach: 0.45,
           gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {

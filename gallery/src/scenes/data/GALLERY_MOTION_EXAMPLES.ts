@@ -23,7 +23,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
     [
       person("nia", "f2", 0, 3.25, 180, [
         act("walk", { to: to(0, 2.2), face: 180 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("stand", { hold: 0.4 }),
         // WABC Level 1, sections 2.7.3 to 2.7.5, describes the balanced
         // stance, grip and release that the planted shot composes.

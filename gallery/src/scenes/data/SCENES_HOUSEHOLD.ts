@@ -58,6 +58,10 @@ function washerDoor(
     effector: { type: "hand", side: hand, surface: "grip" },
     mechanism: { type: "swing", angle: swing },
     grip: true,
+    reach: 0.35,
+    gripClosed: 0.14,
+    stroke: 0.55,
+    relax: 0.35,
   });
 }
 
@@ -91,7 +95,10 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
           gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {

@@ -81,7 +81,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
   "throwing-weapons",
   [
     person("t1", "m1", LANES[0], 0, 0, [
-      act("pickUp", { prop: "javelin", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "javelin", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "javelin",
         side: "right",
@@ -91,7 +91,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
         approach: OVERARM_APPROACH,
         recover: 0.4,
       }),
-      act("pickUp", { prop: "spear", handle: "shaft", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "spear", handle: "shaft", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "spear",
         side: "right",
@@ -103,7 +103,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       }),
     ]),
     person("t2", "f1", LANES[1], 0, 0, [
-      act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "knife",
         side: "right",
@@ -113,7 +113,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
         approach: OVERARM_APPROACH,
         recover: 0.4,
       }),
-      act("pickUp", { prop: "grenade", handle: "body", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "grenade", handle: "body", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "grenade",
         side: "right",
@@ -124,7 +124,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       }),
     ]),
     person("t3", "m2", LANES[2], 0, 0, [
-      act("pickUp", { prop: "stone", handle: "body", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "stone", handle: "body", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "stone",
         side: "right",
@@ -135,7 +135,7 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       }),
     ]),
     person("t4", "f2", LANES[3], 0, 0, [
-      act("pickUp", { prop: "sling", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "sling", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("throwObject", {
         prop: "slingStone",
         side: "right",

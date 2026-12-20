@@ -37,8 +37,8 @@ export const SCENES_ACTING: readonly IScene[] = [
     "tray-service",
     [
       person("ana", "m2", 0, 0, 0, [
-        act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0 }),
-        act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0 }),
+        act("pickUp", { prop: "tray", hand: "left", handle: tray.leftSite, lift: 0, reach: 0.4 }),
+        act("pickUp", { prop: "tray", hand: "right", handle: tray.rightSite, lift: 0, reach: 0.4 }),
         // Draw the tray in before lifting it clear of its 30 mm rim height.
         act("slideOnSurface", { ...tray, to: { x: 0, z: 0.3 } }),
         act("liftTwoHand", { ...tray, height: SceneBuild.COUNTER_TOP + 0.06 }),

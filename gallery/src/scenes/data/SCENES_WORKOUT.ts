@@ -1259,7 +1259,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rest: PRESS_REST,
           tempo: { eccentricDuration: 1, bottomPauseDuration: 0, concentricDuration: 1 },
         }),
-        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0.08 }),
+        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("benchPress", {
           count: 2,
           on: { kind: "prop", subject: "bench", point: "surface" },
@@ -1732,8 +1732,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       // A farmer's walk, as farmers-carry lays it out: the bells stand before
       // her feet, and she sets them down before her feet on her return.
       person("zed", "f1", 1, -2, 0, [
-        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08 }),
-        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act(
           "walk",
           { to: to(1, 2), stride: 0.85 },
@@ -1744,8 +1744,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           { to: to(1, -2), stride: 0.85 },
           { over: [act("carryHang", FARMER_CARRY)] },
         ),
-        act("putDown", { prop: "bellL", hand: "left", to: { x: 0.75, y: 0, z: -2.3 } }),
-        act("putDown", { prop: "bellR", hand: "right", to: { x: 1.25, y: 0, z: -2.3 } }),
+        act("putDown", { prop: "bellL", hand: "left", to: { x: 0.75, y: 0, z: -2.3 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+        act("putDown", { prop: "bellR", hand: "right", to: { x: 1.25, y: 0, z: -2.3 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
         shoulderRoll(1),
       ]),
     ],
@@ -1779,8 +1779,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "farmers-carry",
     [
       person("ari", "f1", 0, -2, 0, [
-        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08 }),
-        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "bellL", handle: "grip", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "bellR", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act(
           "walk",
           { to: to(0, 2), stride: 0.85 },

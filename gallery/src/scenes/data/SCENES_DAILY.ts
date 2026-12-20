@@ -444,6 +444,10 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "handle",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: SceneBuild.DRINK_USE,
         }),
         act("handToFace", {
@@ -461,6 +465,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           prop: "mugA",
           hand: "right",
           to: ANA_MUG,
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
         act("gestureNod"),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
@@ -480,6 +487,10 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "handle",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: SceneBuild.DRINK_USE,
         }),
         act("handToFace", {
@@ -497,6 +508,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           prop: "mugB",
           hand: "right",
           to: BEN_MUG,
+          carry: 0.45,
+          releaseSeconds: 0.2,
+          release: 0.35,
         }),
       ]),
       person("cal", "m2", 3, -1, 0, [
@@ -590,6 +604,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           effector: { type: "hand", side: "right", surface: "indexTip" },
           mechanism: { type: "press", travel: 0.003 },
           grip: false,
+          reach: 0.35,
+          stroke: 0.15,
+          relax: 0.35,
         }),
       ]),
     ],
@@ -707,9 +724,10 @@ export const SCENES_DAILY: readonly IScene[] = [
     "smoke",
     [
       person("gus", "m2", 0, 0.12, 0, [
-        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("smoke", {
           approach: 0.45,
+          hold: 1.8,
           recover: 0.45,
           hand: "right",
           prop: "cig",
@@ -718,6 +736,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("gesture", TAP_ASH),
         act("smoke", {
           approach: 0.45,
+          hold: 1.8,
           recover: 0.45,
           hand: "right",
           prop: "cig",
@@ -833,6 +852,10 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.05,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
         act("photograph", {

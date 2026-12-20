@@ -242,7 +242,10 @@ export const SCENES_UPPER: readonly IScene[] = [
           handle: "grip",
           hand: "right",
           lift: 0.08,
+          reach: 0.45,
           gripClosed: 0.12,
+          liftOff: 0.2,
+          lifted: 0.35,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {

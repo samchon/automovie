@@ -179,6 +179,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
           hand: "right",
           lead: "right",
           duration: 0.55,
+          footLift: 0.06,
           upright: "entered",
           seated: "entered",
         },

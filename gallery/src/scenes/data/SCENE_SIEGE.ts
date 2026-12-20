@@ -64,7 +64,7 @@ export const SCENE_SIEGE: IScene = scene(
         draw: 0.9,
         release: 0.35,
       }),
-      act("pickUp", { prop: "bolt-cor", handle: "nockGrip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "bolt-cor", handle: "nockGrip", hand: "right", lift: 0, reach: 0.4 }),
       act("loadBolt", { crossbow: "cb-load", bolt: "bolt-cor", hand: "right" }),
       act("stand", { hold: 0.8 }),
     ]),
@@ -82,7 +82,7 @@ export const SCENE_SIEGE: IScene = scene(
     ]),
     // Wall shooter: takes up a spanned crossbow, aims over the parapet and looses a bolt.
     person("hal", "f1", 1.6, 0, 0, [
-      act("pickUp", { prop: "cb-shoot", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "cb-shoot", handle: "grip", hand: "right", lift: 0, reach: 0.4 }),
       act("aim", { crossbow: "cb-shoot", hand: "right", goal: BESIEGERS_GOAL, raise: 0.5, hold: 0.8 }),
       act("shoot", {
         crossbow: "cb-shoot",
