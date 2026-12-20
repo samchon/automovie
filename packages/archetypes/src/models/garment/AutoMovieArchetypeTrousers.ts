@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
@@ -143,7 +143,10 @@ export namespace AutoMovieArchetypeTrousers {
    * @param params The wearer's measures with the trousers' signed ease.
    * @returns The four quarters, darts and seam constraints for the cut.
    */
-  export function draft(params: IParams): IAutoMovieGarmentDeclaration {
-    return declareTrousers(params);
+  export function draft(
+    location: IAutoMovieCompilerLocation,
+    params: IParams,
+  ): IAutoMovieGarmentDeclaration {
+    return declareTrousers(location, params);
   }
 }

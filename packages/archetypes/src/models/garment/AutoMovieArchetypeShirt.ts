@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
@@ -142,7 +142,10 @@ export namespace AutoMovieArchetypeShirt {
    * @param params The wearer's measures with the shirt's signed ease.
    * @returns The shirt pieces, seam constraints and closures for the cut.
    */
-  export function draft(params: IParams): IAutoMovieGarmentDeclaration {
-    return declareShirt(params);
+  export function draft(
+    location: IAutoMovieCompilerLocation,
+    params: IParams,
+  ): IAutoMovieGarmentDeclaration {
+    return declareShirt(location, params);
   }
 }

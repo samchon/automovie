@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
@@ -33,11 +33,14 @@ const ORIGIN = { x: 0, y: 0 };
  * Front and back share their levels, the source's `lengthAdjustment` at 0, and it
  * has no dart.
  */
-export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
+export function declareBra(
+  location: IAutoMovieCompilerLocation,
+  params: Underwear.IParams,
+): IAutoMovieGarmentDeclaration {
   const { hpsToWaistBack } = params.measures;
   return {
     type: "garment",
-    location: { file: "src/internal/underwear/declareBra.ts", line: 39, column: 5 },
+    location,
     id: "bra",
     name: "bra",
     density: params.support.fabric.density,

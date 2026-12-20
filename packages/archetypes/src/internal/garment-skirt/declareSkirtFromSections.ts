@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSection,
@@ -29,6 +30,7 @@ const PANELS = [
  * `8a8de5a271` (MIT, Joost De Cock) has the wider of two sections govern.
  */
 export function declareSkirtFromSections(
+  location: IAutoMovieCompilerLocation,
   waist: string | IAutoMovieGarmentSection,
   hip: string | IAutoMovieGarmentSection,
   style: Skirt.IStyle,
@@ -91,6 +93,7 @@ export function declareSkirtFromSections(
     ],
   );
   return declareSkirt(
+    location,
     { ...style, hipDrop, ...quarters },
     [
       ...sectionLimits("waist", waist),

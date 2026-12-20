@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSection,
 } from "@automovie/interface";
@@ -110,8 +111,11 @@ export namespace AutoMovieArchetypeSkirt {
    * @param input The finished arcs of each quarter and the style's measures.
    * @returns The panel and dart declarations for the cut.
    */
-  export function draft(input: IDraft): IAutoMovieGarmentDeclaration {
-    return declareSkirt(input);
+  export function draft(
+    location: IAutoMovieCompilerLocation,
+    input: IDraft,
+  ): IAutoMovieGarmentDeclaration {
+    return declareSkirt(location, input);
   }
 
   /**
@@ -124,10 +128,11 @@ export namespace AutoMovieArchetypeSkirt {
    * @returns The panel declarations with the measured quarters and style.
    */
   export function fromSections(
+    location: IAutoMovieCompilerLocation,
     waist: string | IAutoMovieGarmentSection,
     hip: string | IAutoMovieGarmentSection,
     style: IStyle,
   ): IAutoMovieGarmentDeclaration {
-    return declareSkirtFromSections(waist, hip, style);
+    return declareSkirtFromSections(location, waist, hip, style);
   }
 }

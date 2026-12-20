@@ -79,9 +79,9 @@ function fields(errors: readonly IAutoMovieCompilerFinding[]): string[] {
 
 describe("AutoMovieArchetypeSkirt refusals", (): void => {
   it("cuts the measures the refusals below change", (): void => {
-    assert.equal(cutGarment(AutoMovieArchetypeSkirt.draft(draft())).success, true);
+    assert.equal(cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 82, column: 29 }, draft())).success, true);
     assert.equal(
-      cutGarment(AutoMovieArchetypeSkirt.fromSections(
+      cutGarment(AutoMovieArchetypeSkirt.fromSections({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 84, column: 18 },
         section(1, 0.19),
         section(0.83, 0.23),
         STYLE,
@@ -94,7 +94,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     assert.deepEqual(
       fields(
         refused(
-          cutGarment(AutoMovieArchetypeSkirt.draft(draft({ density: 0, spacing: 0 }))),
+          cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 97, column: 22 }, draft({ density: 0, spacing: 0 }))),
         ),
       ),
       ["density", "spacing"],
@@ -105,7 +105,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     assert.deepEqual(
       fields(
         refused(
-          cutGarment(AutoMovieArchetypeSkirt.draft(
+          cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 108, column: 22 },
             draft({ frontLeft: { ...QUARTER, hip: 0.18 } }),
           )),
         ),
@@ -116,7 +116,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
 
   it("refuses a dart below the hip with the depth it was given", (): void => {
     const errors = refused(
-      cutGarment(AutoMovieArchetypeSkirt.draft(
+      cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 119, column: 18 },
         draft({ backRight: { ...QUARTER, depth: 0.2 } }),
       )),
     );
@@ -130,7 +130,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
       [section(Number.NaN, 0.19), section(0.83, 0.23)],
     ] as const) {
       const names: string[] = fields(
-        refused(cutGarment(AutoMovieArchetypeSkirt.fromSections(waist, hip, STYLE))),
+        refused(cutGarment(AutoMovieArchetypeSkirt.fromSections({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 133, column: 28 }, waist, hip, STYLE))),
       );
       assert.ok(names.includes("hipDrop"), names.join(", "));
       assert.deepEqual(
@@ -143,7 +143,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
   it("names a profile's ease that is no number by its own field", (): void => {
     const names: string[] = fields(
       refused(
-        cutGarment(AutoMovieArchetypeSkirt.fromSections(
+        cutGarment(AutoMovieArchetypeSkirt.fromSections({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 146, column: 20 },
           section(1, 0.19),
           section(0.83, 0.23),
           {

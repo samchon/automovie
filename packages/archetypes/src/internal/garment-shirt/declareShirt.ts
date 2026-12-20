@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSeam,
@@ -38,10 +39,13 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
  * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock), whose lines the steps
  * name. Its sleeve lies here in two halves along its centre line.
  */
-export function declareShirt(params: Shirt.IParams): IAutoMovieGarmentDeclaration {
+export function declareShirt(
+  location: IAutoMovieCompilerLocation,
+  params: Shirt.IParams,
+): IAutoMovieGarmentDeclaration {
   return {
     type: "garment",
-    location: { file: "src/internal/garment-shirt/declareShirt.ts", line: 43, column: 5 },
+    location,
     id: "shirt",
     name: "shirt",
     density: params.density,

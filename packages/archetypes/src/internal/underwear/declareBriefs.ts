@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -24,12 +24,15 @@ const SIDES: readonly Side[] = ["left", "right"];
  * folds its draft along the centre line, so the centre seams stand where that fold
  * lies.
  */
-export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
+export function declareBriefs(
+  location: IAutoMovieCompilerLocation,
+  params: Underwear.IParams,
+): IAutoMovieGarmentDeclaration {
   const { measures } = params;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return {
     type: "garment",
-    location: { file: "src/internal/underwear/declareBriefs.ts", line: 31, column: 5 },
+    location,
     id: "briefs",
     name: "briefs",
     density: params.support.fabric.density,

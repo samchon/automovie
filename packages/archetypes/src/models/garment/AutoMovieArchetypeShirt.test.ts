@@ -49,13 +49,13 @@ function params(
 
 describe("AutoMovieArchetypeShirt", (): void => {
   it("cuts a shirt from a body's measures", (): void => {
-    const cut = cutGarment(AutoMovieArchetypeShirt.draft(params()));
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 52, column: 28 }, params()));
     assert.ok(cut.success, JSON.stringify(cut));
   });
 
   it("cuts a larger shirt for a larger chest", (): void => {
-    const small = cutGarment(AutoMovieArchetypeShirt.draft(params()));
-    const large = cutGarment(AutoMovieArchetypeShirt.draft(
+    const small = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 57, column: 30 }, params()));
+    const large = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 58, column: 30 },
       params({ chest: quarters(1.2 / 4), hip: quarters(1.12 / 4) }),
     ));
     assert.ok(small.success && large.success);
@@ -63,8 +63,8 @@ describe("AutoMovieArchetypeShirt", (): void => {
   });
 
   it("repeats the same cut for the same measures", (): void => {
-    const first = cutGarment(AutoMovieArchetypeShirt.draft(params()));
-    const again = cutGarment(AutoMovieArchetypeShirt.draft(params()));
+    const first = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 66, column: 30 }, params()));
+    const again = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 67, column: 30 }, params()));
     assert.deepEqual(first, again);
   });
 
@@ -78,7 +78,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
             { drop: 0.3, arcs: quarters(0.23), ease: quarters(0.02) },
           ],
         }),
-        AutoMovieArchetypeShirt.draft,
+        (changed) => AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 81, column: 22 }, changed),
       ),
       [],
     );
@@ -93,7 +93,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
       ["a single segment", { segments: 1 }],
     ];
     for (const [name, change] of refused) {
-      const cut = cutGarment(AutoMovieArchetypeShirt.draft(params(change)));
+      const cut = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 96, column: 30 }, params(change)));
       assert.ok(!cut.success, name);
     }
   });

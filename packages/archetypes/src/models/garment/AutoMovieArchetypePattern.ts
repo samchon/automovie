@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSectionMeasure,
   IAutoMovieVector2,
@@ -54,8 +55,9 @@ export namespace AutoMovieArchetypePattern {
    * @returns The pieces, measurements and limits for the cut.
    */
   export function draft(
+    location: IAutoMovieCompilerLocation,
     blocks: readonly IBlock[],
   ): IAutoMovieGarmentDeclaration {
-    return declareBlocks(blocks);
+    return declareBlocks(location, blocks);
   }
 }

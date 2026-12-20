@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePattern } from "../../models/garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
@@ -19,11 +19,12 @@ function share(
  * intake, as figures the compiler computes before it places the corners.
  */
 export function declareBlocks(
+  location: IAutoMovieCompilerLocation,
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
 ): IAutoMovieGarmentDeclaration {
   return {
     type: "garment",
-    location: { file: "src/internal/garment-pattern/declareBlocks.ts", line: 25, column: 5 },
+    location,
     id: "blocks",
     name: "blocks",
     density: null,

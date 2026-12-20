@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
@@ -48,6 +49,7 @@ const PENELOPE_RAISE: number = 0.0615 * 0.97;
  * @param figures What those limits read, stated after the hip's drop.
  */
 export function declareSkirt(
+  location: IAutoMovieCompilerLocation,
   draft: ISkirtDraft,
   limits: readonly IAutoMovieGarmentLimit[] = [],
   figures: readonly IAutoMovieGarmentDeclaration.IFigure[] = [],
@@ -75,7 +77,7 @@ export function declareSkirt(
   });
   return {
     type: "garment",
-    location: { file: "src/internal/garment-skirt/declareSkirt.ts", line: 77, column: 5 },
+    location,
     id: "skirt",
     name: "skirt",
     density,

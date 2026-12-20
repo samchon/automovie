@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
@@ -48,13 +49,14 @@ const FACE = { front: "Front", back: "Back" } as const;
  * at its distance from the centre seam (124-129 and 157-174).
  */
 export function declareTrousers(
+  location: IAutoMovieCompilerLocation,
   params: Trousers.IParams,
 ): IAutoMovieGarmentDeclaration {
   const { rise, depth, band } = params;
   const centre = ["rise", "crotch"];
   return {
     type: "garment",
-    location: { file: "src/internal/garment-trousers/declareTrousers.ts", line: 56, column: 5 },
+    location,
     id: "trousers",
     name: "trousers",
     density: params.density ?? 1,

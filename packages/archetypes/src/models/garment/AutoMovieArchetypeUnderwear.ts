@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentStretchSet,
   IAutoMovieGarmentSupport,
   IAutoMovieHumanUnderwear,
@@ -121,9 +122,10 @@ export namespace AutoMovieArchetypeUnderwear {
    * @returns The layers, support and coverage requirements for fitting.
    */
   export function draft(
+    location: IAutoMovieCompilerLocation,
     params: IParams,
     underwear: IAutoMovieHumanUnderwear = SPORTS,
   ): IAutoMovieGarmentStretchSet {
-    return declareUnderwear(params, underwear);
+    return declareUnderwear(location, params, underwear);
   }
 }

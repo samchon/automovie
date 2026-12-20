@@ -49,24 +49,24 @@ const params: AutoMovieArchetypeTrousers.IParams = {
 
 describe("AutoMovieArchetypeTrousers", (): void => {
   it("cuts a pair from a wearer's measures", (): void => {
-    assert.equal(cutGarment(AutoMovieArchetypeTrousers.draft(params)).success, true);
+    assert.equal(cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 52, column: 29 }, params)).success, true);
   });
 
   it("cuts the same pair whichever leg is longer, one quarter changed apart", (): void => {
     const longer = { ...leg, inseam: 0.78 };
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ ...params, left: longer })).success,
+      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 58, column: 18 }, { ...params, left: longer })).success,
       true,
     );
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ ...params, right: longer })).success,
+      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 62, column: 18 }, { ...params, right: longer })).success,
       true,
     );
   });
 
   it("refuses a leg whose inseam is shorter than the rise below the fork", (): void => {
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({
+      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 69, column: 18 }, {
         ...params,
         left: { ...leg, inseam: -0.1 },
       })).success,
@@ -83,14 +83,14 @@ describe("AutoMovieArchetypeTrousers", (): void => {
           spacing: 0.05,
           levels: [{ drop: 0.1, arcs: even(0.21), ease: even(0.01) }],
         },
-        AutoMovieArchetypeTrousers.draft,
+        (changed) => AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 86, column: 22 }, changed),
       ),
       [],
     );
   });
 
   it("refuses a dart below the full seat with the depth it was given", (): void => {
-    const cut = cutGarment(AutoMovieArchetypeTrousers.draft({
+    const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 93, column: 28 }, {
       ...params,
       darts: [{ quarter: "backLeft", intake: 0.02, depth: 0.2, centre: 0.08 }],
     }));
@@ -103,7 +103,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
 
   it("refuses a seat ease that takes the seat narrower than the waist", (): void => {
     assert.equal(
-      cutGarment(AutoMovieArchetypeTrousers.draft({ ...params, seatEase: even(-0.2) }))
+      cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 106, column: 18 }, { ...params, seatEase: even(-0.2) }))
         .success,
       false,
     );

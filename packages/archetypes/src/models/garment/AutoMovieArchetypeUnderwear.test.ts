@@ -104,7 +104,7 @@ function fitUnderwear(
   null
 > {
   const set: IAutoMovieGarmentStretchSet =
-    AutoMovieArchetypeUnderwear.draft(params, choice);
+    AutoMovieArchetypeUnderwear.draft({ file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 107, column: 5 }, params, choice);
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return compiler.model.product(
@@ -143,7 +143,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const dressing = { target: "dressing", id: "stand" } as const;
       const waist = compiler.model.product(dressing, { type: "section", name: "waist" });
       assert.ok(waist.success, JSON.stringify(waist));
-      const block = AutoMovieArchetypePattern.draft([{
+      const block = AutoMovieArchetypePattern.draft({ file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 146, column: 21 }, [{
         id: "quarter",
         waist: { type: "section", section: "waist", arc: "frontLeft" },
         ease: 0,
