@@ -11,6 +11,7 @@ import type { prepareHumanStationCut } from "./prepareHumanStationCut";
  */
 export function fitHumanStationSketch(
   cut: ReturnType<ReturnType<typeof prepareHumanStationCut>>,
+  onSpan?: (first: number, parameters: readonly number[], control: readonly IAutoMovieVector2[]) => void,
 ): { control: IAutoMovieVector2[]; firstFace: number; lastFace: number }[] {
   const { points, faces } = cut;
   const n: number = points.length;
@@ -75,6 +76,7 @@ export function fitHumanStationSketch(
           (control[2]!.x !== end.x || control[2]!.y !== end.y) &&
           admitHumanSketchSpan(control, span, parameters)) {
         result.push({ control, firstFace: faces[first]!, lastFace: faces[last - 1]! });
+        onSpan?.(first, parameters, control);
         return;
       }
     }

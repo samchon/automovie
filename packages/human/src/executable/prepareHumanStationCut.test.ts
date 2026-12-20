@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
 import { test } from "vitest";
 
+import { calibrateHumanStationTube } from "./calibrateHumanStationTube";
 import { prepareHumanStationCut } from "./prepareHumanStationCut";
 
 test("an oblique station follows the labelled digit and retains faces through a vertex ring", (): void => {
@@ -32,4 +33,22 @@ test("an oblique station follows the labelled digit and retains faces through a 
   assert.throws(() => cut(station, 1, region), /mixed/);
   assert.throws(() => cut(station, 19, new Set([19])), /mixed/);
   assert.throws(() => cut(station, 18, region), /missing/);
+  const line: IAutoMovieHumanSharedSkeleton.ILine = {
+    id: "digit", region: "finger", side: "left", stations: [
+      station, { ...station, id: "end", position: { x: 1, y: 1, z: 0 } },
+    ],
+  };
+  const surveys = new Map([
+    ["tip", { region, phases: [19, 21, 23, 17] }],
+    ["end", { region: new Set([25, 27, 29, 31]), phases: [27, 29, 31, 25] }],
+  ]);
+  const tube: ReturnType<typeof calibrateHumanStationTube> = calibrateHumanStationTube({ positions, indices }, line, surveys, 1);
+  assert.equal(tube.cage.faces.length, 4);
+  assert.equal(tube.table.quads.length, 4 * 4 * 4);
+  assert.equal(tube.table.semanticLoops.tip!.length, 8);
+  const original: Float64Array = tube.evaluate(tube.cage.positions);
+  const scaled: Float64Array = tube.evaluate(tube.cage.positions.map((x: number): number => 2 * x));
+  assert.deepEqual(scaled, original.map((x: number): number => 2 * x));
+  surveys.set("tip", { region, phases: [19, 23, 21, 17] });
+  assert.throws(() => calibrateHumanStationTube({ positions, indices }, line, surveys, 1), /reversed/);
 });
