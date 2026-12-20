@@ -1,147 +1,202 @@
+import { AutoMovieArchetypeSled } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieArchetypeSled } from "@automovie/archetypes";
-
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanInput,
   IAutoMovieMotionHumanPushPull,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPropActs } from "../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
+import { captureBody } from "./captureBody";
+import { need } from "./feature/need";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { rigidCaptureProp } from "./internal/rigidCaptureProp";
+import { requireValue } from "./requireValue";
 
-const subject = "a";
-const sled = "sled";
-const sides = ["left", "right"] as const;
-const radius = AutoMovieArchetypeSled.POLE / 2;
-const identity = AutoMovieGeometryQuaternion.identity();
-/** Load transport and open-palm pressure on the same two-post apparatus. */
-export function* pushPullCases(
-  bodies: readonly string[] = ["m-average"],
-  only?: (name: string) => boolean,
-): Iterable<IMotionCaptureCase> {
-  for (const id of bodies) {
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    for (const row of ["push", "pull", "drag", "press"] as const) {
-      const name = `push-pull-${row}${bodies.length === 1 ? "" : `-${id}`}`;
-      if (only?.(name) === false) continue;
-      try {
-        yield capture(name, who, row);
-      } catch (error) {
-        yield FamilyCaseKit.refused(name, error);
-      }
-    }
+export namespace pushPullCases {
+  export interface IStage {
+    set?: number;
+    recover?: number;
+    steps?: IAutoMovieMotionHumanWalkParams.ISteps;
+    mass?: number;
   }
 }
-const duration = 1.5;
 
-const travel = 1.4;
+const SUBJECT = "a";
+const SLED = "sled";
+const SIDES = ["left", "right"] as const;
+const RADIUS = AutoMovieArchetypeSled.POLE / 2;
+const IDENTITY = AutoMovieGeometryQuaternion.identity();
+const DURATION = 1.5;
+const TRAVEL = 1.4;
+const LOCATION = {
+  file: "packages/motions/src/executable/cases/pushPullCases.ts",
+  line: 48,
+  column: 3,
+} as const;
 
 type Row = IAutoMovieMotionHumanPushPull.Way | "press";
 
+/** Load transport and open-palm pressure on the same two-post apparatus. */
+export function* pushPullCases(
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  only?: (name: string) => boolean,
+  stage: pushPullCases.IStage = {},
+): Iterable<IMotionCaptureCase> {
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const subject = captureBody(input, LOCATION);
+      const measure = requireValue(compiler.model.product(subject, { type: "measure" }));
+      for (const row of ["push", "pull", "drag", "press"] as const) {
+        const name = `push-pull-${row}${bodies.length === 1 ? "" : `-${id}`}`;
+        if (only?.(name) === false) continue;
+        try {
+          yield capture(compiler, name, subject, measure, row, stage);
+        } catch (error) {
+          yield FamilyCaseKit.refused(name, error);
+        }
+      }
+    } finally {
+      compiler.close();
+    }
+  }
+}
+
 function capture(
+  compiler: AutoMovieCompiler,
   name: string,
-  who: FamilyCaseKit.IBody,
+  subject: IAutoMovieHumanInput,
+  measure: IAutoMovieBodyMeasure,
   row: Row,
+  stage: pushPullCases.IStage,
 ): IMotionCaptureCase {
-  const prop: IAutoMovieMotionHumanProp = apparatus(who, row);
-  const params: IAutoMovieMotionHumanPushPull.IParams =
-    row === "press"
-      ? { prop: sled, way: "push", load: "light", moves: false, duration }
-      : {
-          prop: sled,
-          way: row,
-          load: "light",
-          to: { x: 0, y: 0, z: row === "pull" ? -travel : travel },
-        };
-  const performance: IAutoMovieMotionHumanPerformance.IView = FamilyCaseKit.perform(
-    "push-pull",
-    [{ subject, body: who.body }],
-    AutoMovieMotionHumanChain.subject(subject).play({
-      name: "pushPull",
-      template: AutoMovieMotionHumanPropActs.pushPull,
-      params,
-    }).node,
-    [prop],
-  );
+  const set = need(stage.set, "Push/pull cases need authored set duration in seconds.");
+  const recover = need(stage.recover, "Push/pull cases need authored recover duration in seconds.");
+  const mass = need(stage.mass, "Push/pull cases need authored sled mass in kilograms.");
+  const { prop, shapes } = apparatus(measure, row, mass);
   const press: boolean = row === "press";
+  const params: AutoMovieMotionHumanPropActs.IPushPull = press
+    ? { prop: SLED, way: "push", load: "light", moves: false, duration: DURATION, set, recover }
+    : {
+        prop: SLED,
+        way: row,
+        load: "light",
+        to: { x: 0, y: 0, z: row === "pull" ? -TRAVEL : TRAVEL },
+        steps: need(stage.steps, "Travelling push/pull/drag cases need authored walk step timing."),
+        set,
+        recover,
+      };
+  const handSite = (side: "left" | "right"): IAutoMoviePerformanceReader.IFrameRequest => ({
+    type: "site",
+    performer: SUBJECT,
+    path: [`${press ? "palm" : "grip"}${side === "left" ? "Left" : "Right"}`],
+  });
+  const joint = (bone: string): IAutoMoviePerformanceReader.IFrameRequest => ({
+    type: "joint",
+    performer: SUBJECT,
+    path: [bone],
+  });
+  const { motion, reader, bodies, warnings } = FamilyCaseKit.perform(
+    compiler,
+    {
+      name,
+      seed: "push-pull",
+      location: LOCATION,
+      performers: [{ subject: SUBJECT, body: subject }],
+      props: [prop],
+      composition: AutoMovieMotionHumanChain.subject(SUBJECT).play({
+        id: "pushPull",
+        location: LOCATION,
+        ...AutoMovieMotionHumanPropActs.pushPull(params),
+      }),
+    },
+    {
+      shapes: [SUBJECT],
+      keypoints: [SUBJECT],
+      polygon: [SUBJECT],
+      frames: [
+        handSite("left"),
+        handSite("right"),
+        joint("leftHand"),
+        joint("rightHand"),
+        joint("leftUpperArm"),
+        joint("rightUpperArm"),
+        joint("hips"),
+        joint("chest"),
+        joint("upperChest"),
+      ],
+    },
+  );
   const cue: string = press ? "press" : "roll";
-  const start: number = FamilyCaseKit.event(performance, cue);
-  const release: number = FamilyCaseKit.event(performance, "release");
+  const start: number = FamilyCaseKit.event(reader, cue, SUBJECT, "pushPull");
+  const release: number = FamilyCaseKit.event(reader, "release", SUBJECT, "pushPull");
   const count: number = Math.max(1, Math.ceil((release - start) * 24));
   const hold: number[] = Array.from(
     { length: count },
     (_, i): number => start + (i * (release - start)) / count,
   );
-  const bones = performance.bones(subject);
-  const readProp = performance.prop(sled);
-  const posture = performance.posture(subject);
-  const checks: IMotionCaptureCase.IVerdict[] =
-    everydayVerdicts.standard(performance, subject);
-  const siteTolerance: number = AutoMovieCoreFilmTolerance.SITE;
-  const slipTolerance: number = AutoMovieCoreFilmTolerance.SLIP;
-  const diagnostics: IAutoMovieMotionError[] = [];
+  const checks: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard({ motion, reader }, SUBJECT);
+  const siteTolerance: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  const slipTolerance: number = AutoMovieGeometryFilmToleranceOperations.FILM_SLIP;
 
-  for (const side of sides) {
-    const hand = prepareHumanTouchEffectorPoint(who.body, side, {
-      surface: press ? "palm" : "grip",
-      shape: press ? "flat" : "relaxed",
-    });
-    const site: ReturnType<NonNullable<IAutoMovieMotionHumanPerformance.IView["site"]>> | undefined =
-      performance.site?.(sled, side);
-    if (site === undefined)
-      throw new Error(`The prepared performance provides no reader for ${sled}.${side}.`);
-    const points: Map<number, IAutoMovieVector3> = new Map();
+  function readActorFrame(filmSecond: number, type: "joint" | "site", id: string): IAutoMovieVector3 {
+    const sample = requireValue(reader.read({ filmSecond }));
+    const found = sample.performers.find((actor) => actor.id === SUBJECT)?.frames.find(
+      (f) => f.type === type && f.path.length === 1 && f.path[0] === id,
+    );
+    if (found === undefined) throw new Error(`Missing ${type} frame ${id} at ${filmSecond} s.`);
+    return found.world.translation;
+  }
+
+  function readRoot(filmSecond: number): IAutoMovieVector3 {
+    const sample = requireValue(reader.read({ filmSecond }));
+    const root = sample.performers.find((actor) => actor.id === SUBJECT)?.root?.position;
+    if (root === undefined) throw new Error(`Missing root position at ${filmSecond} s.`);
+    return root;
+  }
+
+  for (const side of SIDES) {
+    const siteName = `${press ? "palm" : "grip"}${side === "left" ? "Left" : "Right"}`;
+    const points = new Map<number, IAutoMovieVector3>();
     for (const t of hold) {
-      const sample: ReturnType<typeof site> = site(t);
-      diagnostics.push(...(sample.warnings ?? []));
-      if (!sample.success) diagnostics.push(...sample.errors);
-      if (sample.value === null)
-          return {
-            name, diagnostics,
-            times: FamilyCaseKit.times(performance, 0.3, [[start, cue], [release, "release"]]),
-            performers: [FamilyCaseKit.figure(performance, who.man)],
-            solids: [FamilyCaseKit.solid(performance, prop, 0x59646e)],
-          };
-      const centre: IAutoMovieVector3 = sample.value.position;
-      points.set(t, press ? { ...centre, z: centre.z - radius } : centre);
+      const centre = requireValue(reader.prop(SLED, { filmSecond: t }, side)).position;
+      points.set(t, press ? { ...centre, z: centre.z - RADIUS } : centre);
     }
-    function point(t: number): IAutoMovieVector3 {
-      return points.get(t)!;
-    }
+    const point = (t: number): IAutoMovieVector3 => points.get(t)!;
     checks.push(
       TouchVerdicts.within(
         `${side} ${press ? "palm on material" : "grip on handle"}`,
-        (t): number => AutoMovieGeometryVector3.distance(hand(bones(t)), point(t)),
+        (t): number => AutoMovieGeometryVector3.distance(readActorFrame(t, "site", siteName), point(t)),
         hold,
         siteTolerance,
       ),
     );
     if (row === "drag") {
-      const handIndex: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
-      const shoulderIndex: number = AutoMovieGeometryBoneIndex[`${side}UpperArm`];
       checks.push({
         name: `${side} arm trails the shoulder and hips`,
         passed: hold.every((t): boolean => {
-          const posed = bones(t);
-          const wrist = posed[handIndex]!.worldPosition;
-          const shoulder = posed[shoulderIndex]!.worldPosition;
-          const hip = posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+          const wrist = readActorFrame(t, "joint", `${side}Hand`);
+          const shoulder = readActorFrame(t, "joint", `${side}UpperArm`);
+          const hip = readActorFrame(t, "joint", "hips");
           return wrist.y < shoulder.y && wrist.z < shoulder.z && point(t).z < hip.z;
         }),
         detail: "wrist below and behind the shoulder, with the handle behind the hip",
@@ -149,99 +204,99 @@ function capture(
     }
   }
 
-  const steady: readonly number[] = hold.slice(
-    Math.floor(count / 4),
-    Math.ceil((3 * count) / 4),
-  );
-  const initial = bones(0);
-  const chest = (posed: ReturnType<typeof bones>): IAutoMovieVector3 =>
-    AutoMovieGeometryVector3.subtract(
-      (posed[AutoMovieGeometryBoneIndex.upperChest] ??
-        posed[AutoMovieGeometryBoneIndex.chest])!.worldPosition,
-      posed[AutoMovieGeometryBoneIndex.hips]!.worldPosition,
-    );
-  const neutral: number = chest(initial).z;
-  const lean: number =
-    steady.reduce((sum, t) => sum + chest(bones(t)).z - neutral, 0) /
-      steady.length;
+  const steady: readonly number[] = hold.slice(Math.floor(count / 4), Math.ceil((3 * count) / 4));
+  const chestOffset = (filmSecond: number): IAutoMovieVector3 => {
+    const sample = requireValue(reader.read({ filmSecond }));
+    const frames = sample.performers.find((actor) => actor.id === SUBJECT)?.frames ?? [];
+    const upper = frames.find((f) => f.type === "joint" && f.path[0] === "upperChest")
+      ?? frames.find((f) => f.type === "joint" && f.path[0] === "chest");
+    const hips = frames.find((f) => f.type === "joint" && f.path[0] === "hips");
+    if (upper === undefined || hips === undefined) throw new Error(`Missing chest or hips at ${filmSecond} s.`);
+    return AutoMovieGeometryVector3.subtract(upper.world.translation, hips.world.translation);
+  };
+  const neutral: number = chestOffset(reader.interval.start).z;
+  const lean: number = steady.reduce((sum, t) => sum + chestOffset(t).z - neutral, 0) / steady.length;
   checks.push({
     name: "the trunk leans against the declared light resistance",
     passed: row === "pull" ? lean < 0 : lean > 0,
     detail: `${(lean * 1000).toFixed(1)} mm mean chest shift above the hips`,
   });
+
   if (press) {
-    const entry: IAutoMovieRigidTransform = readProp(0);
+    const entry: IAutoMovieRigidTransform = requireValue(reader.prop(SLED, { filmSecond: reader.interval.start }));
     checks.push(
       TouchVerdicts.within(
         "the pressed prop stays where it stands",
-        (t): number => AutoMovieGeometryVector3.distance(readProp(t).position, entry.position),
-        [0, ...hold, release, performance.end],
-        AutoMovieCoreFilmTolerance.REFINEMENT,
+        (t): number => AutoMovieGeometryVector3.distance(
+          requireValue(reader.prop(SLED, { filmSecond: t })).position,
+          entry.position,
+        ),
+        [reader.interval.start, ...hold, release, reader.interval.end],
+        AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       ),
       {
         name: "the authored stationary dwell",
-        passed: Math.abs(release - start - duration) <= 1e-12,
-        detail: `${(release - start).toFixed(6)} s (authored ${duration} s)`,
+        passed: Math.abs(release - start - DURATION) <= 1e-12,
+        detail: `${(release - start).toFixed(6)} s (authored ${DURATION} s)`,
       },
       everydayVerdicts.within(
         "the pressed prop keeps its entry rotation",
         Math.max(...hold.map((t) =>
-          (AutoMovieGeometryQuaternion.angle(readProp(t).rotation, entry.rotation) * 180) / Math.PI)),
-        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          (AutoMovieGeometryQuaternion.angle(
+            requireValue(reader.prop(SLED, { filmSecond: t })).rotation,
+            entry.rotation,
+          ) * 180) / Math.PI)),
+        AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         "deg",
       ),
     );
   } else {
     const direction: number = row === "pull" ? -1 : 1;
-    const atStart = posture(start);
-    const atStop = posture(release);
+    const atStart = readRoot(start);
+    const atStop = readRoot(release);
+    const sledStart = requireValue(reader.prop(SLED, { filmSecond: start })).position.z;
     checks.push(
       everydayVerdicts.within(
         "the travelling body reaches the authored destination",
-        Math.abs(atStop.root.z - atStart.root.z - direction * travel),
+        Math.abs(atStop.z - atStart.z - direction * TRAVEL),
         slipTolerance,
         "mm",
       ),
+      TouchVerdicts.within(
+        "the sled retains its fore-aft offset to the body",
+        (t): number => Math.abs(
+          requireValue(reader.prop(SLED, { filmSecond: t })).position.z -
+          readRoot(t).z -
+          (sledStart - atStart.z),
+        ),
+        hold,
+        slipTolerance,
+      ),
     );
-    checks.push(TouchVerdicts.within(
-      "the sled retains its fore-aft offset to the body",
-      (t): number => Math.abs(readProp(t).position.z - posture(t).root.z -
-        (readProp(start).position.z - atStart.root.z)),
-      hold,
-      slipTolerance,
-    ));
   }
-  return {
+
+  return FamilyCaseKit.figures(compiler, reader, bodies, {
     name,
-    times: FamilyCaseKit.times(performance, 0.3, [
-      [start, cue],
-      [release, "release"],
-    ]),
-    performers: [FamilyCaseKit.figure(performance, who.man)],
-    solids: [FamilyCaseKit.solid(performance, prop, 0x59646e)],
+    times: FamilyCaseKit.times(reader.interval, 0.3, [[start, cue], [release, "release"]]),
+    solids: [FamilyCaseKit.solid(reader, SLED, shapes, 0x59646e)],
     verdicts: checks,
-    ...(diagnostics.length === 0 ? {} : { diagnostics }),
-  };
+    diagnostics: warnings,
+  });
 }
 
-/** Adapt the handle height and spread for each body while keeping the sled on the floor. */
 function apparatus(
-  who: FamilyCaseKit.IBody,
+  measure: IAutoMovieBodyMeasure,
   row: Row,
-): IAutoMovieMotionHumanProp {
-  const measure = who.body.measure;
+  mass: number,
+): { prop: IAutoMovieMotionPerformance.IProp; shapes: IAutoMoviePhysicalShape[] } {
   const direction: number = row === "drag" ? -1 : 1;
-  const z: number = direction *
-    measure.forearm *
-    (row === "drag" ? 0.57 : 1.34);
-  const y: number = measure.shoulderHeight -
-    measure.upperArm -
-    measure.forearm / 2;
-  const poles: IAutoMovieAffordance[] = sides.map((side) => ({
+  const z: number = direction * measure.forearm * (row === "drag" ? 0.57 : 1.34);
+  const y: number = measure.shoulderHeight - measure.upperArm - measure.forearm / 2;
+  const poles: IAutoMovieAffordance[] = SIDES.map((side) => ({
     id: side,
     kind: "handle",
     symmetry: "round",
-    aperture: 2 * radius,
+    aperture: 2 * RADIUS,
     length: AutoMovieArchetypeSled.HAND,
     extent: null,
     frame: AutoMovieGeometryTransform.facing(
@@ -252,28 +307,35 @@ function apparatus(
   }));
   const deck: number = AutoMovieArchetypeSled.BASE;
   const halfPole: number = (y + AutoMovieArchetypeSled.HAND / 2 - deck) / 2;
-  return {
-    subject: sled,
-    frame: { position: { x: 0, y: 0, z }, rotation: identity },
-    points: {},
-    ...(row === "press" ? { fixed: true } : {}),
-    affordances: poles,
-    shapes: [
-      {
-        id: "deck",
-        kind: "box",
-        material: "steel",
-        halfExtents: { x: measure.shoulderHalfWidth + radius, y: deck / 2, z: measure.forearm },
-        transform: { position: { x: 0, y: deck / 2, z: direction * measure.forearm }, rotation: identity },
-      },
-      ...poles.map(({ id, frame }) => ({
-        id,
-        kind: "capsule" as const,
-        material: "steel",
-        radius,
-        halfLength: halfPole,
-        transform: { position: { x: frame.translation.x, y: deck + halfPole, z: 0 }, rotation: identity },
-      })),
-    ],
-  };
+  const shapes: IAutoMoviePhysicalShape[] = [
+    {
+      id: "deck",
+      kind: "box",
+      material: "steel",
+      halfExtents: { x: measure.shoulderHalfWidth + RADIUS, y: deck / 2, z: measure.forearm },
+      transform: { position: { x: 0, y: deck / 2, z: direction * measure.forearm }, rotation: IDENTITY },
+    },
+    ...poles.map(({ id, frame }) => ({
+      id,
+      kind: "capsule" as const,
+      material: "steel" as const,
+      radius: RADIUS,
+      halfLength: halfPole,
+      transform: { position: { x: frame.translation.x, y: deck + halfPole, z: 0 }, rotation: IDENTITY },
+    })),
+  ];
+  const prop = rigidCaptureProp(
+    {
+      id: SLED,
+      location: LOCATION,
+      frame: { position: { x: 0, y: 0, z }, rotation: IDENTITY },
+      points: {},
+      ...(row === "press" ? { fixed: true } : {}),
+    },
+    "push-pull-sled",
+    { mass, centerOfMass: null, restitution: 0.1 },
+    shapes,
+    poles,
+  );
+  return { prop, shapes };
 }
