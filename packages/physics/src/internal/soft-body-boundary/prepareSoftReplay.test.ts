@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { sewnSoftPanel } from "../test/engine/sewnSoftPanel";
-import { prepareSoftReplay } from "./prepareSoftReplay";
+import { bindSoftReplay, prepareSoftReplay } from "./prepareSoftReplay";
 
 test("a hand pin carries load until released and reads never visit the boundary again", () => {
   const domain: IAutoMovieMotionIndexedCloth = {
@@ -32,6 +32,10 @@ test("a hand pin carries load until released and reads never visit the boundary 
   assert.equal(rim[1]!.z, 2);
   reader.positions(0.25).fill(9);
   assert.equal(reader.positions(0.25)[0], -0.125);
+  const rebound = bindSoftReplay(domain, structuredClone(reader.history));
+  assert.equal(rebound.positions(0.25)[0], -0.125);
+  assert.equal(rebound.rim("outer", 0)![0]!.z, 1);
+  assert.equal(rebound.load("a", "right", 0.25).x, reader.load("a", "right", 0.25).x);
   assert.equal(reads, count);
 });
 

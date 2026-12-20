@@ -31,7 +31,7 @@ import {
 
 import { prepareSimulateSoftBodyWithBoundaries as prepareSimulateSoftBodyWithBoundariesInternal } from "../internal/soft-body-boundary/prepareSimulateSoftBodyWithBoundaries";
 import { prepareSoftBodyBoundaryIntegration } from "../internal/soft-body-boundary/prepareSoftBodyBoundaryIntegration";
-import { prepareSoftReplay } from "../internal/soft-body-boundary/prepareSoftReplay";
+import { bindSoftReplay, prepareSoftReplay } from "../internal/soft-body-boundary/prepareSoftReplay";
 import { prepareSoftBodyContactProjection } from "../internal/soft-body-colliders/prepareSoftBodyContactProjection";
 import { prepareProjectSoftClothSelfContact as prepareProjectSoftClothSelfContactInternal } from "../internal/soft-body-contact/prepareProjectSoftClothSelfContact";
 import { prepareProjectSoftCordSelfContact as prepareProjectSoftCordSelfContactInternal } from "../internal/soft-body-cord-contact/prepareProjectSoftCordSelfContact";
@@ -71,11 +71,27 @@ import type { IStepHistory } from "../internal/step-history/IStepHistory";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMoviePhysicsSoftBody {
+  /** Data retained by the compiler independently of any reader or request. */
+  export interface IHistory {
+    readonly frames: readonly Float64Array[];
+    readonly forces: readonly ReadonlyMap<string, IAutoMovieVector3>[];
+    readonly rims: ReadonlyMap<string, readonly number[]>;
+  }
+
   /** Detached reads on the fixed solver clock, including step zero. */
   export interface IReplay {
+    readonly history: IHistory;
     positions(seconds: number): number[];
     rim(name: string, seconds: number): IAutoMovieVector3[] | null;
     load(performer: string, side: "left" | "right", seconds: number): IAutoMovieVector3;
+  }
+
+  /** Bind an admitted history to its original clock without advancing the solver. */
+  export function bindReplay(
+    domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
+    history: IHistory,
+  ): IReplay {
+    return bindSoftReplay(domain, history);
   }
 
   /**
