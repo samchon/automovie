@@ -93,6 +93,40 @@ test("the stance keeps its world contact during root travel and the swing clears
   assert.equal(prepareMovementClock({ ...gait, model: reference, lean: true }), null);
 });
 
+test("a folded digit lands about the limb attachment and respects its measured flexion", () => {
+  const animal = rig();
+  const hinge: IAutoMovieJoint = { ...free, limit: { type: "clinical", constraint: {
+    flexion: { min: -30, max: 30 }, abduction: null, twist: null,
+  } } };
+  for (const id of ["a", "b"]) {
+    const side = id === "a" ? 1 : -1;
+    const chain = [id, id + "knee", id + "cannon", id + "digit"];
+    animal.rig.bones.push(
+      { bone: id, parent: "body", rest: at(side, 1, side), joint: free },
+      { bone: id + "knee", parent: id, rest: at(0, -0.5, 0.25), joint: free },
+      { bone: id + "cannon", parent: id + "knee", rest: at(0, -0.25, -0.25), joint: hinge },
+      { bone: id + "digit", parent: id + "cannon", rest: at(0, -0.125, -0.125), joint: free },
+    );
+    animal.effectors.push({ id, kind: "paw", link: id + "digit", chain,
+      swingFold: { link: id + "cannon", direction: 1 },
+      contact: { position: { x: 0, y: -0.125, z: 0 }, rotation: Q.identity() } });
+  }
+  function fitted(fold: number) {
+    const table = { ...gait.table, gaits: { walk: { ...gait.table.gaits.walk!, fold: { fore: fold, hind: fold } } } };
+    const clock = prepareMovementClock({ ...gait, table, model: reference });
+    assert.ok(clock);
+    return bindEntity(clock, animal, undefined, { dimensions: { withersHeight: 1 } });
+  }
+  const body = fitted(25);
+  assert.ok(body);
+  for (const t of [30.5, 30, 30.25]) {
+    const point = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.abs(point.z - 1.25) < 1e-12 && Math.abs(point.y - 2) < 1e-12);
+  }
+  assert.ok(Math.abs(body.frame("effector", "a", 30.75)!.position.y - 2.1) < 1e-12);
+  assert.equal(fitted(31), null);
+});
+
 test("Ackermann front cotangents encode the measured track and rear turns differ by swept heading", () => {
   const car = rig();
   car.rig.bones.push({ bone: "column", parent: "body", rest: at(0, 0, 0), joint: steer });

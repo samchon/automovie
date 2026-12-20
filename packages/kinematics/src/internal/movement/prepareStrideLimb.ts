@@ -14,7 +14,7 @@ import type {
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import type { IStrideClock } from "./IStrideClock";
 
-// Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:259-286
+// Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:253-286
 // (steady forward velocity, centred stance), Gait.cpp:39-98, and
 // common/src/Controllers/FootSwingTrajectory.cpp:17-36. As in TOWR
 // d6c6787a nodes_variables_phase_based.cc:234-249, both stance ends
@@ -58,7 +58,7 @@ export function prepareStrideLimb(
   const flex = joint?.type === "spherical" ? Q.prepareAxisAngle(joint.axes.flexion) : undefined;
   const range = joint?.type === "spherical" && joint.limit.type === "clinical" ? joint.limit.constraint.flexion : undefined;
   const peak: number = fold * (swingFold?.direction ?? 1);
-  const amplitude: number = range ? Math.max(range.min, Math.min(range.max, peak)) : peak;
+  if (range && (peak < range.min || peak > range.max)) return null;
   const parent = rest.links[chain[0]!]!;
   const arm = V.subtract(top.position, parent.position);
   const phase: number = clock.start + foot.touchdown * clock.period;
@@ -75,11 +75,13 @@ export function prepareStrideLimb(
     const swing: number = Math.max(0, (elapsed - duration) / (clock.period - duration));
     const lift: number = smooth(2 * Math.min(swing, 1 - swing));
     const travel: number = speed * (duration / 2 - elapsed + smooth(swing) * clock.period);
-    const tip: IAutoMovieVector3 = { x: sole.x, y: lift * height, z: sole.z + travel };
+    // The forward station is the chain attachment, not the standing
+    // digit. Preserve the measured lateral offset from the attachment.
+    const tip: IAutoMovieVector3 = { x: sole.x, y: lift * height, z: parent.position.z + travel };
     const blade = offset ? Rotation.axisAngle({ x: 1, y: 0, z: 0 },
       -Math.atan2(travel, parent.position.y) * Rotation.RAD2DEG * follow) : Q.identity();
     const pivot = offset ? V.add(parent.position, Q.rotateVector(blade, arm)) : top.position;
-    const angle = amplitude && lift ? flex!(lift * amplitude) : null;
+    const angle = peak && lift ? flex!(lift * peak) : null;
     const solver = angle ? prepareLimbIK(first, V.add(proximal,
       Q.rotateVector(local(angle, Q.inverse(hinge.rotation)), distal))) : bind;
     if (!solver.success) return null;
