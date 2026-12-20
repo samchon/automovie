@@ -36,6 +36,8 @@ export function projectShot(
       type: "shot", id: selection.id, name: member.field("name")!.value,
       source: member.field("source")!.value, subjects: member.field("subjects")!.value,
       editorialMarkers: member.field("editorialMarkers")?.value ?? [],
+      practicalSurfaces: member.field("practicalSurfaces")?.value ?? [],
+      flames: member.field("flames")?.value ?? [],
       events: member.field("events")?.value ?? [], placement: member.field("placement")!.value,
       solve: member.field("solve")!.value, lens: member.field("lens")!.value,
       focus: member.field("focus")!.value, exposure: member.field("exposure")!.value,

@@ -20,6 +20,7 @@ import { displayTime } from "../edit-clock/displayTime";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { candidates } from "./candidates";
+import { practicalMaterials } from "./practicalMaterials";
 
 export function prepareShot(
   request: IAutoMovieCompilerRequest,
@@ -39,6 +40,9 @@ export function prepareShot(
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
   }
   if (!(clearance.radius > 0 && Number.isFinite(clearance.radius))) return fault("clearance", "Invalid camera radius.");
+  if (shot.flames?.length)
+    return refuse("film.flame", "service", ["flames", 0], shot.flames[0]!.id, "A supported flame emission law",
+      "The seeded emitter mesh and area law is unavailable.", "Use a resolved practical light or material track.");
   if (placement.type === "single" || placement.type === "pair" || placement.type === "move")
     return refuse("film.frame", "service", ["placement"], placement.type, "An evidenced camera law",
       "No supported solver determines this constrained pose.", "Use fixed, path, aim or fixed-orientation group placement.");
@@ -67,7 +71,7 @@ export function prepareShot(
   if (environment && !stage) return fault("scene", "The environment could not be compiled.");
   let lighting: IAutoMovieFilmView["lighting"] = null;
   let draws: IAutoMovieFilmView["draws"] = [];
-  if (stage && display) {
+  if (stage && (display || shot.practicalSurfaces?.length)) {
     const surfaces: ReturnType<IAutoMovieCompilerEnvironment["display"]> = request.environment.display(stage);
     if (!surfaces.success) return fault("scene", "The environment surfaces are unavailable.");
     draws = surfaces.value;
@@ -82,6 +86,9 @@ export function prepareShot(
     lighting = sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
   }
   if (shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
+  const surfaces: ReturnType<typeof practicalMaterials> = practicalMaterials(shot, draws, end - start);
+  if (!surfaces.success) return surfaces;
+  const materials: NonNullable<typeof surfaces.value> = surfaces.value;
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
     stage && request.environment.collisionWorld(stage);
   if (world && !world.success) return fault("clearance", "The environment collision index is unavailable.");
@@ -149,6 +156,7 @@ export function prepareShot(
     if (!(focus > 0 && Number.isFinite(focus))) return fault("focus", "Focus must lie in front of the actual camera.");
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,
+      flames: [], practicalSurfaces: materials(second - start, side),
       environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
     } };
   }
