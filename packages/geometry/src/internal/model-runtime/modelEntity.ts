@@ -15,6 +15,7 @@ import { multiply } from "../rotation/quaternion";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
+import { NoFloorContact } from "./NoFloorContact";
 import { invertFrame } from "./invertFrame";
 import type { modelJoints } from "./modelJoints";
 import { modelPartName } from "./modelPartName";
@@ -24,7 +25,7 @@ import type { placeModel } from "./placeModel";
 export function modelEntity(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
   assembly: ReturnType<typeof modelJoints>, moments: IModelRecord["moments"],
-  solids: ReadonlyMap<string, readonly IAutoMoviePhysicalShape[]>,
+  solids: ReadonlyMap<string, readonly IAutoMoviePhysicalShape[]>, restitution: number | null,
 ): Pick<IAutoMovieEntity, "sites"> & { entity: IAutoMovieEntity | null } {
   const { joints, frames, owners, affordances } = assembly;
   const root: string = input.entity?.root ?? "root";
@@ -71,12 +72,25 @@ export function modelEntity(
     }
     if (spec.swingFold && !chain.includes(spec.swingFold.link))
       throw new RangeError(`Missing fold link for ${spec.id}`);
-    const frame = compose(local.get(link)!, layout.anchor(at));
+    let frame: IAutoMovieTransform;
+    try {
+      frame = compose(local.get(link)!, layout.anchor(at));
+    } catch (error) {
+      if (optional && at.touch && error instanceof NoFloorContact) continue;
+      throw error;
+    }
     entity.effectors.push({ ...spec, link, chain: [...chain],
       contact: { position: frame.translation, rotation: frame.rotation } });
   }
+  const driven: Set<string> = new Set();
   const groups: Map<string, string[]> = new Map();
   for (const piece of pieces) {
+    const element = piece.element;
+    if (element.shape.type === "skin") {
+      if (owners.has(element.id)) throw new RangeError("A part skin cannot also ride a single joint");
+      continue;
+    }
+    if (element.share === 0 || element.mass === 0 || element.density === 0) driven.add(piece.part.id);
     const link = owners.get(piece.element.id) ?? root;
     let group = groups.get(link);
     if (!group) groups.set(link, group = []);
@@ -87,23 +101,24 @@ export function modelEntity(
     if (!parts) continue;
     const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
     for (const part of parts) if (Object.hasOwn(moments, part)) rows.push(moments[part]!);
-    if (!rows.length) {
-      if (bone !== root || parts.some((part) => solids.has(part)))
-        throw new RangeError(`Missing physical mass for link ${bone}`);
-      continue;
-    }
     const frame = local.get(bone)!;
     const inverse = { position: frame.translation, rotation: frame.rotation };
     const move = prepareCompose(inverse);
+    const shapes: IAutoMoviePhysicalShape[] = [];
+    for (const id of parts) for (const shape of solids.get(id) ?? [])
+      shapes.push({ ...shape, transform: move(shape.transform) });
+    if (!rows.length) {
+      if (parts.every((id) => driven.has(id))) entity.bodies.push({ link: bone, parts, shapes, body: null });
+      else if (bone !== root || shapes.length) throw new RangeError(`Missing physical mass for link ${bone}`);
+      continue;
+    }
     const combined = rows.length === 1 ? rows[0]! : combineMassProperties(rows);
     const body: IAutoMovieLinkBody = {
-      link: bone, parts, shapes: [], body: {
+      link: bone, parts, shapes, body: {
         mass: combined.mass, centerOfMass: preparePoint(inverse)(combined.centerOfMass),
-        ...(input.physics?.restitution === undefined ? {} : { restitution: input.physics.restitution }),
+        ...(restitution === null ? {} : { restitution }),
       }, inertia: combined.inertia, principal: multiply(frame.rotation, combined.inertiaRotation),
     };
-    for (const id of parts) for (const shape of solids.get(id) ?? [])
-      body.shapes.push({ ...shape, transform: move(shape.transform) });
     entity.bodies.push(body);
   }
   return { sites, entity };

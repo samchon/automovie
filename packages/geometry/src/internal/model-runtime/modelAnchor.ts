@@ -15,6 +15,7 @@ import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { castModelAnchor } from "./castModelAnchor";
 import { extrusionEdge } from "./extrusionEdge";
+import { floorContact } from "./floorContact";
 import { modelPartName } from "./modelPartName";
 import { placementExtent } from "./placementExtent";
 
@@ -46,6 +47,15 @@ export function modelAnchor(
     ? placementExtent([{ ...placed, frame: identity(), forms }]) : placementExtent(all());
   if (anchor.align) {
     const { min, max } = bounds();
+    const shape = placed?.element.shape;
+    if (shape && (shape.type === "strut" || shape.type === "oval")) {
+      const geometry = forms[0]!.geometry;
+      const height = geometry.type === "primitive" && "height" in geometry.shape ? geometry.shape.height
+        : Math.hypot(...(["x", "y", "z"] as const).map((key) =>
+          (shape.to.offset?.[key] ?? 0) - (shape.from.offset?.[key] ?? 0)));
+      min.y = -height / 2;
+      max.y = height / 2;
+    }
     for (const axis of ["x", "y", "z"] as const) {
       const select = anchor.align[axis];
       if (select === undefined) continue;
@@ -89,7 +99,9 @@ export function modelAnchor(
   } else if (anchor.station && "at" in anchor.station && anchor.station.angle === undefined) {
     const { min, max } = bounds();
     base.y = min.y + anchor.station.at * (max.y - min.y);
-  } else if (anchor.station || anchor.nearest || anchor.limb || anchor.stands || anchor.touch)
+  } else if (anchor.touch) {
+    frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most);
+  } else if (anchor.station || anchor.nearest || anchor.limb || anchor.stands)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
   if (anchor.spread) {
@@ -116,7 +128,7 @@ export function modelAnchor(
   }
   const axes: IAutoMovieQuaternion = anchor.axes === "model" ? identity().rotation : frame.rotation;
   if (anchor.offset) position = add(position, rotateVector(axes, { x: 0, y: 0, z: 0, ...anchor.offset }));
-  let rotation: IAutoMovieQuaternion = frame.rotation;
+  let rotation: IAutoMovieQuaternion = anchor.reach ? axes : frame.rotation;
   if (anchor.turn) rotation = multiply(axes, prepareFromEuler()({ x: 0, y: 0, z: 0, ...anchor.turn, order: "XYZ" }));
   if (anchor.facing) {
     const { out, along } = anchor.facing;

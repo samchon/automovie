@@ -64,3 +64,15 @@ test("a reversed station pair and a degenerate input triangle refuse constructio
       indices: [0, 1, 1], normals: null, uvs: null, skin: null } },
   ] satisfies IAutoMovieModelShape[]) assert.ok(!modelForms({ shape, physical: false }).success);
 });
+
+test("an oval retains both terminal poles in one convex cell and the frame between the equators", (): void => {
+  const [form] = build({ type: "oval", sides: 8, latitudes: 2,
+    from: { part: null }, to: { part: null, offset: { z: 2 } }, start: 0.5, end: { share: 0.5 },
+    perimeter: 2 * Math.PI, ratio: 1 });
+  assert.ok(form?.cell);
+  assert.equal(form.frame.translation.z, 1);
+  const heights = form.cell.points.map((point) => point.y);
+  assert.equal(Math.min(...heights), -1.5);
+  assert.equal(Math.max(...heights), 2);
+  assert.ok(Math.abs(Math.max(...form.cell.points.map((p) => p.x)) - 1) < 1e-12);
+});

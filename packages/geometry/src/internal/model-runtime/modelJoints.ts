@@ -9,6 +9,7 @@ import { cross, length, normalize } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import { invertFrame } from "./invertFrame";
+import { measuredFlexion } from "./measuredFlexion";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
 
@@ -65,9 +66,14 @@ export function modelJoints(
     if (joint.kind === "ball") {
       const lateral: IAutoMovieVector3 = rotateVector(inverse(frame.rotation), joint.lateral);
       const side: IAutoMovieVector3 = normalize(cross(lateral, y));
-      if (!length(side) || (joint.flexion && "type" in joint.flexion))
-        throw new RangeError(`Joint ${id} requires an independent lateral axis and resolved limits`);
-      ball("flexion", cross(y, side), joint.flexion);
+      if (!length(side)) throw new RangeError(`Joint ${id} requires an independent lateral axis`);
+      if (joint.flexion && "type" in joint.flexion) {
+        const measured = joint.flexion;
+        if ((measured.type === "included" || measured.parent !== undefined) &&
+          (!parent || inputs.get(parent)?.kind !== "ball"))
+          throw new RangeError(`Measured bend ${id} needs a parent ball joint`);
+        ball("flexion", cross(y, side), measuredFlexion(measured, joint.lateral, frame, mount));
+      } else ball("flexion", cross(y, side), joint.flexion);
       ball("abduction", side, joint.abduction);
       ball("twist", y, joint.twist);
     } else {

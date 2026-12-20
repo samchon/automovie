@@ -276,6 +276,7 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   const entity = record.model.entity!;
   assert.deepEqual(entity.bodies.map((body) => body.link), ["hinge"]);
   const body = entity.bodies[0]!;
+  assert.ok(body.body);
   assert.equal(body.body.mass, 12);
   assert.equal(body.body.centerOfMass!.x, 0.75);
   assert.equal(body.shapes[0]!.transform.position.x, 0.75);
@@ -327,4 +328,45 @@ test("physical extent excludes decorative geometry and names a missing collider"
   assert.equal(mixed.value.max, 4);
   assert.equal(solid.value.max, 2);
   assert.match(missing.errors[0]!.reason, /mark/);
+});
+
+test("drop and rise supply one normal speed ratio to the assembly and its moving link", (): void => {
+  const bounce = (rise: number): IModelRecord => compile({ ...panel, entity: { effectors: [] },
+    physics: { mass: 12, material: "wood", restitution: { type: "rebound", drop: 2, rise } } });
+  const value = bounce(0.5);
+  assert.equal(value.model.restitution, 0.5);
+  assert.equal(value.scene.body!.restitution, 0.5);
+  assert.equal(value.model.entity!.bodies[0]!.body!.restitution, 0.5);
+  assert.ok(!modelAttempt("model.assembly", () => bounce(2.01)).success);
+  assert.equal(bounce(0).model.restitution, 0);
+});
+
+test("one scale grounds a slanted sole and excludes the hemispheres from the anchor span", (): void => {
+  const record = compile({ ...panel, connections: [], sites: [], entity: { effectors: [] },
+    parts: [
+      { id: "a", density: 0, shape: { type: "strut", round: true, radius: 0.1,
+        from: { part: null, offset: { y: 2.06 } },
+        to: { part: null, offset: { y: 2.06 }, axes: "model", reach: { y: -0.6 } },
+        scale: { chain: ["a", "b"], floor: true } } },
+      { id: "b", shape: { type: "strut", radius: 0.1, from: { part: "a", align: { y: "max" } },
+        to: { part: "a", align: { y: "max" }, axes: "model", reach: { y: -0.4, z: 0.3 } } } },
+    ],
+    joints: [{ id: "a", kind: "ball", at: { part: "a", align: { y: "min" } }, carries: ["a"],
+      lateral: { x: 1, y: 0, z: 0 }, rides: null,
+      flexion: { type: "rig", range: { min: -10, max: 20 }, bone: 0 } },
+    { id: "b", kind: "ball", at: { part: "b", align: { y: "min" } }, carries: ["b"],
+      lateral: { x: 1, y: 0, z: 0 }, rides: "a",
+      flexion: { type: "included", flexion: 30, extension: 180, side: "cranial" } }],
+  });
+  const entity = record.model.entity!;
+  assert.equal(entity.bodies[0]!.body, null);
+  assert.equal(entity.bodies[0]!.shapes.length, 1);
+  assert.equal(entity.bodies[1]!.body!.mass, 12);
+  assert.ok(Math.abs(entity.rig.bones[2]!.rest.translation.y - 1.2) < 1e-12);
+  const range = record.joints[1]!.axes[0]!.range!;
+  assert.ok(Math.abs(range[1] - Math.atan2(3, 4) * 180 / Math.PI) < 1e-12);
+  assert.ok(Math.abs(range[1] - range[0] - 150) < 1e-12);
+  const reader = modelReader(record, { tables: ["extent"], sites: [] });
+  const sole = reader.read({ type: "extent", parts: ["b"], state: {}, along: { x: 0, y: 1, z: 0 } });
+  assert.ok(sole.success && Math.abs(sole.value.min) < 1e-12);
 });

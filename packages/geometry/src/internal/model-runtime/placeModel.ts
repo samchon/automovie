@@ -11,6 +11,7 @@ import { add, dot, normalize, scale } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
 import { ModelIssues } from "./ModelIssues";
+import { floorChains } from "./floorChains";
 import { invertFrame } from "./invertFrame";
 import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
@@ -61,6 +62,7 @@ export function placeModel(
       contacts.set(value.id, value);
     }
   }
+  floorChains(elements);
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
     try {

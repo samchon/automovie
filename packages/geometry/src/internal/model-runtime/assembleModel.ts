@@ -96,12 +96,25 @@ export function assembleModel(
   );
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
-  const { entity, sites } = modelEntity(input, layout, pieces, assembly, moments, solids);
+  const impact = physics?.restitution;
+  let restitution: number | null = null;
+  if (typeof impact === "object") {
+    if (impact.type !== "rebound" || !(impact.drop > 0 && impact.rise >= 0 && impact.rise <= impact.drop &&
+      Number.isFinite(impact.drop)))
+      return issues.fail("model.assembly", "range", ["physics", "restitution"], "Invalid drop or rebound height.");
+    // Kinetic energy on either side is m g h, so the speed ratio is the square root of the height ratio.
+    restitution = Math.sqrt(impact.rise / impact.drop);
+  } else if (impact !== undefined) {
+    if (!(impact >= 0 && impact <= 1))
+      return issues.fail("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].");
+    restitution = impact;
+  }
+  const { entity, sites } = modelEntity(input, layout, pieces, assembly, moments, solids, restitution);
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images: [...input.images],
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
     entity, material: physics?.material ?? null, contact: physics?.outcome ?? null,
-    friction: null, kineticFriction: null, restitution: physics?.restitution ?? null,
+    friction: null, kineticFriction: null, restitution,
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
       area: typeof drag.area === "number" ? drag.area : Math.PI * (drag.area.diameter / 2) ** 2 },
