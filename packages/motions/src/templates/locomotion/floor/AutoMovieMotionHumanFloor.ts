@@ -1,369 +1,318 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
   IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanLieOnSurface,
   IAutoMovieMotionHumanLogRoll,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanRoll,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanTurnOver,
-  IAutoMovieResult,
+  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { floorCrabWalk } from "../../../internal/floor/floorCrabWalk";
-import { floorCrawl } from "../../../internal/floor/floorCrawl";
-import { floorCrawlDown } from "../../../internal/floor/floorCrawlDown";
-import { floorGetUp } from "../../../internal/floor/floorGetUp";
-import { floorLieDown } from "../../../internal/floor/floorLieDown";
-import { floorLieOnSurface } from "../../../internal/floor/floorLieOnSurface";
-import { floorLogRoll } from "../../../internal/floor/floorLogRoll";
-import { floorRoll } from "../../../internal/floor/floorRoll";
-import { floorTurnOver } from "../../../internal/floor/floorTurnOver";
+import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * Going down to the floor, moving over it, lying on a surface and rising. Play
- * each template with `AutoMovieMotionHumanChain.play`.
- */
+/** Floor transfers, locomotion and rolls on one performer's action track. */
 export namespace AutoMovieMotionHumanFloor {
-  /**
-   * Roll a lying body toward a side, straight with the arms overhead.
-   *
-   * Give the half turns or the place the pelvis rolls to. `rolled` ends the
-   * roll and `settled` opens the rest.
-   *
-   * @param context The lying entry, the side, and the count or the place.
-   * @returns The roll, ending on the back or the front.
-   */
-  export function logRoll(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLogRoll(context);
-  }
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
-  /**
-   * Turn a lying body over where it lies.
-   *
-   * A turn onto the back or the front passes over the side `via` names. The
-   * event of the position's name marks the arrival and `settled` the rest.
-   *
-   * @param context The lying entry, the position, the side passed, the surface
-   *   and the hold.
-   * @returns The turn, ending lying in the position.
-   */
-  export function turnOver(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorTurnOver(context);
-  }
-
-  /** Authored seconds for transferring from standing to hands and knees. */
+  /** Durations in seconds. Omit the hold to leave at the final contact. */
   export interface ICrawlDown {
-    /**
-     * Positive seconds from entry until both palms plant.
-     *
-     * @exclusiveMinimum 0
-     */
     toPalms: number;
-
-    /**
-     * Positive seconds from palm contact until the body settles.
-     *
-     * @exclusiveMinimum 0
-     */
     settle: number;
-
-    /** Seconds to hold the settled stance, zero when absent. */
     hold?: number;
   }
 
-  /**
-   * Lower from standing to hands and knees on level ground.
-   *
-   * The knees take weight before the hands plant at `palms`. The body rests on
-   * all fours from `down`, where a crawl may take over. Skill, seed and tempo
-   * leave the authored seconds as they are.
-   *
-   * @param context The standing entry and the authored descent and hold.
-   * @returns The descent, ending on hands and knees.
-   */
-  export function crawlDown(
-    context: IAutoMovieMotionHumanActionContext<ICrawlDown>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorCrawlDown(context);
+  /** Plant both palms and settle onto hands and knees at fixed film times. */
+  export function crawlDown(props: ICrawlDown): IPlay {
+    const hold: boolean = props.hold !== undefined && props.hold !== 0;
+    return play("crawlDown", AutoMovieMotionHumanBase.crawlDown({
+      start: "start", palms: "palms", end: "down", posture: "quadruped",
+    }), {
+      phases: [
+        { name: "lower", length: props.toPalms, fixed: true, event: false },
+        { name: "palms", length: props.settle, fixed: true },
+        ...(props.hold === undefined || props.hold === 0 ? [] : [
+          { name: "down", length: props.hold, fixed: true, still: true },
+        ]),
+      ],
+      ...(hold ? {} : { names: { end: "down" } }),
+    });
   }
 
-  /**
-   * Get down and crawl along the entry heading for a whole number of cycles.
-   *
-   * Use `knees` for hands and knees, `bear` for hands and feet, or `inchworm`
-   * to walk the hands out to a plank, draw the feet in and rise. The default is
-   * three cycles on hands and knees. Each hand moves with the opposite knee or
-   * foot, the pairing Patrick, Noah and Yang (2009) observed. `down` marks the
-   * body on its crawling limbs.
-   *
-   * @param context The entry, the pattern, the count, the manner and an optional
-   *   balance.
-   * @returns The crawl.
-   * @see https://doi.org/10.1152/jn.91125.2008
-   */
-  export function crawl(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorCrawl(context);
+  /** Count whole cycles. The compiler times entry and travel on the same crawl. */
+  export function crawl(props: ICrawl & { kind: IAutoMovieMotionHumanCrawl.Kind }): IPlay {
+    const { kind, count, manner } = props;
+    const operation = AutoMovieMotionHumanBase.crawl({
+      chest: "down", kind, count, start: "start", settled: "down", end: "end",
+    });
+    return play("crawl", operation, {
+      phases: [
+        {
+          name: "lower", event: false,
+          length: { type: "operation", operation: { type: "input", name: "body" }, end: "down" },
+        },
+        {
+          name: "down",
+          length: { type: "operation", operation: { type: "input", name: "body" }, start: "down" },
+        },
+      ],
+      ...(manner === undefined ? {} : { manner }),
+    }, props.balance);
   }
 
-  /**
-   * Crawl on the hands and feet with the knees held above the floor.
-   *
-   * @param context The entry, the count, the manner and an optional balance.
-   * @returns The crawl, ending crouched.
-   */
-  export function bearCrawl(
-    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorCrawl(context, "bear");
+  /** Cycle count and optional performance manner. */
+  export interface ICrawl {
+    count: number;
+    balance?: IAutoMovieMotionHumanBalance.IKeep;
+    manner?: IAutoMovieMotionManner;
   }
 
-  /**
-   * Walk the hands out to a plank and the feet in, then rise to standing.
-   *
-   * @param context The entry, the count, the manner and an optional balance.
-   * @returns The walk, ending standing.
-   */
-  export function inchworm(
-    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorCrawl(context, "inchworm");
+  /** Travel on hands and feet, knees clear of the floor. */
+  export function bearCrawl(props: ICrawl): IPlay {
+    return crawl({ ...props, kind: "bear" });
   }
 
-  /**
-   * Lower to the floor and hold the chosen posture.
-   *
-   * To lie on the back, sit down and roll back. To lie face down, kneel, place
-   * both hands and lower onto the front, the reverse of the rise VanSant
-   * describes (1988, Phys Ther 68:185, doi:10.1093/ptj/68.2.185). Each stage
-   * takes a provisional 1.2 s. `seatContact`, `kneeContact`, `handsDown` and
-   * the position mark the arrivals, and `settled` opens the hold.
-   *
-   * @param context The entry and its height, the position, the hold and the
-   *   manner.
-   * @returns The descent, ending lying or seated.
-   */
+  /** Walk the hands out, draw the feet in and stand. */
+  export function inchworm(props: ICrawl): IPlay {
+    return crawl({ ...props, kind: "inchworm" });
+  }
+
+  /** Move chest up on the hands and feet. */
+  export function crabWalk(props: IAutoMovieMotionHumanCrabWalk.IParams): IPlay {
+    const { operation, clock } = AutoMovieMotionHumanBase.prepareCrabWalk(props);
+    return play("crabWalk", operation, { ...clock, names: { end: "arrived" } });
+  }
+
+  /** A longitudinal roll over the entered lying base. */
+  export function logRoll(props: IAutoMovieMotionHumanLogRoll): IPlay {
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareLogRoll(props);
+    return {
+      name: "logRoll",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.lie(),
+        parts: [{ type: "input", operation: "tumble", name: "body", over: ["base"] }],
+        policy: {},
+      },
+      binding: {
+        timing: { ...clock, names: { end: ["rolled", "settled"] } },
+        operands: { body: operation },
+      },
+    };
+  }
+
+  /** Time in seconds to reach each successive posture and hold the last one. */
+  export interface ITransfer {
+    stage: number;
+    hold: number;
+    manner?: IAutoMovieMotionManner;
+    on?: IAutoMovieMotionFrameTarget;
+  }
+
+  /** Reverse the floor rise sequence of VanSant (1988, Phys Ther 68:185). */
   export function lieDown(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLieDown(context);
+    props: ITransfer & { kind: IAutoMovieMotionHumanLieDown.Position; from: "standing" | "low" },
+  ): IPlay {
+    const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
+    if (props.kind === "prone") {
+      if (props.from === "standing") route.push({ posture: "kneel", time: "kneeContact" });
+      route.push({ posture: "quadruped", time: "handsDown" });
+    } else {
+      route.push({ posture: "sit", time: "seatContact" });
+      if (props.kind === "lateralLeft" || props.kind === "lateralRight")
+        route.push({ posture: "supine", time: "supine" });
+    }
+    route.push({ posture: props.kind, time: props.kind });
+    return descend("lieDown", props, route, props.kind);
   }
 
-  /**
-   * Lie down and hold the selected posture for three seconds.
-   *
-   * @param context The entry, the position and the manner.
-   * @returns The descent, ending lying or seated.
-   */
+  /** Hold the chosen lying or seated posture for the authored interval. */
   export function lieStill(
-    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLieDown.IParams, "hold">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLieDown(context, context.params.kind, 3);
+    props: ITransfer & { kind: IAutoMovieMotionHumanLieDown.Position },
+  ): IPlay {
+    return lieDown({ ...props, from: "standing" });
   }
 
-  /**
-   * Sit on the floor with both legs extended and hold for three seconds.
-   *
-   * @param context The entry and the manner.
-   * @returns The descent, ending seated.
-   */
-  export function sitOnFloor(
-    context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLieDown(context, "sitLong", 3);
+  /** Sit with the legs extended. */
+  export function sitOnFloor(props: ITransfer): IPlay {
+    return lieStill({ ...props, kind: "sitLong" });
   }
 
-  /**
-   * Sit cross-legged on the floor and hold for three seconds.
-   *
-   * @param context The entry and the manner.
-   * @returns The descent, ending seated.
-   */
-  export function sitCrossLegged(
-    context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLieDown(context, "sitCrossed", 3);
+  /** Sit with crossed legs. */
+  export function sitCrossLegged(props: ITransfer): IPlay {
+    return lieStill({ ...props, kind: "sitCrossed" });
   }
 
-  /**
-   * Sit with both legs folded to one side and hold for three seconds.
-   *
-   * @param context The entry and the manner.
-   * @returns The descent, ending seated.
-   */
-  export function sitSideways(
-    context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLieDown(context, "sitSide", 3);
+  /** Sit with the legs folded to one side. */
+  export function sitSideways(props: ITransfer): IPlay {
+    return lieStill({ ...props, kind: "sitSide" });
   }
 
-  /**
-   * Crouch, tuck and roll forward, then rise.
-   *
-   * @param context The standing performer.
-   * @returns The roll, with the events of {@link roll}.
-   */
-  export function forwardRoll(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorRoll(context, "forward");
+  /** Turn in place on the floor or on a named surface. */
+  export function turnOver(
+    props: ITransfer & (
+      | { to: "prone" | "supine"; via: AutoMovieHumanSide }
+      | { to: "lateralLeft" | "lateralRight" }
+    ),
+  ): IPlay {
+    const route: IAutoMovieMotionHumanBase.IFloorStage<string>[] = [];
+    if ("via" in props) {
+      const posture: IAutoMovieMotionHumanTurnOver.Position =
+        props.via === "left" ? "lateralLeft" : "lateralRight";
+      route.push({ posture, time: posture });
+    }
+    route.push({ posture: props.to, time: props.to });
+    return descend("turnOver", props, route, props.to);
   }
 
-  /**
-   * Crouch, tuck and roll backward, then rise.
-   *
-   * @param context The standing performer.
-   * @returns The roll, with the events of {@link roll}.
-   */
-  export function backwardRoll(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorRoll(context, "backward");
-  }
-
-  /**
-   * Rise from the floor to standing.
-   *
-   * Name what the body rises `from`. From the back or a seat on the floor, it
-   * sits, squats and stands. With `pattern: "rotation"` it rolls onto the front
-   * first. From the front it presses through both palms onto hands and knees,
-   * half-kneels and stands. From kneeling or hands and knees it starts at the
-   * half kneel.
-   *
-   * VanSant (1988, Phys Ther 68:185) describes the two patterns. Ulbrich et al.
-   * (2000, J Am Geriatr Soc 48:1626) measured 2.6 s for young adults rising from
-   * supine. The share of each stance is provisional. Each arrival has its event,
-   * the last `standing`.
-   *
-   * @param context The floor entry, the pattern, the leading foot and the manner.
-   * @returns The rise, ending standing.
-   */
-  export function getUp(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorGetUp(context);
-  }
-
-  /**
-   * Roll over the back on the floor, from standing back to standing.
-   *
-   * The seconds of the crouch, the turn and the rise are provisional. `tucked`,
-   * `over`, `rolled` and `risen` mark them.
-   *
-   * @param context The standing performer and the direction.
-   * @returns The roll.
-   */
-  export function roll(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorRoll(context, context.params.direction);
-  }
-
-  /**
-   * Walk chest up on the hands and feet to a place on the floor.
-   *
-   * `settled` marks the body on its four supports and `arrived` the place.
-   *
-   * @param context The place, the leading end, the backbend and the height.
-   * @returns The walk.
-   */
-  export function crabWalk(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorCrabWalk(context);
-  }
-
-  /**
-   * Lie down on a raised surface from its edge, or sit back up.
-   *
-   * The body reaches the back by way of the side, as adults do. Each stage takes
-   * a provisional 1.2 s. `lateral`, then `supine` or `seated`, mark the arrivals
-   * and `settled` opens the hold.
-   *
-   * @param context The prop with its surface and edge, the position, the
-   *   direction, the hold and the manner.
-   * @returns The transition, ending lying or seated.
-   */
+  /** The side transfer, optional roll onto the back and final hold. */
   export function lieOnSurface(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return floorLieOnSurface(context);
+    props: Omit<ITransfer, "on"> & {
+      prop: string;
+      surface?: string;
+      edge: string;
+      position: "supine" | "lateral";
+      rise: boolean;
+    },
+  ): IPlay {
+    const { prop, edge, surface, position, rise } = props;
+    const times: string[] = [];
+    if (position === "supine") times.push("lateral");
+    const arrival: string = rise ? "seated" : position;
+    times.push(arrival);
+    return play("lieOnSurface", AutoMovieMotionHumanBase.lieOn({
+      prop, edge, position, rise, start: "start", times,
+      ...(surface === undefined ? {} : { surface }),
+    }), transferClock(props, times, arrival));
+  }
+
+  /** Each stance names the posture reached and the seconds taken to reach it. */
+  export type IRiseStep = Omit<AutoMovieMotionHumanBase.IRiseStage<string>, "time"> & {
+    seconds: number;
+  };
+
+  /** Finish a sequence of support changes with both feet on the floor. */
+  export function getUp(props: {
+    lead: AutoMovieHumanSide;
+    route: readonly [...IRiseStep[], IRiseStep & { stage: "stood" }];
+    manner?: IAutoMovieMotionManner;
+  }): IPlay {
+    const { route, lead, manner } = props;
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    const stages: AutoMovieMotionHumanBase.IRiseStage<string>[] = [];
+    let name: string = "rising";
+    for (const { stage, posture, seconds } of route) {
+      phases.push({ name, length: seconds });
+      name = stage === "stood" ? "standing" : stage;
+      stages.push({ time: name, stage, posture });
+    }
+    return play("getUp", AutoMovieMotionHumanBase.getUp({
+      start: "start", lead, route: stages,
+    }), {
+      phases,
+      names: { end: "standing" },
+      ...(manner === undefined ? {} : { manner }),
+    });
+  }
+
+  /** The tuck and durations from entry to tuck, crown, landing and recovery. */
+  export interface IRoll {
+    tuck: NonNullable<IAutoMovieMotionHumanBase.ITumble["posture"]>;
+    crouch: number;
+    invert: number;
+    land: number;
+    rise: number;
+  }
+
+  /** Roll forward over the back. */
+  export function forwardRoll(props: IRoll): IPlay {
+    return roll({ ...props, direction: "forward" });
+  }
+
+  /** Roll backward over the back. */
+  export function backwardRoll(props: IRoll): IPlay {
+    return roll({ ...props, direction: "backward" });
+  }
+
+  /** Tuck, turn once and return to standing. */
+  export function roll(props: IRoll & { direction: "forward" | "backward" }): IPlay {
+    return play("roll", AutoMovieMotionHumanBase.roll({
+      direction: props.direction,
+      tuck: props.tuck,
+      start: "start", tucked: "tucked", rolled: "rolled", risen: "risen",
+    }), {
+      phases: [
+        { name: "crouch", length: props.crouch },
+        { name: "tucked", length: props.invert },
+        { name: "over", length: props.land },
+        { name: "rolled", length: props.rise },
+      ],
+      names: { end: "risen" },
+    });
+  }
+
+  function descend(
+    name: string,
+    props: ITransfer,
+    route: readonly IAutoMovieMotionHumanBase.IFloorStage<string>[],
+    arrival: string,
+  ): IPlay {
+    return play(name, AutoMovieMotionHumanBase.lieDown({
+      start: "start", route,
+      ...(props.on === undefined ? {} : { on: props.on }),
+    }), transferClock(props, route.map(({ time }) => time), arrival));
+  }
+
+  function transferClock(
+    props: ITransfer,
+    times: readonly string[],
+    arrival: string,
+  ): IAutoMovieMotionHumanPhases.ISequence<string, string> {
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
+      { name: "moving", length: props.stage, event: false },
+    ];
+    for (const time of times)
+      if (time !== arrival) phases.push({ name: time, length: props.stage });
+    if (props.hold !== 0)
+      phases.push({ name: arrival, length: props.hold, still: true });
+    return {
+      phases,
+      names: props.hold === 0 ? { end: [arrival, "settled"] } : { [arrival]: "settled" },
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+    };
+  }
+
+  function play(
+    name: string,
+    body: IAutoMovieMotionHumanOperand<string>,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    balance?: IAutoMovieMotionHumanBalance.IKeep,
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: body.type, name: "body" },
+        parts: balance === undefined ? [] : [
+          { type: "input", operation: "balanceKeep", name: "balance", over: ["base"] },
+        ],
+        policy: {},
+      },
+      binding: {
+        timing,
+        operands: {
+          body,
+          ...(balance === undefined ? {} : { balance: AutoMovieMotionHumanBalance.keep(balance) }),
+        },
+      },
+    };
   }
 }

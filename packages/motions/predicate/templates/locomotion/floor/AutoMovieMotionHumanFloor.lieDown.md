@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Lowers to the floor through floorLieDown, which declares a route from lieDownRoutes with stage-length phases and an AutoMovieMotionHumanBase.lieDown operation ending seated or lying, returning the prepared descent.
+Bind lieDown to the sequence of sitting or kneeling transfers described by VanSant (1988, Phys Ther 68:185).
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-floorLieDown only selects the authored route, strips or builds literal phase ranges and a settled hold, adds locate cuts and compiles through prepareFloorBase; the compiler resolves each floor support and posture transition.
+The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFloor.lieDown declares: Lowers to the floor through floorLieDown, which declares a route from lieDownRoutes with stage-length phases and an AutoMovieMotionHumanBase.lieDown operation ending seated or lying, returning the prepared descent. The public SDK feature cases in packages/motions/src/executable/cases/feature/floorFeatures.ts ("getUp", "lieDown", "floor-lie-still"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The test checks seat contact before supine arrival. This SDK case is unverified.

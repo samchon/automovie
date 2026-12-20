@@ -1,0 +1,200 @@
+import { AutoMovieArchetypeBed } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { onTestFinished, test } from "vitest";
+
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanFloor } from "./AutoMovieMotionHumanFloor";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts",
+  line: 37,
+  column: 18,
+};
+
+function perform(
+  plays: readonly AutoMovieMotionHumanFloor.IPlay[],
+  props: readonly IAutoMovieMotionPerformance.IProp[] = [],
+  frame: IAutoMovieRigidTransform = movementRig.ORIGIN,
+): IAutoMoviePerformanceReader {
+  const compiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  let track = AutoMovieMotionHumanChain.subject("actor");
+  for (const [index, play] of plays.entries())
+    track = track.play({ ...play, location, id: `step${index}` });
+  const result = compiler.motion.prepare({
+    type: "performance",
+    id: "floor",
+    location,
+    props,
+    performers: [{
+      id: "actor",
+      location,
+      source: {
+        type: "spawn",
+        subject: { type: "human", id: "body", location, parameters: M_AVERAGE.params },
+        frame,
+      },
+      actions: track.actions,
+    }],
+  }, { frames: [{ type: "site", performer: "actor", path: ["seat"] }] });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number {
+  const instant = action.instants.find((item) => item.name === name);
+  assert.ok(instant, name);
+  return instant.filmSecond;
+}
+
+function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+  const sample = reader.read({ filmSecond });
+  if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+  return sample.value.performers[0]!.frames[0]!.world.translation.y;
+}
+
+const transfer = { stage: 1.2, hold: 1 };
+
+test("fixed palm and knee transfer times lead into three diagonal crawl cycles", () => {
+  const reader = perform([
+    AutoMovieMotionHumanFloor.crawlDown({ toPalms: 2, settle: 1, hold: 0.5 }),
+    AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3 }),
+  ]);
+  const [lower, crawl] = reader.actions;
+  assert.ok(lower && crawl);
+  assert.equal(cue(lower, "palms"), 2);
+  assert.equal(cue(lower, "down"), 3);
+  assert.equal(crawl.entry, 3.5);
+  assert.ok(cue(crawl, "down") < cue(crawl, "leftHandLiftoff2"));
+  assert.ok(cue(crawl, "leftHandLiftoff2") < cue(crawl, "leftHandLiftoff3"));
+  for (const part of ["leftHand", "rightHand"])
+    assert.ok(reader.contacts.some((item) => item.part === part && item.support.kind === "ground"));
+});
+
+test("the three forms of travel on hands and feet reach their travel phase", () => {
+  for (const play of [
+    AutoMovieMotionHumanFloor.bearCrawl({ count: 2 }),
+    AutoMovieMotionHumanFloor.inchworm({ count: 2 }),
+  ]) {
+    const action = perform([play]).actions[0]!;
+    assert.ok(cue(action, "down") < action.interval.end);
+  }
+  const crab = perform([AutoMovieMotionHumanFloor.crabWalk({ to: { x: 0, y: 0, z: -0.35 } })]);
+  const action = crab.actions[0]!;
+  assert.ok(cue(action, "settled") < cue(action, "arrived"));
+});
+
+test("each seated posture lowers the pelvis and holds it on the floor", () => {
+  for (const play of [
+    AutoMovieMotionHumanFloor.sitOnFloor(transfer),
+    AutoMovieMotionHumanFloor.sitCrossLegged(transfer),
+    AutoMovieMotionHumanFloor.sitSideways(transfer),
+  ]) {
+    const film = perform([play]);
+    const action = film.actions[0]!;
+    const settled = cue(action, "settled");
+    assert.ok(height(film, settled) < height(film, 0));
+    assert.ok(film.contacts.some((item) => item.part === "seat" && item.support.kind === "ground"));
+  }
+});
+
+test("a rise from the back crosses the seated stance and recovers standing height", () => {
+  const film = perform([
+    AutoMovieMotionHumanFloor.lieDown({ ...transfer, kind: "supine", from: "standing" }),
+    AutoMovieMotionHumanFloor.getUp({
+      lead: "right",
+      route: [
+        { stage: "sit", seconds: 1.2, posture: { both: { hip: 90, knee: 90 } } },
+        { stage: "squat", seconds: 1.2, posture: { trunk: { pitch: 30 }, both: { hip: 110, knee: 115 } } },
+        { stage: "stood", seconds: 1.2, posture: { trunk: { pitch: 0 } } },
+      ],
+    }),
+  ]);
+  const [down, up] = film.actions;
+  assert.ok(down && up);
+  assert.ok(cue(down, "seatContact") < cue(down, "supine"));
+  assert.ok(cue(up, "sit") < cue(up, "squat"));
+  assert.ok(height(film, cue(up, "standing")) > height(film, cue(down, "settled")) + 0.1);
+});
+
+test("a turn via the left side and a longitudinal half turn follow a prone entry", () => {
+  const reader = perform([
+    AutoMovieMotionHumanFloor.lieStill({ ...transfer, kind: "prone" }),
+    AutoMovieMotionHumanFloor.turnOver({ ...transfer, via: "left", to: "supine" }),
+    AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", halfTurns: 1, toward: "right" }),
+  ]);
+  const [down, turn, roll] = reader.actions;
+  assert.ok(down && turn && roll);
+  assert.ok(cue(down, "kneeContact") < cue(down, "handsDown"));
+  assert.ok(cue(down, "handsDown") < cue(down, "prone"));
+  assert.ok(cue(turn, "lateralLeft") < cue(turn, "supine"));
+  assert.ok(cue(roll, "rolling") < cue(roll, "rolled"));
+  assert.equal(cue(roll, "rolled"), cue(roll, "settled"));
+});
+
+test("both transverse turns pass over the back before returning to the feet", () => {
+  const roll: AutoMovieMotionHumanFloor.IRoll = {
+    tuck: { trunk: { spine: [30, 0, 0], neck: 25 }, both: { hip: 110, knee: 125 } },
+    crouch: 0.8, invert: 0.5, land: 0.5, rise: 1,
+  };
+  for (const play of [
+    AutoMovieMotionHumanFloor.forwardRoll(roll),
+    AutoMovieMotionHumanFloor.backwardRoll(roll),
+    AutoMovieMotionHumanFloor.roll({ ...roll, direction: "forward" }),
+  ]) {
+    const action = perform([play]).actions[0]!;
+    assert.ok(cue(action, "tucked") < cue(action, "over"));
+    assert.ok(cue(action, "over") < cue(action, "rolled"));
+    assert.ok(cue(action, "rolled") < cue(action, "risen"));
+  }
+});
+
+test("the bed supports the side transfer in both directions", () => {
+  const bed = AutoMovieMotionHumanObject.prop({
+    id: "bed",
+    location,
+    subject: AutoMovieArchetypeBed.create({ location: { file: "packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts", line: 167, column: 14 }, id: "single", kind: "single" }),
+    fixed: true,
+    frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: movementRig.ORIGIN.rotation },
+  });
+  const seat = AutoMovieMotionHumanBase.prepareSeating({
+    seat: { carrier: bed.id, point: "rightSide", workingSeat: true },
+    descent: 0.5, forward: 0.5, settle: 0.5, hold: 1,
+    posture: { both: { hip: 90, knee: 90 } },
+  });
+  const film = perform([
+    {
+      name: "sit",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: "support", name: "body" },
+        parts: [],
+        policy: {},
+      },
+      binding: { timing: seat.clock, operands: { body: seat.operation } },
+    },
+    ...[false, true].map((rise) => AutoMovieMotionHumanFloor.lieOnSurface({
+      ...transfer, rise, prop: bed.id, edge: "rightSide", position: "supine",
+    })),
+  ], [bed], {
+    position: { x: 0.25, y: 0, z: 0 },
+    rotation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+  });
+  const [, lower, rise] = film.actions;
+  assert.ok(lower && rise);
+  assert.ok(cue(lower, "lateral") < cue(lower, "supine"));
+  assert.ok(cue(rise, "lateral") < cue(rise, "seated"));
+  assert.ok(film.contacts.some((item) => item.counterpart === bed.id));
+});
