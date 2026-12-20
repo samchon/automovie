@@ -30,8 +30,8 @@ export function scheduleEdit(edit: IEdit): ReturnType<IAutoMovieCompilerFilm["sc
       sources.push({ entryId: span.entry.entryId, shotId: span.entry.play.shotId,
         shotSecond: displayTime(second), filmSecond: displayTime(addTime(span.origin, second)) });
     }
-    const { live, shown } = pictureIdentity(active, t, false);
-    frames.push({ index, productionSecond: displayTime(t), sources, live, shown,
+    const { live, shown, transition } = pictureIdentity(active, t, false);
+    frames.push({ index, productionSecond: displayTime(t), sources, live, shown, transition,
       entries: active[1] ? [first, active[1].entry.entryId] : [first] });
   }
   return { success: true, value: { rate: { ...edit.display.rate }, frames, terminal: edit.display.duration, ...editMetadata(edit) } };
