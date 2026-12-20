@@ -1,51 +1,109 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhasesEntered,
   IAutoMovieMotionHumanSideRule,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { declareGuardHold } from "../../../../internal/guard-pose/declareGuardHold";
-import { declareGuardStance } from "../../../../internal/guard-pose/declareGuardStance";
-
-/**
- * Declares a fighter's guard: the stance, the gloves at the guard and the
- * timing of a blow thrown from it.
- *
- * Each function returns data to bind on a composition. Every place is stated in
- * the performer's own measures, so it fits any stature.
- */
+/** A guard on the authored or entered lead, with explicit foot and glove targets. */
 export namespace AutoMovieMotionHumanGuard {
-  /**
-   * Take the fighting stance and hold it.
-   *
-   * The rear foot steps to its place, then the lead foot. The knees soften, the
-   * body turns with the lead shoulder forward, the chin tucks and the eyes stay
-   * on the line. A foot already in place keeps its plant. Add the gloves with
-   * `hold`.
-   *
-   * @param props The instants, the lead and what the stance faces.
-   * @returns The feet, the head and the trunk, in order.
-   */
-  export function take<Instant extends string>(
-    props: IAutoMovieMotionHumanGuard.ITake<Instant>,
-  ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
-    return declareGuardStance(props);
+  /** One lead's foot placements and signed trunk turn in degrees. */
+  export interface IStance {
+    lead: IAutoMovieMotionFrameTarget;
+    rear: IAutoMovieMotionFrameTarget;
+    turn: number;
   }
 
-  /**
-   * Hold both gloves, or one, at the guard.
-   *
-   * Use it for the hand that does not strike and for footwork. A striking hand
-   * leaves the guard with `AutoMovieMotionHumanWeapon.strike`.
-   *
-   * @param props The instants, the lead, the style and the hand.
-   */
-  export function hold<Instant extends string>(
-    props: IAutoMovieMotionHumanGuard.IHold<Instant>,
+  /** Grounded guard parameters independent of any named combat style. */
+  export interface ITake<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanGuard.ITake<Instant>, "facing"> {
+    targets: Readonly<Record<AutoMovieHumanSide, IStance>>;
+    depth: IAutoMovieMotionHumanTrunk.Depth;
+    tuck: number;
+    bounce?: Omit<NonNullable<IAutoMovieMotionHumanBase.IFootwork<Instant>["bounce"]>, "start" | "end">;
+  }
+
+  /** Land the rear foot, then the lead foot. Hold the knee depth, neck tuck and shoulder turn. */
+  export function take<Instant extends string>(
+    props: ITake<Instant>,
+  ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
+    const { start, time, end, holdEnd, depth, bounce } = props;
+    const turn = { start, end: holdEnd, rise: { start, end }, fall: 0 };
+    return [
+      byLead(props.lead, (side) => ({
+        type: "footwork",
+        props: {
+          start, end: holdEnd,
+          steps: [
+            {
+              side: side === "left" ? "right" : "left", leave: start, time,
+              point: "sole", target: props.targets[side].rear,
+            },
+            { side, leave: time, time: end, point: "sole", target: props.targets[side].lead },
+          ],
+          sink: [{ time: end, depth }, { time: holdEnd, depth }],
+          ...(bounce === undefined ? {} : { bounce: { ...bounce, start: end, end: holdEnd } }),
+        },
+      })),
+      { type: "add", props: { ...turn, angles: { neck: [props.tuck, 0, 0] } } },
+      byLead(props.lead, (side) => ({
+        type: "trunkTurn",
+        props: {
+          ...turn, by: { type: "yaw", degrees: props.targets[side].turn }, righting: true,
+        },
+      })),
+    ];
+  }
+
+  /** Each glove follows its target live, including head-relative sites. */
+  export interface IGlove {
+    fist: IAutoMovieMotionFrameTarget;
+    elbow?: IAutoMovieMotionFrameTarget;
+  }
+
+  export interface IHold<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanGuard.IHold<Instant>, "style"> {
+    targets: Readonly<Record<AutoMovieHumanSide, { lead: IGlove; rear: IGlove }>>;
+  }
+
+  /** Keep one glove up while the other strikes, or guard with both hands. */
+  export function hold<Instant extends string>(props: IHold<Instant>): IAutoMovieMotionHumanOperand<Instant> {
+    return byLead(props.lead, (lead) => {
+      function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
+        const { fist, elbow } = props.targets[lead][side === lead ? "lead" : "rear"];
+        return {
+          side, shape: "fist", start: props.start,
+          ...(elbow === undefined ? {} : { elbow: { type: "pole", target: elbow } }),
+          stages: [{
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side, surface: "fist" },
+              target: fist, align: "frame", track: "live",
+            },
+            start: props.ready ?? props.start, end: props.end,
+          }],
+        };
+      }
+      if (props.hand === undefined)
+        return { type: "reachBoth", props: { left: arm("left"), right: arm("right") } };
+      const rear = lead === "left" ? "right" : "left";
+      const side = props.hand === "lead" ? lead : props.hand === "rear" ? rear : props.hand;
+      return { type: "reachArm", props: arm(side) };
+    });
+  }
+
+  function byLead<Instant extends string>(
+    lead: AutoMovieHumanSide | undefined,
+    declare: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>,
   ): IAutoMovieMotionHumanOperand<Instant> {
-    return declareGuardHold(props);
+    return lead === undefined
+      ? { type: "sided", by: stance("lead"), left: declare("left"), right: declare("right") }
+      : declare(lead);
   }
 
   /**
