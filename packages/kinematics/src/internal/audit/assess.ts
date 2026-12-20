@@ -118,22 +118,36 @@ export function assess(
       check(close, close, { filmSecond: hi, side: "left" });
       return;
     }
-    for (const a of first) for (const b of second) {
-      const x = readPhysicalShape(a);
-      const y = readPhysicalShape(b);
+    // Each pair refines the same interval. Keep only the validated shapes
+    // at each distinct split, including a failed observation. The end is
+    // the left limit and must never be read as the exact boundary pose.
+    function index(shapes: Shape[]) {
+      return new Map(shapes.map((s) => [s.id, s.frame]));
+    }
+    const limits = closing.map(index);
+    const interior = new Map<number, typeof limits | null>();
+    function at(t: number) {
+      if (t === hi) return limits;
+      const known = interior.get(t);
+      if (known !== undefined) return known;
+      const sample = reader.read({ filmSecond: t });
+      const rows = sample.success ? pair.map((id) => select(sample.value, id)) : null;
+      const result = rows && matching(rows[0]!, first) && matching(rows[1]!, second) ? rows.map(index) : null;
+      interior.set(t, result);
+      return result;
+    }
+    function bind(shapes: Shape[], i: number) {
+      return shapes.map((shape) => ({ shape, solid: readPhysicalShape(shape), rate: lo === hi ? 0 : speed(i, shape, lo, hi) }));
+    }
+    const left = bind(first, 0);
+    const right = bind(second, 1);
+    for (const { shape: a, solid: x, rate: u } of left) for (const { shape: b, solid: y, rate: v } of right) {
       const distance = x && y ? Geometry.preparePhysicalShapePairDistance(x, y) : null;
-      const result = AutoMoviePhysicsClearance.certify(lo, hi, speed(0, a, lo, hi),
-        speed(1, b, lo, hi), clearance, 0, (filmSecond) => {
+      const result = AutoMoviePhysicsClearance.certify(lo, hi, u, v, clearance, 0, (filmSecond) => {
           if (!distance) return null;
           if (filmSecond === lo) return distance(a.frame, b.frame);
-          const row = filmSecond === hi ? close : reader.read({ filmSecond }).value;
-          if (!row) return null;
-          const one = select(row, pair[0]);
-          const two = select(row, pair[1]);
-          if (!matching(one, first) || !matching(two, second)) return null;
-          const u = one.find((s) => s.id === a.id)!;
-          const v = two.find((s) => s.id === b.id)!;
-          return distance(u.frame, v.frame);
+          const placed = at(filmSecond);
+          return placed ? distance(placed[0]!.get(a.id)!, placed[1]!.get(b.id)!) : null;
         });
       record(result, domain, a, b);
     }

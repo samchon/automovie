@@ -71,6 +71,33 @@ test("a linear root reaches 10 m/s and crosses a blocker between clear endpoints
   assert.equal(assessment.value.verdict.witness.filmTime, 0.05);
 });
 
+test("all crossing proxy pairs share one midpoint observation and keep their own witnesses", () => {
+  function group(id: string, x: number, tracks: IPlacedTrack[]) {
+    const { subject, shapes } = body(id, x, []).sample({ filmSecond: 0 });
+    return prepareRootTracks(subject, Array.from({ length: 4 }, (_, i) => ({
+      ...shapes[0]!, id: String(i),
+    })), tracks, interval);
+  }
+  const plans = [group("a", 0, [track]), group("b", 0.5, [])];
+  let midpoints = 0;
+  const reader = preparePerformanceReader({
+    actions: [], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+  }, interval, (instant) => {
+    if (instant.filmSecond === 0.05) ++midpoints;
+    const rows = plans.map((plan) => plan.sample(instant));
+    return { success: true, value: { ...instant, performers: rows.map((row) => row.subject),
+      shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
+  });
+  Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans) });
+  const assessment = installAudit({ prepare: () => ({ success: true, value: reader }) })
+    .inspect(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
+  assert.ok(assessment.success && assessment.value.verdict.type === "violation");
+  assert.equal(midpoints, 1);
+  assert.equal(assessment.value.evidence.length, 16);
+  for (const { verdict } of assessment.value.evidence)
+    assert.ok(verdict.type === "violation" && verdict.witness.filmTime === 0.05);
+});
+
 test("a held jump at closing keeps the incoming limit and the terminal pose distinct", () => {
   const plan = body("a", 0, [track, { ...track, start: 0.1, action: "jump",
     command: { type: "hold", start: "end", end: "end",
