@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 
 export function eventSubject(
-  view: IAutoMovieFilmView, id: string,
+  view: Pick<IAutoMovieFilmView, "performance" | "environment">, id: string,
 ): { position: IAutoMovieVector3; performer: IAutoMoviePerformanceReader.ISubject | null } | null {
   const subjects: IAutoMoviePerformanceReader.ISubject[] = view.performance.performers.filter(
     (item): boolean => item.id === id || item.placement?.path[0] === id);

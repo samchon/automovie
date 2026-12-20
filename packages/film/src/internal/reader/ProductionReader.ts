@@ -16,6 +16,7 @@ import { localTime } from "../edit-clock/localTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
+import { publishView } from "./publishView";
 import { productionSound } from "./productionSound";
 
 export class ProductionReader implements IAutoMovieProductionReader {
@@ -75,7 +76,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const view: IFilmResult<IAutoMovieFilmView> = this.plays.get(entryId)!.read(
       displayTime(addTime(span.origin, local)), before ? "right" : after ? "left" : undefined);
     return view.success ? { success: true, value: { type: "play", entryId,
-      view: structuredClone({ ...view.value, shotSecond: displayTime(local) }) } } : view;
+      view: publishView(view.value, displayTime(local)) } } : view;
   }
 
   public present(second: number, side: AutoMovieCompilerSide): ReturnType<IAutoMovieProductionReader["present"]> {
@@ -108,7 +109,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       const view: IFilmResult<IAutoMovieFilmView> =
         this.plays.get(entryId)!.read(displayTime(addTime(span.origin, local)), side);
       if (!view.success) return view;
-      layers.push({ type: "play", entryId, view: structuredClone({ ...view.value, shotSecond: displayTime(local) }) });
+      layers.push({ type: "play", entryId, view: publishView(view.value, displayTime(local)) });
     }
     const outgoing: IAutoMovieFilmLayer = layers[0]!;
     if (layers.length === 1) return { success: true, value: { productionSecond, live, shown, picture: outgoing } };

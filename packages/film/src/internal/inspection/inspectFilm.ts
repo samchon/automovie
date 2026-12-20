@@ -46,7 +46,7 @@ export function inspectFilm(
     occurrence = { edit, span };
     reader = play;
   } else {
-    const shot: IFilmResult<IShotReader> = standalone(request, queries, subject, grid ?? undefined);
+    const shot: IFilmResult<IShotReader> = standalone(request, queries, subject, grid ?? undefined, check);
     if (!shot.success) return shot;
     reader = shot.value;
     if (start < displayTime(reader.binding.range.start) || end > displayTime(reader.binding.range.end)) return invalid();

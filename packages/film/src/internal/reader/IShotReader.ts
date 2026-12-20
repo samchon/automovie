@@ -9,6 +9,7 @@ export interface IShotReader {
   readonly binding: IBinding;
   readonly inputs: ReturnType<typeof frameInputs>;
   readonly original: IAutoMoviePerformanceReader;
+  readonly stage: IAutoMovieFilmView["environment"];
   readonly reader: IAutoMoviePerformanceReader;
   readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
   readonly contacts: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContactParticipant>;

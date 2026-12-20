@@ -33,9 +33,11 @@ export function prepareShot(
   interval: readonly [number, number],
   display: boolean,
   retainSource: boolean = false,
+  collision: boolean = true,
 ): IFilmResult<IShotReader> {
   const { shot, performance, environment, performers, props, range } = binding;
   const { lens, exposure: settings, clearance, placement, solve } = shot;
+  const physical: boolean = collision || clearance.type === "push";
   const start: number = displayTime(range.start);
   const end: number = displayTime(range.end);
   function fault(field: string, reason: string): ReturnType<typeof refuse> {
@@ -61,7 +63,7 @@ export function prepareShot(
   const source: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
     ...(retainSource ? {} : { interval: window }),
     frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
-    shapes: [...performers, ...props],
+    shapes: physical ? [...performers, ...props] : [],
   });
   const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = source.success && retainSource ?
     request.motion.prepare(source.value, { interval: window }) : source;
@@ -75,29 +77,29 @@ export function prepareShot(
   if (environment && !stage) return fault("scene", "The environment could not be compiled.");
   let lighting: IAutoMovieFilmView["lighting"] = null;
   let draws: IAutoMovieFilmView["draws"] = [];
-  if (stage && (display || shot.practicalSurfaces?.length || shot.surfaceGraphics?.length)) {
+  if (stage && display) {
     const surfaces: ReturnType<IAutoMovieCompilerEnvironment["display"]> = request.environment.display(stage);
     if (!surfaces.success) return fault("scene", "The environment surfaces are unavailable.");
     draws = surfaces.value;
   }
-  if (stage && shot.lightSet === null) {
+  if (display && stage && shot.lightSet === null) {
     const all: ReturnType<IAutoMovieCompilerEnvironment["lights"]> = request.environment.lights(stage);
     if (!all.success) return fault("lightSet", "Unfiltered lighting is unavailable.");
     lighting = all.value;
-  } else if (stage) {
+  } else if (display && stage) {
     const sets: ReturnType<IAutoMovieCompilerEnvironment["lightSets"]> = request.environment.lightSets(stage);
     if (!sets.success) return fault("lightSet", "The environment light sets are unavailable.");
     lighting = sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
   }
-  if (shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
-  const surfaces: ReturnType<typeof practicalMaterials> = practicalMaterials(shot, draws, end - start);
+  if (display && shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
+  const surfaces: ReturnType<typeof practicalMaterials> = practicalMaterials(display ? shot : {}, draws, end - start);
   if (!surfaces.success) return surfaces;
   const materials: NonNullable<typeof surfaces.value> = surfaces.value;
-  const graphics: ReturnType<typeof surfaceGraphics> = surfaceGraphics(shot, draws, end - start);
+  const graphics: ReturnType<typeof surfaceGraphics> = surfaceGraphics(display ? shot : {}, draws, end - start);
   if (!graphics.success) return graphics;
   const pictures: NonNullable<typeof graphics.value> = graphics.value;
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
-    stage && request.environment.collisionWorld(stage);
+    physical && stage ? request.environment.collisionWorld(stage) : null;
   if (world && !world.success) return fault("clearance", "The environment collision index is unavailable.");
   const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world ?
     [...world.value.anchored, ...world.value.movable] : [];
@@ -177,7 +179,8 @@ export function prepareShot(
       environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
     } };
   }
-  const contacts: IShotReader["contacts"] = contactParticipants(request.model, binding, stage);
-  const footfalls: IShotReader["footfalls"] = footfallContacts(request, binding, reader, stage, draws);
-  return { success: true, value: { binding, reader, original: source.value!, inputs, obstacles, pushes, contacts, footfalls, read } };
+  const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage) : new Map();
+  const footfalls: IShotReader["footfalls"] = retainSource && reader.footfalls.length ?
+    footfallContacts(request, binding, reader, stage, draws) : new Map();
+  return { success: true, value: { binding, reader, original: source.value!, stage, inputs, obstacles, pushes, contacts, footfalls, read } };
 }

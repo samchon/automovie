@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerMotion, IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -17,16 +17,22 @@ import { eventFact } from "./eventFact";
 import type { IShotReader } from "./IShotReader";
 
 export function playEvents(
-  motion: IAutoMovieCompilerMotion, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
+  request: IAutoMovieCompilerRequest, edit: IEdit, span: ISpan, binding: IBinding, prepared?: IShotReader,
 ): IFilmResult<IAutoMovieCompilerFilm.IEvent[]> {
   const [start, end] = filmInterval(span);
   const interval: IAutoMovieMotionInterval = { start, end };
-  const actions: ReturnType<typeof motion.eventWindow> = motion.eventWindow(binding.performance, interval);
-  if (!actions.success) return refuse("film.events", "service", ["entries", span.entry.entryId], binding.performance.id,
-    "A performance event window", actions.errors[0]!.reason, actions.errors[0]!.fix);
-  const reader: IAutoMoviePerformanceReader | null = prepared?.reader ?? motion.prepare(binding.performance, { interval }).value;
-  if (!reader) return refuse("film.events", "service", ["entries", span.entry.entryId], binding.performance.id,
-    "A performance cue window", "Cue data is unavailable.", "Check the performance window.");
+  let reader: IAutoMoviePerformanceReader;
+  if (prepared) reader = prepared.reader;
+  else {
+    const joints: Set<string> = new Set();
+    for (const event of binding.shot.events ?? [])
+      for (const fact of event.predicates ?? []) if (fact.kind === "joint-angle") joints.add(fact.actor);
+    const projected: ReturnType<typeof request.motion.prepare> = request.motion.prepare(binding.performance,
+      { interval, keypoints: [...joints] });
+    if (!projected.success) return refuse("film.events", "service", ["entries", span.entry.entryId], binding.performance.id,
+      "A performance event window", projected.errors[0]!.reason, projected.errors[0]!.fix);
+    reader = projected.value;
+  }
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
   function add(id: string, local: IRatio, action: IAutoMoviePerformanceReader.IEvent | null,
     cue: IAutoMoviePerformanceReader.ICue | null, interaction: IAutoMoviePerformanceReader.IInteraction | null,
@@ -42,19 +48,30 @@ export function playEvents(
       filmSecond,
     });
   }
+  let environment: IShotReader["stage"] | undefined = prepared?.stage;
   for (const [i, event] of binding.range.events.entries()) {
     const before: number = events.length;
     add(event.id, event.second, null, null, null);
     const predicates = binding.shot.events?.[i]?.predicates;
     if (events.length === before || !predicates?.length) continue;
-    const view = prepared?.read(events[before]!.filmSecond);
+    const pose = reader.read({ filmSecond: events[before]!.filmSecond });
+    if (environment === undefined && binding.environment) {
+      const stage = request.environment.compile(binding.environment);
+      if (!stage.success) return refuse("film.events", "service", ["events", i], event.id,
+        "A resolved stage", stage.errors[0]!.reason, stage.errors[0]!.fix);
+      environment = stage.value;
+    }
+    if (!pose.success)
+      return refuse("film.events", "service", ["events", i], event.id, "A measured performance and stage",
+        "The event pose cannot be read.", "Review the performance and declared stage.");
+    const view = { performance: pose.value, environment: environment ?? null };
     for (const [j, predicate] of predicates.entries())
-      if (!view?.success || !eventFact(view.value, predicate))
+      if (!eventFact(view, predicate))
         return refuse("film.events", "edit", ["events", i, "predicates", j], predicate,
           "A measured fact at the event instant", "The required fact is false or its subject is unavailable.",
           "Review the selected subject and the measured event pose.");
   }
-  for (const event of actions.value) add(event.name, subtractTime(exactSeconds(event.filmSecond), span.origin), event, null, null);
+  for (const event of reader.events) add(event.name, subtractTime(exactSeconds(event.filmSecond), span.origin), event, null, null);
   for (const cue of reader.cues) add(cue.event, subtractTime(exactSeconds(cue.filmSecond), span.origin), null, cue, null);
   for (const hit of reader.interactions) add(hit.id, subtractTime(exactSeconds(hit.filmSecond), span.origin), null, null, hit);
   for (const step of reader.footfalls)

@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerFilm, IAutoMovieShotReader } from "@automovie/in
 
 import { refuse } from "../diagnostics/refuse";
 import { displayTime } from "../edit-clock/displayTime";
+import { publishView } from "./publishView";
 import type { IShotReader } from "./IShotReader";
 
 export function displayShot(reader: IShotReader): ReturnType<IAutoMovieCompilerFilm["display"]> {
@@ -11,7 +12,7 @@ export function displayShot(reader: IShotReader): ReturnType<IAutoMovieCompilerF
     if (!(second >= start && second < end)) return refuse("film.display", "presentation", ["filmSecond"], second,
       "An instant inside the half-open film interval", "The instant lies outside the shot.", "Select an earlier film instant.");
     const result: ReturnType<typeof reader.read> = reader.read(second);
-    return result.success ? { success: true, value: structuredClone(result.value) } : result;
+    return result.success ? { success: true, value: publishView(result.value) } : result;
   }
   return { success: true, value: {
     type: "shot", shotId: reader.binding.shot.id, interval: { start, end }, read,

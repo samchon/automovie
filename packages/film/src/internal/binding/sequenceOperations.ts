@@ -50,15 +50,10 @@ export function sequenceOperations(
       const scope: IAutoMovieCompilerRequest = local(input);
       const result: IFilmResult<IBoundEdit> = bound(input, scope);
       if (!result.success) return result;
-      for (const binding of result.value.bindings.values())
-        if (binding.shot.events?.some((event): boolean => !!event.predicates?.length)) {
-          const prepared: ReturnType<typeof prepareProduction> = prepareProduction(scope, queries, result.value);
-          return prepared.success ? { success: true, value: structuredClone(prepared.value.events) } : prepared;
-        }
       const events: IAutoMovieCompilerFilm.IEvent[] = [];
       for (const span of result.value.edit.spans) {
         if (!span.entry.play) continue;
-        const projected: ReturnType<typeof playEvents> = playEvents(scope.motion, result.value.edit,
+        const projected: ReturnType<typeof playEvents> = playEvents(scope, result.value.edit,
           span, result.value.bindings.get(span.entry.entryId)!);
         if (!projected.success) return projected;
         for (const event of projected.value) events.push(event);

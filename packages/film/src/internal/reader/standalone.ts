@@ -14,6 +14,7 @@ export function standalone(
   queries: ReturnType<typeof filmQueries>,
   input: Parameters<IAutoMovieCompilerFilm["display"]>[0],
   grid?: IAutoMovieCompilerFilm.IGrid,
+  check?: IAutoMovieCompilerFilm.ICheck,
 ): IFilmResult<IShotReader> {
   const local: IAutoMovieCompilerRequest = typeof input !== "string" && input.type === "shot" ? request.with(input) : request;
   const bound: IFilmResult<IBinding> = bindShot(local, input);
@@ -26,5 +27,6 @@ export function standalone(
     if (!frames.success) return frames;
     for (const frame of frames.value) samples.push(frame.filmSecond);
   }
-  return prepareShot(local, queries, bound.value, samples, interval, true);
+  return prepareShot(local, queries, bound.value, samples, interval, !check || check.representation === "display",
+    false, !check || check.check === "visibility" || check.check === "clearance");
 }

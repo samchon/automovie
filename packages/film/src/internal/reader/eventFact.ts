@@ -3,7 +3,7 @@ import type { IAutoMovieFilmView, IAutoMovieShotPredicate, IAutoMovieShotSpatial
 
 import { eventSubject } from "./eventSubject";
 
-export function eventFact(view: IAutoMovieFilmView, fact: IAutoMovieShotPredicate): boolean {
+export function eventFact(view: Pick<IAutoMovieFilmView, "performance" | "environment">, fact: IAutoMovieShotPredicate): boolean {
   function point(selector: IAutoMovieShotSpatialSelector): IAutoMovieVector3 | undefined {
     if (selector.kind === "point") return selector.position;
     if (selector.kind === "node") return eventSubject(view, selector.id)?.position;
