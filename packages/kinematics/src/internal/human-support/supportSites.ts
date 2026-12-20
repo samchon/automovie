@@ -1,0 +1,32 @@
+import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { supportSite } from "./supportSite";
+
+export function supportSites(action: IHumanAction): readonly string[] {
+  const names: Set<string> = new Set();
+  function visit(target: Target): void {
+    if (target.type === "site" && (target.entity ?? action.row.performer) === action.row.performer)
+      names.add(target.site);
+    if (target.type === "offset" || target.type === "proportional" || target.type === "extended") visit(target.of);
+    if (target.type === "proportional")
+      for (const ref of [target.toward, target.x?.from, target.y?.from, target.z?.from])
+        if (ref) visit(ref);
+  }
+  for (const part of action.parts) {
+    if (part.type === "footwork") {
+      for (const step of part.props.steps) {
+        names.add((step.point ?? "ball") + (step.side === "left" ? "Left" : "Right"));
+        visit(step.target);
+      }
+    } else if (part.type === "support") {
+      const { contacts, stances } = part.props;
+      for (const { effector, target } of stances ? stances.flatMap((s) => s.contacts) : contacts) {
+        const name: string | undefined = supportSite(effector);
+        if (name) names.add(name);
+        if (target && "type" in target && target.type !== "seat") visit(target);
+      }
+    }
+  }
+  return [...names];
+}
