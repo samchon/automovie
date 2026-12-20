@@ -14,9 +14,9 @@ import type {
 
 import { resolveFrame } from "../human-action/resolveFrame";
 import { motionFailure } from "../motion/motionFailure";
-import { sampleProp } from "../performance/sampleProp";
 import { retainedPropsOf } from "../performance/retainedProps";
 import { rigsOf } from "../performance/retainedRigs";
+import { sampleProp } from "../performance/sampleProp";
 import type { IRelease } from "./IRelease";
 import { aimVelocity } from "./aimVelocity";
 
@@ -91,7 +91,26 @@ export function prepareLaunch(
         "No measured grip trajectory determines this launch.", path);
     if (aim.type === "speed") planned = structuredClone(aim);
     else {
-      const tolerance: Reader.IAction["defaults"][number]["value"] | undefined = aim.tolerance ?? row.defaults.find((entry) => entry.key === "contact.touch")?.value;
+      let tolerance: number | undefined = aim.tolerance;
+      if (tolerance === undefined) for (const { key, source, unit, value } of row.defaults) {
+        if (key !== "contact.touch") continue;
+        if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
+          return motionFailure("motion.flight", "service", key, "a sourced contact tolerance",
+            "The default has no applicable measurement or derivation.", [...path, key]);
+        if (unit !== "m" || typeof value !== "number" || !(value >= 0 && value <= Number.MAX_VALUE))
+          return motionFailure("motion.flight", "range", key, "a finite nonnegative distance in metres",
+            "The default cannot describe the target radius.", [...path, key]);
+        if (tolerance !== undefined && tolerance !== value)
+          return motionFailure("motion.flight", "conflict", key, "a unique contact tolerance",
+            "The occurrence has incompatible target radii.", [...path, key]);
+        tolerance = value;
+      }
+      if (tolerance === undefined)
+        return motionFailure("motion.flight", "reference", prop, "an authored tolerance or a sourced contact.touch",
+          "The target has no admitted contact radius.", [...path, "tolerance"]);
+      if (!(tolerance >= 0 && tolerance <= Number.MAX_VALUE))
+        return motionFailure("motion.flight", "range", prop, "a finite nonnegative tolerance in metres",
+          "The target radius is outside its domain.", [...path, "tolerance"]);
       if (tolerance !== 0)
         return motionFailure("motion.flight", "service", prop, "a resolved aim without pending scatter",
           "The required skill variation has no prepared draw.", path);

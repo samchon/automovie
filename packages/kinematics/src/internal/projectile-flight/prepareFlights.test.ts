@@ -25,14 +25,17 @@ const direct: IRelease["props"] = {
   aim: { type: "velocity", velocity: { x: 2, y: 0, z: 0 } },
 };
 
-function place(props: IRelease["props"], close: number = 3) {
+function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = []): {
+  result: ReturnType<typeof prepareFlights>;
+  samples: () => number;
+} {
   let samples: number = 0;
   const snapshot: IPerformanceSnapshot = {
     selection: { target: "performance", id: "match" },
     timing: {
       interval: { start: 0, end: 6 }, actions: [row], performers: ["server"],
       calls: [{ index: 0, ordinal: 2, action: "serve" }], events: [], cues: [], interactions: [], tracks: [],
-      humans: [{ row, parts: [{ type: "custodyLaunch", props }] }],
+      humans: [{ row: { ...row, defaults }, parts: [{ type: "custodyLaunch", props }] }],
     },
     performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
     props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
@@ -45,8 +48,16 @@ function place(props: IRelease["props"], close: number = 3) {
       start: 2, end: close, kind: "grip", support: { kind: "prop", subject: "ball" } }],
   }, snapshot.timing.interval, ({ filmSecond }) => {
     samples++;
+    function actor(id: string, x: number): Reader.ISubject {
+      return {
+        id, root: { rotation: frame.rotation, position: { x, y: 1, z: 0 } }, motion: null, placement: null,
+        bones: null, frames: [], clinical: null, polygon: null, velocity: null, angularVelocity: null, limbs: [],
+        travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+      };
+    }
     return { success: true, value: {
-      filmSecond, performers: [], shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
+      filmSecond, performers: [actor("server", 0), actor("runner", 2 * filmSecond)],
+      shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
     } };
   }, undefined, {
     declarations: snapshot.props, sites: new Map(),
@@ -76,16 +87,28 @@ test("a two-hand release retains one world frame and one film occurrence through
   assert.equal(samples(), 1);
 });
 
-test("a timed pass leads the arrival while the prop spins about its local axis", () => {
-  const position = { x: 9, y: 4, z: -2 };
-  const { result } = place({ ...direct,
+test("a timed pass leads a moving root while the prop spins about its local axis", () => {
+  const { result, samples } = place({ ...direct,
     attitude: { kind: "spin", axis: { x: 0, y: 0, z: 1 }, rate: 90 },
-    aim: { type: "target", target: { type: "world", transform: { ...frame, position } }, tolerance: 0, duration: 2 },
+    aim: { type: "target", target: { type: "root", entity: "runner" }, tolerance: 0, duration: 2 },
   });
   assert.ok(result.success);
   const state = result.value.read({ filmSecond: 5 })[0]!.state;
-  assert.ok(vclose(state.position, position, 1e-12));
+  assert.ok(vclose(state.position, { x: 10, y: 1, z: 0 }, 1e-12));
   assert.ok(qclose(state.rotation!, { x: 0, y: 0, z: 1, w: 0 }, 1e-12));
+  assert.equal(samples(), 2);
+});
+
+test("an authored velocity in the launch frame rotates once and includes no extra carrier impulse", () => {
+  const { result, samples } = place({ ...direct, aim: {
+    type: "velocity", velocity: { x: 3, y: 0, z: 0 },
+    frame: { type: "world", transform: { position: frame.position, rotation: { x: 0, y: 1, z: 0, w: 0 } } },
+  } });
+  assert.ok(result.success);
+  const state = result.value.read({ filmSecond: 3 })[0]!.state;
+  assert.ok(vclose(state.velocity, { x: -3, y: 0, z: 0 }, 1e-12));
+  assert.equal(result.value.interactions[0]!.impulse, null);
+  assert.equal(samples(), 1);
 });
 
 test("a missing handoff, unmeasured inheritance and pending scatter decline before flight", () => {
@@ -98,4 +121,25 @@ test("a missing handoff, unmeasured inheritance and pending scatter decline befo
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.producer, "motion.flight");
   }
+});
+
+test("only a sourced metre tolerance can authorize a deterministic pass without an authored radius", () => {
+  const pass: IRelease["props"] = { ...direct,
+    aim: { type: "target", duration: 1, target: { type: "world", transform: frame } } };
+  const use: Reader.IAction["defaults"][number] = {
+    key: "contact.touch", unit: "m", value: 0, overridden: false,
+    source: { type: "derived", formula: "Target radius minus equal ball radius", from: [] },
+  };
+  for (const invalid of [
+    { ...use, unit: "s" },
+    { ...use, source: { type: "provisional", missing: "distance" } },
+    { ...use, source: { type: "cited", citation: " " } },
+    { ...use, value: 1 },
+  ] as const) {
+    const { result } = place(pass, 3, [invalid]);
+    assert.ok(!result.success);
+  }
+  const { result } = place(pass, 3, [use]);
+  assert.ok(result.success);
+  assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
 });

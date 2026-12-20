@@ -97,3 +97,34 @@ test("separation at entry is followed through to terminal contact", () => {
   assert.ok(nclose(land.value.value.time, 5, 0));
   assert.ok(nclose(land.value.value.before.velocity.y, -5, 0));
 });
+
+test("a nested receive keeps its producer's moving plane and separates the two occurrence paths", () => {
+  const receiver: IMotionProgram = {
+    id: "return",
+    parameters: [{ name: "hit", type: "flightImpact" }, { name: "pair", type: "flightBounce" }],
+    commands: [
+      { type: "receive", id: "incoming", input: "hit", kind: "flightImpact" },
+      { type: "solve", id: "outgoing", law: { type: "flightContinuation", impact: "incoming", bounce: "pair" } },
+    ],
+    outputs: ["incoming", "outgoing"], children: [[], []],
+  };
+  const caller: IMotionProgram = {
+    ...program, outputs: ["reflect"], children: [[], [], [receiver]],
+    commands: [...program.commands.slice(0, 2), {
+      type: "call", id: "reflect", definition: { type: "reference", target: "program", id: receiver.id },
+      bindings: [{ type: "slot", slot: "land", target: "hit" }, { type: "input", source: "surface", target: "pair" }],
+    }],
+  };
+  const result = executeProgram(caller, [
+    { type: "flightLaunch", name: "ball", value: { ...ball, origin: { x: 0, y: 7, z: 0 } } },
+    { type: "flightPlane", name: "floor", value: { ...floor, velocity: { x: 0, y: 1, z: 0 } } },
+    { type: "flightBounce", name: "surface", value: surface },
+  ], { evaluate: prepareFlightLaws() });
+  assert.ok(result.success);
+  const [hit, rise] = result.value;
+  assert.ok(hit?.type === "flightImpact" && hit.value.success && hit.value.value);
+  assert.ok(rise?.type === "flightContinuation" && rise.value.success && rise.value.value);
+  assert.deepEqual(hit.occurrence.path, ["land"]);
+  assert.deepEqual(rise.occurrence.path, ["reflect", "outgoing"]);
+  assert.ok(nclose(rise.value.value.after.velocity.y, 6.5, 1e-12));
+});
