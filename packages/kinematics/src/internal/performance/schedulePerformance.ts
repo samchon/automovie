@@ -29,6 +29,7 @@ export function schedulePerformance(
   calls: readonly IPerformanceCall[],
   cues: readonly Reader.ICue[],
   selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
+  diagnose = false,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
   const progress = host.__automovieMotionProgress;
@@ -42,8 +43,17 @@ export function schedulePerformance(
   const previous: Map<IPerformanceCall, IPerformanceCall> = new Map();
   const next = new Map<IPerformanceCall, IPerformanceCall>();
   const latest: Map<string, IPerformanceCall> = new Map();
+  const instances = diagnose ? new Map<IPerformanceCall, number>() : undefined;
+  const counts = diagnose ? new Map<string, Map<string, number>>() : undefined;
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
+    if (instances && counts) {
+      let actor = counts.get(call.performer);
+      if (!actor) counts.set(call.performer, actor = new Map());
+      const count = (actor.get(call.program.id) ?? 0) + 1;
+      actor.set(call.program.id, count);
+      instances.set(call, count);
+    }
     index.get(call.performer)!.set(call.action.id, call);
     if (call.action.overlay === undefined) {
       const before: IPerformanceCall | undefined = latest.get(call.performer);
@@ -153,10 +163,19 @@ export function schedulePerformance(
     }
     if (active.has(call)) return refuse("cycle", "The timing chain returns to this occurrence.", "at");
     active.add(call);
-    const parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
+    let parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
       : index.get(performer)?.get(action.overlay);
     if (action.overlay !== undefined && !parent) return refuse("reference", "The carrier is absent.", "overlay");
-    const chain: readonly Reader.IAction[] = parent ? place(parent) : [];
+    let chain: readonly Reader.IAction[] = parent ? place(parent) : [];
+    // A diagnostic may inspect a fresh, self-timed stance at the last
+    // accepted exit. Never substitute that exit for an explicit dependency.
+    if (diagnose && parent && !chain.length && !action.overlay && !parent.action.interruptedBy &&
+        action.at === undefined && independentStance(call)) {
+      while (parent && !chain.length && !parent.action.interruptedBy) {
+        parent = previous.get(parent);
+        chain = parent ? done.get(parent) ?? [] : [];
+      }
+    }
     if (parent && !chain.length) return refuse("dependency", "The entry action was dropped.",
       action.overlay === undefined ? "at" : "overlay", parent.action.id);
     const opening: number = !chain.length ? 0 : action.overlay === undefined
@@ -186,7 +205,10 @@ export function schedulePerformance(
       progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
     }
     if (!placed.success) {
-      errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
+      errors.push(...placed.errors.map((e) => ({
+        ...e, segments: [...path, ...e.segments],
+        ...(instances && { act: call.program.id, instance: instances.get(call)! }),
+      })));
       active.delete(call);
       done.set(call, []);
       return [];
@@ -235,4 +257,17 @@ export function schedulePerformance(
     humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
+}
+
+function independentStance({ action, program }: IPerformanceCall): boolean {
+  if (action.until || action.pins?.length || action.interruptedBy || program.commands.length !== 1) return false;
+  const command = program.commands[0];
+  if (command?.type !== "compose") return false;
+  const { base, parts, timing, tail, stages, each } = command.law;
+  if (parts.length || stages?.length || tail?.length || each || timing.type !== "input") return false;
+  const actor = action.bindings.find((input) => input.name === command.input);
+  if (actor?.type !== "human" || !actor.binding?.timing?.phases.every((phase) => typeof phase.length === "number"))
+    return false;
+  const stance = base.type === "input" ? actor.binding.operands?.[base.name] : base;
+  return stance?.type === "stand" && !stance.props.on;
 }

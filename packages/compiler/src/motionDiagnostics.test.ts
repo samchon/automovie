@@ -1,0 +1,126 @@
+import type { IAutoMovieMotionPerformance as Performance, IAutoMoviePreparationHost } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieCompiler } from "./index";
+import { box } from "./internal/test/box";
+import { program } from "./internal/test/program";
+
+const { location } = program("stage");
+function rest(id: string, seconds: number, sway = 0): Performance.IAction {
+  return {
+    id, location,
+    program: {
+      ...program("pause"),
+      parameters: [
+        { type: "human", name: "actor" },
+        { type: "seconds", name: "hold", clock: "duration", minimum: 0.05, maximum: 2 },
+      ],
+      commands: [{
+        type: "compose", id: "play", location, input: "actor", law: {
+          type: "human", timing: { type: "input" },
+          base: { type: "input", operation: "stand", name: "stance" }, parts: [], policy: {},
+        },
+      }],
+      outputs: ["play"],
+    },
+    bindings: [
+      { type: "seconds", name: "hold", value: seconds },
+      { type: "human", name: "actor", performer: "actor", binding: {
+        timing: { phases: [{ name: "wait", length: seconds, fixed: true }] },
+        operands: { stance: { type: "stand", props: { sway } } },
+      } },
+    ],
+  };
+}
+
+function scene(...actions: Performance.IAction[]): Performance {
+  return {
+    type: "performance", id: "scene", location,
+    performers: [{ id: "actor", location, actions, source: { type: "spawn", subject: box(), frame: {
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    } } }],
+  };
+}
+
+test("keep reached parameter evidence and independent diagnostics after a dropped action", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const after = rest("after", 1);
+    const invalid = scene(rest("before", 1), rest("middle", 3), after, {
+      ...rest("dependent", 1), overlay: "middle",
+    });
+    const report = compiler.motion.diagnose(invalid);
+    if (!report.success) assert.fail(JSON.stringify(report.errors));
+    assert.deepEqual(report.value.map((row) => [row.action, row.outcome.success]), [
+      ["before", true], ["middle", false], ["after", true], ["dependent", false],
+    ]);
+    const reason = report.value[1]!.findings[0]!;
+    assert.deepEqual([reason.performer, reason.act, reason.instance, reason.axis, reason.value],
+      ["actor", "pause", 2, "hold", 3]);
+    assert.deepEqual(reason.feasible, { kind: "range", minimum: 0.05, maximum: 2, unit: "s" });
+    assert.deepEqual(reason.segments, ["performers", 0, "actions", 1, "bindings", 0, "value"]);
+    assert.ok(reason.sources.length);
+    const dependent = report.value[3]!.outcome;
+    assert.ok(!dependent.success && dependent.errors[0]!.firstDroppedAction === "middle");
+    assert.ok(!compiler.motion.prepare(invalid).success);
+    assert.ok(compiler.motion.diagnose(scene(rest("fixed", 2))).success);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("report duplicate action anchors alongside structural errors and reject negative sway", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const duplicate = compiler.motion.prepare(scene(rest("same", 1), rest("same", 1)));
+    assert.ok(!duplicate.success);
+    assert.ok(duplicate.errors.some((e) => e.kind === "duplicate"));
+    assert.ok(duplicate.errors.some((e) =>
+      e.kind === "parameter" && "axis" in e && e.axis === "anchor" && e.value === "same"));
+    const invalid = compiler.motion.prepare(scene(rest("first", 1, -0.1)));
+    assert.ok(!invalid.success && invalid.errors.some((e) =>
+      e.kind === "parameter" && "axis" in e && e.axis === "sway" && e.value === -0.1));
+  } finally {
+    compiler.close();
+  }
+});
+
+test("reuse a refused schedule and publish current evidence until the clock changes", () => {
+  const compiler = new AutoMovieCompiler();
+  const host = globalThis as IAutoMoviePreparationHost;
+  const previous = host.__automovieMotionProgress;
+  const placed: string[] = [];
+  try {
+    host.__automovieMotionProgress = (event) => {
+      if (event.type === "action" && event.milliseconds === undefined) placed.push(event.act);
+    };
+    const invalid = rest("middle", 3);
+    const performance = scene(rest("before", 1), invalid, rest("after", 1));
+    assert.ok(compiler.add(performance).success);
+    const first = compiler.motion.diagnose("scene");
+    assert.ok(first.success && first.value[1]!.findings[0]!.value === 3);
+    assert.deepEqual(placed.splice(0), ["before", "middle", "after"]);
+    assert.deepEqual(compiler.motion.diagnose("scene"), first);
+    assert.ok(compiler.add(program("unrelated")).success);
+    assert.deepEqual(compiler.motion.diagnose("scene"), first);
+    const moved = { ...invalid, location: { ...location, line: 19 } };
+    assert.ok(compiler.update(scene(rest("before", 1), moved, rest("after", 1))).success);
+    const next = compiler.motion.diagnose("scene");
+    assert.ok(next.success && next.value[1]!.findings[0]!.value === 3);
+    assert.notDeepEqual(next.value[1]!.findings[0]!.sources, first.value[1]!.findings[0]!.sources);
+    assert.deepEqual(placed, []);
+    assert.ok(compiler.update(scene(rest("before", 1), rest("middle", 2), rest("after", 1))).success);
+    const repaired = compiler.motion.diagnose("scene");
+    assert.ok(repaired.success && repaired.value.every((row) => row.outcome.success));
+    assert.deepEqual(placed.splice(0), ["before", "middle", "after"]);
+    assert.equal(compiler.motion.extent("scene").value?.end, 4);
+    assert.deepEqual(placed.splice(0), ["before", "middle", "after"]);
+    assert.ok(compiler.motion.eventWindow("scene", { start: 0, end: 4 }).success);
+    assert.deepEqual(placed, []);
+  } finally {
+    if (previous) host.__automovieMotionProgress = previous;
+    else delete host.__automovieMotionProgress;
+    compiler.close();
+  }
+});

@@ -55,6 +55,14 @@ export function humanParts(
   for (const part of law.tail ?? []) parts.push(part);
   for (let i = parts.length - 1; i >= 0; --i) {
     const part = parts[i]!;
+    if (part.type === "stand" && part.props.sway !== undefined && !(part.props.sway >= 0)) {
+      const refusal = motionFailure("motion.stand", "parameter", part.props.sway,
+        "a nonnegative sway amplitude in metres", "A root mean square displacement cannot be negative.",
+        ["parts", i, "props", "sway"]);
+      const finding = { ...refusal.errors[0]!, axis: "sway",
+        feasible: { kind: "range" as const, minimum: 0, maximum: null, unit: "m" } };
+      return { ...refusal, errors: [finding] };
+    }
     if (part.type !== "reachBoth") continue;
     if (part.clock) return motionFailure("motion.reach", "service", i, "the enclosing reach clock",
       "This pair requests a separate approach clock.", ["parts", i, "clock"]);

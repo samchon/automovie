@@ -22,6 +22,7 @@ export function readTiming(
   clock: ReturnType<typeof registerPhaseClock>,
   facts?: IClockFacts,
   list?: ICallList,
+  diagnose = false,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming | null> {
   if (!list) {
     const source = readCalls(context, selection);
@@ -78,5 +79,5 @@ export function readTiming(
       props = held;
       return props;
     },
-  });
+  }, diagnose);
 }

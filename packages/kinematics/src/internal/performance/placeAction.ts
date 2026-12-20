@@ -164,6 +164,8 @@ export function placeAction(
         if (param.type !== "seconds" || param.clock !== "duration") continue;
         const bound: ReturnType<typeof input> = input(param.name);
         if (bound?.type === "seconds") parameters[param.name] = bound.value;
+        else if (param.default !== undefined || action.bindings.some((item) => item.name === param.name))
+          return null;
       }
       const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
         context, clock, command, human, occurrence,
@@ -203,8 +205,14 @@ export function placeAction(
     },
   }, (event) => emitted.push(event));
   if (errors.length) return { success: false, value: null, errors };
-  if (!result.success) return motionFailure("motion.action", "parameter", action.id,
-    result.errors[0]!.expected, result.errors[0]!.reason, result.errors[0]!.segments);
+  if (!result.success) {
+    const issue = result.errors[0]!;
+    const refusal = motionFailure("motion.action", "parameter",
+      typeof issue.value === "number" ? issue.value : action.id, issue.expected, issue.reason, issue.segments);
+    if (!issue.axis) return refusal;
+    const finding = { ...refusal.errors[0]!, axis: issue.axis, fix: issue.fix, feasible: issue.feasible ?? undefined };
+    return { ...refusal, errors: [finding] };
+  }
   let finish: number = cursor;
   for (const output of result.value)
     if (output.type === "movement") {

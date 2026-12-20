@@ -76,3 +76,16 @@ test("an unused scalar port cannot force a missing argument", () => {
   );
   assert.ok(result.success && result.value[0]?.type === "emit");
 });
+
+test("a bounded scalar is checked only when its port is reached", () => {
+  const bounded: IMotionProgram = {
+    ...increment, parameters: [{ name: "n", type: "scalar", maximum: 2 }, increment.parameters[1]!],
+  };
+  const binding = [{ type: "scalar", name: "n", value: 3 }] as const;
+  assert.ok(executeProgram({ ...bounded, outputs: ["event"] }, binding, pure).success);
+  const result = executeProgram(bounded, binding, pure);
+  assert.ok(!result.success);
+  assert.equal(result.errors.length, 1);
+  assert.equal(result.errors[0]!.value, 3);
+  assert.deepEqual(result.errors[0]!.segments, ["bindings", 0, "value"]);
+});

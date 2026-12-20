@@ -28,12 +28,14 @@ import { readCalls } from "./readCalls";
 import { observeStepOver } from "../human-step-over/observeStepOver";
 import { rigsOf } from "./retainedRigs";
 import { readTiming } from "./readTiming";
+import { diagnoseActions } from "./diagnoseActions";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
 import { selectWindow } from "./selectWindow";
 
 type Selection = IAutoMovieCompilerSelection<"performance">;
-type Timing = IAutoMovieResult<IPerformanceTiming, IAutoMovieCompilerFinding, IPerformanceTiming | null>;
+type Schedule = Omit<IPerformanceTiming, "tracks" | "humans" | "entities">;
+type Timing = IAutoMovieResult<Schedule, IAutoMovieCompilerFinding, Schedule | null>;
 type Methods = Pick<Motion, "stepOver" | "extent" | "instant" | "eventWindow" | "diagnose" | "branch" |
   "playbackWindow" | "shapeWindow"> & {
     prepare(source: Reader.ISource, demand?: Reader.IRequest, recording?: boolean): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
@@ -126,13 +128,29 @@ export function installPerformance(
       return list.success ? prepareSnapshot(context, input.selection, clock, input.demand, input.facts, list.value) : list;
     },
   });
+  // Keep only the public clock rows. The request publishes relative findings
+  // against the current source locations even when placement is reused.
+  const schedule = registry.register<{
+    selection: Selection; facts: IClockFacts; diagnose: boolean;
+  }, IAutoMovieResult<Schedule, Registry.IRelative<string>, Schedule | null>, string, "content">({
+    name: "motion.schedule", keying: "content",
+    execute(context, { input: { selection, facts, diagnose } }) {
+      const list = calls(context, { type: "content", input: selection });
+      if (!list.success) return list;
+      const report = readTiming(context, selection, clock, facts, list.value, diagnose);
+      if (!report.success && !report.value) return { ...report, value: null };
+      const { actions, calls: entries, performers, interval, cues, interactions, events } = report.value!;
+      const value = { actions, calls: entries, performers, interval, cues, interactions, events };
+      return { success: true, value: { ...report, value } };
+    },
+  });
   return (request) => {
-    function timing(source: Reader.ISource): Timing {
+    function timing(source: Reader.ISource, diagnose = false): Timing {
       if (typeof source !== "string" && "read" in source) {
         const opening = source.read({ filmSecond: source.interval.start });
         if (!opening.success) return opening;
         return { success: true, value: {
-          interval: source.interval, calls: [], tracks: [], performers: opening.value.performers.map((row) => row.id),
+          interval: source.interval, calls: [], performers: opening.value.performers.map((row) => row.id),
           actions: source.actions, cues: source.cues, interactions: source.interactions, events: source.events,
         } };
       }
@@ -140,10 +158,10 @@ export function installPerformance(
       const scope = typeof source !== "string" && "type" in source ? request.with(source) : request;
       const facts = products(scope, selection);
       if (!facts.success) return facts;
-      return scope.run({ selection }, (context) => {
+      return scope.run<Schedule, string, Schedule | null>({ selection }, (context) => {
         if (facts.value === null) return readTiming(context, selection, clock);
-        const list = calls(context, { type: "content", input: selection });
-        return list.success ? readTiming(context, selection, clock, facts.value, list.value) : list;
+        const result = schedule(context, { type: "content", input: { selection, facts: facts.value, diagnose } });
+        return result.success ? result.value : result;
       });
     }
     function build(source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false):
@@ -187,6 +205,31 @@ export function installPerformance(
       },
       diagnostic(source, demand) {
         const result = build(source, demand);
+        if (!result.success && typeof source !== "string" && "type" in source) {
+          const anchors: Motion.IPlacedError[] = [];
+          const instances = new Map<number, number[]>();
+          for (const error of result.errors) {
+            const [group, i, field, j, key] = error.segments;
+            if (error.kind !== "duplicate" || group !== "performers" || field !== "actions" ||
+                typeof i !== "number" || typeof j !== "number" || key !== "id" || error.segments.length !== 5)
+              continue;
+            const actor = source.performers[i]!;
+            let ordinals = instances.get(i);
+            if (!ordinals) {
+              const counts = new Map<string, number>();
+              ordinals = actor.actions.map(({ program }) => {
+                const count = (counts.get(program.id) ?? 0) + 1;
+                counts.set(program.id, count);
+                return count;
+              });
+              instances.set(i, ordinals);
+            }
+            anchors.push({ ...error, domain: "motion", kind: "parameter", performer: actor.id,
+              act: actor.actions[j]!.program.id, instance: ordinals[j]!,
+              axis: "anchor", feasible: null, fix: "Give each action a unique anchor.", source: error });
+          }
+          if (anchors.length) return { ...result, errors: [...result.errors, ...anchors] };
+        }
         if (result.success || !result.errors.some((e) => e.producer === "motion.cues") ||
             (typeof source !== "string" && "read" in source)) return result;
         const selection = select(source);
@@ -240,26 +283,7 @@ export function installPerformance(
           e.filmSecond >= start && e.filmSecond < end) };
       },
       diagnose(source) {
-        const result: Timing = timing(source);
-        const rows: Motion.IOutcome[] = (result.value?.actions ?? []).map((row) => ({
-          performer: row.performer, action: row.action, findings: [],
-          outcome: { success: true, value: row },
-        }));
-        if (!result.success) {
-          if (!result.value) return { ...result, value: null };
-          const data: IPerformanceTiming = result.value;
-          for (const error of result.errors) {
-            const [, i, , j] = error.segments;
-            if (typeof i !== "number" || typeof j !== "number" || !data.performers[i])
-              return { ...result, value: null };
-            const performer: string = data.performers[i]!;
-            const action: string = data.calls.find((call) =>
-              call.index === i && call.ordinal === j)?.action ?? String(j);
-            rows.push({ performer, action, findings: [],
-              outcome: { success: false, value: null, errors: [error] } });
-          }
-        }
-        return { success: true, value: rows };
+        return diagnoseActions(timing(source, true));
       },
     };
   };
