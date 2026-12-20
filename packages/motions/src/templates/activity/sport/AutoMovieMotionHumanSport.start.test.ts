@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieMotionHumanSport as Sport } from "./AutoMovieMotionHumanSport";
+
+// The joint origins stand for synthetic marks in this binding test only.
+const start = {
+  front: "left", hold: 1, line: { type: "root" },
+  frontStep: 1, rearStep: 2, raise: 3,
+  marks: { trunk: { pitch: 60 } }, set: { trunk: { pitch: 40 } },
+  landmarks: {
+    frontHip: [{ bone: "leftUpperLeg" }], frontKnee: [{ bone: "leftLowerLeg" }],
+    frontAnkle: [{ bone: "leftFoot" }], frontShoulder: [{ bone: "leftUpperArm" }],
+    rearHip: [{ bone: "rightUpperLeg" }], rearKnee: [{ bone: "rightLowerLeg" }],
+    rearAnkle: [{ bone: "rightFoot" }],
+  },
+} as const;
+
+test("the track setup places both feet from the measured marker distance and holds through the gun", () => {
+  const play = Sport.athletics({ ...start, legLength: 1 });
+  const support = play.binding?.operands?.blocks;
+  assert.ok(support?.type === "support");
+  const [, front, rear] = support.props.contacts;
+  assert.ok(front?.target?.type === "proportional" && rear?.target?.type === "proportional");
+  assert.equal(front.target.z?.metres, -0.6);
+  assert.equal(rear.target.z?.metres, -1.05);
+  assert.deepEqual(support.props.keys?.[1]?.angles?.map(({ degrees }) => degrees), [
+    { type: "exact", value: 90 },
+    { type: "range", minimum: 106, maximum: 128 },
+    { type: "range", minimum: 37, maximum: 49 },
+  ]);
+  assert.deepEqual(play.binding?.timing?.names, { end: "gun" });
+});
+
+test("a drive releases both hands before the rear pedal and the front pedal last", () => {
+  const play = Sport.athletics({
+    ...start, on: "blocks", drive: 0.5, reaction: 0.125, rearOff: 0.375, exit: "entered",
+  });
+  const support = play.binding?.operands?.blocks;
+  assert.ok(support?.type === "support");
+  assert.deepEqual(support.props.contacts.slice(1).map(({ end }) => end),
+    ["end", "rearBlockOff", "release", "release"]);
+  assert.deepEqual(support.props.contacts[1]?.target, { type: "site", entity: "blocks", site: "front" });
+  assert.deepEqual(play.binding?.timing?.phases.slice(-3).map(({ length }) => length),
+    [0.125, 0.25, 0.125]);
+  assert.deepEqual(play.binding?.timing?.names, { end: "blockExit" });
+});

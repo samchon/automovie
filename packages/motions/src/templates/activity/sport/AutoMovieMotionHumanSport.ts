@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAthletics,
+  IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanChestTrap,
@@ -43,7 +44,6 @@ import { playImplementAddress } from "../../../internal/racket-stroke/playImplem
 import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
 import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
 import { playRelayPass } from "../../../internal/relay-pass/playRelayPass";
-import { playSprintStart } from "../../../internal/sprint-start/playSprintStart";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -342,28 +342,118 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  /**
-   * Crouch into a sprint start's set, hold it to the gun and drive away.
-   *
-   * The front foot and then the rear one step back to their blocks, the hands
-   * bear on the start line and the hips rise into the set. With `drive`, the
-   * hands leave one reaction after the gun, then the rear foot, then the front
-   * one.
-   *
-   * Events: `onYourMarks`, `set` and `gun`, and with `drive` also `release`,
-   * `rearBlockOff` and `blockExit`.
-   *
-   * @param context The front foot, the blocks, the hold and the drive.
-   * @returns The start, decisive at `set`.
-   */
-  export function athletics(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playSprintStart(context);
+  /** Track marks and measured body landmarks for the sprint set. */
+  export type ISprintStart = Pick<IAutoMovieMotionHumanAthletics.IParams, "manner"> & {
+    front: AutoMovieHumanSide;
+    /** The centre of the start line, +Z down the lane and +Y up. */
+    line: IAutoMovieMotionFrameTarget;
+    frontStep: number;
+    rearStep: number;
+    raise: number;
+    hold: number;
+    marks: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+    set: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+    landmarks: Readonly<Record<
+      "frontHip" | "frontKnee" | "frontAnkle" | "frontShoulder" | "rearHip" | "rearKnee" | "rearAnkle",
+      IAutoMovieMotionHumanFitGoals.Landmark
+    >>;
+  } & (
+    | { on: string; legLength?: never }
+    /** Greater trochanter to lateral malleolus in metres, Cavedon et al. (2019), Methods. */
+    | { on?: never; legLength: number }
+  ) & (
+    | { drive?: never }
+    | {
+        /** Seconds after the gun to block exit, hand release and rear block exit. */
+        drive: number;
+        reaction: number;
+        rearOff: number;
+        exit: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+      }
+  );
+
+  /** Fit the set over both blocks and the start line, then leave in hand, rear, front order. */
+  export function athletics(props: ISprintStart): Play {
+    const { front, landmarks: marks, line, drive, manner } = props;
+    const rear = front === "left" ? "right" : "left";
+    const plate = (which: "front" | "rear"): IAutoMovieMotionFrameTarget => {
+      if (props.on !== undefined) return { type: "site", entity: props.on, site: which };
+      const side = which === "front" ? front : rear;
+      // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting.
+      const behind = which === "front" ? 0.6 : 0.6 + 0.45;
+      return {
+        type: "proportional", of: line,
+        x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
+        z: { metres: -behind * props.legLength },
+      };
+    };
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      { name: "frontStep", length: props.frontStep, event: false },
+      { name: "rearStep", length: props.rearStep, event: false },
+      { name: "onYourMarks", length: props.raise },
+      { name: "set", length: props.hold, still: true },
+    ];
+    const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] = [
+      { effector: { type: "foot", side: rear }, end: "rearStep" },
+      { effector: { type: "foot", side: front }, target: plate("front"), start: "rearStep",
+        ...(drive === undefined ? {} : { end: "end" }) },
+      { effector: { type: "foot", side: rear }, target: plate("rear"), start: "onYourMarks",
+        ...(drive === undefined ? {} : { end: "rearBlockOff" }) },
+    ];
+    for (const side of ["left", "right"] as const)
+      contacts.push({
+        effector: { type: "hand", side }, start: "onYourMarks",
+        target: { type: "proportional", of: line, x: { shares: { shoulderHalfWidth: side === "left" ? 1 : -1 } } },
+        ...(drive === undefined ? {} : { end: "release" }),
+      });
+    // Cavedon et al. (2019), Table 2. Use the displayed landmarks for included angles.
+    const set: IAutoMovieMotionHumanBase.ISupportKey<string> = {
+      time: "set", posture: props.set,
+      angles: [
+        { points: [marks.frontHip, marks.frontKnee, marks.frontAnkle], degrees: { type: "exact", value: 90 } },
+        { points: [marks.rearHip, marks.rearKnee, marks.rearAnkle], degrees: { type: "range", minimum: 106, maximum: 128 } },
+        { points: [marks.frontShoulder, marks.frontHip, marks.frontKnee], degrees: { type: "range", minimum: 37, maximum: 49 } },
+      ],
+      centre: {
+        of: line,
+        behind: {
+          male: {
+            key: "sprint.set.male", novice: 0.229, elite: 0.229, unit: "m",
+            source: { type: "cited", citation: "Slawinski et al. (2010), set position centre behind start line, IAutoMovieMotionHumanAthletics." },
+          },
+          female: {
+            key: "sprint.set.female", novice: 0.162, elite: 0.162, unit: "m",
+            source: { type: "cited", citation: "Ciacci et al. (2017), set position centre behind start line, IAutoMovieMotionHumanAthletics." },
+          },
+        },
+      },
+    };
+    const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
+      { time: "onYourMarks", posture: props.marks }, set,
+    ];
+    if (props.drive !== undefined) {
+      phases.push(
+        { name: "gun", length: props.reaction, fixed: true },
+        { name: "release", length: props.rearOff - props.reaction },
+        { name: "rearBlockOff", length: props.drive - props.rearOff },
+      );
+      keys.push({ ...set, time: "release" }, { time: "end", posture: props.exit });
+    }
+    return {
+      name: "athletics",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "support", name: "blocks" },
+        parts: [], policy: { decisive: "set" },
+      },
+      binding: {
+        timing: {
+          phases, names: { end: drive === undefined ? "gun" : "blockExit" },
+          ...(manner === undefined ? {} : { manner }),
+        },
+        operands: { blocks: Base.support<string>({ contacts, keys, balance: "free" }) },
+      },
+    };
   }
 
   /**
