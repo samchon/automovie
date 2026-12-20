@@ -1,5 +1,6 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeViolin {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeViolin.Affordance,
-    AutoMovieArchetypeViolin.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createViolinArchetype(params, seed);
   }
@@ -58,7 +59,7 @@ export namespace AutoMovieArchetypeViolin {
    */
   export type Affordance = "neck" | `string${number}`;
 
-  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
     location: IAutoMovieCompilerLocation;
     id?: string;

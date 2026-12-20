@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
 import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
@@ -15,9 +16,9 @@ export function createBugleArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBugle.Affordance,
-  AutoMovieArchetypeBugle.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
-  type Dimension = AutoMovieArchetypeBugle.Dimension;
+  type Dimension = AutoMovieArchetypeInstrument.Dimension;
   type Size = IAutoMovieModelDeclaration.IBind<number, Dimension>;
   const rim = { operator: "/", left: { dimension: "bell" }, right: 2 } as const;
   const opposite = { operator: "*", left: -1, right: rim } as const;

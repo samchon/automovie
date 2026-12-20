@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
 
@@ -22,10 +23,10 @@ import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
  */
 export function declareUprightPiano(
   params: AutoMovieArchetypeUprightPiano.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeUprightPiano.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeUprightPiano.Affordance,
-  AutoMovieArchetypeUprightPiano.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
   const height = { dimension: "height" } as const;
   const keyLength = { dimension: "keyLength" } as const;
@@ -34,7 +35,7 @@ export function declareUprightPiano(
   const mass = { dimension: "mass" } as const;
   const keyHeight = { dimension: "keyHeight" } as const;
   const blackRise = { dimension: "blackRise" } as const;
-  type Dimension = AutoMovieArchetypeUprightPiano.Dimension;
+  type Dimension = AutoMovieArchetypeInstrument.Dimension;
   const { white, blackWidth, gap, cheek, fallboard, pedal } = params;
   const step = { operator: "/", left: { dimension: "octave" }, right: 7 } as const;
   const cheekHeight = { operator: "+", left: keyHeight, right: blackRise } as const;

@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { declareViolin } from "../stringed-instruments/declareViolin";
 import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
@@ -11,7 +12,7 @@ export function createViolinArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeViolin.Affordance,
-  AutoMovieArchetypeViolin.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
   return declareViolin(params, {
     family: "instrument",

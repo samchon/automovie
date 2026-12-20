@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { STRINGED_CONSTRUCTION_JOINT } from "../stringed-instruments/STRINGED_CONSTRUCTION_JOINT";
 
 /**
@@ -9,7 +9,9 @@ import { STRINGED_CONSTRUCTION_JOINT } from "../stringed-instruments/STRINGED_CO
  * `INSTRUMENT_D28_SOURCE`. The midpoint sequence uses octave spacing, following
  * librosa `cqt_frequencies` in `librosa/core/convert.py` (`af8c839fb1`).
  */
-export const GUITAR_LAWS: IAutoMovieModelDraw<AutoMovieArchetypeGuitar.Dimension>["laws"] = {
+export const GUITAR_LAWS: NonNullable<
+  IAutoMovieModelOption<AutoMovieArchetypeInstrument.Dimension>["laws"]
+> = {
   guitarNeckReach: {
     type: "octave", length: "scale", step: STRINGED_CONSTRUCTION_JOINT, octave: 12,
   },

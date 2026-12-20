@@ -74,11 +74,48 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
     assert.ok(!built.success);
     assert.match(JSON.stringify(built.errors), /keyHeight/);
   });
+
+  test("refuses nonpositive authored limits and supplied guitar octave laws by name", (): void => {
+    const piano = compiler.model.compile(
+      AutoMovieArchetypeInstrument.create(
+        { location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 80, column: 9 }, ...INSTRUMENT_INPUTS.uprightPiano, octave: 0 },
+        1,
+      ),
+    );
+    assert.ok(!piano.success);
+    assert.ok(piano.errors.some(({ segments }) => segments.includes("octave")));
+    const bugle = compiler.model.compile(
+      AutoMovieArchetypeInstrument.create(
+        { location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 88, column: 9 }, ...INSTRUMENT_INPUTS.bugle, bell: 0 },
+        1,
+      ),
+    );
+    assert.ok(!bugle.success);
+    assert.ok(bugle.errors.some(({ segments }) => segments.includes("bell")));
+    const derived = { ...INSTRUMENT_INPUTS.guitar, guitarNeckReach: 0.35 };
+    const guitar = compiler.model.compile(
+      AutoMovieArchetypeInstrument.create(
+        { location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 97, column: 9 }, ...derived },
+        1,
+      ),
+    );
+    assert.ok(!guitar.success);
+    assert.ok(guitar.errors.some(({ segments }) => segments.includes("guitarNeckReach")));
+    const inactive = { ...INSTRUMENT_INPUTS.violin, guitarNeckReach: 0.35 };
+    const violin = compiler.model.compile(
+      AutoMovieArchetypeInstrument.create(
+        { location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 106, column: 9 }, ...inactive },
+        1,
+      ),
+    );
+    assert.ok(!violin.success);
+    assert.ok(violin.errors.some(({ segments }) => segments.includes("guitarNeckReach")));
+  });
 });
 
 describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
   const cymbal = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 81, column: 5 }, ...CYMBAL_INPUTS, id: "crash" }),
+    AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 117, column: 5 }, ...CYMBAL_INPUTS, id: "crash" }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(cymbal, { tables: ["extent"], sites: [] }));
 
@@ -106,7 +143,7 @@ describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
 
 describe("AutoMovieArchetypeInstrument.createDrumstick", (): void => {
   const stick = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 109, column: 5 }, ...DRUMSTICK_INPUTS }),
+    AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 145, column: 5 }, ...DRUMSTICK_INPUTS }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(stick, { tables: ["extent"], sites: [] }));
 
@@ -133,7 +170,7 @@ describe("AutoMovieArchetypeInstrument.createDrumstick", (): void => {
 
 describe("AutoMovieArchetypeInstrument.createViolinBow", (): void => {
   const bow = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeInstrument.createViolinBow({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 136, column: 5 }, ...VIOLIN_BOW_INPUTS }),
+    AutoMovieArchetypeInstrument.createViolinBow({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 172, column: 5 }, ...VIOLIN_BOW_INPUTS }),
   ));
   const reader = requireArchetypeFixture(compiler.model.prepare(bow, { tables: ["extent"], sites: [] }));
 

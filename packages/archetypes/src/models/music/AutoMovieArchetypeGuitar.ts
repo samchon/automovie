@@ -1,5 +1,6 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Guitar. */
 export namespace AutoMovieArchetypeGuitar {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeGuitar {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGuitar.Affordance,
-    AutoMovieArchetypeGuitar.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createGuitarArchetype(params, seed);
   }
@@ -77,7 +78,7 @@ export namespace AutoMovieArchetypeGuitar {
     | `fret${number}`
     | `string${number}`;
 
-  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  /** Authored sizes in metres, mass in kilograms and ratios without units. */
   export type IParams = Partial<Record<"scale" | "nut" | "saddle", number>> &
     Record<"bodyLength" | "bodyWidth" | "bodyDepth" | "mass" | "neckThickness", number> & {
     location: IAutoMovieCompilerLocation;

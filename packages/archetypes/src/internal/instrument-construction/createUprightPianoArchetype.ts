@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { declareUprightPiano } from "../keyboard-mechanisms/declareUprightPiano";
 import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
@@ -11,7 +12,7 @@ export function createUprightPianoArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeUprightPiano.Affordance,
-  AutoMovieArchetypeUprightPiano.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
   return declareUprightPiano(params, {
     family: "instrument",

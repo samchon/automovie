@@ -1,5 +1,6 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeUprightPiano.Affordance,
-    AutoMovieArchetypeUprightPiano.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createUprightPianoArchetype(params, seed);
   }
@@ -54,13 +55,13 @@ export namespace AutoMovieArchetypeUprightPiano {
    * - `lid`: the fallboard's hinge on the case's front just above the keys' back
    *   ends, its `+Y` axis along `X`. The fallboard stands upright at rest, and
    *   a travel of up to 90 degrees lays it flat over the keys.
-   * - `damperPedalHinge`: the damper pedal's hinge at the case's front, 0.09 m to
-   *   `+X` (the player's right) and 67 mm above the floor, its `+Y` axis along
-   *   `X`. Its travel of about 7 degrees lowers the pedal's front by 12 mm.
-   * - `damperPedal`: the pedal's plate, 95 mm in front of the case, where the
-   *   player's right foot presses, an unrotated frame with `+Y` up that rides
-   *   `damperPedalHinge`. The plate is 47 mm wide along `X` and 115 mm deep
-   *   along `Z`.
+   * - `damperPedalHinge`: the damper pedal's hinge at the case's front, offset
+   *   by `pedal.right` along `+X` and `pedal.restHeight` above the floor, its
+   *   `+Y` axis along `X`, turning through `pedal.travel` degrees.
+   * - `damperPedal`: the pedal's plate, projecting `pedal.projection` in front
+   *   of the case, where the player's right foot presses, an unrotated frame
+   *   with `+Y` up that rides `damperPedalHinge`, `pedal.width` along `X` and
+   *   `pedal.depth` along `Z`.
    */
   export type Affordance =
     | "damperPedal"

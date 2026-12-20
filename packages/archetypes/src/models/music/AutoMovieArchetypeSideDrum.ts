@@ -1,5 +1,6 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeSideDrum {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSideDrum.Affordance,
-    AutoMovieArchetypeSideDrum.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createSideDrumArchetype(params, seed);
   }
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeSideDrum {
    */
   export type Affordance = "head" | "sling";
 
-  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Partial<Record<Dimension, number>> & {
     location: IAutoMovieCompilerLocation;
     id?: string;

@@ -168,3 +168,13 @@ test("lays the handheld microphone on the floor and holds it by its handle up to
     near(grip.aperture!, archetypeExtent(microphone.reader, "z", ["handle"]).size, `${label} grip round the handle`);
   }
 });
+
+test("refuses a boom stand overlap that pushes the retracted upper tube below the floor", (): void => {
+  const result = compiler.model.compile(
+    AutoMovieArchetypeMicrophone.create(
+      { location: { file: "src/models/music/AutoMovieArchetypeMicrophone.test.ts", line: 175, column: 7 }, ...MICROPHONE_INPUTS.boomStand, overlap: 0.2 },
+      1,
+    ),
+  );
+  assert.equal(result.success, false);
+});

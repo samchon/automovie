@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
-
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { createInstrumentArchetype } from "../../internal/instrument-construction/createInstrumentArchetype";
@@ -37,7 +40,8 @@ export namespace AutoMovieArchetypeInstrument {
    * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
    * and raised bell follow Zildjian's cymbal anatomy
    * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
-   * The author supplies the stand dimensions and mass.
+   * The author supplies the plate height and thickness, bell, stand dimensions
+   * and mass.
    *
    * @param params The scene identity and authored construction inputs.
    * @returns The mounted cymbal with the upward-facing `edge` on the rim at
@@ -224,7 +228,7 @@ export namespace AutoMovieArchetypeInstrument {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeUprightPiano.Affordance,
-      AutoMovieArchetypeUprightPiano.Dimension
+      AutoMovieArchetypeInstrument.Dimension
     >;
 
     /** The named producer for the saved `guitar` selector. */
@@ -233,7 +237,7 @@ export namespace AutoMovieArchetypeInstrument {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeGuitar.Affordance,
-      AutoMovieArchetypeGuitar.Dimension
+      AutoMovieArchetypeInstrument.Dimension
     >;
 
     /** The named producer for the saved `violin` selector. */
@@ -242,7 +246,7 @@ export namespace AutoMovieArchetypeInstrument {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeViolin.Affordance,
-      AutoMovieArchetypeViolin.Dimension
+      AutoMovieArchetypeInstrument.Dimension
     >;
 
     /** The named producer for the saved `sideDrum` selector. */
@@ -251,7 +255,7 @@ export namespace AutoMovieArchetypeInstrument {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeSideDrum.Affordance,
-      AutoMovieArchetypeSideDrum.Dimension
+      AutoMovieArchetypeInstrument.Dimension
     >;
 
     /** The named producer for the saved `bugle` selector. */
@@ -260,7 +264,7 @@ export namespace AutoMovieArchetypeInstrument {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBugle.Affordance,
-      AutoMovieArchetypeBugle.Dimension
+      AutoMovieArchetypeInstrument.Dimension
     >;
   }
 

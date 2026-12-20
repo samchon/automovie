@@ -1,5 +1,6 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Bugle. */
 export namespace AutoMovieArchetypeBugle {
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeBugle {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBugle.Affordance,
-    AutoMovieArchetypeBugle.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createBugleArchetype(params, seed);
   }
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeBugle {
    */
   export type Affordance = "grip" | "mouthpiece";
 
-  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  /** Authored sizes in metres and mass in kilograms. */
   export type IParams = Record<Dimension, number> & {
     location: IAutoMovieCompilerLocation;
     id?: string;

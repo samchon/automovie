@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
@@ -19,10 +20,10 @@ import { declareStrings } from "./declareStrings";
  */
 export function declareViolin(
   params: AutoMovieArchetypeViolin.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeViolin.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeViolin.Affordance,
-  AutoMovieArchetypeViolin.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
   const upperBout = { dimension: "upperBout" } as const;
   const waist = { dimension: "waist" } as const;
@@ -118,7 +119,7 @@ export function declareViolin(
       },
     ],
     sites: [
-      ...declareStrings<AutoMovieArchetypeViolin.Dimension>(
+      ...declareStrings<AutoMovieArchetypeInstrument.Dimension>(
         4,
         {
           at: { part: "neck", align: { x: "max", y: "max" } },

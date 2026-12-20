@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
@@ -21,10 +22,10 @@ import { declareStrings } from "./declareStrings";
  */
 export function declareGuitar(
   params: AutoMovieArchetypeGuitar.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGuitar.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGuitar.Affordance,
-  AutoMovieArchetypeGuitar.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
   const nut = { dimension: "nut" } as const;
   const saddle = { dimension: "saddle" } as const;
@@ -40,7 +41,7 @@ export function declareGuitar(
   const end = { part: "neck", align: { x: "max", y: "max" } } as const;
   const bridge = { operator: "*", left: -1, right: { dimension: "scale" } } as const;
   function cross(side: 1 | -1): IAutoMovieModelDeclaration.IBind<
-    IAutoMovieModelAnchor, AutoMovieArchetypeGuitar.Dimension
+    IAutoMovieModelAnchor, AutoMovieArchetypeInstrument.Dimension
   > {
     return {
       part: null,
@@ -138,7 +139,7 @@ export function declareGuitar(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "z" },
         },
       },
-      ...declareStrings<AutoMovieArchetypeGuitar.Dimension>(
+      ...declareStrings<AutoMovieArchetypeInstrument.Dimension>(
         6,
         { at: end, span: nut },
         { at: { ...end, offset: { x: bridge } }, span: saddle },

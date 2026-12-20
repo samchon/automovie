@@ -1,6 +1,11 @@
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelLimit,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import { GUITAR_LAWS } from "./GUITAR_LAWS";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
-import type { IAutoMovieModelLimit, IAutoMovieModelBand } from "@automovie/interface";
 
 const lengthLimit: IAutoMovieModelLimit<never> = {
   unit: "m", minimum: 0, open: "minimum", maximum: null, required: true,
@@ -17,6 +22,7 @@ type Dimension = AutoMovieArchetypeInstrument.Dimension;
 interface IInstrumentOption {
   bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
   limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<never>>>>;
+  laws?: IAutoMovieModelOption<Dimension>["laws"];
 }
 
 export const INSTRUMENT_OPTIONS: Readonly<Record<AutoMovieArchetypeInstrument.Kind, IInstrumentOption>> = {
@@ -34,6 +40,7 @@ export const INSTRUMENT_OPTIONS: Readonly<Record<AutoMovieArchetypeInstrument.Ki
       bodyLength: lengthLimit, bodyWidth: lengthLimit, bodyDepth: lengthLimit,
       neckThickness: lengthLimit, mass: massLimit,
     },
+    laws: GUITAR_LAWS,
   },
   violin: { bands: INSTRUMENT_BANDS.violin, limits: { mass: massLimit } },
   sideDrum: { bands: INSTRUMENT_BANDS.sideDrum },
