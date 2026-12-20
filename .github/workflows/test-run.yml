@@ -101,6 +101,10 @@ jobs:
           MOTION_CASE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Play every gallery scene simulation and judge its checks
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/gallery --fail-if-no-match test:cases --shard=${{ matrix.shard + 1 }}/${{ strategy.job-total }}
+        run: |
+          $shard = [int]$env:SHARD + 1
+          pnpm --filter @automovie/gallery --fail-if-no-match test:cases "--shard=$shard/$env:TOTAL"
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ strategy.job-total }}
