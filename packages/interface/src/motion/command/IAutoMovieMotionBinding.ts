@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocation } from "../../compiler/IAutoMovieCompilerLocation";
 import type { IAutoMovieMotionAckermannVehicleBinding } from "./IAutoMovieMotionAckermannVehicleBinding";
 import type { IAutoMovieMotionAgendaRoutesBinding } from "./IAutoMovieMotionAgendaRoutesBinding";
 import type { IAutoMovieMotionDraftCartBinding } from "./IAutoMovieMotionDraftCartBinding";
@@ -15,7 +16,10 @@ import type { IAutoMovieMotionVehicleCourseBinding } from "./IAutoMovieMotionVeh
 import type { IAutoMovieMotionMovementBinding } from "./movement/IAutoMovieMotionMovementBinding";
 
 /** One named value or declaration reference for a program occurrence. */
-export type IAutoMovieMotionBinding =
+export type IAutoMovieMotionBinding = {
+  /** Overrides the enclosing action site for this input. Omit for an unlocated host value. */
+  readonly location?: IAutoMovieCompilerLocation;
+} & (
   | IAutoMovieMotionPlacementInput
   | IAutoMovieMotionAckermannVehicleBinding
   | IAutoMovieMotionAgendaRoutesBinding
@@ -30,4 +34,5 @@ export type IAutoMovieMotionBinding =
   | IAutoMovieMotionMovementBinding
   | IAutoMovieMotionScalarInput
   | IAutoMovieMotionSecondsInput
-  | IAutoMovieMotionSelectorInput;
+  | IAutoMovieMotionSelectorInput
+);

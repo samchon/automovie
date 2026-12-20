@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMoviePerformanceReader } from "../IAutoMoviePerformanceReader";
 import type { IAutoMovieMotionBinding } from "./IAutoMovieMotionBinding";
@@ -35,5 +36,9 @@ export interface IAutoMovieMotionPlan {
       readonly performance?: IAutoMoviePerformanceReader.ISource;
       readonly onEvent?: (event: IAutoMovieMotionEmitOutput) => void;
     },
-  ): IAutoMovieResult<readonly IAutoMovieMotionOutput[], IAutoMovieMotionProgramError, readonly IAutoMovieMotionOutput[] | null>;
+  ): IAutoMovieResult<
+    readonly IAutoMovieMotionOutput[],
+    IAutoMovieCompilerLocated<IAutoMovieMotionProgramError>,
+    readonly IAutoMovieMotionOutput[] | null
+  >;
 }

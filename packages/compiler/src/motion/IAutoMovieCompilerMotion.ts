@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocated,
   IAutoMovieCompilerResult,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
@@ -74,8 +75,7 @@ export declare namespace IAutoMovieCompilerMotion {
   /** Resolve the current caller chain on both native and structural failures. */
   type IFinding = IAutoMovieCompilerFinding | IPlacedError;
 
-  interface IPlacedError extends IAutoMovieMotionError,
-    Pick<IAutoMovieCompilerFinding, "sources" | "segments" | "iterations"> {}
+  type IPlacedError = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
 
   /** A diagnostic row grants no playback or publication rights. */
   interface IOutcome {

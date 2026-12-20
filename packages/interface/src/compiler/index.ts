@@ -1,5 +1,6 @@
 export type * from "./AutoMovieCompilerFindingKind";
 export type * from "./AutoMovieCompilerSide";
+export type * from "./IAutoMovieCompilerLocated";
 export type * from "./IAutoMovieCompilerLocation";
 export type * from "./IAutoMovieCompilerNode";
 export type * from "./IAutoMovieCompilerOwner";

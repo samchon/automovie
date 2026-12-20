@@ -180,14 +180,21 @@ const program = compiler.motion.program(bell);
 if (program.success) {
   program.value.bind([actor], { performance: session });
   // A five-second hold must refuse on the hold axis with the authored range.
-  const refusal = program.value.bind([actor, { type: "seconds", name: "hold", value: 5 }], { performance: session });
-  if (!refusal.success) refusal.errors.map(error => error.occurrence);
+  for (const file of ["a.ts", "b.ts"]) {
+    const refusal = program.value.bind([
+      actor, { type: "seconds", name: "hold", value: 5, location: { ...location, file } },
+    ], { performance: session });
+    if (!refusal.success)
+      refusal.errors.map(error => [error.occurrence, error.sources, error.source?.sources, error.feasible]);
+  }
 }
 const prepared = compiler.motion.prepare(session, {
   frames: [{ performer: "a", type: "display-site", path: ["indexTip"] }],
 });
 if (!prepared.success) {
-  prepared.errors.map(error => error.domain === "motion" ? error.axis : error.segments);
+  prepared.errors.map(error => error.domain === "motion"
+    ? [error.axis, error.source?.sources, error.source?.iterations]
+    : error.segments);
   prepared.value?.read({ filmSecond: 0 });
 }
 if (prepared.success) {

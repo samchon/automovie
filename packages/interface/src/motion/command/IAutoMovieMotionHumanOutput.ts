@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanPrepared } from "../human/performance/IAutoMovieMotionHumanPrepared";
@@ -14,7 +15,7 @@ export interface IAutoMovieMotionHumanOutput {
   /** Result in the producing law’s original units and failure policy. */
   readonly value: IAutoMovieResult<
     IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
+    IAutoMovieCompilerLocated<IAutoMovieMotionError>,
     IAutoMovieMotionHumanPrepared | null
   >;
 }
