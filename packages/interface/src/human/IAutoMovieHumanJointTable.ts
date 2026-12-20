@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
+import type { AutoMovieHumanPoseChannel } from "./rig/AutoMovieHumanPoseChannel";
 
 /**
  * Sourced anatomical constraints in the shared skeleton's joint order.
@@ -24,13 +25,17 @@ export namespace IAutoMovieHumanJointTable {
 
   /** A measured direction with independent range and effort evidence. */
   export interface IAxis {
-    /** Positive clinical rotation. */
-    readonly channel: "flexion" | "abduction" | "twist";
+    /** Named authoring coordinate including side, distinct from the rig axis. */
+    readonly path: AutoMovieHumanPoseChannel;
+    readonly channel: "flexion" | "abduction" | "twist" | "forward" | "lateral";
+    readonly unit: "deg" | "mm";
+    /** Clinical value at rig rest. An omitted angle and explicit zero can differ. */
+    readonly neutral: number;
     /** Positive unit axis in joint-local canonical rest. */
     readonly direction: IAutoMovieVector3;
     /** Source for the axis only. */
     readonly source: string;
-    /** Inclusive degrees. Absence supplies no range verdict. */
+    /** Inclusive limits in this axis's unit. Absence supplies no range verdict. */
     readonly range?: {
       readonly min: number;
       readonly max: number;
@@ -44,24 +49,21 @@ export namespace IAutoMovieHumanJointTable {
 
   /** One directional bound, with its own domain of applicability. */
   export interface ILimit {
-    /** Torque magnitude in N m. */
-    readonly torque: number;
+    /** Magnitude and unit of the measured effort for this direction. */
+    readonly magnitude: number;
+    readonly unit: "N m" | "N";
     /** Measurement protocol and applicable population. */
     readonly protocol: string;
     /** Reference locating the measured bound. */
     readonly source: string;
   }
 
-  /** A sourced angular relation, expressed in clinical coordinates. */
+  /** A compiler-owned relation with one or more named clinical inputs. */
   export interface ICoupling {
-    /** Input joint. */
-    readonly driver: AutoMovieHumanJointName;
-    /** Input clinical channel. */
-    readonly from: IAxis["channel"];
-    /** Driven clinical channel of the enclosing joint. */
-    readonly to: IAxis["channel"];
-    /** Degrees of output per degree of input. */
-    readonly ratio: number;
+    readonly inputs: readonly [AutoMovieHumanPoseChannel, ...AutoMovieHumanPoseChannel[]];
+    readonly output: AutoMovieHumanPoseChannel;
+    /** Pose-dependent intervals and linked travel remain distinct. */
+    readonly quantity: "range" | "coordinate";
     /** Reference for this relation. */
     readonly source: string;
   }

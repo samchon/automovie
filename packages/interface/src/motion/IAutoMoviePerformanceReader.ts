@@ -3,6 +3,7 @@ import type { IAutoMovieInteractionEvent } from "../cinematics";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
 import type { IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
+import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
 import type { IAutoMovieMesh } from "../model";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production";
@@ -133,6 +134,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly root: IAutoMovieRigidTransform;
     /** Null for rigid objects without an articulated pose. */
     readonly motion: IAutoMovieMotionSample | null;
+    /** Full clinical coordinates and anatomical transforms without drawing the skin. */
+    readonly clinical: { readonly pose: IAutoMovieHumanPose; readonly projection: IAutoMovieHumanPoseProjection } | null;
     /** Null at a discontinuity with no unique rate. */
     readonly velocity: IAutoMovieVector3 | null;
     /** World radians per film second. Null at an unresolved two-sided limit. */

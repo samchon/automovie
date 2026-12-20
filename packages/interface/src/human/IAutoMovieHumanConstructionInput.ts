@@ -1,7 +1,6 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieConstructionRealization } from "../construction";
 import type { IAutoMovieHumanInput } from "./IAutoMovieHumanInput";
-import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPreparedSkinJaw";
 
 /** One skin demand. Changing detail leaves joint placement unchanged. */
 export interface IAutoMovieHumanConstructionInput extends IAutoMovieCompilerNode {
@@ -26,8 +25,8 @@ export interface IAutoMovieHumanConstructionInput extends IAutoMovieCompilerNode
   /** Omitted overrides retain the piece tolerance. */
   readonly eyeGrid?: Readonly<Record<string, IAutoMovieConstructionRealization.IFaceGrid>>;
   readonly mouth?: IAutoMovieHumanConstructionInput.IMouth;
-  /** Omit when there are no registered jaw observations. */
-  readonly jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
+  /** Omission retains the conic construction. Unsupported cage regions refuse. */
+  readonly construction?: "conic" | "cage";
   /** Contact demands the material chart and self-contact regions. */
   readonly detail: "draw" | "coordinates" | "contact";
 }

@@ -1,23 +1,28 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentSection } from "../garment";
+import type { IAutoMovieRigidTransform } from "../geometry";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type {
+  AutoMovieHumanJointName,
+  AutoMovieHumanPoseChannel,
   IAutoMovieGarmentWearer,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanJointTable,
+  IAutoMovieHumanPoseProjection,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
 } from "../human";
 import type { IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { IAutoMovieBodyMeasure } from "../skeleton";
+import type { AutoMovieSkinJoint, IAutoMovieBodyMeasure } from "../skeleton";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
+import type { IAutoMovieMesh } from "./IAutoMovieMesh";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
@@ -92,19 +97,45 @@ export interface IAutoMovieModelProducts {
   readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
 
   /** Neutral observations and rig products. A skeleton needs no skin. */
-  readonly anthropometry: IAutoMovieHumanBodyMeasures;
+  readonly anthropometry: {
+    readonly [Name in keyof IAutoMovieHumanBodyMeasures]:
+      | { readonly type: "observed"; readonly value: IAutoMovieHumanBodyMeasures[Name] }
+      | { readonly type: "estimated"; readonly value: IAutoMovieHumanBodyMeasures[Name]; readonly source: string }
+      | { readonly type: "missing"; readonly reason: string };
+  };
   readonly measure: IAutoMovieBodyMeasure;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
   readonly jointTable: IAutoMovieHumanJointTable;
+  /** Evaluate the selected control against this pose, including related axes. */
+  readonly control: {
+    readonly path: AutoMovieHumanPoseChannel;
+    readonly unit: "deg" | "mm";
+    readonly neutral: number;
+    readonly minimum: number;
+    readonly maximum: number;
+    readonly source: string;
+  };
+  readonly kinematics: IAutoMovieHumanPoseProjection;
+  /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
-  readonly skin: IAutoMovieHumanPreparedSkin;
+  readonly skin: IAutoMovieModelProducts.ISkin;
 
   /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
+  /** Posed draw copy and per-layer coverage before any renderer-specific upload. */
+  readonly dressed: {
+    readonly body: readonly IAutoMovieMesh[];
+    readonly layers: readonly IAutoMovieModelProducts.ILayer[];
+    readonly coverage: readonly {
+      readonly mesh: string;
+      readonly triangle: number;
+      readonly layers: readonly string[];
+    }[];
+  };
 
   /** Physical material at the requested part. */
   readonly surface: AutoMovieModelMaterial;
@@ -145,6 +176,31 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /**
+   * One anatomical rig, with a separate bind per shape and detail. Coordinate
+   * and contact products must be explicitly available for their respective reads.
+   */
+  export interface ISkin extends Pick<IAutoMovieHumanPreparedSkin,
+    "model" | "bodyMesh" | "eyeMeshes" | "mouthMeshes" | "constructionDiagnostics" | "pieceDiagnostics"
+  > {
+    readonly skeleton: IAutoMovieHumanSharedSkeleton;
+    readonly bind: string;
+    readonly joints: readonly {
+      readonly joint: AutoMovieSkinJoint;
+      readonly pivot: AutoMovieHumanJointName;
+      readonly inverseBind: IAutoMovieRigidTransform;
+    }[];
+    /** Every render row has one physical source. Never weld by proximity. */
+    readonly meshes: readonly {
+      readonly mesh: string;
+      readonly part: string;
+      readonly rows: readonly number[];
+      readonly physicalVertices: readonly number[];
+      readonly corrections: readonly string[];
+    }[];
+    readonly coordinates: Pick<IAutoMovieHumanPreparedSkin, "coordinate" | "locate"> | null;
+  }
+
   export interface ILayer {
     readonly id: string;
     readonly cut: IAutoMovieGarmentCut;

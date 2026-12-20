@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieDressing,
+  IAutoMovieHumanInput,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -11,6 +13,36 @@ declare const draw: IAutoMovieModelDraw<"height">;
 declare const rim: IAutoMovieModelDeclaration;
 const location = { file: "parts.ts", line: 1, column: 1 };
 const compiler = new AutoMovieCompiler();
+declare const original: IAutoMovieHumanInput;
+declare const wearer: IAutoMovieHumanInput;
+declare const garment: IAutoMovieDressing.ILayer;
+declare const chord: number;
+const contact = {
+  type: "skin", id: "contact", location, human: wearer, construction: "conic",
+  detail: "contact", chord, piecesChord: chord,
+} as const;
+const dressing = {
+  type: "dressing", id: "uniform", location, wearer: contact,
+  layers: [{ ...garment, cutFor: original, at: { type: "section", name: "waist" } }],
+} satisfies IAutoMovieDressing;
+const pose = { legs: { left: { knee: { flexion: 90 } } } };
+compiler.model.product(wearer, { type: "control", path: "legs.left.knee.rotation", pose });
+compiler.model.product(wearer, {
+  type: "kinematics", pose, joints: ["atlas", "leftScapula", "leftMidfoot", "leftToe2Distal"],
+});
+const measures = compiler.model.product(wearer, { type: "anthropometry" });
+if (measures.success)
+  for (const measure of Object.values(measures.value))
+    if (measure.type === "missing") measure.reason satisfies string;
+    else if (measure.type === "estimated") measure.source satisfies string;
+const skin = compiler.model.product(contact, { type: "skin" });
+if (skin.success) skin.value.joints.map(joint => [joint.pivot, joint.inverseBind]);
+const dressed = compiler.model.product(dressing, { type: "dressed", pose });
+if (dressed.success) dressed.value.coverage.map(row => [row.mesh, row.triangle, row.layers]);
+// @ts-expect-error A dressing query needs the selected layers and wearer.
+compiler.model.product(wearer, { type: "dressed", pose });
+// @ts-expect-error A control query cannot silently substitute an unrecognized channel.
+compiler.model.product(wearer, { type: "control", path: "legs.left.knee.unknown", pose });
 const height = { dimension: "height", location } as const;
 const tee = {
   type: "model", id: "tee", name: "tee", location, draw, physics: null,

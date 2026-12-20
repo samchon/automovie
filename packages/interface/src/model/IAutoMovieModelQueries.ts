@@ -4,6 +4,7 @@ import type {
   IAutoMovieDeclaration,
 } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieHumanJointName, AutoMovieHumanPoseChannel, IAutoMovieHumanPose } from "../human";
 import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 import type { IAutoMovieModelPublication } from "./IAutoMovieModelPublication";
 import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
@@ -45,6 +46,9 @@ export namespace IAutoMovieModelQueries {
 
   /** Additional inputs required by the state or material being measured. */
   export interface IArguments {
+    readonly control: { readonly path: AutoMovieHumanPoseChannel; readonly pose: IAutoMovieHumanPose };
+    readonly kinematics: { readonly pose: IAutoMovieHumanPose; readonly joints?: readonly AutoMovieHumanJointName[] };
+    readonly dressed: { readonly pose: IAutoMovieHumanPose };
     readonly section: { readonly name: string };
     readonly cut: { readonly dressing?: IAutoMovieCompilerSelection<"dressing"> };
     readonly surface: { readonly part: string };
@@ -57,13 +61,13 @@ export namespace IAutoMovieModelQueries {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "anthropometry" | "measure" | "skeleton" | "jointTable" | "polygon"
+    Name extends "anthropometry" | "measure" | "skeleton" | "jointTable" | "polygon" | "kinematics" | "control"
       ? IInput<"human">
       : Name extends "skin"
         ? IInput<"skin">
         : Name extends "cut"
           ? IInput<"garment">
-          : Name extends "wearer" | "section" | "layers"
+          : Name extends "wearer" | "section" | "layers" | "dressed"
             ? IInput<"dressing">
             : ISource | IAutoMovieModelPublication;
 
