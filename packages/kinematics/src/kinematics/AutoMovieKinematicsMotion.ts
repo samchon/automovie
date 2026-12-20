@@ -13,6 +13,7 @@ import { judgeCondition } from "../internal/audit/judgeCondition";
 import { prepareClip } from "../internal/clip/prepareClip";
 import { presentation } from "../internal/effect-runtime/presentation";
 import { pinStance } from "../internal/motion-planting/pinStance";
+import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { garment } from "../internal/playback/garment";
@@ -48,6 +49,7 @@ export namespace AutoMovieKinematicsMotion {
       const { simulate, simulation } = bindSimulation(request);
       return {
         inspection: { ...AutoMoviePhysicsInspection, simulation },
+        frame,
         validatePose,
         prepareRig,
         preparePlayback,
