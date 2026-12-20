@@ -17,7 +17,7 @@ const MEETING_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
       type: "world",
       transform: {
         position: { x: 0, y: 1, z: 1.815 },
-        rotation: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
       },
     },
     roles: [
@@ -30,6 +30,14 @@ const MEETING_HIGH_FIVE = [
   { performer: "ana", action: "mt-highfive-ana", role: "initiator", side: "right" },
   { performer: "ben", action: "mt-highfive-ben", role: "responder", side: "right" },
 ] as const;
+
+const MEETING_HIGH_FIVE_AT = {
+  type: "world" as const,
+  transform: {
+    position: { x: 0, y: 1.65, z: 1.815 },
+    rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
+  },
+};
 
 const MEETING: SceneBuild.Composition = {
   version: 1,
@@ -77,6 +85,7 @@ const MEETING: SceneBuild.Composition = {
             participants: MEETING_HIGH_FIVE,
             role: "initiator",
             width: 0.08,
+            at: MEETING_HIGH_FIVE_AT,
           },
           anchor: "mt-highfive-ana",
         },
@@ -147,6 +156,7 @@ const MEETING: SceneBuild.Composition = {
             participants: MEETING_HIGH_FIVE,
             role: "responder",
             width: 0.08,
+            at: MEETING_HIGH_FIVE_AT,
           },
           anchor: "mt-highfive-ben",
         },

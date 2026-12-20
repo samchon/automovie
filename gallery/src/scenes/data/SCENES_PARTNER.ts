@@ -173,7 +173,7 @@ const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
       type: "world",
       transform: {
         position: { x: 0, y: 1, z: 0 },
-        rotation: { x: -0.5, y: 0.5, z: 0.5, w: 0.5 },
+        rotation: { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0, w: 0 },
       },
     },
     roles: [
@@ -191,7 +191,7 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
       type: "world",
       transform: {
         position: { x: -0.23, y: 1, z: 0.305 },
-        rotation: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
       },
     },
     roles: [
