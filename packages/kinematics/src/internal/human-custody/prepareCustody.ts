@@ -198,11 +198,13 @@ export function prepareCustody(
           return motionFailure("motion.custody", "conflict", prop ?? null, "a free hand",
             "The hand already grips " + other.prop + ".");
       }
-      if (!item && prop && prop !== performer && take === false && timing.performers.includes(prop)) {
+      // A handle on another performer follows that body by default.
+      // Only staged props may transfer to the gripping hand.
+      if (!item && prop && prop !== performer && take !== true && timing.performers.includes(prop)) {
         const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
           "No placement is available for the moving station.");
-        const grasp = prepareGrasp(context, part.props, undefined, at, custody, contacts, terminal);
+        const grasp = prepareGrasp(context, { ...part.props, take: false }, undefined, at, custody, contacts, terminal);
         return grasp.success ? done : grasp;
       }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
