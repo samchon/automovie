@@ -30,7 +30,8 @@ export function humanTrunkQuadrantOnMidline(
   const xiNext: number = humanTrunkQuadrant(
     next,
     humanTrunkQuadrantSquare(s, side),
-  )[0];
+    0,
+  );
   const sign: number = side === "front" ? 1 : -1;
   const [f0, , f2]: [number, number, number] = folded
     ? humanTrunkQuadrantFold(s, side, 0)

@@ -31,7 +31,8 @@ export function humanTrunkQuadrantOnWidest(
     const xi: number = humanTrunkQuadrant(
       share,
       humanTrunkQuadrantSquare(s, side),
-    )[0];
+      0,
+    );
 
     // Near the widest point zeta = 1 - c xi^2 / 2, so z = w - w c xi^2 / 2
     // and the curvature is w c / d^2.

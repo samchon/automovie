@@ -23,7 +23,8 @@ export function humanTrunkQuadrantBase(
   const xi: number = humanTrunkQuadrant(
     zeta,
     humanTrunkQuadrantSquare(s, side),
-  )[0];
+    0,
+  );
   const sign: number = side === "front" ? 1 : -1;
 
   return [
