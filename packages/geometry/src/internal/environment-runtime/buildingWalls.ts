@@ -13,7 +13,28 @@ import { environmentOutline } from "./environmentOutline";
 // rings put the room on the right and the wall's outward +Z on the left.
 export function buildingWalls(
   entry: string, building: IAutoMovieEnvironmentBuilding, level: IAutoMovieEnvironmentLevel,
-) {
+): {
+  rooms: Map<string, IAutoMovieVector3[][]>;
+  walls: {
+    a: IAutoMovieEnvironmentPlanPoint;
+    b: IAutoMovieEnvironmentPlanPoint;
+    from: string;
+    to: string | null;
+    length: number;
+    thickness: number;
+    finish: IAutoMovieEnvironmentFinish;
+  }[];
+  find: (ref: IAutoMovieEnvironmentWallReference) => {
+    a: IAutoMovieEnvironmentPlanPoint;
+    b: IAutoMovieEnvironmentPlanPoint;
+    from: string;
+    to: string | null;
+    length: number;
+    thickness: number;
+    finish: IAutoMovieEnvironmentFinish;
+  }[];
+  inset: (id: string, ring: IAutoMovieVector3[], side?: number) => IAutoMovieVector3[];
+} {
   type Point = IAutoMovieEnvironmentPlanPoint;
   interface IRun {
     a: Point; b: Point; from: string; to: string | null; length: number;
