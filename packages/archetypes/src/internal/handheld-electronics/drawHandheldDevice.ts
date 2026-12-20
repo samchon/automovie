@@ -7,7 +7,8 @@ import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/Aut
 import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 
-/** Select a complete device including its measured mass. */ export function drawHandheldDevice(
+/** Select a complete device including its measured mass. */
+export function drawHandheldDevice(
   kind: AutoMovieArchetypeDevice.Kind,
   params: Omit<AutoMovieArchetypeDevice.IParams, "kind">,
   seed: number | undefined,

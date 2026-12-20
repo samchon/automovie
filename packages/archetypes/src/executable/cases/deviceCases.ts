@@ -92,27 +92,27 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
 /** The devices' cases. */
 export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
   "device-dispatch-phone-screen": {
-    create: () => AutoMovieArchetypeDevice.create({ kind: "phone" }, 1),
+    create: () => AutoMovieArchetypeDevice.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 95, column: 19 },  kind: "phone" }, 1),
     promises: screenPromises("body", { axis: "z", side: "max" }),
   },
   "device-phone-screen": {
-    create: () => AutoMovieArchetypePhone.create({}, 1),
+    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 99, column: 19 }, }, 1),
     promises: screenPromises("body", { axis: "z", side: "max" }),
   },
   "device-tablet-wifi-screen": {
-    create: () => AutoMovieArchetypeTablet.create({ model: "wifi" }, 1),
+    create: () => AutoMovieArchetypeTablet.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 103, column: 19 },  model: "wifi" }, 1),
     promises: screenPromises("body", { axis: "z", side: "max" }),
   },
   "device-tablet-cellular-screen": {
-    create: () => AutoMovieArchetypeTablet.create({ model: "cellular" }, 1),
+    create: () => AutoMovieArchetypeTablet.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 107, column: 19 },  model: "cellular" }, 1),
     promises: screenPromises("body", { axis: "z", side: "max" }),
   },
   "device-camera-grIII-screen": {
-    create: () => AutoMovieArchetypeCamera.create({ model: "grIII" }, 1),
+    create: () => AutoMovieArchetypeCamera.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 111, column: 19 },  model: "grIII" }, 1),
     promises: screenPromises("body", { axis: "z", side: "min" }),
   },
   "device-camera-x100vi-screen": {
-    create: () => AutoMovieArchetypeCamera.create({ model: "x100vi" }, 1),
+    create: () => AutoMovieArchetypeCamera.create({ location: { file: "src/executable/cases/deviceCases.ts", line: 115, column: 19 },  model: "x100vi" }, 1),
     promises: screenPromises("body", { axis: "z", side: "min" }),
   },
   "device-laptop-air13-screen": {

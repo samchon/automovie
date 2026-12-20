@@ -129,7 +129,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "device",
           AutoMovieArchetypeDevice.KINDS,
           (kind: AutoMovieArchetypeDevice.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeDevice.create({ kind }),
+            AutoMovieArchetypeDevice.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 132, column: 13 },  kind }, 1),
         ),
         ...archetypeCaptureKinds(
           "smoking",

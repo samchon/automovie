@@ -130,7 +130,7 @@ export function declareCamera(
           align: { z: "min" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
-        width: { operator: "*", left: 0.6, right: { operator: "-", left: { dimension: "width" }, right: thickness } },
+        width: { operator: "*", left: 0.6, right: { dimension: "width" } },
         depth: { operator: "*", left: 0.8, right: { dimension: "height" } },
       },
     ],
