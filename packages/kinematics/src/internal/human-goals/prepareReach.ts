@@ -188,11 +188,16 @@ export function prepareReach(
     (target?.type === "world" && (effector.surface ?? "palm") === "palm") ||
     (target?.type === "site" && target.entity !== undefined && effector.surface === "grip" &&
       context.declarations.get(target.entity)?.fixed && !context.props.drives?.has(target.entity)));
+  const keyed = elbow?.type === "preset" && !repeat && !enteredWrist && !held &&
+    stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand") &&
+    prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&
+    back === end && release < end;
   const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer || world) &&
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free ? { arrival: prepared[0]!.start, release, fixed: offer || world,
+    freeArm: free || keyed ? { arrival: prepared[0]!.start, release, fixed: !keyed && (offer || world),
+      stages: keyed ? prepared : undefined,
       base: (instant) => context.base(performer, instant) } : undefined,
     at(instant, owner) {
       const t = instant.filmSecond;

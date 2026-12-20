@@ -26,15 +26,27 @@ export function prepareFreeReach(
     return result.success ? result.value.pose : undefined;
   }
   const entry = base({ filmSecond: start });
-  const exit = base({ filmSecond: end, side: "left" });
+  const exit = release === end ? entry : base({ filmSecond: end, side: "left" });
   if (!entry || !exit) return;
   const first = boundary({ filmSecond: arrival });
-  const last = arrival === release ? first : boundary({ filmSecond: release, side: "left" });
-  // Preserve the original requested path and its diagnostic for an unavailable goal.
-  if (!first || !last) return;
+  if (!first) return;
   const side = limb === "leftArm" ? "left" : "right";
   const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first);
-  const leave = prepareArmPath(side, resolve, release, end, last, exit.motion?.pose);
-  const read = (time: number) => time < arrival ? enter : time > release ? leave : undefined;
-  return Object.assign(read, { spans: freeArm.fixed ? [enter, leave] : undefined });
+  const spans = [enter];
+  const stages = freeArm.stages ?? [{ start: arrival, end: release }];
+  let pose = first;
+  for (const [index, stage] of stages.entries()) {
+    const next = stages[index + 1];
+    const until = next?.start ?? end;
+    if (stage.end === until) continue;
+    const last = stage.start === stage.end ? pose : boundary({ filmSecond: stage.end, side: "left" });
+    const to = next ? boundary({ filmSecond: until }) : exit.motion?.pose;
+    // Preserve the requested path and its diagnostic for any inadmissible key.
+    if (!last || (next && !to)) return;
+    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to));
+    if (to) pose = to;
+  }
+  const read = (time: number) => spans.find((span) =>
+    (span.start < time || span.start === start) && (time < span.end || (release < end && span.end === end)));
+  return Object.assign(read, { spans: freeArm.fixed ? spans : undefined });
 }

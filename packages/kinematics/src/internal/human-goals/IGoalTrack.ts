@@ -9,10 +9,12 @@ import type {
 } from "@automovie/interface";
 
 export interface IGoalTrack {
-  /** The arm is free before and after a single held frame. */
+  /** The arm is free outside the stated contact spans. */
   readonly freeArm?: {
     /** The held target is fixed in world coordinates. */
     readonly fixed?: boolean;
+    /** Further contacts separated by unconstrained reaches, in film seconds. */
+    readonly stages?: readonly { readonly start: number; readonly end: number }[];
     readonly arrival: number;
     readonly release: number;
     base(instant: Reader.IInstant): Reader.ISubject | undefined;

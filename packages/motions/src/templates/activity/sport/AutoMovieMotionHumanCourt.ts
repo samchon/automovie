@@ -153,8 +153,8 @@ export namespace AutoMovieMotionHumanCourt {
         return AutoMovieMotionHumanReach.arm({
           side, recourse: [], elbow: { type: "preset", preset: "akimbo" },
           stages: [
-            { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", touch: true },
-            { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", touch: true },
+            { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", end: "ready", touch: true },
+            { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", end: "stroke", touch: true },
             { type: "goal", goal: palm(side, keys.strokeEnd, props.prop, false), start: "strokeEnd", end: "relax" },
           ],
           back: "end",
