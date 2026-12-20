@@ -2,6 +2,7 @@ import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieModelBand,
+  IAutoMovieModelFigures,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
@@ -783,7 +784,7 @@ export namespace AutoMovieArchetypeCart {
    * horse, so the cart fits the horse `AutoMovieArchetypeHorse` builds.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>>
   > = {
     trolley: {
       length: AutoMovieArchetypeBand.metres(1.15, 1.15, SOURCES.trolley, true),

@@ -8,10 +8,6 @@ export function createArchetypeBand(
   source: string,
   provisional?: boolean,
 ): IAutoMovieModelBand {
-  if (minimum > maximum)
-    throw new Error(
-      `A band runs from its least to its greatest value: ${minimum} to ${maximum} (${source})`,
-    );
   return {
     minimum,
     maximum,

@@ -1,61 +1,60 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelBand, IAutoMovieModelFigures } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, test } from "vitest";
 
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBand } from "./AutoMovieArchetypeBand";
 
-describe("AutoMovieArchetypeBand", (): void => {
-  test("records an inclusive band with its unit, source and provisional mark", (): void => {
-    const band = AutoMovieArchetypeBand.of("N", 10, 20, "a measured range", true);
-    assert.deepEqual(band, {
-      minimum: 10,
-      maximum: 20,
-      unit: "N",
-      source: "a measured range",
-      provisional: true,
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function publish(length: IAutoMovieModelBand | IAutoMovieModelFigures<"length">) {
+  return compiler.model.compile({
+    type: "model",
+    id: "block",
+    location: { file: "src/models/core/AutoMovieArchetypeBand.test.ts", line: 13, column: 10 },
+    name: "block",
+    draw: { family: "block", seed: 1, units: { length: "m" }, bands: { length } },
+    parts: [{
+      id: "block",
+      shape: { type: "box", width: { dimension: "length" }, height: 1, depth: 1 },
+      color: "#975632",
+    }],
+    connections: [{ parent: { part: null }, child: { part: "block" } }],
+    physics: null,
+  });
+}
+
+test("the compiler preserves the unit and source of a fixed band", () => {
+  const fixed = AutoMovieArchetypeBand.metres(0.5, 0.5, "a fixed value");
+  const { model } = requireArchetypeFixture(publish(fixed));
+  assert.equal(model.dimensions.length, 0.5);
+  assert.deepEqual(model.provenance.bands.length, {
+    minimum: 0.5, maximum: 0.5, unit: "m", source: "a fixed value",
+  });
+});
+
+test("the compiler refuses reversed and provisional measurements", () => {
+  for (const band of [
+    AutoMovieArchetypeBand.of("m", 2, 1, "reversed"),
+    AutoMovieArchetypeBand.metres(2, 1, "reversed"),
+    AutoMovieArchetypeBand.metres(1, 2, "unsupported estimate", true),
+  ]) {
+    const result = publish(band);
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ path }) => path.includes("length")));
+  }
+});
+
+test("spans observed lengths, skips missing lengths and accepts enclosing bounds", () => {
+  const rows = { a: { length: 1.2 }, b: {}, c: { length: 1.6 }, d: {} };
+  for (const bounds of [{}, { least: 1, most: 2 }]) {
+    const figures = AutoMovieArchetypeBand.across(rows, "length", "read rows", bounds);
+    assert.deepEqual(requireArchetypeFixture(publish(figures)).model.provenance.bands.length, {
+      minimum: bounds.least ?? 1.2, maximum: bounds.most ?? 1.6, unit: "m", source: "read rows",
     });
-    const fixed = AutoMovieArchetypeBand.metres(0.5, 0.5, "a fixed value");
-    assert.equal(fixed.minimum, 0.5);
-    assert.equal(fixed.maximum, 0.5);
-    assert.equal(fixed.unit, "m");
-    assert.equal(fixed.provisional, undefined);
-  });
-
-  test("refuses a reversed band", (): void => {
-    assert.throws(() => AutoMovieArchetypeBand.of("m", 2, 1, "reversed"));
-    assert.throws(() => AutoMovieArchetypeBand.metres(2, 1, "reversed"));
-  });
-
-  test("spans read figures and skips rows without the dimension", (): void => {
-    const band = AutoMovieArchetypeBand.across(
-      {
-        a: { length: 1.2 },
-        b: {},
-        c: { length: 1.6 },
-        d: {},
-      },
-      "length",
-      "read rows",
-    );
-    assert.equal(band.minimum, 1.2);
-    assert.equal(band.maximum, 1.6);
-    assert.equal(band.unit, "m");
-    assert.equal(band.provisional, true);
-    assert.equal(band.source, "read rows");
-  });
-
-  test("admits a stated end only when it does not exclude a read figure", (): void => {
-    const rows = { a: { length: 1.2 }, b: { length: 1.6 } } as const;
-    const extended = AutoMovieArchetypeBand.across(rows, "length", "fixed ends", {
-      least: 1,
-      most: 2,
-    });
-    assert.equal(extended.minimum, 1);
-    assert.equal(extended.maximum, 2);
-    assert.throws(() =>
-      AutoMovieArchetypeBand.across(rows, "length", "excluded", { least: 1.5 }),
-    );
-    assert.throws(() =>
-      AutoMovieArchetypeBand.across({}, "length", "no read figure"),
-    );
-  });
+  }
+  assert.ok(!publish(AutoMovieArchetypeBand.across(rows, "length", "excluded", { least: 1.5 })).success);
+  assert.ok(!publish(AutoMovieArchetypeBand.across({}, "length", "empty")).success);
 });

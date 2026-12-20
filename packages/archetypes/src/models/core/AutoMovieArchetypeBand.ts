@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelFigures,
 } from "@automovie/interface";
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { createArchetypeBand } from "../../internal/seeded-parameters/createArchetypeBand";
 
@@ -26,7 +25,6 @@ export namespace AutoMovieArchetypeBand {
    * @param provisional Pass `true` to record an estimate or a secondary source.
    *   The marker is omitted otherwise.
    * @returns The band record, ready for an applicable dimension.
-   * @throws {Error} If the endpoints are reversed.
    */
   export function of(
     unit: AutoMovieModelUnit,
@@ -46,7 +44,6 @@ export namespace AutoMovieArchetypeBand {
    * @param source Reference or measurement supporting the interval.
    * @param provisional Pass `true` to mark an estimate or secondary source.
    * @returns The corresponding metre band.
-   * @throws {Error} If the endpoints are reversed.
    */
   export function metres(
     minimum: number,
@@ -59,7 +56,7 @@ export namespace AutoMovieArchetypeBand {
 
   /**
    * State a metre band by the read figures it spans: the records that give none
-   * borrow the least and the most of those that do. The band is provisional.
+   * borrow the least and the most of those that do. The compiler verifies the observations.
    *
    * @param rows The read records, each holding the figure under `dimension` or
    *   not.
@@ -67,23 +64,20 @@ export namespace AutoMovieArchetypeBand {
    * @param source Reference or measurement supporting the interval.
    * @param fixed An end the source states itself, in metres, in place of the
    *   one the figures give.
-   * @returns The corresponding metre band.
-   * @throws {Error} If no figure is read, a figure is not finite, or a stated
-   *   end leaves a read figure out.
+   * @returns The unprocessed observations.
    */
   export function across<Dimension extends string>(
     rows: IAutoMovieModelFigures<Dimension>["rows"],
     dimension: Dimension,
     source: string,
     fixed: Pick<IAutoMovieModelFigures<Dimension>, "least" | "most"> = {},
-  ): IAutoMovieModelBand {
-    return AutoMovieCoreModelCompiler.band({
+  ): IAutoMovieModelFigures<Dimension> {
+    return {
       rows,
       dimension,
       unit: "m",
       source,
       ...fixed,
-      provisional: true,
-    });
+    };
   }
 }
