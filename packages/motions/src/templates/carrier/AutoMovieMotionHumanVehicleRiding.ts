@@ -204,6 +204,60 @@ export namespace AutoMovieMotionHumanVehicleRiding {
       [{ type: "gripOn", props: { target: handle, side: hand, time: "handleHeld", take: false } }]);
   }
 
+  /** Seated transfer from the floor to a stopped motorcycle's footrests. */
+  export interface IMountSeated {
+    /** Stopped carrier and its load-bearing saddle. */
+    on: string;
+    seat: string;
+    /** Footrest and inner-thigh contact sites on each side. */
+    feet: Record<AutoMovieHumanSide, string>;
+    flanks: Record<AutoMovieHumanSide, string>;
+    /** Seconds on the ground before both soles leave, zero for immediate departure. */
+    leave: number;
+    /** Positive seconds in transit and then in supported contact before riding. */
+    transfer: number;
+    dwell: number;
+    /** Sole clearance in metres during the transfer. */
+    lift: number;
+  }
+
+  /** Keep the pelvis seated while both soles leave the ground and settle on their pegs. */
+  export function mountSeated(p: IMountSeated): Play {
+    const site = (name: string): IAutoMovieMotionFrameTargetSite =>
+      ({ type: "site", entity: p.on, site: name });
+    const leave = p.leave === 0 ? "start" : "leave";
+    const legs = (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+      { effector: { type: "foot", side, point: "sole" }, end: leave, lift: p.lift },
+      { effector: { type: "foot", side, point: "sole" }, target: site(p.feet[side]), start: "land" },
+      {
+        effector: { type: "region", region: side === "left" ? "thighInnerLeft" : "thighInnerRight" },
+        target: site(p.flanks[side]), start: "land",
+      },
+    ];
+    return {
+      name: "mountSeated",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "mount", operation: "support" },
+        parts: [], policy: { decisive: "land" },
+      },
+      binding: {
+        timing: { phases: [
+          ...(leave === "start" ? [] : [{ name: "start", length: p.leave, fixed: true }]),
+          { name: leave, length: p.transfer, fixed: true },
+          { name: "land", length: p.dwell, fixed: true },
+        ] },
+        operands: { mount: Base.support<string>({
+          balance: "free", ends: "seated",
+          contacts: [
+            { effector: { type: "pelvis", point: "seat" }, target: site(p.seat) },
+            ...legs("left"), ...legs("right"),
+          ],
+        }) },
+      },
+    };
+  }
+
   /** Follow the carrier's own lean astride rigid pegs. */
   export function rideMotorcycle(p: IHandlebarRide): Play {
     return bars("rideMotorcycle", "astride", p);

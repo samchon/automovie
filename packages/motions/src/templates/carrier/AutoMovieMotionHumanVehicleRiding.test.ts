@@ -139,3 +139,22 @@ test("seat, rigid pegs and moving grips share a single ten-second ride", () => {
     assert.equal(grip.props.take, false);
   }
 });
+test("a stopped mount separates floor departure, peg contact and the seated dwell", () => {
+  const mount = AutoMovieMotionHumanVehicleRiding.mountSeated({
+    on: "bike", seat: "seat", feet: { left: "pegL", right: "pegR" },
+    flanks: { left: "tankL", right: "tankR" },
+    leave: 0.2, transfer: 0.5, dwell: 0.3, lift: 0.1,
+  });
+  const part = mount.binding.operands?.mount;
+  assert.ok(part?.type === "support" && part.props.contacts);
+  assert.deepEqual(part.props.contacts.map((c) => [c.start, c.end, c.target, c.lift]), [
+    [undefined, undefined, SITE("bike", "seat"), undefined],
+    [undefined, "leave", undefined, 0.1],
+    ["land", undefined, SITE("bike", "pegL"), undefined],
+    ["land", undefined, SITE("bike", "tankL"), undefined],
+    [undefined, "leave", undefined, 0.1],
+    ["land", undefined, SITE("bike", "pegR"), undefined],
+    ["land", undefined, SITE("bike", "tankR"), undefined],
+  ]);
+});
+
