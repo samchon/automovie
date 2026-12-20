@@ -10,6 +10,15 @@ import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPrepa
 export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
   readonly type: "human";
   readonly parameters: IAutoMovieHumanInput.IParameters;
+  /**
+   * Independently measured body mass in kilograms.
+   *
+   * This observation supplies no age or population estimate. A mass prior
+   * must agree with it. Refuse a concurrent BMI prior.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly massKg?: number;
   /** Omission requests observed measurements only. Refuse missing required data. */
   readonly prior?: IAutoMovieHumanSurveyPrior;
   /**
