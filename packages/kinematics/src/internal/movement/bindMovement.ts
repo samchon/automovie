@@ -18,13 +18,12 @@ export function bindMovement(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   source: IEntityClock["source"],
-  stride?: IStrideClock,
-  ackermann: boolean = false,
+  options: { stride?: IStrideClock; dimensions?: IEntityClock.IInputs["dimensions"]; ackermann?: boolean } = {},
 ): IAutoMovieResult<IAutoMovieMotionMoved.IBody, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null> {
   type Finding = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
   const errors: Finding[] = [];
   let entity: IAutoMovieEntity | null = null;
-  let inputs: IEntityClock.IInputs = {};
+  let inputs: IEntityClock.IInputs = { dimensions: options.dimensions };
   if (source.type === "entity" || source.type === "vehicle") {
     const flight = source.type === "entity" && source.course?.type === "flight" ? source.course : undefined;
     for (const [i, drive] of (source.travels ?? []).entries()) {
@@ -39,8 +38,9 @@ export function bindMovement(
       }
     }
   }
-  if (source.type === "legged" && source.tempo !== undefined && !(Math.abs(source.tempo) <= 1))
-    errors.push(movementFinding(occurrence, "body.tempo", source.tempo, "Tempo must be between -1 and 1."));
+  const tempo = source.type === "footfalls" ? source.body.tempo : source.type === "legged" ? source.tempo : undefined;
+  if (tempo !== undefined && !(Math.abs(tempo) <= 1))
+    errors.push(movementFinding(occurrence, "body.tempo", tempo, "Tempo must be between -1 and 1."));
   if (source.model) {
     const { id, target, scope } = source.model;
     const ref = { id, target, scope };
@@ -49,7 +49,7 @@ export function bindMovement(
       for (const error of model.errors)
         errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));
     } else entity = model.value;
-    if (model.success && source.type === "legged") {
+    if (model.success && source.type === "legged" && !inputs.dimensions) {
       const result = request.model.product(ref, { type: "dimensions" });
       if (result.success) inputs = { dimensions: result.value };
       else for (const error of result.errors)
@@ -60,7 +60,7 @@ export function bindMovement(
       if (result.success) {
         const gear = result.value;
         inputs = { gear };
-        if (ackermann && gear.type !== "ackermann")
+        if (options.ackermann && gear.type !== "ackermann")
           errors.push(movementFinding(occurrence, "vehicle", gear.type, "The drive requires Ackermann steering."));
         if (gear.type === "ackermann" || gear.type === "differential") {
           const bones = new Set(entity?.rig.bones.map((row) => row.bone));
@@ -81,7 +81,7 @@ export function bindMovement(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
-  const clock = prepareMovementClock(source, inputs.dimensions?.withersHeight, stride);
+  const clock = prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
   if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence,
     "movement", source.type, "No supported clock for the requested course, gait or joint schedule.", "service")] };
   try {

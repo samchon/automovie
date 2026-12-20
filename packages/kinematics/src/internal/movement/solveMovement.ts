@@ -17,7 +17,8 @@ export function solveMovement(
 ): IAutoMovieMotionMovementOutput {
   if (movement.type === "group" && movement.spacing.type === "coupled")
     return bindTrain(request, occurrence, movement.spacing);
-  if (movement.type !== "entity" && movement.type !== "vehicle" && movement.type !== "legged")
+  if (movement.type !== "entity" && movement.type !== "vehicle" &&
+      movement.type !== "legged" && movement.type !== "footfalls")
     return { type: "movement", occurrence, value: { success: false, value: null,
       errors: [movementFinding(occurrence, "movement", movement.type, "Unsupported movement law.", "service")] } };
   const result = bindMovement(request, occurrence, movement);

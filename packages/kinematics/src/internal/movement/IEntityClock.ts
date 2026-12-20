@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovementEntity,
-  IAutoMovieMotionMovementGait,
+  IAutoMovieMotionMovementLegged,
   IAutoMovieMotionMovementVehicle,
   IAutoMovieModelProducts,
   IAutoMovieVector3,
@@ -14,7 +14,7 @@ import type { IRoute } from "./IRoute";
 import type { IStrideClock } from "./IStrideClock";
 
 export interface IEntityClock {
-  readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle | IAutoMovieMotionMovementGait>;
+  readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle | IAutoMovieMotionMovementLegged>;
   readonly route?: IRoute;
   readonly stride?: IStrideClock;
   readonly start: number;

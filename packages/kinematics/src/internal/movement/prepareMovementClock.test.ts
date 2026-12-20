@@ -44,6 +44,25 @@ const gait: Omit<IAutoMovieMotionMovementGait, "model"> = {
     } } },
 };
 
+test("a measured footfall clock needs neither a model nor a ground reader", () => {
+  const { trajectory, table } = gait;
+  const clock = prepareMovementClock({ type: "footfalls", trajectory, table, body: { hip: 1, withers: 1 } });
+  assert.ok(clock?.stride);
+  const body = bindEntity(clock, null);
+  assert.ok(body);
+  const { cycle } = publishFootfalls(clock.stride);
+  assert.equal(cycle.when(-1), 30);
+  assert.equal(cycle.when(10), 40);
+  assert.equal(cycle.when(11), Infinity);
+  assert.equal(cycle.period(40), Infinity);
+  assert.deepEqual(clock.stride.stances.at(-1), { effector: "b", count: 11, stride: 9, start: 40, end: 40.25 });
+  assert.equal(body.instants.find((event) => event.name === "leftDiagonalOn9")?.time, 40);
+  for (const time of [41, 33.5, 29, 33.5]) {
+    assert.equal(body.pose(time).root.position.z, cycle.turns(time));
+    assert.equal(body.cycles[0]!.phase(time), cycle.phase(time));
+  }
+});
+
 test("the stance keeps its world contact during root travel and the swing clears the plane", () => {
   const animal = rig();
   for (const id of ["a", "b"]) {

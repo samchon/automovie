@@ -33,18 +33,23 @@ export function prepareStridePose(
     if (!read) return null;
     limbs.push(read);
   }
-  function pose(t: number): Pose {
+  function support(t: number) {
     const targets = limbs.map((read) => read(t));
     let drop: number = 0;
     for (const target of targets) {
       if (!target) throw new RangeError("A stance lies beyond the limb reach.");
       drop = Math.max(drop, target.sink);
     }
+    const frame = sampleRoute(clock.route, t).frame;
+    const root = { ...frame, position: { ...frame.position, y: floor - drop } };
+    return { root, targets, drop };
+  }
+  function pose(t: number): Pose {
+    const { root, targets, drop } = support(t);
     const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
     for (const target of targets) if (!target!.apply(drop, links))
       throw new RangeError("No shared body height reaches every contact.");
-    const root = sampleRoute(clock.route, t).frame;
-    return { root: { ...root, position: { ...root.position, y: floor - drop } }, links: { ...links }, travels: {} };
+    return { root, links: { ...links }, travels: {} };
   }
-  return pose;
+  return { pose, root: (t: number) => support(t).root };
 }

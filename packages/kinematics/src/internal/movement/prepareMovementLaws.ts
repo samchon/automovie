@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IProgramServices } from "../program/IProgramServices";
+import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { bindMovement } from "./bindMovement";
 import { movementFinding } from "./movementFinding";
@@ -20,6 +21,7 @@ export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgra
   interface ITiming {
     readonly source: Context.IData<Timing.IValue>;
     readonly clock: IStrideClock;
+    readonly dimensions?: IEntityClock.IInputs["dimensions"];
   }
   const timings = new Map<IAutoMovieMotionOutput, ITiming>();
   return (command, occurrence, input, slot) => {
@@ -41,27 +43,28 @@ export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgra
           return { type, occurrence, value: { success: false, value: null, errors: [
             movementFinding(occurrence, "body.tempo", tempo, "Tempo must be between -1 and 1."),
           ] } };
-        let withers: number | undefined;
+        let dimensions: IEntityClock.IInputs["dimensions"];
         if (source.type === "measured") {
-          if (!(source.body.hip > 0 && source.body.withers > 0))
+          if (!(source.body.hip > 0 && source.body.withers > 0) ||
+              !Number.isFinite(source.body.hip) || !Number.isFinite(source.body.withers))
             return { type, occurrence, value: { success: false, value: null, errors: [
               movementFinding(occurrence, "body", source.body, "Positive hip and withers heights are required."),
             ] } };
-          withers = source.body.withers;
         } else {
           const { id, target, scope } = source.model;
           const dims = request.model.product({ id, target, scope }, { type: "dimensions" });
           if (!dims.success) return { type, occurrence, value: { success: false, value: null,
             errors: dims.errors.map((error) => movementFinding(occurrence, "model", error.value, error.reason, "parameter", error)) } };
-          withers = dims.value.withersHeight;
+          dimensions = dims.value;
         }
-        const clock = prepareStrideClock(source, tempo, withers);
+        const clock = prepareStrideClock(source, tempo,
+          source.type === "measured" ? source.body.withers : dimensions?.withersHeight);
         if (!clock) return { type, occurrence, value: { success: false, value: null, errors: [
           movementFinding(occurrence, "timing", law.timing, "No measured clock supports this course and gait.", "service"),
         ] } };
         const output: IAutoMovieMotionLeggedFootfallsOutput = { type, occurrence,
           value: { success: true, value: publishFootfalls(clock) } };
-        timings.set(output, { source, clock });
+        timings.set(output, { source, clock, dimensions });
         return output;
       }
       case "leggedFootfalls":
@@ -86,7 +89,7 @@ export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgra
         }
         const result = bindMovement(request, occurrence, {
           type: "legged", model, ground, table: source.table, trajectory: source.trajectory, ...posture,
-        }, clock);
+        }, { stride: clock, dimensions: data.dimensions });
         if (!result.success) return { type, occurrence, value: result };
         const body = result.value;
         if (!body.entity) return null;
@@ -101,7 +104,7 @@ export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgra
         const result = bindMovement(request, occurrence, {
           type: "vehicle", model: vehicle.model,
           guide: { type: "trajectory", trajectory: course.trajectory, surface: course.surface, slips: course.slips },
-        }, undefined, true);
+        }, { ackermann: true });
         if (!result.success) return { type: law.type, occurrence, value: { success: false, value: null,
           errors: result.errors.map((error) => ({
             domain: "constraint" as const, kind: "physics" as const, severity: "error" as const,

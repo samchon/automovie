@@ -16,7 +16,7 @@ export function prepareStrideClock(
   source: Timing.ICourse, tempo: number | undefined, withers?: number,
 ): IStrideClock | null {
   const { table, trajectory } = source;
-  if (source.cues?.length || (source.seed !== undefined && tempo === undefined) ||
+  if (source.cues?.length || source.transition || (source.seed !== undefined && tempo === undefined) ||
       table.order.length !== 1 || !table.limbs.length || !(table.reference > 0) ||
       !(Math.abs(tempo ?? 0) <= 1)) return null;
   const scale: number = table.scaling === "absolute" ? 1 : Math.sqrt(withers! / table.reference);
@@ -68,11 +68,16 @@ export function prepareStrideClock(
   const strides: Legged.IStride[] = [];
   const stances: Legged.IStance[] = [];
   const instants: Legged.IPlan["instants"] = [];
-  for (let index: number = 0; index < count; ++index) {
+  // The first reference stance is already planted at entry. At a whole
+  // number of periods the final touchdown still belongs to the last stride.
+  for (let index: number = 0; index <= count; ++index) {
     const from: number = start + index * period;
-    const to: number = start + (index + 1) * period;
-    if (!(to > from && to <= Number.MAX_VALUE)) return null;
-    strides.push({ index, start: from, end: to, gait: name, lead: "left", settled: 1, footfalls, pairs });
+    if (from > end) break;
+    if (from < end) {
+      const to: number = start + (index + 1) * period;
+      if (!(to > from && to <= Number.MAX_VALUE)) return null;
+      strides.push({ index, start: from, end: to, gait: name, lead: "left", settled: 1, footfalls, pairs });
+    }
     for (const foot of footfalls) {
       const on: number = from + foot.touchdown * period;
       if (on > end) continue;
@@ -83,8 +88,8 @@ export function prepareStrideClock(
       stances.push({ effector, count: index + 1, stride, start: on, end: off });
       instants.push({ name: effector + "On" + (index + 1), time: on });
       if (off <= end) instants.push({ name: effector + "Off" + (index + 1), time: off });
-      for (const pair of pairs) if (pair.fore === effector)
-        instants.push({ name: pair.side + (pair.type === "diagonal" ? "DiagonalOn" : "LateralOn") + index, time: on });
+      if (index || foot.touchdown) for (const pair of pairs) if (pair.fore === effector)
+        instants.push({ name: pair.side + (pair.type === "diagonal" ? "DiagonalOn" : "LateralOn") + stride, time: on });
     }
   }
   stances.sort((x, y) => x.start - y.start);

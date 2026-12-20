@@ -18,7 +18,11 @@ export function prepareMovementClock(
   if ("type" in source.trajectory || source.lameness || source.figures?.length || source.breath ||
       source.footing || source.pull || source.attention?.length || source.twitches?.length ||
       source.tail || source.lean || source.ground?.type === "layer") return null;
-  const stride = timing ?? prepareStrideClock({ ...source, trajectory: source.trajectory }, source.tempo, withers);
+  const measured = source.type === "footfalls" ? source.body : undefined;
+  if (measured && (!(measured.hip > 0 && measured.withers > 0) || source.ground || source.neck ||
+    !Number.isFinite(measured.hip) || !Number.isFinite(measured.withers))) return null;
+  const stride = timing ?? prepareStrideClock({ ...source, trajectory: source.trajectory },
+    measured?.tempo ?? source.tempo, measured?.withers ?? withers);
   if (!stride) return null;
   return { start: stride.start, end: stride.end, instants: stride.instants, source,
     channels: [], route: stride.route, stride };

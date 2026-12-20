@@ -17,10 +17,10 @@ import { channelValue } from "./channelValue";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareStridePose } from "./prepareStridePose";
 import { prepareWheels } from "./prepareWheels";
-import { publishFootfalls } from "./publishFootfalls";
 import { routeIndex } from "./routeIndex";
 import { sampleMove } from "./sampleMove";
 import { sampleRoute } from "./sampleRoute";
+import { strideCycle } from "./strideCycle";
 
 const zero = { x: 0, y: 0, z: 0 };
 const origin = { position: zero, rotation: { ...zero, w: 1 } };
@@ -86,7 +86,7 @@ export function bindEntity(
   }
   function root(time: number): Frame {
     const t = limit(time);
-    if (stride) return stride(t).root;
+    if (stride) return stride.root(t);
     if (wheels) return wheels.root(t);
     if (clock.route) return sampleRoute(clock.route, t).frame;
     if (course?.type === "translation") return {
@@ -147,14 +147,14 @@ export function bindEntity(
   }
   function pose(time: number): Pose {
     const t: number = limit(time);
-    if (stride) return stride(t);
+    if (stride) return stride.pose(t);
     const travels = values(t);
     if (wheels) return wheels.pose(t, travels);
     return { root: root(time), links: {}, travels: { ...travels } };
   }
   return {
     start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
-    cycles: wheels?.cycles ?? (clock.stride ? [publishFootfalls(clock.stride).cycle] : []),
+    cycles: wheels?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
