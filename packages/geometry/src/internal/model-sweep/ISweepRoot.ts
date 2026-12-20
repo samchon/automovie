@@ -1,9 +1,10 @@
 import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 
-// A point or a single root strictly between adjacent binary64 parameters.
+// A certified boundary, with tighter rational bounds for phase conversion.
 export interface ISweepRoot {
   readonly low: number;
   readonly high: number;
   readonly equation?: string;
   readonly exact?: IMotionKeyFraction;
+  readonly refined?: readonly [IMotionKeyFraction, IMotionKeyFraction];
 }

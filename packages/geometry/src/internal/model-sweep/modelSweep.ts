@@ -77,10 +77,10 @@ export function modelSweep(
   // its ancestor rigidly and a stationary support has no carrier at all.
   const base: ReturnType<typeof pose> = pose(fixed);
   const sweeps: Map<string, Sweep> = new Map();
-  for (const { id, axes } of driven) {
+  for (const { id, parent, axes } of driven) {
     if (held.has(id)) {
       const site = base.affordances.find((a) => a.id === id);
-      if (!site || !site.rides || site.rides !== record.joints.find((joint) => joint.id === id)?.parent)
+      if (!site || !site.rides || site.rides !== parent)
         return issues.fail(producer, "uncertain", ["start", id], "Missing posed joint frame.", id);
       frames.set(id, site.frame);
     }
@@ -101,7 +101,9 @@ export function modelSweep(
 
   let first: ISweepRoot | null = null;
   let winner: string | null = null;
-  const pending: [ISweepRoot, string, number][] = [];
+  let winningObstacle: number = -1;
+  const pending: [ISweepRoot, number, number][] = [];
+  let winningPart: number = -1;
   for (const [index, part] of record.model.parts.entries()) {
     if (!Object.hasOwn(record.links, part.id)) continue;
     const carrier: string | undefined = carriers.get(record.links[part.id]!);
@@ -118,12 +120,14 @@ export function modelSweep(
           const entry: ISweepRoot | null = sweeps.get(carrier)!(box, obstacle);
           if (!entry) continue;
           if (shape.kind !== "box" || request.obstacles[i]!.kind !== "box") {
-            pending.push([entry, part.id, i]);
+            pending.push([entry, index, i]);
             continue;
           }
           if (!first || compareSweepRoots(entry, first) < 0) {
             first = entry;
             winner = part.id;
+            winningObstacle = i;
+            winningPart = index;
           }
           if (first.high === 0) break;
         } catch (error) {
@@ -134,11 +138,26 @@ export function modelSweep(
     }
     if (first?.high === 0) break;
   }
-  for (const [entry, part, i] of pending)
-    if (!first || entry.low <= first.high)
-      uncertain(part, i, `The enclosing boxes can meet from phase ${entry.low}.`);
+  for (const [entry, index, i] of pending) {
+    const part: string = record.model.parts[index]!.id;
+    try {
+      const order: number = first ? compareSweepRoots(entry, first) : -1;
+      if (order < 0 || (order === 0 && index < winningPart))
+        uncertain(part, i, `The enclosing boxes can meet from phase ${entry.low}.`);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      uncertain(part, i, error.message);
+    }
+  }
   if (issues.errors.length) throw issues;
-  return first && winner !== null ? { type: "sweep", phase: sweepFraction(first), part: winner } : clear;
+  if (!first || winner === null) return clear;
+  try {
+    return { type: "sweep", phase: sweepFraction(first), part: winner };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    uncertain(winner, winningObstacle, error.message);
+    throw issues;
+  }
 
   function resolve(key: "start" | "end"): State {
     try {

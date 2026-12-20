@@ -77,6 +77,13 @@ test("a suspended obstacle intersects only the interior of the turn", (): void =
   assert.ok(through.value.phase !== null && nclose(through.value.phase, 50 / 95, Number.EPSILON));
 });
 
+test("a short turn retains its contact phase when both angles nearly equal the contact angle", (): void => {
+  const step: number = 2 ** -47; // One binary64 step at 45 degrees.
+  const hit = lid().read(run(45 + step, 45 - step, block(0, 0.75, 1, 1.5)));
+  assert.ok(hit.success);
+  assert.equal(hit.value.phase, 0.5);
+});
+
 test("both hinge stops and independent obstacle faults are reported in request order", (): void => {
   const invalid = block(0, 1, 1, 0);
   const [bad, empty, good] = lid().batch([run(96, -1, invalid, invalid), run(96, 0), run(95, 0)]);
@@ -122,15 +129,29 @@ test("a grazing slide distinguishes the next representable positive gap", (): vo
   assert.equal(inside.value.phase, 0.25);
 });
 
+test("a skew cube meets the slider on an edge cross axis", (): void => {
+  // FCL ae86ecde test/test_fcl_box_box.cpp:420-447. The two unit
+  // cubes meet when their centres differ by (1, 0, 1). The slider
+  // first covers 1/8 m of its 4 m stroke.
+  const cube = block(1.125, 1, 1);
+  const s: number = Math.sin(Math.PI / 8);
+  const c: number = Math.cos(Math.PI / 8);
+  cube.transform.rotation = { x: -s * s, y: -s * c, z: c * s, w: c * c };
+  const hit = slide(["upper", "lower"]).read(run(0, 4, cube));
+  assert.ok(hit.success && hit.value.phase !== null);
+  assert.ok(nclose(hit.value.phase, 1 / 32, Number.EPSILON));
+});
+
 test("a proxy can prove clearance but cannot hide an earlier unresolved contact", (): void => {
   const r = slide(["lower", "upper"]);
   const shape: IAutoMoviePhysicalShape = { kind: "sphere", id: "ball", material: "wood", radius: 0.5,
     transform: block(3, 1, 0).transform };
-  const [early, late, clear] = r.batch([run(0, 4, block(4, -1, 0), shape), run(0, 4, shape, block(2, -1, 0)),
-    run(0, 4, { ...shape, transform: block(3, 1, 2).transform })]);
-  assert.ok(!early.success && late.success && clear.success);
+  const [early, late, clear, tie] = r.batch([run(0, 4, block(4, -1, 0), shape), run(0, 4, shape, block(2, -1, 0)),
+    run(0, 4, { ...shape, transform: block(3, 1, 2).transform }), run(0, 4, shape, block(3, -1, 0))]);
+  assert.ok(!early.success && late.success && clear.success && tie.success);
   assert.equal(early.errors[0]!.kind, "uncertain");
   assert.deepEqual(early.errors[0]!.segments, ["obstacles", 1]);
   assert.equal(late.value.phase, 0.25);
   assert.equal(clear.value.phase, null);
+  assert.equal(tie.value.part, "lower");
 });

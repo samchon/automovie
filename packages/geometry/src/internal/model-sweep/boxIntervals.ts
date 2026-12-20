@@ -1,13 +1,13 @@
 import {
   type IMotionKeyFraction as F, MOTION_KEY_ONE, MOTION_KEY_ZERO,
   addMotionKeyFractions as add, divideMotionKeyFractions as divide,
-  integerMotionKeyCoefficients, roundMotionKeyFraction as round,
+  roundMotionKeyFraction as round,
   scaleMotionKeyFraction as scale, subtractMotionKeyFractions as sub,
 } from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
-import { primitive } from "../exact-polynomials/solveUnitPolynomialRoots/primitive";
 import { compareSweepRoots as compare } from "./compareSweepRoots";
 import type { ISweepRoot } from "./ISweepRoot";
+import { sweepQuadraticRoot } from "./sweepQuadraticRoot";
 
 // Closed intervals retain isolated tangencies. For each directed axis the
 // centre projection must be <= the sum of absolute half-edge projections.
@@ -94,9 +94,7 @@ export function boxIntervals(
     if (roots.atStart === 0) spans.push([zero, zero]);
     for (const root of roots.interior) {
       if (root.count !== 1) throw new RangeError(`Unresolved roots in [${root.start}, ${root.end}]`);
-      const boundary: ISweepRoot = { low: root.start, high: root.end,
-        equation: primitive(integerMotionKeyCoefficients(p[2].numerator < 0n
-          ? p.map((x: F): F => scale(x, -1n)) : p)).join(",") };
+      const boundary: ISweepRoot = sweepQuadraticRoot(p, root);
       spans.push([sign < 0 ? left : boundary, boundary]);
       sign = root.after;
       left = boundary;
