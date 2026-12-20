@@ -79,6 +79,15 @@ export function strikeTrack(
   const drive: Vector = Q.rotateVector(target.value.rotation, direction);
   const velocity: Vector = V.scale(drive, speed);
   const live: boolean = goal.target.type !== "world" && goal.track !== "frozen";
+  // Keep the signed arc, including turns larger than half a revolution.
+  // three.js 7817146 src/math/Quaternion.js:378-389 and
+  // test/unit/src/math/Quaternion.tests.js:417-438.
+  const normal: Vector | undefined = swing ? V.cross(Q.rotateVector(hit.rotation, forward), drive) : undefined;
+  if (normal && !(V.length(normal) > 0))
+    return motionFailure("motion.strike", "range", action, "a swing plane",
+      "The leading direction is parallel to the shaft.", path);
+  const arc = normal && Q.prepareAxisAngle(normal);
+  const inverseHit: Quaternion | undefined = live ? Q.inverse(hit.rotation) : undefined;
   let chamber: Frame = entered;
   if (plan.windup || swing) {
     const place = plan.windup?.target && locate(plan.windup.target, { filmSecond: delivery });
@@ -88,8 +97,8 @@ export function strikeTrack(
         "A swing and a joint rotation both set the windup.", path);
     // For positive swing the point leads along drive. Rotate the shaft
     // backwards from impact about shaft x drive to recover the windup.
-    const rotation: Quaternion = swing
-      ? Q.multiply(Q.prepareAxisAngle(V.cross(Q.rotateVector(hit.rotation, forward), drive))(-swing), hit.rotation)
+    const rotation: Quaternion = arc && swing
+      ? Q.multiply(arc(-swing), hit.rotation)
       : plan.windup?.rotation ? Q.multiply(plan.windup.rotation, frame.rotation) : hit.rotation;
     chamber = { position: place ? place.value.position : entered.position, rotation };
     if (delivery === start && (V.distance(entered.position, chamber.position) !== 0 ||
@@ -113,10 +122,17 @@ export function strikeTrack(
   const onward = travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
   // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
   const position = V.prepareLerp(chamber.position, hit.position);
-  const attitude = Q.prepareSlerp(chamber.rotation, hit.rotation);
+  const attitude = arc && swing
+    ? (share: number): Quaternion => Q.multiply(arc((share - 1) * swing), hit.rotation)
+    : Q.prepareSlerp(chamber.rotation, hit.rotation);
   const finish: Frame = plan.feint === undefined
     ? { position: V.addScaled(hit.position, drive, follow), rotation: hit.rotation }
     : { position: position(plan.feint), rotation: attitude(plan.feint) };
+  if (![entered, chamber, hit, finish].every((pose: Frame) =>
+    [...Object.values(pose.position), ...Object.values(pose.rotation)].every(Number.isFinite)) ||
+      !Object.values(velocity).every(Number.isFinite))
+    return motionFailure("motion.strike", "range", action, "representable strike frames and speed",
+      "The stroke exceeds the available coordinate range.", path);
   let recovery: ((second: number) => Frame) | null = null;
   if (back !== undefined && turn < end) {
     const rest = joint({ filmSecond: back, side: "left" });
@@ -129,6 +145,7 @@ export function strikeTrack(
     point: { bone, side, effector: goal.effector, frame, axis: alignment === "shaft" ? "z" : "y", velocity },
     track: {
       performer, action, limb, start, end,
+      held: goal.effector.type === "held" ? goal.effector.prop : undefined,
       at(instant, owner) {
         const t: number = instant.filmSecond;
         if (t < start || t > end) return { success: true, value: null };
@@ -144,13 +161,19 @@ export function strikeTrack(
           const moving = live && goalFrame(context, goal.target, instant, owner);
           if (moving && !moving.success) return moving;
           const mark: Frame = moving ? landing(moving.value) : hit;
-          const tangent: Vector = moving ? V.scale(Q.rotateVector(moving.value.rotation, direction), speed) : velocity;
-          const [, , h01, h11] = Interpolation.cubicHermiteBasis((t - delivery) / duration, 0);
+          const [h00, , h01, h11] = Interpolation.cubicHermiteBasis((t - delivery) / duration, 0);
           const share: number = h01 * (plan.feint ?? 1);
-          const point: Vector = moving ? V.prepareLerp(chamber.position, mark.position)(share) : position(share);
+          // Release the live displacement with the Hermite start weight.
+          // Its value and derivative vanish at impact, so the carrier's
+          // speed cannot add to the requested world contact velocity.
+          const point: Vector = moving
+            ? V.addScaled(position(share), V.subtract(mark.position, hit.position), share * h00)
+            : position(share);
           pose = {
-            position: plan.feint === undefined ? V.addScaled(point, tangent, duration * h11) : point,
-            rotation: moving ? Q.prepareSlerp(chamber.rotation, mark.rotation)(share) : attitude(share),
+            position: plan.feint === undefined ? V.addScaled(point, velocity, duration * h11) : point,
+            rotation: moving && inverseHit
+              ? Q.multiply(Q.prepareSlerp(Q.identity(), Q.multiply(mark.rotation, inverseHit))(share * h00), attitude(share))
+              : attitude(share),
           };
         } else if (onward && t < turn) pose = { position: V.addScaled(hit.position, drive,
           onward((t - contact) / travel)), rotation: hit.rotation };

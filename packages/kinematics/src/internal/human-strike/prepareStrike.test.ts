@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { mergeGrips } from "../human-action/mergeGrips";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { initialCustody } from "../performance/initialCustody";
@@ -126,6 +127,12 @@ test("a thrust aims the measured point and keeps the same grip after the authore
   const locator = result.value.locators[0]!;
   assert.equal(locator.tool?.side, "right");
   assert.ok(locator.taken);
+  const guard: IGoalTrack = {
+    performer: "actor", action: "guard", limb: "rightArm", start: 0, end: 4,
+    transport: { prop: "blade", stop: 1 }, at: () => ({ success: true, value: null }),
+  };
+  const merged = mergeGrips([guard], result.value.arms);
+  assert.ok(nclose(merged[0]!.end, 1, precision));
   for (const time of [4, 2, 3, 2]) {
     const goal: Goal = read(result.value.arms[0]!, time);
     assert.ok(vclose(placed(goal, forward), down, precision));
@@ -165,6 +172,43 @@ test("a reached heel uses its ankle offset and a feint never publishes a hit", (
   assert.ok(shown.success);
   assert.ok(nclose(read(shown.value.arms[0]!, 2).point.y, -0.5, precision));
   assert.equal(shown.value.locators.length, 0);
+});
+
+test("a long swing follows the signed turn instead of reversing at a half revolution", () => {
+  const cut = blow({ start: "start", windupTime: "wind", swing: 270,
+    windup: { target: { type: "world", transform: origin } },
+    effector: { type: "held", prop: "blade", site: "edge" } });
+  const result = prepareStrike(snapshot({ row, parts: [cut,
+    { type: "custodyTool", props: { prop: "blade", tip: "point", from: "grip", edge: "edge" } },
+  ] }), context());
+  assert.ok(result.success);
+  const halfway: Goal = read(result.value.arms[0]!, 1.5);
+  assert.ok(vclose(Q.rotateVector(halfway.rotation!, forward),
+    { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2 }, precision));
+});
+
+test("live aim follows a lateral target without inheriting its speed at contact", () => {
+  const ctx: IGoalContext = context();
+  const moving: IGoalContext = {
+    ...ctx, actors: new Set(["actor", "partner"]),
+    base(id, instant) {
+      return id === "actor" ? actor() : { ...actor(), id,
+        root: { ...origin, position: { ...down, x: instant.filmSecond - 2 } } };
+    },
+  };
+  const target = { type: "root", entity: "partner" } as const;
+  const result = prepareStrike(snapshot({ row, parts: [blow({ target })] }), moving);
+  assert.ok(result.success);
+  const track: IGoalTrack = result.value.arms[0]!;
+  assert.ok(read(track, 1.5).point.x < 0);
+  assert.ok(vclose(read(track, 2).point, down, precision));
+  // A co-moving contact would drift one metre per second laterally.
+  // A zero lateral tangent gives at least quadratic decay in time.
+  const step: number = 1 / 16;
+  assert.ok(Math.abs(read(track, 2 - step).point.x) <= step * step);
+  const frozen = prepareStrike(snapshot({ row, parts: [blow({ target, tracking: "launch" })] }), moving);
+  assert.ok(frozen.success);
+  assert.ok(vclose(read(frozen.value.arms[0]!, 2).point, { ...down, x: -1 }, precision));
 });
 
 test("cutting one repeated thrust before impact preserves the tool and withholds that occurrence's permission", () => {
