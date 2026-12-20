@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieCompilerModel, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
+  IAutoMovieBodyMeasure, IAutoMovieCompilerFinding, IAutoMovieCompilerModel, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieModel, IAutoMovieModelDraw,
   IAutoMovieModelProducts, IAutoMovieModelPublication, IAutoMovieModelReader, IAutoMovieResult,
   IAutoMovieSuppliedModel,
@@ -15,6 +15,7 @@ import { modelForms } from "../model-form/modelForms";
 import { modelTangents } from "../model-tangents/modelTangents";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import type { IModelInput } from "./IModelInput";
+import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
@@ -24,6 +25,8 @@ import { modelAttempt } from "./modelAttempt";
 import { modelCut } from "./modelCut";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
+import { mountFrame } from "./mountFrame";
+import { planMount } from "./planMount";
 import { placeModel } from "./placeModel";
 import { modelState } from "./modelState";
 import { suppliedModel } from "./suppliedModel";
@@ -49,9 +52,12 @@ export function installModel(
       context.service("model." + input.demand.type,
         ({ record, demand }: typeof input) => modelProduct(record, demand), input)),
   });
-  const draw = registry.register<IAutoMovieModelDraw, IModelDraw, Finding, "content">({
+  const draw = registry.register<{
+    draw: IAutoMovieModelDraw; measured?: IModelMount["measured"];
+  }, IModelDraw, Finding, "content">({
     name: "model.draw", keying: "content",
-    execute: (context, key) => context.service("model.draw", drawModel, key.input),
+    execute: (context, key) => context.service("model.draw",
+      ({ draw, measured }: typeof key.input) => drawModel(draw, measured), key.input),
   });
   const form = registry.register<Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, "content">({
     name: "model.form", keying: "content",
@@ -118,7 +124,7 @@ export function installModel(
         }
         const tag = "target" in source ? source.target : source.type;
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
-          ["scene", "anthropometry", "measure", "skeleton", "jointTable", "kinematics", "control",
+          ["scene", "anthropometry", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
             "profile", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
             "section", "layers", "fit", "dressed"]
             .includes(demand.type)) return people().product(...args);
@@ -131,7 +137,7 @@ export function installModel(
       return modelAttempt("model.product", () => structuredClone(modelProduct(result.value, demand)));
     }
 
-    function resolve(source: Source | IAutoMovieModelPublication, seed?: number): Result<IModelRecord> {
+    function resolve(source: Source | IAutoMovieModelPublication, seed?: number, mounts: readonly string[] = []): Result<IModelRecord> {
       if (typeof source !== "string" && "key" in source) {
         const record = publications.get(source);
         if (!record || record.key !== source.key) return { success: false, value: null, errors: [
@@ -151,12 +157,70 @@ export function installModel(
         return request.run(site, (context) => supplied(context, { type: "content", input: { scene: scene.value } }));
       }
       const active = new Set<string>();
+      const initial = request.run<IModelRecord | IModelMount.IPlan, Finding>(site, (context) => {
+        if (tag === "model") {
+          const member = context.member("model", id, scope);
+          const attachment = member?.field("attachment")?.value;
+          if (member && attachment) return modelAttempt("model.attachment", () =>
+            planMount(context, member, scope, attachment));
+        }
+        return compileAt(context, tag === "supplied-model" ? "supplied-model" : "model", id, scope, typeof source === "string");
+      });
+      if (!initial.success) return initial;
+      if (!("wearer" in initial.value)) return { ...initial, value: initial.value };
+      const plan = initial.value;
+      const key = JSON.stringify([scope.map((item) => [item.type, item.id]), id]);
+      if (mounts.includes(key)) return request.run<IModelRecord, Finding>(site, () => ({
+        success: false, value: null, errors: [familyFinding("model.attachment", "cycle", ["attachment"], id,
+          "Cyclic wearer reference.", "Remove the recursive attachment.")],
+      }));
+      const mounted = resolveMount(plan);
+      if (!mounted.success) return mounted;
       return request.run<IModelRecord, Finding>(site, (context) =>
-        compileAt(context, tag === "supplied-model" ? "supplied-model" : "model", id, scope, typeof source === "string"));
+        compileAt(context, "model", id, scope, false, mounted.value));
+
+      function resolveMount(plan: IModelMount.IPlan): Result<IModelMount> {
+        const { wearer } = plan;
+        const measured: Partial<IAutoMovieBodyMeasure> = {};
+        if (wearer.target !== "human") {
+          const carrier = resolve(wearer, seed, [...mounts, key]);
+          if (!carrier.success) return carrier;
+          const { scene, joints, model } = carrier.value;
+          const bones = scene.skeleton?.bones ?? scene.entity?.rig.bones ?? joints;
+          return request.run(site, () => modelAttempt("model.attachment", () => ({
+            frame: mountFrame(plan, bones, model.affordances), measured,
+          })));
+        }
+        const humanSource = { target: "human", id: wearer.id, scope: wearer.scope } as const;
+        const rig = people().product(humanSource, { type: "humanoid" });
+        if (!rig.success) return rig;
+        for (const name of plan.names) {
+          const value = people().product(humanSource, { type: "bodyMeasure", name });
+          if (!value.success) return value;
+          measured[name] = value.value;
+        }
+        let surface: IAutoMovieModelProducts.IHumanoidSite | undefined;
+        if (plan.target === "site") {
+          if (!oriented(plan.id)) return request.run<IModelMount, Finding>(site, () => ({
+            success: false, value: null, errors: [familyFinding("model.attachment", "reference",
+              ["attachment", "id"], plan.id, "Unknown oriented Human site.", "Select a measured contact frame.")],
+          }));
+          const contact = people().product(humanSource, { type: "humanoidSite", site: plan.id });
+          if (!contact.success) return contact;
+          surface = contact.value;
+        }
+        return request.run(site, () => modelAttempt("model.attachment", () => ({
+          frame: mountFrame(plan, rig.value.skeleton.bones, [], surface), measured,
+        })));
+
+        function oriented(id: string): id is IAutoMovieCompilerModel.IHumanoidSite["site"] {
+          return id === "sternum" || /^(palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(id);
+        }
+      }
 
       function compileAt(
         context: IAutoMovieCompilerQueryContext, tag: "model" | "supplied-model", id: string,
-        scope: readonly IAutoMovieCompilerOwner[], fallback: boolean = false,
+        scope: readonly IAutoMovieCompilerOwner[], fallback: boolean = false, mount?: IModelMount,
       ): Relative<IModelRecord> {
         const key = JSON.stringify([scope.map((item) => [item.type, item.id]), tag, id]);
         if (active.has(key)) return { success: false, value: null, errors: [
@@ -166,7 +230,8 @@ export function installModel(
         if (member) {
           const raw = member.field("draw")!.value;
           const selected = draw(context, { type: "content",
-            input: raw.seed === undefined && seed !== undefined ? { ...raw, seed } : raw });
+            input: { draw: raw.seed === undefined && seed !== undefined ? { ...raw, seed } : raw,
+              ...(mount && { measured: mount.measured }) } });
           return modelAttempt("model.bind", (issues): IModelRecord => {
             let own: IModelDraw | null = null;
             try {
@@ -175,8 +240,8 @@ export function installModel(
               issues.collect(error, "model.draw", ["draw"]);
             }
             const bound: IModelInput = bindModel(context, member, scope, own,
-              (input, path, dependency) => issues.take(draw(context, { type: "content", input }), path, dependency),
-              issues);
+              (input, path, dependency) => issues.take(draw(context, { type: "content", input: { draw: input } }), path, dependency),
+              issues, mount?.frame);
             const children: Record<number, IModelRecord> = {};
             for (const [i, part] of bound.parts.entries()) {
               if (part.shape.type !== "assembly") continue;

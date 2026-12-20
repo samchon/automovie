@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelDeclaration,
   IAutoMovieModelDraw, IAutoMovieModelElement, IAutoMovieModelEntity, IAutoMovieModelFragment,
   IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelRepeat, IAutoMovieModelSite,
-  IAutoMovieModelVehicle,
+  IAutoMovieModelVehicle, IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -21,6 +21,7 @@ export function bindModel(
   draw: IModelDraw | null,
   resolve: (input: IAutoMovieModelDraw, path: readonly (string | number)[], id: string) => IModelDraw,
   issues: ModelIssues,
+  mount?: IAutoMovieTransform,
 ): IModelInput {
   type Path = readonly (string | number)[];
   let unresolved: boolean = false;
@@ -31,6 +32,7 @@ export function bindModel(
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
   for (const field of ["attachment", "bends"] as const) {
+    if (field === "attachment" && mount) continue;
     const value = member.field(field)?.value;
     if (value && (!Array.isArray(value) || value.length))
       issues.errors.push(familyFinding("model.bind", "unsupported", [field], null,
@@ -55,6 +57,7 @@ export function bindModel(
     ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin") } : {}),
     ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity") } : {}),
     ...(gear && active(gear, ["runningGear"]) ? { runningGear: bind<IAutoMovieModelVehicle>(gear, "runningGear") } : {}),
+    ...(mount && { mount }),
     ...(correction ? { correction } : {}),
   };
 

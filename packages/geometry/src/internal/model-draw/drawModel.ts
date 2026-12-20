@@ -1,5 +1,5 @@
 import type {
-  AutoMovieModelUnit, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
+  AutoMovieModelUnit, IAutoMovieBodyMeasure, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
   IAutoMovieModelConstraint, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelFigures,
   IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelReader, IAutoMovieResult,
 } from "@automovie/interface";
@@ -19,7 +19,9 @@ import { modelMeasure } from "./modelMeasure";
 
 // GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
 // Select active branches before resolving any dependent measurement.
-export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
+export function drawModel(
+  draw: IAutoMovieModelDraw, measured?: Readonly<Partial<IAutoMovieBodyMeasure>>,
+): IAutoMovieResult<
   IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] =
@@ -40,11 +42,25 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   const authored = new Map(Object.entries(draw.fixed ?? {}));
   const bounds = new Map(Object.entries(draw.limits ?? {}));
   const activeInputs: Set<string> = new Set();
-  for (const [axis, { name, option }] of chooseModelOptions(draw, random, errors)) {
+  for (const [key, source] of Object.entries(draw.wearer ?? {}).sort(compare)) {
+    const value = source && measured?.[source];
+    if (!source || !value || !(value > 0 && Number.isFinite(value)))
+      refuse(["wearer", key], "Missing positive wearer measurement.");
+    else if (draw.units[key] !== (source === "mass" ? "kg" : "m"))
+      refuse(["wearer", key], "Wrong unit for wearer measurement.");
+    else if (authored.get(key) !== undefined)
+      refuse(["wearer", key], "Wearer and fixed dimensions cannot share a provider.");
+    else {
+      authored.set(key, value);
+      activeInputs.add(key);
+    }
+  }
+  const choiceInput = measured ? { ...draw, fixed: Object.fromEntries(authored) } : draw;
+  for (const [axis, { name, option }] of chooseModelOptions(choiceInput, random, errors)) {
     options.set(axis, name);
     for (const [key, value] of Object.entries(option.fixed ?? {}).sort(compare)) {
       if (value === undefined) continue;
-      if (authored.get(key) !== undefined && authored.get(key) !== value)
+      if (Object.hasOwn(draw.wearer ?? {}, key) || (authored.get(key) !== undefined && authored.get(key) !== value))
         refuse(["choices", axis, "options", name, "fixed", key], "Conflicting authored measurements.");
       else authored.set(key, value);
       activeInputs.add(key);
@@ -69,6 +85,10 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
     const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(name);
     const limit: IAutoMovieModelLimit | undefined = bounds.get(name);
     const fixed: number | undefined = authored.get(name);
+    if (Object.hasOwn(draw.wearer ?? {}, name) && (spec || laws.has(name) || values.has(name) || narrows.has(name))) {
+      refuse(["wearer", name], "Wearer dimensions cannot have another provider.");
+      continue;
+    }
     if (limit && (spec || laws.has(name) || values.has(name))) {
       refuse(["limits", name], "A limit conflicts with another source for this measurement.");
       continue;

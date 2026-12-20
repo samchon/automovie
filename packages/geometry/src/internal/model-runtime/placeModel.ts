@@ -78,13 +78,18 @@ export function placeModel(
     }
   }
   if (issues.errors.length) throw issues;
-  if (input.origin || input.stands) {
+  const mount = input.mount;
+  if (input.origin || input.stands || mount) {
     const origin: IAutoMovieVector3 = input.origin ? anchor(input.origin).translation : { x: 0, y: 0, z: 0 };
     const shift: IAutoMovieVector3 = {
       x: -origin.x, y: input.stands ? -placementExtent(ordered.values()).min.y : 0, z: -origin.z,
     };
-    for (const item of ordered.values())
-      item.frame = { ...item.frame, translation: add(item.frame.translation, shift) };
+    const base: IAutoMovieTransform = { ...identity(), translation: shift };
+    const transform = mount ? compose(mount, base) : base;
+    // Keep local frames available to dependent anchors. Move each final frame once.
+    for (const [name, item] of ordered)
+      ordered.set(name, { ...item, frame: compose(transform, item.frame) });
+    return { input, placed: ordered, anchor: (a) => compose(transform, anchor(a)) };
   }
   return { input, placed: ordered, anchor };
 
@@ -131,8 +136,8 @@ export function placeModel(
     const link = connections.get(name);
     const shape: IAutoMovieModelShape = resolve(element.shape);
     if (shape.type === "skin") {
-      if (link || input.origin || input.stands)
-        throw new RangeError(`Skin ${name} requires model coordinates without a connection, origin or stands`);
+      if (link || input.origin || input.stands || input.mount)
+        throw new RangeError(`Skin ${name} requires model coordinates without a connection, mount, origin or stands`);
       if (element.mass !== undefined || element.share !== undefined || element.density !== undefined)
         throw new RangeError(`Skin ${name} cannot carry mass`);
       const item: IModelPlacement = { element, forms: [skinForm(shape, place, anchor)], frame: identity() };

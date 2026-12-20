@@ -167,3 +167,22 @@ test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass
   for (const diameter of [0.024, 2.11])
     assert.ok(!drawModel({ ...trial, fixed: { diameter } }).success);
 });
+
+test("wearer dimensions remain measured through laws, options and unit checks", (): void => {
+  const draw: IAutoMovieModelDraw = {
+    family: "bracer", units: { radius: "m", diameter: "m", mass: "kg" },
+    wearer: { radius: "forearmRadius", mass: "mass" },
+    laws: { diameter: { operator: "*", left: 2, right: { dimension: "radius" } } },
+  };
+  const measurements = { forearmRadius: 0.04, mass: 73 };
+  const result = drawModel(draw, measurements);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.dimensions, { radius: 0.04, diameter: 0.08, mass: 73 });
+  assert.ok(!drawModel(draw).success);
+  assert.ok(!drawModel({ ...draw, fixed: { radius: 0.04 } }, measurements).success);
+  assert.ok(!drawModel({ ...draw, units: { ...draw.units, mass: "m" } }, measurements).success);
+  const result2 = drawModel({ ...draw, seed: 3, choices: { size: { options: {
+    measured: {}, other: { fixed: { radius: 0.04 } },
+  } } } }, measurements);
+  assert.ok(result2.success && result2.value.provenance.models.size === "measured");
+});

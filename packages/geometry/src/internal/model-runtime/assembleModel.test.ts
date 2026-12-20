@@ -12,6 +12,7 @@ import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
 import { modelAttempt } from "./modelAttempt";
 import { modelProduct } from "./modelProduct";
+import { mountFrame } from "./mountFrame";
 import { modelReader } from "./modelReader";
 import { suppliedModel } from "./suppliedModel";
 
@@ -578,4 +579,21 @@ test("nested images cannot silently replace a project texture", (): void => {
   assert.throws(() => compile({ ...panel, parts: [...panel.parts, {
     id: "copy", shape: panel.parts[0]!.shape, material: "leaf",
   }] }), /Missing material/);
+});
+
+test("a rotated wearer moves local parts and both forms of site exactly once", (): void => {
+  const root = { ...identity(), translation: { x: 3, y: 4, z: 5 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const frame = { ...identity(), translation: { x: 0, y: 1, z: 0 } };
+  const plan = { id: "wrist", target: "joint", frame } as const;
+  const bones = [{ bone: "wrist", parent: "arm", rest: frame }, { bone: "arm", parent: null, rest: root }];
+  const mount = mountFrame(plan, bones, []);
+  const model = compile({ ...panel, mount, sites: [
+    ...panel.sites, { id: "wear", kind: "socket", at: { part: null } },
+  ] });
+  assert.deepEqual(model.model.affordances.find((a) => a.id === "wear")!.frame.translation, { x: 3, y: 2, z: 5 });
+  assert.deepEqual(model.model.affordances.find((a) => a.id === "pull")!.frame.translation, { x: 1, y: 2, z: 5 });
+  assert.deepEqual(model.model.parts[0]!.transform!.translation, { x: 2, y: 2, z: 5 });
+  assert.equal(model.model.parts[0]!.attachedBone, null);
+  assert.throws(() => mountFrame(plan, [], []), /wrist/);
+  assert.throws(() => mountFrame({ ...plan, frame: { ...frame, scale: { x: 2, y: 1, z: 1 } } }, bones, []), /scale/);
 });

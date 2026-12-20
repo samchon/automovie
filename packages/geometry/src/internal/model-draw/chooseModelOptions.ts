@@ -117,6 +117,11 @@ export function chooseModelOptions(
         if (Object.hasOwn(option.laws ?? {}, key)) law = true;
         if (Object.hasOwn(option.narrows ?? {}, key)) narrows.push(option.narrows![key]!);
       }
+      if (Object.hasOwn(draw.wearer ?? {}, key)) {
+        if (supplied || spec || law || figure !== undefined || narrows.length)
+          return `conflicting wearer source for ${key}`;
+        supplied = true;
+      }
       if (limit && (spec || law || figure !== undefined)) return `conflicting sources for ${key}`;
       if (fixed !== undefined && (figure !== undefined || (law && !spec))) return `derived ${key}`;
       if (limit) {
