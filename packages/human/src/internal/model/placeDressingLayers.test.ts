@@ -73,6 +73,21 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   assert.equal(fit.value.update(surface.positions, []).success, false);
 });
 
+test("a measured patch follows a turned skin and rejects excessive directional stretch", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const fit: ReturnType<typeof bindDressingFit> = bindDressingFit(
+    surface, [{ ...layer, color: "#ff0000", stretch: 0.25 }], placed.value, undefined,
+  );
+  assert.ok(fit.success);
+  const draw: Float32Array = new Float32Array(9);
+  assert.ok(fit.value.update([0, 0, 0, 0, 0, -1.25, 0, 1, 0], [draw]).success);
+  assert.deepEqual([...draw], [1, 0, 0, 1, 0, -1.25, 1, 1, 0]);
+  assert.equal(fit.value.update([0, 0, 0, 0, 0, -1.5, 0, 1, 0], [draw]).success, false);
+  assert.equal(fit.value.update([0, 0, 0, 1, 0, 0, 0.75, 1, 0], [draw]).success, false);
+  assert.equal(fit.value.update([0, 0, 0, 0, 0, 0, 0, 1, 0], [draw]).success, false);
+});
+
 test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {
   const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
   assert.ok(placed.success);

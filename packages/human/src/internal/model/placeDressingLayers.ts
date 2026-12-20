@@ -144,7 +144,7 @@ export function placeDressingLayers(
   return errors.length ? { success: false, value: null, errors } : { success: true, value: placed };
 }
 
-function bounds(positions: ArrayLike<number>): IAutoMovieSoftBounds {
+export function bounds(positions: ArrayLike<number>): IAutoMovieSoftBounds {
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (let i: number = 0; i < positions.length; i += 3) {
@@ -158,7 +158,7 @@ function bounds(positions: ArrayLike<number>): IAutoMovieSoftBounds {
   return { min, max };
 }
 
-function separated(a: IAutoMovieSoftBounds, b: IAutoMovieSoftBounds, clearance: number): boolean {
+export function separated(a: IAutoMovieSoftBounds, b: IAutoMovieSoftBounds, clearance: number): boolean {
   for (const axis of ["x", "y", "z"] as const)
     if (a.min[axis] - b.max[axis] > clearance || b.min[axis] - a.max[axis] > clearance) return true;
   return false;

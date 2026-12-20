@@ -7,15 +7,18 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
+  IAutoMovieSoftBounds,
 } from "@automovie/interface";
 
+import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
+import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
 import { humanFinding } from "./humanFinding";
 import { measureDressingCoverage } from "./measureDressingCoverage";
+import { bounds, separated } from "./placeDressingLayers";
 
 /**
- * A common translation preserves the admitted chart distances and clearances.
- * Reuse the rest proof only if the actual draw buffers preserve that translation.
- * Deformation and coverage require independent certificates.
+ * Bind each supported patch once. Measure extension, separation and coverage
+ * after rounding to the requested draw buffers, including for a translation.
  */
 export function bindDressingFit(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -53,25 +56,44 @@ export function bindDressingFit(
   const requirements: IAutoMovieDressing["coverage"] = structuredClone(coverage);
   const topology: IAutoMovieGarmentStretchFit.ILayer[] = structuredClone(layers);
   const charts: Float64Array[] = layers.map((layer: IAutoMovieGarmentStretchFit.ILayer): Float64Array => layer.positions.slice());
+  const bindings: ReturnType<typeof garmentSurfaceBinding>[] = charts.map(
+    (chart: Float64Array): ReturnType<typeof garmentSurfaceBinding> => garmentSurfaceBinding(neutral, chart),
+  );
+  const limits = declarations.map((layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>, i: number) => ({
+    clearance: layer.clearance, thickness: layer.fabric.thickness, stretch: layer.stretch,
+    flat: structuredClone(placed[i]!.cut.topology!),
+  }));
   function update(skin: ArrayLike<number>, buffers: readonly Float32Array[]): IAutoMovieGarmentStretchFit.IReport {
     const failure: IAutoMovieGarmentStretchFit.IReport = { success: false, regions: [] };
     if (skin.length !== rest.length || buffers.length !== charts.length) return failure;
     const delta: number[] = [skin[0]! - rest[0]!, skin[1]! - rest[1]!, skin[2]! - rest[2]!];
     if (!delta.every(Number.isFinite)) return failure;
-    for (let i: number = 0; i < skin.length; ++i)
-      if (skin[i]! - rest[i]! !== delta[i % 3]! || skin[i]! - delta[i % 3]! !== rest[i]!) return failure;
+    let translation: boolean = true;
+    for (let i: number = 0; i < skin.length; ++i) {
+      if (!Number.isFinite(skin[i])) return failure;
+      if (skin[i]! - rest[i]! !== delta[i % 3]! || skin[i]! - delta[i % 3]! !== rest[i]!) translation = false;
+    }
     const used: Set<ArrayBufferLike> = new Set();
     if (ArrayBuffer.isView(skin)) used.add(skin.buffer);
     for (const [index, buffer] of buffers.entries()) {
       if (used.has(buffer.buffer) || buffer.length !== charts[index]!.length) return failure;
       used.add(buffer.buffer);
     }
+    const body: IAutoMovieSoftBounds = bounds(skin);
+    const boxes: IAutoMovieSoftBounds[] = [];
     for (const [index, chart] of charts.entries()) {
       const buffer: Float32Array = buffers[index]!;
-      for (let i: number = 0; i < chart.length; ++i) {
-        buffer[i] = chart[i]! + delta[i % 3]!;
-        if (buffer[i]! - chart[i]! !== delta[i % 3]! || buffer[i]! - delta[i % 3]! !== chart[i]!) return failure;
-      }
+      if (translation) {
+        for (let i: number = 0; i < chart.length; ++i) buffer[i] = chart[i]! + delta[i % 3]!;
+      } else if (!bindings[index]?.(skin, buffer)) return failure;
+      const limit = limits[index]!;
+      if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) return failure;
+      const box: IAutoMovieSoftBounds = bounds(buffer);
+      if (!separated(box, body, limit.clearance) || boxes.some(
+        (other: IAutoMovieSoftBounds, i: number): boolean =>
+          !separated(box, other, (limits[i]!.thickness + limit.thickness) / 2),
+      )) return failure;
+      boxes.push(box);
     }
     return requirements ? measureDressingCoverage(neutral, skin, topology, buffers, requirements, selected)
       : { success: true, regions: [] };
