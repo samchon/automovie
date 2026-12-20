@@ -172,6 +172,26 @@ test("keeps non-adjacent hips and chest closures separated even with deep torso 
     ), 1);
 });
 
+test("keeps proximal left and right thighs separated across the sagittal midline when girth exceeds hip half-span", (): void => {
+  const bones: Bone[] = bindBones();
+  for (const [name, z] of [["leftUpperLeg", 0.088], ["rightUpperLeg", -0.088]] as const) {
+    const idx: number = bones.findIndex((b) => b.bone === name);
+    bones[idx] = bone(name, "hips", [0, 0.93, z], 0.095);
+  }
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const left: Module = modules.find((m) => m.bone === "leftUpperLeg")!;
+  const right: Module = modules.find((m) => m.bone === "rightUpperLeg")!;
+  const leftMinZ: number = Math.min(...left.rings.flatMap((r) => r.points.map((p) => p.z)));
+  const rightMaxZ: number = Math.max(...right.rings.flatMap((r) => r.points.map((p) => p.z)));
+  assert.ok(
+    leftMinZ > 0.01 && rightMaxZ < -0.01,
+    `Expected > 20 mm neutral inter-thigh clearance, got leftMinZ=${leftMinZ}, rightMaxZ=${rightMaxZ}`,
+  );
+  // Sagittal depth at the hip retains the measured thigh girth radius.
+  near(left.rings[0]!.depth, 0.095);
+  near(right.rings[0]!.depth, 0.095);
+});
+
 test("fits a half-facet turn exactly in the planar chest octagon", (): void => {
   const modules: Module[] = resolveHumanoidRingModules(bindBones());
   const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;

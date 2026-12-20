@@ -747,15 +747,33 @@ export function resolveHumanoidRingModules(
     const proximal: number = startIsHinge
       ? Math.min(bone.radius, boneAt(bone.parent!).radius)
       : bone.radius;
+    // Keep proximal thigh sections strictly on their own side of the sagittal
+    // midline between the two hip joints so the left and right upper legs do
+    // not interpenetrate in upright stance or narrow-stance walking without
+    // disabling genuine thigh-crossing collision checks.
+    const oppositeThigh: Bone | undefined = upperLeg
+      ? named.get(bone.bone.startsWith("left") ? "rightUpperLeg" : "leftUpperLeg")
+      : undefined;
+    const halfHipSpan: number | undefined =
+      oppositeThigh === undefined
+        ? undefined
+        : Math.abs(bone.position[2] - oppositeThigh.position[2]) / 2;
+    const proximalBreadth: number =
+      halfHipSpan !== undefined && halfHipSpan > 0
+        ? Math.min(proximal, 0.85 * halfHipSpan)
+        : proximal;
     // Forearm belly at 0.215 of its elbow-to-stylion length (four scanned
     // reference bodies). Calf at the mean of ANSUR 1988 men's and women's
     // axial sites measured down from the knee: 0.346 and 0.359.
     const middleShare: number = lowerArm ? 0.215 : lowerLeg ? 0.3525 : 0.5;
     const middleRadius: number =
       upperArm || upperLeg ? (bone.radius + distal) / 2 : bone.radius;
+    const middleBreadth: number = upperLeg
+      ? (proximalBreadth + distal) / 2
+      : middleRadius;
     const sections: ISection[] = [
-      section(start, proximal, proximal),
-      section(lineAt(middleShare), middleRadius, middleRadius),
+      { centre: start, depth: proximal, breadth: proximalBreadth },
+      { centre: lineAt(middleShare), depth: middleRadius, breadth: middleBreadth },
       section(last, distal, distal),
     ];
     if (startIsHinge || endIsHinge) {
