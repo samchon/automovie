@@ -75,6 +75,7 @@ export function placeAssembly(
     }
     for (const joint of child.joints) {
       const id = contactId(joint.id);
+      if (child.drives && Object.hasOwn(child.drives, joint.id)) rig.drives.set(id, child.drives[joint.id]!);
       const base = joint.parent === null ? owner ?? null : contactId(joint.parent);
       const world = compose(joint.parent === null ? frame : rig.frames.get(base!)!, joint.rest);
       rig.frames.set(id, world);

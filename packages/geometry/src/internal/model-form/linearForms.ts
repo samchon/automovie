@@ -49,8 +49,10 @@ export function linearForms(
   if (shape.type === "plate") {
     const x: IAutoMovieVector3 = shape.across ?? across;
     const up: IAutoMovieVector3 = normalize(cross(direction, x));
+    if (!(length(up) > 0)) throw new RangeError("A plate requires independent run and width directions");
     const center: IAutoMovieVector3 = scale(add(add(a, b), scale(up, shape.lies === "above" ? shape.thickness : -shape.thickness)), 0.5);
-    return [primitiveForm({ type: "box", width: shape.width, height: shape.thickness, depth: height }, facing(center, up, x))];
+    return [primitiveForm({ type: "box", width: shape.width, height: shape.thickness, depth: height },
+      facing(center, up, cross(up, direction)))];
   }
   if (shape.vanish) {
     if (shape.length || shape.rim || shape.scale || shape.clear || typeof shape.radius === "object" ||

@@ -46,6 +46,9 @@ export function modelSweep(
     if (follows?.type !== "table") continue;
     const a: number = start[follows.id]![0]!;
     const b: number = end[follows.id]![0]!;
+    if (a !== b && record.drives && Object.hasOwn(record.drives, id))
+      return issues.fail(producer, "uncertain", ["end", follows.id],
+        `Cannot certify a nonlinear line drive from the endpoints of ${id}.`, id);
     if (follows.table.some(({ leader }) => leader > Math.min(a, b) && leader < Math.max(a, b)))
       return issues.fail(producer, "uncertain", ["end", follows.id],
         `Split the transmission at the interior knots of ${id}.`, id);

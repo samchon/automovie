@@ -585,6 +585,36 @@ test("a segment through a triangulated face diagonal counts each surface once", 
   assert.ok(!zero.success);
 });
 
+test("the joint's own travel turns its working axes together with the driven part", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["direction"], sites: ["hinge", "pull"] });
+  const result = reader.read({ type: "direction", state: { hinge: [90] },
+    from: { site: "hinge", axis: "x" }, to: { from: { site: "hinge" }, to: { site: "pull" } } });
+  assert.ok(result.success && nclose(result.value.angleDegrees!, 0, 1e-12));
+});
+
+test("a board projects its width across a sloping run and keeps the endpoints on its lower face", (): void => {
+  const record = compile({ ...panel, sites: [], joints: [], connections: [],
+    parts: [{ id: "board", shape: { type: "plate", width: 2, thickness: 1, lies: "above",
+      from: { part: null }, to: { part: null, offset: { x: 3, z: 4 } } } }],
+  });
+  const forward = rotateVector(record.model.parts[0]!.transform!.rotation, { x: 0, y: 0, z: 1 });
+  assert.ok(nclose(forward.x, 0.6, 1e-12) && nclose(forward.z, 0.8, 1e-12));
+  assert.ok(nclose(record.model.parts[0]!.transform!.translation.y, 0.5, 1e-12));
+});
+
+test("a station on a circumscribed arc reaches the built corner or edge", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "rim", shape: { type: "path", radius: 0.1, points: [
+      { center: { x: 0, y: 0 }, radii: { x: 1, y: 1 }, from: 0, to: 180, segments: 2, touch: "face" },
+    ] } }],
+    sites: [90, 45].map((angle) => ({ id: String(angle), kind: "surface" as const,
+      at: { part: "rim", station: { arc: 0, angle } } })),
+  });
+  const [corner, edge] = record.model.affordances;
+  assert.ok(nclose(corner!.frame.translation.y, Math.SQRT2, 1e-12));
+  assert.ok(nclose(edge!.frame.translation.y, Math.SQRT1_2, 1e-12));
+});
+
 test("a posed solid gap follows the carrying joint and rejects a missing part", (): void => {
   const record = compile({ ...panel, parts: [...panel.parts,
     { id: "wall", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
@@ -970,11 +1000,15 @@ test("the moving string stays within one radius at each knot and between knots",
   const follows = record.model.affordances[0]!.follows;
   assert.ok(follows?.type === "table" && follows.table.length > 2);
   const reader = modelReader(record, { tables: ["span"], sites: [] });
+  const published = modelReader({ ...record, drives: undefined }, { tables: ["span"], sites: [] });
   let previous: number = 0;
   for (const { leader } of follows.table) {
     for (const x of [(previous + leader) / 2, leader]) {
-      const value = reader.read({ type: "span", line: "string", state: { draw: [x] } });
-      assert.ok(value.success && Math.abs(value.value.span.length - 1) <= 0.001);
+      const request = { type: "span", line: "string", state: { draw: [x] } } as const;
+      const value = reader.read(request);
+      const table = published.read(request);
+      assert.ok(table.success && Math.abs(table.value.span.length - 1) <= 0.001);
+      assert.ok(value.success && Math.abs(value.value.span.length - 1) <= 1e-12);
     }
     previous = leader;
   }
