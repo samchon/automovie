@@ -18,6 +18,15 @@ export interface IAutoMovieModelChoice<
    */
   value?: Name | undefined;
 
-  /** Every available option by name, in drawing order. */
+  /**
+   * Every available option by name, in drawing order.
+   *
+   * Before drawing, exclude options that cannot admit the supplied choices
+   * and measurements. Check each candidate's required inputs, band overlaps
+   * and ownership by fixed figures or laws. Only exclude a candidate when
+   * its incompatibility is established without sampling. Report the causes
+   * if none remain. Never substitute another option for an explicit choice
+   * or draw again after a failed realization.
+   */
   options: Readonly<Record<Name, IAutoMovieModelOption<Dimension>>>;
 }

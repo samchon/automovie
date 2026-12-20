@@ -3,6 +3,7 @@ import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
+import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
 
 /**
  * What one option of a choice fixes, opens and offers next.
@@ -10,6 +11,17 @@ import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
  * @template Dimension The family's dimensions.
  */
 export interface IAutoMovieModelOption<Dimension extends string = string> {
+  /**
+   * Measurements the author supplies only for this option.
+   *
+   * Leave them out of other candidates. Refuse conflicting authored values
+   * for the same dimension along the selected path.
+   */
+  fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
+
+  /** Additional bounds and required measurements of this option alone. */
+  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
+
   /**
    * Dimensions this catalogue entry fixes, in their declared units. They win
    * over every band, and an author value for one of them is refused.
