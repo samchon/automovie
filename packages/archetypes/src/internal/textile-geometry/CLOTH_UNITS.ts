@@ -10,6 +10,7 @@ export const CLOTH_UNITS: Readonly<
   length: "m",
   thickness: "m",
   arealMass: "kg/m2",
+  staffMass: "kg",
   staffLength: "m",
   staffDiameter: "m",
 };

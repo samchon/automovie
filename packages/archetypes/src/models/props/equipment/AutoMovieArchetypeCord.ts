@@ -1,10 +1,9 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { CORD_BANDS } from "../../../internal/textile-geometry/CORD_BANDS";
 import { CORD_UNITS } from "../../../internal/textile-geometry/CORD_UNITS";
 import { createCord } from "../../../internal/textile-geometry/createCord";
 
@@ -18,14 +17,14 @@ export namespace AutoMovieArchetypeCord {
    * knotting it reads the centreline's ends from `firstEnd` and `secondEnd`, and
    * the diameter and the mass per metre from `dimensions`.
    *
-   * @param params The model, and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The measured specimen and its source.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A declaration for the model compiler.
    */
   export function create(
     params: AutoMovieArchetypeCord.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCord.Affordance,
     AutoMovieArchetypeCord.Dimension
   > {
@@ -64,17 +63,13 @@ export namespace AutoMovieArchetypeCord {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CORD_UNITS;
 
-  /** The parameters: the model and any free dimension fixed inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** The line. */
+  /** All measurements describe the same unstrained line. */
+  export interface IParams extends Record<Dimension, number> {
     model: Model;
-
-    /** The model's id, unique in a scene; the model's name when absent. */
-    id?: string;
+    id: string;
+    location: IAutoMovieCompilerLocation;
   }
 
-  /** The band of each free dimension, by model. */
-  export const BANDS: Readonly<
-    Record<Model, Readonly<Record<Dimension, IAutoMovieModelBand>>>
-  > = CORD_BANDS;
+  /** Neither line has a sourced sampling range. */
+  export const BANDS = { rope: {}, lace: {} } as const;
 }

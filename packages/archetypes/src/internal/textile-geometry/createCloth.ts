@@ -1,16 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelDimensions } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
-import { CLOTH_BANDS } from "./CLOTH_BANDS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
-
-/**
- * A flag staff's density, kilograms per cubic metre: an estimate for a softwood
- * dowel, 450 to 700 dry; provisional, no measurement was read.
- */
-const STAFF_DENSITY: number = 600;
 
 /** A loose cloth's corners, by the side along X and the end along Z. */
 const CORNERS = [
@@ -24,58 +15,49 @@ const CORNERS = [
 export function createCloth(
   params: AutoMovieArchetypeCloth.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCloth.Affordance,
   AutoMovieArchetypeCloth.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeCloth.Dimension,
-    { model: AutoMovieArchetypeCloth.Model }
-  >({
+  const { location, id, model } = params;
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const arealMass = { dimension: "arealMass" } as const;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeCloth.Dimension> = {
     family: "cloth",
     units: CLOTH_UNITS,
     seed,
-    fixed: params,
-    choices: {
-      model: {
-        value: params.model,
-        options: {
-          towel: { bands: CLOTH_BANDS.towel },
-          sheet: { bands: CLOTH_BANDS.sheet },
-          flag: { bands: CLOTH_BANDS.flag },
-        },
-      },
+    fixed: {
+      width: params.width,
+      length: params.length,
+      thickness: params.thickness,
+      arealMass: params.arealMass,
+      ...(params.model === "flag" ? {
+        staffLength: params.staffLength,
+        staffDiameter: params.staffDiameter,
+        staffMass: params.staffMass,
+      } : {}),
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return params.model === "flag"
-    ? flag(dimensions.value, params.id ?? params.model)
-    : loose(dimensions.value, params.id ?? params.model, params.model);
-}
-
-/** A towel or a sheet lying flat, pinched at its corners. */
-function loose(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCloth.Dimension,
-    { model: AutoMovieArchetypeCloth.Model }
-  >,
-  id: string,
-  model: "towel" | "sheet",
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeCloth.Affordance,
-  AutoMovieArchetypeCloth.Dimension
-> {
-  const { width, length, thickness, arealMass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeCloth.Dimension, number>
-    >;
-  return AutoMovieArchetype.compile<
-    AutoMovieArchetypeCloth.Affordance,
-    AutoMovieArchetypeCloth.Dimension
-  >({
+    limits: {
+      width: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Unstrained panel width." },
+      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Unstrained panel length." },
+      thickness: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured cloth thickness." },
+      arealMass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg/m2", source: "Mass per square metre of cloth." },
+      ...(model === "flag" ? {
+        staffLength: { required: true, minimum: "width", maximum: null, open: "minimum", unit: "m", source: "The grip needs clear staff below the hoist." },
+        staffDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured staff diameter." },
+        staffMass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Bare staff mass." },
+      } as const : {}),
+    },
+    choices: { model: { value: model, options: { towel: {}, sheet: {}, flag: {} } } },
+  };
+  if (model !== "flag") return {
+    type: "model",
+    location,
     id,
     name: model,
-    dimensions,
+    draw,
     parts: [
       {
         id: "panel",
@@ -102,48 +84,22 @@ function loose(
       massPer: { squareMetre: arealMass, part: "panel", across: "y" },
       material: "fabric",
     },
-  });
-}
+  };
 
-/** A flag sewn to the top of its staff, its fly out along `+X`. */
-function flag(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCloth.Dimension,
-    { model: AutoMovieArchetypeCloth.Model }
-  >,
-  id: string,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeCloth.Affordance,
-  AutoMovieArchetypeCloth.Dimension
-> {
-  const { width, length, thickness, arealMass, staffLength, staffDiameter } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeCloth.Dimension, number>
-    >;
-  const clear: number = staffLength - width;
-  const radius: number = 0.5 * staffDiameter;
-  // The cloth's volume density follows from its areal mass and thickness.
-  const density: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        {
-          factor: 1 / STAFF_DENSITY,
-          powers: { arealMass: 1, thickness: -1 },
-        },
-      ],
-    },
-    { arealMass, thickness },
-  );
-  return AutoMovieArchetype.compile<
-    AutoMovieArchetypeCloth.Affordance,
-    AutoMovieArchetypeCloth.Dimension
-  >({
+  const staffLength = { dimension: "staffLength" } as const;
+  const staffDiameter = { dimension: "staffDiameter" } as const;
+  const clear = { operator: "-", left: staffLength, right: width } as const;
+  const radius = { operator: "*", left: 0.5, right: staffDiameter } as const;
+  return {
+    type: "model",
+    location,
     id,
-    name: "flag",
-    dimensions,
+    name: model,
+    draw,
     parts: [
       {
         id: "staff",
+        mass: { dimension: "staffMass" },
         shape: {
           type: "strut",
           radius,
@@ -156,7 +112,7 @@ function flag(
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#b8322a",
-        density,
+        mass: { operator: "*", left: { operator: "*", left: arealMass, right: width }, right: length },
       },
     ],
     connections: [
@@ -176,7 +132,7 @@ function flag(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: 0.5 * clear },
+          offset: { y: { operator: "*", left: 0.5, right: clear } },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
@@ -184,6 +140,6 @@ function flag(
         length: clear,
       },
     ],
-    physics: { density: STAFF_DENSITY, material: "fabric" },
-  });
+    physics: { material: "fabric" },
+  };
 }
