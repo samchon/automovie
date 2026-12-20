@@ -31,6 +31,8 @@ export function environmentInput(
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = [];
   for (const entry of source.entries) {
     const body = entry.content;
+    const referenceKey = (ref: Reference): string => JSON.stringify([entry.id, ref.type === "reference" ? ref.target : ref.type,
+      ref.id, ref.type === "reference" ? ref.scope ?? null : "inline"]);
     const refs: Reference[] = [];
     switch (body.type) {
       case "object": refs.push(body.model); break;
@@ -54,7 +56,7 @@ export function environmentInput(
     const owners = [...scope, { type: "environment", id: source.id }, { type: entry.type, id: entry.id }];
     for (const ref of refs) {
       const target = ref.type === "reference" ? ref.target : ref.type;
-      const key: string = JSON.stringify([entry.id, ref.id, ref.type === "reference" ? ref.scope : null]);
+      const key: string = referenceKey(ref);
       if (models.has(key)) continue;
       const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">({ selection }, (context) => {
         const chain = ref.type === "reference" && ref.scope ? ref.scope : owners;
@@ -96,12 +98,12 @@ export function environmentInput(
       if (body.type === "building") {
         for (const level of body.levels) for (const opening of level.openings ?? []) {
           const fill = opening.fill;
-          if (fill.type !== "model" || fill.model.id !== ref.id || !fill.values) continue;
+          if (fill.type !== "model" || referenceKey(fill.model) !== key || !fill.values) continue;
           drives.set(level.id + "/" + opening.id, Object.fromEntries(Object.entries(fill.values).map(([k,v]) => [k, [v]])));
         }
       } else if (body.type === "lift" && body.rest.doors === "open") {
         for (const [part, actuator] of [["cab", body.car], ["doors", body.doors]] as const) {
-          if (actuator.model.id !== ref.id || !actuator.joints?.length) continue;
+          if (referenceKey(actuator.model) !== key || !actuator.joints?.length) continue;
           const values: Record<string, readonly number[]> = {};
           for (const joint of base.joints) {
             if (!actuator.joints.includes(joint.id)) continue;

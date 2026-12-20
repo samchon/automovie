@@ -65,6 +65,18 @@ test("a placement cycle appears once alongside an independent bad dimension", ()
   ]);
 });
 
+test("wall and gap constraints report independent paths before resolving model dimensions", (): void => {
+  const result = environmentAttempt("environment.layout", () => layout([
+    { type: "place", id: "room", content: { type: "furnishing", room: { type: "size", width: 0, depth: 4 },
+      pieces: [{ id: "desk", model: { type: "reference", target: "model", id: "desk" },
+        relation: { type: "next", piece: "cabinet", minimumGap: 0, gap: -0.2 } }] } },
+  ]));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => error.segments.slice(3)), [
+    ["room", "width"], ["pieces", "desk", "relation", "gap"],
+  ]);
+});
+
 const entries: IEnvironmentInput["source"]["entries"] = [
   { type: "place", id: "block", place: { on: ["a/b", "amenities", "spot"] }, content: {
     type: "mass", height: 2, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },

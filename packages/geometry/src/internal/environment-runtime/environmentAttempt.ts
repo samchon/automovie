@@ -15,8 +15,9 @@ export function environmentAttempt<Value>(
     const failures: Error[] = error instanceof AggregateError ? error.errors : [error];
     return { success: false, value: null, errors: failures.map((failure) => {
       const path = failure instanceof EnvironmentFault ? [...segments, ...failure.segments] : segments;
-      return { ...familyFinding(producer, "placement" as const, path, null, failure.message,
-        "Supply a valid placement, layer and measurement in the selected environment."),
+      const fault = failure instanceof EnvironmentFault ? failure : undefined;
+      return { ...familyFinding(producer, "placement" as const, path, fault?.measured ?? null, failure.message,
+        fault?.fix ?? "Supply a valid placement, layer and measurement in the selected environment."),
         ...(failure instanceof EnvironmentFault && failure.feasible ? { feasible: failure.feasible } : {}) };
     }) };
   }

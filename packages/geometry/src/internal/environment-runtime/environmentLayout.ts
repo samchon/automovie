@@ -16,6 +16,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 import { environmentBuilding } from "./environmentBuilding";
+import { environmentFurnishing } from "./environmentFurnishing";
 import { environmentOutline } from "./environmentOutline";
 import { environmentLights } from "./environmentLights";
 import { environmentMass } from "./environmentMass";
@@ -117,6 +118,7 @@ export function environmentLayout(
         break;
       }
       case "passage": environmentPassage(builder, id, body); break;
+      case "furnishing":
       case "building": emitters.get(id)!(); break;
       case "light": break;
       default: throw new RangeError(`Unresolved ${body.type} in ${id}`);
@@ -135,7 +137,8 @@ export function environmentLayout(
   }
 
   function lookup(id: string, ref: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>): IEnvironmentInput.IModel {
-    const model = models.get(JSON.stringify([id, ref.id, ref.type === "reference" ? ref.scope : null]));
+    const model = models.get(JSON.stringify([id, ref.type === "reference" ? ref.target : ref.type,
+      ref.id, ref.type === "reference" ? ref.scope ?? null : "inline"]));
     if (!model) throw new RangeError(`Missing placed model ${ref.id}`);
     return model;
   }
@@ -200,7 +203,19 @@ export function environmentLayout(
       }
     }
     const request = entry.place;
-    const parent: Frame = request?.on ? anchor(request.on) : root;
+    let room: Path | undefined;
+    if (body.type === "furnishing" && body.room.type === "room") {
+      if (request) throw new RangeError("A furnished building room already fixes the frame");
+      const matches: Path[] = [];
+      for (const item of entries.values()) if (item.content.type === "building")
+        for (const level of item.content.levels) for (const target of level.rooms) {
+          const key: Path = [item.id, level.id, target.id];
+          if (key.join("/") === body.room.room) matches.push(key);
+        }
+      if (matches.length !== 1) throw new RangeError("Name one building room");
+      room = matches[0];
+    }
+    const parent: Frame = room ? anchor(room) : request?.on ? anchor(request.on) : root;
     const offset: Frame = { position: request?.offset ?? environmentFrame().position,
       rotation: request?.turn ?? environmentFrame().rotation };
     check(offset);
@@ -214,6 +229,8 @@ export function environmentLayout(
     const world = prepareCompose(frame);
     for (const [name, value] of local) publish([id, name], world(value));
     if (body.type === "building") emitters.set(id, environmentBuilding(builder, id, body, frame));
+    if (body.type === "furnishing") emitters.set(id, environmentFurnishing(builder, id, body, frame,
+      room ? builder.rooms.get(qualify(room)) : undefined));
     if (body.type === "mass") builder.footprints.set(id, [environmentOutline(body.outline, frame).boundary]);
     if (body.type === "terrain") {
       const terrain = terrainPatches(qualify([id]), id, body, frame, source.seed, anchor);

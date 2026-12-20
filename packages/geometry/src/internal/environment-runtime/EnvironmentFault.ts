@@ -5,6 +5,8 @@ export class EnvironmentFault extends RangeError {
     public readonly segments: readonly (string | number)[],
     message: string,
     public readonly feasible?: IAutoMovieErrorFeasible,
+    public readonly fix?: string,
+    public readonly measured?: number,
   ) {
     super(message);
   }

@@ -9,6 +9,10 @@ export function environmentReport(state: IEnvironmentState): IAutoMovieSetPieceS
   const sample = environmentGround(state.patches, spaces);
   return state.layout.placements.map(({ id, bounds, model }): IAutoMovieSetPieceSupport => {
     if (!model) return { node: id, status: "declared", support: null, gap: null };
+    const mount = state.mounts.find((m) => m.node === id);
+    if (mount) return { node: id, status: "wall-borne", support: mount.wall, gap: 0 };
+    if (state.props.some((p) => p.node === id && p.placement))
+      return { node: id, status: "declared", support: null, gap: null };
     if (!bounds) return { node: id, status: "unresolved", support: null, gap: null };
     const x: number = bounds.min.x / 2 + bounds.max.x / 2;
     const z: number = bounds.min.z / 2 + bounds.max.z / 2;
