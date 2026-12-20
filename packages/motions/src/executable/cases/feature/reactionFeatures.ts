@@ -280,8 +280,7 @@ const DEFAULT_DUCK: NonNullable<IStaging["duck"]> = {
 
 const DEFAULT_DIVE: NonNullable<IStaging["dive"]> = {
   from: "standing",
-  descend: 0.5,
-  settle: 0.35,
+  stage: 0.4,
   hold: 0.6,
 };
 

@@ -106,7 +106,7 @@ const FIST_POSE: AutoMovieMotionHumanPlay.FingerPose = {
   index: CURLED,
   middle: CURLED,
   ring: CURLED,
-  pinky: CURLED,
+  little: CURLED,
 };
 
 const PAPER_POSE: AutoMovieMotionHumanPlay.FingerPose = {
@@ -114,7 +114,7 @@ const PAPER_POSE: AutoMovieMotionHumanPlay.FingerPose = {
   index: EXTENDED,
   middle: EXTENDED,
   ring: EXTENDED,
-  pinky: EXTENDED,
+  little: EXTENDED,
 };
 
 const SCISSORS_POSE: AutoMovieMotionHumanPlay.FingerPose = {
@@ -122,7 +122,7 @@ const SCISSORS_POSE: AutoMovieMotionHumanPlay.FingerPose = {
   index: { flexion: [0, 0, 0], spread: 10 },
   middle: { flexion: [0, 0, 0], spread: -10 },
   ring: CURLED,
-  pinky: CURLED,
+  little: CURLED,
 };
 
 const DEFAULT_RPS: NonNullable<IPlayStage["rps"]> = {
