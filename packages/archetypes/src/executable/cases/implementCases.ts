@@ -1,3 +1,4 @@
+import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
@@ -107,7 +108,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-lure": {
-    create: () => AutoMovieArchetypeLure.create(),
+    create: () => AutoMovieArchetypeLure.create(FISHING_INPUTS.lure),
     promises: [
       apart(null, "eye", "z", {
         equals: { read: { type: "dimension", id: "length" }, times: 0.5 },

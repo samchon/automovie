@@ -1,3 +1,4 @@
+import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
@@ -281,7 +282,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-spinning-rod": {
-    create: () => AutoMovieArchetypeSpinningRod.create({}, 2),
+    create: () => AutoMovieArchetypeSpinningRod.create(FISHING_INPUTS.rod, 2),
     promises: [
       RESTING,
       spans("y", "length"),
