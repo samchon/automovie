@@ -7,15 +7,16 @@ import type { IEntityClock } from "./IEntityClock";
 // tests/test_quadrature.py:183-192. A trapezoid integrates a linear
 // angular rate exactly. Keep degrees at the boundary of each ramp.
 export function prepareRateChannel(
-  drive: IAutoMovieMotionTravelRate, start: number, end: number,
+  drive: IAutoMovieMotionTravelRate, start: number, end: number, legs?: readonly { start: number }[],
 ): IEntityClock.IChannel | null {
   if (!drive.keys.length || !(end > start && Number.isFinite(end)) ||
       (drive.change !== undefined && !(drive.change >= 0 && Number.isFinite(drive.change)))) return null;
   const keys: { time: number; rate: number }[] = [];
   const scale: number = drive.unit === "rpm" ? 360 / 60 : R.RAD2DEG;
   for (const { at, rate } of drive.keys) {
-    if (at !== "start" && "leg" in at) return null;
-    keys.push({ time: at === "start" ? start : at.time, rate: rate * scale });
+    const time = at === "start" ? start : "time" in at ? at.time : legs?.[at.leg]?.start;
+    if (time === undefined) return null;
+    keys.push({ time, rate: rate * scale });
   }
   const moves: IEntityClock.IMove[] = [];
   let angle: number = 0;

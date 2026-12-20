@@ -33,8 +33,6 @@ export function bindMovement(
         const axis = "travels." + i + ".keys." + j + ".at.leg";
         if (!flight || !Number.isSafeInteger(at.leg) || at.leg < 0 || at.leg >= flight.legs.length)
           errors.push(movementFinding(occurrence, axis, at.leg, "The rate key needs an existing flight leg."));
-        else errors.push(movementFinding(occurrence, axis, at.leg,
-          "The flight clock for a leg-keyed shaft rate is unavailable.", "service"));
       }
     }
   }

@@ -10,11 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IJerkProfile } from "../path-timing/IJerkProfile";
+import type { prepareFlight } from "./prepareFlight";
 import type { IRoute } from "./IRoute";
 import type { IStrideClock } from "./IStrideClock";
 
 export interface IEntityClock {
   readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle | IAutoMovieMotionMovementLegged>;
+  readonly flight?: NonNullable<ReturnType<typeof prepareFlight>>;
   readonly route?: IRoute;
   readonly stride?: IStrideClock;
   readonly start: number;

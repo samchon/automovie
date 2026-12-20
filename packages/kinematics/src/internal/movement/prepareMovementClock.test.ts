@@ -211,3 +211,26 @@ test("a rolling joint begins at the actual slide coordinate and holds after the 
     { type: "track", link: "slide", profile: { type: "trapezoid", start: 1e30, from: 0, to: 1, rate: 1, acceleration: 1 } },
   ] }), null);
 });
+
+test("a serialized flight shares the exact leg boundary with its shaft ramp", () => {
+  const machine = rig();
+  machine.rig.bones.push({ bone: "shaft", parent: "body", rest: at(0, 0, 0), joint: spin });
+  const clock = prepareMovementClock({ type: "entity", model: reference, course: {
+    type: "flight", start: { position: { x: 0, y: 3, z: 0 }, speed: 10, time: 2, heading: 0, climb: 0 },
+    acceleration: 1, deceleration: 1, legs: [
+      { type: "climb", length: 20, speed: 10, angle: 0 },
+      { type: "climb", length: 10, speed: 10, angle: 0 },
+    ],
+  }, travels: [{ type: "rate", link: "shaft", axis: x, unit: "rpm",
+    keys: [{ at: "start", rate: 0 }, { at: { leg: 1 }, rate: 60 }] }] });
+  assert.ok(clock);
+  const body = bindEntity(structuredClone(clock), machine);
+  assert.ok(body);
+  assert.equal(body.start, 2);
+  assert.equal(body.end, 5);
+  assert.equal(body.pose(5).travels.shaft, 720);
+  assert.equal(body.pose(4).travels.shaft, 360);
+  assert.equal(body.root(4).position.z, 20);
+  assert.equal(body.root(1).position.z, 0);
+  assert.equal(body.root(6).position.z, 30);
+});

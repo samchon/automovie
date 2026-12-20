@@ -4,6 +4,7 @@ import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovie
 import type { IEntityClock } from "./IEntityClock";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
+import { prepareFlight } from "./prepareFlight";
 import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
@@ -39,7 +40,14 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
     include(move.start, move.end);
     return true;
   }
-  if (course?.type === "trajectory") {
+  let flight: IEntityClock["flight"];
+  if (course?.type === "flight") {
+    const plan = prepareFlight(course);
+    if (!plan) return null;
+    flight = plan;
+    include(plan.start, plan.end);
+    for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
+  } else if (course?.type === "trajectory") {
     if (course.bank !== undefined) return null;
     const prepared = prepareRoute(course.trajectory);
     if (!prepared) return null;
@@ -141,7 +149,7 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
   const driven = new Set(channels.keys());
   for (const drive of rates) {
     if (driven.has(drive.link)) return null;
-    const row = prepareRateChannel(drive, start, end);
+    const row = prepareRateChannel(drive, start, end, flight?.legs);
     if (!row) return null;
     driven.add(drive.link);
     ordered.push(row);
@@ -161,6 +169,6 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route,
+  return { start, end, source, channels: ordered, path, route, flight,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }
