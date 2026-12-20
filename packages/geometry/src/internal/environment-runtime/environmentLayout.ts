@@ -116,8 +116,8 @@ export function environmentLayout(
       case "terrain": {
         const terrain = prepared.get(id)!;
         terrain.emit();
-        if (body.plantings?.length) terrainPlantings(builder, id, frame, source.seed, body.plantings,
-          terrain.drawing, terrain.exclusions);
+        if (body.plantings?.length) terrainPlantings(builder, id, frame, terrain.parcel, body.plantings,
+          terrain.drawing, terrain.exclusions, terrain.ground);
         space(owner, path, terrain.patches);
         const box = state.collisions.find((s) => s.entryId === owner && s.partId === null)?.bounds ?? null;
         placements.push({ id: owner, entryId: id, frame, path, iterations: [], model: null, formKey: digest(terrain.drawing),

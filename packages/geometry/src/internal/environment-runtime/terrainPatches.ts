@@ -34,13 +34,14 @@ export function terrainPatches(
     relief.octaves >= 1 && relief.octaves <= 8)))
     throw new RangeError("Terrain noise requires a seed and finite octave series");
   const mean: number = y + (relief.height ?? 0);
+  const parcel = seed === undefined ? undefined : deriveSeed(String(seed), entry);
   const rule: IAutoMovieHeightRule.IGraded = {
     kind: "graded", extent: { x, z, width, depth }, tolerance, beds: [],
     relief: relief.type === "plane" ? {
       kind: "plane", originHeight: mean - x * (relief.risePerX ?? 0) - z * (relief.risePerZ ?? 0),
       slopeX: relief.risePerX ?? 0, slopeZ: relief.risePerZ ?? 0,
     } : {
-      kind: "noise", seed: deriveSeed(String(seed), entry), originX: x, originZ: z, mean,
+      kind: "noise", seed: deriveSeed(parcel!, "relief"), originX: x, originZ: z, mean,
       amplitude: relief.amplitude, wavelength: relief.wavelength, octaves: relief.octaves, roughness: relief.roughness,
     },
   };
@@ -84,7 +85,9 @@ export function terrainPatches(
     anchors.push({ path: [id, "pads", pad.id], frame: { rotation: base.rotation,
       position: { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: value, z: (Math.min(...zs) + Math.max(...zs)) / 2 } } });
   }
-  const base = prepareGradedGround(rule);
+  const base = terrain.paths?.some((path) =>
+    path.points.some((point) => point.type === "local" && point.height === undefined))
+    ? prepareGradedGround(rule) : undefined;
   for (const water of terrain.water ?? []) {
     const ring = solid(water.outline, frame);
     cut("water/" + water.id, ring, water.finish);
@@ -93,8 +96,8 @@ export function terrainPatches(
   }
   planPieces(footprint.boundary, holes, entry);
   function initial(x: number, z: number): number {
-    const pad = base.beds.find((bed) => bed.distance(x, z) <= bed.margin);
-    return pad ? pad.plane(x, z).value : base.relief.at(x, z).value;
+    const pad = base!.beds.find((bed) => bed.distance(x, z) <= bed.margin);
+    return pad ? pad.plane(x, z).value : base!.relief.at(x, z).value;
   }
   for (const path of terrain.paths ?? []) {
     const points = path.points.map((p) => p.type === "anchor" ? anchor(p.anchor).position :
@@ -147,9 +150,9 @@ export function terrainPatches(
   for (const surface of surfaces) patches.push(environmentPatch(entry, entry, {
     id: surface.name, polygon: surface.ring, holes: surface.holes, height: rule,
     kind: "floor", ...(surface.finish.material ? { material: surface.finish.material } : {}),
-  }, environmentFrame(), true, surface.name !== "ground"));
+  }, environmentFrame(), true, surface.name !== "ground", ground));
   const drawing: IEnvironmentState.ITerrain = { placement: entry, origin: frame.position, rule, faces, finish: terrain.finish };
-  return { patches, anchors, drawing, exclusions, emit: (): void => {
+  return { patches, anchors, drawing, exclusions, parcel, ground, emit: (): void => {
     builder.state.terrain.push(drawing);
     for (const way of ways) routeLink(builder.state, way.from.id.slice(0, -"/start".length), way.from, way.to, way.sections);
   } };

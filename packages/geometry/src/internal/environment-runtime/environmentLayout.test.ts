@@ -10,6 +10,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { createRandom } from "../counter-random/createRandom";
+import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { plantingPoints } from "./plantingPoints";
 import { environmentFrame } from "./environmentFrame";
 import { environmentAttempt } from "./environmentAttempt";
@@ -63,6 +64,55 @@ test("a planting count selects a stable prefix of separated points inside its di
     assert.ok(p.x <= 2 && Math.hypot(p.x, p.z) <= disk.radius);
     for (const q of all.slice(0, i)) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) >= 1);
   }
+});
+
+test("filtered planting sites keep their draw indices and stop clearance at the requested count", () => {
+  const area = { type: "rectangle", x: 8, z: -1, width: 12, depth: 16 } as const;
+  const sample = (accept: (index: number) => boolean, count?: number) =>
+    plantingPoints(area, 1, createRandom("1234567890abcdef"), (_, i) => accept(i), count);
+  const all: number[] = [];
+  const sites = sample((i) => { all.push(i); return true; });
+  const seen: number[] = [];
+  const accepted = sample((i) => { seen.push(i); return i !== all[0]; }, 3);
+  assert.deepEqual(accepted, sites.slice(1, 4));
+  assert.deepEqual(seen, all.slice(0, 4));
+  assert.throws(() => plantingPoints(area, 0.001, createRandom("1234567890abcdef"), () => true), /million cells/);
+});
+
+test("a ground and its finish share one preparation and one graded evaluation per reader sample", () => {
+  const state = layout([{ id: "land", type: "place", content: {
+    type: "terrain", width: 10, depth: 10, tolerance: 0.01, finish: { color: "#889900" },
+    relief: { type: "plane", risePerX: 0.5 },
+    pads: [{ id: "flat", grade: { cut: 1, fill: 1 }, height: { type: "local", height: 1 },
+      area: { type: "outline", outline: { type: "rectangle", x: 1, z: 1, width: 2, depth: 2 } } }],
+    regions: [{ id: "green", outline: { type: "rectangle", x: 1, z: 1, width: 4, depth: 4 },
+      finish: { color: "#008800" } }],
+  } }]);
+  const spaceId = "yard/land";
+  const rule = state.patches[0]!.rule;
+  assert.ok(rule.kind === "graded");
+  let preparations = 0;
+  let reads = 0;
+  const beds = rule.beds.map((bed) => ({ ...bed, height: {
+    ...bed.height, get originHeight() { ++reads; return bed.height.originHeight; },
+  } }));
+  const traced = { ...rule, get beds() { ++preparations; return beds; } };
+  const single = prepareGroundRule(traced);
+  reads = 0;
+  single.sample(2, 2);
+  const cost = reads;
+  assert.ok(cost > 0);
+  preparations = 0;
+  const reader = environmentReader({ ...state, patches: state.patches.map((patch) => ({ ...patch, rule: traced })) },
+    { spaces: [spaceId], anchors: [] });
+  assert.equal(preparations, 1);
+  reads = 0;
+  const result = reader.read({ spaceId, x: 2, z: 2 });
+  assert.equal(result.value?.height, 1);
+  assert.equal(result.value?.risePerX, 0);
+  assert.equal(result.value?.surfaceId, "yard/land/regions/green");
+  assert.equal(reads, cost);
+  assert.equal(reader.read({ spaceId, x: 6, z: 3 }).value?.height, 3);
 });
 
 test("a shifted terrain uses one grade for the road, route, ground and display", (): void => {

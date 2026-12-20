@@ -12,6 +12,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 export function environmentPatch(
   entryId: string, spaceId: string, surface: IAutoMovieSurface, frame: IAutoMovieRigidTransform,
   walkable: boolean, finish: boolean = false,
+  prepared?: ReturnType<typeof prepareGroundRule>,
 ): IEnvironmentState.IPatch {
   const { rotation, position } = frame;
   if (surface.height ? surface.anchor || surface.rampTo : !surface.anchor)
@@ -46,7 +47,7 @@ export function environmentPatch(
     rule = { kind: "plane", originHeight: position.y + local - slope.x * position.x - slope.z * position.z,
       slopeX: slope.x, slopeZ: slope.z };
   }
-  const ground = prepareGroundRule(rule);
+  const ground = prepared ?? prepareGroundRule(rule);
   function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
     const { x, z } = world(p);
     return { x, z, y: ground.height(x, z) };

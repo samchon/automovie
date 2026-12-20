@@ -3,80 +3,58 @@ import type { IAutoMovieEnvironmentPlanting, IAutoMovieRandom, IAutoMovieVector3
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
-import { planPieces } from "./planPieces";
+import { samplePoissonDisk } from "./samplePoissonDisk";
 
-// geometry-central d30963c14a74365a5de5501fcf1d231e9152e235
-// src/surface/poisson_disk_sampler.cpp:181-235, include/geometrycentral/surface/poisson_disk_sampler.h:12,
-// test/src/poisson_disk_sampler_test.cpp:40-54. The metric here is on the horizontal plan.
+/**
+ * Keep the parcel's sampled sites independent of which stems fit. Rank sites
+ * before testing them so a small requested count only pays for the needed
+ * clearance and ground evaluations. A site's draw index survives rejection.
+ */
 export function plantingPoints(
   area: IAutoMovieEnvironmentPlanting["area"], spacing: number, random: IAutoMovieRandom,
-  accept: (point: IAutoMovieVector3) => boolean, count?: number,
+  accept: (point: IAutoMovieVector3, index: number) => boolean, count?: number,
 ): IAutoMovieVector3[] {
-  type V = IAutoMovieVector3;
   if (!(spacing > 0 && Number.isFinite(spacing))) throw new RangeError("A planting needs a positive spacing");
-  const starts: V[] = [];
-  let inside: (point: V) => boolean;
+  let x: number, z: number, width: number, depth: number;
+  let inside: (point: IAutoMovieVector3) => boolean;
   if (area.type === "disk") {
     const { center, radius } = area;
     if (!(radius > 0)) throw new RangeError("A planting disk needs a positive radius");
+    x = center.x - radius;
+    z = center.z - radius;
+    width = 2 * radius;
+    depth = width;
     inside = (p) => Math.hypot(p.x - center.x, p.z - center.z) <= radius;
-    starts.push({ ...center, y: 0 });
   } else {
     const { boundary, holes } = environmentOutline(area, environmentFrame());
     const contains = prepareSurfaceContainsPoint(boundary);
     const voids = holes.map((h) => prepareSurfaceContainsPoint(h));
     inside = (p) => contains(p) && !voids.some((test) => test(p));
-    for (const piece of planPieces(boundary, holes))
-      for (let i = 2; i < piece.length; ++i) {
-        const a = piece[0]!;
-        const b = piece[i - 1]!;
-        const c = piece[i]!;
-        starts.push({ x: (a.x + b.x + c.x) / 3, y: 0, z: (a.z + b.z + c.z) / 3 });
-      }
-  }
-  const active: V[] = [];
-  const points: V[] = [];
-  const grid = new Map<string, V[]>();
-  const side = spacing / Math.SQRT2;
-  let draw = 0;
-  for (const start of starts) {
-    if (points.length === count) break;
-    add(start);
-    while (active.length && points.length !== count) {
-      const i = Math.floor(random.float(draw++) * active.length);
-      const origin = active[i]!;
-      let found = false;
-      for (let j = 0; j < 30; ++j) {
-        const angle = 2 * Math.PI * random.float(draw++);
-        const r = spacing * (1 + random.float(draw++));
-        if (add({ x: origin.x + r * Math.cos(angle), y: 0, z: origin.z + r * Math.sin(angle) })) {
-          found = true;
-          break;
-        }
-      }
-      if (!found) {
-        active[i] = active.at(-1)!;
-        active.pop();
-      }
+    x = Infinity;
+    z = Infinity;
+    let right = -Infinity, back = -Infinity;
+    for (const point of boundary) {
+      x = Math.min(x, point.x);
+      z = Math.min(z, point.z);
+      right = Math.max(right, point.x);
+      back = Math.max(back, point.z);
     }
+    width = right - x;
+    depth = back - z;
   }
-  return points;
-
-  function add(p: V): boolean {
-    if (!inside(p)) return false;
-    const u = Math.floor(p.x / side);
-    const v = Math.floor(p.z / side);
-    if (!Number.isSafeInteger(u) || !Number.isSafeInteger(v)) throw new RangeError("Unrepresentable planting grid");
-    for (let i = -2; i <= 2; ++i) for (let j = -2; j <= 2; ++j)
-      for (const q of grid.get((u + i) + ":" + (v + j)) ?? [])
-        if (Math.hypot(p.x - q.x, p.z - q.z) < spacing) return false;
-    if (!accept(p)) return false;
-    const key = u + ":" + v;
-    const bucket = grid.get(key) ?? [];
-    bucket.push(p);
-    grid.set(key, bucket);
-    active.push(p);
-    points.push(p);
-    return true;
+  if (!(width > 0 && depth > 0)) throw new RangeError("A planting needs a nonempty area");
+  const sites = samplePoissonDisk(width, depth, spacing, random.stream("places"));
+  const order = random.stream("order");
+  const ranked = sites.map((_, index) => ({ index, key: order.uint32(index) }));
+  ranked.sort((a, b) => a.key - b.key || a.index - b.index);
+  const selected: IAutoMovieVector3[] = [];
+  for (const { index } of ranked) {
+    const site = sites[index]!;
+    const point = { x: x + site.x, y: 0, z: z + site.y };
+    if (!inside(point) || !accept(point, index)) continue;
+    selected.push(point);
+    if (selected.length > 100_000) throw new RangeError("A planting exceeds one hundred thousand instances");
+    if (selected.length === count) break;
   }
+  return selected;
 }
