@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanDriveKeys,
   IAutoMovieMotionHumanExercise,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartSupport,
@@ -27,8 +28,14 @@ type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "bindin
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {
+  /** A rope turn entered from a planted dip and ending in the same dip. */
+  export interface IRope extends Omit<IAutoMovieMotionHumanConditioning.IRope, "cord"> {
+    /** Measured or staged joint angles at maximum compression, with no airborne lift. */
+    crouch: IAutoMovieMotionHumanExerciseKey.IKey;
+  }
+
   /** Both soles clear the whole driven loop from first takeoff through last landing. */
-  export function jumpRope(props: Omit<IAutoMovieMotionHumanConditioning.IRope, "cord">): IPlay {
+  export function jumpRope(props: IRope): IPlay {
     const { count, period, flight, enter, prop, rotation } = props;
     const stance: number = (period - flight) / 2;
     const feet = [
@@ -72,6 +79,13 @@ export namespace AutoMovieMotionHumanWorkout {
               { time: "landed", contacts: feet },
             ],
             flights: [{ start: "takeoff", end: "landed" }],
+            // Each following turn absorbs the preceding landing. Only the final dip is outside the cycle.
+            keys: [
+              { time: "turn", posture: props.crouch, stop: true },
+              { time: "takeoff", posture: "entered", stop: false },
+              { time: "landed", posture: "entered", stop: false },
+              { time: "end", posture: props.crouch, stop: true },
+            ],
             balance: "free", ends: "standing",
           } },
           turn: { type: "drive", props: {

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Acquire both handles and centre the unsupported interval on the half-turn of the loop.
+Acquire both handles and centre the airborne interval on the half-turn. The supplied crouch is the stopped dip at each turn and at the final end. The entered posture passes through takeoff and landing without stopping. Adjacent cycles share a single absorption and push.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
