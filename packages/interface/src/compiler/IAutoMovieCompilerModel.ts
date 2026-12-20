@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePose,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
@@ -48,6 +49,17 @@ export interface IAutoMovieCompilerModel {
   rings(
     bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
   ): IAutoMovieResult<IAutoMovieCompilerModel.IRings, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /**
+   * Bind the emitted polygon parts to the collision profile once per body.
+   *
+   * Reject duplicate identifiers and ambiguous carriers. Keep parts without
+   * a carrier eligible for collision with every other part.
+   */
+  polygonContacts(
+    profile: IAutoMoviePhysicalProfile,
+    partIds: readonly string[],
+  ): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /** Verify the preparation identity and encode the skin with its supplied skeleton. */
   encodeSkin(
@@ -175,6 +187,12 @@ export declare namespace IAutoMovieCompilerModel {
      * @minimum 0
      */
     readonly give: number;
+  }
+
+  /** Contact policy for the displayed polygon parts, independent of their pose. */
+  export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {
+    /** Each excluded unordered pair of distinct part identifiers occurs once. */
+    readonly exclusions: readonly (readonly [string, string])[];
   }
 
   /** Only products with distinct source requirements narrow the common input. */
