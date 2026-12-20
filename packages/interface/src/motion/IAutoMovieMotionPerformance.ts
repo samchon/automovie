@@ -19,6 +19,7 @@ import type { IAutoMovieMotionSustainedForce } from "./IAutoMovieMotionSustained
 import type { IAutoMovieMotionTextile } from "./IAutoMovieMotionTextile";
 import type { IAutoMovieMotionBinding } from "./command/IAutoMovieMotionBinding";
 import type { IAutoMovieMotionDefinition } from "./command/IAutoMovieMotionDefinition";
+import type { IAutoMovieMotionMovementClothFollow } from "./command/movement/IAutoMovieMotionMovementClothFollow";
 import type { IAutoMovieMotionMovementMate } from "./command/movement/IAutoMovieMotionMovementMate";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./human/contact/IAutoMovieMotionHumanForceImpulseInput";
 import type { IAutoMovieMotionHumanCueTrack } from "./human/performance/IAutoMovieMotionHumanCueTrack";
@@ -91,6 +92,7 @@ export namespace IAutoMovieMotionPerformance {
     readonly mate?: IAutoMovieMotionMovementMate["seat"];
     /** Omit for a prop without deformable material. */
     readonly soft?:
+      | IAutoMovieMotionMovementClothFollow
       | IAutoMovieMotionTextile
       | IAutoMovieMotionHumanSoftCord
       | IAutoMovieMotionLattice

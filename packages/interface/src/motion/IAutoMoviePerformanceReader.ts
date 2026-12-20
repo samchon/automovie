@@ -5,7 +5,7 @@ import type {
   IAutoMovieCompilerSelection,
 } from "../compiler";
 import type { IAutoMovieFootfall, IAutoMovieInteractionEvent } from "../cinematics";
-import type { IAutoMovieGarmentStretchFit } from "../garment";
+import type { IAutoMovieGarmentHistory, IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
@@ -105,6 +105,16 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
     IAutoMovieCompilerFinding,
     null
   >;
+
+  /**
+   * Read a followed cloth prop's recorded surface on the displayed clock.
+   *
+   * The subject identifies the prop. Its binding identifies the wearer.
+   * Drawing and export share the same solved history. Refuse an absent record.
+   */
+  garment(
+    request: Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut" | "material">,
+  ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieCompilerFinding, null>;
 
   /** Packed world xyz metres in particle order. Refuse an absent domain. */
   soft(
