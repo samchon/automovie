@@ -13,6 +13,7 @@ import { drawModel } from "../model-draw/drawModel";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
 import { modelTangents } from "../model-tangents/modelTangents";
+import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
@@ -80,9 +81,12 @@ export function installModel(
   });
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const people = (): ReturnType<typeof human> => human(request);
-    return {
-      compile(source: Source): Result<IAutoMovieModelPublication> {
-        const result = resolve(source);
+    const view: IAutoMovieCompilerModel & {
+      [ENVIRONMENT_MODEL]: (source: Source, seed?: number) => Result<IAutoMovieModelPublication>;
+    } = {
+      compile: (source) => view[ENVIRONMENT_MODEL](source),
+      [ENVIRONMENT_MODEL](source: Source, seed?: number): Result<IAutoMovieModelPublication> {
+        const result = resolve(source, seed);
         if (!result.success) return result;
         const publication: IAutoMovieModelPublication = {
           key: result.value.key, model: structuredClone(result.value.model),
@@ -99,6 +103,7 @@ export function installModel(
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
       encodeSkin: (input) => people().encodeSkin(input),
     };
+    return view;
 
     function product<const T extends Product>(...args: T): Result<IAutoMovieModelProducts[T[1]["type"]]>;
     function product(...args: Product): Result<IAutoMovieModelProducts[keyof IAutoMovieModelProducts]> {
@@ -122,7 +127,7 @@ export function installModel(
       return modelAttempt("model.product", () => structuredClone(modelProduct(result.value, demand)));
     }
 
-    function resolve(source: Source | IAutoMovieModelPublication): Result<IModelRecord> {
+    function resolve(source: Source | IAutoMovieModelPublication, seed?: number): Result<IModelRecord> {
       if (typeof source !== "string" && "key" in source) {
         const record = publications.get(source);
         if (!record || record.key !== source.key) return { success: false, value: null, errors: [
@@ -144,7 +149,9 @@ export function installModel(
       return request.run<IModelRecord, Finding>(site, (context: IAutoMovieCompilerQueryContext): Relative<IModelRecord> => {
         const member = tag === "model" && context.member("model", id, scope);
         if (member) {
-          const selected = draw(context, { type: "content", input: member.field("draw")!.value });
+          const raw = member.field("draw")!.value;
+          const selected = draw(context, { type: "content",
+            input: raw.seed === undefined && seed !== undefined ? { ...raw, seed } : raw });
           if (!selected.success) return { success: false, value: null,
             errors: selected.errors.map((e) => ({ ...e, segments: ["draw", ...e.segments] })) };
           const bound = modelAttempt("model.bind", () => bindModel(context, member, scope, selected.value,
