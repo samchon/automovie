@@ -12,6 +12,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
 import { chainSections } from "./chainSections";
+import { skinCover } from "./skinCover";
 import { skinTube } from "./skinTube";
 
 export function skinForm(
@@ -28,7 +29,10 @@ export function skinForm(
   const skin: IAutoMovieMeshPartSkin = { joints: [], binds: [], boneIndices, weights };
   const target: ISkinSurface = { indices, reserve, bind };
   for (const tube of shape.tubes) {
-    if (tube.type === "cover") throw new RangeError("A cover needs a convex surface and a heat binding");
+    if (tube.type === "cover") {
+      skinCover(target, tube, part);
+      continue;
+    }
     if (!(tube.sides >= 4 && tube.sides % 4 === 0))
       throw new RangeError("Use a positive multiple of four sides for a skin section");
     let rows: ISkinSection[];

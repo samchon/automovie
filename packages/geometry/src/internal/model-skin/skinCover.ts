@@ -1,0 +1,53 @@
+import type { IAutoMovieModelShapeSkin, IAutoMovieVector3 } from "@automovie/interface";
+
+import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import type { IModelPlacement } from "../model-runtime/IModelPlacement";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { compose } from "../rigid-transforms/transform/compose";
+import { boxCorners, scale } from "../vectors/vector3";
+import type { ISkinSurface } from "./ISkinSurface";
+import { coverWeights } from "./coverWeights";
+import { skinBar } from "./skinBar";
+
+export function skinCover(
+  target: ISkinSurface,
+  cover: IAutoMovieModelShapeSkin.ICover,
+  part: (id: string) => IModelPlacement,
+): void {
+  const { parts, bones } = cover;
+  if (!parts.length || !bones.length || bones.length > 4 || new Set(bones).size !== bones.length)
+    throw new RangeError("A cover needs solids and one to four distinct bones");
+  const bars = bones.map((id) => skinBar(part(id)));
+  const corners: IAutoMovieVector3[] = [];
+  for (const id of parts) {
+    const { forms, frame } = part(id);
+    for (const form of forms) {
+      const { translation, rotation } = compose(frame, form.frame);
+      const place = preparePoint({ position: translation, rotation });
+      const solid = form.solid;
+      if (form.cell) {
+        for (const p of form.cell.points) corners.push(place(p));
+      } else if (solid?.kind === "box") {
+        for (const p of boxCorners(scale(solid.halfExtents, -1), solid.halfExtents)) corners.push(place(p));
+      } else throw new RangeError(`Cover part ${id} needs a solid with flat faces`);
+    }
+  }
+  const hull = buildPhysicalHullFaces(corners, false);
+  if (!(hull.depth > 0)) throw new RangeError("Cover corners must enclose a volume");
+  // Keep the hull's shared corners through the heat solve. A per-face
+  // display split would disconnect diffusion across every polytope edge.
+  const ordinals: Map<IAutoMovieVector3, number> = new Map();
+  for (const [i, point] of hull.vertices.entries()) ordinals.set(point, i);
+  const triangles: number[] = [];
+  for (const { loop } of hull.faces) {
+    const first: number = ordinals.get(loop[0]!)!;
+    for (let i: number = 2; i < loop.length; ++i)
+      triangles.push(first, ordinals.get(loop[i - 1]!)!, ordinals.get(loop[i]!)!);
+  }
+  target.reserve(hull.vertices.length, triangles.length);
+  const weights = coverWeights(hull, triangles, bars);
+  const vertices = hull.vertices.map((point, i): number => target.bind(
+    bones.map((id, j) => ({ part: id, weight: weights[j]![i]! })),
+  )(point));
+  for (const index of triangles) target.indices.push(vertices[index]!);
+}
