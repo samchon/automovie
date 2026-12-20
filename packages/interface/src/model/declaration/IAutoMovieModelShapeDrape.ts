@@ -56,10 +56,11 @@ export interface IAutoMovieModelShapeDrape {
   thickness: number;
 
   /**
-   * Boxes it is drawn with.
+   * Boxes along the run. Each publishes one numbered feature.
    *
    * @type uint32
    * @minimum 1
+   * @maximum 10000
    */
   segments: number;
 }

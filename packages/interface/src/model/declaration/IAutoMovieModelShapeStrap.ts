@@ -54,10 +54,11 @@ export interface IAutoMovieModelShapeStrap {
   gap?: number;
 
   /**
-   * Straight bars it is drawn with.
+   * Straight bars along the run. Each publishes one numbered feature.
    *
    * @type uint32
    * @minimum 1
+   * @maximum 10000
    */
   segments: number;
 

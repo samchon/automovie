@@ -171,7 +171,13 @@ export declare namespace IAutoMovieCompilerModel {
   }
 
   export interface IFriction {
-    readonly part: string;
+    /**
+     * A part id selects its surface or the model material when uncoated.
+     * Use null for the model's declared support contact material (`physics.rests`).
+     * A missing contact material or unmeasured pair makes the query fail.
+     */
+    readonly part: string | null;
+    /** Material of the actual opposing surface. */
     readonly against: AutoMovieModelMaterial;
   }
 
