@@ -6,6 +6,7 @@ import { test } from "vitest";
 
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { verifyHumanPreparation } from "./verifyHumanPreparation";
 
 test("skin preparation identities exclude the envelope and distinguish requested detail", (): void => {
   const context: Pick<IAutoMovieCompilerQueryContext, "digest"> = {
@@ -20,7 +21,9 @@ test("skin preparation identities exclude the envelope and distinguish requested
   };
   const identity: string = humanSkinIdentity(context, input);
   const envelope: IAutoMovieModelProducts.ISkinPreparation = { identity, ...input };
-  assert.match(identity, /^[0-9a-f]{64}$/u);
+  assert.match(identity, /^sha256:[0-9a-f]{64}$/u);
+  assert.ok(verifyHumanPreparation(envelope, context.digest));
+  assert.equal(verifyHumanPreparation({ ...envelope, identity: identity.slice(7) }, context.digest), false);
   assert.equal(humanSkinIdentity(context, structuredClone(envelope)), identity);
   assert.notEqual(humanSkinIdentity(context, {
     ...input, construction: { ...input.construction, detail: "contact" },

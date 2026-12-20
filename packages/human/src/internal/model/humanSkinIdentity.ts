@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieModelProducts } from "@a
 import { PREPARED_SKIN_VERSION } from "../skin-rig/archive/PREPARED_SKIN_VERSION";
 import { digestHumanSkinTables } from "../skin-rig/archive/digestHumanSkinTables";
 
-/** The archive protocol carries the raw SHA-256 hex digest. */
+/** Keep the compiler digest spelling used by the skin archive header. */
 export function humanSkinIdentity(
   context: Pick<IAutoMovieCompilerQueryContext, "digest">,
   input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity">,
@@ -15,5 +15,5 @@ export function humanSkinIdentity(
     skeleton: input.skeleton,
     construction: input.construction,
     ...(input.jaw ? { jaw: input.jaw } : {}),
-  }).slice("sha256:".length);
+  });
 }

@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { verifyHumanArchive } from "../../model/verifyHumanArchive";
 import { prepareHumanSelfContact } from "../../self-contact/prepareHumanSelfContact";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
@@ -76,6 +77,15 @@ describe("prepared skin archive", (): void => {
   const identity: string = Skin.identity(mesh, frames, options);
   const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(mesh, frames, options);
   const bytes: Uint8Array = Skin.encode(prepared, identity, maximumBytes);
+
+  test("the storage verifier rejects stale identities and damaged envelopes", (): void => {
+    assert.ok(verifyHumanArchive({ identity }, bytes));
+    assert.equal(verifyHumanArchive({ identity: "sha256:" + "0".repeat(64) }, bytes), false);
+    const damaged: Uint8Array = bytes.slice();
+    damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
+    assert.equal(verifyHumanArchive({ identity }, damaged), false);
+    assert.equal(verifyHumanArchive({ identity }, bytes.subarray(0, 7)), false);
+  });
 
   test("refuses a pose from a distinct preparation with the same revision and vertex count", (): void => {
     const copy: IAutoMovieHumanPreparedSkin = Skin.decode(bytes, identity, maximumBytes);

@@ -1,4 +1,3 @@
-import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
@@ -10,16 +9,14 @@ import type {
 
 import { restoreHumanSkin } from "../restoreHumanSkin";
 import type { IHumanSkinDecodeOptions } from "./IHumanSkinDecodeOptions";
-import type { IHumanSkinHeader } from "./IHumanSkinHeader";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
-import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
-import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
+import { readSkinEnvelope } from "./readSkinEnvelope";
 import { restoreHumanSkinCorrectives } from "./restoreHumanSkinCorrectives";
 import { restoreHumanSkinRows } from "./restoreHumanSkinRows";
 import { skinTensorElementSize } from "./skinTensorElementSize";
@@ -45,37 +42,9 @@ export function decodeHumanSkin(
   maximumBytes: number,
   options?: IHumanSkinDecodeOptions,
 ): IAutoMovieHumanPreparedSkin {
-  if (!Number.isSafeInteger(maximumBytes) || bytes.length > maximumBytes)
-    throw new Error("Prepared skin exceeds byte budget");
-  const end: number = bytes.length - 32;
-  if (end < 8) throw new Error("Damaged prepared skin trailer");
-  const payload: Uint8Array = bytes.subarray(0, end);
-  const trailer: Uint8Array =
-    options?.digest === undefined
-      ? digestHumanSkinArchive(payload)
-      : options.digest(payload);
-  if (trailer.byteLength !== 32)
-    throw new Error(
-      `decodeHumanSkin: digest hook returned ${trailer.byteLength} bytes, expected 32`,
-    );
-  for (let i: number = 0; i < 32; ++i)
-    if (trailer[i] !== bytes[end + i])
-      throw new Error("Damaged prepared skin trailer");
-  const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, end);
-  const start: number = 8 + Number(view.getBigUint64(0, true));
-  if (start > end || start % 8 !== 0 || bytes[8] !== 0x7b)
-    throw new Error("Invalid prepared skin header");
-  const header: IHumanSkinHeader = JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(8, start)),
-  );
+  const { header, start, end }: ReturnType<typeof readSkinEnvelope> =
+    readSkinEnvelope(bytes, identity, maximumBytes, options);
   const metadata: Record<string, string> = header.__metadata__;
-  if (metadata?.version !== String(PREPARED_SKIN_VERSION))
-    throw new Error("Unsupported prepared skin version");
-  if (
-    metadata.identity !== identity ||
-    !AutoMovieGeometrySha256DigestPattern.test(identity)
-  )
-    throw new Error("Incompatible prepared skin identity");
 
   // One bulk copy into owned, zero-based storage. Every tensor is padded to
   // eight bytes in the file, so its offset in the copy stays a multiple of
