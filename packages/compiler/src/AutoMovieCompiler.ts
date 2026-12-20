@@ -7,6 +7,7 @@ import type {
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
+  IAutoMovieModelProducts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -17,6 +18,7 @@ import type {
   IAutoMovieCompilerEdit,
   IAutoMovieCompilerExecution,
   IAutoMovieCompilerPin,
+  IAutoMovieCompilerSkinRequest,
   IAutoMovieCompilerStorage,
 } from "./session";
 
@@ -86,6 +88,15 @@ export declare class AutoMovieCompiler {
 
   /** Retain this source across edits. Release after multi-request work. */
   public pin(): IAutoMovieCompilerPin;
+
+  /** Verify and share a skin preparation. Each caller owns its returned bytes. */
+  public prepareSkin(
+    request: IAutoMovieCompilerSkinRequest,
+  ): Promise<IAutoMovieResult<
+    IAutoMovieModelProducts.ISkinArchive,
+    IAutoMovieCompilerFinding<"build" | "spawn" | "timeout" | "exit" | "report" | "storage" | "stale" | "archive">,
+    null
+  >>;
 
   /**
    * Restore or rebuild a product for the current entry.
