@@ -21,6 +21,7 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareRide, rideSites } from "./prepareRide";
+import { checkCarrier } from "./checkCarrier";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
 const origin: Frame = { position: zero, rotation: Q.identity() };
@@ -78,6 +79,27 @@ function snapshot(...humans: IHumanAction[]): IPerformanceSnapshot {
     timing: { interval: { start: 0, end: 3 }, humans, performers: ["a", "bike"], actions: humans.map(({ row }) => row),
       tracks: [], calls: [], cues: [], events: [], interactions: [] } };
 }
+
+test("admitted rides use the staged sets and only a missing glide foot reads the source order", () => {
+  let reads = 0;
+  const timing = { ...snapshot().timing, get performers() { ++reads; return ["a", "bike"]; } };
+  const actors = new Set(["a", "bike"]);
+  const props = new Set(["deck"]);
+  function inspect(item: IHumanAction) { return checkCarrier(timing, props, actors, item, item.parts[0]!); }
+  assert.equal(inspect(action({ type: "glide", props: { on: { type: "deck",
+    feet: { left: { type: "site", site: "left" }, right: { type: "site", site: "right" } },
+  } } })), undefined);
+  assert.equal(reads, 0);
+  const ride = action(astride);
+  for (let i = 0; i < 128; ++i) assert.equal(inspect(ride), undefined);
+  assert.equal(reads, 0);
+  const failure = inspect(action({ type: "glide", props: { on: { type: "deck",
+    feet: { left: { ...rests.left, entity: "deck" }, right: { ...rests.right, entity: "missing" } },
+  } } }));
+  assert.equal(failure?.errors[0]?.value, "missing");
+  assert.deepEqual(failure?.errors[0]?.segments.slice(-4), ["on", "feet", "right", "entity"]);
+  assert.equal(reads, 1);
+});
 
 function context(move?: (name: string, t: number, local: Frame) => Frame): IGoalContext {
   const sites: Map<string, Vector> = new Map([

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -10,6 +11,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
+import { checkCarrier } from "../human-ride/checkCarrier";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -133,9 +135,19 @@ export function prepareSnapshot(
   const measures = prefix ?? frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round);
   for (const { subject, names } of demand.measures ?? [])
     measures.set(subject, new Set([...(measures.get(subject) ?? []), ...names]));
-  for (const { row, parts } of timing.value.humans ?? [])
-    if (parts.some((part) => part.type === "flight" && part.props.lift))
-      measures.set(row.performer, new Set([...(measures.get(row.performer) ?? []), "hipHeight"]));
+  const humans = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
+  for (const action of humans ?? []) for (const part of action.parts) {
+    if (part.type === "flight" && part.props.lift) {
+      const id = action.row.performer;
+      const names = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      names.add("hipHeight");
+      measures.set(id, names);
+    }
+    if (!releaseOnly && (part.type === "ride" || part.type === "glide")) {
+      const failure = checkCarrier(timing.value, propIds, dependencies, action, part);
+      if (failure) return failure;
+    }
+  }
   for (const id of dependencies) {
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
@@ -154,8 +166,7 @@ export function prepareSnapshot(
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");
   return { success: true, value: {
-    selection, releaseOnly, timing: { ...timing.value,
-      humans: timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) }, performers,
+    selection, releaseOnly, timing: { ...timing.value, humans }, performers,
     environment: (!releaseOnly && launches) || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts, round: [...round],
