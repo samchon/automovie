@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
@@ -26,7 +26,7 @@ export function measureDialogueLipSync(
   props: IMeasureDialogueLipSyncProps,
 ): IAutoMovieDialogueLipSync[] {
   const fps: number = props.track.fps;
-  const reach: number = Math.ceil(AutoMovieFilmLipSync.windowSeconds * fps);
+  const reach: number = AutoMovieFilmSound.lipSyncWindowFrames(fps);
   function read(
     frame: number,
     actor: string,
