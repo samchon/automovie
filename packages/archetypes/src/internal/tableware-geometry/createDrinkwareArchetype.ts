@@ -53,49 +53,7 @@ const SOUNDS = {
   wineBottle: "glass",
 } as const;
 
-/** A mug, cup, glass or bottle, empty or filled. */
-export function createDrinkwareArchetype(
-  params: AutoMovieArchetypeDrinkware.IParams,
-  seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeDrinkware.Affordance,
-  AutoMovieArchetypeDrinkware.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawDrinkware(params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareDrinkware(dimensions.value, params.id),
-  );
-}
-
-function drawDrinkware(
-  params: AutoMovieArchetypeDrinkware.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeDrinkware.Dimension, IChoices> {
-  const option = (
-    kind: AutoMovieArchetypeDrinkware.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeDrinkware.Dimension> => ({
-    bands: DRINKWARE_BANDS[kind],
-    choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          Object.entries<AutoMovieArchetypeDrinkware.Figures>(
-            DRINKWARE_MODELS[kind] ?? {},
-          ).map(
-            ([model, figures]) => [model, { figures }],
-          ),
-        ),
-      },
-    },
-  });
-  return {
-    family: "drinkware",
-    units: DRINKWARE_UNITS,
-    seed,
-    fixed: { ...params, fill:/** A vessel with an open rim and a separate bottom. */
+/** A vessel with an open rim and a separate bottom. */
 export function createDrinkwareArchetype(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed?: number,
@@ -185,7 +143,10 @@ export function createDrinkwareArchetype(
     sites: [
       {
         id: "body", kind: "handle", symmetry: "round",
-        at: { part: "body", align: { y: "center" }, facing: ROUND },
+        at: {
+          part: "body", align: { y: "center" }, facing: ROUND,
+          ...(bottle ? { offset: { y: { operator: "*" as const, left: -0.5, right: wall } } } : {}),
+        },
         grip: "power", aperture: { dimension: "diameter" }, length: bottle ? shoulder : body,
       },
       ...fittings.sites,
