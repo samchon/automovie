@@ -3,12 +3,13 @@ import path from "node:path";
 import { isStringLiteralLikeNode, type SourceFile } from "typescript/unstable/ast";
 import { API, type Project, type Snapshot } from "typescript/unstable/sync";
 
+import { readSdkPackage } from "./src/sdk/readSdkPackage.ts";
 import type { IUnusedFiles } from "./src/unused/IUnusedFiles.ts";
 import { classifyUnusedFiles } from "./src/unused/classifyUnusedFiles.ts";
 
 /**
  * Lists, and with `--apply` deletes, the source files of the named packages
- * that neither `src/index.ts` nor `src/executable/` reaches.
+ * that neither a published SDK entry nor `src/executable/` reaches.
  *
  *   pnpm unused <package...> [--apply]
  *
@@ -21,7 +22,8 @@ import { classifyUnusedFiles } from "./src/unused/classifyUnusedFiles.ts";
  */
 function findUnusedFiles(project: Project, root: string, name: string, apply: boolean): number {
   const folder: string = path.join(root, "packages", name);
-  const manifest: { name: string } = JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8"));
+  const manifest = readSdkPackage(name, false, fs.readFileSync(path.join(folder, "package.json"), "utf8"));
+  if (manifest === null) throw new Error(`No SDK manifest for ${name}`);
   const sources = new Map<string, SourceFile>();
   for (const file of project.program.getSourceFileNames()) {
     const relative: string = path.relative(folder, file).split(path.sep).join("/");
@@ -46,7 +48,11 @@ function findUnusedFiles(project: Project, root: string, name: string, apply: bo
     }
     imports.set(file, targets);
   }
-  const result: IUnusedFiles = classifyUnusedFiles([...sources.keys()].sort(), imports);
+  const result: IUnusedFiles = classifyUnusedFiles(
+    [...sources.keys()].sort(),
+    imports,
+    [...manifest.entries, ...manifest.bins].map((entry) => `src/${entry}`),
+  );
   const removed: string[] = [...result.deleted, ...result.leaving];
   const bytes: number = removed.reduce((sum: number, file: string): number => sum + fs.statSync(path.join(folder, file)).size, 0);
 
