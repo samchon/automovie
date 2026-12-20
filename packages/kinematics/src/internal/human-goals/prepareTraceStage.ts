@@ -49,7 +49,7 @@ export function prepareTraceStage(
       (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(effector)))) return unsupported();
   if (setup && (JSON.stringify(setup.goal.target) !== JSON.stringify(frame) ||
       JSON.stringify(setup.goal.effector) !== JSON.stringify(effector) ||
-      setup.goal.offset || setup.goal.track || setup.goal.delay !== undefined)) return unsupported();
+      setup.goal.track || setup.goal.delay !== undefined)) return unsupported();
   if (contact && (contact.type !== "slab" || align !== "contact" || contact.turn || contact.bias !== undefined ||
       contact.normal.x !== 0 || contact.normal.y !== -1 || contact.normal.z !== 0 ||
       JSON.stringify(contact.of) !== JSON.stringify(frame))) return unsupported();
@@ -72,10 +72,16 @@ export function prepareTraceStage(
     local.x === 0 && local.z === 0 ? NaN : Math.atan2(local.z, local.x);
   if (!Number.isFinite(angle)) return motionFailure("motion.reach", "reference", stage.start,
     "a finite start angle or a unique nearest point", "The circle has no defined start.", [row.action, side]);
+  // The offset describes the working point and orientation in the path
+  // frame. Bind it once at the centre. Only the path frame turns the radii.
+  const offset = setup?.goal.offset;
+  const normal = offset && effector.type === "held" && effector.axis && !effector.axis.edge &&
+    Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0
+    ? Q.rotateVector(center.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
   const bound = prepareHandStage(context, meetings, row, side, {
     type: "goal", start: stage.start, end: stage.end, ...(contact ? { touch: true } : {}),
     goal: { ...setup?.goal, effector, align, target: { type: "world", transform: center.value } },
-  }, start, end, departure, previous, pointing);
+  }, start, end, departure, previous, pointing, undefined, normal);
   if (!bound.success) return bound;
   const wrist = bound.value.fixed;
   if (!wrist) return unsupported();

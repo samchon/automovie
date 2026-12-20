@@ -103,6 +103,23 @@ test("the hand stage places the offset contact and opposes only the edge normal 
   }
 });
 
+test("an inclined shaft transports the entered grasp through the path normal, independent of target roll", () => {
+  const via = { ...zero, y: -1 };
+  const entry = { ...origin, rotation: Q.prepareAxisAngle(up)(90) };
+  const axis = Q.prepareAxisAngle({ ...zero, x: 1 })(120);
+  const normal = prepareAxisWrist(origin, entry, via);
+  const vertical = Q.prepareAxisAngle(forward)(-90);
+  const tilt = Q.prepareAxisAngle({ ...zero, x: 1 })(30);
+  const expected = Q.multiply(tilt, Q.multiply(vertical, entry.rotation));
+  for (const roll of [0, 90, -180]) {
+    const rotation = Q.multiply(axis, Q.prepareAxisAngle(forward)(roll));
+    const wrist = normal({ position: socket.position, rotation });
+    assert.ok(vclose(wrist.position, socket.position, precision));
+    for (const basis of [up, forward])
+      assert.ok(vclose(Q.rotateVector(wrist.rotation, basis), Q.rotateVector(expected, basis), precision));
+  }
+});
+
 test("a free shaft swings from the entered wrist independently of goal roll and read order", () => {
   const request: Stage<string> = stage({ ...tool, axis: { from: "grip", to: "point" }, along: 1 });
   const result = heldMaterial(context(), row, "right", request, 1, 2);

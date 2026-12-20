@@ -39,6 +39,7 @@ export function prepareHandStage(
   enteredWrist?: Frame,
   pointing = false,
   repeat?: IAutoMovieMotionHumanPartOf["props"],
+  shaftNormal?: Frame["position"],
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
@@ -57,7 +58,7 @@ export function prepareHandStage(
           "the entered wrist", "The unkeyed axis requires a measured departure pose.", [action, stage.start]);
         enteredWrist = Rigid.prepareCompose(actor.root)(Rigid.bone(bone));
       }
-      swing = prepareAxisWrist(material, enteredWrist);
+      swing = prepareAxisWrist(material, enteredWrist, shaftNormal);
     }
   } else {
     if (effector.type !== "hand" || effector.side !== side)

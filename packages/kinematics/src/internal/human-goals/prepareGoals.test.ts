@@ -139,6 +139,26 @@ test("a repeated circle approaches its first point and never revisits the base d
   assert.equal(reads, prepared);
 });
 
+test("a stroke's effector offset turns the hand without tipping its circle", () => {
+  const frame = { type: "world", transform: { position: forward, rotation } } as const;
+  const offset = { position: { ...zero, y: 0.1 }, rotation: Q.prepareAxisAngle({ ...zero, x: 1 })(90) };
+  const result = prepare(action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [
+      { type: "goal", start: "meet", goal: { effector: right, target: frame, offset } },
+      { type: "stroke", start: "meet", end: "next", count: 1048576, effector: right,
+        stroke: { type: "trace", effector: right, frame, path: { type: "circle", radius: 0.25, start: 0 } } },
+    ],
+  } }));
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  for (const t of [1, 3, 2]) {
+    const goal = read(track, t);
+    assert.ok(vclose(goal.point, { x: 0.25, y: 0.1, z: 0.96 }, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), { ...zero, y: -1 }, precision));
+  }
+  assert.ok(vclose(read(track, 2 + 2 ** -21).point, { x: 0, y: 0.1, z: 1.21 }, precision));
+});
+
 test("a point reach binds the posed distal contact once in wrist coordinates", () => {
   const press = action("a", { type: "reachArm", props: {
     side: "right", shape: "point", start: "start", back: "end",
