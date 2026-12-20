@@ -1,271 +1,244 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration, IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeHobble } from "../animals/equine/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeLiddedCase } from "../props/container/AutoMovieArchetypeLiddedCase";
-import { AutoMovieArchetype } from "./AutoMovieArchetype";
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+const file = "src/models/core/AutoMovieArchetype.test.ts";
+const identity = {
+  translation: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+  scale: { x: 1, y: 1, z: 1 },
+};
 
 function door() {
-  return requireArchetypeFixture(AutoMovieArchetypeDoor.create({}, 3));
+  return requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeDoor.create({ location: { file, line: 22, column: 5 }, kind: "hinged" }, 3),
+  ));
 }
 
-describe("AutoMovieArchetype", (): void => {
-  test("compiles a declaration and refuses an invalid one", (): void => {
-    const declaration: IAutoMovieModelDeclaration = {
-      id: "bar",
-      name: "bar",
-      dimensions: {
-        family: "box",
-        values: {},
-        choices: {},
-        bands: {},
-        figures: {},
-        units: {},
-      },
-      parts: [
-        {
-          id: "body",
-          shape: { type: "box", width: 1, height: 2, depth: 3 },
-        },
-      ],
-      physics: null,
-    };
-    const compiled = AutoMovieArchetype.compile(declaration);
-    assert.ok(compiled.success, JSON.stringify(compiled));
-    assert.equal(compiled.value.id, "bar");
-    assert.equal(compiled.value.parts.length, 1);
-    assert.equal(compiled.value.properties, null);
-    const refused = AutoMovieArchetype.compile({
-      ...declaration,
-      parts: [
-        {
-          id: "body",
-          shape: { type: "box", width: 0, height: 2, depth: 3 },
-        },
-      ],
-    });
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.length > 0);
+test("publishes a visual declaration and refuses a degenerate dimension", () => {
+  const declaration: IAutoMovieModelDeclaration = {
+    type: "model", id: "bar", name: "bar",
+    location: { file, line: 27, column: 51 },
+    draw: { family: "box", units: {} },
+    parts: [{ id: "body", shape: { type: "box", width: 1, height: 2, depth: 3 } }],
+    physics: null,
+  };
+  const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+  assert.equal(model.id, "bar");
+  assert.equal(model.parts.length, 1);
+  assert.equal(model.properties, null);
+  const refused = compiler.model.compile({
+    ...declaration,
+    parts: [{ id: "body", shape: { type: "box", width: 0, height: 2, depth: 3 } }],
   });
+  assert.ok(!refused.success && refused.errors.length > 0);
+});
 
-  test("resolves a contact or lists the declared contacts when absent", (): void => {
-    const model = door();
-    assert.equal(model.affordanceResult("pull").success, true);
-    assert.deepEqual(
-      model.affordanceResult("missing").success,
-      false,
-    );
-    const refused = model.affordanceResult("missing");
-    assert.ok(!refused.success);
-    assert.ok(
-      JSON.stringify(refused.errors).includes("pull"),
-      JSON.stringify(refused.errors),
-    );
-    assert.throws(() => model.affordance("missing" as never));
-  });
+test("names available contacts and preserves the valid reader after unknown site input", () => {
+  const model = door();
+  const request = (id: string) => compiler.model.prepare(model, { tables: ["site"], sites: [id] });
+  const reader = requireArchetypeFixture(request("pull"));
+  const refused = request("missing");
+  assert.ok(!refused.success);
+  assert.match(JSON.stringify(refused.errors), /pull/);
+  const missing = reader.read({ type: "site", state: {}, id: "missing", placement: identity });
+  assert.ok(!missing.success);
+  assert.throws(() => requireArchetypeFixture(missing));
+  assert.ok(reader.read({ type: "site", state: {}, id: "pull", placement: identity }).success);
+});
 
-  test("maps contact coordinates over the extent and refuses a coordinate past it", (): void => {
-    const model = door();
-    const contact = model.affordance("pull");
-    const from = model.site("pull", 0, 0).translation;
-    const to = model.site("pull", 1, 0).translation;
-    assert.ok(
-      Math.hypot(
-        to.x - from.x,
-        to.y - from.y,
-        to.z - from.z,
-      ) > 0,
-    );
-    assert.ok(contact.length !== undefined);
-    assert.ok(!model.siteResult("pull", 2, 0).success);
-    assert.throws(() => model.site("pull", -1, 0));
-  });
+test("maps handle endpoints and refuses shares outside its length", () => {
+  const model = door();
+  const reader = requireArchetypeFixture(compiler.model.prepare(model, {
+    tables: ["site", "distance"], sites: ["pull"],
+  }));
+  const contact = model.model.affordances.find(({ id }) => id === "pull")!;
+  const { metres } = requireArchetypeFixture(reader.read({
+    type: "distance", state: {}, from: { site: "pull", u: 0 }, to: { site: "pull", u: 1 },
+  }));
+  assert.ok(metres > 0 && Math.abs(metres - contact.length!) <= 1e-9);
+  for (const u of [-1, 2]) {
+    const invalid = reader.read({ type: "site", id: "pull", placement: identity, state: {}, u });
+    assert.ok(!invalid.success);
+    assert.throws(() => requireArchetypeFixture(invalid));
+  }
+});
 
-  test("places a contact frame with the rigid motion of the model", (): void => {
-    const model = door();
-    const frame = model.affordance("pull").frame;
-    const placed = model.placed("pull", {
-      translation: { x: 10, y: 2, z: 5 },
+test("moves a contact with the rigid placement of its model", () => {
+  const model = door();
+  const frame = model.model.affordances.find(({ id }) => id === "pull")!.frame;
+  const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["site"], sites: ["pull"] }));
+  const { frame: placed } = requireArchetypeFixture(reader.read({
+    type: "site", id: "pull", state: {},
+    placement: {
+      ...identity, translation: { x: 10, y: 2, z: 5 },
       rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-      scale: { x: 1, y: 1, z: 1 },
-    });
-    const near = (actual: number, expected: number, label: string) =>
-      assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}`);
-    near(placed.translation.x, 10 + frame.translation.z, "x");
-    near(placed.translation.y, 2 + frame.translation.y, "y");
-    near(placed.translation.z, 5 - frame.translation.x, "z");
-  });
+    },
+  }));
+  assert.ok(Math.abs(placed.translation.x - (10 + frame.translation.z)) <= 1e-9);
+  assert.ok(Math.abs(placed.translation.y - (2 + frame.translation.y)) <= 1e-9);
+  assert.ok(Math.abs(placed.translation.z - (5 - frame.translation.x)) <= 1e-9);
+});
 
-  test("articulates a joint, remembers its travel and refuses a value beyond its limit", (): void => {
-    const model = door();
-    const posed = model.articulate({ hinge: 30 });
-    assert.ok(posed.success, JSON.stringify(posed));
-    assert.equal(posed.value.state.hinge, 30);
-    assert.equal(requireArchetypeFixture(posed.value.travel("hinge")), 30);
-    assert.equal(model.state.hinge, undefined);
-    const refused = model.articulate({ hinge: 179 });
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some(({ axis }) => axis === "hinge"));
-    assert.equal(refused.value, model);
-  });
+test("remembers absolute travel and preserves the rest state across an invalid pose", () => {
+  const reader = requireArchetypeFixture(compiler.model.prepare(door(), {
+    tables: ["pose", "state"], sites: [],
+  }));
+  const rest = requireArchetypeFixture(reader.read({ type: "pose", state: {} }));
+  const state = { hinge: [30] };
+  const posed = requireArchetypeFixture(reader.read({ type: "pose", state }));
+  assert.deepEqual(posed.state.hinge, [30]);
+  assert.deepEqual(requireArchetypeFixture(reader.read({ type: "state", state })).state.hinge, [30]);
+  assert.deepEqual(rest.state.hinge, [0]);
+  const refused = reader.read({ type: "pose", state: { hinge: [179] } });
+  assert.ok(!refused.success);
+  assert.match(JSON.stringify(refused.errors), /hinge/);
+  assert.deepEqual(requireArchetypeFixture(reader.read({ type: "pose", state: {} })), rest);
+});
 
-  test("lays a line between its moving ends and reports an unknown line", (): void => {
-    const hobble = requireArchetypeFixture(
-      AutoMovieArchetypeHobble.create({ cannon: 0.05, strap: 0.3 }),
-    );
-    assert.ok(hobble.spans.length > 0);
-    const id = hobble.spans[0]!.id;
-    const line = requireArchetypeFixture(hobble.span(id));
-    assert.ok(line.length > 0);
-    const missing = hobble.span("missing");
-    assert.ok(!missing.success);
-    assert.ok(missing.errors.length > 0);
-  });
+test("lays a strap between the two moving ends and refuses an unknown line", () => {
+  const model = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeHobble.create({ location: { file, line: 109, column: 5 }, cannon: 0.05, strap: 0.3 }),
+  ));
+  assert.ok(model.model.spans.length > 0);
+  const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["span"], sites: [] }));
+  const span = (line: string) => reader.read({ type: "span", line, state: {} });
+  assert.ok(requireArchetypeFixture(span(model.model.spans[0]!.id)).span.length > 0);
+  const missing = span("missing");
+  assert.ok(!missing.success && missing.errors.length > 0);
+});
 
-  test("reads colliders in the posed space", (): void => {
-    const model = door();
-    const rest = model.shapes();
-    const posed = requireArchetypeFixture(model.articulate({ hinge: 45 }));
-    const opened = posed.shapes();
-    assert.ok(rest.length > 0);
-    assert.equal(opened.length, rest.length);
-    assert.notEqual(JSON.stringify(opened), JSON.stringify(rest));
-  });
+test("moves colliders in the same pose as the door leaf", () => {
+  const reader = requireArchetypeFixture(compiler.model.prepare(door(), { tables: ["solids"], sites: [] }));
+  const solids = (hinge: number) => requireArchetypeFixture(
+    reader.read({ type: "solids", state: { hinge: [hinge] } }),
+  ).solids;
+  const rest = solids(0);
+  const opened = solids(45);
+  assert.ok(rest.length > 0);
+  assert.equal(opened.length, rest.length);
+  assert.notDeepEqual(opened, rest);
+  assert.deepEqual(solids(0), rest);
+});
 
-  test("offers a contact reader at absolute travels and refuses its unknown contact", (): void => {
-    const model = door();
-    const reader = model.prepareArticulateSite();
-    assert.ok(reader !== undefined);
-    const posed = requireArchetypeFixture(model.articulate({ hinge: 45 }));
-    const pulled = reader!("pull", { hinge: 45 });
-    assert.ok(pulled !== undefined);
-    assert.deepEqual(pulled!.frame, posed.affordance("pull").frame);
-    assert.equal(reader!("missing", {}), undefined);
-  });
+test("agrees on the moving pull in a single-site and full-pose query", () => {
+  const reader = requireArchetypeFixture(compiler.model.prepare(door(), {
+    tables: ["site", "pose"], sites: ["pull"],
+  }));
+  const state = { hinge: [45] };
+  const posed = requireArchetypeFixture(reader.read({ type: "pose", state }));
+  const site = (id: string) => reader.read({ type: "site", state, id, placement: identity });
+  assert.deepEqual(requireArchetypeFixture(site("pull")).frame,
+    posed.affordances.find(({ id }) => id === "pull")!.frame);
+  assert.ok(!site("missing").success);
+});
 
-  test("reposes replacement parts while keeping identity, dimensions and rest mass", (): void => {
-    const model = door();
-    const moved = model.parts.map((part) =>
-      part.transform === null
-        ? part
-        : {
-            ...part,
-            transform: {
-              ...part.transform,
-              translation: {
-                ...part.transform.translation,
-                x: part.transform.translation.x + 0.25,
-              },
-            },
-          },
-    );
-    const reposed = model.reposed(moved);
-    assert.equal(reposed.id, model.id);
-    assert.deepEqual(reposed.dimensions, model.dimensions);
-    assert.deepEqual(reposed.properties, model.properties);
-    assert.deepEqual(
-      reposed.parts.map(({ id }) => id),
-      model.parts.map(({ id }) => id),
-    );
-    const part = model.parts.find(({ transform }) => transform !== null)!;
-    const next = reposed.parts.find(({ id }) => id === part.id)!;
-    assert.ok(
-      Math.abs(
-        next.transform!.translation.x -
-          (part.transform!.translation.x + 0.25),
-      ) <= 1e-9,
-    );
-  });
+test("reposes part frames while retaining identity, dimensions and original rest mass", () => {
+  const publication = door();
+  const model = publication.model;
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["repose"], sites: [] }));
+  const transforms: Record<string, IAutoMovieTransform> = {};
+  for (const { id, transform } of model.parts)
+    if (transform) transforms[id] = {
+      ...transform, translation: { ...transform.translation, x: transform.translation.x + 0.25 },
+    };
+  assert.ok(Object.keys(transforms).length > 0);
+  const { model: reposed } = requireArchetypeFixture(reader.read({ type: "repose", contacts: {}, transforms }));
+  assert.equal(reposed.id, model.id);
+  assert.deepEqual(reposed.dimensions, model.dimensions);
+  assert.deepEqual(reposed.properties, model.properties);
+  assert.deepEqual(reposed.parts.map(({ id }) => id), model.parts.map(({ id }) => id));
+  for (const { id, transform } of model.parts) {
+    const next = reposed.parts.find((part) => part.id === id)!;
+    if (transform) assert.ok(Math.abs(next.transform!.translation.x - (transform.translation.x + 0.25)) <= 1e-9);
+  }
+});
 
-  test("reports a joint's carried inertia and resistance about its axis", (): void => {
-    const model = door();
-    const moment = requireArchetypeFixture(model.jointMoment("hinge"));
-    assert.ok(moment > 0);
-    const resistance = requireArchetypeFixture(
-      model.jointResistance("hinge", {
-        force: model.dimensions.force!,
-        at: "pull",
-      }),
-    );
-    assert.ok(resistance.inertia > 0);
-    assert.ok(resistance.frictionTorque >= 0);
-    const refused = model.jointMoment("pull" as never);
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.length > 0);
-  });
+test("publishes carried inertia and pull resistance about the hinge axis", () => {
+  const model = door();
+  const axis = { joint: "hinge", channel: "travel" };
+  const moment = requireArchetypeFixture(compiler.model.product(model, { type: "jointMoment", ...axis }));
+  assert.ok(moment > 0);
+  const resistance = requireArchetypeFixture(compiler.model.product(model, {
+    type: "jointResistance", ...axis, force: model.model.dimensions.force!, site: "pull",
+  }));
+  assert.ok(resistance.inertia > 0 && resistance.frictionTorque >= 0);
+  const refused = compiler.model.product(model, { type: "jointMoment", ...axis, joint: "pull" });
+  assert.ok(!refused.success && refused.errors.length > 0);
+});
 
-  test("prepares a cavity and a joint sweep by id, refusing an unknown id", (): void => {
-    const model = requireArchetypeFixture(
-      AutoMovieArchetypeLiddedCase.create({}, 4),
-    );
-    const cavity = requireArchetypeFixture(model.cavity("inside"));
-    assert.equal(typeof cavity.admit, "function");
-    const sweep = requireArchetypeFixture(model.sweep("hinge"));
-    const clear = requireArchetypeFixture(
-      sweep({ from: 0, to: 90, obstacles: [] }),
-    );
-    assert.equal(clear, null);
-    assert.ok(!model.cavity("missing" as never).success);
-    assert.ok(!model.sweep("missing" as never).success);
+test("admits a small load and checks hinge travel, rejecting unknown ids", () => {
+  const model = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeLiddedCase.create({ location: { file, line: 180, column: 5 }, model: "thon60" }, 4),
+  ));
+  const reader = requireArchetypeFixture(compiler.model.prepare(model, {
+    tables: ["cavity", "sweep"], sites: ["inside"],
+  }));
+  const cavity = (id: string) => reader.read({
+    type: "cavity", id, state: {}, transfer: null,
+    load: {
+      id: "book", pose: { position: identity.translation, rotation: identity.rotation },
+      shapes: [{
+        id: "page", material: "paper", kind: "box", halfExtents: { x: 0.1, y: 0.025, z: 0.075 },
+        transform: { position: { x: 0, y: 0.025, z: 0 }, rotation: identity.rotation },
+      }],
+    },
   });
+  assert.ok(requireArchetypeFixture(cavity("inside")).room.height > 0);
+  const sweep = (joint: string) => reader.read({
+    type: "sweep", start: { [joint]: [0] }, end: { [joint]: [90] }, obstacles: [],
+  });
+  assert.equal(requireArchetypeFixture(sweep("hinge")).phase, null);
+  assert.ok(!cavity("missing").success);
+  assert.ok(!sweep("missing").success);
+});
 
-  test("reads a part surface and its measured friction pair, refusing an unknown one", (): void => {
-    const model = door();
-    const part = model.parts[0]!.id;
-    const material = model.surface(part);
-    assert.ok(material === null || typeof material === "string");
-    assert.equal(model.surface("missing"), null);
-    const refused = model.friction("missing", "wood");
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.length > 0);
-  });
+test("reads a declared surface and refuses absent material and friction records", () => {
+  const model = door();
+  const part = model.model.parts[0]!.id;
+  const surface = compiler.model.product(model, { type: "surface", part });
+  if (model.model.surfaces[part] === undefined) assert.ok(!surface.success);
+  else assert.equal(requireArchetypeFixture(surface), model.model.surfaces[part]);
+  assert.ok(!compiler.model.product(model, { type: "surface", part: "missing" }).success);
+  const refused = compiler.model.product(model, { type: "friction", part: "missing", against: "wood" });
+  assert.ok(!refused.success && refused.errors.length > 0);
+});
 
-  test("breaks a door at its calibrated hit and returns null below it", (): void => {
-    const model = door();
-    const below = requireArchetypeFixture(
-      model.broken({
-        energy: 1,
-        momentum: { x: 0, y: 1, z: 0 },
-      }),
-    );
-    assert.equal(below, null);
-    const hit = requireArchetypeFixture(
-      model.broken({
-        energy: 1e6,
-        momentum: { x: 0, y: 0, z: 2 },
-      }),
-    )!;
-    assert.ok(hit.remainder !== null || hit.fragments.length > 0);
-    assert.equal(
-      typeof hit.velocity.x === "number" &&
-        typeof hit.angularVelocity.x === "number",
-      true,
-    );
-  });
+test("breaks the leaf above its calibrated energy and leaves it intact below", () => {
+  const reader = requireArchetypeFixture(compiler.model.prepare(door(), { tables: ["broken"], sites: [] }));
+  const strike = (energy: number, z: number) => requireArchetypeFixture(reader.read({
+    type: "broken", state: {}, hit: { energy, momentum: { x: 0, y: z ? 0 : 1, z } },
+  })).split;
+  assert.equal(strike(1, 0), null);
+  const hit = strike(1e6, 2)!;
+  assert.ok(hit.remainder !== null || hit.fragments.length > 0);
+  assert.ok(Number.isFinite(hit.velocity.x) && Number.isFinite(hit.angularVelocity.x));
+});
 
-  test("reads the moment of inertia about a line in the model space", (): void => {
-    const model = door();
-    const moment = requireArchetypeFixture(
-      model.moment({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }),
-    );
-    assert.ok(moment > 0);
-  });
+test("reads the moment of inertia about a model-space line", () => {
+  assert.ok(requireArchetypeFixture(compiler.model.product(door(), {
+    type: "moment", point: { x: 0, y: 0, z: 0 }, direction: { x: 1, y: 0, z: 0 },
+  })) > 0);
+});
 
-  test("returns the compiled state in a stable frame", (): void => {
-    const model = door();
-    assert.deepEqual(model.state, {});
-    assert.equal(model.hasArticulations, true);
-    assert.equal(model.origin, "generated");
-    assert.equal(model.skeleton, null);
-    assert.equal(model.asset, null);
-    assert.ok(model.affordances.some(({ id }) => id === "pull"));
-    assert.ok(model.masses !== null);
-    const identity = { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } };
-    assert.deepEqual(model.placed("pull", identity).translation, model.affordance("pull").frame.translation);
-  });
+test("publishes a generated articulated scene in a stable frame", () => {
+  const model = door();
+  const scene = requireArchetypeFixture(compiler.model.product(model, { type: "scene" }));
+  const reader = requireArchetypeFixture(compiler.model.prepare(model, { tables: ["site"], sites: ["pull"] }));
+  assert.ok(reader.joints.length > 0);
+  assert.equal(scene.origin, "generated");
+  assert.equal(scene.skeleton, null);
+  assert.equal(scene.asset, null);
+  assert.ok(model.model.masses !== null);
+  const frame = model.model.affordances.find(({ id }) => id === "pull")!.frame;
+  const site = requireArchetypeFixture(reader.read({ type: "site", id: "pull", state: {}, placement: identity }));
+  assert.deepEqual(site.frame.translation, frame.translation);
 });
