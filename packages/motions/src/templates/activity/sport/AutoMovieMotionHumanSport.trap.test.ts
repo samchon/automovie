@@ -19,8 +19,8 @@ test("the sternum reaches the supplied exterior point before the ball drops", ()
 });
 
 test("a left thigh receives the ball while the right sole keeps its entry bearing", () => {
-  const upright = { trunk: { pitch: 0 } };
-  const raised: IAutoMovieMotionHumanExerciseKey.IKey = { joints: { leftUpperLeg: [48, 0, 0] } };
+  const upright = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} };
+  const raised: IAutoMovieMotionHumanExerciseKey.IKey = { ...upright, joints: { leftUpperLeg: [48, 0, 0] } };
   const play = Sport.thighTrap({
     side: "left", ball: "ball", share: 0.55,
     gather: { seconds: 0.025, posture: upright },

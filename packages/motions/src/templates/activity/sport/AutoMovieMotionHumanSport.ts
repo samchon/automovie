@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHammerTurn,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPrepared,
@@ -34,7 +35,8 @@ import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/
 import { AutoMovieMotionHumanTrunk as Trunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
 import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
-import { playHammerTurn } from "../../../internal/field-athletics/playHammerTurn";
+import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke";
 import { playImplementAddress } from "../../../internal/racket-stroke/playImplementAddress";
 import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
@@ -51,24 +53,89 @@ import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authorin
  * build on.
  */
 export namespace AutoMovieMotionHumanSport {
-  /**
-   * Perform the hammer throw's successive whole turns. The lead leg bears
-   * first on the heel and then on the ball, while the other foot leaves and
-   * steps back into the turn. At `release` a held hammer flies on at the
-   * carrying grip's speed and spin. Empty hands mime the same release.
-   *
-   * @param context The turning foot, bearing targets, timed poses and the held
-   *   hammer.
-   * @returns The turns, decisive at the last turn or the release.
-   */
-  export function hammerTurn(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playHammerTurn(context);
+  /** Supply at least one turn and identify the hand carrying a physical implement. */
+  export interface IHammer extends IAutoMovieMotionHumanHammerTurn {
+    turns: readonly [IAutoMovieMotionHumanHammerTurn.ITurn, ...IAutoMovieMotionHumanHammerTurn.ITurn[]];
+    implement?: Required<IAutoMovieMotionHumanHammerTurn.IImplement>;
+  }
+
+  /** Pivot on each stated heel and ball mark before the free sole returns. */
+  export function hammerTurn({ pivot, windup, turns, recovery, implement, release }: IHammer): Play {
+    const free = pivot === "left" ? "right" : "left";
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      { name: "windup", length: windup.seconds, fixed: true },
+    ];
+    const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
+      { time: "heel", posture: windup.posture },
+    ];
+    const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] = [
+      { effector: { type: "foot", side: pivot }, end: "heel" },
+      { effector: { type: "foot", side: free }, end: "heel" },
+    ];
+    const names: Record<string, string> = {};
+    const finish = `turn${turns.length}`;
+    turns.forEach((turn, index) => {
+      const n = index + 1;
+      const heel = index === 0 ? "heel" : `heel${n}`;
+      const ball = `ball${n}`;
+      const plant = `plant${n}`;
+      const next = n === turns.length ? finish : `heel${n + 1}`;
+      if (next !== finish) names[next] = `turn${n}`;
+      phases.push(
+        { name: heel, length: turn.heel.seconds, fixed: true },
+        { name: ball, length: turn.ball.seconds, fixed: true },
+        { name: plant, length: turn.plant.seconds, fixed: true },
+      );
+      keys.push(
+        { time: ball, posture: turn.heel.posture },
+        { time: plant, posture: turn.ball.posture },
+        { time: next, posture: turn.plant.posture },
+      );
+      const until = next === finish ? {} : { end: next };
+      contacts.push(
+        { effector: { type: "foot", side: pivot, point: "heel" },
+          kind: "pivot", target: turn.heel.target, start: heel, end: ball },
+        { effector: { type: "foot", side: pivot, point: "ball" },
+          kind: "pivot", target: turn.ball.target, start: ball, end: plant },
+        { effector: { type: "foot", side: pivot }, start: plant, ...until },
+        { effector: { type: "foot", side: free }, target: turn.plant.target, start: plant, ...until },
+      );
+    });
+    phases.push({ name: finish, length: recovery.seconds, fixed: true });
+    keys.push({ time: "end", posture: recovery.posture });
+    if (release) names[finish] = "release";
+    const arms: IAutoMovieMotionHumanOperand<string>[] = [];
+    if (implement !== undefined) {
+      const { hand, prop, support, freedom } = implement;
+      const side = hand === "left" ? "right" : "left";
+      arms.push(
+        Custody.prepareCarry({ prop, sides: [hand], start: "start", end: release ? finish : "end" }),
+        Grip.on({
+          target: { type: "site", entity: prop, site: support }, side, freedom, time: "heel",
+          ...(release ? { release: finish, back: "end" } : {}),
+        }),
+      );
+      if (release) arms.push(Custody.prepareLaunch({
+        prop, sides: [hand], time: finish, aim: { type: "inherit" },
+      }));
+    }
+    if (release)
+      for (const side of ["left", "right"] as const)
+        arms.push(Hand.shape({ side, shape: "flat", start: finish }));
+    return {
+      name: "hammerTurn",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "feet", operation: "support" },
+        parts: arms.length === 0 ? [] : [{ type: "inputs", name: "arms", over: ["base"], chained: true }],
+        policy: { decisive: release ? "release" : finish },
+      },
+      binding: {
+        timing: { phases, names },
+        operands: { feet: Base.support<string>({ contacts, keys, ends: "standing" }) },
+        ...(arms.length === 0 ? {} : { groups: { arms } }),
+      },
+    };
   }
 
   /** A high jump from one planted foot over a bar to a sprung landing mat. */
