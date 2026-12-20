@@ -38,6 +38,7 @@ import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { bounds, placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
+import { skinRegistrationFailure } from "./skinRegistrationFailure";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
 
@@ -149,7 +150,7 @@ export function installHumanModel(
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
-              return unavailable("skin", "registered anatomical surface charts and a skin binding for this skeleton");
+              return skinRegistrationFailure(prepared.value, "human.skin");
             },
             wearer: (): IProjection<"wearer"> => {
               const input: ISurface | undefined = surface();
@@ -358,7 +359,7 @@ export function installHumanModel(
                 errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
                   "the current preparation identity", "The resolved skin inputs have changed.")],
               };
-            return unavailable("encodeSkin", "registered anatomical surface charts and a skin binding for this skeleton");
+            return skinRegistrationFailure(preparation, "human.encodeSkin");
           },
         ),
     };

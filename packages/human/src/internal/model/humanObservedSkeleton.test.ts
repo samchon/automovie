@@ -4,6 +4,7 @@ import type { IAutoMovieHumanInput, IAutoMovieHumanSharedSkeleton } from "@autom
 import { test } from "vitest";
 
 import { humanAnthropometry } from "./humanAnthropometry";
+import { humanBindFindings } from "./humanBindFindings";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanMotionMeasure } from "./humanMotionMeasure";
@@ -49,6 +50,9 @@ test("T landmarks preserve units, parent order and coincident control identities
   const bind: ReturnType<typeof humanBindPaths> = humanBindPaths(humanRigObservations(mixed, "bind"));
   assert.ok(bind.success);
   assert.deepEqual(bind.value, result.value.centerlines);
+  assert.deepEqual(humanBindFindings({ skeleton: result.value, bind: [...bind.value].reverse() }), []);
+  assert.equal(humanBindFindings({ skeleton: result.value, bind: bind.value.slice(1) }).length, 1);
+  assert.equal(humanBindFindings({ skeleton: result.value, bind: [...bind.value, bind.value[0]!] }).length, 1);
   assert.equal(humanBindPaths(humanRigObservations(mixed.slice(2), "bind")).success, false);
   const seen: Set<string> = new Set();
   for (const bone of result.value.bones) {
