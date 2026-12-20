@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.slidingTackle
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe backward hip-first pitch carries a body-axis twist toward the selected hip. The slide takes the flight tangent at touchdown and must reach its friction stop within the authored settle time.
 
-Composes the forward leave, transverse hip-first turning flight and hip friction slide to a stop; the compiler solves the launch, turn and ground contact.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playGroundDefense, which writes literal transverse hipFirst turns with twist from side and lean, and a hip slide arrival using feet and friction, without computing the tackle.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.slidingTackle binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

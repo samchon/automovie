@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanDive,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHammerTurn,
   IAutoMovieMotionHumanHeader,
@@ -29,7 +30,8 @@ import type {
 
 import { playBallSport } from "../../../internal/ball-sport/playBallSport";
 import { playChestTrap } from "../../../internal/ball-sport/playChestTrap";
-import { playGroundDefense } from "../../../internal/ball-sport/playGroundDefense";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { playThighTrap } from "../../../internal/ball-sport/playThighTrap";
 import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
 import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
@@ -432,42 +434,59 @@ export namespace AutoMovieMotionHumanSport {
     return playThighTrap(context);
   }
 
-  /**
-   * Push off the ground toward the selected side, fly into the lateral
-   * layout, and absorb the remaining horizontal motion on that side.
-   *
-   * Events: `flight` and `touchdown`.
-   *
-   * @param context The keeper's push, launch, bearing side and ground friction.
-   * @returns The dive, decisive at `touchdown`.
-   */
-  export function goalkeeperDive(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IGoalkeeperDive>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playGroundDefense(context);
+  /** Turn a quarter about the forward axis and slide on the side that reaches the ground. */
+  export function goalkeeperDive(props: IAutoMovieMotionHumanDive.IGoalkeeperDive): Play {
+    const left = props.side === "left";
+    return groundArrival("goalkeeperDive", props, left ? "leftSide" : "rightSide", {
+      axis: "sagittal", somersaults: left ? 0.25 : -0.25,
+    });
   }
 
-  /**
-   * Leave the last plant moving forward, lower the named hip and carry the
-   * incoming horizontal motion into a grounded friction slide.
-   *
-   * Events: `flight` and `touchdown`.
-   *
-   * @param context The launch, hip, authored lean and ground friction.
-   * @returns The tackle, decisive at `touchdown`.
-   */
-  export function slidingTackle(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.ISlidingTackle>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playGroundDefense(context);
+  /** Pitch backwards and turn the selected hip down about the body's long axis. */
+  export function slidingTackle(props: IAutoMovieMotionHumanDive.ISlidingTackle): Play {
+    const left = props.side === "left";
+    return groundArrival("slidingTackle", props, left ? "leftHip" : "rightHip", {
+      axis: "transverse", somersaults: "hipFirst", twists: left ? props.lean : -props.lean,
+    });
+  }
+
+  function groundArrival(
+    name: "goalkeeperDive" | "slidingTackle",
+    { feet, push, velocity, settle, friction }: IAutoMovieMotionHumanDive.IGroundArrival,
+    part: "leftSide" | "rightSide" | "leftHip" | "rightHip",
+    turns: IAutoMovieMotionHumanFlight.ITurns,
+  ): Play {
+    const flight = Flight.rotate({
+      start: "flight", end: "touchdown", launch: velocity,
+      landing: "body", turns, shape: "straight",
+    });
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "flightTakeoff", name: "push" },
+        parts: [{ type: "inputs", name: "arrival", over: ["base"], chained: true }],
+        policy: { decisive: "touchdown" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "push", length: push, event: false, fixed: true },
+            { name: "flight", length: { type: "operation", operation: flight }, fixed: true },
+            { name: "touchdown", length: settle, fixed: true },
+          ],
+        },
+        operands: {
+          push: Flight.takeoff({ start: "start", time: "flight", feet, launch: velocity }),
+        },
+        groups: {
+          arrival: [
+            flight,
+            Base.slide({ part, approach: "flight", start: "touchdown", end: "end", friction }),
+          ],
+        },
+      },
+    };
   }
 
 
