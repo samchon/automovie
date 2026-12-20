@@ -20,8 +20,9 @@ export interface IAutoMovieMotionHumanDriveKeys<
   readonly advance?: number;
 
   /**
-   * Travels in time order. Hold the entered position until the first key
-   * and keep the last. Interpolate the unwrapped values with continuous
+   * Travels in time order. Hold the entered position through the first key.
+   * Its travel must be zero, or `rest` if already at the articulation's
+   * own zero. Hold the last value. Interpolate unwrapped values with continuous
    * rates, staying between each pair of travels. Stop at holds, reversals
    * and explicit stops. For an interior pass use the time-weighted harmonic
    * mean of adjacent secants (PCHIP).
