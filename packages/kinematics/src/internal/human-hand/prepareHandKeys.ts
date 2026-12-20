@@ -53,14 +53,14 @@ export function prepareHandKeys(
   if (part.type === "reachArm") {
     const { shape, stages, back } = part.props;
     const stage = stages[0];
-    if (shape !== "point" || stages.length !== 1 || stage?.type !== "goal")
-      return motionFailure("motion.hand", "service", shape ?? null, "a single pointing goal",
+    if ((shape !== "point" && shape !== "fist") || stages.length !== 1 || stage?.type !== "goal")
+      return motionFailure("motion.hand", "service", shape ?? null, "a single pointing or fist goal",
         "The hand shape needs a different digit track.", ["shape"]);
-    const point = handPreset(chain, shape);
+    const pose = handPreset(chain, shape);
     const release = stage.end ?? back ?? "end";
     const keys = start === stage.start ? [] : [key(start, {}, true)];
-    keys.push(key(stage.start, point, true));
-    if (stage.start !== release) keys.push(key(release, point, true));
+    keys.push(key(stage.start, pose, true));
+    if (stage.start !== release) keys.push(key(release, pose, true));
     if (back && back !== release) keys.push(key(back, {}, true));
     return bind(keys, Object.values(chain).flat());
   }

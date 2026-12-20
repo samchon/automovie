@@ -55,7 +55,8 @@ export function prepareReach(
       (first.goal.target.type === "world" || (first.goal.target.type === "site" && first.goal.target.entity &&
         context.declarations.get(first.goal.target.entity)?.fixed))));
   if (props.beneath !== undefined || (props.recourse?.length && !lean) || props.carrierRecourse?.length ||
-      (props.shape && props.shape !== "flat" && props.shape !== "point") || props.keep || props.rests?.length || props.brace ||
+      (props.shape && props.shape !== "flat" && props.shape !== "point" && props.shape !== "fist") ||
+      props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole" && !(elbow.type === "preset" && elbow.preset === "akimbo")))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);

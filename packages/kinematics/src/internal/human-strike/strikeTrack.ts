@@ -116,10 +116,21 @@ export function strikeTrack(
   // material velocities in metres per second, before inverting the grip.
   // A stop has an incoming tangent only. On positive follow the derivative
   // has Bernstein controls speed, 3 * follow / travel - speed, 0.
-  if (!(speed * duration < Infinity && speed * travel < Infinity && speed * travel <= 3 * follow))
+  const run = speed * travel;
+  const ratio = travel > 0 && plan.braking === "rational" ? run / follow / 2 : undefined;
+  if (!(speed * duration < Infinity && run < Infinity &&
+      (ratio === undefined ? run <= 3 * follow : ratio > 0 && ratio < Infinity)))
     return motionFailure("motion.strike", "timing", action, "a representable, forward follow-through",
       "The requested speed and turn time would overshoot the stated travel.", path);
-  const onward = travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
+  // Reparameterize constant deceleration s = follow * u * (2 - u).
+  // u = r*t/(1-t+r*t) maps [0,1] onto itself with positive derivative
+  // r/(1-t+r*t)^2. Thus ds/dsecond starts at 2*follow*r/travel and
+  // ends at zero, even when a cubic would reverse before the turn.
+  const onward = ratio !== undefined ? (t: number): number => {
+    const scaled = ratio * t;
+    const u = scaled / (1 - t + scaled);
+    return follow * (u * (2 - u));
+  } : travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
   // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
   const position = V.prepareLerp(chamber.position, hit.position);
   const attitude = arc && swing

@@ -88,6 +88,7 @@ export function strikePlan(
       "The stroke is missing an instant or lacks time for the declared travel.", path);
   return { success: true, value: {
     limb, side, goal, start, delivery, contact, turn, back, end: Math.min(back ?? row.interval.end, row.interval.end),
-    speed, direction, follow, swing, windup, pole: bend?.target, taken, feint, launch: strike.tracking === "launch",
+    speed, direction, follow, braking: strike.braking, swing, windup, pole: bend?.target, taken, feint,
+    launch: strike.tracking === "launch",
   } };
 }

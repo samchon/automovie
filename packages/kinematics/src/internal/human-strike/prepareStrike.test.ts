@@ -116,6 +116,26 @@ test("a metre from rest in one second at constant acceleration reaches two m/s a
   assert.ok(vclose(result.value.locators[0]!.point!.velocity, { ...zero, y: -2 }, precision));
 });
 
+test("a short staged follow brakes from impact speed without passing the turn", () => {
+  const strike = blow({ follow: 0.25, throughTime: "turn", braking: "rational" });
+  const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const h = 2 ** -20;
+  const distance = (t: number) => -read(track, 2 + t).point.y - 1;
+  assert.ok(Math.abs(distance(h) / h - 2) < 16 * h);
+  assert.ok(Math.abs((distance(1) - distance(1 - h)) / h) < h);
+  assert.ok(nclose(distance(0.5), 0.24, precision));
+  assert.equal(distance(1), 0.25);
+  assert.equal(distance(0), 0);
+  let previous = 0;
+  for (let i = 1; i <= 64; ++i) {
+    const next = distance(i / 64);
+    assert.ok(previous < next && next <= 0.25);
+    previous = next;
+  }
+});
+
 test("a thrust aims the measured point and keeps the same grip after the authored stop", () => {
   const ctx: IGoalContext = context();
   const grip: Reader.ICustody = ctx.custody![0]!;

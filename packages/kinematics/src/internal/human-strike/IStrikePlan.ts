@@ -20,6 +20,7 @@ export interface IStrikePlan {
   readonly direction: IAutoMovieVector3;
   readonly speed: number;
   readonly follow: number;
+  readonly braking?: "rational";
   readonly feint?: number;
   readonly swing?: number;
   readonly windup?: IAutoMovieMotionHumanReach.IWindup;

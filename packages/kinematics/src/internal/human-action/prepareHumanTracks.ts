@@ -135,7 +135,8 @@ export function prepareHumanTracks(
             part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
-          if (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point")) continue;
+          if (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
+              part.props.shape !== "fist")) continue;
         }
       }
       const base = part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side
@@ -316,7 +317,7 @@ export function prepareHumanTracks(
         part.type === "add";
       const look = part.type === "lookAt" || part.type === "lookTilt";
       if ((look || trunk || (pending && part.type === "reachArm" &&
-          (part.props.shape === "flat" || part.props.shape === "point")) ||
+          (part.props.shape === "flat" || part.props.shape === "point" || part.props.shape === "fist")) ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
           part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {

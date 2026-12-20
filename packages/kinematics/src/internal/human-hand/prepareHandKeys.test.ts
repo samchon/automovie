@@ -59,6 +59,19 @@ test("pointing holds the extended index and folded digits until withdrawal", () 
     assert.equal(result.value.read(t, false).joints.find((j) => j.bone === "leftIndexProximal")?.flexion, 12);
 });
 
+test("a guard closes the index with the other fingers and holds through the final key", () => {
+  const result = prepareHandKeys(row, { type: "reachArm", props: {
+    side: "left", shape: "fist", start: "start",
+    stages: [{ type: "goal", start: "touch", end: "end", goal: {
+      effector: { type: "hand", side: "left", surface: "fist" }, target: { type: "world", transform: root },
+    } }],
+  } }, root, entry, bones);
+  assert.ok(result.success);
+  for (const t of [4, 1, 2.5])
+    assert.deepEqual(result.value.read(t, false).joints.map((joint) => joint.flexion),
+      [0, 40, 50, 85, 95, 90, 85, 95, 90, 85, 95, 90, 85, 95, 90]);
+});
+
 test("named shapes reuse the finger presets and add curl only to the four fingers", () => {
   for (const [shape, thumb, index, rest] of [
     ["point", [0, 40, 50], [1, 1, 1], [86, 96, 91]],
