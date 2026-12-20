@@ -1,77 +1,99 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHeldWork,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanWrite,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHeldToolWorkAction } from "../../../internal/held-prop/prepareHeldToolWorkAction";
-import { prepareHeldToolWritingAction } from "../../../internal/surface-writing/prepareHeldToolWritingAction";
+import { AutoMovieMotionHumanTrace as Trace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Action templates for writing and working a tool already in hand. */
+/** Writing and operating a tool already held by the performing hand. */
 export namespace AutoMovieMotionHumanHeldTool {
-  /**
-   * Write one stroke with a pen already held in its writing grip.
-   *
-   * Enter with the tip at `ready`, above the paper. The tip lands at
-   * `strokeStart`, traces the XZ plane of the paper through the authored
-   * vertices and lifts from the final vertex at `strokeEnd`. One trace joins
-   * the approach, stroke and lift in the paper's frame. Each segment has its
-   * own authored length in seconds. The tool keeps its entry turn relative
-   * to the paper and the hand keeps the grip through the cut at `end`.
-   *
-   * The path stages the pen tip. Ink and pressure belong to the medium.
-   * Skill and seed preserve the authored points and times.
-   *
-   * @param context The entered grip, writing surface and timed stroke.
-   * @returns The stroke, decisive at `strokeStart`.
-   * @see https://doi.org/10.1016/0167-9457(91)90003-G
-   * @mechanics delegated
-   */
-  export function write(
-    context: IAutoMovieMotionHumanActionContext<IWrite>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHeldToolWritingAction(context);
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Take the tip through a single timed path in the paper's frame, including approach and lift. */
+  export function write(p: IWrite): Play {
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
+      { name: "approach", length: p.approach, fixed: true, event: false },
+    ];
+    const times = ["start", "strokeStart"];
+    const points = [p.ready, { ...p.first, y: 0 }];
+    for (const [i, segment] of p.segments.entries()) {
+      phases.push({ name: times[i + 1]!, length: segment.seconds, fixed: true, event: i === 0 });
+      times.push(i + 1 === p.segments.length ? "strokeEnd" : `vertex${i + 1}`);
+      points.push({ ...segment.point, y: 0 });
+    }
+    phases.push({ name: "strokeEnd", length: p.lift, fixed: true });
+    times.push("end");
+    points.push(p.lifted);
+    return {
+      name: "write",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: { require: { held: [{ prop: p.tool, side: p.side }] } } },
+        parts: [{ type: "input", name: "stroke", operation: "traceAlong", over: ["base"] }],
+        policy: { decisive: "strokeStart" },
+      },
+      binding: {
+        timing: { phases },
+        operands: {
+          stroke: Trace.tool({
+            effector: { type: "held", prop: p.tool, site: p.tip },
+            path: { type: "polyline", points }, frame: p.surface,
+            start: "start", end: "end", times,
+          }),
+        },
+      },
+    };
   }
 
-  /**
-   * Squeeze, hold and return one joint of a held tool, such as a spring lever.
-   *
-   * Stage the digit pad on the moving site in the entry grip. The pad follows
-   * the joint from `squeeze` to its full travel at `actuated`, holds through
-   * `release` and follows it back to the entry value at `end`. An authored
-   * position brings the tool within arm's reach by `squeeze` and holds it
-   * there for the cycle. The placement can recruit the body and name when
-   * it returns. The grip continues through the cut at `end`.
-   * Skill and seed preserve the authored times and joint travel.
-   *
-   * @param context The held tool, working digit, timing and optional pose.
-   * @returns The tool's cycle, decisive at `actuated`.
-   * @mechanics delegated
-   */
-  export function workHeld(
-    context: IAutoMovieMotionHumanActionContext<IWorkHeld>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHeldToolWorkAction(context);
+  /** Position the tool when requested and follow the moving joint through its full return. */
+  export function workHeld(p: IWorkHeld): Play {
+    const { tool, side, position, by } = p;
+    const parts: IAutoMovieMotionHumanOperand<string>[] = [];
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    if (position !== undefined) {
+      phases.push({ name: "position", length: position.seconds, fixed: true, event: false });
+      parts.push(Custody.move({
+        prop: tool, lead: side, frame: position.frame,
+        path: [
+          { time: "start", pose: { type: "held", prop: tool } },
+          { time: "squeeze", pose: position.pose },
+          { time: "end", pose: position.pose },
+        ],
+        upright: position.upright ?? "squeeze",
+        ...(position.recourse === undefined ? {} : { recourse: position.recourse }),
+      }));
+    }
+    phases.push(
+      { name: "squeeze", length: p.squeeze, fixed: true },
+      { name: "actuated", length: p.dwell, fixed: true },
+      { name: "release", length: p.release, fixed: true },
+    );
+    parts.push(Hand.driveHeld({
+      prop: tool, side, by, start: "squeeze", time: "actuated", holdEnd: "release", end: "end",
+    }));
+    return {
+      name: "workHeld",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: { require: { held: [{ prop: tool, side }] } } },
+        parts: [{ type: "inputs", name: "operation", over: ["base"], chained: true }],
+        policy: { decisive: "actuated" },
+      },
+      binding: { timing: { phases }, groups: { operation: parts } },
+    };
   }
 
-  /** One timed pen stroke on the XZ plane of a paper site. */
   export interface IWrite {
     /** The pen held at entry by `side` alone. */
     tool: string;
