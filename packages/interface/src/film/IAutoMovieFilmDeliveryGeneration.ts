@@ -11,7 +11,15 @@ export interface IAutoMovieFilmDeliveryGeneration {
   readonly type: "generation";
   readonly generation: IAutoMovieExportSource.IGeneration;
   readonly request: IAutoMovieExportRequest;
-  /** Destination addresses after mesh splitting and resource sharing, in source channel order. */
+  /**
+   * Destination addresses after mesh splitting and resource sharing, one per
+   * source channel in source order.
+   *
+   * A spot cone addresses the selected light's outerConeAngle. The compiler
+   * uses target.spotPenumbra to derive innerConeAngle on the same light.
+   * Both share one source clock and residual assessment. Emit the outer
+   * channel first, then the inner channel.
+   */
   readonly bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[];
   /** Static bindings before byte conversion. Check them against the retained generation. */
   readonly resources: readonly IAutoMovieFilmDeliveryPlan.IResource[];
