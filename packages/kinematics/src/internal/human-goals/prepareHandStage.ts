@@ -19,6 +19,8 @@ import type {
 import { prepareAgainst } from "../human-against/resolveAgainst";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
+import { selectAxisWrist } from "../human-held-reach/selectAxisWrist";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
 import { behindHead } from "./behindHead";
@@ -153,6 +155,26 @@ export function prepareHandStage(
   const sample = against?.value ?? ((instant: Reader.IInstant, owner: Reader.ISubject) =>
     goalFrame(context, target, instant, owner));
   const live = track === "live" || (track === undefined && entity !== undefined && context.actors.has(entity));
+  // A body-relative goal has its own arrival pose even when it follows
+  // the torso thereafter. Never choose a roll from the first sampled time.
+  if (swing && enteredWrist && !shaftNormal && target.type === "proportional" && live && start <= row.interval.end) {
+    const instant = { filmSecond: start };
+    const actor = context.base(performer, instant);
+    const bones = actor?.bones;
+    const elbow = bones?.[Index[`${side}LowerArm`]];
+    const rig = context.rigs.get(performer);
+    if (actor && bones && elbow && rig?.skeleton) {
+      const goal = sample(instant, actor);
+      if (!goal.success) return goal;
+      const fit = prepareLimbFit(rig, `${side}Arm`);
+      const pose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+      const bend = Rigid.preparePoint(actor.root)(elbow.worldPosition);
+      const placed = offset ? Rigid.prepareCompose(goal.value)(offset) : goal.value;
+      if (fit) swing = selectAxisWrist(material, enteredWrist, swing, placed, (w) =>
+        fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
+          reach: "exact", contact, limits }, action).success);
+    }
+  }
   let retract: ((at: Frame, time: number) => Frame) | undefined;
   if (repeat && repeat.stroke.type !== "meeting") {
     const { stroke, count, events, envelope } = repeat;
