@@ -13,6 +13,7 @@ import type {
 import type { IDatabase } from "./internal/database";
 import type {
   IAutoMovieCompilerAdoption,
+  IAutoMovieCompilerBundle,
   IAutoMovieCompilerEdit,
   IAutoMovieCompilerExecution,
   IAutoMovieCompilerPin,
@@ -34,6 +35,13 @@ export declare class AutoMovieCompiler {
   private readonly database: IDatabase;
 
   public constructor(props?: AutoMovieCompiler.IProps);
+
+  /** Rebuild on a source change. Reload only if the emitted bytes changed. */
+  public static refresh(
+    identity: string,
+    build: () => Promise<Uint8Array>,
+    previous?: IAutoMovieCompilerBundle,
+  ): Promise<IAutoMovieResult<IAutoMovieCompilerBundle, IAutoMovieCompilerFinding<"storage">, null>>;
 
   /** Request static geometry, anatomy and rig data. */
   public get model(): IAutoMovieCompilerModel;
