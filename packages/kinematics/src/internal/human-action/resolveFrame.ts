@@ -89,12 +89,37 @@ export function resolveFrame(
         position: at.value.position, rotation: Rotation.aimPlane(up, forward, direction, guide, 0),
       } };
     }
-    case "between":
+    case "between": {
+      const { share = 0.5, axes = "a" } = target;
+      if (!(share >= 0 && share <= 1)) return motionFailure("motion.frame", "range", share,
+        "a share in [0,1]", "The point lies outside the declared segment.");
+      const a = resolveFrame(actor, target.a, locate, rigs, props, against);
+      if (!a.success) return a;
+      const b = resolveFrame(actor, target.b, locate, rigs, props, against);
+      if (!b.success) return b;
+      let rotation = axes === "world" ? Q.identity() : axes === "b" ? b.value.rotation : a.value.rotation;
+      if (axes === "root") {
+        const line = Q.rotateVector(actor.root.rotation, forward);
+        if (!(Math.hypot(line.x, line.z) > 0)) return motionFailure("motion.frame", "range", actor.id,
+          "a horizontal heading", "The performer has no heading on the floor.");
+        rotation = yaw(V.heading(line));
+      }
+      return { success: true, value: {
+        position: V.prepareLerp(a.value.position, b.value.position)(share), rotation: { ...rotation },
+      } };
+    }
+    case "place": {
+      if (target.name !== "shoulder" || !target.side || (target.entity && target.entity !== actor.id)) break;
+      const position = joint(actor, `${target.side}UpperArm`);
+      const chest = actor.bones?.[Index.chest];
+      if (!position || !chest) return motionFailure("motion.frame", "reference", actor.id,
+        "the shoulder and chest", "The trunk-relative shoulder has no displayed frame.");
+      return { success: true, value: { position, rotation: Q.multiply(actor.root.rotation, chest.worldRotation) } };
+    }
     case "held":
     case "kept":
     case "meeting":
     case "mirror":
-    case "place":
     case "ring":
     case "scattered":
     case "segment":

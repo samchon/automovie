@@ -182,15 +182,23 @@ export function prepareTrunk(
       share = p.share ?? "rhythm";
     } else {
       const { depth, back, pitch: requested, prepares, legs } = part.props;
-      if (typeof depth !== "object" || !("type" in depth) || typeof depth.degrees !== "number" ||
-          depth.heels === "up" || back !== undefined || prepares || legs)
+      // A zero drop leaves both knees and ankles at entry, including a
+      // proportional drop whose coefficients are all zero.
+      const upright = depth === 0 || (typeof depth === "object" && !("type" in depth) &&
+        !depth.metres && !depth.factor && !depth.radii && Object.values(depth.shares ?? {}).every((v) => v === 0));
+      if (back !== undefined || prepares || legs)
         return fail("service", "The crouch needs a measured depth or a different plant.");
-      if (!(depth.degrees > 0 && requested >= 0)) return fail("range", "Invalid knee or pitch angle.");
-      knee = depth.degrees * peak;
-      // Hyodo et al. 2017, Braz J Phys Ther 21:159. Flat-heel shank tilt
-      // follows 2765abcd37 trunk-pose/prepareHumanTrunkPoseKneeAngles.ts.
-      ankle = Math.min(28, range("leftFoot", "flexion")?.max ?? NaN,
-        range("rightFoot", "flexion")?.max ?? NaN) * peak;
+      if (!(requested >= 0)) return fail("range", "Invalid pitch angle.");
+      if (!upright) {
+        if (typeof depth !== "object" || !("type" in depth) || typeof depth.degrees !== "number" || depth.heels === "up")
+          return fail("service", "The crouch needs a measured depth or a different plant.");
+        if (!(depth.degrees > 0)) return fail("range", "Invalid knee angle.");
+        knee = depth.degrees * peak;
+        // Hyodo et al. 2017, Braz J Phys Ther 21:159. Flat-heel shank tilt
+        // follows 2765abcd37 trunk-pose/prepareHumanTrunkPoseKneeAngles.ts.
+        ankle = Math.min(28, range("leftFoot", "flexion")?.max ?? NaN,
+          range("rightFoot", "flexion")?.max ?? NaN) * peak;
+      }
       angle = requested * peak;
     }
     // Esola et al. 1996, Spine 21:71. The remaining 36% goes to the

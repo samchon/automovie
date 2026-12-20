@@ -10,7 +10,12 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   function visit(target: Target, owner: string): void {
     if (owner === id && target.type === "place" && (target.name === "aboveKnee" || target.name === "behindHead"))
       skin = true;
-    if (target.type === "aimed") {
+    if (target.type === "between") {
+      visit(target.a, owner);
+      visit(target.b, owner);
+    } else if (target.type === "place" && target.name === "shoulder" && owner === id && target.side) {
+      links.add(target.side + "UpperArm").add("chest");
+    } else if (target.type === "aimed") {
       visit(target.at, owner);
       visit(target.toward, owner);
       visit(target.roll, owner);

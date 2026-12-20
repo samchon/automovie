@@ -51,7 +51,7 @@ export function prepareReach(
   const unassisted = first?.type === "trace" && props.recourse?.every((step) => step === "lean");
   if (props.beneath !== undefined || (props.recourse?.length && !unassisted) || props.carrierRecourse?.length ||
       (props.shape && props.shape !== "flat" && props.shape !== "point") || props.keep || props.rests?.length || props.brace ||
-      (elbow && elbow.type !== "pole"))
+      (elbow && elbow.type !== "pole" && !(elbow.type === "preset" && elbow.preset === "akimbo")))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
@@ -200,7 +200,17 @@ export function prepareReach(
       if (!wrist || !middle) return motionFailure("motion.reach", "reference", performer,
         "an entered wrist and elbow", "The arm has no posed base.", [action, side]);
       let bend = Rigid.preparePoint(owner.root)(middle.worldPosition);
-      if (elbow) {
+      if (elbow?.type === "preset") {
+        const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
+        const waist = owner.bones?.[Index.hips];
+        if (!shoulder || !waist) return motionFailure("motion.reach", "reference", performer,
+          "a shoulder and pelvis", "The wide elbow needs a waist-height pole.", [action, side]);
+        const width = V.distance(shoulder.worldPosition, middle.worldPosition);
+        bend = Rigid.preparePoint(owner.root)({
+          x: shoulder.worldPosition.x + (side === "left" ? width : -width),
+          y: waist.worldPosition.y, z: shoulder.worldPosition.z,
+        });
+      } else if (elbow) {
         const pole = goalFrame(context, elbow.target, instant, owner);
         if (!pole.success) return pole;
         bend = pole.value.position;
