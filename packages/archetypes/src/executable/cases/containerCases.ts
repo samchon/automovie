@@ -463,7 +463,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "container-molded-crate": {
-    create: () => AutoMovieArchetypeMoldedCrate.create({}, 1),
+    create: () => AutoMovieArchetypeMoldedCrate.create({ location: { file: "src/executable/cases/containerCases.ts", line: 466, column: 19 } }, 1),
     promises: [
       {
         name: "the crate's bottom rests at Y zero",

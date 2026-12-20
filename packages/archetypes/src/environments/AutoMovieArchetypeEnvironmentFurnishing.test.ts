@@ -360,8 +360,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
   });
 
   test("a crate stood in a kept-clear swing, beyond a wall or in a floor kept clear is refused", (): void => {
-    const made = AutoMovieArchetypeMoldedCrate.create({}, 1021);
-    assert.ok(made.success, JSON.stringify(made));
+    const made = AutoMovieArchetypeMoldedCrate.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 363, column: 18 } }, 1021);
     const crate = (layout: Partial<IAutoMovieFurnishingLayout>, at: { x: number; z: number }) => {
       const kit = AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
         room: { width: 6, depth: 6 },
@@ -369,7 +368,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         overrides: { crate: { at } },
         pieces: {
           crate: {
-            model: made.value,
+            model: made,
             place: { kind: "at", at: { x: 2, z: 2 } },
           },
         },

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 import { createCargoPodArchetype } from "./createCargoPodArchetype";
 import { createMoldedCrateArchetype } from "./createMoldedCrateArchetype";
@@ -12,27 +12,19 @@ import { createScenicBasketArchetype } from "./createScenicBasketArchetype";
 export function createScenicContainer(
   params: AutoMovieArchetypeScenicContainer.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicContainer.Affordance,
   AutoMovieArchetypeScenicContainer.Dimension
 > {
   switch (params.kind) {
     case "cargoPod":
-      return createCargoPodArchetype(
-        params,
-        seed,
-        true,
-      ) as AutoMovieArchetype.IConstruction<
-        "top",
-        AutoMovieArchetypeScenicContainer.Dimension
-      >;
+      return createCargoPodArchetype(params, seed, true);
     case "plankCoffer":
       return createPlankCofferArchetype(params, seed);
     case "moldedCrate":
       return createMoldedCrateArchetype(params, seed);
     case "coilBasket":
     case "woodenFishBasket":
-    default:
       return createScenicBasketArchetype({ ...params, kind: params.kind }, seed);
   }
 }

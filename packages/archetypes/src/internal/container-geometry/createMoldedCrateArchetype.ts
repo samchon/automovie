@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
@@ -25,80 +24,47 @@ const INNER_RIBS: number = 4;
 
 /** An open crate with a solid floor, ribbed walls and a rail round its rim. */
 export function createMoldedCrateArchetype(
-  params: AutoMovieArchetypeMoldedCrate.IParams = {},
+  params: AutoMovieArchetypeMoldedCrate.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMoldedCrate.Affordance,
   AutoMovieArchetypeMoldedCrate.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawScenicContainer("moldedCrate", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeMoldedCrate.Dimension, number>
-  >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const floor: number = law([{ factor: 0.12, powers: { height: 1 } }], {
-    height,
-  });
-  const rail: number = law([{ factor: 0.1, powers: { height: 1 } }], {
-    height,
-  });
-  // The lesser of the two spans: the width, exchanged for the depth above it.
-  const gap: number = law(
-    [
-      { factor: 1, powers: { width: 1 } },
-      { factor: -1, powers: { depth: 1 } },
-    ],
-    { width, depth },
-  );
-  const least: number = law(
-    [
-      { factor: 1, powers: { width: 1 } },
-      { factor: -1, powers: { width: 1 }, above: { gap: 0 } },
-      { factor: 1, powers: { depth: 1 }, above: { gap: 0 } },
-    ],
-    { width, depth, gap },
-  );
-  const wall: number = law([{ factor: 0.06, powers: { least: 1 } }], {
-    least,
-  });
-  const post: number = law(
-    [
-      { factor: 1, powers: { height: 1 } },
-      { factor: -1, powers: { rail: 1 } },
-      { factor: -1, powers: { floor: 1 } },
-    ],
-    { height, rail, floor },
-  );
-  const rib = (id: string): IAutoMovieModelElement => ({
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const floor = { operator: "*", left: 0.12, right: height } as const;
+  const rail = { operator: "*", left: 0.1, right: height } as const;
+  const wall = {
+    operator: "*",
+    left: 0.06,
+    right: { operator: "min", left: width, right: depth },
+  } as const;
+  const post = {
+    operator: "-",
+    left: { operator: "-", left: height, right: floor },
+    right: rail,
+  } as const;
+  const rib = (id: string): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension> => ({
     id,
     shape: { type: "box", width: wall, height: post, depth: wall },
     color: COLOR,
   });
-  const short = (size: number, walls: number): number =>
-    law(
-      [
-        { factor: 1, powers: { size: 1 } },
-        { factor: -walls, powers: { wall: 1 } },
-      ],
-      { size, wall },
-    );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const short = (size: typeof width | typeof depth, walls: number) => ({ operator: "-", left: size, right: { operator: "*", left: walls, right: wall } } as const);
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES.moldedCrate,
-    dimensions: dimensions.value,
+    draw: drawScenicContainer("moldedCrate", params, seed),
     parts: [
       {
         id: "floor",
         shape: { type: "box", width, height: floor, depth },
         color: COLOR,
       },
-      ...SIDES.flatMap(({ sign }): IAutoMovieModelElement[] => [
+      ...SIDES.flatMap(({ sign }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
         {
           id: `rim-x-${sign}`,
           shape: { type: "box", width, height: rail, depth: wall },
@@ -118,7 +84,7 @@ export function createMoldedCrateArchetype(
         rib(`rib-z-${sign}`),
       ]),
     ],
-    repeats: SIDES.flatMap(({ sign, edge }): IAutoMovieModelRepeat[] => [
+    repeats: SIDES.flatMap(({ sign, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
       {
         parts: [`rib-x-${sign}`],
         at: { part: "floor", align: { y: "max", z: edge } },
@@ -146,7 +112,7 @@ export function createMoldedCrateArchetype(
     ]),
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
-      ...SIDES.flatMap(({ sign, edge }): IAutoMovieModelConnection[] => [
+      ...SIDES.flatMap(({ sign, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
         {
           parent: {
             part: "floor",
@@ -184,5 +150,5 @@ export function createMoldedCrateArchetype(
       ),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

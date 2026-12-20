@@ -1,10 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
@@ -20,34 +19,29 @@ const PLANKS = [
 
 /** A closed chest of three stacked planks under an overhanging lid. */
 export function createPlankCofferArchetype(
-  params: AutoMovieArchetypePlankCoffer.IParams = {},
+  params: AutoMovieArchetypePlankCoffer.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePlankCoffer.Affordance,
   AutoMovieArchetypePlankCoffer.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawScenicContainer("plankCoffer", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypePlankCoffer.Dimension, number>
-  >;
-  const share = (size: number, factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { size: 1 } }] },
-      { size },
-    );
-  const plankWidth: number = share(width, 0.94);
-  const plankHeight: number = share(height, (1 - LID) / PLANKS.length);
-  const plankDepth: number = share(depth, 0.9);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const share = (size: typeof width | typeof depth | typeof height, factor: number) => ({ operator: "*", left: factor, right: size } as const);
+  const plankWidth = share(width, 0.94);
+  const plankHeight = share(height, (1 - LID) / PLANKS.length);
+  const plankDepth = share(depth, 0.9);
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES.plankCoffer,
-    dimensions: dimensions.value,
+    draw: drawScenicContainer("plankCoffer", params, seed),
     parts: [
       ...PLANKS.map(
-        (plank): IAutoMovieModelElement => ({
+        (plank): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypePlankCoffer.Dimension> => ({
           id: plank.id,
           shape: {
             type: "box",
@@ -66,7 +60,7 @@ export function createPlankCofferArchetype(
     ],
     connections: [
       ...PLANKS.map(
-        (plank): IAutoMovieModelConnection => ({
+        (plank): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypePlankCoffer.Dimension> => ({
           parent:
             plank.under === null
               ? { part: null }
@@ -81,5 +75,5 @@ export function createPlankCofferArchetype(
     ],
     sites: [declareScenicSupport("top", "lid")],
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }

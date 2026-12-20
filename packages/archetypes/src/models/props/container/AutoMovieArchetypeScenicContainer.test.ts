@@ -1,66 +1,74 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
-import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
 import { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
-/** The kinds built exactly as their own family builds them. */
-type Whole = Exclude<AutoMovieArchetypeScenicContainer.Kind, "cargoPod">;
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
-/** The family that builds each whole kind on its own. */
-const OWN: Readonly<
-  Record<Whole, (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
-> = {
-  coilBasket: (seed) => AutoMovieArchetypeScenicBasket.create({ kind: "coilBasket" }, seed),
-  woodenFishBasket: (seed) =>
-    AutoMovieArchetypeScenicBasket.create({ kind: "woodenFishBasket" }, seed),
-  plankCoffer: (seed) => AutoMovieArchetypePlankCoffer.create({}, seed),
-  moldedCrate: (seed) => AutoMovieArchetypeMoldedCrate.create({}, seed),
-};
+const location = { file: "src/models/props/container/AutoMovieArchetypeScenicContainer.test.ts", line: 18, column: 1 };
+const specimen = { location, width: 0.5, height: 0.4, depth: 0.3, mass: 1 };
+const publish = (model: IAutoMovieModelDeclaration) =>
+  requireArchetypeFixture(compiler.model.compile(model));
 
-test("builds each basket, coffer and crate as that kind's own family builds it from the same seed", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindSelection(
-      AutoMovieArchetypeScenicContainer.KINDS.filter(
-        (kind): kind is Whole => kind !== "cargoPod",
-      ),
-      (kind, seed) => AutoMovieArchetypeScenicContainer.create({ kind }, seed),
-      OWN,
-    ),
-    [],
-  );
-});
-
-test("builds the cargo pod's own body and top, without the pod's mount socket", (): void => {
+test("the saved shapes and their named producers compile identically", () => {
   for (const seed of [1, 7]) {
-    const chosen = requireArchetypeFixture(
-      AutoMovieArchetypeScenicContainer.create({ kind: "cargoPod" }, seed),
-    );
-    const own = requireArchetypeFixture(AutoMovieArchetypeCargoPod.create({}, seed));
-    assert.ok(own.affordances.some(({ id }) => id === "mount"));
-    assert.deepEqual(chosen.parts, own.parts);
-    assert.deepEqual(chosen.body, own.body);
-    assert.deepEqual(chosen.properties, own.properties);
-    assert.deepEqual(
-      chosen.affordances,
-      own.affordances.filter(({ id }) => id !== "mount"),
-    );
+    const own = {
+      coilBasket: AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "coilBasket" }, seed),
+      woodenFishBasket: AutoMovieArchetypeScenicBasket.create({ ...specimen, kind: "woodenFishBasket" }, seed),
+      plankCoffer: AutoMovieArchetypePlankCoffer.create(specimen, seed),
+      moldedCrate: AutoMovieArchetypeMoldedCrate.create({ location }, seed),
+    };
+    for (const kind of AutoMovieArchetypeScenicContainer.KINDS) {
+      if (kind === "cargoPod") continue;
+      const params = kind === "moldedCrate" ? { location } : specimen;
+      const saved = AutoMovieArchetypeScenicContainer.create({ ...params, kind }, seed);
+      assert.deepEqual(publish(saved).model, publish(own[kind]).model);
+    }
   }
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindRefusals(
-      AutoMovieArchetypeScenicContainer.BANDS,
-      (kind, dimensions) => AutoMovieArchetypeScenicContainer.create({ kind, ...dimensions }, 1),
-    ),
-    [],
-  );
+test("only the named cargo pod adds the lower mount", () => {
+  for (const seed of [1, 7]) {
+    const selected = publish(AutoMovieArchetypeScenicContainer.create({ ...specimen, kind: "cargoPod" }, seed));
+    const mounted = publish(AutoMovieArchetypeCargoPod.create(specimen, seed));
+    const chosen = selected.model;
+    const own = mounted.model;
+    assert.ok(own.affordances.some(({ id }) => id === "mount"));
+    assert.deepEqual(chosen.parts, own.parts);
+    assert.deepEqual(
+      requireArchetypeFixture(compiler.model.product(selected, { type: "body" })),
+      requireArchetypeFixture(compiler.model.product(mounted, { type: "body" })),
+    );
+    assert.deepEqual(chosen.properties, own.properties);
+    assert.deepEqual(chosen.dimensions, own.dimensions);
+    assert.deepEqual(chosen.affordances, own.affordances.filter(({ id }) => id !== "mount"));
+  }
+});
+
+test("refuses each unsupported measurement and each dimension outside its band", () => {
+  for (const kind of AutoMovieArchetypeScenicContainer.KINDS) {
+    for (const dimension of ["height", "width", "depth", "mass"] as const) {
+      const band = AutoMovieArchetypeScenicContainer.BANDS[kind][dimension];
+      const request = AutoMovieArchetypeScenicContainer.create({
+        ...(kind === "moldedCrate" ? { location } : specimen),
+        kind,
+        [dimension]: band === undefined ? 0 : 2 * band.maximum,
+      }, 1);
+      const result = compiler.model.compile(request);
+      assert.ok(!result.success);
+      assert.ok(result.errors.some(({ path }) => path.includes(dimension)));
+    }
+    if (kind !== "moldedCrate") {
+      const missing = compiler.model.compile(AutoMovieArchetypeScenicContainer.create({ kind, location }, 1));
+      assert.ok(!missing.success);
+    }
+  }
 });

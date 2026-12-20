@@ -1,8 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
 } from "@automovie/interface";
+
+type Dimension = "width" | "height" | "depth" | "mass";
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** One eight-sided section of a stack, its sizes as shares of the whole. */
 interface IScenicLayer {
@@ -19,21 +22,17 @@ interface IScenicLayer {
 
 /** Eight-sided tapered sections standing one on another from the ground up. */
 export function declareScenicStack(
-  width: number,
-  depth: number,
-  height: number,
+  width: Value,
+  depth: Value,
+  height: Value,
   layers: readonly IScenicLayer[],
 ): {
-  parts: readonly IAutoMovieModelElement[];
+  parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
   connections: readonly IAutoMovieModelConnection[];
 } {
-  const share = (size: number, factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { size: 1 } }] },
-      { size },
-    );
+  const share = (size: Value, factor: number) => ({ operator: "*", left: factor, right: size } as const);
   return {
-    parts: layers.map((layer): IAutoMovieModelElement => ({
+    parts: layers.map((layer): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
       id: layer.id,
       shape: {
         type: "loft",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -11,14 +11,13 @@ export namespace AutoMovieArchetypePlankCoffer {
    *
    * @param params Optional scene ID and finite width, depth, height and mass in
    *   their bands. The default ID is `scenicContainer`.
-   * @param seed Numeric seed for omitted values. Seedless outside sizes are
-   *   0.76 by 0.43 by 0.43 metres in X/Z/Y order.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Explicit seed for any sourced ranges.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypePlankCoffer.IParams | undefined = undefined,
+    params: AutoMovieArchetypePlankCoffer.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePlankCoffer.Affordance,
     AutoMovieArchetypePlankCoffer.Dimension
   > {
@@ -40,6 +39,6 @@ export namespace AutoMovieArchetypePlankCoffer {
    */
   export type IParams = Pick<
     AutoMovieArchetypeScenicContainer.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "width" | "depth" | "height" | "mass"
   >;
 }

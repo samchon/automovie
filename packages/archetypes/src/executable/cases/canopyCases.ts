@@ -36,7 +36,11 @@ function container(
 ): IArchetypeCase {
   const height = { read: { type: "dimension", id: "height" } } as const;
   return {
-    create: () => AutoMovieArchetypeScenicContainer.create({ kind }),
+    create: () => AutoMovieArchetypeScenicContainer.create({
+      kind,
+      location: { file: "src/executable/cases/canopyCases.ts", line: 39, column: 19 },
+      ...(kind === "moldedCrate" ? {} : { width: 0.5, height: 0.4, depth: 0.3, mass: 1 }),
+    }, 1),
     promises: [
       RESTING,
       measures("x", "width"),

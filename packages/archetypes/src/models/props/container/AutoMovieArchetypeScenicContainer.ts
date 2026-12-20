@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
+  IAutoMovieCompilerLocation,
   AutoMovieModelUnit,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SCENIC_CONTAINER_BANDS } from "../../../internal/container-geometry/SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "../../../internal/container-geometry/SCENIC_CONTAINER_UNITS";
 import { createScenicContainer } from "../../../internal/container-geometry/createScenicContainer";
@@ -25,14 +26,13 @@ export namespace AutoMovieArchetypeScenicContainer {
    *
    * @param params Saved kind, optional scene ID and dimensions admitted by that
    *   form's bands. The default ID is `scenicContainer`.
-   * @param seed Numeric seed for omitted values. Omission uses the midpoint of
-   *   each selected measurement band.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Explicit seed for any sourced ranges.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeScenicContainer.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScenicContainer.Affordance,
     AutoMovieArchetypeScenicContainer.Dimension
   > {
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeScenicContainer {
     coilBasket: (
       params: AutoMovieArchetypeScenicBasket.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeScenicBasket.Affordance,
       AutoMovieArchetypeScenicBasket.Dimension
     >;
@@ -54,34 +54,34 @@ export namespace AutoMovieArchetypeScenicContainer {
     woodenFishBasket: (
       params: AutoMovieArchetypeScenicBasket.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeScenicBasket.Affordance,
       AutoMovieArchetypeScenicBasket.Dimension
     >;
 
     /** The closed plank coffer producer with an upward lid footprint. */
     plankCoffer: (
-      params?: AutoMovieArchetypePlankCoffer.IParams,
+      params: AutoMovieArchetypePlankCoffer.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePlankCoffer.Affordance,
       AutoMovieArchetypePlankCoffer.Dimension
     >;
 
     /** The open ribbed crate producer with a supported inner floor. */
     moldedCrate: (
-      params?: AutoMovieArchetypeMoldedCrate.IParams,
+      params: AutoMovieArchetypeMoldedCrate.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeMoldedCrate.Affordance,
       AutoMovieArchetypeMoldedCrate.Dimension
     >;
 
     /** The named cargo pod producer that includes the lower mount. */
     cargoPod: (
-      params?: AutoMovieArchetypeCargoPod.IParams,
+      params: AutoMovieArchetypeCargoPod.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCargoPod.Affordance,
       AutoMovieArchetypeCargoPod.Dimension
     >;
@@ -155,6 +155,7 @@ export namespace AutoMovieArchetypeScenicContainer {
    * shape's bands.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Selects the body shape, measurements and applicable support site. */
     kind: Kind;
 
@@ -162,8 +163,8 @@ export namespace AutoMovieArchetypeScenicContainer {
     id?: string;
   }
 
-  /** Illustrative sizing and mass ranges indexed by saved shape. */
+  /** Measured ranges by shape. Supply dimensions without a measurement. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SCENIC_CONTAINER_BANDS;
 }
