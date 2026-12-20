@@ -34,6 +34,37 @@ function compile(input: IModelInput): IModelRecord {
   }, (value: unknown): string => "sha256:" + createHash("sha256").update(serialize(value)).digest("hex"));
 }
 
+test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
+  const fixture: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [{ id: "pole", shape: { type: "cylinder", height: 3, radius: 0.1 } }, ...panel.parts],
+    connections: [
+      { parent: { part: null, stands: { part: "pole", align: { y: "min" } } },
+        child: { part: "leaf", align: { y: "max" } } },
+      { parent: { part: "leaf", align: { y: "max" } }, child: { part: "pole", align: { y: "max" } } },
+      { parent: { part: null }, child: { part: "pole", align: { y: "min" } } },
+    ],
+  };
+  for (const part of compile(fixture).model.parts) assert.equal(part.transform!.translation.y, 1.5);
+  for (const parent of [{ part: null, offset: { y: 0.01 } }, { part: null, turn: { z: 5 } }]) {
+    const result = modelAttempt("model.assembly", () => compile({ ...fixture, connections: [
+      ...fixture.connections.slice(0, 2), { parent, child: fixture.connections[2]!.child },
+    ] }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["connections", 2]);
+  }
+});
+
+test("a strut connection verifies both ends without replacing its measured span", (): void => {
+  const rod: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [{ id: "rod", shape: { type: "strut", radius: 0.1,
+      from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
+    connections: [{ parent: { part: null }, child: { part: "rod", align: { y: "min" } } },
+      { parent: { part: null, offset: { y: 2 } }, child: { part: "rod", align: { y: "max" } } }],
+  };
+  assert.equal(compile(rod).model.parts[0]!.transform!.translation.y, 1);
+  assert.throws(() => compile({ ...rod, connections: [{ parent: { part: null }, child: { part: "rod" } }] }));
+});
+
 test("a measured head can be placed by the shaft whose mass it determines", (): void => {
   const record = compile({ ...panel, joints: [], sites: [],
     parts: [{ id: "head", mass: 10, shape: { type: "box", width: 1, height: 1, depth: 1 } },

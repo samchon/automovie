@@ -4,23 +4,25 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { strapForms } from "../model-wrapping/strapForms";
 import { skinForm } from "../model-skin/skinForm";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { add, dot, normalize, scale } from "../vectors/vector3";
+import { add } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
 import { ModelIssues } from "./ModelIssues";
+import { checkModelClosure } from "./checkModelClosure";
 import { expandModel } from "./expandModel";
 import { floorChains } from "./floorChains";
 import { invertFrame } from "./invertFrame";
 import { modelAnchor } from "./modelAnchor";
 import { modelPartName } from "./modelPartName";
 import { nestedForms } from "./nestedForms";
-import { partSpan } from "./partSpan";
+import { movingParts } from "./movingParts";
 import { placementExtent } from "./placementExtent";
 import { prepareStrutMass } from "./prepareStrutMass";
 
@@ -36,6 +38,7 @@ export function placeModel(
   const { model: input, frame: copy } = expandModel(source);
   const elements: Map<string, IAutoMovieModelElement> = new Map();
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
+  const closures = new Map<number, IAutoMovieModelConnection>();
   const contacts: Map<string, IAutoMovieModelJoint | IAutoMovieModelSite> = new Map();
   const placed: Map<string, IModelPlacement> = new Map();
   const stack: Set<string> = new Set();
@@ -53,12 +56,13 @@ export function placeModel(
   for (const [i, link] of input.connections.entries()) {
     const name: string = modelPartName(link.child.part)!;
     if (issues.blocked.has(name)) continue;
-    if (!elements.has(name) || connections.has(name)) {
-      issues.errors.push(familyFinding("model.assembly", elements.has(name) ? "duplicate" : "reference",
-        ["connections", i, "child", "part"], name, "Invalid connection child.", "Connect each child once."));
-      continue;
-    }
-    connections.set(name, link);
+    const shape = elements.get(name)?.shape;
+    if (!shape) {
+      issues.errors.push(familyFinding("model.assembly", "reference", ["connections", i, "child", "part"],
+        name, "Missing connection child.", "Name a declared part."));
+    } else if (connections.has(name) || shape.type === "strut" || shape.type === "plate" || shape.type === "oval") {
+      closures.set(i, link);
+    } else connections.set(name, link);
   }
   for (const field of ["joints", "sites"] as const) {
     for (const [index, value] of input[field].entries()) {
@@ -71,6 +75,7 @@ export function placeModel(
     }
   }
   floorChains(elements);
+  const moving = movingParts(elements, connections);
   const weigh = prepareStrutMass(input, elements, place);
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
@@ -79,6 +84,15 @@ export function placeModel(
       if (result.forms.length) ordered.set(name, result);
     } catch (error) {
       issues.collect(error, "model.assembly", ["parts", indices.get(name)!]);
+    }
+  }
+  if (issues.errors.length) throw issues;
+  for (const [index, link] of closures) {
+    try {
+      if (link.clear) throw new RangeError("Only the placing connection may move a part for clearance");
+      checkModelClosure(anchor(link.parent), anchor(link.child));
+    } catch (error) {
+      issues.collect(error, "model.assembly", ["connections", index]);
     }
   }
   if (issues.errors.length) throw issues;
@@ -113,6 +127,8 @@ export function placeModel(
   }
 
   function place(name: string): IModelPlacement {
+    const owner = moving.owner.get(name);
+    if (owner && owner !== name && !placed.has(owner)) place(owner);
     const known: IModelPlacement | undefined = placed.get(name);
     if (known) {
       if (!known.forms.length) throw new RangeError(`Reference to vanished part ${name}`);
@@ -166,6 +182,12 @@ export function placeModel(
     if (shape.type === "assembly" && (!nested || element.mass !== undefined ||
         element.share !== undefined || element.density !== undefined))
       throw new RangeError(`Assembly ${name} requires its own resolved mass source`);
+    const clear = shape.type === "strut" ? shape.clear : link?.clear;
+    if (shape.type === "strut" && shape.clear) {
+      if (shape.vanish) throw new RangeError("A vanishing strut cannot set clearance");
+      const { clear: _clear, ...bar } = shape;
+      shape = bar;
+    }
     const forms: readonly IModelForm[] = nested ? nestedForms(nested) : build(shape, !!input.physics && !element.drawn, index);
     const item: IModelPlacement = {
       ...(nested && { nested }),
@@ -177,29 +199,35 @@ export function placeModel(
       const parent = modelPartName(link.parent.part);
       if (parent !== null && elements.get(parent)?.shape.type === "skin")
         throw new RangeError(`Skin ${parent} cannot carry a connection`);
-      const target: IAutoMovieTransform = anchor(link.parent);
+      const { stands, ...base } = link.parent;
+      const target: IAutoMovieTransform = anchor(stands ? base : link.parent);
       const own: IAutoMovieTransform = modelAnchor(link.child,
         (id: string): IModelPlacement => id === name ? item : place(id), contact, () => [item]);
       item.frame = compose(target, invertFrame(own));
-      if (link.clear) {
-        const direction: IAutoMovieVector3 = normalize(link.clear.toward);
-        let stop: number = -Infinity;
-        for (const target of link.clear.parts) {
-          const other: IModelPlacement = place(modelPartName(target)!);
-          for (const form of other.forms)
-            stop = Math.max(stop, partSpan(form.geometry, compose(other.frame, form.frame), direction)[1]);
-        }
-        let near: number = Infinity;
-        for (const form of forms) near = Math.min(near, partSpan(form.geometry, compose(item.frame, form.frame), direction)[0]);
-        if (!dot(direction, direction) || !Number.isFinite(stop) || link.clear.with?.length)
-          throw new RangeError("Clearance needs a direction and resolved obstacles");
-        item.frame.translation = add(item.frame.translation, scale(direction, Math.max(0, stop + link.clear.gap - near)));
-      }
     }
     if (!link && shape.type !== "strut" && shape.type !== "plate" && shape.type !== "oval" &&
       shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft")
       item.frame = copy(element, anchor) ?? item.frame;
+    // Resolve obstacles outside the temporary frames of a hanging group.
+    if (clear) for (const obstacle of clear.parts) place(modelPartName(obstacle)!);
     placed.set(name, item);
+    const members = moving.groups.get(name);
+    if (members) {
+      try {
+        const group = [item, ...members.map(place)];
+        const delta = clear ? modelClearance(group, clear, place)
+          : { x: 0, y: -anchor(link!.parent.stands!).translation.y, z: 0 };
+        if (!Number.isFinite(delta.y)) throw new RangeError("No finite placement for hanging parts");
+        for (const child of group)
+          child.frame = { ...child.frame, translation: add(child.frame.translation, delta) };
+      } catch (error) {
+        for (const id of [name, ...members]) {
+          placed.delete(id);
+          issues.blocked.add(id);
+        }
+        throw error;
+      }
+    }
     return item;
   }
 
