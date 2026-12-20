@@ -198,6 +198,10 @@ export function prepareStandingBody(
     const blends = rotations.slice(1).map((b, i) => Q.prepareSlerp(rotations[i]!, b));
     const waves = prepareLeggedShakes(shakes, id, bone.joint.axes.twist);
     if (waves && (ancestors.has(id) || bone.joint.locked?.length)) return null;
+    // Every shake vanishes at both key boundaries. A key-only check
+    // therefore misses a forbidden twist until the first interior read.
+    if (waves && bone.joint.limit.type === "clinical" && !bone.joint.limit.constraint.twist &&
+        shakes.some((shake) => shake.amplitude !== 0 && !shake.axis && shake.links.includes(id))) return null;
     turns.push({ id, track, rotations, blends, waves });
   }
   const start: number = keys[0]!.time;

@@ -377,3 +377,17 @@ test("the raised pair follows the pitched trunk while the opposite pair stays pl
     assert.ok(body.frame("effector", rear ? "a" : "b", 1)!.position.y > 2.5);
   }
 });
+
+test("a neutral pair of keys cannot hide a shake on a twist-locked joint", () => {
+  const entity = animal();
+  const ear = entity.rig.bones.find((bone) => bone.bone === "ear")!;
+  assert.ok(ear.joint.type === "spherical");
+  ear.joint.limit = { type: "clinical", constraint: {
+    flexion: { min: -20, max: 20 }, abduction: null, twist: null,
+  } };
+  const keys = [{ time: 0, posture: "stand" }, { time: 1, posture: "stand" }] as const;
+  const shake = { start: 0, end: 1, links: ["ear"], amplitude: 12, rate: 1 };
+  assert.equal(prepareStandingBody(entity, { table: subject.table, keys, shakes: [shake] }, 2), null);
+  const allowed = prepareStandingBody(entity, { table: subject.table, keys, shakes: [{ ...shake, axis: "x" }] }, 2);
+  assert.ok(allowed?.frame("link", "ear", 0.25));
+});
