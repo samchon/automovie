@@ -1,15 +1,13 @@
+import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryRandom,
-  AutoMovieGeometrySpace,
   AutoMovieGeometryTransform,
 } from "@automovie/geometry";
-import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
-
 import type {
-  IAutoMovieEnvironment,
+  IAutoMovieCompilerLocation,
   IAutoMovieInstanceSetDesign,
   IAutoMovieModel,
-  IAutoMovieSurface,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,30 +16,89 @@ import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import type { SceneArchetype } from "./package/SceneArchetype";
 import type { IWoodStudy } from "./structures/IWoodStudy";
 
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "gallery/src/scenes/prepareWoodStudy.ts",
+  line: 1,
+  column: 1,
+};
+
 /** Place a wood study's trees, plants, rocks and figure on its ground. */
 export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
   const terrain = AutoMovieArchetypeEnvironment.terrain(
+    LOCATION,
     study.terrain,
     AutoMovieGeometryRandom.deriveNumericSeed(study.seed, `${study.id}/terrain`),
   );
-  if (!terrain.success) throw new Error(JSON.stringify(terrain.errors));
-  const built = AutoMovieArchetypeEnvironment.create({
+  const declaration = AutoMovieArchetypeEnvironment.create({
     id: study.id,
+    location: LOCATION,
     seed: study.seed,
     frame: {
       position: { ...study.origin },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
-    entries: [{ id: "terrain", content: terrain.value }],
+    entries: [{ id: "terrain", content: terrain }],
   });
-  if (!built.success) throw new Error(JSON.stringify(built.errors));
-  const environment: IAutoMovieEnvironment = built.value;
-  const ground: IAutoMovieSurface | undefined = environment.stage.space?.surfaces.find(
-    ({ id }: IAutoMovieSurface): boolean => id === `${study.id}/terrain/ground`,
-  );
-  if (ground === undefined) throw new Error(`Wood study "${study.id}" has no ground.`);
-  const heightAt: (x: number, z: number) => number =
-    AutoMovieGeometrySpace.prepareSurfaceHeightAt(ground);
+  const compiler = new AutoMovieCompiler();
+  let heightAt: (x: number, z: number) => number;
+  const instanceSets: IAutoMovieInstanceSetDesign[] = [];
+  const models: Map<string, IAutoMovieModel> = new Map();
+  try {
+    const compiled = compiler.environment.compile(declaration);
+    if (!compiled.success) throw new Error(JSON.stringify(compiled.errors));
+    const spaceId: string = `${study.id}/terrain`;
+    const readerResult = compiler.environment.prepare({
+      environment: compiled.value,
+      anchors: [],
+      spaces: [spaceId],
+    });
+    if (!readerResult.success) throw new Error(JSON.stringify(readerResult.errors));
+    const reader = readerResult.value;
+    heightAt = (x: number, z: number): number => {
+      const sample = reader.read({ spaceId, x, z });
+      if (!sample.success) throw new Error(JSON.stringify(sample.errors));
+      if (sample.value === null)
+        throw new Error(`Wood study "${study.id}" has no ground at (${x}, ${z}).`);
+      return sample.value.height;
+    };
+    const setsResult = compiler.environment.instances(compiled.value);
+    if (!setsResult.success) throw new Error(JSON.stringify(setsResult.errors));
+    for (const set of setsResult.value) {
+      for (const proto of set.prototypes) {
+        const modelId: string = proto.model.model.id;
+        if (models.has(modelId)) continue;
+        const sceneModel = compiler.model.product(proto.model, { type: "scene" });
+        if (!sceneModel.success) throw new Error(JSON.stringify(sceneModel.errors));
+        models.set(modelId, sceneModel.value);
+      }
+      const firstModel: string = set.prototypes[0]?.model.model.id ?? set.path.join("/");
+      instanceSets.push({
+        id: set.path.join("/"),
+        model: firstModel,
+        prototypes: set.prototypes.map((proto) => ({
+          id: proto.id,
+          model: proto.model.model.id,
+          weight: 1,
+        })),
+        count: set.transforms.length,
+        layout: {
+          kind: "explicit",
+          transforms: set.transforms.map((t) => ({ ...t })),
+        },
+        anchor: { ...set.frame.position },
+        facingDeg: 0,
+        seed: 0,
+        variation: {
+          scale: { min: 1, max: 1 },
+          palette: ["#ffffff"],
+          tint: true,
+          traits: [],
+        },
+      });
+    }
+  } finally {
+    compiler.close();
+  }
 
   function place(site: IWoodStudy.IPlace, out: IAutoMovieVector3, lower: number): IAutoMovieTransform {
     const turn: number = (site.yaw * Math.PI) / 180;
@@ -53,12 +110,8 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
   }
 
   return {
-    instanceSets: environment.runtime.world.instanceSets,
-    models: new Map(
-      environment.runtime.models.map(
-        (model: IAutoMovieModel): readonly [string, IAutoMovieModel] => [model.id, model],
-      ),
-    ),
+    instanceSets,
+    models,
     heightAt,
     plants: study.plants.map(
       (plant: IWoodStudy.IPlant): prepareWoodStudy.IObject => ({

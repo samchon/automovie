@@ -61,6 +61,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("run", { to: to(0, 0.04), pace: "jog", face: 0 }),
         act("scramble", {
           on: { kind: "prop", subject: "table", point: "front" },
+          durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
+          lift: 0.12,
+          insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
         }),
         act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
         // Off the table to the floor 1.7 m on, at `TAKE_OFF`'s timing; the

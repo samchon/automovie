@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
 
 import type {
   IAutoMovieMotionFrameTarget,
@@ -40,13 +39,14 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
 function fielderGlove(): ReturnType<typeof object> {
-  const glove = ArchetypeRegistry.requireValue(AutoMovieArchetypeGlove.create({ kind: "fielder" }));
+  const gloveParams = { mass: 0.6, thickness: 0.07 } as const;
+  const glove = ArchetypeRegistry.build("createGlove", { kind: "fielder", ...gloveParams }, 21);
   const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
   const { rotation } = AutoMovieGeometryTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
   return {
-    ...object("fielder-glove", "createGlove", "fielder", 0, 0),
+    ...object("fielder-glove", "createGlove", "fielder", 0, 0, 0, 0, gloveParams),
     worn: {
       subject: "fie",
       bone: "leftHand",

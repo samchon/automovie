@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanting } from "@automovie/core";
+import { AutoMovieGeometryPlantingGrowthOperations } from "@automovie/geometry";
 import type { IAutoMoviePlantingChild, IAutoMoviePlantingDomain } from "@automovie/interface";
 import {
   AutoMovieRenderSceneLayout,
@@ -35,7 +35,7 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
 function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawScene {
   const { length, radius, children }: IAutoMoviePlantingDomain["structure"] = domain.structure;
   const result = AutoMovieRenderSceneLayout.buildPlantingObject({
-    plant: AutoMovieCorePlanting.growPlanting(domain),
+    plant: AutoMovieGeometryPlantingGrowthOperations.growPlanting(domain),
     arrangement: {
       cluster: domain.id,
       domain: domain.id,

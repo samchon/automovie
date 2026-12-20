@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieArchetypeWheelService } from "@automovie/archetypes";
 
 import type {
   IAutoMovieMotionFrameTargetSite,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -18,10 +18,10 @@ const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 const { add, subtract }: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const HUB_AT: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const HUB = AutoMovieArchetypeWheelService.createHub();
-const JACK = AutoMovieArchetypeWheelService.createJack();
-const WHEEL = AutoMovieArchetypeWheelService.createWheel();
-const FASTENER = AutoMovieArchetypeWheelService.createFastener();
+const HUB = ArchetypeRegistry.build("createWheelHub", { mass: 5 });
+const JACK = ArchetypeRegistry.build("createServiceJack", { mass: 4.8 });
+const WHEEL = ArchetypeRegistry.build("createServiceWheel", { mass: 18 });
+const FASTENER = ArchetypeRegistry.build("createWheelFastener", { mass: 0.24 });
 
 const HUB_LIFT = HUB.affordance("liftPoint").frame;
 const JACK_SADDLE = JACK.affordance("saddle").frame;
@@ -109,21 +109,21 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
     act("getUp", { from: "low" }),
   ])],
   [
-    { ...object("jack", "createServiceJack", undefined, JACK_AT.x, JACK_AT.z, 0, JACK_AT.y), fixed: true },
+    { ...object("jack", "createServiceJack", undefined, JACK_AT.x, JACK_AT.z, 0, JACK_AT.y, { mass: 4.8 }), fixed: true },
     {
-      ...object("hub", "createWheelHub", undefined, HUB_AT.x, HUB_AT.z, 0, HUB_AT.y),
+      ...object("hub", "createWheelHub", undefined, HUB_AT.x, HUB_AT.z, 0, HUB_AT.y, { mass: 5 }),
       mounted: mount(HUB_AT, "jack", "saddle", JACK_AT, JACK_SADDLE),
     },
     {
-      ...object("wheel", "createServiceWheel", undefined, WHEEL_AT.x, WHEEL_AT.z, 0, WHEEL_AT.y),
+      ...object("wheel", "createServiceWheel", undefined, WHEEL_AT.x, WHEEL_AT.z, 0, WHEEL_AT.y, { mass: 18 }),
       mounted: mount(WHEEL_AT, "hub", "mount", HUB_AT, HUB_WHEEL),
     },
     {
-      ...object("fastener", "createWheelFastener", undefined, FASTENER_AT.x, FASTENER_AT.z, 0, FASTENER_AT.y),
+      ...object("fastener", "createWheelFastener", undefined, FASTENER_AT.x, FASTENER_AT.z, 0, FASTENER_AT.y, { mass: 0.24 }),
       mounted: mount(FASTENER_AT, "hub", "fastenerMount", HUB_AT, HUB_FASTENER),
     },
     {
-      ...object("wrench", "createLugWrench", undefined, WRENCH_PARK.x, WRENCH_PARK.z, 0, WRENCH_PARK.y),
+      ...object("wrench", "createLugWrench", undefined, WRENCH_PARK.x, WRENCH_PARK.z, 0, WRENCH_PARK.y, { mass: 1.1 }),
       rotation: WRENCH_ROTATION,
     },
   ],

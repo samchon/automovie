@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -17,8 +16,10 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
 };
 
 /** The actual receiving plane shared by both elbows. */
-const ARM_TABLE: IAutoMovieVector3 = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeTable.create({ kind: "dining" }),
+const ARM_TABLE: IAutoMovieVector3 = ArchetypeRegistry.build(
+  "createTable",
+  { kind: "dining", mass: 34 },
+  1,
 ).affordance("top").frame.translation;
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */

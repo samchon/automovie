@@ -1,5 +1,4 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import { AutoMovieArchetypeTable, AutoMovieArchetypeUprightPiano } from "@automovie/archetypes";
 
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPlay, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanFingerActs } from "@automovie/motions";
@@ -11,11 +10,26 @@ import { SceneBuild } from "./SceneBuild";
 const { act, object, person, scene, seat } = SceneBuild;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
+const BAR_PARAMS = { mass: 79, length: 1.8 } as const;
+const PIANO_PARAMS = {
+  width: 1.53, height: 1.21, depth: 0.61, mass: 228,
+  keyHeight: 28 * 0.0254, octave: 0.165, keyLength: 0.15,
+  blackLength: 0.095, dip: 0.01, blackRise: 0.5 * 0.0254,
+  white: 0.02, blackWidth: 0.0137, gap: 0.001, cheek: 0.06,
+  fallboard: 0.015, bedThickness: 0.04,
+  pedal: {
+    right: 0.09, restHeight: 0.067, projection: 0.095,
+    width: 0.047, depth: 0.115, thickness: 0.012, travel: 7.256747307537,
+  },
+} as const;
+
 /** Match the counter, paper and keys to the actual stock supports. */
-const BAR_TOP: number = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeTable.create({ kind: "bar" }),
+const BAR_TOP: number = ArchetypeRegistry.build(
+  "createTable",
+  { kind: "bar", ...BAR_PARAMS },
+  3,
 ).affordance("top").frame.translation.y;
-const PIANO = ArchetypeRegistry.requireValue(AutoMovieArchetypeUprightPiano.create());
+const PIANO = ArchetypeRegistry.build("createUprightPiano", PIANO_PARAMS, 1);
 const PIANO_Z: number = 0.38 + PIANO.affordance("keybed").frame.translation.z;
 const PAPER = { type: "site", entity: "paper", site: "face" } as const;
 const READY: IAutoMovieVector3 = { x: -0.035, y: 0.025, z: 0.025 };
@@ -108,9 +122,9 @@ export const SCENE_FINGERS: IScene = scene(
     ]),
   ],
   [
-    object("typing-counter", "createTable", "bar", -3, 0.68, 180),
+    object("typing-counter", "createTable", "bar", -3, 0.68, 180, 0, BAR_PARAMS),
     object("keyboard", "createDesktopKeyboard", undefined, -3, 0.36, 180, BAR_TOP),
-    object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180),
+    object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180, 0, PIANO_PARAMS),
     object("piano-seat", "createSeat", "dining", -1, -0.18),
     object("guitar-seat", "createSeat", "dining", 1, -0.18),
     {
@@ -120,7 +134,7 @@ export const SCENE_FINGERS: IScene = scene(
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       },
     },
-    object("writing-counter", "createTable", "bar", 3, 0.68, 180),
+    object("writing-counter", "createTable", "bar", 3, 0.68, 180, 0, BAR_PARAMS),
     object("paper", "createPaper", "sheet", 2.93, 0.39, 0, BAR_TOP),
     object("pen", "createPen", undefined, 2.78, 0.39, 0, BAR_TOP),
     object("phone", "createPhone", undefined, 3.22, 0.4, 180, BAR_TOP),
