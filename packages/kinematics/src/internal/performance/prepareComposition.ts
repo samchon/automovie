@@ -294,11 +294,19 @@ export function prepareComposition(
       return motionFailure("motion.action", "parameter", i, "a bound cycle",
         "Only a repeated drive has a first pass or an advance.", ["parts", i, "props"]);
   }
+  const responder = selection && declared.phases.some(({ length }) =>
+    typeof length !== "number" && length.type === "reaction")
+    ? selection.performers.find(({ id }) => id === input.performer) : undefined;
+  const defender = responder?.profile && responder.seed !== undefined ? {
+    proficiency: responder.profile.skills?.defend ?? responder.profile.proficiency,
+    seed: context.digest(["reaction", responder.seed, input.performer, occurrence]),
+  } : undefined;
   let phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
     ? shared ? agreedTravel ?? shared.agree(shared.call, command, input, request)
       : motionFailure("motion.phase", "reference", input.performer,
         "a placed role group", "The agreement has no partner context.")
-    : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared), sequence: declared } });
+    : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared),
+        ...(defender && { defender }), sequence: declared } });
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };

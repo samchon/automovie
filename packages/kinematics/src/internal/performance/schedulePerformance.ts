@@ -9,6 +9,7 @@ import type {
 
 import { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { readDefence } from "../human-strike/readDefence";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
 import { motionFailure } from "../motion/motionFailure";
@@ -107,6 +108,7 @@ export function schedulePerformance(
   let beatIndex: ReturnType<typeof indexBeatCues> | undefined;
   const measure: typeof clock = (ctx, { input }) => {
     const prior = new Set<Reader.IAction>();
+    let stimuli: (readDefence.IStimulus & { performer: string; action: string })[] | undefined;
     const beats = new Map<string, number>();
     let cycle: ReturnType<typeof motionFailure> | undefined;
     function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
@@ -124,6 +126,18 @@ export function schedulePerformance(
           cycle = motionFailure("motion.schedule", "reference", action, "one placed action to answer",
             "The reaction has no unique stimulus.", [...path, "against"]);
           return;
+        }
+        if (length.type === "reaction") {
+          const placed = humans.find(({ row }) => row.performer === performer && row.action === action);
+          const strike = placed?.parts.find((part) => part.type === "strike" || part.type === "reachStrike");
+          const launch = strike && rows[0]!.instants.find((a) => a.name === strike.props.start)?.filmSecond;
+          if (launch === undefined) {
+            cycle = motionFailure("motion.schedule", "reference", action, "a strike with a bound launch",
+              "The referenced action has no strike to read.", [...path, "against"]);
+            return;
+          }
+          (stimuli ??= []).push({ performer, action, launch,
+            telegraph: strike?.type === "strike" ? strike.props.telegraph ?? 0 : 0 });
         }
         for (const row of rows) prior.add(row);
       } else if (length.type === "beat" && length.source.type !== "tempo") {
@@ -159,7 +173,7 @@ export function schedulePerformance(
         ++taken;
       }
     }
-    return clock(ctx, { type: "content", input: { ...input, prior: [...prior], cues: selected } });
+    return clock(ctx, { type: "content", input: { ...input, ...(stimuli && { stimuli }), prior: [...prior], cues: selected } });
   };
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),

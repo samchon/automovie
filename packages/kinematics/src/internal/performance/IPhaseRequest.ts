@@ -5,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhaseInputs } from "../phase-clock/IPhaseInputs";
+import type { readDefence } from "../human-strike/readDefence";
 
 export interface IPhaseRequest {
+  readonly defender?: readDefence.IDefender;
+  readonly stimuli?: readonly (readDefence.IStimulus & { performer: string; action: string })[];
   readonly sizes?: IPhaseInputs["sizes"];
   readonly sequence: Context.IData<IAutoMovieMotionHumanPhases.ISequence<string, string>>;
   readonly parameters: Readonly<Record<string, number>>;
