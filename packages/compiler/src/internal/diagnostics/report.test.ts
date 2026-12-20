@@ -33,6 +33,31 @@ test("report the current authored field for a shared relative finding", (): void
   assert.equal(calls, 1);
 });
 
+test("an explicit reference to a nested declaration includes the target owner chain", (): void => {
+  const db: IDatabase = createDatabase();
+  const library: IAutoMovieMotionDefinition = { ...program("library", "library", 4), commands: [{
+    type: "call", id: "definition", location: program("definition", "call", 5).location,
+    definition: program("inner", "inner", 6), bindings: [],
+  }] };
+  const caller: IAutoMovieMotionDefinition = { ...program("caller"), commands: [{
+    type: "call", id: "use", location: program("use", "call", 2).location, bindings: [],
+    definition: {
+      type: "reference", target: "program", id: "inner", location: program("ref", "ref", 3).location,
+      scope: [{ type: "program", id: "library" }, { type: "call", id: "definition" }],
+    },
+  }] };
+  assert.ok(db.submit("", [caller, library]).success);
+  const warning: IAutoMovieCompilerRegistry.IRelative<"range"> = {
+    domain: "compiler", producer: "check", severity: "warning", kind: "range", path: "",
+    sources: [], iterations: [], segments: ["commands", 0, "definition", "name"], value: null,
+    expected: "A longer name", reason: "Name too short", fix: "Lengthen the name.",
+  };
+  const result = db.bind("", [])({ selection: { target: "program", id: "caller" } },
+    () => ({ success: true, value: 1, warnings: [warning] }));
+  assert.deepEqual(result.warnings![0].sources.map((location) => location.line), [1, 2, 3, 4, 5, 6]);
+  assert.equal(result.warnings![0].value, "inner");
+});
+
 test("reused warnings and causes follow the active call, reference and iteration", () => {
   const db: IDatabase = createDatabase();
   const warn: IAutoMovieCompilerRegistry.IRelative<"range"> = {

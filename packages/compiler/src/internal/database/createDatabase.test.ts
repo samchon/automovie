@@ -84,9 +84,11 @@ test("membership, optional fields, entry isolation and remove/recreate", () => {
 test("bound owners shadow the live source without advancing its revision", (): void => {
   const db: IDatabase = createDatabase();
   const local = { ...program("a"), name: "bound" };
-  const call: IAutoMovieCompilerRequest["run"] = db.bind("", [local]);
+  const call: ReturnType<IDatabase["bind"]> = db.bind("", [local]);
   const name = query(db, "name", (ctx, id) => ctx.member("program", id)?.field("name")?.value);
   local.name = "mutated";
+  const nested: IAutoMovieCompilerRequest["run"] = call.extend(program("other"));
+  assert.equal(nested({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(db.snapshot("")!.revision, 0);
   assert.equal(db.store.memos.values().next().value!.changed, 0);

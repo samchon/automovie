@@ -12,7 +12,7 @@ import type {
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerPin, IAutoMovieCompilerStorage } from "../../session";
 import { archive } from "../archive/archive";
-import { createDatabase, type IDatabase, type ISourcePin } from "../database";
+import { createDatabase, type IBinding, type IDatabase, type ISourcePin } from "../database";
 import { prepareSkin } from "../skin/prepareSkin";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
@@ -29,7 +29,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   function anatomy(request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
     return (human ??= services.human(registry))(request);
   }
-  function bind(source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[]): IView {
+  function bind(run: IBinding): IView {
     let modelView: IAutoMovieCompilerModel | undefined;
     let environmentView: IAutoMovieCompilerEnvironment | undefined;
     let motionView: IAutoMovieCompilerMotion | undefined;
@@ -48,16 +48,16 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
         return filmView ??= (film ??= services.film(registry))(view);
       },
       with(local: IAutoMovieDeclaration): IAutoMovieCompilerRequest {
-        return bind(source, [...locals, local]);
+        return bind(run.extend(local));
       },
-      run: database.bind(source, locals),
+      run,
     };
     database.store.handles.add(view);
     return view;
   }
   function pin(entry: string): IAutoMovieCompilerPin {
     const source: ISourcePin = database.pin(entry);
-    const view: IView = bind(source, []);
+    const view: IView = bind(database.bind(source, []));
     return {
       get model(): IAutoMovieCompilerModel { return view.model; },
       get environment(): IAutoMovieCompilerEnvironment { return view.environment; },
@@ -77,5 +77,11 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
         ? view.model.product({ ...selection, target: "skin" }, { type: "skin" })
         : view.motion.prepare({ ...selection, target: "performance" }));
   }
-  return { database, open: (entry: string): IView => bind(entry, []), pin, prepareSkin: prepareSkin(database), archive: persist };
+  return {
+    database,
+    open: (entry: string): IView => bind(database.bind(entry, [])),
+    pin,
+    prepareSkin: prepareSkin(database),
+    archive: persist,
+  };
 }

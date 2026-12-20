@@ -31,7 +31,11 @@ export function advance(
       const member: IMember | undefined = forest.collections.get(collectionKey(ref.target, home))?.members.get(ref.id);
       if (member) {
         const target: IRoot | undefined = forest.roots.get(rootKey(home[0] ?? member));
-        sources.push(...member.sources.slice(home.length ? -1 : 0));
+        // An explicit path can enter an entirely different inline owner.
+        // Preserve each enclosing site that was not already traversed.
+        let shared: number = 0;
+        while (shared + 1 < member.sources.length && sources.includes(member.sources[shared])) ++shared;
+        sources.push(...member.sources.slice(shared));
         scope = [...home, { type: member.type, id: member.id }];
         root = target;
         data = member.data;

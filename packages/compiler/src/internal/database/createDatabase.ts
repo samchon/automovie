@@ -14,6 +14,7 @@ import { digest } from "../content";
 import { finding, report } from "../diagnostics";
 import { emptyForest, type IForest, type IRoot, indexForest, rootKey, snapshotRoot, stage } from "../inputs";
 import { createContext, createStore, type IFrame, type IRequest, type IStore, register, trim } from "../memo";
+import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
 import type { IMemory } from "./IMemory";
 import type { ISourcePin } from "./ISourcePin";
@@ -94,14 +95,15 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   }
   function bind(
     source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[],
-  ): IAutoMovieCompilerRequest["run"] {
+    parents: readonly IRoot[] = [],
+    admission: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [],
+  ): IBinding {
     const entry: string = typeof source === "string" ? source : source.entry;
     // A bound inline owner has its own identity. Capture it once, before a
     // caller can mutate its fields between requests on the same binding.
-    const admission: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
-    const bound: IRoot[] = locals.map((node: IAutoMovieDeclaration): IRoot =>
-      snapshotRoot(emptyForest(), node, [], admission, 0));
-    return function run<Value, Kind extends string, Fallback = null>(
+    const bound: IRoot[] = [...parents];
+    for (const node of locals) bound.push(snapshotRoot(emptyForest(), node, [], admission, 0));
+    function run<Value, Kind extends string, Fallback = null>(
       site: IAutoMovieCompilerRequest.ISite,
       operation: (context: IAutoMovieCompilerQueryContext) =>
         IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
@@ -152,7 +154,12 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
           active = undefined;
         }
       }
-    };
+    }
+    return Object.assign(run, {
+      extend(local: IAutoMovieDeclaration): IBinding {
+        return bind(source, [local], bound, [...admission]);
+      },
+    });
   }
   function close(): void {
     idle();

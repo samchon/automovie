@@ -1,7 +1,6 @@
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerRequest,
   IAutoMovieCompilerRegistry,
   IAutoMovieDeclaration,
   IAutoMovieResult,
@@ -10,6 +9,7 @@ import type {
 import type { IAutoMovieCompilerEdit } from "../../session";
 import type { IForest } from "../inputs";
 import type { IStore } from "../memo";
+import type { IBinding } from "./IBinding";
 import type { IMemory } from "./IMemory";
 import type { ISourcePin } from "./ISourcePin";
 
@@ -41,7 +41,7 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
   bind(
     source: string | ISourcePin,
     locals: readonly IAutoMovieDeclaration[],
-  ): IAutoMovieCompilerRequest["run"];
+  ): IBinding;
 
   /** Release retained memos and pins. Published readers keep owned data. */
   close(): void;
