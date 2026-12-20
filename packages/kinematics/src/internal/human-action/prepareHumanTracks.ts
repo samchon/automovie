@@ -14,6 +14,7 @@ import type {
 import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
+import { prepareLieOn } from "../human-floor/prepareLieOn";
 import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
 import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
 import { prepareFollow } from "../human-follow/prepareFollow";
@@ -70,6 +71,7 @@ export function prepareHumanTracks(
   frozen?: typeof station,
   props?: IRetainedProps,
   observe?: Parameters<typeof prepareLook>[8],
+  sources?: ReadonlyMap<string, Reader.ISubject>,
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: Track[] = [];
   const contacts: Reader.IContact[] = [];
@@ -175,7 +177,7 @@ export function prepareHumanTracks(
       if (air && flying) continue;
       const foot = part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
-      const ground = part.type === "lieDown" || part.type === "standUp" || part.type === "answerForce" || reaction;
+      const ground = part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "answerForce" || reaction;
       if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || air) &&
           rig?.skeleton && rig.resolve) {
@@ -194,9 +196,10 @@ export function prepareHumanTracks(
             (part.type === "tumble" && part.props.axis === "long")
             ? prepareLongRoll(action, part, rig, placement, entered)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
+          : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
-          : reaction ? prepareContactLean(action, part, actions, rig, placement, entered)
+          : reaction ? prepareContactLean(action, part, actions, rig, placement, entered, sources)
           : part.type === "support" || part.type === "standUp" || part.type === "footwork" || foot
           ? prepareSupport(action, part, rig, placement, entered, contacts,
             part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed, props)

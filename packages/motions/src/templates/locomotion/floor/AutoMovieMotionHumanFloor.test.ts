@@ -200,7 +200,10 @@ test("the bed supports the side transfer in both directions", () => {
   const bed = AutoMovieMotionHumanObject.prop({
     id: "bed",
     location,
-    subject: AutoMovieArchetypeBed.create({ location: { file: "packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts", line: 167, column: 14 }, id: "single", kind: "single" }),
+    // Synthetic bed for the analytic rig. The seat is 55 mm below
+    // its hip socket and the planted knee is at half a metre.
+    subject: AutoMovieArchetypeBed.create({ location, id: "single", kind: "single",
+      height: 0.445, thickness: 0.2, mass: 40 }),
     fixed: true,
     frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: movementRig.ORIGIN.rotation },
   });
@@ -225,7 +228,7 @@ test("the bed supports the side transfer in both directions", () => {
       ...transfer, rise, prop: bed.id, edge: "rightSide", position: "supine",
     })),
   ], [bed], {
-    position: { x: 0.25, y: 0, z: 0 },
+    position: { x: 0.3, y: 0, z: 0 },
     rotation: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   });
   const [, lower, rise] = film.actions;
@@ -233,4 +236,8 @@ test("the bed supports the side transfer in both directions", () => {
   assert.ok(cue(lower, "lateral") < cue(lower, "supine"));
   assert.ok(cue(rise, "lateral") < cue(rise, "seated"));
   assert.ok(film.contacts.some((item) => item.counterpart === bed.id));
+  assert.equal(lower.exitBase, "lying");
+  assert.equal(rise.exitBase, "seated");
+  assert.equal(height(film, cue(lower, "lateral")), height(film, cue(rise, "lateral")));
+  assert.equal(height(film, cue(rise, "seated")), height(film, lower.entry));
 });

@@ -22,6 +22,7 @@ import { rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { supportSocket } from "./supportSocket";
+import { supportPosture } from "./supportPosture";
 
 /** Transport the seat socket between standing and sitting while the feet stay planted. */
 export function prepareSeating(
@@ -39,6 +40,7 @@ export function prepareSeating(
   const rising = part.type === "standUp";
   const contacts: Reader.IContact[] = [];
   const pitch = [{ second: start, value: 0 }];
+  let requested: ReturnType<typeof supportPosture>;
   let from: number, to: number, destination = origin;
   if (rising) {
     const prior = entry.find((c) => c.part === "seat" && c.kind === "seat");
@@ -72,6 +74,12 @@ export function prepareSeating(
     for (const key of part.props.keys ?? []) {
       const second = times.get(key.time);
       const p = key.posture;
+      if (second !== undefined && second > to && second <= end && p !== "entered" && !requested) {
+        requested = supportPosture(key, new Map(), rig.parents, rig);
+        if (!requested || requested.pitch || requested.roll || requested.yaw)
+          return fail("service", "A tilted resting pose needs a separate seat fit.");
+        continue;
+      }
       if (p === "entered" || !("joints" in p) || Object.keys(p.joints).length || p.yaw || p.roll ||
           typeof p.pitch !== "number" || !second || !(second > pitch.at(-1)!.second && second < to))
         return fail("service", "The seated posture needs an independent joint fit.");
@@ -125,6 +133,17 @@ export function prepareSeating(
     limbs[limb] = plant;
   }
   const landed = [...final.values()];
+  // A stated rest posture is a constraint on the two planted solves.
+  // Overwriting their angles here would move the soles off station.
+  if (requested) for (const joint of landed) {
+    const axes = requested.joints[joint.bone];
+    if (!axes) continue;
+    if (Math.max(...axes.map((value, i) =>
+      Math.abs((value ?? 0) - ([joint.flexion, joint.abduction, joint.twist][i] ?? 0)))) > Film.FILM_REFINEMENT_ANGLE)
+      return fail("contact", "The planted feet cannot reach the stated rest posture.");
+  }
+  if (requested && Object.keys(requested.joints).some((bone) => !landed.some((j) => j.bone === bone)))
+    return fail("service", "The stated joint has no seated solution.");
   const delta = V.subtract(destination, origin);
   // Rearward travel counters the forward lean while the vertical drop
   // continues to touchdown. Minimize the squared departures from both

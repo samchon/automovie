@@ -88,7 +88,7 @@ export function placeAction(
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
     return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
-      part.type === "lieDown" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
+      part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
   }
@@ -197,7 +197,7 @@ export function placeAction(
           errors.push(...tumble.errors);
           return null;
         }
-        const restore = prepared.value.parts.some((p) => p.type === "standUp" ||
+        const restore = prepared.value.parts.some((p) => p.type === "standUp" || p.type === "lieOn" ||
           (p.type === "support" && p.props.stances && p.props.ends === "standing"));
         const standingEntry = restore
           ? (localRoot ?? lastMatching((item) => item.row.performer === performer &&
@@ -330,6 +330,9 @@ export function placeAction(
           "Mount from standing and dismount from the seat.", ["props", "transfer"]);
       exit = mount ? "seated" : "standing";
     }
+    if (primary?.type === "lieOn" && internal.instants.some((item) =>
+      item.name === primary.props.times.at(-1) && item.filmSecond <= row.interval.end))
+      exit = primary.props.rise ? "seated" : "lying";
     if (primary?.type === "lieDown")
       for (const stage of primary.props.route)
         if (internal.instants.some((item) => item.name === stage.time && item.filmSecond <= row.interval.end))
