@@ -14,7 +14,7 @@ import { HumanPopulation } from "../population/HumanPopulation";
 import { HumanPopulationAnchors } from "../population/HumanPopulationAnchors";
 import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 
-export type ICaptureStage = Omit<IMotionFeatureCase, "promises" | "solids">;
+export type ICaptureStage = Omit<IMotionFeatureCase, "promises" | "solids" | "placement">;
 
 /** Keep each actor's original registration paired with its own measurements. */
 export function captureBody(

@@ -27,7 +27,7 @@ export function checkMotionFeatureCase(
     const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined && promises.length !== 1)
       throw new Error("A refusal must be the case's only promise.");
-    const stage = stageMotionFeatureCase(feature);
+    const stage = stageMotionFeatureCase(compiler, feature);
     const played = playMotionFeatureCase(compiler, feature, stage);
     if (refusal !== undefined)
       return {
@@ -36,9 +36,9 @@ export function checkMotionFeatureCase(
       };
     const reader = requireValue(played);
     const cast = performers.map(({ subject }) => subject);
-    const audit = compiler.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
+    const audit = stage.entry.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
     const report = audit.success ? audit.value : undefined;
-    return captureFigures(compiler, reader, stage.bodies, {
+    return captureFigures(stage.entry, reader, stage.bodies, {
       name,
       times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
       solids: Object.entries(feature.solids ?? {}).map(([id, shapes]) => ({
@@ -52,7 +52,7 @@ export function checkMotionFeatureCase(
           detail: JSON.stringify(audit.success ? audit.value : audit.errors),
         },
         ...promises.flatMap((promise) => promise.type === "refuse" ? []
-          : [judgeMotionFeaturePromise(compiler.motion, reader, promise, cast)]),
+          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast)]),
       ],
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     });

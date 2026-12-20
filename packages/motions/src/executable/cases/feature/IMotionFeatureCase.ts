@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -39,6 +40,14 @@ export interface IMotionFeatureCase
 
   /** The people, at least one. */
   performers: readonly IMotionFeatureCase.IPerformer[];
+
+  /** Place the cast or props from one measured site on the declared model. */
+  placement?: {
+    model: IAutoMovieModelDeclaration;
+    site: string;
+    rig?: IAutoMovieMotionPerformance.IPerformer;
+    place(point: IAutoMovieVector3): Partial<Pick<IMotionFeatureCase, "performers" | "props">>;
+  };
 
   /** What this action alone promises, at least one. */
   promises: readonly IMotionFeaturePromise[];

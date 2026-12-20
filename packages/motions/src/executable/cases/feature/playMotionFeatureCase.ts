@@ -1,6 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 
-import { capturePerformance } from "../capturePerformance";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
+
+import { capturePerformance, requireValue } from "../capturePerformance";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { featureSites } from "./prepareMotionFeaturePoint";
 
@@ -8,11 +10,11 @@ import { featureSites } from "./prepareMotionFeaturePoint";
 export function playMotionFeatureCase(
   compiler: AutoMovieCompiler,
   feature: IMotionFeatureCase,
-  stage = stageMotionFeatureCase(feature),
+  stage = stageMotionFeatureCase(compiler, feature),
 ): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
   const { source } = stage;
-  const ids = source.performers.map(({ id }) => id);
-  return compiler.motion.prepare(source, {
+  const ids = [...stage.bodies.keys()];
+  return stage.entry.motion.prepare(source, {
     shapes: ids, keypoints: ids, polygon: ids,
     ...(feature.promises.some((promise) => promise.type === "refuse") ? {} : { mass: ids }),
     frames: featureSites(feature.promises, ids[0]!),
@@ -20,6 +22,23 @@ export function playMotionFeatureCase(
 }
 
 /** The same actor declarations supply playback and capture products. */
-export function stageMotionFeatureCase({ promises: _promises, solids: _solids, ...stage }: IMotionFeatureCase) {
-  return capturePerformance(stage);
+export function stageMotionFeatureCase(compiler: AutoMovieCompiler, feature: IMotionFeatureCase) {
+  const { promises: _promises, solids: _solids, placement, ...stage } = feature;
+  const rig = placement?.rig;
+  const entry = rig ? compiler.open(stage.name) : compiler;
+  if (placement && rig) requireValue(entry.replace([placement.model]));
+  if (placement) {
+    const { model, site } = placement;
+    const reader = requireValue(entry.model.prepare(model, { tables: ["site"], sites: [site] }));
+    const { frame } = requireValue(reader.read({
+      type: "site", id: site, state: {}, placement: AutoMovieGeometryTransform.identity(),
+    }));
+    Object.assign(stage, placement.place(frame.translation));
+  }
+  const { source, bodies } = capturePerformance(stage);
+  return {
+    source: rig ? { ...source, performers: [...source.performers, rig] } : source,
+    bodies,
+    entry,
+  };
 }

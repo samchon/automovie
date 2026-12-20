@@ -6,6 +6,8 @@ import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { floorFeatures } from "./floorFeatures";
 import { householdFeatures } from "./householdFeatures";
+import { rideFeatures } from "./rideFeatures";
+import { writingFeatures } from "./writingFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
 import { sportStrikeFeatures } from "./sportStrikeFeatures";
@@ -92,6 +94,27 @@ test("missing bed staging is isolated from the floor crawl", () => {
     assert.equal(verdict.name, "missing authored input");
     assert.equal(verdict.passed, false);
     assert.match(verdict.detail, /measured bed/);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("model-dependent cases list before their placements are requested", () => {
+  const rows = [...rideFeatures(), ...writingFeatures()];
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [name, reason] of [
+      ["ride-motorcycle-seated", /motorcycle measurements/],
+      ["handling-write-stroke", /table, sheet and pen/],
+    ] as const) {
+      const row = rows.find((feature) => feature.name === name);
+      assert.ok(row, name);
+      const verdict = checkMotionFeatureCase(compiler, row).verdicts?.[0];
+      assert.ok(verdict);
+      assert.equal(verdict.name, "missing authored input");
+      assert.equal(verdict.passed, false);
+      assert.match(verdict.detail, reason);
+    }
   } finally {
     compiler.close();
   }
