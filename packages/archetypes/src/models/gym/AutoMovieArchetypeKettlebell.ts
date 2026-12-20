@@ -1,9 +1,8 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { KETTLEBELL_BANDS } from "../../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
-import { KETTLEBELL_WINDOW } from "../../internal/load-models/KETTLEBELL_WINDOW";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
 
 /** Constructs the kettlebell archetype from its recipe. */
@@ -14,18 +13,17 @@ export namespace AutoMovieArchetypeKettlebell {
    *
    * It stands on the floor at the origin, the body a ball whose lowest point is
    * the origin, the handle a level bar along `X` at the top joined to the body
-   * by two uprights. A competition bell has one size for every mass, so the
-   * mass does not change the shape. `grip` is the handle's bar, taken from
+   * by two uprights. The round envelope represents the 16 kg Eleiko 3085430 specimen. `grip` is the handle's bar, taken from
    * above.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Selects any free catalogue dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeKettlebell.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKettlebell.Affordance,
     AutoMovieArchetypeKettlebell.Dimension
   > {
@@ -41,11 +39,6 @@ export namespace AutoMovieArchetypeKettlebell {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["competition"];
 
-  /**
-   * The handle's clear width between its horns, metres. An estimate, not read
-   * at a source: room for one hand, or two side by side with the thumbs over.
-   */
-  export const WINDOW: number = KETTLEBELL_WINDOW;
 
   /** The affordance ids: `grip`, the handle's level bar, taken from above. */
   export type Affordance = "grip";
@@ -58,7 +51,7 @@ export namespace AutoMovieArchetypeKettlebell {
    * - `handleDiameter`: the handle's thickness.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "diameter" | "handleDiameter" | "mass";
+  export type Dimension = "height" | "diameter" | "handleDiameter" | "mass" | "window";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -67,6 +60,10 @@ export namespace AutoMovieArchetypeKettlebell {
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Measured body diameter and clear span between horns in metres. */
+    diameter: number;
+    window: number;
     /** Which kettlebell; `competition` when absent. */
     kind?: Kind;
 
