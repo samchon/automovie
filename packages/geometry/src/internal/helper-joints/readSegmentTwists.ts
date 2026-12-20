@@ -53,13 +53,25 @@ function aboutX(radians: number): IAutoMovieQuaternion {
   return { x: Math.sin(radians / 2), y: 0, z: 0, w: Math.cos(radians / 2) };
 }
 
-/** The turn of nearest hemisphere, `w >= 0`, from one frame to another. */
+/**
+ * Use the nearer hemisphere. At a half turn, take the positive dominant
+ * axis as readBasisQuaternion does, including its Z, Y, X tie order.
+ * Otherwise roundoff in two aligned frames and their relative rotation
+ * can flip a helper's whole roll at the endpoint of an arm raise.
+ */
 function between(
   from: IAutoMovieQuaternion,
   to: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
   const q: IAutoMovieQuaternion = normalize(multiply(inverse(from), to));
-  return q.w < 0 ? { x: -q.x, y: -q.y, z: -q.z, w: -q.w } : q;
+  let sign = q.w;
+  // Each of the three Hamilton products has four terms per component.
+  // Reserve four binary64 epsilons per product for the unit-frame tie.
+  if (Math.abs(sign) <= 12 * Number.EPSILON) {
+    sign = Math.abs(q.x) > Math.abs(q.y) ? q.x : q.y;
+    if (Math.abs(q.z) >= Math.abs(sign)) sign = q.z;
+  }
+  return sign < 0 ? { x: -q.x, y: -q.y, z: -q.z, w: -q.w } : q;
 }
 
 function frameOf(
