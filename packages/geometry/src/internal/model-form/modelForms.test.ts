@@ -73,6 +73,13 @@ test("primitive mass integrals follow the declared Y axis and positive cone base
     { x: 52 / 12, y: 40 / 12, z: 20 / 12 });
 });
 
+test("a refined hoop uses the first quarter-turn split meeting the chord error", (): void => {
+  const count = build({ type: "torus", radius: 1, tube: 0.02 }).length;
+  assert.equal(count % 4, 0);
+  assert.ok(1 - Math.cos(Math.PI / count) <= 0.001);
+  assert.ok(1 - Math.cos(Math.PI / (count - 4)) > 0.001);
+});
+
 test("a string bed reaches the analytic ellipse and descends into both seats", (): void => {
   const [form] = build({ type: "net", columns: 2, rows: 1, width: 0.02, depth: 0.01, lap: -0.02,
     outline: [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 1 }, from: 0, to: 360, segments: 4 }],

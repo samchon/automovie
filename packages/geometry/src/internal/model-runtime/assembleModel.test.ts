@@ -54,6 +54,18 @@ test("a hanging pole declared before its panel raises both while a later connect
   }
 });
 
+test("a coil consumes only the rope left by the lead and the first loop", (): void => {
+  const ring = { type: "torus", radius: 1, tube: 0.02, segments: 4 } as const;
+  const coil = (length: number): IModelRecord => compile({ ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "coil", shape: { ...ring, winds: { length, turns: 2, after: ["lead", "loop"] } } },
+      { id: "lead", shape: { type: "strut", radius: 0.02, from: { part: null }, to: { part: null, offset: { y: 3 } } } },
+      { id: "loop", shape: ring }],
+  });
+  const required = 3 + 12 * Math.SQRT2;
+  assert.equal(coil(required + 1e-12).model.parts.length, 13);
+  assert.throws(() => coil(required - 1e-12));
+});
+
 test("a strut connection verifies both ends without replacing its measured span", (): void => {
   const rod: IModelInput = { ...panel, joints: [], sites: [],
     parts: [{ id: "rod", shape: { type: "strut", radius: 0.1,

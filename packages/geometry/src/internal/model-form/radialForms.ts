@@ -9,6 +9,7 @@ import type { IModelForm } from "./IModelForm";
 import { betweenForm } from "./betweenForm";
 import { convexForm } from "./convexForm";
 import { radialDirections } from "./radialDirections";
+import { torusPlan } from "./torusPlan";
 
 // OpenJSCAD 4375468d31b1 packages/modeling/src/primitives/ellipsoid.js:44-92
 // and ellipsoid.test.js:18. Manifold 84d02588223e src/constructors.cpp:307-440.
@@ -18,8 +19,8 @@ export function radialForms(
     IAutoMovieModelShapeTube | IAutoMovieModelShapeTorus,
 ): IModelForm[] {
   const result: IModelForm[] = [];
-  const segments: number | undefined = "longitudes" in shape ? shape.longitudes : shape.segments;
-  if (segments === undefined) throw new RangeError("Specify a segment count without a position refinement bound");
+  const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
+  const segments: number = "longitudes" in shape ? shape.longitudes : shape.segments ?? plan!.count;
   const directions: IAutoMovieProfilePoint[] = radialDirections(segments, shape.arc,
     "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex");
   const full: boolean = directions.length === segments;
@@ -61,27 +62,22 @@ export function radialForms(
       break;
     }
     case "torus": {
-      if (!(shape.radius > shape.tube && shape.tube > 0) || shape.winds?.after?.length)
-        throw new RangeError("Check torus radii and the lengths already spent");
-      const turns: number = shape.winds?.turns ?? 1;
-      if (!Number.isSafeInteger(turns) || turns < 1 || turns * segments > 0xffffffff)
-        throw new RangeError("Invalid coil count");
+      if (shape.winds && (shape.winds.after?.length || !(plan!.length <= shape.winds.length)))
+        throw new RangeError("Resolve remaining rope length before winding the coil");
+      const turns: number = plan!.turns;
       const profile: IAutoMovieProfilePoint[] | undefined = shape.sides === undefined
         ? undefined : radialDirections(shape.sides);
-      let spent: number = 0;
       for (let turn: number = 0; turn < turns; ++turn) {
         const y: number = turn * 2 * shape.tube;
-        for (let i: number = 0; i < segments; ++i) {
+        if (!profile) for (let i: number = 0; i < segments; ++i) {
           const a: IAutoMovieVector3 = place(directions[i]!, shape.radius, y);
           const b: IAutoMovieVector3 = place(directions[(i + 1) % directions.length]!, shape.radius, y);
-          spent += Math.hypot(b.x - a.x, b.z - a.z);
-          if (!profile) result.push(betweenForm(a, b, shape.tube, shape.round));
+          result.push(betweenForm(a, b, shape.tube, shape.round));
         }
         if (profile) sectors(profile.map((p: IAutoMovieProfilePoint): IAutoMovieProfilePoint => ({
           x: shape.radius + p.x * shape.tube, y: y + p.y * shape.tube,
         })));
       }
-      if (shape.winds && spent > shape.winds.length) throw new RangeError("Coil exceeds available length");
       break;
     }
     case "ellipsoid":

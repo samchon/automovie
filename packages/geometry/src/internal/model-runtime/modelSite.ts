@@ -2,6 +2,7 @@ import type {
   IAutoMovieAffordance, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { torusPlan } from "../model-form/torusPlan";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
@@ -49,13 +50,8 @@ export function modelSite(
       result.aperture = limbAperture;
     }
     const support = part === null ? undefined : layout.placed.get(part);
-    if (support?.element.shape.type === "torus" && result.length === undefined) {
-      const shape = support.element.shape;
-      const angle = shape.arc ? shape.arc.to - shape.arc.from : 360;
-      const turns = shape.winds?.turns ?? 1;
-      const half = angle * Math.PI / 360 * turns / support.forms.length;
-      result.length = 2 * shape.radius * (shape.radii === "face" ? Math.tan(half) : Math.sin(half));
-    }
+    if (support?.element.shape.type === "torus" && result.length === undefined)
+      result.length = torusPlan(support.element.shape).chord;
   }
   if (radius !== undefined) result.radius = size(radius, "z") / (typeof radius === "object" && "part" in radius ? 2 : 1);
   if (outline && outline !== "face") result.outline = [...outline];

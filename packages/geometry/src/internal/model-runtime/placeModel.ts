@@ -6,6 +6,7 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
+import { torusPlan } from "../model-form/torusPlan";
 import { drapeForms } from "../model-wrapping/drapeForms";
 import { strapForms } from "../model-wrapping/strapForms";
 import { skinForm } from "../model-skin/skinForm";
@@ -238,6 +239,21 @@ export function placeModel(
     const point = (p: IAutoMovieModelPoint): IAutoMovieVector3 => "part" in p ? anchor(p).translation : p;
     const end = (p: IAutoMovieModelAnchor): IAutoMovieModelAnchor => ({ part: null, offset: anchor(p).translation });
     switch (shape.type) {
+      case "torus": {
+        const winds = shape.winds;
+        if (!winds?.after?.length) return shape;
+        if (new Set(winds.after).size !== winds.after.length) throw new RangeError("Repeated rope deduction");
+        let length = winds.length;
+        for (const id of winds.after) {
+          const { element, forms } = place(id);
+          const geometry = forms[0]!.geometry;
+          if (element.shape.type === "torus") length -= torusPlan(element.shape).length;
+          else if (element.shape.type === "strut" && geometry.type === "primitive" && "height" in geometry.shape)
+            length -= geometry.shape.height;
+          else throw new RangeError(`Rope length requires a strut or torus at ${id}`);
+        }
+        return { ...shape, winds: { length, turns: winds.turns } };
+      }
       case "strut":
       case "oval":
       case "plate": return { ...shape, from: end(shape.from), to: end(shape.to) };
