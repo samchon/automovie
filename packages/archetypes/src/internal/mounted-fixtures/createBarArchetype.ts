@@ -15,8 +15,9 @@ type Dimension = AutoMovieArchetypeBar.Dimension;
 const positiveLimit = (
   unit: "m" | "kg",
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
@@ -55,7 +56,7 @@ export function createBarArchetype(
     } else if (params.wall !== undefined) {
       choices.wall = { value: params.wall, options: {} };
     }
-    const limits: Partial<Record<Dimension, IAutoMovieModelLimit>> = {
+    const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
       mass: positiveLimit("kg", `Author-supplied ${kind} bar mass`),
     };
     if (kind === "rail") {

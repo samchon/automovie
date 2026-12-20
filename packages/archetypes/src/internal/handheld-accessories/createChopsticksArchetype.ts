@@ -26,12 +26,12 @@ export function createChopsticksArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "chopsticks",
     name: "chopsticks",
     draw: {
       family: "chopsticks",
       units: { length: "m", diameter: "m", mass: "kg" },
-      figures: { length, diameter, mass },
+      fixed: { length, diameter, mass },
     },
     parts: [
       {

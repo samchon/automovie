@@ -24,7 +24,7 @@ export function declareClimbingHold(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "climbingHold",
     name: "climbing hold",
     draw,
     parts: [

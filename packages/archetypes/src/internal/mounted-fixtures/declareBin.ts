@@ -189,7 +189,7 @@ export function declareBin(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? (wheeled ? "wheelie" : "dumpster"),
     name: wheeled ? "wheelie bin" : "dumpster",
     draw,
     parts,

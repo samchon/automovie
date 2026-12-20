@@ -51,7 +51,7 @@ export function createUmbrellaArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "umbrella",
     name: open ? "open umbrella" : "umbrella",
     draw: {
       family: "umbrella",

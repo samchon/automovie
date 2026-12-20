@@ -17,7 +17,7 @@ export function createSmokingArchetype(
     return {
       type: "model",
       location: params.location,
-      id: params.id,
+      id: params.id ?? String(kind),
       name: String(kind),
       draw: drawSmoking(kind, params, seed),
       parts: [],

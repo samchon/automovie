@@ -24,7 +24,7 @@ export function declarePell(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "pell",
     name: "pell",
     draw,
     parts: [

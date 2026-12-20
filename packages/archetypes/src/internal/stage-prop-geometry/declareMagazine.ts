@@ -31,7 +31,7 @@ export function declareMagazine(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? `${params.kind}Magazine`,
     name: `${params.kind} magazine`,
     draw,
     parts: [

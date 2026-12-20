@@ -87,7 +87,7 @@ export function declareBellFrame(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "bellFrame",
     name: "bell frame",
     draw,
     parts: [

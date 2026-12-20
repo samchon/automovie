@@ -93,7 +93,7 @@ export function declareFieldGun(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "fieldGun",
     name: "fieldGun",
     draw,
     parts: [

@@ -13,16 +13,18 @@ type Dimension = AutoMovieArchetypeSword.Dimension;
 const positiveLimit = (
   unit: "m" | "kg",
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
   source,
 });
 
-const balanceLimit = (source: string): IAutoMovieModelLimit => ({
+const balanceLimit = (source: string): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   required: true,
   unit: "m",
   source,
@@ -46,7 +48,7 @@ export function createSwordArchetype(
 
   const geometryLimits = (
     kind: string,
-  ): Partial<Record<Dimension, IAutoMovieModelLimit>> => ({
+  ): Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> => ({
     bladeLength: positiveLimit("m", `Author-supplied ${kind} blade length`),
     bladeWidth: positiveLimit("m", `Author-supplied ${kind} blade width`),
     hiltLength: positiveLimit("m", `Author-supplied ${kind} hilt length`),
@@ -54,7 +56,7 @@ export function createSwordArchetype(
   });
   const unmodeledLimits = (
     kind: string,
-  ): Partial<Record<Dimension, IAutoMovieModelLimit>> => ({
+  ): Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> => ({
     ...geometryLimits(kind),
     mass: positiveLimit("kg", `Author-supplied ${kind} mass`),
   });

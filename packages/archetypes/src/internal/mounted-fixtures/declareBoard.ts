@@ -32,7 +32,7 @@ export function declareBoard(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? kind,
     name: BOARD_NAMES[kind],
     draw,
     parts: [

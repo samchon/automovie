@@ -19,8 +19,9 @@ type Dimension = AutoMovieArchetypeHandgun.Dimension;
 const positiveLimit = (
   unit: "m" | "kg",
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
@@ -61,16 +62,16 @@ export function createHandgunArchetype(
   if (params.ball !== undefined) fixed.ball = params.ball;
   if (params.mass !== undefined) fixed.mass = params.mass;
 
-  const glockLimits: Partial<Record<Dimension, IAutoMovieModelLimit>> = {
+  const glockLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     triggerTravel: positiveLimit("m", "Author-supplied pistol trigger travel"),
     gripDepth: positiveLimit("m", "Author-supplied pistol grip depth"),
   };
-  const sigLimits: Partial<Record<Dimension, IAutoMovieModelLimit>> = {
+  const sigLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     width: positiveLimit("m", "Author-supplied pistol slide width"),
     triggerReach: positiveLimit("m", "Author-supplied pistol trigger reach"),
     ...glockLimits,
   };
-  const flintlockLimits: Partial<Record<Dimension, IAutoMovieModelLimit>> = {
+  const flintlockLimits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     triggerReach: positiveLimit(
       "m",
       "Author-supplied flintlock pistol trigger reach",

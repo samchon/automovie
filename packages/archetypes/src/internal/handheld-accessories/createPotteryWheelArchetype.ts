@@ -27,12 +27,12 @@ export function createPotteryWheelArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "potteryWheel",
     name: "potter's wheel",
     draw: {
       family: "potteryWheel",
       units: { height: "m", clay: "m", rise: "m", mass: "kg" },
-      figures: { height, clay, rise, mass },
+      fixed: { height, clay, rise, mass },
     },
     parts: [
       {

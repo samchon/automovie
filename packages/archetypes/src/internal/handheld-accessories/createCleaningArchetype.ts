@@ -50,7 +50,7 @@ export function createCleaningArchetype(
     return {
       type: "model",
       location: params.location,
-      id: params.id,
+      id: params.id ?? String(kind),
       name: String(kind),
       draw,
       parts: [],
@@ -63,7 +63,7 @@ export function createCleaningArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? kind,
     name: kind,
     draw,
     parts: [

@@ -30,7 +30,7 @@ export function declareSocketBayonet(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "stageBayonet",
     name: "socket bayonet stage prop",
     draw: {
       family: "stageBayonet",

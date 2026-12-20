@@ -79,7 +79,7 @@ export function declareSiegeEngine(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? kind,
     name: kind,
     draw,
     parts: [

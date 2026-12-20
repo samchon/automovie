@@ -55,7 +55,7 @@ export function declareNavalGun(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "navalGun",
     name: "navalGun",
     draw,
     parts: [

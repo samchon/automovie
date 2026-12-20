@@ -28,6 +28,7 @@ export function createCellFrontArchetype(
     limits: {
       mass: {
         minimum: 0,
+        maximum: null,
         open: "minimum",
         required: true,
         unit: "kg",

@@ -46,7 +46,7 @@ export function declareSwivelGun(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "swivelGun",
     name: "swivelGun",
     draw,
     parts: [

@@ -58,7 +58,7 @@ export function declareShield(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? params.kind,
     name: {
       buckler: "buckler",
       round: "round shield",

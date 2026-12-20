@@ -19,7 +19,7 @@ export function createChoppingBlockArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "choppingBlock",
     name: "a chopping block",
     draw: {
       family: "choppingBlock",

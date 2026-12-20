@@ -57,7 +57,7 @@ export function declareRevolver(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "revolver",
     name: HANDGUN_NAMES.revolver,
     draw,
     parts: [

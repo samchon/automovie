@@ -83,8 +83,9 @@ const subtracted = (
 const positiveLimit = (
   unit: "m" | "kg",
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
@@ -101,7 +102,7 @@ export function createBagArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? kind,
     name: kind,
     draw: drawBag(params, seed),
     parts: [
@@ -185,7 +186,7 @@ function drawBag(
       choices.pull = { value: params.pull, options: {} };
     }
 
-    const limits: Partial<Record<Dimension, IAutoMovieModelLimit>> = {
+    const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
       handleDiameter: positiveLimit("m", `Author-supplied ${kind} handle diameter`),
       mass: positiveLimit("kg", `Author-supplied ${kind} empty mass`),
     };

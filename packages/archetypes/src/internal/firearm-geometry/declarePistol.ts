@@ -37,7 +37,7 @@ export function declarePistol(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? frame,
     name: HANDGUN_NAMES[frame],
     draw,
     parts: [

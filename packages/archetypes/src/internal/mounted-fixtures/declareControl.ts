@@ -39,7 +39,7 @@ export function declareControl(
     return {
       type: "model",
       location,
-      id,
+      id: id ?? "dial",
       name: "selector dial",
       draw,
       parts: [
@@ -81,7 +81,7 @@ export function declareControl(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "lever",
     name: "ball lever",
     draw,
     parts: [

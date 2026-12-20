@@ -57,7 +57,7 @@ export function createHoseLineArchetype(
     draw: {
       family: "hoseLine",
       units: { bore: "m", length: "m", mass: "kg" },
-      figures: { bore, length, mass },
+      fixed: { bore, length, mass },
     },
     parts: [
       {

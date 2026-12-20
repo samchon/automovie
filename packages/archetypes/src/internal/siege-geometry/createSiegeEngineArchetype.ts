@@ -14,8 +14,9 @@ type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
 const positiveLimit = (
   unit: AutoMovieModelUnit,
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
@@ -47,7 +48,7 @@ export function createSiegeEngineArchetype(
 
   const sharedLimits = (
     kind: AutoMovieArchetypeSiegeEngine.Kind,
-  ): Partial<Record<Dimension, IAutoMovieModelLimit>> => ({
+  ): Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> => ({
     release: positiveLimit("degrees", `Author-supplied ${kind} release angle`),
     armMass: positiveLimit("kg", `Author-supplied ${kind} beam mass`),
     frameWidth: positiveLimit("m", `Author-supplied ${kind} frame width`),
@@ -91,6 +92,7 @@ export function createSiegeEngineArchetype(
                 ),
                 cocked: {
                   minimum: 0,
+                  maximum: null,
                   required: true,
                   unit: "degrees",
                   source: "Author-supplied mangonel cocked angle",

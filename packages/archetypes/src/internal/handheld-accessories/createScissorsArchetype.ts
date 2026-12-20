@@ -26,7 +26,7 @@ export function createScissorsArchetype(
     draw: {
       family: "scissors",
       units: { length: "m", blade: "m", mass: "kg" },
-      figures: { length, blade, mass },
+      fixed: { length, blade, mass },
     },
     parts: [
       { id: "blade-lower", shape: leaf },

@@ -45,7 +45,7 @@ export function declareMortar(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "mortar",
     name: "mortar",
     draw,
     parts: [

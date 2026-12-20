@@ -285,7 +285,7 @@ export function declareLoadingTower(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "loadingTower",
     name: "loading tower",
     draw,
     parts,

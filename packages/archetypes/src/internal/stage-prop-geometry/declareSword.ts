@@ -51,7 +51,7 @@ export function declareSword(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? params.kind,
     name: CREATE_SWORD_SHAPES_NAMES[params.kind],
     draw,
     parts: [

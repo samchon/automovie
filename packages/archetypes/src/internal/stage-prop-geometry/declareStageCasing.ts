@@ -22,7 +22,7 @@ export function declareStageCasing(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "stageCasing",
     name: "spent .30-06 casing",
     draw,
     parts: [

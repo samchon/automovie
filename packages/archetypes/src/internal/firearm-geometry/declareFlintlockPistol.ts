@@ -51,7 +51,7 @@ export function declareFlintlockPistol(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "flintlock",
     name: HANDGUN_NAMES.flintlock,
     draw,
     parts: [

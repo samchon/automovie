@@ -50,7 +50,7 @@ export function createFireExtinguisherArchetype(
     draw: {
       family: "fireExtinguisher",
       units: { height: "m", diameter: "m", mass: "kg" },
-      figures: { height, diameter, mass },
+      fixed: { height, diameter, mass },
     },
     parts: [
       {

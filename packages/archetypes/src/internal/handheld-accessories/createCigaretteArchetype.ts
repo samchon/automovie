@@ -19,7 +19,7 @@ export function createCigaretteArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "cigarette",
     name: "cigarette",
     draw: drawSmoking("cigarette", params, seed),
     parts: [

@@ -17,7 +17,7 @@ export function createVaseArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "vase",
     name: "vase",
     draw: drawVessel("vase", params, seed),
     parts: well.parts,

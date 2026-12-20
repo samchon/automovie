@@ -13,8 +13,9 @@ const positiveLimit = (
   unit: "m" | "kg",
   source: string,
   minimum: number = 0,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,

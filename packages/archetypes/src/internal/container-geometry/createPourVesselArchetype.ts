@@ -154,7 +154,7 @@ export function createPourVesselArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? form.name,
     name: form.name,
     draw: {
       family: "pourVessel",

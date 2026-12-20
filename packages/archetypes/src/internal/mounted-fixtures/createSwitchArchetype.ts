@@ -13,16 +13,18 @@ type Dimension = AutoMovieArchetypeSwitch.Dimension;
 const positiveLimit = (
   unit: "m" | "kg",
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
   source,
 });
 
-const BUTTON_MINIMUM: IAutoMovieModelLimit = {
+const BUTTON_MINIMUM: IAutoMovieModelLimit<Dimension> = {
   minimum: 0.019,
+  maximum: null,
   required: true,
   unit: "m",
   source:

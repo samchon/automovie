@@ -58,7 +58,7 @@ export function createCookingPotArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? params.kind,
     name: params.kind,
     draw: drawVessel(params.kind, params, seed),
     parts: [...well.parts, ...handles.parts],

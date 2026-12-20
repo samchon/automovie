@@ -20,7 +20,7 @@ export function createSnorkelArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "snorkel",
     name: "a snorkel",
     draw: {
       family: "snorkel",

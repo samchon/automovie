@@ -31,7 +31,7 @@ export function declareSwitch(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? (rocker ? "rocker" : "button"),
     name: rocker ? "light switch" : "call button",
     draw,
     parts: [

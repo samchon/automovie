@@ -45,7 +45,7 @@ export function createZipperPouchArchetype(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? "zipperPouch",
     name: "zipper pouch",
     draw: {
       family: "zipper-pouch",

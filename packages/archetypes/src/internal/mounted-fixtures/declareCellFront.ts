@@ -80,7 +80,7 @@ export function declareCellFront(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? "cellFront",
     name: "cell front",
     draw,
     parts: [bar, crossbar],

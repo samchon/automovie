@@ -41,7 +41,7 @@ export function declarePolearm(
   return {
     type: "model",
     location: params.location,
-    id: params.id,
+    id: params.id ?? kind,
     name: kind,
     draw,
     parts: [

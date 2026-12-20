@@ -75,7 +75,7 @@ export function declareLongGun(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? kind,
     name: LONG_GUN_NAMES[kind],
     draw,
     parts: [

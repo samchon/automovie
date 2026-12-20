@@ -40,7 +40,7 @@ export function declareBar(
   return {
     type: "model",
     location,
-    id,
+    id: id ?? kind,
     name: NAMES[kind],
     draw,
     parts: [

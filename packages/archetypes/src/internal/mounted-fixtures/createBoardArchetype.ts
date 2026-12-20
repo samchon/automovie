@@ -23,8 +23,9 @@ const DEFAULT_SIZE: Readonly<
 const positiveLimit = (
   unit: "kg",
   source: string,
-): IAutoMovieModelLimit => ({
+): IAutoMovieModelLimit<Dimension> => ({
   minimum: 0,
+  maximum: null,
   open: "minimum",
   required: true,
   unit,
