@@ -1,5 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
@@ -61,11 +60,11 @@ export function pickInspection(
     low: readonly number[],
     high: readonly number[],
   ) => number | null =
-    AutoMovieCoreGeometry.prepareRayBoxQuery(
+    AutoMovieGeometryMeshRayQueryOperations.prepareBoxRay(
       ray.origin,
       ray.direction,
       ray.travel,
-    );
+    ).entry;
   const low: number[] = [];
   const high: number[] = [];
   const admit: (box: THREE.Box3) => boolean = (box: THREE.Box3): boolean =>

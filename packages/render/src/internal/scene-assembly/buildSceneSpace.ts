@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieSpace,
   IAutoMovieSurface,
@@ -23,7 +23,7 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
   const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
   group.name = SPACE_GROUP_NAME;
   const tessellations: (IAutoMovieTessellation | null)[] =
-    AutoMovieCoreGeometry.tessellateSpace(space);
+    AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space);
   space.surfaces.forEach((surface: IAutoMovieSurface, i: number): void => {
     // A footprint that encloses no area tessellates to nothing and draws no
     // mesh.

@@ -1,5 +1,5 @@
+import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieDetailedMeshRayCaster, IAutoMovieInspectionRayHit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -94,7 +94,7 @@ interface ICountedPane {
 /** A double-sided unit square at height z, its caster wrapped to count each read. */
 function countedPane(path: string, x: number, y: number, z: number): ICountedPane {
   const positions: number[] = [x, y, z, x + 1, y, z, x + 1, y + 1, z, x, y, z, x + 1, y + 1, z, x, y + 1, z];
-  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster({
+  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({
     positions, indices: null, normals: null, uvs: null, skin: null,
   });
   const calls = { nearestDetailed: 0, allHits: 0, blocked: 0 };

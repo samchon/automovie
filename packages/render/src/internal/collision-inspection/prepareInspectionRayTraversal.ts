@@ -1,5 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshQueryHierarchyOperations, AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieSpatialQueryEntry,
@@ -49,12 +48,12 @@ export function prepareInspectionRayTraversal<T extends Pick<IInspectionRaySurfa
       low: readonly number[],
       high: readonly number[],
     ) => number | null =
-      AutoMovieCoreGeometry.prepareRayBoxQuery(
+      AutoMovieGeometryMeshRayQueryOperations.prepareBoxRay(
         origin,
         direction,
         maximum,
         minimum,
-      );
+      ).entry;
     let far: number = maximum;
     // One reusable scratch pair for a leaf (at most twelve boxes). It is
     // local to this read so a callback cannot invalidate an outer traversal.

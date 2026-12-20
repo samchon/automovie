@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
@@ -35,7 +35,7 @@ export function nearestSurfaceTriangle(
     if (node.type === "leaf") {
       for (const entry of node.triangles) {
         if (
-          AutoMovieCoreGeometry.boundMeshQueryPoint(entry, query, bestSq) >
+          AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(entry, query, bestSq) >
           bestSq
         )
           continue;
@@ -60,12 +60,12 @@ export function nearestSurfaceTriangle(
       }
       return;
     }
-    const leftDistSq: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
+    const leftDistSq: number = AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(
       node.left,
       query,
       bestSq,
     );
-    const rightDistSq: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
+    const rightDistSq: number = AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(
       node.right,
       query,
       bestSq,
@@ -81,7 +81,7 @@ export function nearestSurfaceTriangle(
 
   visit(
     hierarchy,
-    AutoMovieCoreGeometry.boundMeshQueryPoint(hierarchy, query, bestSq),
+    AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(hierarchy, query, bestSq),
   );
   return {
     nearest: owner < 0 ? Infinity : Math.sqrt(bestSq),

@@ -1,5 +1,5 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryMaterial, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
@@ -542,7 +542,7 @@ describe("skinned wear", (): void => {
     if (source.type !== "mesh") throw new Error("Expected a mesh part");
     const record: IAutoMovieMesh = source.mesh;
     const expected: IAutoMovieMeasureFeatureEdges.IResult =
-      AutoMovieCoreGeometry.measureFeatureEdges({
+      AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({
         positions: new Float32Array(record.positions),
         indices: record.indices!,
         reach: 0.02,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
@@ -50,7 +50,7 @@ export function* candidates(
       if (b.box.min.x > a.box.max.x) break;
       if (a.group !== undefined && a.group === b.group) continue;
       if (last.collected.exclusions.get(a.id)?.has(b.id) === true) continue;
-      if (!AutoMovieCoreGeometry.subjectBoxesOverlap(a.box, b.box)) continue;
+      if (!AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(a.box, b.box)) continue;
       if (a.moved + b.moved < Math.min(a.thickness, b.thickness) / 2) continue;
       yield a.id < b.id ? [a.id, b.id] : [b.id, a.id];
     }

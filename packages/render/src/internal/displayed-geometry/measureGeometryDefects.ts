@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { IAutoMovieMeshDefect } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -21,7 +21,7 @@ export function measureGeometryDefects(
     positions[i * 3 + 2] = position.getZ(i);
   }
   try {
-    return AutoMovieCoreGeometry.measureMeshDefects(
+    return AutoMovieGeometryMeshInspectionOperations.measureMeshDefects(
       { positions, indices: geometry.getIndex()?.array ?? null },
       sliver === null ? {} : { sliver },
     );
