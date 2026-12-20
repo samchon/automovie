@@ -1,27 +1,28 @@
-import { AutoMovieCoreAir } from "@automovie/core";
-import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionPropLaunch,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieHumanInput,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { FamilyCaseKit } from "./FamilyCaseKit";
 import { THROW_CASE_BALL as BALL, THROW_CASE_SPHERE } from "./THROW_CASE_BALL";
+import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureTimes } from "./captureTimes";
+import { judgeMotionFeaturePromise } from "./feature/judgeMotionFeaturePromise";
+import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
+import { type IThrowSwing, throwDelivery, throwRelease } from "./throwDelivery";
 
-const RADIUS: number = THROW_CASE_SPHERE.radius;
-
-const STYLES: readonly [AutoMovieMotionHumanThrowing.IStyledThrow["style"], number][] = [
-  ["overarm", 6],
-  ["underarm", 4],
-  ["toss", 2.5],
-];
+const RADIUS = THROW_CASE_SPHERE.radius;
+const STYLES = [["overarm", 6], ["underarm", 4], ["toss", 2.5]] as const;
+type Stage = Partial<Record<(typeof STYLES)[number][0], { swing: IThrowSwing; give: number }>>;
+const palms: Reader.IFrameRequest[] = ["palmLeft", "palmRight"].map((socket) => ({
+  type: "site", performer: "b", path: [socket],
+}));
 
 /**
  * Capture three planted deliveries and catches on each selected body.
@@ -32,126 +33,144 @@ const STYLES: readonly [AutoMovieMotionHumanThrowing.IStyledThrow["style"], numb
  * and the release-rate estimate comes from the incoming grip samples.
  */
 export function* throwCases(
-  bodies: readonly string[] = ["m-average"],
-): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
-  for (const id of bodies) {
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const suffix: string = bodies.length === 1 ? "" : "-" + id;
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  stage: Stage = {},
+): Generator<IMotionCaptureCase> {
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
+    const suffix = bodies.length === 1 ? "" : "-" + id;
     for (const [style, distance] of STYLES) {
-      const name: string = "throw-" + style + suffix;
-      const capture: IMotionCaptureCase | null = FamilyCaseKit.attempt(
-        out,
-        name,
-        (): IMotionCaptureCase => build(name, who, style, distance),
-      );
-      if (capture !== null) out.push(capture);
+      const name = "throw-" + style + suffix;
+      const compiler = new AutoMovieCompiler();
+      try {
+        const settings = stage[style];
+        if (!settings) {
+          yield {
+            name, times: [], performers: [],
+            verdicts: [{
+              name: "missing authored input", passed: false,
+              detail: `Missing ${style} swing, elevation, approach, recovery and catch give duration.`,
+            }],
+          };
+          continue;
+        }
+        const location = { file: "packages/motions/src/executable/cases/throwCases.ts", line: 61, column: 11 };
+        const body = captureBody(input, location);
+        const { target, delivery } = throwDelivery(compiler, body, distance, settings.swing);
+        const receiver = AutoMovieMotionHumanChain.subject("b").play({
+          id: "catchObject", location,
+          ...AutoMovieMotionHumanThrowing.catchObject({
+            partner: { performer: "a", action: "delivery" }, ball: BALL.id, give: settings.give,
+            intercept: { type: "crossing", point: target },
+          }),
+        });
+        const { source, bodies: cast } = capturePerformance({
+          name, location, seed: name, props: [BALL], composition: [delivery, receiver],
+          performers: [
+            { subject: "a", body },
+            { subject: "b", body, at: { x: 0, y: 0, z: distance }, yaw: 180 },
+          ],
+        });
+        const ids = ["a", "b"];
+        const played = compiler.motion.prepare(source, { frames: palms, shapes: ids, keypoints: ids, polygon: ids });
+        const reader = requireValue(played);
+        yield captureFigures(compiler, reader, cast, {
+          ...observe(compiler.motion, reader, name, target), diagnostics: played.warnings ?? [],
+        });
+      } catch (error) {
+        yield {
+          name, times: [], performers: [],
+          verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+          ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+        };
+      } finally {
+        compiler.close();
+      }
     }
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
   }
-  yield* out;
 }
 
-function build(
+function observe(
+  motion: Motion,
+  reader: Reader,
   name: string,
-  who: FamilyCaseKit.IBody,
-  style: AutoMovieMotionHumanThrowing.IStyledThrow["style"],
-  distance: number,
-): IMotionCaptureCase {
-  const arm: number = who.body.measure.upperArm + who.body.measure.forearm;
-  const target: IAutoMovieVector3 = {
-    x: 0,
-    y: who.body.measure.chestHeight,
-    z: distance - 0.67 * arm,
-  };
-  const delivery: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a")
-    .play({
-      name: "throwObject",
-      anchor: "delivery",
-      template: AutoMovieMotionHumanThrowing.throwBall,
-      params: { style, ball: BALL.id, target, side: "right" },
-    });
-  const receiver: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("b")
-    .play({
-      name: "catchObject",
-      template: prepareReception,
-      params: { target },
-      catching: { prop: BALL.id, hands: ["left", "right"] },
-    });
-  const performance: IAutoMovieMotionHumanPerformance.IView = FamilyCaseKit.perform(
-    name,
-    [
-      { subject: "a", body: who.body },
-      {
-        subject: "b",
-        body: who.body,
-        at: { x: 0, y: 0, z: distance },
-        yaw: 180,
-      },
-    ],
-    delivery.with(receiver).node,
-    [BALL],
-  );
-
-  const flight = performance.flights(BALL.id)[0]!;
-  const release: number = FamilyCaseKit.event(performance, "release", "a");
-  const contact: number = FamilyCaseKit.event(performance, "contact", "b");
-  const held: number = FamilyCaseKit.event(performance, "held", "b");
-  const shown: ReturnType<typeof performance.prop> = performance.prop(
-    BALL.id,
-  );
-  const centre = (t: number): IAutoMovieVector3 => shown(t).position;
-  const palms: readonly ((t: number) => IAutoMovieVector3)[] =
-    (["palmLeft", "palmRight"] as const).map((socket) =>
-      prepareMotionCaseSocket(who.body, performance, "b", socket),
-    );
-  function palmGap(t: number): number {
-    const at: IAutoMovieVector3 = centre(t);
-    return Math.max(...palms.map((palm): number =>
-      Math.abs(AutoMovieGeometryVector3.distance(palm(t), at) - RADIUS),
-    ));
+  target: IAutoMovieVector3,
+): Omit<IMotionCaptureCase, "performers"> {
+  const launch = throwRelease(reader);
+  const release = launch.filmSecond;
+  function received(event: string): number {
+    const time = readMotionFeatureInstant(reader, { type: "event", subject: "b", action: "catchObject", event });
+    if (typeof time === "string") throw new Error(time);
+    return time;
   }
-
-  // Use the three incoming displayed ball positions to estimate the grip's
-  // release rate without reading the published launch's velocity.
-  const h: number = 1 / 480;
-  const point: IAutoMovieVector3 = centre(release);
-  const recent: IAutoMovieVector3 = centre(release - h);
-  const earlier: IAutoMovieVector3 = centre(release - 2 * h);
-  const velocity: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-    AutoMovieGeometryVector3.add(
-      AutoMovieGeometryVector3.scale(
-        AutoMovieGeometryVector3.subtract(point, recent),
-        3,
-      ),
-      AutoMovieGeometryVector3.subtract(earlier, recent),
-    ),
-    1 / (2 * h),
-  );
-  const displayed: ReturnType<typeof AutoMovieCoreAir.prepareProjectile> =
-    AutoMovieCoreAir.prepareProjectile({
-      origin: point,
-      velocity,
-      gravity: AutoMovieGeometryGravity.down(),
-    });
-  const planned: number = AutoMovieGeometryVector3.length(
-    flight.published.velocity,
-  );
-  const shownSpeed: number = AutoMovieGeometryVector3.length(velocity);
-  let kept: number = palmGap(held);
-  for (let t: number = contact; t < held; t += 1 / 48)
-    kept = Math.max(kept, palmGap(t));
-
-  const times: IMotionCaptureCase.ITime[] = FamilyCaseKit.times(performance, 0.075, [
-    [0, "entry"],
-    [release / 2, "wind-up"],
+  const contact = received("contact");
+  const secured = received("secured");
+  const held = received("held");
+  const centre = (filmSecond: number) => requireValue(reader.prop(BALL.id, { filmSecond })).position;
+  const ball = { type: "root", entity: BALL.id } as const;
+  const { start, end } = reader.interval;
+  const checks: IMotionCaptureCase.IVerdict[] = [
+    ...everydayVerdicts.standard({ motion, reader }, "a"),
+    ...everydayVerdicts.standard({ motion, reader }, "b"),
+    {
+      name: "release, contact, secured and held in order",
+      passed: release < contact && contact <= secured && secured <= held,
+      detail: `${release}, ${contact}, ${secured}, ${held} s`,
+    },
+    judgeMotionFeaturePromise(motion, reader, {
+      type: "custody", subject: "b", prop: BALL.id,
+      during: { type: "at", instants: [{ type: "event", subject: "b", action: "catchObject", event: "held" }] },
+    }, ["a", "b"]),
+  ];
+  const actual = motion.compareFrames(reader, {
+    first: ball, second: { type: "point", point: target }, at: { filmSecond: contact }, measure: "distance",
+  });
+  const actualGate = "displayed ball reaches the target at contact";
+  checks.push(actual.success
+    ? everydayVerdicts.within(actualGate, actual.value.value, 0.01, "mm")
+    : { name: actualGate, passed: false, detail: JSON.stringify(actual.errors) });
+  const planned = motion.release(reader, {
+    interaction: launch.id, incoming: { step: 1 / 480, until: contact, target },
+  });
+  const prediction = "displayed release reaches the target";
+  const speed = "displayed release speed within 10 % of the plan";
+  if (planned.success && planned.value.incoming) {
+    const shown = planned.value.incoming;
+    checks.push(
+      everydayVerdicts.within(prediction, shown.miss, 0.01, "mm"),
+      {
+        name: speed, passed: Math.abs(shown.speed - planned.value.speed) <= 0.1 * planned.value.speed,
+        detail: `${shown.speed} m/s against ${planned.value.speed} m/s`,
+      },
+    );
+  } else {
+    const detail = planned.success ? "No incoming release observation." : JSON.stringify(planned.errors);
+    for (const name of [prediction, speed]) checks.push({ name, passed: false, detail });
+  }
+  // Both extrema are required. A gap and an intrusion violate the same shell.
+  for (const first of palms) {
+    const distance = (at: Motion.IFrameComparison["at"], extremum: "minimum" | "maximum", when: string) => {
+      const result = motion.compareFrames(reader, { first, second: ball, measure: "distance", at, extremum });
+      const gate = `${first.path[0]} on the ball ${when}`;
+      checks.push(result.success
+        ? everydayVerdicts.within(gate, Math.abs(result.value.value - RADIUS), 0.015, "mm")
+        : { name: gate, passed: false, detail: JSON.stringify(result.errors) });
+    };
+    distance({ filmSecond: contact }, "maximum", "at contact");
+    for (const side of ["minimum", "maximum"] as const)
+      distance({ interval: { start: contact, end: held }, rate: { numerator: 48, denominator: 1 } }, side, `through held (${side})`);
+    distance({ filmSecond: secured }, "maximum", "at secured");
+    distance({ filmSecond: held }, "maximum", "at held");
+  }
+  const times: IMotionCaptureCase.ITime[] = captureTimes(reader.interval, 0.075, [
+    [start, "entry"],
+    [(start + release) / 2, "wind-up"],
     [release, "release"],
     [(release + contact) / 2, "flight"],
     [contact, "contact"],
-    [FamilyCaseKit.event(performance, "secured", "b"), "secured"],
+    [secured, "secured"],
     [held, "held"],
-    ...(held < performance.end ? [[performance.end, "end"] as [number, string]] : []),
+    ...(held < end ? [[end, "end"] as [number, string]] : []),
   ]);
   for (const event of [release, contact]) {
     for (
@@ -162,8 +181,8 @@ function build(
     ) {
       const time: number = frame / 32;
       if (
-        time >= 0 &&
-        time <= performance.end &&
+        time >= start &&
+        time <= end &&
         !times.some((item) => item.time === time)
       )
         times.push({ time, label: frame + "f" });
@@ -173,71 +192,8 @@ function build(
   return {
     name,
     times,
-    performers: [
-      FamilyCaseKit.figure(performance, who.man, "a"),
-      FamilyCaseKit.figure(performance, who.man, "b"),
-    ],
     spheres: [{ id: BALL.id, radius: RADIUS, color: 0xe88e26, centre }],
     targets: [{ at: target, radius: 0.03, color: 0xd04040 }],
-    verdicts: [
-      ...everydayVerdicts.standard(performance, "a"),
-      ...everydayVerdicts.standard(performance, "b"),
-      everydayVerdicts.within(
-        "displayed release reaches the target",
-        AutoMovieGeometryVector3.distance(
-          displayed(contact - release).position,
-          target,
-        ),
-        0.01,
-        "mm",
-      ),
-      everydayVerdicts.within(
-        "displayed ball reaches the target at contact",
-        AutoMovieGeometryVector3.distance(centre(contact), target),
-        0.01,
-        "mm",
-      ),
-      {
-        name: "displayed release speed within 10 % of the plan",
-        passed: Math.abs(shownSpeed - planned) <= 0.1 * planned,
-        detail: shownSpeed.toFixed(2) + " m/s against " + planned.toFixed(2) + " m/s",
-      },
-      everydayVerdicts.within(
-        "palms on the ball at contact",
-        palmGap(contact),
-        0.015,
-        "mm",
-      ),
-      everydayVerdicts.within(
-        "palms on the ball through held",
-        kept,
-        0.015,
-        "mm",
-      ),
-    ],
+    verdicts: checks,
   };
-}
-
-interface IReception {
-  target: IAutoMovieVector3;
-}
-
-function prepareReception(
-  context: IAutoMovieMotionHumanActionContext<IReception>,
-): ReturnType<typeof AutoMovieMotionHumanThrowing.catchObject> {
-  const source = context.action("delivery");
-  if (!source.success) return source;
-  const launch: IAutoMovieMotionPropLaunch = source.value.motion.launches[0]!;
-  const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-    context.params.target,
-    launch.point,
-  );
-  const { x, z }: IAutoMovieVector3 = launch.velocity;
-  // The fixture's sphere is centred on its origin and its horizontal
-  // velocity is constant. Use the instant of crossing the target plane.
-  const intercept: number = (delta.x * x + delta.z * z) / (x * x + z * z);
-  return AutoMovieMotionHumanThrowing.catchObject({
-    ...context,
-    params: { partner: "delivery", ball: BALL.id, intercept },
-  });
 }

@@ -6,6 +6,15 @@ import type { IMotionFeatureFamily } from "./feature/IMotionFeatureFamily";
 import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
 import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
+/** Keep authored capture inputs distinct from similarly named feature cases. */
+export interface IMotionCaptureStaging extends IMotionFeatureStaging {
+  lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
+  reactionCapture?: Parameters<typeof import("./reactionCases").reactionCases>[1];
+  throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
+  throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
+  ballEquipment?: Parameters<typeof import("./ballStrikeCases").ballStrikeCases>[1];
+}
+
 /*
  * The captures one name stands for, or none for an unknown name: a sweep or a
  * proficiency fan expands into several. It may read the harness's name filter
@@ -14,7 +23,7 @@ import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./feature
 export async function prepareMotionCaptureCases(
   name: string,
   only?: (name: string) => boolean,
-  stage?: IMotionFeatureStaging,
+  stage?: IMotionCaptureStaging,
 ): Promise<Iterable<IMotionCaptureCase> | undefined> {
   switch (name) {
     case "feature":
@@ -36,7 +45,7 @@ export async function prepareMotionCaptureCases(
     case "everyday-approach":
       return (await import("./everydayCases")).everydayCases("approach");
     case "everyday-look":
-      return (await import("./everydayLookCases")).everydayLookCases();
+      return (await import("./everydayLookCases")).everydayLookCases(undefined, stage?.lookTiming);
     case "everyday-gesture":
       return (await import("./everydayCases")).everydayCases("gesture", undefined, only);
     case "everyday-rest":
@@ -54,7 +63,7 @@ export async function prepareMotionCaptureCases(
     case "everyday-approach-sweep":
       return (await import("./everydayCases")).everydayCases("approach", CAPTURE_BODIES);
     case "everyday-look-sweep":
-      return (await import("./everydayLookCases")).everydayLookCases(CAPTURE_BODIES);
+      return (await import("./everydayLookCases")).everydayLookCases(CAPTURE_BODIES, stage?.lookTiming);
     case "everyday-gesture-sweep":
       return (await import("./everydayCases")).everydayCases("gesture", CAPTURE_BODIES, only);
     case "everyday-rest-sweep":
@@ -86,9 +95,9 @@ export async function prepareMotionCaptureCases(
     case "everyday-conversation-sweep":
       return (await import("./everydayCases")).everydayCases("conversation", CAPTURE_BODIES);
     case "reaction":
-      return (await import("./reactionCases")).reactionCases();
+      return (await import("./reactionCases")).reactionCases(undefined, stage?.reactionCapture);
     case "reaction-sweep":
-      return (await import("./reactionCases")).reactionCases(CAPTURE_BODIES);
+      return (await import("./reactionCases")).reactionCases(CAPTURE_BODIES, stage?.reactionCapture);
     case "handling-grasp":
       return (await import("./handlingCases")).handlingCases("grasp", undefined, only);
     case "handling-grasp-sweep":
@@ -122,11 +131,11 @@ export async function prepareMotionCaptureCases(
     case "hand-face-sweep":
       return (await import("./handToFaceCases")).handToFaceCases(CAPTURE_BODIES);
     case "throw":
-      return (await import("./throwCases")).throwCases();
+      return (await import("./throwCases")).throwCases(undefined, stage?.throwCapture);
     case "throw-sweep":
-      return (await import("./throwCases")).throwCases(CAPTURE_BODIES);
+      return (await import("./throwCases")).throwCases(CAPTURE_BODIES, stage?.throwCapture);
     case "throw-variation":
-      return (await import("./throwVariationCases")).throwVariationCases();
+      return (await import("./throwVariationCases")).throwVariationCases(undefined, stage?.throwVariation);
     case "climb":
       return (await import("./climbCases")).climbCases();
     case "climb-sweep":
@@ -140,9 +149,9 @@ export async function prepareMotionCaptureCases(
     case "stage-fight-sweep":
       return (await import("./stageFightCases")).stageFightCases(CAPTURE_BODIES);
     case "ball":
-      return (await import("./ballStrikeCases")).ballStrikeCases();
+      return (await import("./ballStrikeCases")).ballStrikeCases(undefined, stage?.ballEquipment);
     case "ball-sweep":
-      return (await import("./ballStrikeCases")).ballStrikeCases(CAPTURE_BODIES);
+      return (await import("./ballStrikeCases")).ballStrikeCases(CAPTURE_BODIES, stage?.ballEquipment);
     case "tool":
       return (await import("./toolCases")).toolCases(undefined, only);
     case "tool-sweep":
