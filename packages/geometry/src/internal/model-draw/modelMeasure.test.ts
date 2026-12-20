@@ -4,6 +4,24 @@ import { test } from "vitest";
 
 import { drawModel } from "./drawModel";
 
+test("a named incline limit reports its feasible length and rejects an indirect self-bound", (): void => {
+  const trial: IAutoMovieModelDraw = {
+    family: "pitch", units: { run: "m", angle: "degrees", slope: "m", length: "m" },
+    fixed: { run: 1, angle: 60, length: 1 },
+    laws: { slope: { type: "incline", run: "run", angle: "angle" } },
+    limits: { length: { minimum: "slope", maximum: null, unit: "m", source: "fit" } },
+  };
+  const result: ReturnType<typeof drawModel> = drawModel(trial);
+  assert.ok(!result.success && result.errors.length === 1);
+  assert.deepEqual(result.errors[0]!.segments, ["fixed", "length"]);
+  const range = result.errors[0]!.feasible;
+  assert.ok(range?.kind === "range" && Math.abs(range.minimum! - 2) < 1e-15);
+  assert.ok(drawModel({ ...trial, fixed: { ...trial.fixed, length: range.minimum! } }).success);
+  assert.ok(!drawModel({ ...trial, laws: { ...trial.laws,
+    run: { operator: "/", left: { dimension: "length" }, right: 2 } },
+    fixed: { length: 1, angle: 0 } }).success);
+});
+
 test("perimeter at elliptic parameter one half recovers both radii and a signed projection", (): void => {
   const input: IAutoMovieModelDraw = {
     family: "section",

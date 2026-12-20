@@ -32,6 +32,8 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
   const laws = new Map(Object.entries(draw.laws ?? {}).sort(compare));
   const narrows: Map<string, IAutoMovieModelBand[]> = new Map();
   const visiting: Set<string> = new Set();
+  const dependencies: Map<string, Set<string>> = new Map();
+  const limits: Map<string, IAutoMovieModelLimit> = new Map();
   if (draw.seed !== undefined && !Number.isSafeInteger(draw.seed))
     refuse(["seed"], "The seed must be a safe integer.");
   select(draw.choices ?? {});
@@ -48,16 +50,9 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
       continue;
     }
     if (limit) {
-      if (limit.unit !== unit || !limit.source || (limit.minimum !== null && limit.maximum !== null &&
-        (limit.minimum > limit.maximum || (limit.minimum === limit.maximum && limit.open))))
-        refuse(["limits", name], "Inconsistent measurement limit.");
       if (fixed === undefined) continue;
-      if ((limit.minimum !== null && (fixed < limit.minimum ||
-        (fixed === limit.minimum && (limit.open === "minimum" || limit.open === "both")))) ||
-        (limit.maximum !== null && (fixed > limit.maximum ||
-        (fixed === limit.maximum && (limit.open === "maximum" || limit.open === "both")))))
-        refuse(["fixed", name], `Value outside ${limit.source}`);
-      else values.set(name, fixed);
+      values.set(name, fixed);
+      limits.set(name, limit);
       continue;
     }
     if (!spec) {
@@ -118,6 +113,36 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
       refuse(["laws", name], error.message);
     }
   }
+  for (const [name, limit] of limits) {
+    const fixed: number = values.get(name)!;
+    const bound = (key: string | number | null): number | null => {
+      if (typeof key !== "string") return key;
+      const seen: Set<string> = new Set([key]);
+      for (const current of seen)
+        for (const child of dependencies.get(current) ?? []) seen.add(child);
+      if (seen.has(name) || draw.units[key] !== limit.unit || !values.has(key))
+        throw new RangeError(`Invalid dependent bound ${key}`);
+      return values.get(key)!;
+    };
+    try {
+      const minimum: number | null = bound(limit.minimum);
+      const maximum: number | null = bound(limit.maximum);
+      if (limit.unit !== draw.units[name] || !limit.source || (minimum !== null && maximum !== null &&
+        (minimum > maximum || (minimum === maximum && limit.open))))
+        throw new RangeError("Inconsistent measurement limit.");
+      if ((minimum !== null && (fixed < minimum ||
+        (fixed === minimum && (limit.open === "minimum" || limit.open === "both")))) ||
+        (maximum !== null && (fixed > maximum ||
+        (fixed === maximum && (limit.open === "maximum" || limit.open === "both")))))
+        errors.push({ ...familyFinding("model.draw", "range", ["fixed", name], fixed,
+          `Value outside ${limit.source}`, "Choose a value in the resolved interval."),
+          feasible: { kind: "range", minimum, maximum, unit: limit.unit,
+            ...(limit.open ? { open: limit.open } : {}) } });
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      refuse(["limits", name], error.message);
+    }
+  }
   for (const [index, row] of (draw.constraints ?? []).entries()) {
     const terms = Object.entries(row.terms).sort(compare);
     if (terms.some(([name]) => !values.has(name) && inactive(draw.choices ?? {}, name))) continue;
@@ -145,11 +170,17 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
     if (visiting.has(name)) throw new RangeError(`Cyclic dimension ${name}`);
     visiting.add(name);
     try {
-      const result: IModelMeasure = "source" in law ? modelLaw(law, measure)
-        : "type" in law ? modelMeasure(law, measure)
+      const inputs: Set<string> = new Set();
+      dependencies.set(name, inputs);
+      const resolve = (field: string): IModelMeasure => {
+        inputs.add(field);
+        return measure(field);
+      };
+      const result: IModelMeasure = "source" in law ? modelLaw(law, resolve)
+        : "type" in law ? modelMeasure(law, resolve)
         : modelArithmetic(law, (q: IAutoMovieModelDeclaration.IQuantity): IModelMeasure => {
           if (q.model) throw new RangeError("Draw arithmetic only reads local dimensions");
-          return measure(q.dimension);
+          return resolve(q.dimension);
         });
       if (!Number.isFinite(result.value)) throw new RangeError(`Nonfinite dimension ${name}`);
       if (result.unit !== undefined && result.unit !== unit) throw new RangeError(`Expected ${unit} for ${name}`);

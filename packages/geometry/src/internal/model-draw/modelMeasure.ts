@@ -14,6 +14,13 @@ export function modelMeasure(
       throw new RangeError("Distance requires lengths or ratios of one unit");
     return { unit, value: Math.hypot(...offsets.map((offset: IModelMeasure): number => offset.value)) };
   }
+  if (law.type === "incline") {
+    const run: IModelMeasure = read(law.run);
+    const angle: IModelMeasure = read(law.angle);
+    if (run.unit !== "m" || !(run.value > 0) || angle.unit !== "degrees" || !(Math.abs(angle.value) < 90))
+      throw new RangeError("Incline requires a positive run and pitch strictly inside a quarter turn");
+    return { unit: "m", value: run.value / Math.cos(angle.value * (Math.PI / 180)) };
+  }
   if (law.type === "projection") {
     const length: IModelMeasure = read(law.length);
     const angle: IModelMeasure = read(law.angle);
