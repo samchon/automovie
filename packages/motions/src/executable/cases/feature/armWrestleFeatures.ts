@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeSeat, AutoMovieArchetypeTable } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionHumanArmWrestle, IAutoMovieMotionHumanSocial, IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -24,23 +24,23 @@ export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
       ],
       props: [chair("chairA", -CHAIR, 0), chair("chairB", CHAIR, 180), table()],
       composition: AutoMovieMotionHumanChain.together(
-        (["one", "other"] as const).map((role, index) => ({
+        (["first", "second"] as const).map((role, index) => ({
           chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play({
             id: "sit",
             location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 30, column: 13 },
             ...AutoMovieMotionHumanEveryday.sit({
               seat: { carrier: index === 0 ? "chairA" : "chairB", point: "seat" },
             }),
-          } as never),
+          }),
           playing: {
             id: "armWrestleRole",
             location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 37, column: 13 },
-            ...AutoMovieMotionHumanSocial.armWrestleRole(AutoMovieMotionHumanSocial.armWrestle().act(
-              role,
-              CONTEST(winner),
-              { one: "a", other: "b" },
-            ).params),
-          } as never,
+            ...AutoMovieMotionHumanSocial.armWrestleRole({
+              ...contest(winner),
+              first: { performer: "a", action: "armWrestleRole" },
+              second: { performer: "b", action: "armWrestleRole" },
+            }, role),
+          },
         })),
       ),
       promises: [
@@ -81,7 +81,7 @@ function span(from: string, to: string, seconds: number): IMotionFeatureCase["pr
 }
 
 /** The contest the author sets: the table, its face, the sway, the pin and the phases. */
-function CONTEST(winner: "one" | "other") {
+function contest(winner: "one" | "other"): IAutoMovieMotionHumanSocial.IArmWrestle {
   return {
     table: TABLE_POINT,
     surface: { prop: "table", point: "top" },
@@ -120,7 +120,7 @@ const CHAIR: number = 0.5;
 const TABLE_POINT = { x: 0, y: 0.736, z: 0 };
 
 /** The authored phases, in seconds. */
-const TIMING = {
+const TIMING: IAutoMovieMotionHumanArmWrestle.ITiming = {
   approach: 1.25,
   ready: 0.3,
   struggle: 3,

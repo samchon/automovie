@@ -63,6 +63,7 @@ function mountedDisplay(): IMotionFeatureCase {
   const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
     AutoMovieMotionHumanChain.subject("a"),
     {
+      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 66, column: 7 },
       mount: { seat, hold: 0.25 },
       ride: {
         on: "bike",
@@ -84,7 +85,6 @@ function mountedDisplay(): IMotionFeatureCase {
       },
     },
   );
-  if (!shown.success) throw new Error(JSON.stringify(shown.errors));
   return {
     name: "scene-mounted-prop-display",
     location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 90, column: 5 },
@@ -109,7 +109,7 @@ function mountedDisplay(): IMotionFeatureCase {
       }),
       heldCup(),
     ],
-    composition: shown.value,
+    composition: shown,
     promises: [
       { type: "order", instants: ["accent", "restore"] },
       {
@@ -147,10 +147,11 @@ function heldCup() {
 }
 
 function composed(): IMotionFeatureCase["composition"] {
-  const result = AutoMovieMotionHumanScene.propCueResponse(
+  return AutoMovieMotionHumanScene.propCueResponse(
     AutoMovieMotionHumanChain.subject("a"),
     AutoMovieMotionHumanChain.subject("b"),
     {
+      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 154, column: 7 },
       anchor: "show",
       display: {
         prop: "cup",
@@ -166,6 +167,4 @@ function composed(): IMotionFeatureCase["composition"] {
       response: { type: "fall", hold: 0.5 },
     },
   );
-  if (!result.success) throw new Error(JSON.stringify(result.errors));
-  return result.value;
 }

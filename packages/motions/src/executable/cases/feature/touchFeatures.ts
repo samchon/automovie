@@ -23,12 +23,8 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
           id: "touch",
           location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 24, column: 11 },
           ...AutoMovieMotionHumanTouch.touch({
-            target: { kind: "self", region },
-            hand: "right",
-            kind: "hold",
-            effector: "fingertips",
+            hands: [{ side: "right", surface: "indexTip", target: { type: "site", site: region } }],
             hold: 0.15,
-            site: { type: "reach", within: SITE_RADIUS },
           }),
         }),
         promises: [
@@ -48,16 +44,15 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     ...(["right", "left"] as const).map(
       (dominant): IMotionFeatureCase => ({
         name: `touch-self-forehead-${dominant}-handed`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 51, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 47, column: 9 },
         performers: [
           { subject: "a", body: "m-average", dominance: { hand: dominant } },
         ],
         composition: stood(0.3).play({
           id: "touch",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 57, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 53, column: 11 },
           ...AutoMovieMotionHumanTouch.touch({
-            target: { kind: "self", region: "forehead" },
-            kind: "hold",
+            hands: [{ side: dominant, surface: "palm", target: { type: "site", site: "forehead" } }],
             hold: 0.4,
           }),
         }),
@@ -89,15 +84,13 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "touch-self-forearm-presented",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 92, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 87, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: stood(0.3).play({
         id: "touch",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 96, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 91, column: 9 },
         ...AutoMovieMotionHumanTouch.touch({
-          target: { kind: "self", region: "forearmLeft" },
-          hand: "right",
-          kind: "hold",
+          hands: [{ side: "right", surface: "palm", target: { type: "site", site: "forearmLeft" } }],
           hold: 0.4,
         }),
       }),
@@ -113,11 +106,11 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "touch-hand-on-heart",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 116, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 109, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: stood(0.3).play({
         id: "handOnHeart",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 120, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 113, column: 9 },
         ...AutoMovieMotionHumanTouch.handOnHeart({}),
       }),
       promises: [
@@ -132,17 +125,17 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "touch-blown-kiss",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 135, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 128, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: stood(0.3)
         .play({
           id: "blownKiss",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 140, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 133, column: 11 },
           ...AutoMovieMotionHumanTouch.blownKiss({}),
         })
         .play({
           id: "blownKissSend",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 145, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 138, column: 11 },
           ...AutoMovieMotionHumanTouch.blownKissSend({}),
         }),
       promises: [
@@ -178,13 +171,13 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     ...PARTNER_TOUCHES.map(
       ({ name, region, kind, hand }): IMotionFeatureCase => ({
         name: `touch-partner-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 181, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 174, column: 9 },
         performers: FACING_PAIR,
         composition: [
           stood(0.4)
             .play({
               id: "touch",
-              location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 187, column: 15 },
+              location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 180, column: 15 },
               ...AutoMovieMotionHumanTouch.touch({
                 target: { kind: "person", subject: "b", region },
                 kind,
@@ -211,14 +204,14 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "touch-kiss-cheek",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 214, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 207, column: 7 },
       performers: FACING_PAIR,
       composition: [
         stood(0.4)
           .play({
             id: "kiss",
-            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 220, column: 13 },
-            ...AutoMovieMotionHumanTouch.kiss({ partner: "b", region: "cheekRight" }),
+            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 213, column: 13 },
+            ...AutoMovieMotionHumanTouch.kiss({ target: { type: "site", entity: "b", site: "cheekRight" } }),
           }),
         AutoMovieMotionHumanChain.subject("b").play(STAND_4),
       ],
@@ -235,7 +228,7 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
     ...(["high", "low", "fist"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `touch-high-five-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 238, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 231, column: 9 },
         performers: ARMS_LENGTH_PAIR,
         composition: highFive(kind, 0.3, 0.3),
         promises: highFivePromises(kind),
@@ -245,7 +238,7 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
       // The contact waits for the later partner: both fist bumps share one
       // second, and it falls after the second partner's 2 s stand.
       name: "touch-high-five-later-arrival",
-      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 248, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 241, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       composition: highFive("fist", 0.3, 2),
       promises: [
@@ -275,12 +268,12 @@ function highFive(
     participants.map(({ performer, role }) => ({
       chain: AutoMovieMotionHumanChain.subject(performer).play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 278, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 271, column: 9 },
         ...AutoMovieMotionHumanEveryday.stand({ hold: role === "initiator" ? first : second }),
       }),
       playing: {
         id: "highFive" as const,
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 283, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 276, column: 9 },
         ...AutoMovieMotionHumanTouch.highFive({
           participants, role,
           kind: kind === "high" ? "highFive" : kind === "low" ? "lowFive" : "fistBump",
@@ -344,7 +337,7 @@ function orderedHold(subject: string, action: string): IMotionFeaturePromise {
 function stood(hold: number): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 347, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 340, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
@@ -352,7 +345,7 @@ function stood(hold: number): AutoMovieMotionHumanChainCore {
 /** The partner who only stands while the first performer acts. */
 const STAND_4 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 355, column: 3 },
+  location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 348, column: 3 },
   ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
 } as const;
 
