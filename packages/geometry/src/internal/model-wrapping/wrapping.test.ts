@@ -173,12 +173,12 @@ test("a cut refuses missing support, degenerate stations and invalid dimensions 
   }).success);
 });
 
-test("the last addressable station fits the course limit and larger requests refuse before expansion", (): void => {
+test("subdivision can exceed a repeat count and refuses station array overflow before expansion", (): void => {
   for (const shape of [strap, pad]) {
-    for (const segments of [10001, 0xfffffffe])
+    for (const segments of [0xffffffff, 0x100000000])
       assert.ok(!layout({ ...shape, segments }).success);
-    const model = placed({ ...shape, segments: 10000 });
-    const last: IAutoMovieVector3 = end(model, 9999, "max");
+    const model = placed({ ...shape, segments: 10001 });
+    const last: IAutoMovieVector3 = end(model, 10000, "max");
     if (shape.type === "strap") assert.ok(vclose(last, { x: 1.25, y: 0, z: 0 }, 1e-12));
     else assert.ok(nclose(last.x, 1.25, 1e-12));
   }

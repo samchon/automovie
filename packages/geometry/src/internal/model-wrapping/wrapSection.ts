@@ -20,10 +20,9 @@ export function wrapSection(
   part: (id: string) => IModelPlacement,
   anchor: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): IWrapSection {
-  // The strap and drape declarations share modelCourse's limit on
-  // addressable features. N forms need N + 1 stations and N placements.
-  if (!(Number.isInteger(shape.segments) && shape.segments >= 1 && shape.segments <= 10000))
-    throw new RangeError("Choose from one to ten thousand wrapping segments");
+  // N chords require N + 1 entries in the station array.
+  if (!(Number.isInteger(shape.segments) && shape.segments >= 1 && shape.segments + 1 <= 0xffffffff))
+    throw new RangeError("The wrapping stations must fit in one array");
   const plane: IAutoMovieTransform = anchor(shape.plane);
   const placed: IModelPlacement = part(shape.round);
   const form: IModelForm | undefined = placed.forms[0];
