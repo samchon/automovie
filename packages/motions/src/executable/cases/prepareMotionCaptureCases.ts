@@ -35,7 +35,7 @@ export async function prepareMotionCaptureCases(
     case "everyday-approach":
       return (await import("./everydayCases")).everydayCases("approach");
     case "everyday-look":
-      return (await import("./everydayCases")).everydayCases("look");
+      return (await import("./everydayLookCases")).everydayLookCases();
     case "everyday-gesture":
       return (await import("./everydayCases")).everydayCases("gesture", undefined, only);
     case "everyday-rest":
@@ -53,7 +53,7 @@ export async function prepareMotionCaptureCases(
     case "everyday-approach-sweep":
       return (await import("./everydayCases")).everydayCases("approach", CAPTURE_BODIES);
     case "everyday-look-sweep":
-      return (await import("./everydayCases")).everydayCases("look", CAPTURE_BODIES);
+      return (await import("./everydayLookCases")).everydayLookCases(CAPTURE_BODIES);
     case "everyday-gesture-sweep":
       return (await import("./everydayCases")).everydayCases("gesture", CAPTURE_BODIES, only);
     case "everyday-rest-sweep":

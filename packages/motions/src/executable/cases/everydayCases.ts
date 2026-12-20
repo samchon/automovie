@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRest,
-  IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,6 +25,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayActionCases } from "./everydayActionCases";
 import { everydayBraceCase } from "./everydayBraceCase";
 import { everydayGestureCases } from "./everydayGestureCases";
+import { everydayLookCases } from "./everydayLookCases";
 import { everydayPostureCases } from "./everydayPostureCases";
 import { everydayTypeCases } from "./everydayTypeCases";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -87,6 +87,10 @@ export function* everydayCases(
     return family === undefined || family === name;
   }
   const within: typeof everydayVerdicts.within = everydayVerdicts.within;
+  if (family === "look") {
+    yield* everydayLookCases(bodies);
+    return;
+  }
   for (const id of bodies) {
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     function context(): everydayCaseKit.IContext {
@@ -209,83 +213,10 @@ export function* everydayCases(
       else yield* refusals;
     }
 
-    if (wants("look")) {
-      const points: IAutoMovieVector3[] = [
-        {
-          x: 2 * Math.sin((50 * Math.PI) / 180),
-          y: 2.2,
-          z: 2 * Math.cos((50 * Math.PI) / 180),
-        },
-        { x: 0, y: 0, z: 1.2 },
-      ];
-      const targets: IAutoMovieMotionTarget[] = points.map(
-        (at: IAutoMovieVector3): IAutoMovieMotionTarget => ({
-          kind: "point",
-          at,
-          frame: "world",
-        }),
-      );
-      const performance: IAutoMovieMotionHumanPerformance.IView = one(
-        AutoMovieMotionHumanChain.subject("a")
-          .play({
-            name: "look",
-            template: AutoMovieMotionHumanEveryday.look,
-            params: { target: targets[0]!, duration: 1.2 },
-          })
-          .play({
-            name: "look",
-            template: AutoMovieMotionHumanEveryday.look,
-            params: { target: targets[1]!, duration: 1.2 },
-          }),
-      );
-      const verdicts: IMotionCaptureCase.IVerdict[] = [];
-      const times: IMotionCaptureCase.ITime[] = [{ time: 0, label: "start" }];
-      const bonesOf: ReturnType<typeof performance.bones> =
-        performance.bones("a");
-      points.forEach((point: IAutoMovieVector3, i: number): void => {
-        const t: number = event(performance, "a", i, "settled");
-        times.push({
-          time: t,
-          label: i === 0 ? "side settled" : "floor settled",
-        });
-        const bones = bonesOf(t);
-        for (const eye of ["leftEye", "rightEye"] as const) {
-          const e = bones[AutoMovieGeometryBoneIndex[eye]]!;
-          verdicts.push(
-            within(
-              `${eye} on target ${i}`,
-              angle(
-                AutoMovieGeometryQuaternion.rotateVector(e.worldRotation, {
-                  x: 0,
-                  y: 0,
-                  z: 1,
-                }),
-                AutoMovieGeometryVector3.subtract(point, e.worldPosition),
-              ),
-              2,
-              "deg",
-            ),
-          );
-        }
-      });
-      yield {
-        name: `everyday-look${suffix}`,
-        times,
-        performers: [figure(performance, "a", man)],
-        targets: points.map((at: IAutoMovieVector3) => ({
-          at,
-          radius: 0.04,
-          color: 0xd04040,
-        })),
-        verdicts: [
-          ...verdicts,
-          ...everydayVerdicts.standard(performance, "a"),
-        ],
-      };
-    }
-
-    if (family === undefined)
+    if (family === undefined) {
+      yield* everydayLookCases([id], undefined, suffix);
       yield* everydayGestureCases((): everydayCaseKit.IContext => c, suffix, only);
+    }
 
     if (wants("rest")) {
       const places: readonly (IAutoMovieMotionHumanRest.IParams & {
