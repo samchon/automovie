@@ -24,7 +24,7 @@ export function resolveInstant(
         row.occurrence.iterations.length === cue.iterations.length &&
         row.occurrence.path.length === cue.calls.length + 1 &&
         cue.calls.every((call, i) => call === row.occurrence.path[i]) &&
-        row.instants.some((x) => x.name === cue.name));
+        (cue.name === null || row.instants.some((x) => x.name === cue.name)));
       for (const [i, selector] of cue.iterations.entries()) {
         if (!rows.length) return null;
         let ordinal: number = rows[0]!.occurrence.iterations[i]!;
@@ -36,6 +36,10 @@ export function resolveInstant(
         rows = rows.filter((row) => row.occurrence.iterations[i] === ordinal);
       }
       if (rows.length !== 1) return null;
+      if (cue.name === null) {
+        at = rows[0]!.decisive ?? rows[0]!.entry;
+        break;
+      }
       const anchors = rows[0]!.instants.filter((item) => item.name === cue.name);
       if (anchors.length !== 1) return null;
       at = anchors[0]!.filmSecond;

@@ -47,6 +47,7 @@ export function placeAction(
     rows.push({
       performer, action: action.id, occurrence, program: program.id,
       role: action.role ?? null, overlay: action.overlay ?? null, entry: cursor,
+      entryBase: null, exitBase: null,
       interval: { start: cursor, end }, requested: action.duration,
       decisive: anchors.find((a) => a.name === decisive)?.filmSecond ?? null,
       instants: anchors, events: events.map(({ name, filmSecond }) =>

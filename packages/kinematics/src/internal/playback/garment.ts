@@ -17,7 +17,8 @@ export function garment(input: Motion.IGarment): ReturnType<Motion["garment"]> {
   if (!samples.length) return motionFailure("motion.garment", "range", subject, "one or more frames",
     "The garment has no retained states.", ["samples"]);
   for (const [i, row] of samples.entries())
-    if (!Number.isFinite(row.time) || (i && row.time <= samples[i - 1]!.time) ||
+    if (!Number.isFinite(row.time) || (i && (row.time <= samples[i - 1]!.time ||
+        !Number.isFinite(row.time - samples[i - 1]!.time))) ||
         row.positions.length !== masses.length * 3 || !row.positions.every(Number.isFinite))
       return motionFailure("motion.garment", "range", subject, "strictly increasing complete particle samples",
         "A sample is out of order or lacks a finite position.", ["samples", i]);

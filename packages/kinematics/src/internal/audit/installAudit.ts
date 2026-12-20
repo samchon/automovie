@@ -107,7 +107,7 @@ export function installAudit(
         const result = assess(shapes.value!, { pair: [a, b], interval: reader.interval,
           representation: "proxy", terminal: true, clearance: 0 });
         if (!result.success) return result;
-        checks.push({ condition: JSON.stringify(["clearance", a, b]), interval: reader.interval,
+        checks.push({ condition: ["clearance", a, b], interval: reader.interval,
           samples: schedule.filmSeconds, verdict: result.value.verdict, evidence: result.value.evidence, findings: [] });
       }
       return { success: true, value: checks };

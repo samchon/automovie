@@ -32,7 +32,8 @@ test("a nested repeat requires both ordinals and resolves them outside in", () =
     return {
       performer: "actor", action: "tap", program: "drum", role: null, overlay: null,
       occurrence: { root: "drum", path: ["bar", "repeat", "strike"], iterations: [a, b] },
-      entry: time, interval: { start: time, end: time + 1 }, decisive: time, requested: undefined,
+      entry: time, entryBase: null, exitBase: null,
+      interval: { start: time, end: time + 1 }, decisive: time, requested: undefined,
       instants: [{ name: "beat", filmSecond: time }], events: [],
     };
   }
@@ -46,6 +47,10 @@ test("a nested repeat requires both ordinals and resolves them outside in", () =
   assert.ok(nclose(resolveInstant(data, cue)!, 2.25, 0));
   assert.equal(resolveInstant(data, { ...cue, iterations: [] }), null);
   const duplicate = action(1, 0, 2);
+  const unnamed = { ...cue, name: null };
+  assert.equal(resolveInstant({ ...data, actions: [{ ...duplicate, decisive: 2.5 }] }, unnamed), 2.75);
+  assert.equal(resolveInstant({ ...data, actions: [{ ...duplicate, decisive: null }] }, unnamed), 2.25);
+  assert.equal(resolveInstant(data, { ...cue, name: "decisive" }), null);
   assert.equal(resolveInstant({ ...data, actions: [{ ...duplicate,
     instants: [...duplicate.instants, ...duplicate.instants] }] }, cue), null);
   assert.equal(resolveInstant(data, { ...cue, iterations: [1, 1] }), null);
