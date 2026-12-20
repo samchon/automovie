@@ -15,11 +15,14 @@ import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handli
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
 import { captureTimes } from "./captureTimes";
+import { MissingMotionFeatureInput } from "./feature/MissingMotionFeatureInput";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { type BallDeclaration, ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
-interface IEquipment {
+export interface IBallStrikeStage {
+  kick?: AutoMovieMotionHumanSport.IDelivery;
+  forehand?: AutoMovieMotionHumanSport.IDelivery;
   football?: BallDeclaration;
   tennis?: BallDeclaration;
   racket?: Omit<AutoMovieArchetypeRacket.IParams, "kind" | "id"> & { seed?: number };
@@ -62,7 +65,7 @@ interface IEquipment {
  */
 export function* ballStrikeCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
-  equipment: IEquipment = {},
+  equipment: IBallStrikeStage = {},
 ): Generator<IMotionCaptureCase> {
   for (const body of bodies) {
     const id = typeof body === "string" ? body : body.id;
@@ -74,7 +77,7 @@ export function* ballStrikeCases(
       } catch (error) {
         yield {
           name, times: [], performers: [],
-          verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+          verdicts: [{ name: error instanceof MissingMotionFeatureInput ? "missing authored input" : "planned", passed: false, detail: String(error) }],
           ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
         };
       } finally {
@@ -86,15 +89,22 @@ export function* ballStrikeCases(
 
 const soles = ["heelRight", "ballRight", "toeRight", "soleRight"] as const;
 
-function strike(
+/** Shared blocking for the individual capture and the feature promises. */
+export function stageBallStrike(
   compiler: AutoMovieCompiler,
   body: string | IAutoMovieHumanInput,
   name: string,
   stroke: "forehand" | "header" | "kick",
-  equipment: IEquipment,
-): IMotionCaptureCase {
+  equipment: IBallStrikeStage,
+) {
+  if (stroke === "forehand" && (!equipment.tennis || !equipment.racket || !equipment.forehand))
+    throw new MissingMotionFeatureInput("Forehand needs tennis ball, racket, face speed and follow distance.");
+  if (stroke !== "forehand" && !equipment.football)
+    throw new MissingMotionFeatureInput("Missing football grip and dimensions or seed.");
+  if (stroke === "kick" && !equipment.kick)
+    throw new MissingMotionFeatureInput("Kick needs instep speed and follow distance.");
   const { motion } = compiler;
-  const location = { file: "packages/motions/src/executable/cases/ballStrikeCases.ts", line: 100, column: 17 };
+  const location = { file: "packages/motions/src/executable/cases/ballStrikeCases.ts", line: 108, column: 17 };
   const track = AutoMovieMotionHumanChain.subject("a");
   const actor = { subject: "a", body: captureBody(body, location) };
   const stage = { name, location, seed: "ball", performers: [actor] };
@@ -102,8 +112,6 @@ function strike(
   const frames: Reader.IFrameRequest[] = [];
   const joint = (bone: string): Reader.IFrameRequest =>
     ({ type: "joint", performer: "a", path: [bone] });
-  const site = (performer: string, key: string): Reader.IFrameRequest =>
-    ({ type: "site", performer, path: [key] });
   function entry(...requests: Reader.IFrameRequest[]) {
     const rehearsal = capturePerformance({ ...stage, name: name + "-entry", composition: track });
     const reader = requireValue(motion.prepare(rehearsal.source, { frames: requests }));
@@ -128,7 +136,7 @@ function strike(
     composition = track.play({
       id: "kickBall", location,
       ...AutoMovieMotionHumanSport.kickBall({
-        ball: ball.prop.id, foot: "right", backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
+        ...equipment.kick!, ball: ball.prop.id, foot: "right", backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
       }),
     });
     touch = joint("rightToes");
@@ -150,9 +158,7 @@ function strike(
     frames.push(touch);
   } else {
     ball = requireValue(ballStrikeCaseBall(() => ({ x: -0.81, y: 1.28, z: 0.55 }), "tennis", equipment.tennis));
-    if (!equipment.racket)
-      throw new Error("The tennis racket requires its own thickness, handle length and dimensions or seed.");
-    const { seed, ...settings } = equipment.racket;
+    const { seed, ...settings } = equipment.racket!;
     props.push({
       id: "racket", location: settings.location,
       subject: AutoMovieArchetypeRacket.create({ ...settings, id: "racket", kind: "tennis" }, seed),
@@ -174,14 +180,32 @@ function strike(
     }).play({
       id: "forehand", location,
       ...AutoMovieMotionHumanSport.forehand({
-        tool: "racket", hand: "right", ball: ball.prop.id,
+        ...equipment.forehand!, tool: "racket", hand: "right", ball: ball.prop.id,
         target: { kind: "point", frame: "world", at: launch.goal },
         impact: 0.55, recovery: 0.4, speed: launch.speed,
       }),
     });
     touch = site("racket", "face");
   }
-  const { source, bodies } = capturePerformance({ ...stage, composition, props: [ball.prop, ...props] });
+  if (launch) frames.push(site(ball.prop.id, "grip"));
+  if (stroke === "forehand") frames.push(touch);
+  return { stage: { ...stage, composition, props: [ball.prop, ...props] }, ball, frames, touch, launch };
+}
+
+function site(performer: string, key: string): Reader.IFrameRequest {
+  return { type: "site", performer, path: [key] };
+}
+
+function strike(
+  compiler: AutoMovieCompiler,
+  body: string | IAutoMovieHumanInput,
+  name: string,
+  stroke: "forehand" | "header" | "kick",
+  equipment: IBallStrikeStage,
+): IMotionCaptureCase {
+  const { motion } = compiler;
+  const { stage, ball, frames, touch, launch } = stageBallStrike(compiler, body, name, stroke, equipment);
+  const { source, bodies } = capturePerformance(stage);
   const played = motion.prepare(source, { frames, shapes: ["a"], keypoints: ["a"], polygon: ["a"] });
   const reader = requireValue(played);
   const contact = readMotionFeatureInstant(reader, {

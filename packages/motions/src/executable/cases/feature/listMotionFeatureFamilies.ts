@@ -3,6 +3,7 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
   strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
   household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
   locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
@@ -111,7 +112,7 @@ const FAMILIES: readonly Family[] = [
   ["percussion", async () => (await import("./percussionFeatures")).percussionFeatures()],
   ["machine", async (stage) => (await import("./conditioningMachineFeatures")).conditioningMachineFeatures(stage.machine)],
   ["dogPartner", async () => (await import("./dogPartnerFeatures")).dogPartnerFeatures()],
-  ["sportStrike", async () => (await import("./sportStrikeFeatures")).sportStrikeFeatures()],
+  ["sportStrike", async (stage) => (await import("./sportStrikeFeatures")).sportStrikeFeatures(stage.sportStrike)],
   ["selectiveSetDown", async () => (await import("./selectiveSetDownFeatures")).selectiveSetDownFeatures()],
   ["bring", async () => (await import("./bringFeatures")).bringFeatures()],
   ["sportField", async () => (await import("./sportFieldFeatures")).sportFieldFeatures()],
