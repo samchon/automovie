@@ -106,7 +106,10 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     } else if (item instanceof Map) {
       tag(9);
       length(item.size);
-      for (const key of [...item.keys()].sort(compareKeys)) {
+      const ordered: unknown[] = [...item.keys()].sort(compareKeys);
+      for (const [index, key] of ordered.entries()) {
+        if (index && compareKeys(ordered[index - 1], key) === 0)
+          throw new TypeError("Duplicate structural map key");
         write(key);
         write(item.get(key));
       }

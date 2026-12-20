@@ -1,0 +1,154 @@
+import type {
+  AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieDeclaration,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import type { IAutoMovieCompilerEdit } from "../../session";
+import { digest } from "../content";
+import { finding, report } from "../diagnostics";
+import { emptyForest, type IForest, type IRoot, indexForest, rootKey, snapshotRoot, stage } from "../inputs";
+import { createContext, createStore, type IFrame, type IRequest, type IStore, register, trim } from "../memo";
+import type { IDatabase } from "./IDatabase";
+import type { ISourcePin } from "./ISourcePin";
+
+export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase {
+  const store: IStore = createStore(props);
+  const entries: Map<string, IForest> = new Map();
+  const pins: Map<ISourcePin, IForest> = new Map();
+  let active: IRequest | undefined;
+  let writing: boolean = false;
+  let closed: boolean = false;
+  let bundle: string | undefined;
+  function idle(): void {
+    if (active || writing) throw new Error("Compiler operation during an active transaction");
+  }
+  function snapshot(entry: string): IForest | undefined {
+    if (closed) return;
+    if (props.identity) {
+      const current: string = props.identity(entry).compilerDigest;
+      bundle ??= current;
+      if (current !== bundle) {
+        close();
+        return;
+      }
+    }
+    let forest: IForest | undefined = entries.get(entry);
+    if (!forest) entries.set(entry, (forest = emptyForest()));
+    return forest;
+  }
+  function submit(
+    entry: string,
+    change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
+  ): ReturnType<IDatabase["submit"]> {
+    idle();
+    const current: IForest | undefined = snapshot(entry);
+    if (!current) throw new Error("Closed compiler session");
+    writing = true;
+    try {
+      const next: ReturnType<typeof stage> = stage(current, change);
+      if (!next.success) return next;
+      if (next.value === current) return { success: true, value: false };
+      entries.set(entry, next.value);
+      ++store.revision;
+      return { success: true, value: true };
+    } finally {
+      writing = false;
+    }
+  }
+  function pin(entry: string): ISourcePin {
+    idle();
+    const source: ISourcePin = {
+      entry, release(): void {
+        idle();
+        pins.delete(source);
+      },
+    };
+    const current: IForest | undefined = snapshot(entry);
+    if (current) pins.set(source, current);
+    store.handles.add(source);
+    return source;
+  }
+  function bind(
+    source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[],
+  ): IAutoMovieCompilerRequest["run"] {
+    const entry: string = typeof source === "string" ? source : source.entry;
+    return function run<Value, Kind extends string, Fallback = null>(
+      site: IAutoMovieCompilerRequest.ISite,
+      operation: (context: IAutoMovieCompilerQueryContext) =>
+        IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
+    ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind | "stale">, Fallback | null> {
+      idle();
+      const current: IForest | undefined = snapshot(entry);
+      const base: IForest | undefined = typeof source === "string" ? current : pins.get(source);
+      if (!base || !current) return {
+        success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
+          "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
+      };
+      let forest: IForest = base;
+      let namespace: string = JSON.stringify([entry, base === current ? null : base.revision]);
+      if (locals.length || site.local) {
+        const roots: Map<string, IRoot> = new Map(base.roots);
+        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+        const identities: unknown[] = [];
+        for (const node of site.local ? [...locals, site.local] : locals) {
+          const root: IRoot = snapshotRoot(base, node, site.segments ?? [], errors);
+          roots.set(rootKey(node), root);
+          identities.push([...root.node.fields].map(([name, field]) => [name, field.digest]));
+        }
+        if (errors.length) return { success: false, value: null, errors };
+        const overlay: IForest = indexForest(base, roots);
+        forest = { ...overlay, revision: base.revision, modified: base.modified };
+        namespace += digest(identities);
+      }
+      const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
+      const request: IRequest = {
+        store, entry, forest, namespace, stack: new Map(), transient: new Set(), used: new Set(), frame,
+      };
+      active = request;
+      try {
+        request.context = createContext(request, frame);
+        const result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> =
+          operation(request.context);
+        return report(forest, site, result);
+      } catch (error) {
+        if (request.refusal && error === request.refusal)
+          return { success: false, value: null, errors: [structuredClone(request.refusal)] };
+        throw error;
+      } finally {
+        request.context = undefined;
+        try {
+          trim(request);
+        } finally {
+          active = undefined;
+        }
+      }
+    };
+  }
+  function close(): void {
+    idle();
+    closed = true;
+    entries.clear();
+    pins.clear();
+    store.memos.clear();
+    store.interned.clear();
+    store.allocations.clear();
+    store.queries.clear();
+    store.bytes = 0;
+  }
+  function install<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
+    definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
+  ): (context: IAutoMovieCompilerQueryContext,
+      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
+    idle();
+    if (closed) throw new Error("Closed compiler session");
+    return register(store, (): IRequest | undefined => active, definition);
+  }
+  return { store, submit, bind, snapshot, pin, close, register: install };
+}

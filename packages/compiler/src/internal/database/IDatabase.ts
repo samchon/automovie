@@ -1,18 +1,21 @@
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
   IAutoMovieCompilerRegistry,
   IAutoMovieDeclaration,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "../../session";
-import type { IReportSite } from "./IReportSite";
+import type { IForest } from "../inputs";
+import type { IStore } from "../memo";
 import type { ISourcePin } from "./ISourcePin";
 
 /** A compiler-owned registry. Each host shares one database across entries. */
 export interface IDatabase extends IAutoMovieCompilerRegistry {
+  readonly store: IStore;
+  snapshot(entry: string): IForest | undefined;
   /**
    * Replace a forest or commit disjoint edits at once.
    *
@@ -32,11 +35,10 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
    *
    * Resolve current source chains and nested causes here, on both hits and misses, outside every tracked call.
    */
-  request<Value, Kind extends string>(
+  bind(
     source: string | ISourcePin,
-    use: IReportSite,
-    operation: (context: IAutoMovieCompilerQueryContext) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
-  ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | "stale">, null>;
+    locals: readonly IAutoMovieDeclaration[],
+  ): IAutoMovieCompilerRequest["run"];
 
   /** Release retained memos and pins. Published readers keep owned data. */
   close(): void;

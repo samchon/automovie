@@ -1,0 +1,69 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry } from "@automovie/interface";
+
+import type { IFrame } from "./IFrame";
+import type { IMemo } from "./IMemo";
+import type { IQuery } from "./IQuery";
+import type { IRequest } from "./IRequest";
+import { createContext } from "./createContext";
+import { inputChanged } from "./inputChanged";
+import { saveMemo } from "./saveMemo";
+
+// Salsa 72657530fc98 src/function/maybe_changed_after.rs:363–398,595–619
+// and src/function/fetch.rs:136–172. Verification alone never counts as a use.
+export function evaluate(
+  request: IRequest,
+  id: string,
+  query: IQuery,
+  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  fetch: boolean,
+): IMemo {
+  if (request.stack.has(id))
+    throw new Error("Compiler query cycle: " + [...request.stack.values(), query.name].join(" -> "));
+  const { store, forest }: IRequest = request;
+  const old: IMemo | undefined = store.memos.get(id);
+  function observe(type: "execute" | "reuse" | "verify"): void {
+    store.observe?.({
+      type, name: query.name, revision: forest.revision, entry: request.entry,
+      occurrence: key.occurrence && structuredClone(key.occurrence),
+    });
+  }
+  function valid(memo: IMemo): boolean {
+    if (memo.verified === forest.revision) return true;
+    observe("verify");
+    if (forest.modified[memo.durability] <= memo.verified) return true;
+    for (const read of memo.reads) {
+      if (read.type === "input") {
+        if (inputChanged(forest, read)) return false;
+      } else {
+        const child: IMemo = store.memos.get(read.id)!;
+        const current: IMemo = evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
+        if (current.untracked || current.changed > memo.verified) return false;
+      }
+    }
+    return true;
+  }
+  request.stack.set(id, query.name);
+  const caller: IAutoMovieCompilerQueryContext | undefined = request.context;
+  const parent: IFrame | undefined = request.frame;
+  try {
+    if (store.enabled && old && (!fetch || old.value) && valid(old)) {
+      old.verified = forest.revision;
+      if (fetch) {
+        ++old.count;
+        old.access = store.revision;
+        observe("reuse");
+      }
+      return old;
+    }
+    const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
+    request.frame = frame;
+    request.context = createContext(request, frame);
+    observe("execute");
+    const result: ReturnType<IQuery["execute"]> = query.execute(request.context, key);
+    return saveMemo(request, id, query, key, frame, result, fetch);
+  } finally {
+    request.context = caller;
+    request.frame = parent;
+    request.stack.delete(id);
+  }
+}

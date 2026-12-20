@@ -1,0 +1,19 @@
+import type { IAutoMovieCompilerExecution } from "../../session";
+import type { IIntern } from "./IIntern";
+import type { IMemo } from "./IMemo";
+import type { IQuery } from "./IQuery";
+
+export interface IStore {
+  readonly capacity: number;
+  readonly observe?: (event: IAutoMovieCompilerExecution) => void;
+  readonly queries: Map<string, IQuery>;
+  readonly handles: WeakSet<object>;
+  readonly memos: Map<string, IMemo>;
+  readonly interned: Map<string, IIntern>;
+  readonly allocations: Map<object, number>;
+  bytes: number;
+  peak: number;
+  revision: number;
+  insertions: number;
+  enabled: boolean;
+}

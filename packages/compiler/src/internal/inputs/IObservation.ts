@@ -9,4 +9,5 @@ export interface IObservation {
   readonly digest: string | undefined;
   readonly durability: number;
   readonly revision: number;
+  readonly created?: number;
 }

@@ -58,7 +58,7 @@ export function snapshotRoot(
           path.push(index);
           const copy: unknown = visit(child, field);
           if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
-              && !("type" in copy && copy.type === "reference")) {
+              && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
             const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1];
             const first: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
             if (first !== undefined)
