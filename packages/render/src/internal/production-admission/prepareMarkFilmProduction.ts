@@ -1,7 +1,6 @@
-import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
-import type {
+import type { IAutoMovieCompilerInspection,
   IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
   IAutoMovieMark,

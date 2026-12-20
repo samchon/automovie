@@ -1,7 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieFilmFrameClock } from "@automovie/interface";
 
-import { encodedGrid } from "./countEncodedFrames";
+import { encodedGrid } from "./encodedGrid";
 
 /** Derive each second from its integer index to avoid accumulated rounding. */
 export function buildEncodedFrameTimes(

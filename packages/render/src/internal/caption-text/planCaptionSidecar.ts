@@ -6,7 +6,8 @@ import type {
   IAutoMovieCompilerFilm,
 } from "@automovie/interface";
 
-import { productionSchedule, shownSource } from "../production-scheduling/productionSchedule";
+import { productionSchedule } from "../production-scheduling/productionSchedule";
+import { shownSource } from "../production-scheduling/shownSource";
 import { shotBeat } from "../production-scheduling/shotBeat";
 import { buildBeatCaptions } from "./buildBeatCaptions";
 

@@ -8,7 +8,8 @@ import type {
   IAutoMoviePoseKeypointSidecar,
 } from "@automovie/interface";
 
-import { productionSchedule, shownSource } from "../production-scheduling/productionSchedule";
+import { productionSchedule } from "../production-scheduling/productionSchedule";
+import { shownSource } from "../production-scheduling/shownSource";
 import { shotBeat } from "../production-scheduling/shotBeat";
 
 /** Read the dominant occurrence once per pictured frame, including repeated plays. */

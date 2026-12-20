@@ -1,5 +1,4 @@
-import type { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
-import { AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
+import { type AutoMovieGeometryKeyframesOperations, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolveCameraAt,
   IAutoMovieResolvedCamera,

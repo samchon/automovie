@@ -171,7 +171,8 @@ export function selectFilmSubject<VerdictSource>(
       let prepared: ReturnType<typeof preparePerformanceInspection> | undefined;
       function inspectPerformance(): ReturnType<typeof preparePerformanceInspection> | undefined {
         if (inspection === undefined) return undefined;
-        return prepared ??= preparePerformanceInspection(inspection, reader, diagnosticFrame);
+        prepared ??= preparePerformanceInspection(inspection, reader, diagnosticFrame);
+        return prepared;
       }
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);

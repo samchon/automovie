@@ -49,7 +49,8 @@ export function prepareFlameRendering(
         throw new Error("The flame topology changed within the shot.");
       positions.copyArray(cue.mesh.positions);
       normals.copyArray(cue.mesh.normals);
-      positions.needsUpdate = normals.needsUpdate = true;
+      normals.needsUpdate = true;
+      positions.needsUpdate = true;
       if (indices && cue.mesh.indices) {
         indices.copyArray(cue.mesh.indices);
         indices.needsUpdate = true;

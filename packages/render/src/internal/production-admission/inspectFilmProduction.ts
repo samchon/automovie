@@ -1,4 +1,4 @@
-import { liveLayer } from "../draw-session/readProductionPicture";
+import { liveLayer } from "../draw-session/liveLayer";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,

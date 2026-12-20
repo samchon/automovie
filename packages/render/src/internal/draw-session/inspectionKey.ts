@@ -1,4 +1,4 @@
-import { readLayerTime } from "./readProductionPicture";
+import { readLayerTime } from "./readLayerTime";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";

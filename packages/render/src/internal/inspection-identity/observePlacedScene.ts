@@ -1,6 +1,5 @@
-import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { inspectPlacement } from "../collision-inspection/inspectPlacement";
-import type {
+import type { IAutoMovieCompilerInspection,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContinuity,
 } from "@automovie/interface";

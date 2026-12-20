@@ -1,7 +1,6 @@
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
-import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { inspectPlacement } from "./inspectPlacement";
-import type {
+import type { IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,

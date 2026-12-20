@@ -1,3 +1,5 @@
+import { MAXIMUM_BYTES } from "./MAXIMUM_BYTES";
+
 /**
  * Test one archive's byte length against the store's budget.
  *
@@ -7,6 +9,3 @@
 export function acceptableHumanSkinArchiveSize(size: number): boolean {
   return Number.isSafeInteger(size) && size >= 40 && size <= MAXIMUM_BYTES;
 }
-
-/** The most bytes one prepared skin archive may hold. */
-export const MAXIMUM_BYTES: number = 1024 * 1024 * 1024;

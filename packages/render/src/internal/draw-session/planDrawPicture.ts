@@ -2,7 +2,8 @@ import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
-import { drawLayer, readProductionPicture } from "./readProductionPicture";
+import { drawLayer } from "./drawLayer";
+import { readProductionPicture } from "./readProductionPicture";
 
 /**
  * Choose the shown layer by weight, taking live on a tie.

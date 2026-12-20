@@ -1,5 +1,4 @@
-import type { IAutoMovieFilmFrameClock, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
-import type {
+import type { IAutoMovieFilmFrameClock, IAutoMovieFilmDeliveryPlan,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportReport,
@@ -19,7 +18,7 @@ import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
-import { staticResources } from "./deliveryContent";
+import { staticResources } from "./staticResources";
 import type { IGltfShot } from "./IGltfShot";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 

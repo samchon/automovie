@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerFilm } from "@automovie/interface";
-import type {
+import type { IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerFinding,

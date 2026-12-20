@@ -1,5 +1,4 @@
-import type { IAutoMovieCompilerInspection } from "@automovie/interface";
-import type {
+import type { IAutoMovieCompilerInspection,
   IAutoMoviePlacedContinuity,
   IAutoMovieVector3,
 } from "@automovie/interface";

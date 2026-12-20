@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { readLayerTime } from "../draw-session/readProductionPicture";
+import { readLayerTime } from "../draw-session/readLayerTime";
 import { productionTimeline } from "../production-scheduling/productionTimeline";
 import type {
   IAutoMovieCameraError,

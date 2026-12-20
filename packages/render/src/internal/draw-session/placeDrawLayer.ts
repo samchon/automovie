@@ -5,7 +5,8 @@ import type {
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
-import { readLayerTime, readProductionPicture } from "./readProductionPicture";
+import { readLayerTime } from "./readLayerTime";
+import { readProductionPicture } from "./readProductionPicture";
 
 /**
  * Place a film layer on its own entry clock.

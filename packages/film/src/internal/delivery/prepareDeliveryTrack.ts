@@ -71,7 +71,7 @@ export function prepareDeliveryTrack(
       } else if (path === "intensity") {
         if (light.type === "directional") metric = "illuminance-lux";
         accepts = ([v]): boolean => v === 0 || Math.fround(v!) > 0;
-      } else if (path === "range" && "range" in light && light.range != null)
+      } else if (path === "range" && "range" in light && light.range !== null && light.range !== undefined)
         accepts = ([v]): boolean => Math.fround(v!) > 0;
       else return null;
     }
