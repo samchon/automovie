@@ -36,7 +36,9 @@ export function resolveInstant(
         rows = rows.filter((row) => row.occurrence.iterations[i] === ordinal);
       }
       if (rows.length !== 1) return null;
-      at = rows[0]!.instants.find((item) => item.name === cue.name)?.filmSecond;
+      const anchors = rows[0]!.instants.filter((item) => item.name === cue.name);
+      if (anchors.length !== 1) return null;
+      at = anchors[0]!.filmSecond;
       break;
     }
   }

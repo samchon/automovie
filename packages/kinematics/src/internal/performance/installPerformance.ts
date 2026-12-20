@@ -116,8 +116,17 @@ export function installPerformance(
         const result: Timing = timing(source);
         if (!result.success) return { ...result, value: null };
         const time: number | null = resolveInstant(result.value, cue);
-        return time === null ? motionFailure("motion.instant", "reference", cue.type,
-          "one resolved occurrence", "The cue is missing or ambiguous.") : { success: true, value: time };
+        if (time !== null) return { success: true, value: time };
+        const values: string[] = cue.type === "instant"
+          ? result.value.actions.filter((row) => row.performer === cue.performer && row.action === cue.anchor)
+            .flatMap((row) => row.instants.map((instant) => instant.name))
+          : cue.type === "cue" ? result.value.cues.filter((row) => row.track === cue.track).map((row) => row.event)
+          : result.value.interactions.filter((row) => row.kind === "hit" && row.target === cue.on).map((row) => row.id);
+        const resultError = motionFailure("motion.instant", "reference", cue.type,
+          "one resolved occurrence", "The cue is missing or ambiguous.");
+        return { ...resultError, errors: resultError.errors.map((row) => ({
+          ...row, feasible: { kind: "alternatives" as const, values },
+        })) };
       },
       eventWindow(source, interval) {
         const result: Timing = timing(source);

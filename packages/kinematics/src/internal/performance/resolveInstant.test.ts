@@ -45,6 +45,9 @@ test("a nested repeat requires both ordinals and resolves them outside in", () =
   };
   assert.ok(nclose(resolveInstant(data, cue)!, 2.25, 0));
   assert.equal(resolveInstant(data, { ...cue, iterations: [] }), null);
+  const duplicate = action(1, 0, 2);
+  assert.equal(resolveInstant({ ...data, actions: [{ ...duplicate,
+    instants: [...duplicate.instants, ...duplicate.instants] }] }, cue), null);
   assert.equal(resolveInstant(data, { ...cue, iterations: [1, 1] }), null);
   assert.equal(resolveInstant({ ...data, actions: [...data.actions, action(1, 0, 3)] }, cue), null);
 });
