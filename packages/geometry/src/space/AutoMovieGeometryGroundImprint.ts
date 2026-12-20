@@ -2,14 +2,35 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
+  IAutoMovieMotionMoved,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareGroundImprint } from "../internal/ground-imprint/prepareGroundImprint";
+import { prepareImprintField } from "../internal/ground-imprint/prepareImprintField";
 
 /** Prepare persistent footprints, wheel-track sections and other presses. */
 export namespace AutoMovieGeometryGroundImprint {
+  /** A plane at a world height and the contacts that deform it. */
+  export interface IField extends Pick<IProps, "contacts" | "material"> {
+    readonly level: number;
+  }
+
+  /**
+   * Redistribute uncompressed soil and settle it to the repose limit.
+   *
+   * Each disjoint press acts at its start and leaves a permanent mark.
+   * Erosion can refill part of the indentation. The film reads the settled
+   * grid with zero velocity and a bilinear normal from the +X,+Z cell at
+   * a lattice vertex. The grid and pressure law are those of prepare.
+   */
+  export function field(
+    props: IField,
+  ): IAutoMovieResult<IAutoMovieMotionMoved.ISurface, IAutoMovieConstraintError, null> {
+    return prepareImprintField(props);
+  }
+
   /** A uniformly compliant material with a fixed sample spacing. */
   export interface IMaterial {
     /** Penetration per pascal in m/Pa, zero for rigid ground. */
