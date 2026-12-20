@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { captureBodies, captureFigure, requireValue } from "../capturePerformance";
+import { captureFigure, requireValue } from "../capturePerformance";
 import { captureTimes } from "../captureTimes";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
-import { playMotionFeatureCase } from "./playMotionFeatureCase";
+import { playMotionFeatureCase, stageMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
 
 /** Keep compiler failures distinct from a promised refusal of an action. */
@@ -25,8 +25,8 @@ export function checkMotionFeatureCase(
     const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined && promises.length !== 1)
       throw new Error("A refusal must be the case's only promise.");
-    const bodies = captureBodies(feature);
-    const played = playMotionFeatureCase(compiler, feature, bodies);
+    const stage = stageMotionFeatureCase(feature);
+    const played = playMotionFeatureCase(compiler, feature, stage);
     if (refusal !== undefined)
       return {
         name, times: [], performers: [],
@@ -39,8 +39,8 @@ export function checkMotionFeatureCase(
     return {
       name,
       times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
-      performers: performers.map(({ subject }, index) =>
-        captureFigure(compiler, reader, subject, bodies[index]!)),
+      performers: performers.map(({ subject }) =>
+        captureFigure(compiler, reader, subject, stage.bodies.get(subject)!)),
       solids: Object.entries(feature.solids ?? {}).map(([id, shapes]) => ({
         id, shapes, color: PROP_COLOR,
         frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),

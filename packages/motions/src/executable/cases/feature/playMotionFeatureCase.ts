@@ -1,7 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieHumanInput } from "@automovie/interface";
 
-import { captureBodies, capturePerformance } from "../capturePerformance";
+import { capturePerformance } from "../capturePerformance";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { featureSites } from "./prepareMotionFeaturePoint";
 
@@ -9,12 +8,16 @@ import { featureSites } from "./prepareMotionFeaturePoint";
 export function playMotionFeatureCase(
   compiler: AutoMovieCompiler,
   feature: IMotionFeatureCase,
-  bodies: readonly IAutoMovieHumanInput[] = captureBodies(feature),
+  stage = stageMotionFeatureCase(feature),
 ): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
-  const { promises, solids: _solids, ...stage } = feature;
-  const source = capturePerformance(stage, bodies);
+  const { source } = stage;
   const ids = source.performers.map(({ id }) => id);
   return compiler.motion.prepare(source, {
-    shapes: ids, keypoints: ids, polygon: ids, frames: featureSites(promises, ids[0]!),
+    shapes: ids, keypoints: ids, polygon: ids, frames: featureSites(feature.promises, ids[0]!),
   });
+}
+
+/** The same actor declarations supply playback and capture products. */
+export function stageMotionFeatureCase({ promises: _promises, solids: _solids, ...stage }: IMotionFeatureCase) {
+  return capturePerformance(stage);
 }

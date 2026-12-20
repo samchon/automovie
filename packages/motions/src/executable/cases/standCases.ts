@@ -1,13 +1,14 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerMotion as Motion,
+  IAutoMovieHumanInput,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { captureBodies, captureFigure, capturePerformance, requireValue } from "./capturePerformance";
+import { captureFigure, capturePerformance, requireValue } from "./capturePerformance";
 
 const soles = ["heelLeft", "toeLeft", "heelRight", "toeRight"] as const;
 const floor: Motion.ComparisonFrame = {
@@ -16,7 +17,7 @@ const floor: Motion.ComparisonFrame = {
 
 /** Stand on a diagonal for two seconds and check each displayed body at rest. */
 export function* standCases(
-  names: readonly string[] = ["f-small", "m-average", "m-tall"],
+  names: readonly (string | IAutoMovieHumanInput)[] = ["f-small", "m-average", "m-tall"],
   label: string = "stand",
 ): Generator<IMotionCaptureCase> {
   const compiler = new AutoMovieCompiler();
@@ -26,15 +27,14 @@ export function* standCases(
       const offset = (i - (names.length - 1) / 2) * 0.8;
       return { subject: `s${i}`, body, at: { x: offset, y: 0, z: offset } };
     });
-    const bodies = captureBodies({ location, performers });
     const ids = performers.map(({ subject }) => subject);
     const stand = AutoMovieMotionHumanEveryday.stand({ hold: 2 });
-    const source = capturePerformance({
+    const { source, bodies } = capturePerformance({
       location, name: label, seed: "stand", performers,
       composition: ids.map((id) => AutoMovieMotionHumanChain.subject(id).play({
         id: "stand", location, ...stand,
       })),
-    }, bodies);
+    });
     const played = compiler.motion.prepare(source, { polygon: ids, keypoints: ids, shapes: ids });
     const reader = requireValue(played);
     const at = { filmSecond: reader.interval.end };
@@ -44,7 +44,8 @@ export function* standCases(
         ({ type: "site", performer, path: [site] }))),
     });
     const verdicts: IMotionCaptureCase.IVerdict[] = [];
-    for (const [index, performer] of ids.entries()) {
+    for (const performer of ids) {
+      const body = bodies.get(performer)!;
       function check(
         label: string, first: Motion.ComparisonFrame, second: Motion.ComparisonFrame,
         measure: Motion.IFrameComparison["measure"], low: number, high: number,
@@ -52,7 +53,7 @@ export function* standCases(
       ): void {
         const result = compiler.motion.compareFrames(film, { first, second, measure, at });
         verdicts.push({
-          name: `${names[index]} ${label}`,
+          name: `${body.id} ${label}`,
           passed: result.success && result.value.value >= low && result.value.value <= high,
           detail: result.success ? `${result.value.value} in [${low}, ${high}]` : JSON.stringify(result.errors),
         });
@@ -76,7 +77,7 @@ export function* standCases(
           check(`${site} within 5 mm of the floor`, floor,
             { type: "site", performer, path: [site] }, "rise", -0.005, 0.005, feet.value);
       else verdicts.push({
-        name: `${names[index]} heel and toe heights`, passed: false, detail: JSON.stringify(feet.errors),
+        name: `${body.id} heel and toe heights`, passed: false, detail: JSON.stringify(feet.errors),
       });
     }
     yield {
@@ -86,7 +87,7 @@ export function* standCases(
         { time: 0.5, label: "settled" },
         { time: at.filmSecond, label: "end" },
       ],
-      performers: ids.map((id, i) => captureFigure(compiler, reader, id, bodies[i]!)),
+      performers: ids.map((id) => captureFigure(compiler, reader, id, bodies.get(id)!)),
       verdicts,
       diagnostics: [...(played.warnings ?? []), ...(feet.warnings ?? []), ...(feet.success ? [] : feet.errors)],
     };

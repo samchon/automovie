@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieHumanInput,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -58,8 +59,8 @@ export namespace IMotionFeatureCase {
     /** Their subject. */
     subject: string;
 
-    /** Their body: a name of `MotionBodies.SWEEP`, such as `m-average`. */
-    body: string;
+    /** A survey case name or one person's complete, independently sourced declaration. */
+    body: string | IAutoMovieHumanInput;
   }
 
   /**

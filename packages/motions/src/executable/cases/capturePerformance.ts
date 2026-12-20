@@ -15,20 +15,22 @@ import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 
 export type ICaptureStage = Omit<IMotionFeatureCase, "promises" | "solids">;
 
-/** Resolve the survey subject once for both placement and capture products. */
-export function captureBodies(feature: Pick<ICaptureStage, "performers" | "location">): IAutoMovieHumanInput[] {
-  return feature.performers.map(({ body }) => {
-    const end = HumanPopulation.ENDS.find((person) => person.name === body);
-    if (end === undefined) throw new Error(`Unknown population body ${body}`);
-    return { type: "human", id: body, location: feature.location, parameters: HumanPopulation.params(end) };
-  });
+/** Keep each actor's original registration paired with its own measurements. */
+function captureBody(
+  body: IMotionFeatureCase.IPerformer["body"],
+  location: ICaptureStage["location"],
+): IAutoMovieHumanInput {
+  if (typeof body !== "string") return body;
+  const end = HumanPopulation.ENDS.find((person) => person.name === body);
+  if (end === undefined) throw new Error(`Unknown population body ${body}`);
+  return { type: "human", id: body, location, parameters: HumanPopulation.params(end) };
 }
 
 /** Bind the authored tracks to their survey subjects without playing them. */
 export function capturePerformance(
   { name, seed, performers, composition, ...stage }: ICaptureStage,
-  bodies: readonly IAutoMovieHumanInput[],
-): IAutoMovieMotionPerformance {
+): { source: IAutoMovieMotionPerformance; bodies: ReadonlyMap<string, IAutoMovieHumanInput> } {
+  const bodies = new Map<string, IAutoMovieHumanInput>();
   const tracks: readonly AutoMovieMotionHumanChainCore[] =
     "subject" in composition ? [composition] : composition;
   const ids = performers.map(({ subject }) => subject);
@@ -37,13 +39,15 @@ export function capturePerformance(
   const rotate = AutoMovieGeometryQuaternion.prepareFromEuler();
   const source: IAutoMovieMotionPerformance = {
     ...stage, id: name, type: "performance",
-    performers: performers.map(({ subject: id, at, yaw, body: _body, ...profile }, index) => {
+    performers: performers.map(({ subject: id, at, yaw, body, ...profile }) => {
       const matches = tracks.filter((track) => track.subject === id);
       if (matches.length !== 1) throw new Error(`Expected one track for ${id}.`);
+      const subject = captureBody(body, stage.location);
+      bodies.set(id, subject);
       return {
         id, location: stage.location, seed: seed ?? name,
         source: {
-          type: "spawn", subject: bodies[index]!,
+          type: "spawn", subject,
           frame: {
             position: at ?? { x: 0, y: 0, z: 0 },
             rotation: rotate({ x: 0, y: yaw ?? 0, z: 0, order: "XYZ" }),
@@ -55,7 +59,7 @@ export function capturePerformance(
     }),
   };
   if (!ids.length) throw new Error("A capture requires a performer.");
-  return source;
+  return { source, bodies };
 }
 
 /** Capture only the displayed polygon placements from this performance. */
