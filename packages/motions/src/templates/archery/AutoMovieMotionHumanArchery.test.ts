@@ -256,6 +256,11 @@ describe("AutoMovieMotionHumanArchery", () => {
     if (!startGrip.success) assert.fail(JSON.stringify(startGrip.errors));
     if (!endGrip.success) assert.fail(JSON.stringify(endGrip.errors));
     assert.ok(endGrip.value.position.y - startGrip.value.position.y >= 0.15);
+    const again = reader.prop("arrow", { filmSecond: gripClosed }, "nockGrip");
+    if (!again.success) assert.fail(JSON.stringify(again.errors));
+    assert.deepEqual(again.value, startGrip.value);
+    assert.ok(reader.contacts.some((item) => item.kind === "grip" && item.part === "rightHand" &&
+      item.counterpart === "arrow" && item.start <= gripClosed && item.end >= drawn));
   });
 
   test("quiverDraw and nock refuse through IAutoMovieResult when required timing evidence is omitted", () => {

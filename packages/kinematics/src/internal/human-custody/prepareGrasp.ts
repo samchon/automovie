@@ -24,6 +24,7 @@ import { bearingHandle } from "./bearingHandle";
 import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
+import { preparePrecisionGrip } from "./preparePrecisionGrip";
 import { prepareRigidPath } from "./prepareRigidPath";
 import { prepareUseHandle } from "./prepareUseHandle";
 
@@ -99,12 +100,22 @@ export function prepareGrasp(
   if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
     "a driven contact without transport", "The moving handle needs its own attachment law.");
   let fitted: IAutoMoviePose | undefined;
+  const precision = request.take && !held && !request.use && !request.freedom && handle === raw &&
+    site?.grip === "precision" && (site.symmetry === "round" || site.symmetry === "half");
+  const prepared = precision ? prepareHeldStages(context, owner, prop, entry, time, stages) : undefined;
+  if (prepared && !prepared.success) return prepared;
   if (request.use) {
     const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
       props.sites.get(prop)?.get(request.use.tip), request.use, site?.symmetry, site?.aperture);
     if (!use.success) return use;
     handle = use.value.handle;
     fitted = use.value.pose;
+  } else if (prepared) {
+    const choice = preparePrecisionGrip(context, rig, side, owner, grip.frame, raw, prepared.value);
+    if (choice) {
+      handle = choice.handle;
+      fitted = choice.pose;
+    }
   }
   const rowing = live && context.rowing?.hull === prop ? context.rowing : undefined;
   const bars = live && context.handlebars?.id === prop ? context.handlebars : undefined;
@@ -204,7 +215,7 @@ export function prepareGrasp(
   const hold: IHold = held ?? {
     index: custody.length, prop, performer, grips: [], paths: [], requiredUntil: time,
   };
-  const keys = prepareHeldStages(context, owner, prop, entry, time, stages);
+  const keys = prepared ?? prepareHeldStages(context, owner, prop, entry, time, stages);
   if (!keys.success) return keys;
   const moved = prepareHoldPath(hold, row, keys.value, false, base);
   if (!moved.success) return moved;
