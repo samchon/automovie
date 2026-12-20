@@ -8,6 +8,7 @@ import type {
 import type { DriveStation } from "./DriveStation";
 
 export interface IDrives {
+  crankRadius(prop: string, site: string): number | undefined;
   station(prop: string, site: string): DriveStation | undefined;
   has(prop: string): boolean;
   at(prop: string, site: string | undefined, instant: Reader.IInstant, root?: Frame): Frame | undefined;

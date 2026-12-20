@@ -39,7 +39,7 @@ const context: IGoalContext = {
   declarations: new Map([["book", prop]]), driven: new Map(),
   props: { declarations: [prop], sites: new Map(), drives: {
     has: (id) => id === "book", bound: () => null, station: () => undefined, at: () => undefined,
-    pose: () => undefined,
+    pose: () => undefined, crankRadius: () => undefined,
   }, carrier(id, name, instant) {
     if (id !== "book" || name !== "edge") return undefined;
     const rotation = Q.prepareAxisAngle({ ...zero, z: 1 })((instant.filmSecond - 1) * 90);
@@ -64,6 +64,24 @@ test("the wrist follows the rotating leaf at the measured offset and returns wit
     const goal = result.value.arm.at({ filmSecond }, subject);
     assert.ok(goal.success && goal.value);
     assert.ok(vclose(goal.value.point, { x, y, z: 0 }, 16 * Number.EPSILON));
+  }
+});
+
+test("a crank carries the grip around its axle without rolling the wrist", () => {
+  const crank: IGoalContext = {
+    ...context, props: {
+      ...context.props, carrier: () => frame, drives: {
+        ...context.props.drives!, crankRadius: () => 0.25,
+        pose: (_id, instant) => ({ root: frame, links: {}, travels: { edge: (instant.filmSecond - 1) * 90 } }),
+      },
+    },
+  };
+  const result = prepareGripDrive(crank, new Map(), row, { ...grip, mechanism: { type: "turn", angle: 180 } });
+  assert.ok(result.success);
+  for (const [filmSecond, x, z] of [[3, -0.375, 0], [1, 0.125, 0], [2, -0.125, -0.25]] as const) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.ok(vclose(goal.value.point, { x, y: 0, z }, 16 * Number.EPSILON));
   }
 });
 

@@ -22,16 +22,20 @@ import type { IHandStage } from "./IHandStage";
 import { prepareHandStage } from "./prepareHandStage";
 import type { MeetingFrames } from "./MeetingFrames";
 
+interface IReachTrack extends IGoalTrack {
+  readonly contacts: readonly Reader.IContact[];
+}
+
 export function prepareReach(
   context: IGoalContext,
   meetings: MeetingFrames,
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "reachArm" }>["props"],
-): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<IReachTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { stages, side, elbow } = props;
   if (props.beneath !== undefined || props.recourse?.length || props.carrierRecourse?.length ||
-      props.upright !== undefined || props.shape || props.keep || props.rests?.length || props.brace ||
+      props.upright !== undefined || (props.shape && props.shape !== "flat") || props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole"))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
@@ -46,6 +50,7 @@ export function prepareReach(
   const held = opening.type === "goal" && opening.goal.effector.type === "held"
     ? opening.goal.effector.prop : undefined;
   const prepared: IHandStage[] = [];
+  const contacts: Reader.IContact[] = [];
   const released: Frame[] = [];
   const hand = Index[`${side}Hand`];
   const lower = Index[`${side}LowerArm`];
@@ -70,6 +75,12 @@ export function prepareReach(
     const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure);
     if (!bound.success) return bound;
     prepared.push(bound.value);
+    if (stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
+        arrival <= end) contacts.push({
+      performer, action, counterpart: null, start: arrival, end: Math.min(stop, end),
+      part: `${side}Hand`, kind: "bear", load: 0, region: side === "left" ? "palmLeft" : "palmRight",
+      support: { kind: "person", subject: performer, type: "region", region: "headBack" },
+    });
     if (arrival > departure && (departure < end || (i === 0 && start === end))) {
       const from = i ? released[i - 1] : rest({ filmSecond: start,
         side: held && start > 0 ? "left" : "right" });
@@ -85,10 +96,14 @@ export function prepareReach(
     if (stop < end && bound.value.fixed) released[i] = bound.value.fixed;
     else if (stop < end) {
       const instant: Reader.IInstant = arrival === stop ? { filmSecond: stop } : { filmSecond: stop, side: "left" };
-      const actor = context.base(performer, instant);
-      if (!actor) return motionFailure("motion.reach", "reference", performer, "the base at release",
-        "The arm cannot leave its site without a release pose.", [action, side, i]);
-      const last = bound.value.wrist(instant, actor);
+      let last: ReturnType<IHandStage["wrist"]>;
+      if (bound.value.independent) last = bound.value.independent(instant);
+      else {
+        const actor = context.base(performer, instant);
+        if (!actor) return motionFailure("motion.reach", "reference", performer, "the base at release",
+          "The arm cannot leave its site without a release pose.", [action, side, i]);
+        last = bound.value.wrist(instant, actor);
+      }
       if (!last.success) return last;
       released[i] = last.value;
     }
@@ -113,7 +128,7 @@ export function prepareReach(
     return { position: V.prepareLerp(a.position, b.position)(u), rotation: Q.prepareSlerp(a.rotation, b.rotation)(u) };
   }
   return { success: true, value: {
-    performer, action, held, limb: `${side}Arm`, start, end,
+    performer, action, held, limb: `${side}Arm`, start, end, contacts,
     at(instant, owner) {
       const t = instant.filmSecond;
       if (t < start || t > end) return { success: true, value: null };

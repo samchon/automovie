@@ -83,6 +83,7 @@ export function prepareGoals(
     } else if (part.type === "reachArm") {
       const track = prepareReach(context, meetings.value, row, part.props);
       if (!track.success) return track;
+      contacts.push(...track.value.contacts);
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "meetingLink") {
       const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;

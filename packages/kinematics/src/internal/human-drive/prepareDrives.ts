@@ -46,6 +46,7 @@ export function prepareDrives(
 
   const errors: Finding[] = [];
   const drives: Map<string, IDrivenProp> = new Map();
+  const radii: Map<string, Map<string, number>> = new Map();
   for (const { id, travels } of props.declarations)
     if (travels && Object.keys(travels).length && !inputs.has(id)) inputs.set(id, []);
   for (const [id, operations] of inputs) {
@@ -82,6 +83,11 @@ export function prepareDrives(
           continue;
         }
         ({ articulation, input } = bound.value);
+        if (bound.value.crankRadius !== undefined) {
+          const sites: Map<string, number> = radii.get(id) ?? new Map();
+          sites.set(articulation, bound.value.crankRadius);
+          radii.set(id, sites);
+        }
       }
       const rows: IDriveInput[] = joints.get(articulation) ?? [];
       rows.push(input);
@@ -96,6 +102,7 @@ export function prepareDrives(
   if (errors.length) return { success: false, value: null, errors };
   const { start, end } = timing.interval;
   return { success: true, value: {
+    crankRadius: (id, site) => radii.get(id)?.get(site),
     has: (id) => drives.has(id),
     station: (id, site) => drives.get(id)?.station(site),
     at(id, site, instant, root) {

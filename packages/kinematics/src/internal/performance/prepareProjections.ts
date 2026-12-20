@@ -61,6 +61,16 @@ export function prepareProjections(
       ? source : undefined;
   }
   const declarations = new Map(props.map((prop) => [prop.id, prop]));
+  // A stationary articulation has no actor dependency. Keep every carrier,
+  // handoff and flight on the full material path.
+  const stationary = new Set<string>();
+  if (prepared?.drives) {
+    for (const item of props) {
+      if (!item.held && !item.mate && !item.mounted && !item.worn && !item.tracks?.length &&
+          !prepared.releases?.has(item.id) && prepared.drives.has(item.id)) stationary.add(item.id);
+    }
+    for (const row of data.custody) stationary.delete(row.prop);
+  }
   function frameOf(sample: Reader.ISample, instant: Reader.IInstant, id: string, seen = new Set<string>()): Frame | null {
     if (seen.has(id)) return null;
     seen.add(id);
@@ -131,6 +141,13 @@ export function prepareProjections(
     if (!admitted(instant)) return refuse(id, "prop", "instant", String(instant.filmSecond));
     const original = previous(instant);
     if (original) return original.prop(id, instant, name);
+    if (stationary.has(id)) {
+      const root = prepared?.placed?.(id, instant) ?? declarations.get(id)!.frame;
+      const frame = prepared!.drives!.at(id, name, instant, root);
+      if (frame) return { success: true, value: frame };
+      return name === undefined ? refuse(id, "prop", "placement", id)
+        : refuse(id, "prop", "site", name, [...(prepared?.sites.get(id)?.keys() ?? [])]);
+    }
     const sample = read(instant);
     if (!sample.success) return refuse(id, "prop", "instant", String(instant.filmSecond));
     if (!declarations.has(id)) return refuse(id, "prop", "prop", id, [...declarations.keys()]);

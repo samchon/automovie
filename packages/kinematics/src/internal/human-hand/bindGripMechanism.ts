@@ -10,6 +10,7 @@ import type { IDriveModel } from "../human-drive/IDriveModel";
 import { motionFailure } from "../motion/motionFailure";
 
 interface IMechanism {
+  readonly crankRadius?: number;
   readonly articulation: string;
   readonly input: IDriveInput;
 }
@@ -55,6 +56,11 @@ export function bindGripMechanism(
         "The operating site does not ride one angular hinge.", [...path, "target", "site"]);
     articulation = joint.id;
     travel = mechanism.angle;
+  } else if (mechanism.type === "turn" && site.kind === "crank") {
+    if (site.radius === undefined || !(site.radius > 0 && Number.isFinite(site.radius)))
+      return motionFailure("motion.drive", "affordance", site.id, "a positive finite arm radius",
+        "The grip needs the distance from the axle to the handle.", [...path, "target", "site"]);
+    travel = mechanism.angle;
   } else if (mechanism.type === "turn" && (site.kind === "knob" || site.kind === "wheel"))
     travel = mechanism.angle;
   else if (mechanism.type === "slide" && site.kind === "slider" && mechanism.along !== "normal" &&
@@ -62,7 +68,7 @@ export function bindGripMechanism(
     travel = mechanism.travel;
   else return motionFailure("motion.drive", "service", site.id, "a mechanism on the target's native axis",
     "The requested hand travel cannot be identified with this articulation.", [...path, "mechanism"]);
-  return { success: true, value: { articulation, input: {
+  return { success: true, value: { articulation, crankRadius: site.kind === "crank" ? site.radius : undefined, input: {
     row, path, minimumJerk: true, keys: [{ time: driveStart, travel: 0 }, { time: holdEnd, travel }],
   } } };
 }

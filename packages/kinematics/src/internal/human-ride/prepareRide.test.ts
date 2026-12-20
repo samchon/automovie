@@ -111,6 +111,7 @@ test("an offset rider follows a turning deck through a cut without re-binding at
   let preparations: number = 0;
   const rotate = Q.prepareAxisAngle({ ...zero, y: 1 });
   const drives: IDrives = {
+    crankRadius: () => undefined,
     has: (id) => id === "lift",
     station(id, name) {
       if (id !== "lift" || name !== "deck") return undefined;

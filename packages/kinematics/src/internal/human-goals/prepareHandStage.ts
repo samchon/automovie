@@ -18,6 +18,7 @@ import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
+import { behindHead } from "./behindHead";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
@@ -98,6 +99,30 @@ export function prepareHandStage(
     });
   }
   let source: Target = target;
+  if (target.type === "place" && target.name === "behindHead") {
+    const rig = context.rigs.get(performer);
+    const local = rig && target.side === side && effector.type === "hand" &&
+      (effector.surface ?? "palm") === "palm" && behindHead(rig, side, material);
+    if (!local) return motionFailure("motion.reach", "reference", side, "a flat palm on a measured head",
+      "No rear contact reaches the midline on this head.", [action, stage.start]);
+    const relative: Frame = wrist(local);
+    function posed(owner: Reader.ISubject): ReturnType<IHandStage["wrist"]> {
+      const head = owner.bones?.[Index.head];
+      if (!head) return motionFailure("motion.reach", "reference", performer, "a posed head",
+        "The head frame is unavailable.", [action, stage.start]);
+      return { success: true, value: Rigid.prepareCompose(owner.root)(
+        Rigid.prepareCompose(Rigid.bone(head))(relative)) };
+    }
+    const frozen = track === "frozen" ? context.base(performer, { filmSecond: start }) : undefined;
+    if (track === "frozen" && !frozen) return motionFailure("motion.reach", "reference", performer,
+      "an opening head frame", "The frozen goal has no opening pose.", [action, stage.start]);
+    const fixed = frozen && posed(frozen);
+    if (fixed && !fixed.success) return fixed;
+    return { success: true, value: {
+      start, end, contact, limits, touch: stage.touch, fixed: fixed?.value,
+      wrist: (_instant, owner) => fixed ?? posed(owner),
+    } };
+  }
   while (source.type === "offset" || source.type === "proportional" || source.type === "extended")
     source = source.of;
   const entity = source.type === "site" || source.type === "root" || source.type === "link"
@@ -110,6 +135,15 @@ export function prepareHandStage(
     goalFrame(context, target, instant, owner));
   const live = track === "live" || (track === undefined && entity !== undefined && context.actors.has(entity));
   const partner = live && entity !== undefined && entity !== performer && context.actors.has(entity);
+  // A driven prop site already carries its world frame. Its release needs no
+  // fitted performer and cannot depend on another arm's simultaneous fit.
+  const driven = live && target.type === "site" && !target.along && target.entity !== undefined &&
+    context.props.drives?.has(target.entity) ? target : undefined;
+  const independent = driven && ((instant: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
+    const frame = context.props.carrier?.(driven.entity!, driven.site, instant);
+    return frame ? { success: true, value: wrist(frame) } : motionFailure("motion.goal", "reference",
+      driven.site, "a placed carrier with the requested frame", "The goal frame is unavailable.", [driven.entity!]);
+  });
   if (partner && start > departure && delay === undefined)
     return motionFailure("motion.reach", "service", entity, "a declared live approach delay",
       "No reaction draw was bound for this moving partner.", [action, stage.start]);
@@ -130,9 +164,10 @@ export function prepareHandStage(
     fixed = wrist(frame.value);
   }
   return { success: true, value: {
-    start, end, contact, limits, touch: stage.touch, fixed,
+    start, end, contact, limits, touch: stage.touch, fixed, independent,
     wrist(instant, owner) {
       if (fixed) return { success: true, value: fixed };
+      if (independent) return independent(instant);
       const time = partner && delay && instant.filmSecond < start
         ? { ...instant, filmSecond: instant.filmSecond - delay } : instant;
       const frame = sample(time, owner);
