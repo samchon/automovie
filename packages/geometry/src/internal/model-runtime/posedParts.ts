@@ -6,7 +6,7 @@ import type { IModelRecord } from "./IModelRecord";
 export function posedParts(
   record: IModelRecord, parts: readonly IAutoMovieModelPart[], ids?: readonly string[] | null,
 ): readonly IAutoMovieModelPart[] {
-  if (ids == null) return parts;
+  if (ids === null || ids === undefined) return parts;
   if (!ids.length || new Set(ids).size !== ids.length) throw new RangeError("Expected distinct part ids");
   const selected: Set<string> = new Set();
   for (const id of ids) {

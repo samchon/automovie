@@ -1,5 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelMeasure } from "./IModelMeasure";
 
 export function modelArithmetic(
@@ -31,7 +32,7 @@ export function modelArithmetic(
     case "*":
       if (a.unit === "m" && b.unit === "m") unit = "m2";
       else if (a.unit && b.unit) {
-        const pair: string = [a.unit, b.unit].sort().join("*");
+        const pair: string = [a.unit, b.unit].sort(compareCodeUnits).join("*");
         if (pair === "kg/m*m") unit = "kg";
         else if (pair === "kg/m2*m") unit = "kg/m";
         else if (pair === "N*m") unit = "J";

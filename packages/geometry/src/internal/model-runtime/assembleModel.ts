@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { acousticClass } from "../family/acousticClass";
 import type { IModelForm } from "../model-form/IModelForm";
 import { betweenForm } from "../model-form/betweenForm";
@@ -96,7 +97,7 @@ export function assembleModel(
           ? { path: [name], feature: index } : { path: [name] },
       };
       features.push(feature);
-      for (const key of Object.keys(element.features ?? {}).sort())
+      for (const key of Object.keys(element.features ?? {}).sort(compareCodeUnits))
         if (element.features![key] === index) features.push({ ...feature, source: { path: [name], feature: key } });
     }
   }

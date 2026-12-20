@@ -76,7 +76,30 @@ export function modelProduct(
     case "restitution": return model.restitution;
     case "drag": return model.drag;
     case "outcome": return model.contact;
-    default: throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
+    case "anthropometry":
+    case "appearance":
+    case "bodyMeasure":
+    case "control":
+    case "cut":
+    case "dressed":
+    case "fit":
+    case "garmentMeasurements":
+    case "humanSegments":
+    case "humanoid":
+    case "humanoidSite":
+    case "jointTable":
+    case "kinematics":
+    case "layers":
+    case "measure":
+    case "polygon":
+    case "polygonBind":
+    case "polygonModules":
+    case "profile":
+    case "section":
+    case "skeleton":
+    case "skin":
+    case "skinPreparation":
+    case "wearer": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
   }
 
   function moment(ids: readonly string[], point: IAutoMovieVector3, direction: IAutoMovieVector3): number {

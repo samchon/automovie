@@ -29,7 +29,7 @@ export function boxIntervals(
     // OCCT e9852726 math_TrigonometricFunctionRoots.cxx:367-376,452-453.
     const terms: Polynomial[] = row.map((a: F, j: number): Polynomial => {
       const b: F = next[i]![j]!;
-      const c: F | undefined = opposite?.[i]![j];
+      const c: F | undefined = opposite?.[i]?.[j];
       return c ? [a, sub(sub(scale(b, 2n), a), c), c] : [a, sub(b, a), MOTION_KEY_ZERO];
     });
     const center: Polynomial = terms.shift()!;

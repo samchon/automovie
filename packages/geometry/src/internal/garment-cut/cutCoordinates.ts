@@ -1,5 +1,6 @@
 import type { IAutoMovieGarmentDeclaration, IAutoMovieVector2 } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { cutAmount } from "./cutAmount";
 
 export function cutCoordinates(
@@ -21,7 +22,7 @@ export function cutCoordinates(
   function read(c: IAutoMovieGarmentDeclaration.Coordinate): number {
     if (typeof c === "number") return c;
     let total: number = c.at;
-    for (const name of Object.keys(c.plus ?? {}).sort())
+    for (const name of Object.keys(c.plus ?? {}).sort(compareCodeUnits))
       total += c.plus![name]! * cutAmount(values, name);
     for (const term of c.of ?? []) {
       const a: IAutoMovieVector2 = point(term.from);

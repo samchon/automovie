@@ -38,6 +38,9 @@ export function environmentInput(
       ref.id, ref.type === "reference" ? ref.scope ?? null : "inline"]);
     const refs: Reference[] = [];
     switch (body.type) {
+      case "light":
+      case "mass":
+      case "passage": break;
       case "object": refs.push(body.model); break;
       case "building":
         for (const level of body.levels) for (const opening of level.openings ?? [])

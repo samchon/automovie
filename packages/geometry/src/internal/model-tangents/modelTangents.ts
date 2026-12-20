@@ -17,7 +17,7 @@ export function modelTangents(
   for (let v: number = 0; v < count; ++v) {
     const len: number = Math.hypot(normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
     // Each rounded normal component has relative error at most 2^-24.
-    if (!(Math.abs(len - 1) <= 2 ** -24))
+    if (!(Math.abs(len - 1) <= 1 / 0x100_0000))
       return refuse("normals", v * 3, "Supply a binary32 unit normal.");
     if (!Number.isFinite(uv[v * 2]) || !Number.isFinite(uv[v * 2 + 1]))
       return refuse("uvs", v * 2, "Supply finite texture coordinates.");

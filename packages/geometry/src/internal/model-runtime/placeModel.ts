@@ -296,7 +296,28 @@ export function placeModel(
         const section = (row: typeof shape.outer[number]) => "radius" in row ? row : row.map(point);
         return { ...shape, outer: shape.outer.map(section), ...(shape.inner ? { inner: shape.inner.map(section) } : {}) };
       }
-      default: return shape;
+      case "assembly":
+      case "bar":
+      case "box":
+      case "capsule":
+      case "cone":
+      case "cylinder":
+      case "dome":
+      case "drape":
+      case "ellipsoid":
+      case "foliage":
+      case "growth":
+      case "masonry":
+      case "mesh":
+      case "revolution":
+      case "ring":
+      case "skin":
+      case "sphere":
+      case "stone":
+      case "strap":
+      case "sweep":
+      case "track":
+      case "tube": return shape;
     }
   }
 }

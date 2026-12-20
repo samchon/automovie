@@ -179,7 +179,8 @@ export function environmentLayout(
   }
 
   function resolve(id: string): void {
-    if (failures.has(id)) throw failures.get(id);
+    const failed = failures.get(id);
+    if (failed) throw failed;
     if (pending.has(id)) throw new EnvironmentFault(["entries", [...pending].at(-1)!, "place", "on"],
       "Entries wait for each other: " + [...pending, id].join(" -> "));
     if (names.has(id)) return;

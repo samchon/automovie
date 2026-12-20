@@ -58,8 +58,9 @@ export function modelCrossings(
 
     function vertex(i: number): IAutoMovieVector3 {
       const j: number = indices?.[i] ?? i;
-      return vertices[j] ??= at({ x: scale.x * positions[3 * j]!,
+      vertices[j] ??= at({ x: scale.x * positions[3 * j]!,
         y: scale.y * positions[3 * j + 1]!, z: scale.z * positions[3 * j + 2]! });
+      return vertices[j];
     }
   }
   return count;

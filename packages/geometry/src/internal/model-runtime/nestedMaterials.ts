@@ -22,7 +22,7 @@ export function nestedMaterials(
     table.set(original.id, value.id);
     for (const { field: key } of OWN_SLOTS) {
       const slot = value[key];
-      if (slot != null) value[key] = texture(slot);
+      if (slot !== null && slot !== undefined) value[key] = texture(slot);
     }
     if (value.anisotropy?.texture) value.anisotropy.texture = texture(value.anisotropy.texture);
     for (const overlay of value.overlays ?? []) {

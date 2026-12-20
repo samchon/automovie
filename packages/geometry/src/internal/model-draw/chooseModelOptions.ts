@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDraw, IAutoMovieModelOption, IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { familyFinding } from "../family/familyFinding";
 import { modelBand } from "./modelBand";
 
@@ -20,7 +21,7 @@ export function chooseModelOptions(
   collect(pending);
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
-    const names: string[] = Object.keys(choice.options).sort();
+    const names: string[] = Object.keys(choice.options).sort(compareCodeUnits);
     if (selected.has(axis) || !names.length || (choice.value === undefined && draw.seed === undefined)) {
       errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
         "A draw needs unique axes, options and a choice or seed.", "Supply the missing choice or seed."));
@@ -72,7 +73,7 @@ export function chooseModelOptions(
       const [head, ...tail] = [...axes(option.choices), ...rest];
       if (!head) return conflict();
       const [next, choice] = head;
-      const keys: string[] = choice.value === undefined ? Object.keys(choice.options).sort() : [choice.value];
+      const keys: string[] = choice.value === undefined ? Object.keys(choice.options).sort(compareCodeUnits) : [choice.value];
       const reasons: Set<string> = new Set();
       for (const key of keys) {
         if (!Object.hasOwn(choice.options, key)) return `unknown ${next} option ${key}`;
@@ -90,7 +91,7 @@ export function chooseModelOptions(
   }
 
   function conflict(): string | null {
-    for (const key of Object.keys(draw.units).sort()) {
+    for (const key of Object.keys(draw.units).sort(compareCodeUnits)) {
       let fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, key) ? draw.fixed?.[key] : undefined;
       let spec = Object.hasOwn(draw.bands ?? {}, key) ? draw.bands?.[key] : undefined;
       let limit = Object.hasOwn(draw.limits ?? {}, key) ? draw.limits?.[key] : undefined;

@@ -46,10 +46,12 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
     let affordances: IAutoMovieAffordance[] | undefined;
     return {
       get parts(): IAutoMovieModelPart[] {
-        return parts ??= model.parts.map(movePart);
+        parts ??= model.parts.map(movePart);
+        return parts;
       },
       get affordances(): IAutoMovieAffordance[] {
-        return affordances ??= model.affordances.map(moveSite);
+        affordances ??= model.affordances.map(moveSite);
+        return affordances;
       },
       span: missing,
     };

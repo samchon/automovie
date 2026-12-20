@@ -11,7 +11,8 @@ export function sweepEnclosure(shape: IAutoMoviePhysicalShape): IAutoMoviePhysic
     for (const point of shape.points) for (const key of ["x", "y", "z"] as const)
       halfExtents[key] = Math.max(halfExtents[key], Math.abs(point[key]));
   } else {
-    halfExtents.x = halfExtents.z = shape.radius;
+    halfExtents.x = shape.radius;
+    halfExtents.z = shape.radius;
     halfExtents.y = shape.kind === "sphere" ? shape.radius : upper(shape.radius, shape.halfLength);
   }
   if (!(Math.min(halfExtents.x, halfExtents.y, halfExtents.z) > 0 && halfExtents.y < Infinity))

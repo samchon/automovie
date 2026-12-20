@@ -8,6 +8,7 @@ import { test } from "vitest";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { rotateVector } from "../rotation/quaternion";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
@@ -193,7 +194,7 @@ test("a cuff measures its open disc at the site plane, including the supporting 
   const cuff: IModelInput = { ...panel, joints: [], connections: [],
     parts: [{ id: "cuff", shape: { type: "tube", segments: 4, stations: [
       { y: -1, inner: 2, outer: 3 }, { y: 1, inner: 2, outer: 3 },
-    ] }], sites: [{ id: "hole", kind: "circular-aperture", at: { part: "cuff" } }],
+    ] } }], sites: [{ id: "hole", kind: "circular-aperture", at: { part: "cuff" } }],
   };
   assert.ok(Math.abs(compile(cuff).model.affordances[0]!.radius! - Math.SQRT2) < 1e-12);
   // The plane touches only the tip of the first post and the lower edge of the second.
@@ -249,7 +250,7 @@ test("a bore measures just the two tube walls ahead of its origin", (): void => 
   const record = compile({ ...panel, joints: [], connections: [],
     parts: [{ id: "tube", shape: { type: "tube", segments: 8, stations: [
       { y: -1, inner: 1, outer: 2 }, { y: 1, inner: 1, outer: 2 },
-    ] }], sites: [{ id: "vent", kind: "surface", at: { part: null, offset: { x: -4, z: 0.25 },
+    ] } }], sites: [{ id: "vent", kind: "surface", at: { part: null, offset: { x: -4, z: 0.25 },
       facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, depth: { through: "tube" } }],
   });
   assert.ok(Math.abs(record.model.affordances[0]!.depth! - 2) < 1e-12);
@@ -651,7 +652,7 @@ test("a posed fragment keeps its handle, mass and spin after an impossible inter
     assert.equal(part.kineticFriction, null);
   }
   for (const part of [scene, remainder])
-    assert.deepEqual(Object.keys(part.body!).sort(), ["centerOfMass", "mass"]);
+    assert.deepEqual(Object.keys(part.body!).sort(compareCodeUnits), ["centerOfMass", "mass"]);
   scene.parts.length = 0;
   assert.deepEqual(impact(80, 2), at);
 });

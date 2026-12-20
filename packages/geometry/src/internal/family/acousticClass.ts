@@ -20,6 +20,15 @@ export function acousticClass(material?: AutoMovieModelMaterial): AutoMovieAcous
     case "ceramic":
     case "concrete":
     case "brick": return "stone";
-    default: return undefined;
+    case undefined:
+    case "asphalt":
+    case "composite":
+    case "food":
+    case "hoof":
+    case "ice":
+    case "leather":
+    case "paper":
+    case "sole":
+    case "wax": return undefined;
   }
 }

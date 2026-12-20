@@ -83,7 +83,10 @@ export function evaluateFigures({ garment, sections }: ICutInput): IAutoMovieRes
         }
         return answer;
       }
-      default: {
+      case "least":
+      case "most":
+      case "product":
+      case "sum": {
         let result: number = NaN;
         for (const [i, term] of expression.values.entries()) {
           const value: number = evaluate(term, [...path, "values", i]);

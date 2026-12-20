@@ -45,6 +45,7 @@ export function prepareStrutMass(
     }
     const amount = left / count;
     if (!(amount > 0 && Number.isFinite(amount))) throw new RangeError("No positive mass remains for the struts");
-    return share = amount;
+    share = amount;
+    return share;
   };
 }

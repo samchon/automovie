@@ -14,13 +14,13 @@ export function arcParameters(span: IPathSpan): readonly number[] | null {
   const third: number = V.length(span.cubic);
   if (!third && !V.length(span.quadratic)) return [0, 1];
   const pieces: number = Math.max(1, Math.ceil(Math.cbrt(third / (27 * tolerance))));
-  if (!Number.isSafeInteger(pieces) || pieces * 2 >= 2 ** 32) return null;
+  if (!Number.isSafeInteger(pieces) || pieces * 2 >= 0x1_0000_0000) return null;
   const knots: number[] = [0];
   function append(a: IAutoMovieVector3, b: IAutoMovieVector3, c: IAutoMovieVector3,
     start: number, end: number): boolean {
     const bend: number = V.length(V.add(V.subtract(a, b), V.subtract(c, b)));
     const count: number = Math.max(1, Math.ceil(Math.sqrt(bend / (2 * tolerance))));
-    if (!Number.isSafeInteger(count) || knots.length + count >= 2 ** 32) return false;
+    if (!Number.isSafeInteger(count) || knots.length + count >= 0x1_0000_0000) return false;
     for (let j: number = 1; j < count; j++) knots.push(start + (end - start) * (j / count));
     knots.push(end);
     return true;

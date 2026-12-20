@@ -37,17 +37,19 @@ export function prepareLines(
     let frames: IAutoMovieAffordance[] | undefined;
     return {
       get parts(): IAutoMovieModelPart[] {
-        return drawing ??= parts.map((part: IAutoMovieModelPart, i: number): IAutoMovieModelPart => {
+        drawing ??= parts.map((part: IAutoMovieModelPart, i: number): IAutoMovieModelPart => {
           const line: Line | undefined = drawings.get(part.id);
           return line ? drawLine(part, line, read(line), turn) : carrier(i);
         });
+        return drawing;
       },
       get affordances(): IAutoMovieAffordance[] {
-        return frames ??= affordances.map((site: IAutoMovieAffordance, i: number): IAutoMovieAffordance => {
+        frames ??= affordances.map((site: IAutoMovieAffordance, i: number): IAutoMovieAffordance => {
           const line: Line | undefined = grips.get(site.id);
           const raw: IAutoMovieAffordance = contact(i);
           return line ? { ...raw, frame: read(line).frames.get(site.id)! } : raw;
         });
+        return frames;
       },
       span(line: Line): IAutoMovieCompiledModelPose.ILine {
         return read(line).span;
@@ -72,11 +74,13 @@ export function prepareLines(
     }
 
     function carrier(index: number): IAutoMovieModelPart {
-      return carriers[index] ??= movePart(parts[index]!, index);
+      carriers[index] ??= movePart(parts[index]!, index);
+      return carriers[index];
     }
 
     function contact(index: number): IAutoMovieAffordance {
-      return contacts[index] ??= moveSite(affordances[index]!);
+      contacts[index] ??= moveSite(affordances[index]!);
+      return contacts[index];
     }
   };
 }

@@ -1,5 +1,7 @@
 import type { IAutoMovieModelBand, IAutoMovieModelConstraint } from "@automovie/interface";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+
 /** Bound a row by summing each unsampled term at its two extrema. */
 export function constrainDraw(
   name: string,
@@ -14,7 +16,7 @@ export function constrainDraw(
     if (!coefficient) continue;
     let low: number = 0;
     let high: number = 0;
-    for (const other of Object.keys(row.terms).sort()) {
+    for (const other of Object.keys(row.terms).sort(compareCodeUnits)) {
       const factor: number | undefined = row.terms[other];
       if (other === name || !factor) continue;
       const fixed: number | undefined = selected.get(other);

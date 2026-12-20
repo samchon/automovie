@@ -46,7 +46,7 @@ export function skinTube(
     const incoming = tangents[i - 1];
     const outgoing = tangents[i];
     const normal = normalize(row.normal ?? (incoming && outgoing
-      ? add(incoming, outgoing) : (incoming ?? outgoing!)));
+      ? add(incoming, outgoing) : (incoming ?? outgoing)!));
     if (!(length(normal) > 0)) throw new RangeError("A reversing skin tube needs a section normal");
     const transported: IAutoMovieVector3 | undefined = priorNormal && priorAxis
       ? rotateVector(shortestArcBetween(priorNormal, normal), priorAxis) : undefined;

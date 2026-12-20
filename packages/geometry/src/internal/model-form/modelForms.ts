@@ -72,7 +72,11 @@ export function modelForms({ shape, physical }: {
       case "extrusion": return { success: true, value: extrudedForms(shape) };
       case "loft": return { success: true, value: loftForms(shape) };
       case "masonry": return { success: true, value: masonryForms(shape) };
-      default: return { success: false, value: null, errors: [familyFinding("model.form", "unsupported",
+      case "assembly":
+      case "drape":
+      case "foliage":
+      case "skin":
+      case "strap": return { success: false, value: null, errors: [familyFinding("model.form", "unsupported",
         ["type"], shape.type, "This form has no independent verified material construction.",
         "Supply its resolved drawing and physical cells separately.")] };
     }

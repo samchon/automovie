@@ -20,7 +20,8 @@ export function foliageCover(part: IModelPlacement, index: number, blade: number
       const normal = rotateVector(form.frame.rotation, face.normal);
       const loop = face.loop.map(point);
       if (Math.abs(dot(loop[0]!, normal)) <= cell.hull.tolerance) continue;
-      const key = JSON.stringify(loop.map((p) => [p.x, p.y, p.z]).sort());
+      const key = JSON.stringify([...loop].sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z)
+        .map((p) => [p.x, p.y, p.z]));
       const prior = exposed.get(key);
       if (prior === undefined) exposed.set(key, { loop, normal });
       else if (prior && dot(prior.normal, normal) < 0) exposed.set(key, null);

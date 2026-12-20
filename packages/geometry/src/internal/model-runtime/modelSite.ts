@@ -2,6 +2,7 @@ import type {
   IAutoMovieAffordance, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { torusPlan } from "../model-form/torusPlan";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -71,7 +72,7 @@ export function modelSite(
     const axis = rotateVector(compose(carrier.frame, bar.frame).rotation, { x: 0, y: 1, z: 0 });
     const arm = Math.abs(dot(axis, subtract(frame.translation, layout.anchor(bears.root).translation)));
     // M = force * arm = rupture * I / r. Integrating y² over the disc gives I = πr⁴/4.
-    const load = bears.rupture * Math.PI * bar.geometry.shape.radius ** 3 / (4 * arm);
+    const load = bears.rupture * Math.PI * powBinary64(bar.geometry.shape.radius, 3) / (4 * arm);
     if (!(load > 0 && Number.isFinite(load))) throw new RangeError("Invalid rupture stress or lever arm");
     result.load = load;
   }

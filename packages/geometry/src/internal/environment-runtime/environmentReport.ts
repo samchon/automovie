@@ -30,8 +30,10 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
     if (!scene || !bounds) return [];
     const world = preparePoint(frame);
     let faces: Face[] | undefined;
-    return [{ id, bounds, read: (): Face[] => faces ??= triangles(scene).map(([a, b, c]): Face =>
-      [world(a), world(b), world(c)]) }];
+    return [{ id, bounds, read: (): Face[] => {
+      faces ??= triangles(scene).map(([a, b, c]): Face => [world(a), world(b), world(c)]);
+      return faces;
+    } }];
   });
   const nearby = collisionIndex(parts);
   return state.layout.placements.map(({ id, bounds }): IAutoMovieSetPieceSupport => {
