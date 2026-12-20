@@ -13,6 +13,66 @@ function cube(): Profile {
   return profile;
 }
 
+function chain(): Profile {
+  const profile: Profile = F.sphere();
+  const tip = structuredClone(profile.segments[0]!);
+  tip.bone = "tip";
+  tip.shapes[0]!.id = "tip-surface";
+  tip.neutral.position.x = 1;
+  profile.mass = 2;
+  profile.centerOfMass.x = 0.5;
+  profile.segments.push(tip);
+  profile.joints.push({
+    id: "middle", parent: "root", child: "tip", axes: [],
+    parentFrame: { position: { x: 0.5, y: 0, z: 0 }, rotation: { ...tip.neutral.rotation } },
+    childFrame: { position: { x: -0.5, y: 0, z: 0 }, rotation: { ...tip.neutral.rotation } },
+  });
+  return profile;
+}
+
+test("a passive link transmits an axial impulse without adding net linear momentum", () => {
+  const input = F.input([F.body("chain", chain(), 1 / 120)], 1 / 120);
+  input.substeps = 1;
+  input.impulses.push({ body: "chain", bone: "tip", step: 1, point: { x: 1, y: 1, z: 0 },
+    impulse: { x: 1, y: 0, z: 0 } });
+  const result = simulateRigidScene(input);
+  assert.ok(result.success);
+  const { root, tip } = result.value.frames[1]!.bodies.chain!;
+  // Equal inverse masses share the correction with Newton's 0.7 relaxation.
+  assert.ok(Math.abs(root!.velocity.x - 0.35) < 1e-12);
+  assert.ok(Math.abs(root!.velocity.x + tip!.velocity.x - 1) < 1e-12);
+  assert.equal(root!.angularVelocity.z, 0);
+  assert.equal(tip!.angularVelocity.z, 0);
+  assert.equal(result.value.contacts.length, 0);
+});
+
+test("an ordered angular stop transfers a correcting moment to the parent", () => {
+  const profile = chain();
+  profile.joints[0]!.order = ["z", "y", "x"];
+  const body = F.body("chain", profile, 1 / 120);
+  body.targets[0]!.segments.tip!.rotation = { x: Math.sin(0.1), y: 0, z: 0, w: Math.cos(0.1) };
+  const input = F.input([body], 1 / 120);
+  input.substeps = 1;
+  const result = simulateRigidScene(input);
+  assert.ok(result.success);
+  const { root, tip } = result.value.frames[1]!.bodies.chain!;
+  assert.ok(root!.angularVelocity.x > 0);
+  assert.ok(Math.abs(root!.angularVelocity.x + tip!.angularVelocity.x) < 1e-12);
+});
+
+test("invalid trees and active requests refuse before any passive simulation", () => {
+  const profile = chain();
+  const body = F.body("chain", profile, 1 / 120);
+  const input = F.input([body], 1 / 120);
+  profile.joints[0]!.child = "root";
+  const cycle = simulateRigidScene(input);
+  assert.ok(!cycle.success && cycle.errors[0]!.kind === "relationship" && cycle.value === null);
+  profile.joints[0]!.child = "tip";
+  body.targets[1]!.strength = 1;
+  const motor = simulateRigidScene(input);
+  assert.ok(!motor.success && motor.errors[0]!.kind === "target" && motor.value === null);
+});
+
 test("a one-newton-second blow away from the mass centre changes both momenta before the first step", () => {
   const input = F.input([F.body("cube", cube(), 1 / 120)], 1 / 120);
   input.impulses.push({ body: "cube", bone: "root", step: 1, point: { x: 0.5, y: 1, z: 0 },

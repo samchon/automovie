@@ -18,6 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IBody } from "../xpbd/IBody";
+import type { ILink } from "../xpbd/ILink";
+import { admitJointAxes } from "../xpbd/admitJointAxes";
 import { massBody } from "../xpbd/massBody";
 import { prepareBoxStep } from "../xpbd/prepareBoxStep";
 import { principalProduct } from "../xpbd/principalProduct";
@@ -50,75 +52,128 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     mass: null, center, orientation: Q.identity(), halfExtents, shape: ground, friction: 0, restitution: 0,
   }, 0, zero)];
   const sides: Contact.IA[] = [{ body: "floor", bone: "floor", shape: "floor", material: "floor" }];
-  const indices: Map<string, number> = new Map();
+  const indices: Map<string, Map<string, number>> = new Map();
+  const links: ILink[] = [];
+  const excluded: Set<number> = new Set();
+  const width: number = 1 + input.bodies.reduce((n, body) => n + body.profile.segments.length, 0);
+  const principalFrames: Pose[] = [];
   const origins: ((frame: Pose) => Pose)[] = [];
   const bounds: ReturnType<typeof Geometry.preparePhysicalShapeBounds>[] = [];
   const issues = new AutoMovieGeometryViolationCollector();
   for (const [i, body] of input.bodies.entries()) {
     const path: string = "bodies[" + i + "]";
     const { id, profile, targets } = body;
-    const segment = profile.segments[0];
-    const shape = segment?.shapes[0];
-    if (!id.trim() || id === "floor" || indices.has(id) || profile.segments.length !== 1 ||
-        !segment || !shape || segment.shapes.length !== 1 || segment.contactShapes?.length || profile.joints.length)
-      return refuse("body", path, "A free body needs a distinct identity and a single massive collider.");
-    const { bone, mass, inertia, centerOfMass, inertiaRotation } = segment;
-    const material = profile.materials.find((m) => m.id === shape.material);
-    if (!material || !material.id.trim() || !shape.id.trim() || !bone.trim() ||
-        material.compliance !== 0 || material.restitution !== 0 || !(material.friction >= 0 && material.friction <= 1) ||
-        !(material.damping >= 0) || !representable(centerOfMass) || !representable(shape.transform.position) ||
-        !(mass > 0 && inertia.x <= inertia.y + inertia.z && inertia.y <= inertia.z + inertia.x &&
-          inertia.z <= inertia.x + inertia.y))
-      return refuse("body", path + ".profile", "Require an admitted principal tensor and rigid inelastic material.");
-    if (shape.kind === "box" ? !representable(shape.halfExtents) ||
-        !(Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) > 0)
-      : shape.kind === "hull" ? !shape.hull || !shape.points.every(representable)
-      : !(shape.radius > 0 && shape.radius <= Number.MAX_VALUE) ||
-        (shape.kind === "capsule" && !(shape.halfLength >= 0 && shape.halfLength <= Number.MAX_VALUE)))
-      return refuse("body", path + ".profile.segments", "Require positive convex dimensions or a compiled hull.");
+    if (!id.trim() || id === "floor" || indices.has(id) || !profile.segments.length ||
+        profile.joints.length !== profile.segments.length - 1)
+      return refuse("body", path, "Require distinct body identities and one connected tree per body.");
+    const bones: Map<string, number> = new Map();
+    indices.set(id, bones);
     if (body.mode.kind !== "simulated" || body.balance || body.supportTracking || body.rootTorque ||
         body.releaseOnContact || body.selfAvoidance || body.compensateGravity || body.actuation === "internal")
-      return refuse("target", path, "This controller needs an articulated or driven solve.");
+      return refuse("target", path, "This request requires a separate tracking or recovery controller.");
     if (targets.length !== count + 1)
       return refuse("target", path + ".targets", "Supply all output samples including the initial pose.");
-    issues.unitQuaternion(path, inertiaRotation, "inertia frame");
-    issues.unitQuaternion(path, shape.transform.rotation, "shape frame");
     for (const [k, target] of targets.entries()) {
-      const pose: Pose | undefined = target.segments[bone];
-      if (!Object.hasOwn(target.segments, bone) || !pose || Object.keys(target.segments).length !== 1 ||
-          !representable(pose.position) || !(target.strength >= 0 && target.strength <= 1) ||
-          (target.strength && body.maximumRootForce) || target.bindings?.length || target.pointBounds?.length ||
-          target.coupledGroup !== undefined || (target.dynamicSegments &&
-            (target.dynamicSegments.length !== 1 || target.dynamicSegments[0] !== bone)))
-        return refuse("target", path + ".targets[" + k + "]", "Require an unforced free segment at every tick.");
-      issues.unitQuaternion(path, pose.rotation, "segment rotation");
+      if (Object.keys(target.segments).length !== profile.segments.length || !(target.strength >= 0 && target.strength <= 1) ||
+          (target.strength && (body.maximumRootForce || profile.joints.length)) || target.bindings?.length ||
+          target.pointBounds?.length || target.coupledGroup !== undefined || target.releasedJointStrength ||
+          (target.jointStrength && Object.values(target.jointStrength).some((value) => value !== 0)) ||
+          (target.dynamicSegments && (target.dynamicSegments.length !== profile.segments.length ||
+            new Set(target.dynamicSegments).size !== profile.segments.length)))
+        return refuse("target", path + ".targets[" + k + "]", "Require a complete passive subtree.");
     }
-    if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
-    const principal: Pose = { position: centerOfMass, rotation: inertiaRotation };
-    const start: Pose = Rigid.prepareCompose(targets[0]!.segments[bone]!)(principal);
-    const local: IAutoMoviePhysicalShape = { ...shape, transform: Rigid.prepareRelative(principal)(shape.transform) };
-    const aligned: boolean = V.equals(centerOfMass, shape.transform.position) &&
-      V.equals(inertiaRotation, shape.transform.rotation) && inertiaRotation.w === shape.transform.rotation.w;
-    const index: number = bodies.length;
-    try {
-      bodies.push(massBody({
-        center: start.position, orientation: start.rotation, mass, shape: local,
-        friction: material.friction, restitution: material.restitution,
-        ...(aligned && shape.kind === "box" ? { halfExtents: shape.halfExtents } : {}),
-      }, index, inertia));
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      return refuse("body", path, error.message);
+    const base: number = bodies.length;
+    for (const segment of profile.segments) {
+      const shape = segment.shapes[0];
+      if (bones.has(segment.bone) || !shape || segment.shapes.length !== 1 || segment.contactShapes?.length)
+        return refuse("body", path, "Each segment needs a distinct bone and a single massive collider.");
+      const { bone, mass, inertia, centerOfMass, inertiaRotation } = segment;
+      const material = profile.materials.find((m) => m.id === shape.material);
+      if (!material || !material.id.trim() || !shape.id.trim() || !bone.trim() ||
+          material.compliance !== 0 || material.restitution !== 0 || !(material.friction >= 0 && material.friction <= 1) ||
+          !(material.damping >= 0 && material.damping <= Number.MAX_VALUE) || !representable(centerOfMass) ||
+          !representable(segment.neutral.position) || !representable(shape.transform.position) ||
+          !(mass > 0 && inertia.x <= inertia.y + inertia.z && inertia.y <= inertia.z + inertia.x &&
+            inertia.z <= inertia.x + inertia.y))
+        return refuse("body", path + ".profile", "Require an admitted principal tensor and rigid inelastic material.");
+      if (shape.kind === "box" ? !representable(shape.halfExtents) ||
+          !(Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) > 0)
+        : shape.kind === "hull" ? !shape.hull || !shape.points.every(representable)
+        : !(shape.radius > 0 && shape.radius <= Number.MAX_VALUE) ||
+          (shape.kind === "capsule" && !(shape.halfLength >= 0 && shape.halfLength <= Number.MAX_VALUE)))
+        return refuse("body", path + ".profile.segments", "Require positive convex dimensions or a compiled hull.");
+      issues.unitQuaternion(path, segment.neutral.rotation, "neutral frame");
+      issues.unitQuaternion(path, inertiaRotation, "inertia frame");
+      issues.unitQuaternion(path, shape.transform.rotation, "shape frame");
+      for (const [k, target] of targets.entries()) {
+        const pose: Pose | undefined = target.segments[bone];
+        if (!Object.hasOwn(target.segments, bone) || !pose || !representable(pose.position) ||
+            (target.dynamicSegments && !target.dynamicSegments.includes(bone)))
+          return refuse("target", path + ".targets[" + k + "]", "Require an unforced free segment at every tick.");
+        issues.unitQuaternion(path, pose.rotation, "segment rotation");
+      }
+      if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
+      const principal: Pose = { position: centerOfMass, rotation: inertiaRotation };
+      const start: Pose = Rigid.prepareCompose(targets[0]!.segments[bone]!)(principal);
+      const local: IAutoMoviePhysicalShape = { ...shape, transform: Rigid.prepareRelative(principal)(shape.transform) };
+      const aligned: boolean = V.equals(centerOfMass, shape.transform.position) &&
+        V.equals(inertiaRotation, shape.transform.rotation) && inertiaRotation.w === shape.transform.rotation.w;
+      const index: number = bodies.length;
+      try {
+        bodies.push(massBody({
+          center: start.position, orientation: start.rotation, mass, shape: local,
+          friction: material.friction, restitution: material.restitution,
+          ...(aligned && shape.kind === "box" ? { halfExtents: shape.halfExtents } : {}),
+        }, index, inertia));
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return refuse("body", path, error.message);
+      }
+      bounds.push(Geometry.preparePhysicalShapeBounds(local));
+      origins.push(Rigid.prepareParent(principal));
+      principalFrames.push(principal);
+      bones.set(bone, index);
+      sides.push({ body: id, bone, shape: shape.id, material: material.id });
+      ownership.push({ body: id, bone, kind: "dynamic", time: 0 });
     }
-    bounds.push(Geometry.preparePhysicalShapeBounds(local));
-    origins.push(Rigid.prepareParent(principal));
-    indices.set(id, index);
-    sides.push({ body: id, bone, shape: shape.id, material: material.id });
-    ownership.push({ body: id, bone, kind: "dynamic", time: 0 });
+    const parents: Map<number, number> = new Map();
+    const ids: Set<string> = new Set();
+    for (const joint of profile.joints) {
+      const a = bones.get(joint.parent);
+      const b = bones.get(joint.child);
+      const location: string = path + ".profile.joints." + joint.id;
+      if (!a || !b || ids.has(joint.id) || !joint.id.trim() || parents.has(b))
+        return refuse("relationship", location, "A joint requires distinct identity and one parent per child.");
+      for (let previous: number | undefined = a; previous !== undefined; previous = parents.get(previous))
+        if (previous === b) return refuse("relationship", location, "A joint closes a cycle.");
+      if (joint.range || joint.swingTwist || !admitJointAxes(joint))
+        return refuse("relationship", location, "Require independent angular limits in a nonsingular joint chart.");
+      issues.unitQuaternion(location, joint.parentFrame.rotation, "parent anchor");
+      issues.unitQuaternion(location, joint.childFrame.rotation, "child anchor");
+      const p: Vector = Rigid.preparePoint(profile.segments[a - base]!.neutral)(
+        joint.parentFrame.position);
+      const q: Vector = Rigid.preparePoint(profile.segments[b - base]!.neutral)(
+        joint.childFrame.position);
+      if (issues.items.length || !(V.distance(p, q) <= 1e-8))
+        return refuse("relationship", location, "The joint anchors must coincide in the neutral profile.");
+      ids.add(joint.id);
+      parents.set(b, a);
+      links.push({ joint, parent: bodies[a]!, child: bodies[b]!,
+        parentFrame: Rigid.prepareRelative(principalFrames[a - 1]!)(joint.parentFrame),
+        childFrame: Rigid.prepareRelative(principalFrames[b - 1]!)(joint.childFrame) });
+      excluded.add(Math.min(a, b) * width + Math.max(a, b));
+    }
+    for (const pair of profile.collisionExclusions ?? []) {
+      const a = bones.get(pair.a);
+      const b = bones.get(pair.b);
+      if (!a || !b || a === b || !pair.reason.trim())
+        return refuse("relationship", path + ".profile.collisionExclusions", "A named pair and a reason are required.");
+      excluded.add(Math.min(a, b) * width + Math.max(a, b));
+    }
   }
   const events: Map<number, Input.IInputImpulse[]> = new Map();
   for (const [i, event] of input.impulses.entries()) {
-    const index: number | undefined = indices.get(event.body);
+    const index: number | undefined = indices.get(event.body)?.get(event.bone);
     if (!index || sides[index]!.bone !== event.bone || !Number.isSafeInteger(event.step) ||
         !(event.step >= 1 && event.step <= count) || !representable(event.point) || !representable(event.impulse))
       return refuse("target", "impulses[" + i + "]", "An impulse requires a dynamic recipient and an output interval.");
@@ -141,20 +196,21 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
       const { center, orientation, velocity, spin } = bodies[i]!;
       const { body, bone } = sides[i]!;
       const pose: Pose = origins[i - 1]!({ position: center, rotation: orientation });
-      records[body] = { [bone]: {
+      const segments: IAutoMoviePhysicalFrame["bodies"][string] = records[body] ??= Object.create(null);
+      segments[bone] = {
         ...pose, angularVelocity: { ...spin }, velocity: V.add(velocity, V.cross(spin, V.subtract(pose.position, center))),
-      } };
+      };
     }
     frames.push({ time, bodies: records });
   }
   if (!inside()) return refuse("floor-domain", "floorBounds", "An initial shape leaves the floor domain.");
   save(0);
-  const advance = prepareBoxStep(bodies, gravity, 1 / speed, 1);
+  const advance = prepareBoxStep(bodies, gravity, 1 / speed, 1, links, excluded);
   for (let step: number = 1; step <= count; ++step) {
     for (const event of events.get(step) ?? []) {
       // qu3e 1f519c95 src/dynamics/q3Body.cpp:215-220. Transform the
       // moment to principal axes before applying the diagonal inverse.
-      const body: IBody = bodies[indices.get(event.body)!]!;
+      const body: IBody = bodies[indices.get(event.body)!.get(event.bone)!]!;
       const moment: Vector = V.cross(V.subtract(event.point, body.center), event.impulse);
       const local: Vector = Q.rotateVector(Q.inverse(body.orientation), moment);
       body.spin = V.add(body.spin, Q.rotateVector(body.orientation, principalProduct(body.inverseInertia, local)));

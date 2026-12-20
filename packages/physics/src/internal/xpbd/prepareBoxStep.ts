@@ -6,15 +6,18 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
 import type { IBody } from "./IBody";
 import type { IContact } from "./IContact";
+import type { ILink } from "./ILink";
 import { boxWitnesses } from "./boxWitnesses";
 import { contactDelta } from "./contactDelta";
 import { integrateBox } from "./integrateBox";
+import { jointDelta } from "./jointDelta";
 import { representable } from "./representable";
 
 // Newton newton/tests/test_rigid_contact.py:911-921 generates material
 // contacts before prediction. Keep the witnesses fixed over all iterations.
 export function prepareBoxStep(
   bodies: IBody[], gravity: Vector, dt: number, iterations: number,
+  links: readonly ILink[] = [], excluded: ReadonlySet<number> = new Set(),
 ): () => IContact[] {
   if (!(dt > 0 && dt <= Number.MAX_VALUE && 1 / dt <= Number.MAX_VALUE) || !representable(gravity))
     throw new RangeError("The native timestep, its reciprocal and gravity must be representable.");
@@ -50,9 +53,10 @@ export function prepareBoxStep(
     sweep(bounds, (i, j) => {
       const a: IBody = bodies[i]!;
       const b: IBody = bodies[j]!;
+      const key: number = i * bodies.length + j;
+      if (excluded.has(key)) return;
       if (!a.inverseMass && !b.inverseMass) return;
       if (a.halfExtents && b.halfExtents) return boxWitnesses(a, b, contacts);
-      const key: number = i * bodies.length + j;
       let pair = pairs.get(key);
       if (!pair) {
         pair = Geometry.prepareShapePairContact(a.shape!, b.shape!);
@@ -70,7 +74,7 @@ export function prepareBoxStep(
       });
     });
     for (const body of bodies) integrateBox(body, dt, gravity);
-    if (!contacts.length) return contacts;
+    if (!contacts.length && !links.length) return contacts;
     for (let iteration: number = 0; iteration < iterations; ++iteration) {
       for (const body of bodies) {
         body.change = zero;
@@ -88,6 +92,15 @@ export function prepareBoxStep(
         if (b) contact.impulseB += contact.delta / b;
       }
       for (const body of bodies) integrateBox(body, dt);
+      if (links.length) {
+        for (const body of bodies) {
+          body.change = zero;
+          body.torque = zero;
+          body.count = 0;
+        }
+        for (const link of links) jointDelta(link, dt);
+        for (const body of bodies) integrateBox(body, dt);
+      }
     }
     return contacts;
   };

@@ -3,9 +3,8 @@
 import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
-import type { IBody } from "./IBody";
 import type { IContact } from "./IContact";
-import { principalProduct } from "./principalProduct";
+import { angularMobility } from "./angularMobility";
 
 // newton/_src/solvers/xpbd/kernels.py:1708-1740,1909-2079,2184-2200.
 // Sliding friction uses the material points' tangential displacement.
@@ -19,15 +18,10 @@ export function contactDelta(contact: IContact, dt: number): void {
   contact.delta = 0;
   if (gap >= 0) return;
   contact.separation = Math.min(contact.separation, gap);
-  function rotational(body: IBody, torque: Vector): number {
-    if (!body.inverseMass) return 0;
-    const local: Vector = Q.rotateVector(Q.inverse(body.orientation), torque);
-    return V.dot(local, principalProduct(body.inverseInertia, local));
-  }
   function project(axis: Vector, error: number, lower: number): number {
     const ta: Vector = V.cross(ra, axis);
     const tb: Vector = V.cross(rb, axis);
-    const mobility: number = a.inverseMass + b.inverseMass + rotational(a, ta) + rotational(b, tb);
+    const mobility: number = a.inverseMass + b.inverseMass + angularMobility(a, ta) + angularMobility(b, tb);
     const magnitude: number = Math.max(lower, -0.8 * error / (dt * mobility));
     a.change = V.addScaled(a.change, axis, -magnitude);
     b.change = V.addScaled(b.change, axis, magnitude);
