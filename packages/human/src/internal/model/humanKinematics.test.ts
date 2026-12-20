@@ -115,3 +115,32 @@ test("a selected joint must belong to the measured skeleton", (): void => {
   assert.ok(!result.success);
   assert.equal(result.errors[0]!.path, "$.joints.1");
 });
+
+test("clinical shoulder flexion raises the hanging arm forward on both sides", (): void => {
+  const bones: IAutoMovieHumanSharedSkeleton.IBone[] = [];
+  for (const side of ["left", "right"] as const) {
+    bones.push(segment(`${side}UpperArm`, null, 1));
+    const elbow: IAutoMovieHumanSharedSkeleton.IBone = segment(`${side}LowerArm`, `${side}UpperArm`, 0);
+    bones.push({ ...elbow, length: 0.3, rest: {
+      ...elbow.rest, translation: { x: side === "left" ? 0.3 : -0.3, y: 0, z: 0 },
+    } });
+    bones.push(segment(`${side}ThumbProximal`, `${side}LowerArm`, 0));
+  }
+  const arms: IAutoMovieHumanSharedSkeleton = { bones, helpers: [], centerlines: [] };
+  const result: ReturnType<typeof humanKinematics> = humanKinematics(arms, humanJointTable(arms), {
+    pose: { arms: {
+      left: { shoulder: { flexion: 90 }, hand: { thumb: { mcpFlexion: 51 } } },
+      right: { shoulder: { flexion: 90 } },
+    } },
+    joints: ["leftLowerArm", "rightLowerArm"],
+  });
+  assert.ok(result.success);
+  assert.equal(result.value.posed.length, 2);
+  for (const placement of result.value.posed) {
+    assert.ok(Math.abs(placement.position.x - 0.3) < Number.EPSILON);
+    assert.ok(Math.abs(placement.position.y - 1) < Number.EPSILON);
+  }
+  assert.deepEqual(result.value.clamped, [
+    { path: "arms.left.hand.thumb.mcpFlexion", requested: 51, applied: 50 },
+  ]);
+});

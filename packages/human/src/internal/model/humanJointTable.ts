@@ -51,11 +51,17 @@ export function humanJointTable(
     byBone.set(bone, entries);
   }
   for (const side of ["left", "right"] as const) {
+    // The distal arm convention is qAbduction * qFlexion * qTwist.
+    add(`${side}UpperArm`, "abduction", `arms.${side}.shoulder.abduction`,
+      handbook + ", adduction added by Hendriks et al.");
     add(`${side}UpperArm`, "flexion", `arms.${side}.shoulder.flexion`, measured + " / " + handbook);
-    add(`${side}UpperArm`, "abduction", `arms.${side}.shoulder.abduction`, handbook);
     add(`${side}LowerArm`, "flexion", `arms.${side}.elbow.flexion`, measured);
     add(`${side}LowerArm`, "twist", `arms.${side}.forearm.pronation`, measured);
     add(`${side}Hand`, "flexion", `arms.${side}.wrist.flexion`, handbook);
+    add(`${side}ThumbMetacarpal`, "abduction", `arms.${side}.hand.thumb.cmcAbduction`,
+      "Hendriks et al. 2020, Supplementary Digital Content 1, added thumb abduction");
+    add(`${side}ThumbProximal`, "flexion", `arms.${side}.hand.thumb.mcpFlexion`, handbook);
+    add(`${side}ThumbDistal`, "flexion", `arms.${side}.hand.thumb.ipFlexion`, handbook);
     add(`${side}UpperLeg`, "flexion", `legs.${side}.hip.flexion`, measured);
     add(`${side}UpperLeg`, "abduction", `legs.${side}.hip.abduction`, handbook);
     add(`${side}LowerLeg`, "flexion", `legs.${side}.knee.flexion`, measured);
