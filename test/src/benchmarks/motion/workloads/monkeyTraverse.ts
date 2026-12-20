@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -8,7 +7,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -22,6 +20,7 @@ import { strict as assert } from "node:assert";
 
 import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
 import type { MotionObservation } from "./MotionObservation";
+import { worldJoint } from "./worldJoint";
 
 /** Cross a level rope and continue directly from a four-limb suspension. */
 export async function monkeyTraverse(observe: MotionObservation): Promise<void> {
@@ -177,12 +176,12 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     const actor = result.value.performers[0]!;
     assert.ok(actor.bones);
     observe("bones", [filmSecond, side], actor.bones);
-    return { bones: actor.bones, frames: actor.frames };
+    return actor;
   }
-  const shown = (time: number): IAutoMovieResolvedBones => sample(time).bones;
+  const shown = (time: number) => sample(time);
   const feet = {
-    leftFoot: AutoMovieGeometryBoneIndex.leftToes,
-    rightFoot: AutoMovieGeometryBoneIndex.rightToes,
+    leftFoot: "leftToes" as const,
+    rightFoot: "rightToes" as const,
   };
   const hands = ["leftHand", "rightHand"] as const;
   const hooks = ["leftFoot", "rightFoot"] as const;
@@ -260,10 +259,10 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
       );
   }
   const final = shown(resumed.interval.start);
-  const left = final[feet.leftFoot]!.worldPosition;
-  const right = final[feet.rightFoot]!.worldPosition;
-  const hips = final[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
-  const head = final[AutoMovieGeometryBoneIndex.head]!.worldPosition;
+  const left = worldJoint(final, feet.leftFoot).position;
+  const right = worldJoint(final, feet.rightFoot).position;
+  const hips = worldJoint(final, "hips").position;
+  const head = worldJoint(final, "head").position;
   check(
     Math.abs(left.x - right.x) > tolerance,
     "the feet share a terminal station",
@@ -306,7 +305,7 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     "the continuation places a contact away from the rope");
 
     const seam = shown(resumed.interval.start);
-    const incoming = sample(resumed.interval.start, "left").bones;
+    const incoming = sample(resumed.interval.start, "left");
     const subframe = 1 / (32 * 30);
     const around = [
       shown(resumed.interval.start - subframe),
@@ -320,16 +319,17 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
       "leftToes",
       "rightToes",
     ] as const) {
-      const index = AutoMovieGeometryBoneIndex[bone];
+      const at = worldJoint(seam, bone);
+      const from = worldJoint(incoming, bone);
       check(
-        AutoMovieGeometryVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
+        AutoMovieGeometryVector3.distance(at.position, from.position) <= tolerance,
         `${bone} shifts at the join`,
       );
-      check(AutoMovieGeometryQuaternion.angle(seam[index]!.worldRotation, incoming[index]!.worldRotation) <=
+      check(AutoMovieGeometryQuaternion.angle(at.rotation, from.rotation) <=
         5 * AutoMovieGeometryQuaternion.DEG2RAD,
         `${bone} turns at the join`);
       for (const nearby of around)
-        check(AutoMovieGeometryVector3.distance(seam[index]!.worldPosition, nearby[index]!.worldPosition) <= 0.005,
+        check(AutoMovieGeometryVector3.distance(at.position, worldJoint(nearby, bone).position) <= 0.005,
           `${bone} jumps within ${subframe} s of the join`);
     }
     const continuity = compiler.motion.continuity(
@@ -424,10 +424,10 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     part: typeof hands[number] | typeof hooks[number],
     t: number,
   ): IAutoMovieVector3 {
-    const { bones, frames } = sample(offset + t);
+    const actor = sample(offset + t);
     return part === "leftHand" || part === "rightHand"
-      ? frames[part === "leftHand" ? 0 : 1]!.world.translation
-      : bones[feet[part]]!.worldPosition;
+      ? actor.frames[part === "leftHand" ? 0 : 1]!.world.translation
+      : worldJoint(actor, feet[part]).position;
   }
 
   function distanceToLine(point: IAutoMovieVector3): number {

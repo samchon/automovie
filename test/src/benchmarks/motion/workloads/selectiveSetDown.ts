@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
@@ -20,7 +19,6 @@ import type {
   IAutoMovieMotionHumanSelectiveSetDown,
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,6 +34,7 @@ import assert from "node:assert/strict";
 
 import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
 import type { MotionObservation } from "./MotionObservation";
+import { worldJoint } from "./worldJoint";
 
 type Prop = IAutoMovieMotionPerformance.IProp;
 
@@ -136,24 +135,17 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     assert.deepEqual(custody(selected, t), [table]);
   }
 
-  function bones(t: number): IAutoMovieResolvedBones {
+  function shown(t: number) {
     const actor = sample(performance, t);
     assert.ok(actor.bones);
     observe("bones", [params.performer, t], actor.bones);
-    return actor.bones;
+    return actor;
   }
-  const entryFeet: IAutoMovieResolvedBones = bones(action.entry);
+  const entryFeet = shown(action.entry);
   for (const t of [retainedGrip, selectedGrip, settled, released]) {
-    const shown: IAutoMovieResolvedBones = bones(t);
-    for (const index of [
-      AutoMovieGeometryBoneIndex.leftFoot,
-      AutoMovieGeometryBoneIndex.rightFoot,
-    ])
-      sameFrame(
-        AutoMovieGeometryRigidTransform.bone(shown[index]!),
-        AutoMovieGeometryRigidTransform.bone(entryFeet[index]!),
-        millimetre,
-      );
+    const actor = shown(t);
+    for (const foot of ["leftFoot", "rightFoot"] as const)
+      sameFrame(worldJoint(actor, foot), worldJoint(entryFeet, foot), millimetre);
   }
   function inHand(
     side: "leftHand" | "rightHand",
@@ -161,7 +153,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     t: number,
   ): IAutoMovieRigidTransform {
     return AutoMovieGeometryRigidTransform.prepareRelative(
-      AutoMovieGeometryRigidTransform.bone(bones(t)[AutoMovieGeometryBoneIndex[side]]!),
+      worldJoint(shown(t), side),
     )(prop);
   }
   sameFrame(shownRetained(retainedGrip - step), retained.frame, millimetre);
@@ -203,9 +195,7 @@ function placeDice(compiler: AutoMovieCompiler, observe: MotionObservation): voi
     released,
     end - step,
   ]) {
-    const thumbFrame = AutoMovieGeometryRigidTransform.bone(
-      bones(t)[AutoMovieGeometryBoneIndex[thumbBone]]!,
-    );
+    const thumbFrame = worldJoint(shown(t), thumbBone);
     assert.ok(
       thumbGaps.every((gap) => gap(thumbFrame, tabletop.frame) >= 0),
       `the opposite hand's thumb clears the bench at ${t.toFixed(3)} s`,
