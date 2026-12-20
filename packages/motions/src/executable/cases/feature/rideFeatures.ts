@@ -18,14 +18,15 @@ export function rideFeatures(input?: {
   /** Straight leg covering the ride, metres. */
   length: number;
   sit: Pick<Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0], "descent" | "forward" | "settle">;
+  mount: Pick<AutoMovieMotionHumanVehicleRiding.IMountSeated, "leave" | "transfer" | "dwell" | "lift">;
   approach: number;
 }): readonly IMotionFeatureCase[] {
   const staging = () => need(input,
-      "Ride needs motorcycle measurements, path length, seating phases and grip approach.");
+    "Ride needs motorcycle measurements, path length, seating phases, peg transfer times and lift, and grip approach.");
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return [{
     name: "ride-motorcycle-seated",
-    location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 27, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 28, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get placement(): NonNullable<IMotionFeatureCase["placement"]> {
       const { motorcycle, seed, length } = staging();
@@ -69,28 +70,45 @@ export function rideFeatures(input?: {
       };
     },
     get composition() {
-      const { sit, approach } = staging();
+      const { sit, mount, approach } = staging();
+      const supports = {
+        on: "bike", seat: "seat",
+        feet: { left: "leftFootrest", right: "rightFootrest" },
+      };
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "sit",
-          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 75, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 80, column: 11 },
           ...AutoMovieMotionHumanEveryday.sit({ ...sit, seat: { type: "site", entity: "bike", site: "seat" }, hold: 0.25 }),
         })
         .play({
+          id: "mountSeated",
+          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 85, column: 11 },
+          ...AutoMovieMotionHumanVehicleRiding.mountSeated({
+            ...mount, ...supports, flanks: { left: "leftFlank", right: "rightFlank" },
+          }),
+        })
+        .play({
           id: "rideSeated",
-          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 80, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 92, column: 11 },
           ...AutoMovieMotionHumanVehicleRiding.rideSeated({
-            on: "bike",
+            ...supports,
             duration: 10,
             approach,
             posture: "astride", share: 0,
-            seat: "seat",
             hands: { left: "leftGrip", right: "rightGrip" },
-            feet: { left: "leftFootrest", right: "rightFootrest" },
           }),
         });
     },
     promises: [
+      {
+        type: "order",
+        instants: [
+          { type: "event", subject: "a", action: "sit", event: "end" },
+          { type: "event", subject: "a", action: "mountSeated", event: "land" },
+          { type: "event", subject: "a", action: "rideSeated", event: "gripsHeld" },
+        ],
+      },
       {
         type: "travel",
         point: { type: "joint", subject: "a", bone: "hips" },
