@@ -30,7 +30,6 @@ export function preparePropSites(
     if (result.value.sphere) spheres.set(id, result.value.sphere);
   }
   const declarations = [...props];
-  const pairs = new Set(props.flatMap(({ mate }) => mate?.type === "socket" ? [mate.carrier, mate.blade] : []));
   const participants = new Map<string, Prop>();
   const sites = new Map<string, Map<string, Frame>>();
   const apertures = new Map<string, { width: number; height: number }>();
@@ -51,7 +50,7 @@ export function preparePropSites(
         { type: "performance", id: selection.id }, { type: "prop", id }] };
     const available = request.model.product(model, { type: "affordances" });
     if (!available.success) return available;
-    if (pairs.has(id)) participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
+    participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
       affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
     const frames = new Map<string, Frame>();
     for (const item of available.value) {
@@ -86,5 +85,5 @@ export function preparePropSites(
     for (const item of staged.carrier.affordances!)
       if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
   }
-  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures } };
+  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants } };
 }

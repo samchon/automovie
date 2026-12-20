@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeFlower, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import { nclose, qclose, vclose } from "@automovie/config";
 
 import type {
   IAutoMovieCompilerLocation,
@@ -564,6 +565,9 @@ test("wear seats a piece on the named body segment", (): void => {
   assert.ok(head.success && shin.success, JSON.stringify([head, shin]));
   assert.ok(head.value.seat !== undefined && shin.value.seat !== undefined);
   assert.notDeepEqual(head.value.seat, shin.value.seat);
+  // The analytic fixture puts the knee at 0.50 m and the ankle at 0.09 m.
+  const { x, y, z } = shin.value.seat.position;
+  assert.ok(nclose(Math.hypot(x, y, z), 0.205));
 });
 
 /** A hip carrier hangs at the chosen hip and height, clear of the pelvis. */
@@ -581,6 +585,8 @@ test("hang places a carrier at the wearer's authored hip and height", (): void =
   assert.ok(high.success && low.success, JSON.stringify([high, low]));
   assert.ok(high.value.seat !== undefined && low.value.seat !== undefined);
   assert.notDeepEqual(high.value.seat, low.value.seat);
+  assert.ok(nclose(high.value.seat.position.y, 0.04));
+  assert.ok(nclose(low.value.seat.position.y, -0.02));
 });
 
 function stageProp(
@@ -619,8 +625,17 @@ test("sheathe seats a blade in the carrier and reports the staged pair", (): voi
     { performance: { type: "performance", id: "seat", location, performers: [], props: [carrier, blade] } },
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  assert.equal(moved.value.sheath?.carrier, "scabbard");
-  assert.equal(moved.value.sheath?.blade, "sword");
+  const { sheath: staging, seat } = moved.value;
+  assert.ok(staging && seat);
+  assert.equal(staging.sheath.carrier, "scabbard");
+  assert.equal(staging.sheath.blade, "sword");
+  assert.equal(staging.carrier.subject, "scabbard");
+  assert.equal(staging.blade.subject, "sword");
+  assert.equal(staging.blade.mounted?.prop, "scabbard");
+  assert.equal(staging.blade.mounted?.point, staging.sheath.seat);
+  assert.ok(vclose(seat.position, ZERO));
+  assert.ok(qclose(seat.rotation, { x: 1, y: 0, z: 0, w: 0 }));
+  assert.ok(nclose(staging.carrier.points[staging.sheath.entry]!.point.y, 0.82));
 });
 
 /** A line movement carries its rope radius, color and places between two targets. */

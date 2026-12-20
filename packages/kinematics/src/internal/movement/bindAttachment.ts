@@ -10,6 +10,7 @@ import type {
 
 import { retainedPropsOf } from "../performance/retainedProps";
 import { rigsOf } from "../performance/retainedRigs";
+import { stageSheath } from "../performance/stageSheath";
 import { wearerSeat } from "../performance/wearerSeat";
 import { movementFinding } from "./movementFinding";
 import { prepareDrawn } from "./prepareDrawn";
@@ -27,20 +28,35 @@ export function bindAttachment(
       errors: [movementFinding(occurrence, axis, value, reason)] } };
   }
   if (movement.type === "mate") {
-    const performance = readPerformance?.();
     const seat = movement.seat;
+    const performance = readPerformance?.(seat.type === "hip"
+      ? { performers: [seat.wearer], shapes: [seat.wearer] }
+      : seat.type === "segment" ? {
+        performers: [seat.wearer],
+        frames: [{ performer: seat.wearer, type: "joint", path: [seat.bone] }],
+        measures: [{ subject: seat.wearer, names: seat.bone === "head" ? ["stature"]
+          : seat.bone === "leftHand" || seat.bone === "rightHand" ? ["hand"] : [] }],
+      } : undefined);
     if (!performance) return refuse("seat", seat.type, "A mate needs a performance with the named participants.");
     const props = retainedPropsOf(performance);
     if (seat.type === "socket") {
-      const staged = props?.sheaths?.get(seat.blade);
+      let staged = props?.sheaths?.get(seat.blade);
       const pair = props?.declarations.find((item) => item.id === seat.blade)?.mate;
-      const frame = props?.sites.get(seat.carrier)?.get(staged?.sheath.seat ?? "");
-      if (!staged || !frame || pair?.type !== "socket" || pair.carrier !== seat.carrier ||
+      if (!pair) {
+        const blade = props?.participants?.get(seat.blade);
+        const carrier = props?.participants?.get(seat.carrier);
+        if (!blade || !carrier || blade === carrier || blade.held || blade.mounted || blade.worn || blade.fixed ||
+          props?.declarations.some(({ mate }) => mate?.type === "socket" && mate.carrier === seat.carrier))
+          return refuse("seat.blade", seat.blade, "The socket needs a free blade and a distinct unoccupied carrier.");
+        staged = stageSheath(carrier, blade, seat) ?? undefined;
+      } else if (pair.type !== "socket" || pair.carrier !== seat.carrier ||
         pair.mouth !== seat.mouth || pair.tip !== seat.tip || pair.handle !== seat.handle ||
         pair.clearance !== seat.clearance)
         return refuse("seat.blade", seat.blade, "The performance has no matching staged blade.");
+      const frame = staged?.carrier.affordances?.find((site) => site.id === staged?.sheath.seat)?.frame;
+      if (!staged || !frame) return refuse("seat.blade", seat.blade, "The blade cannot be seated in this carrier.");
       return { type: "movement", occurrence, value: { success: true,
-        value: { bodies: [], seat: structuredClone(frame), sheath: staged } } };
+        value: { bodies: [], seat: structuredClone({ position: frame.translation, rotation: frame.rotation }), sheath: staged } } };
     }
     const rig = rigsOf(performance)?.get(seat.wearer);
     if (!rig) return refuse("seat.wearer", seat.wearer, "The wearer needs a prepared rig.");
