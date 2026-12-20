@@ -22,6 +22,7 @@ import type {
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult,
   IAutoMovieImportedNodeMotionProps,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieJointAxes,
   IAutoMovieLookAt,
   IAutoMovieLowerWaterFeature,
@@ -41,6 +42,7 @@ import type {
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalPlaybackError,
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
@@ -277,6 +279,35 @@ export interface IAutoMovieCompilerMotion {
     interval?: IAutoMovieMotionInterval,
   ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieCompilerFinding, null>;
 
+  /**
+   * Project an existing report onto the film's performer paths and clock.
+   *
+   * Supply a report for the displayed interval. Subtract the performance
+   * second at the opening frame (zero by default) from timed findings.
+   * Preserve untimed findings and refuse missing paths without resampling.
+   */
+  humanInspection(
+    report: IAutoMovieMotionHumanVerdicts.IReport,
+    performers: readonly IAutoMovieMotionHumanVerdicts.IPerformer[],
+    start?: number,
+  ): IAutoMovieResult<
+    Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">,
+    IAutoMovieCompilerFinding,
+    null
+  >;
+
+  /**
+   * Measure sampled penetration of selected body segments.
+   *
+   * Split the interval into ceil(duration × frame rate) equal steps. Read
+   * both endpoints and each additional in-range instant once. Refuse missing
+   * colliders or poses. These maxima do not bound motion between samples.
+   */
+  penetration(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IPenetration,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IDepths, IAutoMovieCompilerFinding, null>;
+
   /** Bind externally recorded particles to panel charts without running a cloth solve. */
   garment(
     input: IAutoMovieCompilerMotion.IGarment,
@@ -368,6 +399,28 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Body segments and a rigid probe carried by a prop on the same clock. */
+  export interface IPenetration {
+    readonly subject: string;
+    /** Nonempty selection of the performer's own bones, excluding descendants unless named. */
+    readonly bones: readonly AutoMovieHumanoidBone[];
+    readonly prop: string;
+    /** Shape in the named prop's local frame. */
+    readonly shape: IAutoMoviePhysicalShape;
+    readonly interval: IAutoMovieMotionInterval;
+    readonly rate: IAutoMovieProductionFrameRate;
+    /** Additional performance seconds, including off-grid action keys. */
+    readonly instants: readonly number[];
+  }
+
+  /** Worst sampled depths in metres, zero for separated or touching shapes. */
+  export interface IDepths {
+    /** Eligible self-collision pairs with at least one selected bone. */
+    readonly self: number;
+    /** Selected segments against the moving rigid probe. */
+    readonly rigid: number;
+  }
+
   /** Recorded particle positions with independent drawing vertices at chart seams. */
   export interface IGarment
     extends Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut" | "material"> {
