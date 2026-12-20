@@ -18,6 +18,7 @@ export type * from "./IAutoMovieGarmentPattern";
 export type * from "./IAutoMovieGarmentProduct";
 export type * from "./IAutoMovieGarmentRim";
 export type * from "./IAutoMovieGarmentSeam";
+export type * from "./IAutoMovieGarmentMeasurements";
 export type * from "./IAutoMovieGarmentSection";
 export type * from "./IAutoMovieGarmentSectionHeight";
 export type * from "./IAutoMovieGarmentSectionMeasure";

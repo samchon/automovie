@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "..";
@@ -41,6 +42,11 @@ export interface IAutoMovieCompilerModel {
   tangents(
     request: IAutoMovieCompilerModel.ITangents,
   ): IAutoMovieResult<Float32Array, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Resolve polygon sections from measured bind bones without constructing a skin. */
+  rings(
+    bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+  ): IAutoMovieResult<IAutoMovieCompilerModel.IRings, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /** Verify the preparation identity and encode the skin with its supplied skeleton. */
   encodeSkin(
@@ -152,6 +158,17 @@ export declare namespace IAutoMovieCompilerModel {
     readonly force: number;
   }
 
+  /** Neutral sections in the bind frame, retaining the bone of each module. */
+  export interface IRings {
+    readonly modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[];
+    /**
+     * Permitted surface compression in metres.
+     *
+     * @minimum 0
+     */
+    readonly give: number;
+  }
+
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
     Name extends "anthropometry" | "measure" | "skeleton" | "jointTable" | "polygon" | "kinematics" | "control"
@@ -160,7 +177,7 @@ export declare namespace IAutoMovieCompilerModel {
         ? IAutoMovieCompilerModel.IInput<"skin">
         : Name extends "cut"
           ? IAutoMovieCompilerModel.IInput<"garment">
-          : Name extends "wearer" | "section" | "layers" | "fit" | "dressed"
+          : Name extends "wearer" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
             ? IAutoMovieCompilerModel.IInput<"dressing">
             : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 

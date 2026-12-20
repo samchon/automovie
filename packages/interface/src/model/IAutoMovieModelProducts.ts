@@ -1,6 +1,11 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentSection, IAutoMovieGarmentStretchFit } from "../garment";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentMeasurements,
+  IAutoMovieGarmentSection,
+  IAutoMovieGarmentStretchFit,
+} from "../garment";
 import type { IAutoMovieRigidTransform } from "../geometry";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
@@ -111,6 +116,8 @@ export interface IAutoMovieModelProducts {
 
   /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
   readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
+  /** Measure the neutral surface before cutting any layer. Refuse missing landmarks. */
+  readonly garmentMeasurements: IAutoMovieGarmentMeasurements;
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
