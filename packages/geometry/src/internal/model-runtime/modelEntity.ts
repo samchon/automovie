@@ -25,34 +25,38 @@ export function modelEntity(
   input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
   assembly: ReturnType<typeof modelJoints>, moments: IModelRecord["moments"],
   solids: ReadonlyMap<string, readonly IAutoMoviePhysicalShape[]>,
-): IAutoMovieEntity {
+): Pick<IAutoMovieEntity, "sites"> & { entity: IAutoMovieEntity | null } {
   const { joints, frames, owners, affordances } = assembly;
   const root: string = input.entity?.root ?? "root";
   if (frames.has(root) || (input.entity?.root !== undefined && owners.has(root)))
     throw new RangeError(`Entity root ${root} must be fixed and distinct from joint ids`);
   const rest: IAutoMovieTransform = input.entity?.root === undefined ? identity() : layout.anchor({ part: root });
   const local: Map<string, IAutoMovieTransform> = new Map([[root, invertFrame(rest)]]);
+  const sites: IAutoMovieEntity["sites"] = [];
+  const requested: boolean = !!input.entity || !!input.runningGear || joints.some((joint) => joint.kind === "ball");
   const bones: IAutoMovieArticulatedRig.IBone[] = [{ bone: root, parent: null, rest, joint: { type: "fixed" } }];
   const contacts = new Map(affordances.map((a) => [a.id, a]));
   for (const joint of joints) {
     const frame = frames.get(joint.id)!;
     local.set(joint.id, invertFrame(frame));
-    bones.push({ bone: joint.id, parent: joint.parent ?? root,
+    if (requested) bones.push({ bone: joint.id, parent: joint.parent ?? root,
       rest: joint.parent === null && input.entity?.root !== undefined ? compose(local.get(root)!, frame) : joint.rest,
       joint: motion(joint, contacts.get(joint.id)) });
   }
   const entity: IAutoMovieEntity = {
     id: input.id, rig: { id: input.id, bones }, profile: input.entity?.profile ?? null,
-    bodies: [], effectors: [], sites: [], slots: [],
+    bodies: [], effectors: [], sites, slots: [],
   };
   for (const site of affordances) {
     const link: string = frames.has(site.id) ? site.id : site.rides ?? root;
     const inverse = local.get(link);
     if (!inverse) throw new RangeError(`Missing carrier ${link} of ${site.id}`);
     entity.sites.push({ id: site.id, link, affordance: { ...site, frame: compose(inverse, site.frame) } });
+    if (!requested) continue;
     const slot = slotOf(site);
     if (slot) entity.slots.push(slot);
   }
+  if (!requested) return { sites, entity: null };
   const parents = new Map(bones.map(({ bone, parent }) => [bone, parent]));
   const names: Set<string> = new Set();
   for (const { at, chain, optional, ...spec } of input.entity?.effectors ?? []) {
@@ -102,7 +106,7 @@ export function modelEntity(
       body.shapes.push({ ...shape, transform: move(shape.transform) });
     entity.bodies.push(body);
   }
-  return entity;
+  return { sites, entity };
 
   function motion(joint: IAutoMovieModelProducts.IJoint, site?: IAutoMovieAffordance): IAutoMovieJoint {
     const first = joint.axes[0]!;

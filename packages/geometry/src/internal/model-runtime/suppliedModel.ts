@@ -85,6 +85,7 @@ export function suppliedModel(
   };
   const { id: _id, ...content } = scene;
   return { key: digest({ content, runningGear }), scene: { ...scene, affordances }, model, features,
-    joints, links: Object.fromEntries(links), solids: Object.fromEntries(solids), contacts: [],
+    joints, sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
+    links: Object.fromEntries(links), solids: Object.fromEntries(solids), contacts: [],
     moments: {}, ...(runningGear ? { runningGear } : {}) };
 }

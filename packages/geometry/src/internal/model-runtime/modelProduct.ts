@@ -23,7 +23,7 @@ export function modelProduct(
     case "scene": return scene;
     case "contacts": return record.contacts;
     case "affordances": return model.affordances;
-    case "sites": return model.entity?.sites ?? [];
+    case "sites": return record.sites;
     case "entity": return model.entity;
     case "properties": return model.properties;
     case "masses": return model.masses;

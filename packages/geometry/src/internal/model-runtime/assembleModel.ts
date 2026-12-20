@@ -96,7 +96,7 @@ export function assembleModel(
   );
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
-  const entity = input.entity || input.runningGear ? modelEntity(input, layout, pieces, assembly, moments, solids) : null;
+  const { entity, sites } = modelEntity(input, layout, pieces, assembly, moments, solids);
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images: [...input.images],
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
@@ -122,7 +122,7 @@ export function assembleModel(
   const { id: _id, entity: _entity, ...content } = model;
   const rig = entity ? { bones: entity.rig.bones, profile: entity.profile, effectors: entity.effectors } : null;
   const mechanism = input.runningGear ? { vehicle: input.runningGear } : {};
-  return { key: digest({ content, rig, joints, features, solids, ...mechanism }), ...mechanism, model, scene, joints, contacts, features,
+  return { key: digest({ content, rig, joints, features, solids, ...mechanism }), ...mechanism, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {

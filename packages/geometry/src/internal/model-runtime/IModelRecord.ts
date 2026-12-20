@@ -11,6 +11,7 @@ export interface IModelRecord {
   readonly features: IAutoMovieModelProducts["features"];
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
   readonly joints: IAutoMovieModelProducts["joints"];
+  readonly sites: IAutoMovieModelProducts["sites"];
   readonly contacts: IAutoMovieModelProducts["contacts"];
   readonly links: Readonly<Record<string, string>>;
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;

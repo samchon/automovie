@@ -15,6 +15,7 @@ import { dot, length, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 import { modelAttempt } from "./modelAttempt";
+import { modelCavity } from "./modelCavity";
 import { modelCrossings } from "./modelCrossings";
 import { modelDirection } from "./modelDirection";
 import { modelGap } from "./modelGap";
@@ -180,6 +181,10 @@ export function modelReader(
               indexed.set(i, row);
             }
             if (!row.spans.length) {
+              if (request.geometry === "solids") {
+                if (request.parts !== null) throw new RangeError(`Missing collider on ${part.id}`);
+                continue;
+              }
               const [a, b] = partSpan(part.geometry, frame, request.along);
               min = Math.min(min, a);
               max = Math.max(max, b);
@@ -202,7 +207,9 @@ export function modelReader(
           return { type: "span", span: modelSpan(line, posed) };
         }
         case "broken": return splitModel(record, posed, request.hit);
-        case "cavity": throw new RangeError("Uncertified cavity transfer");
+        case "cavity":
+          if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
+          return modelCavity(record, posed, resolved, request);
       }
     }
   }

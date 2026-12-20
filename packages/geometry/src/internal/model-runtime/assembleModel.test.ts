@@ -1,4 +1,4 @@
-import type { IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { serialize } from "node:v8";
@@ -290,4 +290,41 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   assert.ok(motion.success && model.success);
   assert.ok(Math.abs(motion.value.parts[0]!.transform!.translation.z + 0.75) < 1e-12);
   assert.deepEqual(motion.value.parts[0]!.transform, model.value.parts[0]!.transform);
+});
+
+test("a transfer tests the full convex path, even when both endpoints miss a closing door", (): void => {
+  const record = compile({ ...panel, sites: [...panel.sites, {
+    id: "shelf", kind: "cavity", width: 1, height: 2, depth: 1, retention: "lid-closed", gate: "hinge",
+    at: { part: null, offset: { x: 1, z: -2 } },
+  }] });
+  const reader = modelReader(record, { tables: ["cavity"], sites: ["shelf"] });
+  const pose = { rotation: identity().rotation, position: { x: 0, y: 0.25, z: 0 } };
+  const request = {
+    type: "cavity", state: {}, id: "shelf", transfer: { x: 0, y: 0, z: 4 },
+    load: { id: "ball", pose, shapes: [{ kind: "sphere", radius: 0.25, id: "rubber", material: "rubber",
+      transform: { position: identity().translation, rotation: identity().rotation } }] },
+  } satisfies IAutoMovieModelCavityRequest;
+  const [fits, blocked, clear, wide] = reader.batch([
+    { ...request, transfer: null }, request, { ...request, state: { hinge: [90] } },
+    { ...request, transfer: null, load: { ...request.load, pose: { ...pose, position: { x: 1, y: 0.25, z: 1 } } } },
+  ]);
+  assert.ok(fits.success && !blocked.success && clear.success && !wide.success);
+  assert.deepEqual(fits.value.room, { width: 0.25, depth: 0.25, height: 1.5 });
+  assert.deepEqual(wide.errors.map((item) => item.segments.at(-1)), ["width", "depth"]);
+});
+
+test("physical extent excludes decorative geometry and names a missing collider", (): void => {
+  const record = compile({ ...panel, parts: [...panel.parts,
+    { id: "mark", drawn: true, shape: { type: "sphere", radius: 4 } }] });
+  assert.equal(record.model.entity, null);
+  assert.equal(record.sites.find((site) => site.id === "pull")!.link, "hinge");
+  const reader = modelReader(record, { tables: ["extent"], sites: [] });
+  const request = { type: "extent", state: {}, parts: null, along: { x: 1, y: 0, z: 0 } } as const;
+  const [mixed, solid, missing] = reader.batch([
+    request, { ...request, geometry: "solids" }, { ...request, geometry: "solids", parts: ["leaf", "mark"] },
+  ]);
+  assert.ok(mixed.success && solid.success && !missing.success);
+  assert.equal(mixed.value.max, 4);
+  assert.equal(solid.value.max, 2);
+  assert.match(missing.errors[0]!.reason, /mark/);
 });
