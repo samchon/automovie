@@ -114,9 +114,9 @@ export function prepareMotionCaptureCases(
     case "reaction-sweep":
       return reactionCases(MotionBodies.SWEEP);
     case "handling-grasp":
-      return handlingCases("grasp");
+      return handlingCases("grasp", undefined, only);
     case "handling-grasp-sweep":
-      return handlingCases("grasp", MotionBodies.SWEEP);
+      return handlingCases("grasp", MotionBodies.SWEEP, only);
     case "striking":
       return strikingCases(undefined, only);
     case "striking-jab-cover":
