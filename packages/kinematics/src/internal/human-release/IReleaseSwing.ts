@@ -9,5 +9,5 @@ export interface IReleaseSwing {
   readonly delivery: number;
   readonly time: number;
   readonly velocity: Vector;
-  position(second: number): Vector;
+  readonly point: Vector;
 }

@@ -140,7 +140,7 @@ export function releaseSwing(
   };
   const stop: number = Math.min(end, row.interval.end);
   const track: IGoalTrack = {
-    performer, action, limb: `${side}Arm`, held: prop, start, end: stop,
+    performer, action, limb: `${side}Arm`, held: prop, start, end: stop, regularAt: time,
     at(at, owner) {
       const t = at.filmSecond;
       if (t < start || t > stop) return { success: true, value: null };
@@ -161,6 +161,6 @@ export function releaseSwing(
     },
   };
   return { success: true, value: {
-    track, prop, centre, time, delivery, velocity, position: (second: number): Vector => delivered(second).position,
+    track, prop, centre, time, delivery, velocity, point: to,
   } };
 }
