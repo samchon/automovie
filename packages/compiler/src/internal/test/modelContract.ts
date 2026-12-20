@@ -1,11 +1,13 @@
 import type {
   IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieHumanInput,
   IAutoMovieHumanPose,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelReader,
+  IAutoMovieModelPhysics,
   IAutoMovieModelPoseRequest,
   IAutoMovieModelSpanRequest,
   IAutoMovieMotionPerformance,
@@ -76,7 +78,7 @@ const height = { dimension: "height", location } as const;
 const tee = {
   type: "model", id: "tee", name: "tee", location, draw, physics: null,
   parts: [{
-    id: "profile", location, drawn: true, shape: {
+    id: "profile", drawn: true, shape: {
       type: "revolution", segments: 16,
       profile: [
         { x: 0.002, y: { operator: "-", left: height, right: 0.003, location } },
@@ -121,3 +123,37 @@ if (result.success) {
     }
   }
 }
+
+declare const material: IAutoMovieModelPhysics;
+declare const coefficient: number;
+const wheel: IAutoMovieModelDraw<"diameter" | "radius"> = {
+  family: "wheel",
+  units: { diameter: "m", radius: "m" },
+  bands: {
+    diameter: { rows: { first: { diameter: 1 }, second: { diameter: 2 } },
+      dimension: "diameter", unit: "m", source: "wheel sizes" },
+  },
+  laws: { radius: { operator: "/", left: { dimension: "diameter" }, right: 2 } },
+};
+compiler.model.product({
+  ...rim, draw: wheel,
+  physics: { ...material, drag: { coefficient, area: { type: "circle", diameter: { dimension: "diameter" } } } },
+}, { type: "drag" });
+declare const pattern: IAutoMovieGarmentDeclaration;
+const patternFigures: readonly IAutoMovieGarmentDeclaration.IFigure[] = [
+  { id: "drop", value: 0.2 },
+  { id: "lean", value: { type: "product", values: [{ type: "tan", degrees: 6 }, "drop"] } },
+  { id: "width", value: { type: "sum", values: ["lean", "drop"] } },
+  { id: "limit", value: { type: "leastBy", values: [
+    { by: "width", value: "drop" }, { by: "drop", value: "lean" },
+  ] } },
+];
+compiler.model.product({ ...pattern, figures: patternFigures }, { type: "cut" });
+// @ts-expect-error A named figure cannot dispatch an arbitrary calculation.
+({ type: "evaluate", values: ["drop"] } satisfies IAutoMovieGarmentDeclaration.Formula);
+const layers: IAutoMovieDressing["layers"] = [{ ...garment, color: "#124155" }];
+const wearerProduct: ReturnType<AutoMovieCompiler["model"]["product"]> =
+  compiler.model.product({ ...dressing, layers }, { type: "layers" });
+if (!wearerProduct.success)
+  for (const error of wearerProduct.errors)
+    if (error.kind === "stretch") [error.segments, error.expected];

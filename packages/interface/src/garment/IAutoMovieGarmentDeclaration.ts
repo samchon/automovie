@@ -1,3 +1,9 @@
+import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
+import type { IAutoMovieGarmentLeastBy } from "./IAutoMovieGarmentLeastBy";
+import type { IAutoMovieGarmentMost } from "./IAutoMovieGarmentMost";
+import type { IAutoMovieGarmentProduct } from "./IAutoMovieGarmentProduct";
+import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
+import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieGarmentSection } from "./IAutoMovieGarmentSection";
@@ -84,11 +90,20 @@ export namespace IAutoMovieGarmentDeclaration {
     /** @minLength 1 */
     readonly id: string;
 
-    readonly value: Formula;
+    readonly value: IAutoMovieGarmentDeclaration.Formula;
   }
 
-  /** A literal, an earlier figure or a required wearer measurement in metres. */
-  export type Formula = number | string | ISectionMeasure;
+  /** Resolve references to earlier figures. Refuse a missing value or nonfinite result. */
+  export type Formula =
+    | number
+    | string
+    | IAutoMovieGarmentDeclaration.ISectionMeasure
+    | IAutoMovieGarmentSum
+    | IAutoMovieGarmentProduct
+    | IAutoMovieGarmentLeast
+    | IAutoMovieGarmentMost
+    | IAutoMovieGarmentLeastBy
+    | IAutoMovieGarmentTangent;
 
   /** Refuse a missing section instead of estimating a girth from a size label. */
   export interface ISectionMeasure {

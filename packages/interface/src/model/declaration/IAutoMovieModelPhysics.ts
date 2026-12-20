@@ -82,12 +82,27 @@ export interface IAutoMovieModelPhysics {
   restitution?: number;
 
   /** Air drag in flight; none when absent. */
-  drag?: IAutoMovieBodyDrag;
+  drag?: IAutoMovieModelPhysics.IDrag;
 
   /** How it ends a flight against what it strikes. */
   outcome?: IAutoMovieBodyContact;
 }
 export namespace IAutoMovieModelPhysics {
+  /** A measured reference area or a circular section of the declared diameter. */
+  export interface IDrag extends Omit<IAutoMovieBodyDrag, "area"> {
+    readonly area: number | IAutoMovieModelPhysics.ICircle;
+  }
+
+  export interface ICircle {
+    readonly type: "circle";
+    /**
+     * Cross-section diameter in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly diameter: number;
+  }
+
   /** A mass measured along a bar, kilograms per metre. */
   export interface IMassPerMetre {
     /**

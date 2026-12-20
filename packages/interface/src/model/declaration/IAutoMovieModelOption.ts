@@ -1,5 +1,7 @@
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
+import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 
 /**
@@ -18,7 +20,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
    * Dimensions only this option has, or ranges that replace the shared ones. An
    * author value for a dimension that only another option has is refused.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * Ranges this option allows within those that stand once every option is
@@ -29,7 +31,10 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   narrows?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
 
   /** Laws of this option's own, as a species' mass; they replace shared ones. */
-  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
+  laws?: Readonly<Partial<Record<
+    Dimension,
+    IAutoMovieModelLaw<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+  >>>;
 
   /** Choices that exist only under this option, by axis. */
   choices?: Readonly<Record<string, IAutoMovieModelChoice<Dimension>>>;

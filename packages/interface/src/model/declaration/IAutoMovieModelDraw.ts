@@ -2,6 +2,8 @@ import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelConstraint } from "./IAutoMovieModelConstraint";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
+import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
 
@@ -37,7 +39,7 @@ export interface IAutoMovieModelDraw<
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
   /** Ranges every variant shares. */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * Ranges of author values that are never drawn. A dimension has a limit or a
@@ -58,7 +60,10 @@ export interface IAutoMovieModelDraw<
    * figure of the same dimension wins over its law, and an author value for a
    * dimension its law decides is refused.
    */
-  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
+  laws?: Readonly<Partial<Record<
+    Dimension,
+    IAutoMovieModelLaw<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+  >>>;
 
   /**
    * Rows that couple dimensions; a row with an absent dimension, or one a law
