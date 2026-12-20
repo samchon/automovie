@@ -1,23 +1,18 @@
-import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieError,
-  IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanBonePlacement,
   IAutoMovieModelPart,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
-  IAutoMoviePose,
-  IAutoMovieRigidTransform,
+  IAutoMoviePerformanceReader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanVerdicts,
-} from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundRefusal } from "../../playground/package/playgroundRefusal";
@@ -29,9 +24,11 @@ import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroun
 import type { IPlaygroundVerdicts } from "../../playground/structures/IPlaygroundVerdicts";
 import { SceneTrack } from "../../scenes/SceneTrack";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import { FILM_FPS } from "../FILM_FPS";
 import type { ITake } from "../structures/ITake";
 import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
+import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
@@ -43,10 +40,10 @@ export namespace TakeCompute {
 
   /**
    * An optional observation of the build, frame and packing stages of this
-   * take. The human performance is available for character compositions.
+   * take. The performance reader is available for character compositions.
    */
   export type Observe = (
-    performance: AutoMovieMotionHumanPerformance | undefined,
+    performance: IAutoMoviePerformanceReader | undefined,
     preparationMs: number,
     samplingMs: number,
     packingMs: number,
@@ -55,9 +52,9 @@ export namespace TakeCompute {
   /** Last stage entered, even if no take or final timings are returned. */
   export type Enter = (stage: "preparation" | "recording" | "assembly") => void;
 
-  /** Reuse a prepared performance and its findings on a later verdict request. */
+  /** Reuse a prepared performance reader and its findings on a later verdict request. */
   export type Retain = (
-    performance: AutoMovieMotionHumanPerformance,
+    performance: IAutoMoviePerformanceReader,
     warnings: readonly IAutoMovieError[],
   ) => void;
 
@@ -91,9 +88,9 @@ export namespace TakeCompute {
   type Recorder = (fps: number) => ITake | IRefusedTake;
 
   /**
-   * The last prepared performance, held for a verdict request on the
-   * same composition. Build-time callers already receive a performance through
-   * their observer and do not retain it between takes.
+   * The last prepared audit-ready performance, held for a verdict request on
+   * the same composition. Playback takes omit shapes and mass unless verdicts
+   * request them on demand.
    */
   let last: IRetainedPerformance | null = null;
 
@@ -106,13 +103,6 @@ export namespace TakeCompute {
       const made: ITake | IRefusedTake = compute(
         request.composition,
         request.preview === true,
-        undefined,
-        (performance, warnings): void => {
-          last = {
-            key: JSON.stringify(request.composition),
-            result: { success: true, value: performance, warnings },
-          };
-        },
       )(request.fps);
       return "track" in made
         ? { kind: "take", take: made }
@@ -272,6 +262,7 @@ export namespace TakeCompute {
         composition,
         oceans,
         sample,
+        true,
       );
       warnings.push(...(result.warnings ?? []));
       const preparationWarnings: number = warnings.length;
@@ -280,7 +271,8 @@ export namespace TakeCompute {
         if (!preview) return settle(refuse(errors, warnings, replay()));
       }
       const built = result.value;
-      const duration: number = built.performance.end;
+      if (built === null) return settle(refuse(errors, warnings, replay()));
+      const duration: number = built.performance.interval.end;
       const objects: IPlaygroundComposition.IObject[] = (composition.objects ?? []).filter(
         (object: IPlaygroundComposition.IObject): boolean => built.models.has(object.subject),
       );
@@ -297,19 +289,18 @@ export namespace TakeCompute {
       const textileSource = textileSetup?.value;
       if (errors.length > 0 && objects.length === 0 && built.figures.length === 0)
         return settle(refuse(errors, warnings, replay()));
-      const displays: IAutoMovieHumanCanonicalBody.IDisplay[] = built.figures.map(({ display }) => display());
-      const poses: ((t: number) => IAutoMoviePose)[] = built.figures.map(
-        (figure: PlaygroundPerformance.IFigure): ((t: number) => IAutoMoviePose) =>
-          built.performance.pose(figure.subject),
-      );
       const props = objects.map(({ subject }) => subject);
       const subjects = [...built.figures.map(({ subject }) => subject), ...props];
-      const figureOrders: string[][] = displays.map(({ bones }) => bones.map(({ bone }) => bone));
+      const figureOrders: string[][] = built.figures.map((figure): string[] => {
+        if (figure.bones === undefined)
+          throw new Error(`Missing polygon bind for ${figure.subject}.`);
+        return figure.bones.map(({ bone }) => bone);
+      });
       // Custody spans are read once per preparation, independent of any rate.
       // A reader that throws refuses the take with its reason, as any
       // preparation failure does.
       const attachments: SceneTrack.IAttachment[] =
-        prepareTakeAttachments(built.performance, built.figures.map(({ subject }) => subject), props, displays);
+        prepareTakeAttachments(built.performance, built.figures, props);
       // The first recording that reaches an ocean prepares its law; a later
       // recording samples the same prepared law at its own frame times.
       const waterLaws: PreparedWater[] = [];
@@ -343,10 +334,34 @@ export namespace TakeCompute {
           const { orders, packed, packedMs, end } = SceneTrack.record(
             lastFrame + 1,
             (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
-              textiles?.sample(seconds);
+              const frameSample = built.performance.read({ filmSecond: seconds });
+              for (const warning of frameSample.warnings ?? [])
+                sample(PlaygroundConstraintRefusal.sampled(warning, "performance", seconds));
+              if (!frameSample.success) {
+                for (const error of frameSample.errors)
+                  sample(PlaygroundConstraintRefusal.sampled(error, "performance", seconds));
+                throw new Error(frameSample.errors.map((error) => error.reason).join("\n"));
+              }
+              textiles?.sample(seconds, frameSample.value.effects);
               if (oceans.size > 0) waterTimes.push(seconds);
+              const byId = new Map(
+                frameSample.value.performers.map((actor) => [actor.id, actor]),
+              );
+              const figurePlacements: SceneTrack.IPlacement[][] = built.figures.map(
+                (figure: PlaygroundPerformance.IFigure): SceneTrack.IPlacement[] => {
+                  const polygon: readonly IAutoMovieHumanBonePlacement[] | null | undefined =
+                    byId.get(figure.subject)?.polygon;
+                  if (polygon === null || polygon === undefined)
+                    throw new Error(`Missing polygon placements for ${figure.subject} at ${seconds} s.`);
+                  return polygon.map((placement) => ({
+                    bone: placement.bone,
+                    position: { ...placement.position },
+                    rotation: { ...placement.rotation },
+                  }));
+                },
+              );
               return [
-                ...displays.map((display, index) => display.posed(poses[index]!(seconds))),
+                ...figurePlacements,
                 ...readers.map((read) => read(seconds)),
               ];
             },
@@ -393,12 +408,13 @@ export namespace TakeCompute {
             objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
           );
           const figures: ITake.IFigure[] = built.figures.map(
-            (figure: PlaygroundPerformance.IFigure, index: number): ITake.IFigure => ({
+            (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
               subject: figure.subject,
               body: figure.body,
-              bones: displays[index]!.bones,
-              ...(fitted.has(figure.subject)
-                ? { measure: PlaygroundBodies.get(figure.body).body.measure }
+              // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
+              bones: structuredClone([...figure.bones!]),
+              ...(fitted.has(figure.subject) && figure.measure !== undefined
+                ? { measure: figure.measure }
                 : {}),
             }),
           );
@@ -474,15 +490,27 @@ export namespace TakeCompute {
   ) => (seconds: number) => SceneTrack.IPlacement[] {
     return (object: IPlaygroundComposition.IObject) => {
       const subject: string = object.subject;
-      const propAt: (t: number) => IAutoMovieRigidTransform =
-        performance.prop(subject);
-      const stateAt: (t: number) => Record<string, number> =
-        performance.state(subject);
+      const propAt = (filmSecond: number): IAutoMovieRigidTransform => {
+        const res = performance.prop(subject, { filmSecond });
+        for (const warning of res.warnings ?? [])
+          observe(PlaygroundConstraintRefusal.sampled(warning, subject, filmSecond));
+        if (!res.success) {
+          for (const error of res.errors)
+            observe(PlaygroundConstraintRefusal.sampled(error, subject, filmSecond));
+          throw new Error(res.errors.map((error) => error.reason).join("\n"));
+        }
+        return res.value;
+      };
+      const stateAt = (filmSecond: number): Record<string, number> => {
+        const res = performance.propPose(subject, { filmSecond });
+        if (!res.success) return {};
+        return { ...res.value.travels };
+      };
       const ride: playgroundVehicleTrajectory.ITrajectory | undefined = trajectories.get(subject);
       const poseAt: playgroundVehicleTrajectory.ITrajectory["model"] | undefined =
         ride?.linkParts === undefined ? undefined : ride.model;
       const driven: boolean =
-        Object.keys(stateAt(performance.end)).length !== 0;
+        Object.keys(stateAt(performance.interval.end)).length !== 0;
       const model: SceneArchetype.Model | null = driven || poseAt !== undefined
         ? models.get(subject) ?? null
         : null;
@@ -539,9 +567,10 @@ export namespace TakeCompute {
   /**
    * Read the physical verdicts for a composition.
    *
-   * The inspection samples the whole film.
+   * Requests shapes and mass on demand and inspects the whole film through the
+   * compiler's `humanVerdicts` query.
    *
-   * @param composition The composition, built again unless it matches the last performance.
+   * @param composition The composition, built with audit demand unless it matches the last retained reader.
    * @returns The report and findings. A refused preparation can retain the
    *   report for its admitted performers.
    */
@@ -551,15 +580,48 @@ export namespace TakeCompute {
     const key: string = JSON.stringify(composition);
     if (last?.key !== key) {
       last = null;
-      const prepared = PlaygroundPerformance.prepare(composition);
-      const performance: AutoMovieMotionHumanPerformance = prepared.value.performance;
-      if (!prepared.success && performance.performers.length === 0)
+      const people: string[] = composition.performers.map(({ subject }) => subject);
+      const prepared = PlaygroundPerformance.prepare(
+        composition,
+        undefined,
+        undefined,
+        false,
+        { keypoints: people, shapes: people, mass: people },
+      );
+      if (prepared.value === null)
         return { ...prepared, value: null };
-      last = { key, result: { ...prepared, value: performance } };
+      const performance: IAutoMoviePerformanceReader = prepared.value.performance;
+      if (!prepared.success && prepared.value.figures.length === 0)
+        return { ...prepared, value: null };
+      last = {
+        key,
+        result: prepared.success
+          ? { success: true, value: performance, warnings: prepared.warnings }
+          : { success: false, value: performance, errors: prepared.errors, warnings: prepared.warnings },
+      };
     }
     const prepared: IRetainedPerformance["result"] = last.result;
-    const report: IAutoMovieMotionHumanVerdicts.IReport =
-      AutoMovieMotionHumanVerdicts.read(prepared.value);
+    const compiler = new AutoMovieCompiler();
+    let audited: ReturnType<AutoMovieCompiler["motion"]["humanVerdicts"]>;
+    try {
+      audited = compiler.motion.humanVerdicts(
+        prepared.value,
+        { numerator: FILM_FPS, denominator: 1 },
+      );
+    } finally {
+      compiler.close();
+    }
+    const warnings: readonly IAutoMovieError[] = [
+      ...(prepared.warnings ?? []),
+      ...(audited.warnings ?? []),
+    ];
+    if (!audited.success) {
+      const errors: readonly IAutoMovieError[] = prepared.success
+        ? audited.errors
+        : [...prepared.errors, ...audited.errors];
+      return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
+    }
+    const report: IAutoMovieMotionHumanVerdicts.IReport = audited.value;
     const errors: readonly IAutoMovieError[] = prepared.success
       ? report.errors ?? []
       : [...prepared.errors, ...(report.errors ?? [])];
@@ -567,7 +629,7 @@ export namespace TakeCompute {
       clean: report.clean && errors.length === 0,
       text: !prepared.success && report.clean
         ? "Physical bounds read for the admitted performers."
-        : AutoMovieMotionHumanVerdicts.describe(report),
+        : describeHumanVerdicts(report),
       findings: report.findings.map(
         (
           finding: IAutoMovieMotionHumanVerdicts.IFinding,
@@ -578,10 +640,9 @@ export namespace TakeCompute {
       ),
       ...(report.errors === undefined ? {} : { errors: report.errors }),
     };
-    const warnings: readonly IAutoMovieError[] | undefined = prepared.warnings;
     return errors.length === 0
-      ? { success: true, value, warnings }
-      : { success: false, value, errors, warnings };
+      ? { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) }
+      : { success: false, value, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   }
 
   /** Convert a failed preparation or structural exception to an editor refusal. */
@@ -609,66 +670,46 @@ export namespace TakeCompute {
    * inside its span.
    */
   function timeline(
-    performance: AutoMovieMotionHumanPerformance,
+    performance: IAutoMoviePerformanceReader,
     figures: readonly PlaygroundPerformance.IFigure[],
     end?: number,
   ): IPlaygroundTimeline {
     function span(
-      segment: IAutoMovieMotionHumanSegment,
-      overlay: boolean,
+      action: IAutoMoviePerformanceReader.IAction,
     ): IPlaygroundTimeline.ISpan {
       return {
-        name: segment.name,
-        id: segment.id,
-        from: segment.entryTime,
-        to: end === undefined ? segment.end : Math.min(segment.end, end),
-        overlay,
-        events: segment.motion.events
+        name: action.program,
+        id: action.action,
+        from: action.entry,
+        to: end === undefined ? action.interval.end : Math.min(action.interval.end, end),
+        overlay: action.overlay !== null,
+        events: action.events
           .map(
             (event): IPlaygroundTimeline.IEvent => ({
               name: event.name,
-              seconds: segment.offset + event.time,
+              seconds: event.filmSecond,
             }),
           )
           .filter(
             (event: IPlaygroundTimeline.IEvent): boolean =>
-              event.seconds >= segment.entryTime - 1e-9 &&
-              event.seconds <= segment.end + 1e-9 &&
+              event.seconds >= action.entry - 1e-9 &&
+              event.seconds <= action.interval.end + 1e-9 &&
               (end === undefined || event.seconds <= end),
           ),
       };
     }
 
-    // `overlays` exists only on releases whose chain has `over`.
-    const overlays:
-      | ((subject: string) => readonly IAutoMovieMotionHumanSegment[])
-      | undefined = (
-      performance as unknown as IOverlayReader
-    ).overlays;
     return {
-      duration: end ?? performance.end,
+      duration: end ?? performance.interval.end,
       tracks: figures.map(
         (
           performer: PlaygroundPerformance.IFigure,
         ): IPlaygroundTimeline.ITrack => ({
           subject: performer.subject,
-          spans: [
-            ...performance
-              .segments(performer.subject)
-              .map(
-                (s: IAutoMovieMotionHumanSegment): IPlaygroundTimeline.ISpan =>
-                  span(s, false),
-              ),
-            ...(overlays === undefined
-              ? []
-              : overlays
-                  .call(performance, performer.subject)
-                  .map(
-                    (
-                      s: IAutoMovieMotionHumanSegment,
-                    ): IPlaygroundTimeline.ISpan => span(s, true),
-                  )),
-          ].filter(({ from }) => end === undefined || from <= end),
+          spans: performance.actions
+            .filter((action) => action.performer === performer.subject)
+            .map(span)
+            .filter(({ from }) => end === undefined || from <= end),
         }),
       ),
     };
@@ -685,10 +726,6 @@ export namespace TakeCompute {
   type PreparedWater = ReturnType<typeof playgroundWaterLaw>;
   interface IRetainedPerformance {
     key: string;
-    result: IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieError>;
-  }
-
-  interface IOverlayReader {
-    overlays?: (subject: string) => readonly IAutoMovieMotionHumanSegment[];
+    result: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError>;
   }
 }

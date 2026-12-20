@@ -1,5 +1,10 @@
 import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
-import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieError,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResult,
+  IAutoMovieSoftBodySurface,
+} from "@automovie/interface";
 
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
@@ -15,23 +20,24 @@ export function prepareTakeTextiles(
   built: PlaygroundPerformance.IBuilt,
   objects: readonly IPlaygroundComposition.IObject[],
   garments: readonly IPlaygroundComposition.IGarment[],
-):IAutoMovieResult<ITextileSource, IAutoMovieError> {
+): IAutoMovieResult<ITextileSource, IAutoMovieError> {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
+  const readers = (built.textiles ?? []).flatMap(({ id: subject, soft }) => {
     if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
-    if ("type" in soft && soft.type !== "indexed-cloth") {
+    const domain = soft.type === "clothFollow" ? soft.cloth : soft;
+    if (domain.type !== "indexed-cloth" && domain.type !== "lattice") {
       errors.push(PlaygroundConstraintRefusal.finding(
-        subject, "soft", soft.type,
-        `The ${soft.type} declaration has no compiled surface for recording.`,
+        subject, "soft", domain.type,
+        `The ${domain.type} declaration has no compiled surface for recording.`,
         "Supply the compiled particle domain for this take.",
       ));
       return [];
     }
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const sewn: boolean = garments.some((garment) => garment.subject === subject);
-    const columns ="lattice" in soft ? soft.lattice.columns : undefined;
-    const cordRadius = columns === 1 ? soft.contact?.thickness : undefined;
+    const columns = domain.type === "lattice" ? domain.lattice.columns : undefined;
+    const cordRadius = columns === 1 ? domain.contact?.thickness : undefined;
     if (columns === 1 && cordRadius === undefined) {
       errors.push(PlaygroundConstraintRefusal.finding(
         subject, "soft.contact.thickness", cordRadius,
@@ -40,12 +46,13 @@ export function prepareTakeTextiles(
       ));
       return [];
     }
-    const prepared = built.performance.soft(subject);
-    warnings.push(...(prepared.warnings ?? []));
-    if (!prepared.success) errors.push(...prepared.errors);
-    const read = prepared.value;
-    if (read === null) return [];
-    const project = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(soft);
+    const probe = built.performance.soft(subject, { filmSecond: built.performance.interval.start });
+    warnings.push(...(probe.warnings ?? []));
+    if (!probe.success) {
+      errors.push(...probe.errors);
+      return [];
+    }
+    const project = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(domain);
     return [(): ITextileReader => {
       const track: ITake.ITextile = {
         subject,
@@ -59,9 +66,24 @@ export function prepareTakeTextiles(
       };
       return {
         track,
-        sample(seconds: number): void {
-          const step = Math.floor(seconds / soft.solver.fixedStepDuration);
-          const { mesh, ...surface } = project({ positions: read(seconds), step });
+        sample(
+          seconds: number,
+          effects?: readonly IAutoMoviePerformanceReader.IEffect[],
+        ): void {
+          const effect = effects?.find(
+            (candidate): candidate is Extract<IAutoMoviePerformanceReader.IEffect, { type: "cloth" }> =>
+              candidate.type === "cloth" && candidate.subject === subject,
+          );
+          let resolved: IAutoMovieSoftBodySurface;
+          if (effect !== undefined) resolved = effect.surface;
+          else {
+            const positions = built.performance.soft(subject, { filmSecond: seconds });
+            if (!positions.success)
+              throw new Error(positions.errors.map((error) => error.reason).join("\n"));
+            const step = Math.floor(seconds / domain.solver.fixedStepDuration);
+            resolved = project({ positions: [...positions.value], step });
+          }
+          const { mesh, ...surface } = resolved;
           if (track.frames.length === 0)
             track.topology = { indices: mesh.indices, uvs: mesh.uvs };
           track.frames.push({ ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } });
@@ -74,8 +96,11 @@ export function prepareTakeTextiles(
       const bound: ITextileReader[] = readers.map((bind) => bind());
       return {
         tracks: bound.map(({ track }) => track),
-        sample(seconds: number): void {
-          for (const reader of bound) reader.sample(seconds);
+        sample(
+          seconds: number,
+          effects?: readonly IAutoMoviePerformanceReader.IEffect[],
+        ): void {
+          for (const reader of bound) reader.sample(seconds, effects);
         },
       };
     },
@@ -93,10 +118,10 @@ interface ITextileSource {
 /** One textile's track and the reader that appends its frames. */
 interface ITextileReader {
   track: ITake.ITextile;
-  sample(seconds: number): void;
+  sample(seconds: number, effects?: readonly IAutoMoviePerformanceReader.IEffect[]): void;
 }
 
 interface ITextileSampler {
   tracks: ITake.ITextile[];
-  sample(seconds: number): void;
+  sample(seconds: number, effects?: readonly IAutoMoviePerformanceReader.IEffect[]): void;
 }

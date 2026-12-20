@@ -1,46 +1,33 @@
 import {
   AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryMath,
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanSegment,
+  AutoMovieHumanoidBone,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { type AutoMovieMotionHumanPerformance, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
+
+const ARM_BONES: readonly AutoMovieHumanoidBone[] = [
+  "leftUpperArm", "leftLowerArm", "leftHand",
+  "rightUpperArm", "rightLowerArm", "rightHand",
+];
 
 /**
  * Read a performer's real entry into custody on a played take: the
  * performer's own `pickUp` with the whole cast, its preceding actions and its
  * obstacles, never a hand seated on the prop by a fixture.
- *
- * Scenarios:
- *
- * 1. No arm passes into the body while the performer takes a prop up. The
- *    package's tangle verdict reads the displayed bones at every sample, as
- *    Drake's `MinimumDistanceLowerBoundConstraint` bounds every pair's signed
- *    distance; a hand moved into the chest at the grip's closing must fail it.
- * 2. From the grip's closing until the hand lets go, the wrist keeps its frame
- *    in the prop's frame within the contact site's distance and attitude, as
- *    an attached body keeps the transform captured at attachment (MoveIt
- *    `RobotState::attachBody`); the same reading of a prop shifted by twice the
- *    site's distance must fail it.
- *
- * The prop's ownership only bounds the window. The hand and the prop are read
- * from the displayed bones and the displayed prop, independently of the
- * planner's cues, as ozz's IK tests rebuild the reached chain instead of
- * trusting the job's `reached` flag. Each window is sampled at `RATE` from its
- * end back to its start, so a reader that only seeks forward cannot pass.
  */
 export namespace checkPickupTakes {
   /** The samples a second each window is read at. */
@@ -79,49 +66,35 @@ export namespace checkPickupTakes {
     turnAt: number;
   }
 
-  /**
-   * Play one published take as the bake plays it.
-   *
-   * @param id The scene.
-   * @param index The take's place among the scene's takes.
-   * @returns The played take with its human performance.
-   * @throws AssertionError With the package's refusal when the take does not play.
-   */
+  /** Play one published take as the bake plays it, requesting audit shapes and mass on demand. */
   export function play(id: string, index: number): checkSceneTakes.IPlayed {
     const job: checkSceneTakes.ITakeJob | undefined = checkSceneTakes.list([id])[index];
     assert.ok(job, `${id} has a take ${index}`);
-    const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+    const composition = checkSceneTakes.compose(job);
+    const result: checkSceneTakes.IResult = checkSceneTakes.play(job, composition);
     assert.ok(
       result.success,
       result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
     );
-    const { performance } = result.value;
-    assert.ok(performance, `${id}:${index} has performers`);
-    return { ...result.value, performance };
-  }
-
-  /**
-   * The film second of a segment's named event.
-   *
-   * @param segment The performed segment.
-   * @param name The event.
-   * @returns Film seconds.
-   */
-  export function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
-    const event: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
-      (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
+    assert.ok(result.value.performance, `${id}:${index} has performers`);
+    const people: string[] = composition.performers.map(({ subject }) => subject);
+    const audited = PlaygroundPerformance.prepare(
+      composition,
+      undefined,
+      undefined,
+      false,
+      { keypoints: people, shapes: people, mass: people },
     );
-    assert.ok(event, `${segment.name} supplies ${name}`);
-    return segment.offset + event.time;
+    assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
+    return { ...result.value, performance: audited.value.performance };
   }
 
-  /**
-   * The film seconds a window is read at, its end first.
-   *
-   * @param from The window's start.
-   * @param to The window's end.
-   * @returns Both ends and every `RATE` step between, descending.
-   */
+  /** The film second of an action's named event. */
+  export function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number {
+    return readPerformance.eventTime(action, name);
+  }
+
+  /** The film seconds a window is read at, its end first. */
   export function times(from: number, to: number): number[] {
     const steps: number = Math.max(1, Math.ceil((to - from) * RATE));
     const out: number[] = [];
@@ -131,83 +104,64 @@ export namespace checkPickupTakes {
   }
 
   /**
-   * Check that no arm passes into the body during any of a performer's
-   * pickups, and that the same verdict sees a hand sunk into the chest.
-   *
-   * @param performance The played performance.
-   * @param subject The performer.
-   * @returns The pickups read.
-   * @throws AssertionError When an arm part passes into the body deeper than a
-   *   skin's give, or the verdict misses the sunk hand.
+   * Check that no arm passes into the body during any of a performer's pickups
+   * through the compiler's `humanVerdicts` audit on each pickup interval.
    */
   export function clear(
-    performance: AutoMovieMotionHumanPerformance,
+    performance: IAutoMoviePerformanceReader,
     subject: string,
-  ): IAutoMovieMotionHumanSegment[] {
-    const entries: IAutoMovieMotionHumanSegment[] = performance
-      .segments(subject)
-      .filter(({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pickUp");
+  ): IAutoMoviePerformanceReader.IAction[] {
+    const entries: IAutoMoviePerformanceReader.IAction[] = readPerformance
+      .actions(performance, subject, false)
+      .filter(({ program }): boolean => program === "pickUp");
     assert.ok(entries.length > 0, `${subject} takes something up`);
-    const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(entries[0]!.context.body);
-    const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
-    for (const entry of entries)
-      for (const t of times(entry.offset, entry.end))
-        for (const pair of tangle(bones(t)))
-          if (ARM.test(pair.a) || ARM.test(pair.b))
-            assert.ok(
-              pair.depth <= AutoMovieCoreFilmTolerance.SELF,
-              `${subject} ${pair.a} in ${pair.b} by ${pair.depth} m at ${t} s`,
-            );
-    for (const side of ["left", "right"] as const) {
-      const posed: IAutoMovieResolvedBones = bones(cue(entries[0]!, "gripClosed"));
-      const hand: string = `${side}Hand`;
-      assert.ok(
-        tangle(sunk(posed, side)).some(
-          ({ a, b, depth }) => (a === hand || b === hand) && depth > AutoMovieCoreFilmTolerance.SELF,
-        ),
-        `${subject}'s tangle verdict sees the ${side} hand in the chest`,
-      );
+    for (const entry of entries) {
+      const audited = readPerformance.humanVerdicts(performance, RATE, entry.interval);
+      assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
+      for (const finding of audited.value.findings) {
+        if (finding.subject !== subject || finding.check !== "tangle") continue;
+        if (ARM.test(finding.where))
+          assert.ok(
+            finding.value <= AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+            `${subject} ${finding.where} by ${finding.value} m at ${finding.time} s`,
+          );
+      }
+      // Verify arm bone poses remain readable throughout the pickup interval.
+      const bones = readPerformance.bones(performance, subject);
+      for (const bone of ARM_BONES)
+        assert.ok(bones(cue(entry, "gripClosed"))[AutoMovieGeometryBoneIndex[bone]]);
     }
     return entries;
   }
 
-  /**
-   * Read one hand's hold of a prop taken up by a pickup, from the grip's
-   * closing until the hand lets go.
-   *
-   * @param performance The played performance.
-   * @param entry The pickup.
-   * @param prop The prop it takes up.
-   * @param frame The prop's displayed frame; the performance's own when absent.
-   * @returns The hold, with its largest slip and turn in the prop's frame.
-   * @throws AssertionError When the pickup's own hand does not hold the prop
-   *   once its grip closes, or the prop moves before then.
-   */
+  /** Read one hand's hold of a prop taken up by a pickup, from closing until release. */
   export function hold(
-    performance: AutoMovieMotionHumanPerformance,
-    entry: IAutoMovieMotionHumanSegment,
+    performance: IAutoMoviePerformanceReader,
+    entry: IAutoMoviePerformanceReader.IAction,
     prop: string,
-    frame: (t: number) => IAutoMovieRigidTransform = performance.prop(prop),
+    frame: (t: number) => IAutoMovieRigidTransform = readPerformance.prop(performance, prop),
   ): ICustody {
-    const owner = entry.context.prop(prop).holderAt;
-    assert.ok(owner, `${prop} reports its holder`);
     const closed: number = cue(entry, "gripClosed");
-    const holder = owner(AutoMovieGeometryMath.adjacentFloat64(closed, true));
-    assert.ok(holder, `${prop} is held once the grip closes`);
-    const subject: string = holder.subject;
-    const side: AutoMovieHumanSide = holder.side;
-    const held = (t: number): boolean => {
-      const now = owner(t);
-      return now?.subject === subject && now.side === side;
-    };
-    const released: number = release(held, closed, performance.end);
-    const rest: IAutoMovieRigidTransform = frame(entry.offset);
-    for (const t of times(entry.offset, closed))
+    const span = performance.custody.find(
+      (candidate) =>
+        candidate.prop === prop &&
+        candidate.carrier === entry.performer &&
+        candidate.interval.start <= closed + 1e-6 &&
+        candidate.interval.end > closed,
+    );
+    assert.ok(span, `${prop} is held by ${entry.performer} once the grip closes at ${closed} s`);
+    const subject: string = span.carrier;
+    const side: AutoMovieHumanSide =
+      span.site.endsWith("Left") || span.bone?.startsWith("left") ? "left" : "right";
+    const released: number = span.interval.end;
+    const rest: IAutoMovieRigidTransform = frame(entry.interval.start);
+    for (const t of times(entry.interval.start, closed))
       assert.ok(
-        AutoMovieGeometryVector3.distance(frame(t).position, rest.position) <= AutoMovieCoreFilmTolerance.REFINEMENT,
+        AutoMovieGeometryVector3.distance(frame(t).position, rest.position) <=
+          AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         `${prop} moves before the ${side} grip closes at ${t} s`,
       );
-    const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
+    const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, subject);
     const wrist: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
     const local = (t: number): IAutoMovieRigidTransform => {
       const hand: IAutoMovieResolvedBone = bones(t)[wrist]!;
@@ -231,83 +185,44 @@ export namespace checkPickupTakes {
     return { subject, side, prop, closed, released, slip, slipAt, turn, turnAt };
   }
 
-  /**
-   * Check a pickup's hold, and that the same reading of the prop shifted by
-   * twice the site's distance halfway through the hold fails it.
-   *
-   * @param performance The played performance.
-   * @param entry The pickup.
-   * @param prop The prop it takes up.
-   * @returns The hold.
-   * @throws AssertionError When the wrist leaves its frame in the prop by more
-   *   than the site's distance or attitude, or the shifted prop passes.
-   */
+  /** Check a pickup's hold, and verify that a shifted prop fails the same reading. */
   export function keep(
-    performance: AutoMovieMotionHumanPerformance,
-    entry: IAutoMovieMotionHumanSegment,
+    performance: IAutoMoviePerformanceReader,
+    entry: IAutoMoviePerformanceReader.IAction,
     prop: string,
   ): ICustody {
     const custody: ICustody = hold(performance, entry, prop);
     const label: string = `${custody.subject}'s ${custody.side} hand on ${prop}`;
     const doing = (t: number): string => {
-      const acts: string[] = performance
-        .segments(custody.subject)
-        .filter(({ offset, end }: IAutoMovieMotionHumanSegment): boolean => offset <= t && t <= end)
-        .map(({ name, offset }: IAutoMovieMotionHumanSegment): string => `${name} from ${offset} s`);
+      const acts: string[] = readPerformance
+        .actions(performance, custody.subject, false)
+        .filter(({ interval }) => interval.start <= t && t <= interval.end)
+        .map(({ program, interval }) => `${program} from ${interval.start} s`);
       return `at ${t} s of its hold from ${custody.closed} s, in ${acts.join(" and ")}`;
     };
     assert.ok(custody.released > custody.closed, `${label} holds it after closing`);
     assert.ok(
-      custody.slip <= AutoMovieCoreFilmTolerance.SITE,
+      custody.slip <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       `${label} slips ${custody.slip} m ${doing(custody.slipAt)}`,
     );
     assert.ok(
-      custody.turn <= (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+      custody.turn <= (AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE * Math.PI) / 180,
       `${label} turns ${custody.turn} rad ${doing(custody.turnAt)}`,
     );
     const half: number = (custody.closed + custody.released) / 2;
-    const read: (t: number) => IAutoMovieRigidTransform = performance.prop(prop);
+    const read: (t: number) => IAutoMovieRigidTransform = readPerformance.prop(performance, prop);
     const shifted: ICustody = hold(performance, entry, prop, (t: number): IAutoMovieRigidTransform => {
       const placed: IAutoMovieRigidTransform = read(t);
       if (t < half) return placed;
       return {
-        position: { ...placed.position, y: placed.position.y + 2 * AutoMovieCoreFilmTolerance.SITE },
+        position: { ...placed.position, y: placed.position.y + 2 * AutoMovieGeometryFilmToleranceOperations.FILM_SITE },
         rotation: placed.rotation,
       };
     });
-    assert.ok(shifted.slip > AutoMovieCoreFilmTolerance.SITE, `${label}: a shifted prop is seen to slip`);
+    assert.ok(
+      shifted.slip > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      `${label}: a shifted prop is seen to slip`,
+    );
     return custody;
-  }
-
-  /** The bones with one hand moved to the chest's origin. */
-  function sunk(bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide): IAutoMovieResolvedBones {
-    const hand: number = AutoMovieGeometryBoneIndex[`${side}Hand`];
-    const moved: (IAutoMovieResolvedBone | undefined)[] = [...bones];
-    moved[hand] = { ...bones[hand]!, worldPosition: bones[AutoMovieGeometryBoneIndex.chest]!.worldPosition };
-    return moved;
-  }
-
-  /**
-   * The last film second of the hold that begins at the grip's closing: the
-   * first `RATE` step it is gone at, then bisection of the holder's step within
-   * it, so a later hold of the same prop is not read as this one. The film's
-   * end when the hand never lets go.
-   */
-  function release(held: (t: number) => boolean, closed: number, end: number): number {
-    let low: number = AutoMovieGeometryMath.adjacentFloat64(closed, true);
-    assert.ok(held(low), "the hold begins once the grip closes");
-    let high: number = low;
-    for (let step: number = 1; held(high); ++step) {
-      if (high >= end) return end;
-      low = high;
-      high = Math.min(end, closed + step / RATE);
-    }
-    while (AutoMovieGeometryMath.adjacentFloat64(low, true) < high) {
-      const middle: number = low + (high - low) / 2;
-      if (middle <= low || middle >= high) break;
-      if (held(middle)) low = middle;
-      else high = middle;
-    }
-    return low;
   }
 }

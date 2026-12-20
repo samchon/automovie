@@ -1,6 +1,5 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,6 +7,7 @@ import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkSledEffort } from "../../checks/checkSledEffort";
 import { checkVehicleScenes } from "../../checks/checkVehicleScenes";
+import { readPerformance } from "./readPerformance";
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -15,21 +15,7 @@ const PLAY: number = 600_000;
 /**
  * Loads taken up from the floor or the ground by the performers' own hands on
  * every listed take, with the whole cast, every preceding action and every
- * obstacle the scene stages. A floor load asks the hips to hinge before the
- * wrist reaches its handle; the hinge's result is read as the load leaving its
- * rest in the hand that took it.
- *
- * Scenarios:
- *
- * 1. Sled and carry, every take: the carrier takes both kettlebells up clear of
- *    her body, lifts each off the floor and keeps it in its hand until she sets
- *    it down; the sled check reads the published body combinations.
- * 2. Farmer's carry, every take: the athlete takes both kettlebells up clear of
- *    her body, lifts each off the floor and keeps both in hand to the end of
- *    the carry.
- * 3. Van and pickup with the bodies exchanged: both loaders take the case and
- *    the toolbox up clear of their bodies, lift them and keep them in hand to
- *    their set-downs, and the loading check reads the take.
+ * obstacle the scene stages.
  */
 describe("floor pickups of carried loads on the published takes", () => {
   for (const take of [0, 1, 2, 3])
@@ -45,7 +31,7 @@ describe("floor pickups of carried loads on the published takes", () => {
       const { performance } = checkPickupTakes.play("farmers-carry", take);
       const entries = checkPickupTakes.clear(performance, "ari");
       for (const custody of lifted(performance, entries, [["bellL", "left"], ["bellR", "right"]]))
-        assert.equal(custody.released, performance.end, `${custody.prop} is carried to the end`);
+        assert.equal(custody.released, performance.interval.end, `${custody.prop} is carried to the end`);
     });
 
   test("van-and-pickup take 2: both loaders lift the case and the toolbox and carry them to their set-downs", { timeout: PLAY }, () => {
@@ -53,8 +39,8 @@ describe("floor pickups of carried loads on the published takes", () => {
     for (const [subject, prop] of [["ann", "case"], ["ben", "toolbox"]] as const) {
       const entries = checkPickupTakes.clear(played.performance, subject);
       const [custody] = lifted(played.performance, entries, [[prop, "right"]]);
-      const placing = played.performance.segments(subject).find(({ name }) => name === "putDown");
-      assert.ok(placing && custody!.released > placing.offset, `${subject} carries the ${prop} into the set-down`);
+      const placing = readPerformance.actions(played.performance, subject, false).find(({ program }) => program === "putDown");
+      assert.ok(placing && custody!.released > placing.interval.start, `${subject} carries the ${prop} into the set-down`);
     }
     read(checkVehicleScenes, "van-and-pickup", 2, played);
   });
@@ -65,19 +51,19 @@ describe("floor pickups of carried loads on the published takes", () => {
  * site's distance by the pickup's `lifted` cue.
  */
 function lifted(
-  performance: AutoMovieMotionHumanPerformance,
-  entries: readonly IAutoMovieMotionHumanSegment[],
+  performance: IAutoMoviePerformanceReader,
+  entries: readonly IAutoMoviePerformanceReader.IAction[],
   loads: readonly (readonly [prop: string, side: "left" | "right"])[],
 ): checkPickupTakes.ICustody[] {
   assert.equal(entries.length, loads.length, "one pickup a load");
   return loads.map(([prop, side], index) => {
-    const entry: IAutoMovieMotionHumanSegment = entries[index]!;
+    const entry: IAutoMoviePerformanceReader.IAction = entries[index]!;
     const custody: checkPickupTakes.ICustody = checkPickupTakes.keep(performance, entry, prop);
     assert.equal(custody.side, side, `${prop} is held by the ${side} hand`);
-    const frame = performance.prop(prop);
-    const rest: number = frame(entry.offset).position.y;
+    const frame = readPerformance.prop(performance, prop);
+    const rest: number = frame(entry.interval.start).position.y;
     const up: number = frame(checkPickupTakes.cue(entry, "lifted")).position.y;
-    assert.ok(up > rest + AutoMovieCoreFilmTolerance.SITE, `${prop} rises ${up - rest} m off its rest`);
+    assert.ok(up > rest + AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${prop} rises ${up - rest} m off its rest`);
     return custody;
   });
 }

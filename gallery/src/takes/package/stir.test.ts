@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../../scenes/SceneTake";
 import { SCENES_LABOUR } from "../../scenes/data/SCENES_LABOUR";
+import { readPerformance } from "./readPerformance";
 
 /** Read the kitchen's original acquisition and first stir before frame packing. */
 function kitchen(index: number = 0) {
@@ -15,27 +16,27 @@ function kitchen(index: number = 0) {
   const built = PlaygroundPerformance.prepare({
     ...cast,
     performers: [{ ...kat, actions: kat.actions.slice(0, 2) }],
-  });
+  }, undefined, undefined, true);
   assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
-  const { performance, figures, models } = built.value;
-  const arm = figures[0]!.display();
-  const pose = performance.pose("kat");
-  const tip = performance.site("spoon", "face");
-  const grip = performance.site("spoon", "grip");
-  const spoon = performance.prop("spoon");
+  const { performance, models } = built.value;
+  const pose = readPerformance.pose(performance, "kat");
+  const tip = readPerformance.site(performance, "spoon", "face");
+  const grip = readPerformance.site(performance, "spoon", "grip");
+  const spoon = readPerformance.prop(performance, "spoon");
   const handle = models.get("spoon")!.affordances!.find(({ id }) => id === "grip")!;
   const radius = handle.aperture! / 2;
   const length = handle.frame.translation.y + handle.length! / 2;
-  const [pickup, stir] = performance.segments("kat");
+  const [pickup, stir] = readPerformance.actions(performance, "kat", false);
   assert.ok(pickup && stir);
-  assert.equal(stir.entryTime, pickup.end);
-  const event = (name: string) =>
-    stir.offset + stir.motion.events.find((e) => e.name === name)!.time;
-  const floor = performance.site("pan", "inside")(stir.entryTime).value!.position;
-  const rim = performance.site("pan", "rim")(stir.entryTime).value!.position;
+  assert.equal(stir.entry, pickup.interval.end);
+  const event = (name: string) => readPerformance.eventTime(stir, name);
+  const floor = readPerformance.prop(performance, "pan", "inside")(stir.entry).position;
+  const rim = readPerformance.prop(performance, "pan", "rim")(stir.entry).position;
   const width = models.get("pan")!.affordances!.find(({ id }) => id === "inside")!.width!;
   function read(t: number) {
-    const hand = arm.posed(pose(t)).find(({ bone }) => bone === "rightHand")!;
+    const polygon = readPerformance.subject(performance, "kat", t).polygon;
+    assert.ok(polygon, `polygon placements at ${t} s`);
+    const hand = polygon.find(({ bone }) => bone === "rightHand")!;
     // Undo the display's X/Z reflection and invert the hand rotation.
     const { position: p, rotation: q } = hand;
     const socket = grip(t);
@@ -68,7 +69,7 @@ function kitchen(index: number = 0) {
   return {
     read, floor, rim, width,
     deviation: (t: number) => pose(t).joints.find(({ bone }) => bone === "rightHand")!.abduction ?? 0,
-    from: stir.entryTime, to: stir.end, ready: event("ready"), recover: event("recover"),
+    from: stir.entry, to: stir.interval.end, ready: event("ready"), recover: event("recover"),
   };
 }
 

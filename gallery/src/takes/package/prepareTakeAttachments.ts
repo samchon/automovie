@@ -1,44 +1,65 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieHumanCanonicalBody } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 
+import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { SceneTrack } from "../../scenes/SceneTrack";
 
 /** Keep exact custody boundaries independently of the packed frame clock. */
 export function prepareTakeAttachments(
-  performance: AutoMovieMotionHumanPerformance,
-  figures: readonly string[],
+  performance: IAutoMoviePerformanceReader,
+  figures: readonly PlaygroundPerformance.IFigure[],
   props: readonly string[],
-  displays: readonly IAutoMovieHumanCanonicalBody.IDisplay[],
 ): SceneTrack.IAttachment[] {
   const out: SceneTrack.IAttachment[] = [];
   for (const [index, prop] of props.entries()) {
-    const spans = performance.propAttachments(prop);
+    const spans = performance.custody.filter((span) => span.prop === prop);
     if (spans.length === 0) continue;
-    const read = performance.prop(prop);
+    const read = (filmSecond: number): SceneTrack.ITransform => {
+      const placed = performance.prop(prop, { filmSecond });
+      if (!placed.success)
+        throw new Error(placed.errors.map((error) => error.reason).join("\n"));
+      return placed.value;
+    };
     let prior: SceneTrack.IAttachment | undefined;
-    for (const { subject, start, end, bone, moving } of spans) {
-      const figure: number = figures.indexOf(subject);
+    for (const { carrier, interval: { start, end }, bone, moving } of spans) {
+      if (bone === null) continue;
+      const figure: number = figures.findIndex((entry) => entry.subject === carrier);
       if (figure === -1) continue;
-      const display = displays[figure]!;
-      const slot: number = display.bones.findIndex((entry) => entry.bone === bone);
-      if (slot === -1) throw new Error(`Missing display bone ${bone} on ${subject}`);
-      const pose = performance.pose(subject);
+      const bind = figures[figure]!.bones;
+      if (bind === undefined) throw new Error(`Missing polygon bind on ${carrier}`);
+      const slot: number = bind.findIndex((entry) => entry.bone === bone);
+      if (slot === -1) throw new Error(`Missing display bone ${bone} on ${carrier}`);
       function local(time: number, world: SceneTrack.ITransform): SceneTrack.ITransform {
         // The displayed joint can be offset from the carrier's rig origin.
         // Undo the display reflection and invert the joint in one step.
-        const { position: p, rotation: q } = display.posed(pose(time))[slot]!;
+        const sample = performance.read({ filmSecond: time });
+        if (!sample.success)
+          throw new Error(sample.errors.map((error) => error.reason).join("\n"));
+        const polygon = sample.value.performers.find(({ id }) => id === carrier)?.polygon;
+        const entry = polygon?.[slot];
+        if (entry === undefined)
+          throw new Error(`Missing polygon placement for ${carrier}.${bone} at ${time}`);
+        const { position: p, rotation: q } = entry;
         const inverse = { x: q.z, y: q.y, z: q.x, w: q.w };
         return {
-          position: AutoMovieGeometryQuaternion.rotateVector(inverse,
-            AutoMovieGeometryVector3.subtract(world.position, { x: p.z, y: p.y, z: p.x })),
+          position: AutoMovieGeometryQuaternion.rotateVector(
+            inverse,
+            AutoMovieGeometryVector3.subtract(world.position, { x: p.z, y: p.y, z: p.x }),
+          ),
           rotation: AutoMovieGeometryQuaternion.multiply(inverse, world.rotation),
         };
       }
       const closed = prior?.end === start ? prior.released : read(start);
       const released = read(end);
       prior = {
-        group: figures.length + index, figure, bone, reflected: true, start, end, closed, released,
+        group: figures.length + index,
+        figure,
+        bone,
+        reflected: true,
+        start,
+        end,
+        closed,
+        released,
         local: local(start, closed),
         ...(moving ? { final: local(end, released) } : {}),
       };

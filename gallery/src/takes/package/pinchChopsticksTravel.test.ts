@@ -1,14 +1,17 @@
-import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { AutoMovieMotionHumanObject, AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type { IAutoMovieAffordance, IAutoMovieMotionPerformance } from "@automovie/interface";
+import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { assert, test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
+import { playMovement } from "../../playground/package/playMovement";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneBuild } from "../../scenes/data/SceneBuild";
+import { readPerformance } from "./readPerformance";
 
 /**
  * The held chopsticks' pinch returns exactly to its rest.
@@ -25,24 +28,32 @@ import { SceneBuild } from "../../scenes/data/SceneBuild";
 test("the held chopsticks' pinch travel stays within its admitted interval at every film second", () => {
   const { act, person } = SceneBuild;
   const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-  const model = ArchetypeRegistry.build("createChopsticks", {});
-  const stock: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("sticks", model, ORIGIN);
-  const contacts: readonly IAutoMovieAffordance[] = stock.affordances!;
-  const grip: IAutoMovieAffordance = contacts.find(({ id }) => id === "grip")!;
-  const hinge: IAutoMovieAffordance = contacts.find(({ id }) => id === "pinch")!;
+  const model = ArchetypeRegistry.build("createChopsticks", { id: "sticks" });
+  const grip: IAutoMovieAffordance = model.affordance("grip");
+  const hinge: IAutoMovieAffordance = model.affordance("pinch");
   assert.ok(hinge.kind === "hinge" && hinge.travel !== undefined && hinge.travel > 0);
   const travel: number = hinge.travel;
-  const sticks: IAutoMovieMotionHumanProp = {
-    ...stock,
-    held: { subject: "a", side: "right", site: "grip" },
-    affordances: [...contacts, {
-      id: "indexPad",
-      kind: "surface",
-      frame: { translation: grip.frame.translation, rotation: ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 } },
-      extent: null,
-      rides: "pinch",
-    }],
+  const declaration = {
+    ...model.declaration,
+    id: "sticks",
+    affordances: [
+      ...(model.declaration.affordances ?? []),
+      {
+        id: "indexPad",
+        kind: "surface" as const,
+        frame: { translation: grip.frame.translation, rotation: ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 } },
+        extent: null,
+        rides: "pinch",
+      },
+    ],
   };
+  const sticks: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
+    id: "sticks",
+    location: playMovement.location,
+    subject: playMovement.reference("sticks"),
+    frame: ORIGIN,
+    held: { subject: "a", side: "right", site: "grip" },
+  });
   const composition: IPlaygroundComposition = {
     version: 3,
     seed: "pinchChopsticks",
@@ -54,40 +65,52 @@ test("the held chopsticks' pinch travel stays within its admitted interval at ev
   };
   const node = PlaygroundChain.build(composition);
   assert.ok(node.success, node.success ? undefined : JSON.stringify(node.errors));
-  const prepared = AutoMovieMotionHumanPerformance.prepare({
-    seed: composition.seed,
-    composition: node.value,
-    props: [sticks],
-    performers: [{
-      subject: "a",
-      body: PlaygroundBodies.get("m1").body,
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    }],
-  });
-  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-  const film: AutoMovieMotionHumanPerformance = prepared.value;
-  const segment = film.segments("a")[0]!;
-  assert.strictEqual(segment.name, "pinchChopsticks");
-  const at = (name: string): number =>
-    segment.offset + segment.motion.events.find((event) => event.name === name)!.time;
-  const read = film.state("sticks");
-  const pinch = (t: number): number => read(t).pinch ?? 0;
-  // The drive's four stops are the producer's own values, not near them.
-  const keys: readonly number[] = [segment.offset, at("pinched"), at("opening"), segment.end];
-  assert.deepEqual(keys.map(pinch), [0, travel, travel, 0]);
-  const times: number[] = [];
-  const frames: number = Math.ceil(film.end * 240);
-  for (let k: number = frames; k >= 0; --k) times.push(Math.min(film.end, k / 240));
-  for (const key of keys)
-    times.push(key, AutoMovieGeometryMath.adjacentFloat64(key, false), AutoMovieGeometryMath.adjacentFloat64(key, true));
-  for (const t of times) {
-    if (t < 0 || t > film.end) continue;
-    const value: number = pinch(t);
-    assert.ok(value >= 0 && value <= travel, `pinch ${value} at ${t} s`);
-    assert.ok(prepareGalleryModel.pose(model, { pinch: value }).success, `the hinge refuses ${value} at ${t} s`);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const replaced = compiler.replace([declaration]);
+    assert.ok(replaced.success, replaced.success ? undefined : JSON.stringify(replaced.errors));
+    const prepared = compiler.motion.prepare({
+      type: "performance",
+      id: "pinchChopsticks",
+      location: playMovement.location,
+      props: [sticks],
+      performers: [{
+        id: "a",
+        location: playMovement.location,
+        seed: composition.seed,
+        source: {
+          type: "spawn",
+          subject: PlaygroundBodies.source("m1", "a"),
+          frame: ORIGIN,
+        },
+        profile: { proficiency: { type: "level", level: "trained" } },
+        actions: node.value.get("a")?.actions ?? [],
+      }],
+    });
+    assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+    const film = prepared.value;
+    const action = readPerformance.actions(film, "a", false)[0]!;
+    assert.strictEqual(action.program, "pinchChopsticks");
+    const at = (name: string): number => readPerformance.eventTime(action, name);
+    const read = readPerformance.state(film, "sticks");
+    const pinch = (t: number): number => read(t).pinch ?? 0;
+    // The drive's four stops are the producer's own values, not near them.
+    const keys: readonly number[] = [action.interval.start, at("pinched"), at("opening"), action.interval.end];
+    assert.deepEqual(keys.map(pinch), [0, travel, travel, 0]);
+    const times: number[] = [];
+    const frames: number = Math.ceil(film.interval.end * 240);
+    for (let k: number = frames; k >= 0; --k) times.push(Math.min(film.interval.end, k / 240));
+    for (const key of keys)
+      times.push(key, AutoMovieGeometryMath.adjacentFloat64(key, false), AutoMovieGeometryMath.adjacentFloat64(key, true));
+    for (const t of times) {
+      if (t < 0 || t > film.interval.end) continue;
+      const value: number = pinch(t);
+      assert.ok(value >= 0 && value <= travel, `pinch ${value} at ${t} s`);
+      assert.ok(prepareGalleryModel.pose(model, { pinch: value }).success, `the hinge refuses ${value} at ${t} s`);
+    }
+    // The rounding the opening once ended on is the travel the hinge refuses.
+    assert.strictEqual(prepareGalleryModel.pose(model, { pinch: -2.842170943040401e-14 }).success, false);
+  } finally {
+    compiler.close();
   }
-  // The rounding the opening once ended on is the travel the hinge refuses.
-  assert.strictEqual(prepareGalleryModel.pose(model, { pinch: -2.842170943040401e-14 }).success, false);
 });

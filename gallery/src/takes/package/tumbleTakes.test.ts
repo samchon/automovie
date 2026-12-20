@@ -1,10 +1,11 @@
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader, IAutoMovieResolvedBones } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { SceneTrack } from "../../scenes/SceneTrack";
+import { readPerformance } from "./readPerformance";
 
 /** Samples a second searched for the inverted phase. */
 const RATE: number = 120;
@@ -42,7 +43,7 @@ describe("tumbles on every take", () => {
       const track: SceneTrack.IPrepared = SceneTrack.prepare(baked.track);
       let tumbles: number = 0;
       for (const [group, { subject }] of baked.timeline.tracks.entries()) {
-        const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
+        const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, subject);
         const performed = (time: number) => (bone: "leftFoot" | "rightFoot" | "hips"): number =>
           bones(time)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition.y;
         const decoded = (time: number) => {
@@ -50,11 +51,11 @@ describe("tumbles on every take", () => {
           return (bone: "leftFoot" | "rightFoot" | "hips"): number =>
             placements.find((placement) => placement.bone === bone)!.position.y;
         };
-        for (const segment of performance.segments(subject)) {
-          if (segment.name !== "tumble") continue;
+        for (const action of readPerformance.actions(performance, subject, false)) {
+          if (action.program !== "tumble") continue;
           ++tumbles;
-          const label: string = `${job.id}:${job.index} ${subject} tumble at ${segment.offset} s`;
-          const { offset, end }: IAutoMovieMotionHumanSegment = segment;
+          const label: string = `${job.id}:${job.index} ${subject} tumble at ${action.interval.start} s`;
+          const { start: offset, end }: IAutoMoviePerformanceReader.IAction["interval"] = action.interval;
           assert.ok(!inverted(performed(offset)), `${label} starts planted`);
           assert.ok(!inverted(performed(end)), `${label} ends planted`);
           let shown: boolean = false;
