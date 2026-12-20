@@ -14,8 +14,8 @@ const [shard, shards]: number[] = (process.env.MOTION_CASE_SHARD ?? "0/1")
   .split("/")
   .map(Number);
 
-describe("motion feature cases", () => {
-  const families = listMotionFeatureFamilies();
+describe("motion feature cases", async () => {
+  const families = await listMotionFeatureFamilies();
   const features: readonly IMotionFeatureCase[] = families.flatMap(
     ({ cases }) => cases,
   );

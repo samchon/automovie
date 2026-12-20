@@ -3,6 +3,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import { HumanPopulation } from "../population/HumanPopulation";
 import type { HumanPopulationEnds } from "../population/HumanPopulationEnds";
 import type { HumanPopulationSurvey } from "../population/HumanPopulationSurvey";
+import { CAPTURE_BODIES } from "./CAPTURE_BODIES";
 import { humanPolygonMan } from "./humanPolygonMan";
 
 /*
@@ -26,22 +27,7 @@ export namespace MotionBodies {
   /*
    * The sweep of population bodies every experiment runs across.
    */
-  export const SWEEP: readonly string[] = [
-    "f-small",
-    "f-minus-one",
-    "f-average",
-    "f-tall",
-    "f-long-legged",
-    "m-short",
-    "m-average",
-    "m-tall",
-    "m-large",
-    "m-short-legged",
-    "m-broad",
-    "m-narrow",
-    "m-long-armed",
-    "m-short-armed",
-  ];
+  export const SWEEP = CAPTURE_BODIES;
 
   /*
    * One ANSUR boundary person.

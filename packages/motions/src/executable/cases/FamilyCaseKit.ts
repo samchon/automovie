@@ -1,3 +1,4 @@
+import { refusedCapture } from "./refusedCapture";
 import { captureTimes } from "./captureTimes";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
@@ -214,20 +215,7 @@ export namespace FamilyCaseKit {
    * Parameter error: What the performance threw.
    * Returns: The case.
    */
-  export function refused(name: string, error: unknown): IMotionCaptureCase {
-    return {
-      name,
-      times: [{ time: 0, label: "refused" }],
-      performers: [],
-      verdicts: [
-        {
-          name: "planned",
-          passed: false,
-          detail: error instanceof Error ? error.message : String(error),
-        },
-      ],
-    };
-  }
+  export const refused = refusedCapture;
 
   /** Keep the exact findings when a case cannot produce a display. */
   export function declined(

@@ -83,14 +83,14 @@ export async function motionCapture(): Promise<void> {
     .join(";");
 
   // Names are checked now, so a bad name costs no browser; each case is built as the loop reaches it and dropped after.
-  const cases: Iterable<IMotionCaptureCase> = buildMotionCaptureCases(
+  const cases: AsyncIterable<IMotionCaptureCase> = buildMotionCaptureCases(
     names,
     only,
   );
 
   let failed: number = 0;
   if (verdicts) {
-    for (const [capture, built] of timed(cases))
+    for await (const [capture, built] of timed(cases))
       failed += report(capture, built);
     if (failed !== 0) process.exitCode = 1;
     return;
@@ -129,7 +129,7 @@ export async function motionCapture(): Promise<void> {
 
   // Process boundary: the capture host is closed whether the captures complete or fail.
   try {
-    for (const [capture, built] of timed(cases)) {
+    for await (const [capture, built] of timed(cases)) {
       failed += report(capture, built);
       if (capture.times.length === 0) continue;
       const drawing: number = performance.now();
@@ -274,11 +274,11 @@ type IMotionCaptureRequestInstant = { time: number };
  * Each case with the seconds its build took. The cases are built as the
  * iteration reaches them, so the time to take the next one is its build.
  */
-function* timed(
-  cases: Iterable<IMotionCaptureCase>,
-): Generator<[IMotionCaptureCase, string]> {
+async function* timed(
+  cases: AsyncIterable<IMotionCaptureCase>,
+): AsyncGenerator<[IMotionCaptureCase, string]> {
   let start: number = performance.now();
-  for (const capture of cases) {
+  for await (const capture of cases) {
     yield [capture, seconds(start)];
     start = performance.now();
   }

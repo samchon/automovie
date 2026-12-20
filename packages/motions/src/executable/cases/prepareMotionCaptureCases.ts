@@ -1,34 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import { affectionCases } from "./affectionCases";
-import { athleticsCases } from "./athleticsCases";
-import { ballSportCases } from "./ballSportCases";
-import { ballStrikeCases } from "./ballStrikeCases";
-import { baseballCases } from "./baseballCases";
-import { climbCases } from "./climbCases";
-import { colliderCases } from "./colliderCases";
-import { danceCases } from "./danceCases";
-import { everydayCases } from "./everydayCases";
-import { galleryCases } from "./galleryCases";
-import { grappleCases } from "./grappleCases";
-import { handToFaceCases } from "./handToFaceCases";
-import { handlingCases } from "./handlingCases";
-import { householdCases } from "./householdCases";
-import { martialArtCases } from "./martialArtCases";
-import { motionDiversityCases } from "./motionDiversityCases";
-import { pushPullCases } from "./pushPullCases";
-import { racketCases } from "./racketCases";
-import { reactionCases } from "./reactionCases";
-import { selfCases } from "./selfCases";
-import { stageFightCases } from "./stageFightCases";
-import { standCases } from "./standCases";
-import { strikingCases } from "./strikingCases";
-import { throwCases } from "./throwCases";
-import { throwVariationCases } from "./throwVariationCases";
-import { toolCases } from "./toolCases";
-import { variationCases } from "./variationCases";
-import { FamilyCaseKit } from "./FamilyCaseKit";
+import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
+import { refusedCapture } from "./refusedCapture";
+import type { IMotionFeatureFamily } from "./feature/IMotionFeatureFamily";
 import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
 import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
@@ -37,181 +11,181 @@ import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
  * proficiency fan expands into several. It may read the harness's name filter
  * and skip building the cases it rejects; the harness filters again.
  */
-export function prepareMotionCaptureCases(
+export async function prepareMotionCaptureCases(
   name: string,
   only?: (name: string) => boolean,
-): Iterable<IMotionCaptureCase> | undefined {
+): Promise<Iterable<IMotionCaptureCase> | undefined> {
   switch (name) {
     case "feature":
-      return featureCases(only);
+      return featureCases(await listMotionFeatureFamilies(), only);
     case "gallery":
-      return galleryCases().filter(
+      return (await import("./galleryCases")).galleryCases().filter(
         (c: IMotionCaptureCase): boolean => c.name === "gallery",
       );
     case "bodies":
-      return galleryCases().filter(
+      return (await import("./galleryCases")).galleryCases().filter(
         (c: IMotionCaptureCase): boolean => c.name === "bodies",
       );
     case "colliders":
-      return colliderCases(MotionBodies.SWEEP, only);
+      return (await import("./colliderCases")).colliderCases(CAPTURE_BODIES, only);
     case "stand":
-      return standCases();
+      return (await import("./standCases")).standCases();
     case "stand-sweep":
-      return standCases(MotionBodies.SWEEP, "stand-sweep");
+      return (await import("./standCases")).standCases(CAPTURE_BODIES, "stand-sweep");
     case "everyday-approach":
-      return everydayCases("approach");
+      return (await import("./everydayCases")).everydayCases("approach");
     case "everyday-look":
-      return everydayCases("look");
+      return (await import("./everydayCases")).everydayCases("look");
     case "everyday-gesture":
-      return everydayCases("gesture", undefined, only);
+      return (await import("./everydayCases")).everydayCases("gesture", undefined, only);
     case "everyday-rest":
-      return everydayCases("rest");
+      return (await import("./everydayCases")).everydayCases("rest");
     case "everyday-seat":
-      return everydayCases("seat");
+      return (await import("./everydayCases")).everydayCases("seat");
     case "everyday-bend":
-      return everydayCases("bend");
+      return (await import("./everydayCases")).everydayCases("bend");
     case "everyday-step":
-      return everydayCases("step");
+      return (await import("./everydayCases")).everydayCases("step");
     case "everyday-brace":
-      return everydayCases("brace");
+      return (await import("./everydayCases")).everydayCases("brace");
     case "everyday-type":
-      return everydayCases("type");
+      return (await import("./everydayCases")).everydayCases("type");
     case "everyday-approach-sweep":
-      return everydayCases("approach", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("approach", CAPTURE_BODIES);
     case "everyday-look-sweep":
-      return everydayCases("look", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("look", CAPTURE_BODIES);
     case "everyday-gesture-sweep":
-      return everydayCases("gesture", MotionBodies.SWEEP, only);
+      return (await import("./everydayCases")).everydayCases("gesture", CAPTURE_BODIES, only);
     case "everyday-rest-sweep":
-      return everydayCases("rest", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("rest", CAPTURE_BODIES);
     case "everyday-seat-sweep":
-      return everydayCases("seat", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("seat", CAPTURE_BODIES);
     case "everyday-bend-sweep":
-      return everydayCases("bend", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("bend", CAPTURE_BODIES);
     case "everyday-step-sweep":
-      return everydayCases("step", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("step", CAPTURE_BODIES);
     case "everyday-brace-sweep":
-      return everydayCases("brace", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("brace", CAPTURE_BODIES);
     case "everyday-type-sweep":
-      return everydayCases("type", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("type", CAPTURE_BODIES);
     case "everyday-stance":
-      return everydayCases("stance");
+      return (await import("./everydayCases")).everydayCases("stance");
     case "everyday-kneel":
-      return everydayCases("kneel");
+      return (await import("./everydayCases")).everydayCases("kneel");
     case "everyday-seated":
-      return everydayCases("seated");
+      return (await import("./everydayCases")).everydayCases("seated");
     case "everyday-conversation":
-      return everydayCases("conversation");
+      return (await import("./everydayCases")).everydayCases("conversation");
     case "everyday-stance-sweep":
-      return everydayCases("stance", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("stance", CAPTURE_BODIES);
     case "everyday-kneel-sweep":
-      return everydayCases("kneel", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("kneel", CAPTURE_BODIES);
     case "everyday-seated-sweep":
-      return everydayCases("seated", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("seated", CAPTURE_BODIES);
     case "everyday-conversation-sweep":
-      return everydayCases("conversation", MotionBodies.SWEEP);
+      return (await import("./everydayCases")).everydayCases("conversation", CAPTURE_BODIES);
     case "reaction":
-      return reactionCases();
+      return (await import("./reactionCases")).reactionCases();
     case "reaction-sweep":
-      return reactionCases(MotionBodies.SWEEP);
+      return (await import("./reactionCases")).reactionCases(CAPTURE_BODIES);
     case "handling-grasp":
-      return handlingCases("grasp", undefined, only);
+      return (await import("./handlingCases")).handlingCases("grasp", undefined, only);
     case "handling-grasp-sweep":
-      return handlingCases("grasp", MotionBodies.SWEEP, only);
+      return (await import("./handlingCases")).handlingCases("grasp", CAPTURE_BODIES, only);
     case "striking":
-      return strikingCases(undefined, only);
+      return (await import("./strikingCases")).strikingCases(undefined, only);
     case "striking-jab-cover":
-      return strikingCases("striking-jab-cover", only);
+      return (await import("./strikingCases")).strikingCases("striking-jab-cover", only);
     case "striking-observed-cover":
-      return strikingCases("striking-observed-cover", only);
+      return (await import("./strikingCases")).strikingCases("striking-observed-cover", only);
     case "striking-crosses":
-      return strikingCases("striking-crosses", only);
+      return (await import("./strikingCases")).strikingCases("striking-crosses", only);
     case "striking-kicks":
-      return strikingCases("striking-kicks", only);
+      return (await import("./strikingCases")).strikingCases("striking-kicks", only);
     case "striking-redirect":
-      return strikingCases("striking-redirect", only);
+      return (await import("./strikingCases")).strikingCases("striking-redirect", only);
     case "striking-fooled":
-      return strikingCases("striking-fooled", only);
+      return (await import("./strikingCases")).strikingCases("striking-fooled", only);
     case "striking-check":
-      return strikingCases("striking-check", only);
+      return (await import("./strikingCases")).strikingCases("striking-check", only);
     case "striking-knee":
-      return strikingCases("striking-knee", only);
+      return (await import("./strikingCases")).strikingCases("striking-knee", only);
     case "striking-air":
-      return strikingCases("striking-air", only);
+      return (await import("./strikingCases")).strikingCases("striking-air", only);
     case "variation":
-      return variationCases(only);
+      return (await import("./variationCases")).variationCases(only);
     case "diversity":
-      return motionDiversityCases(only);
+      return (await import("./motionDiversityCases")).motionDiversityCases(only);
     case "hand-face":
-      return handToFaceCases();
+      return (await import("./handToFaceCases")).handToFaceCases();
     case "hand-face-sweep":
-      return handToFaceCases(MotionBodies.SWEEP);
+      return (await import("./handToFaceCases")).handToFaceCases(CAPTURE_BODIES);
     case "throw":
-      return throwCases();
+      return (await import("./throwCases")).throwCases();
     case "throw-sweep":
-      return throwCases(MotionBodies.SWEEP);
+      return (await import("./throwCases")).throwCases(CAPTURE_BODIES);
     case "throw-variation":
-      return throwVariationCases();
+      return (await import("./throwVariationCases")).throwVariationCases();
     case "climb":
-      return climbCases();
+      return (await import("./climbCases")).climbCases();
     case "climb-sweep":
-      return climbCases(MotionBodies.SWEEP);
+      return (await import("./climbCases")).climbCases(CAPTURE_BODIES);
     case "grapple":
-      return grappleCases();
+      return (await import("./grappleCases")).grappleCases();
     case "grapple-sweep":
-      return grappleCases(MotionBodies.SWEEP);
+      return (await import("./grappleCases")).grappleCases(CAPTURE_BODIES);
     case "stage-fight":
-      return stageFightCases();
+      return (await import("./stageFightCases")).stageFightCases();
     case "stage-fight-sweep":
-      return stageFightCases(MotionBodies.SWEEP);
+      return (await import("./stageFightCases")).stageFightCases(CAPTURE_BODIES);
     case "ball":
-      return ballStrikeCases();
+      return (await import("./ballStrikeCases")).ballStrikeCases();
     case "ball-sweep":
-      return ballStrikeCases(MotionBodies.SWEEP);
+      return (await import("./ballStrikeCases")).ballStrikeCases(CAPTURE_BODIES);
     case "tool":
-      return toolCases(undefined, only);
+      return (await import("./toolCases")).toolCases(undefined, only);
     case "tool-sweep":
-      return toolCases(MotionBodies.SWEEP, only);
+      return (await import("./toolCases")).toolCases(CAPTURE_BODIES, only);
     case "household":
-      return householdCases(undefined, only);
+      return (await import("./householdCases")).householdCases(undefined, only);
     case "household-sweep":
-      return householdCases(MotionBodies.SWEEP, only);
+      return (await import("./householdCases")).householdCases(CAPTURE_BODIES, only);
     case "push-pull":
-      return pushPullCases(undefined, only);
+      return (await import("./pushPullCases")).pushPullCases(undefined, only);
     case "push-pull-sweep":
-      return pushPullCases(MotionBodies.SWEEP, only);
+      return (await import("./pushPullCases")).pushPullCases(CAPTURE_BODIES, only);
     case "affection":
-      return affectionCases();
+      return (await import("./affectionCases")).affectionCases();
     case "affection-sweep":
-      return affectionCases(MotionBodies.SWEEP);
+      return (await import("./affectionCases")).affectionCases(CAPTURE_BODIES);
     case "self":
-      return selfCases();
+      return (await import("./selfCases")).selfCases();
     case "self-sweep":
-      return selfCases(MotionBodies.SWEEP);
+      return (await import("./selfCases")).selfCases(CAPTURE_BODIES);
     case "dance":
-      return danceCases();
+      return (await import("./danceCases")).danceCases();
     case "dance-sweep":
-      return danceCases(MotionBodies.SWEEP);
+      return (await import("./danceCases")).danceCases(CAPTURE_BODIES);
     case "athletics":
-      return athleticsCases();
+      return (await import("./athleticsCases")).athleticsCases();
     case "athletics-sweep":
-      return athleticsCases(MotionBodies.SWEEP);
+      return (await import("./athleticsCases")).athleticsCases(CAPTURE_BODIES);
     case "martial":
-      return martialArtCases();
+      return (await import("./martialArtCases")).martialArtCases();
     case "martial-sweep":
-      return martialArtCases(MotionBodies.SWEEP);
+      return (await import("./martialArtCases")).martialArtCases(CAPTURE_BODIES);
     case "team-ball":
-      return ballSportCases();
+      return (await import("./ballSportCases")).ballSportCases();
     case "team-ball-sweep":
-      return ballSportCases(MotionBodies.SWEEP);
+      return (await import("./ballSportCases")).ballSportCases(CAPTURE_BODIES);
     case "baseball":
-      return baseballCases();
+      return (await import("./baseballCases")).baseballCases();
     case "baseball-sweep":
-      return baseballCases(MotionBodies.SWEEP);
+      return (await import("./baseballCases")).baseballCases(CAPTURE_BODIES);
     case "racket":
-      return racketCases();
+      return (await import("./racketCases")).racketCases();
     case "racket-sweep":
-      return racketCases(MotionBodies.SWEEP);
+      return (await import("./racketCases")).racketCases(CAPTURE_BODIES);
     default:
       return undefined;
   }
@@ -219,12 +193,13 @@ export function prepareMotionCaptureCases(
 
 /** The feature cases the filter keeps, each played as the harness reaches it. */
 function* featureCases(
+  families: readonly IMotionFeatureFamily[],
   only?: (name: string) => boolean,
 ): Iterable<IMotionCaptureCase> {
-  for (const { family, cases, failure } of listMotionFeatureFamilies()) {
+  for (const { family, cases, failure } of families) {
     const name: string = `${family}-cases-cannot-be-listed`;
     if (failure !== undefined && (only === undefined || only(name)))
-      yield FamilyCaseKit.refused(name, failure);
+      yield refusedCapture(name, failure);
     for (const feature of cases)
       if (only === undefined || only(feature.name)) {
         const compiler = new AutoMovieCompiler();

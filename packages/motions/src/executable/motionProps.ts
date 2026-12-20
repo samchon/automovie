@@ -34,7 +34,7 @@ export async function motionProps(): Promise<void> {
     .filter((name: string): boolean => name !== "");
   if (names.length === 0) throw new Error("Name cases with --case a,b");
   const only: string | undefined = options.get("only");
-  const cases: Iterable<IMotionCaptureCase> = buildMotionCaptureCases(
+  const cases: AsyncIterable<IMotionCaptureCase> = buildMotionCaptureCases(
     names,
     only === undefined ? null : new RegExp(only),
   );
@@ -42,7 +42,7 @@ export async function motionProps(): Promise<void> {
     options.get("out") ?? path.join(ROOT, "media", "props"),
   );
   await mkdir(out, { recursive: true });
-  for (const capture of cases) {
+  for await (const capture of cases) {
     const file: string = path.join(out, `${capture.name}.json`);
     await writeFile(
       file,
