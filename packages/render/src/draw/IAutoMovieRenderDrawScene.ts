@@ -14,7 +14,7 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
   IAutoMoviePlaybackTimeline,
-  IAutoMovieSequenceDisplay,
+  IAutoMovieProductionReader,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -83,14 +83,8 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /** Supply the sequence entries on the output clock for delivery records. */
   cut?: IAutoMoviePlaybackTimeline;
 
-  /**
-   * Supply the sequence behind the cut for transition drawing.
-   *
-   * Without a sequence or cut, draw the live placement. Beauty and graphics
-   * compose the transition layers. Other inspection state follows the shown
-   * layer, placed last. Draw diagnostics over the result at full strength.
-   */
-  sequence?: IAutoMovieSequenceDisplay;
+  /** Borrow the production for this mount. Its owner closes it after disposal. */
+  production?: IAutoMovieProductionReader;
 
   /** Named review cameras place in world metres after the subject is placed. */
   views?: Readonly<

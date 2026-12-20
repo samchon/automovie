@@ -1,9 +1,8 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { classifyBoundary } from "../production-scheduling/classifyBoundary";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
-  IAutoMoviePlaybackEntry,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -52,27 +51,24 @@ export async function samplePlayedTrails(
   });
   const producer = scene.inspectMotionTrail;
   const {
-    cut,
-    sequence,
+    production,
     trailDiscontinuities,
   }: IAutoMovieRenderDrawScene<never> = scene;
   const interrupted =
-    cut === undefined ||
-    sequence === undefined ||
+    production === undefined ||
     trailDiscontinuities === undefined ||
     trailDiscontinuities.length === 0
       ? undefined
       : (before: number, after: number): boolean => {
           const relation =
-            AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
-              sequence,
-              timeline: cut,
+            classifyBoundary({
+              production,
               before,
               after,
               discontinuities: trailDiscontinuities,
             });
           const boundary = relation.value?.boundary;
-          return boundary === "discontinuity" || boundary === "cut";
+          return boundary !== "continuous";
         };
   let time: IAutoMovieInspectionDiagnostics.ITime;
   let entryIndex: number | null = null;
@@ -81,20 +77,19 @@ export async function samplePlayedTrails(
     await placeDrawLayer(name, scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
     if (producer !== undefined) {
-      const entry: IAutoMoviePlaybackEntry | undefined =
-        entryIndex === null ? undefined : scene.cut?.entries[entryIndex];
+      const entry = plan.placed;
       const index: number = Math.round(at * scene.fps);
       time = {
         filmTime: at,
         ...(index >= 0 && index / scene.fps === at && at < scene.durationSeconds
           ? { outputFrame: index }
           : {}),
-        ...(entry === undefined
+        ...(entry === null
           ? {}
           : {
               shot: {
                 path: entry.shot,
-                time: AutoMovieCorePlayback.playbackEntryTime(entry, at),
+                time: entry.time,
               },
             }),
       };

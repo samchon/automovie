@@ -1,4 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { liveLayer } from "../draw-session/readProductionPicture";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -86,18 +86,16 @@ export function inspectFilmProduction(
   function layersAt(
     seconds: number,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
-    const entries = production.playback?.timeline.entries;
+    const reader = production.playback?.production;
     const current: boolean = seconds === sample.time.filmTime;
-    const entry = current || entries === undefined
-      ? undefined
-      : AutoMovieCorePlayback.playbackEntryAt(entries, seconds);
+    const entry = current || !reader ? null : liveLayer(reader, seconds);
     const placed: typeof sample = current ? sample : {
       ...sample,
       time: {
         filmTime: seconds,
-        ...(entry === undefined ? {} : { shot: {
-          path: entry.shot,
-          time: AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
+        ...(entry === null ? {} : { shot: {
+          path: entry.view.shotId,
+          time: entry.view.shotSecond,
         } }),
       },
     };

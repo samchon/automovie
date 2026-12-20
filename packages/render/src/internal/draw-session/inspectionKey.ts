@@ -1,4 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { readLayerTime } from "./readProductionPicture";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
@@ -14,13 +14,12 @@ export function inspectionKey(
   placed: IReuseDrawInspection["placed"],
   witnessWindow?: IAutoMovieRenderDrawScene.IPlacedSample["witnessWindow"],
 ): IStoredDrawInspection["key"] {
-  const { scene, camera, cut, sequence, trailDiscontinuities } = subject;
-  const entry = placed === null ? undefined : cut?.entries[placed.entry];
+  const { scene, camera, cut, production, trailDiscontinuities } = subject;
   return [
     scene,
     camera,
     cut,
-    sequence,
+    production,
     trailDiscontinuities,
     subject.inspectPlaced,
     subject.place,
@@ -37,9 +36,9 @@ export function inspectionKey(
     byShot,
     placed?.entry,
     placed?.shot,
-    entry === undefined
+    placed === null || production === undefined
       ? undefined
-      : AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
+      : readLayerTime(production, placed.entry, seconds),
     camera.near,
     camera.far,
     camera.layers.mask,

@@ -1,17 +1,14 @@
 import type {
   IAutoMovieClassifyPlaybackBoundary,
-  IAutoMoviePlaybackTimeline,
-  IAutoMovieSequenceDisplay,
+  IAutoMovieProductionReader,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "./IAutoMovieRenderSelectPlacedChecksTrack";
 
 /** Continuous tracks evaluated across the film's cut. */
 export interface IAutoMovieRenderSelectPlacedChecksContinuity {
-  /** The film's cut, already admitted by `cutSequence`. */
-  readonly sequence: IAutoMovieSequenceDisplay;
-  /** Layout of `sequence` from `sequenceTimeline`. */
-  readonly timeline: IAutoMoviePlaybackTimeline;
+  /** Retained production borrowed for the entire observation. */
+  readonly production: IAutoMovieProductionReader;
   /** Deliberate breaks in authored takes. */
   readonly discontinuities?: IAutoMovieClassifyPlaybackBoundary.IProps["discontinuities"];
   /** Tracks to check. */

@@ -1,5 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
-import type { IAutoMoviePlaybackEntry } from "@automovie/interface";
+import { liveLayer } from "../draw-session/readProductionPicture";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
@@ -18,7 +17,6 @@ import { refuseFilmMount } from "./refuseFilmMount";
 export function bindFilmShotEffects(
   subject: IAutoMovieRenderDrawScene,
   shots: Readonly<Record<string, IAutoMovieRenderFilmProduction.IShotEffects>>,
-  entries: readonly IAutoMoviePlaybackEntry[] | undefined,
   clamp: (seconds: number) => number,
 ): IAutoMovieRenderDrawScene {
   let effects: ISceneShotEffects;
@@ -37,18 +35,12 @@ export function bindFilmShotEffects(
     effects,
     (output: number): readonly IShotEffectPlacement[] => {
       const seconds: number = clamp(output);
-      if (entries === undefined)
+      if (!subject.production)
         return every.map(
           (shot: string): IShotEffectPlacement => ({ shot, time: seconds }),
         );
-      const entry: IAutoMoviePlaybackEntry =
-        AutoMovieCorePlayback.playbackEntryAt(entries, seconds);
-      return [
-        {
-          shot: entry.shot,
-          time: AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
-        },
-      ];
+      const layer: ReturnType<typeof liveLayer> = liveLayer(subject.production, seconds);
+      return layer === null ? [] : [{ shot: layer.view.shotId, time: layer.view.shotSecond }];
     },
   );
 }

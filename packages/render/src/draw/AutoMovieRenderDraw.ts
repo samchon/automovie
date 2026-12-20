@@ -104,13 +104,13 @@ export namespace AutoMovieRenderDraw {
    * outgoing placement if the subject has no `seekShot`.
    *
    * @param name The subject's name, included in placement errors.
-   * @param scene The subject's sequence, cut and optional seekShot.
+   * @param scene The subject's retained production, cut and optional seekShot.
    * @param seconds The second drawn on the playback clock.
    * @returns Transition layers, or null for a single live placement.
    */
   export function planLayers(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
     seconds: number,
   ): IAutoMoviePlaybackLayer[] | null {
     return planDrawLayers(name, scene, seconds);
@@ -133,13 +133,13 @@ export namespace AutoMovieRenderDraw {
    * Outside a transition, place the live entry and leave the shown layer null.
    *
    * @param name The subject's name, included in placement errors.
-   * @param scene The subject's sequence, cut and optional seekShot.
+   * @param scene The subject's retained production, cut and optional seekShot.
    * @param seconds The second drawn on the playback clock.
    * @returns The transition layers, shown layer and placed entry.
    */
   export function planPicture(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
     seconds: number,
   ): IPlanDrawPictureResult {
     return planDrawPicture(name, scene, seconds);
@@ -381,7 +381,7 @@ export namespace AutoMovieRenderDraw {
    */
   export function placeAutoMovieDrawLayer(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot">,
     layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
     seconds: number,
   ): Promise<void> {

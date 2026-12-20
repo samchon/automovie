@@ -1,4 +1,5 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { readLayerTime } from "../draw-session/readProductionPicture";
+import { productionTimeline } from "../production-scheduling/productionTimeline";
 import type {
   IAutoMovieCameraError,
   IAutoMoviePlaybackEntry,
@@ -25,7 +26,8 @@ export async function precheckFilmCamera<Source>(
   try {
     const width: number = film.width ?? 1280;
     const height: number = film.height ?? 720;
-    const cut: IAutoMovieRenderDrawScene["cut"] = production.playback?.timeline;
+    const reader = production.playback?.production;
+    const cut: IAutoMovieRenderDrawScene["cut"] = reader && productionTimeline(reader);
     const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(
       production,
     );
@@ -34,7 +36,7 @@ export async function precheckFilmCamera<Source>(
       get scene(): IAutoMovieRenderDrawScene["scene"] { return production.scene; },
       get camera(): IAutoMovieRenderDrawScene["camera"] { return production.camera; },
       dispose: (): void => production.dispose(),
-      ...(cut === undefined ? {} : { cut }),
+      ...(reader === undefined ? {} : { cut, production: reader }),
       seek: async (seconds: number): Promise<void> => production.seek(seconds),
       ...(seekShot === undefined ? {} : {
         seekShot: async (
@@ -63,7 +65,7 @@ export async function precheckFilmCamera<Source>(
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
-          const local: number = AutoMovieCorePlayback.playbackEntryTime(entry, filmTime);
+          const local: number = reader ? readLayerTime(reader, entry.entry, filmTime) : filmTime;
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
           const index: number = countEncodedFrames(film.fps, filmTime);
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {

@@ -1,4 +1,5 @@
-import { AutoMovieCoreEditorial } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { productionTimeline } from "./productionTimeline";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieFilmOptics,
@@ -58,14 +59,30 @@ export function selectFilmSubject<VerdictSource>(
         production.playback;
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
-      if (playback?.shots !== undefined) {
+      let timeline: ReturnType<typeof productionTimeline> | undefined;
+      if (playback !== undefined) {
+        const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
-          const cues: ReturnType<typeof AutoMovieCoreEditorial.prepareSequenceEventTimeline> =
-            AutoMovieCoreEditorial.prepareSequenceEventTimeline(
-            playback.sequence,
-            playback.shots,
-          );
-          playedCues = cues.value ?? undefined;
+          const reader = playback.production;
+          timeline = productionTimeline(reader);
+          const cues: ReturnType<typeof compiler.film.events> = compiler.film.events(reader);
+          if (cues.success) {
+            playedCues = [];
+            for (const event of cues.value) {
+              if (!event.interaction) continue;
+              const entry: number = reader.layout.entries.findIndex((item) => item.entryId === event.entryId);
+              if (entry < 0) throw new Error("Unknown event occurrence " + event.entryId);
+              const { velocity, normal, impulse, exit, ...source } = event.interaction;
+              playedCues.push({
+                ...source, entry, shot: event.shotId, shotTime: event.shotSecond,
+                time: event.shotSecond, globalTime: event.productionSecond,
+                ...(velocity ? { velocity } : {}),
+                ...(normal ? { normal } : {}),
+                ...(impulse ? { impulse } : {}),
+                ...(exit ? { exit } : {}),
+              });
+            }
+          }
           if (!cues.success) {
             const findings: IAutoMovieInspectionDiagnostics.IFinding[] = cues.errors.map(
               (source, index): IAutoMovieInspectionDiagnostics.IFinding => ({
@@ -96,6 +113,8 @@ export function selectFilmSubject<VerdictSource>(
             error,
             "Played cue projection and film disposal both failed",
           );
+        } finally {
+          compiler.close();
         }
       }
       const readPerformance: (() => VerdictSource) | undefined =
@@ -225,15 +244,15 @@ export function selectFilmSubject<VerdictSource>(
                   name,
                   film,
                   eventSound,
-                  playback?.timeline.entries,
+                  timeline?.entries,
                 ),
             }),
         ...(speak === undefined ? {} : { speak }),
         ...(playback === undefined
           ? {}
           : {
-              cut: playback.timeline,
-              sequence: playback.sequence,
+              cut: timeline,
+              production: playback.production,
               ...(playback.discontinuities === undefined
                 ? {}
                 : { trailDiscontinuities: playback.discontinuities }),
@@ -326,7 +345,6 @@ export function selectFilmSubject<VerdictSource>(
           : bindFilmShotEffects(
               soft,
               production.shotEffects,
-              playback?.timeline.entries,
               clamp,
             );
       // Only the stock observer with its automatic layers and checks may

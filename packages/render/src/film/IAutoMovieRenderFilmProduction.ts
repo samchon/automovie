@@ -20,7 +20,6 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSupportWrench,
   IAutoMovieRenderSoftPropFrame,
-  IAutoMovieShotDisplay,
   IAutoMovieSoundPropagationProfile,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
@@ -174,16 +173,13 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /**
    * Supply the cut, layout and motion breaks.
    *
-   * Provide approved shots to enable played cues. Without playback, the film
+   * Keep the reader alive through disposal. Without playback, the film
    * is one continuous shot. Transitions require `seekShot`.
    */
   playback?: Pick<
     IAutoMovieRenderSelectPlacedChecksContinuity,
-    "sequence" | "timeline" | "discontinuities"
-  > & {
-    /** The shots used to approve the cut and place cues on its output clock. */
-    readonly shots?: readonly IAutoMovieShotDisplay[];
-  };
+    "production" | "discontinuities"
+  >;
 
   /**
    * Inspection mark kinds that may first appear after second zero; `marks`

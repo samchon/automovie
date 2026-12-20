@@ -291,7 +291,6 @@ export async function submitDrawCall(
     recordsCameras
       ? readDrawnFilmCameras(
           picture,
-          scene.cut,
           call.seconds,
           resolved.record.projectionIdentity,
           held,

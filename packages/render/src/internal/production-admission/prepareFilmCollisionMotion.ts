@@ -1,4 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { classifyBoundary } from "../production-scheduling/classifyBoundary";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
@@ -37,13 +37,12 @@ export function prepareFilmCollisionMotion(
   const playback: IAutoMovieRenderFilmProduction["playback"] =
     production.playback;
   const classified: ReturnType<
-    typeof AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary
+    typeof classifyBoundary
   > | null =
     playback === undefined || from < 0
       ? null
-      : AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
-          sequence: playback.sequence,
-          timeline: playback.timeline,
+      : classifyBoundary({
+          production: playback.production,
           before: from,
           after: seconds,
           ...(playback.discontinuities === undefined
@@ -57,7 +56,7 @@ export function prepareFilmCollisionMotion(
   return {
     time: sample.time,
     fromSeconds: Math.max(0, from),
-    continuous: relation !== "cut" && relation !== "discontinuity",
+    continuous: relation === "continuous",
     place: sample.place,
     layers: layersAt,
     geometry,

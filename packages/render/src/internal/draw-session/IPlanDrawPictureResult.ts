@@ -14,5 +14,5 @@ export interface IPlanDrawPictureResult {
   /**
    * The entry and shot the picture is placed as, or null without a `cut`.
    */
-  placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
+  placed: IAutoMoviePlaybackLayer | null;
 }
