@@ -210,6 +210,7 @@ export function prepareSubject(
     part.type === "stand" || part.type === "standingEntry" || part.type === "enteredStanding" ||
     part.type === "trunkCrouch" || (part.type === "support" && part.props.ends === "seated"));
   let standingBody: IAutoMovieModelProducts.IHumanSegments | undefined;
+  let standingGeometry: IRig["geometry"];
   if (first?.row.entryBase === "standing" && first.parts.some((part) =>
     part.type === "entered" || part.type === "standingEntry" || part.type === "enteredStanding" ||
     (part.type === "stand" && !part.props.on && !part.props.sway && !part.props.side)))
@@ -261,12 +262,23 @@ export function prepareSubject(
     }
     if (skeleton) {
       const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+      const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       let standing: ReturnType<typeof standingArms>;
       if (human && resting) {
-        const body = request.model.product(human, { type: "humanSegments" });
-        if (!body.success) return body;
-        standingBody = body.value;
-        standing = standingArms(skeleton.id, resolve, standingBody);
+        if (mass || physical) {
+          const body = request.model.product(human, { type: "humanSegments" });
+          if (!body.success) return body;
+          standingBody = body.value;
+          standingGeometry = standingBody;
+        } else {
+          const solids = request.model.product(human, { type: "solids" });
+          if (!solids.success) return solids;
+          const geometry = carrierGeometry(declared, solids.value);
+          if (!geometry) return motionFailure("motion.stand", "reference", id,
+            "posed carriers for all solids", "A standing collider has no matching physical bone.");
+          standingGeometry = geometry;
+        }
+        standing = standingArms(skeleton.id, resolve, standingGeometry);
         if (!standing) return motionFailure("motion.stand", "contact", id,
           "relaxed arms clear of the trunk", "The standing body has no clear arm posture.");
       }
@@ -274,7 +286,6 @@ export function prepareSubject(
       if (human && !motion && !clinical) motion = { expression: null, pose: base };
       const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection) : standing?.posed ?? resolve(base);
       bones = K.indexResolvedBones(posed);
-      const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
       retained = { parents, sites, steps, display, skeleton, human: !!human,
         resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
@@ -336,14 +347,25 @@ export function prepareSubject(
       frames.push({ ...frame, world });
     }
   }
+  const transfer = actions.some(({ parts, row }) => parts.some((part) =>
+    part.type === "ride" && part.props.transfer && (human ? row.performer === id : part.props.site.entity === id)));
+  if (transfer && !human) {
+    const stations = request.model.product(model, { type: "affordances" });
+    if (!stations.success) return stations;
+    const saddleDepths = new Map<string, number>();
+    for (const site of stations.value)
+      if (site.kind === "seat" && site.depth !== undefined) saddleDepths.set(site.id, site.depth);
+    retained = { parents: new Map(), sites, saddleDepths };
+  }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);
   const seats = snapshot.props.flatMap(({ mate }) =>
     mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
   const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
-  if (human && (row.measures?.length || balance || seats.length)) {
+  if (human && (row.measures?.length || balance || seats.length || transfer)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
+    if (transfer) names.add("thighRadius");
     if (seats.includes("head")) names.add("stature");
     if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {
@@ -354,7 +376,7 @@ export function prepareSubject(
     for (const name of names) {
       const measurement = request.model.product(human, { type: "bodyMeasure", name });
       if (measurement.success) measures.set(name, measurement.value);
-      else if (row.measures?.includes(name)) return measurement;
+      else if (row.measures?.includes(name) || transfer && name === "thighRadius") return measurement;
     }
     retained = { ...retained, attributes: row.profile?.attributes, measures,
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
@@ -365,8 +387,8 @@ export function prepareSubject(
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
       retained = { ...retained, profile: profile.value, segments: profile.value };
-    } else if (standingBody) {
-      retained = mass ? { ...retained, segments: standingBody } : { ...retained, geometry: standingBody };
+    } else if (standingGeometry) {
+      retained = standingBody ? { ...retained, segments: standingBody } : { ...retained, geometry: standingGeometry };
     } else if (mass) {
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;

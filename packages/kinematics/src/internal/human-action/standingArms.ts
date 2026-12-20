@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieJointPose,
-  IAutoMovieModelProducts,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -14,6 +13,7 @@ import type {
 import { preparePairs } from "../audit/preparePairs";
 import { digitChains } from "../human-hand/digitChains";
 import { handPreset } from "../human-hand/handPreset";
+import type { IBodyGeometry } from "../performance/IBodyGeometry";
 
 /** IAutoMovieMotionHumanStand specifies relaxed fingers and 12 degrees at the elbows.
  * Find the least symmetric abduction clearing the actual trunk and thigh solids.
@@ -21,7 +21,7 @@ import { handPreset } from "../human-hand/handPreset";
 export function standingArms(
   skeleton: string,
   resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[],
-  body: IAutoMovieModelProducts.IHumanSegments,
+  body: IBodyGeometry,
 ) {
   const joints: IAutoMovieJointPose[] = [];
   const shoulders: IAutoMovieJointPose[] = [];
