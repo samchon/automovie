@@ -78,9 +78,7 @@ export function createBoxArchetype(
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
                 grip: "power",
-                aperture: AutoMovieCoreModelCompiler.derive(TWICE, {
-                  a: BAR_RADIUS,
-                }),
+                aperture: 2 * BAR_RADIUS,
                 length: BAR_LENGTH,
               }
             : {
@@ -111,15 +109,7 @@ export function createBoxArchetype(
       },
     ],
     physics: {
-      mass: AutoMovieCoreModelCompiler.derive(
-        {
-          terms: [
-            { factor: 1, powers: { mass: 1 } },
-            { factor: 1, powers: { load: 1 } },
-          ],
-        },
-        { mass, load },
-      ),
+      mass: mass + load,
       material: "paper",
     },
   };
