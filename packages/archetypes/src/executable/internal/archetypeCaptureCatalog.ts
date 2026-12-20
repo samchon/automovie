@@ -1,6 +1,12 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { BICYCLE_INPUTS } from "../cases/internal/BICYCLE_INPUTS";
+import { CHAIN_INPUTS } from "../cases/internal/CHAIN_INPUTS";
+import { CUP_INPUTS, MUG_INPUTS, impactBottle } from "../cases/internal/DRINKWARE_INPUTS";
+import { MOTORCYCLE_INPUTS } from "../cases/internal/MOTORCYCLE_INPUTS";
+import { SANITARY_INPUTS } from "../cases/internal/SANITARY_INPUTS";
+import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
 import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
@@ -11,7 +17,6 @@ import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoM
 import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
@@ -30,7 +35,6 @@ import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchet
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
 import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
@@ -80,7 +84,7 @@ import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchety
 import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
 import { archetypeCaptureArmoury } from "./archetypeCaptureArmoury";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
-import { archetypeCaptureCarOpenings } from "./archetypeCaptureCarOpenings";
+import { archetypeCaptureCarOpenings, captureCar } from "./archetypeCaptureCarOpenings";
 import { archetypeCaptureExtendedArmoury } from "./archetypeCaptureExtendedArmoury";
 import { archetypeCaptureFixtures } from "./archetypeCaptureFixtures";
 import { archetypeCaptureQuadrupeds } from "./archetypeCaptureQuadrupeds";
@@ -88,7 +92,7 @@ import { archetypeCaptureReferenceAnimals } from "./archetypeCaptureReferenceAni
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject, openCaptureJoints } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
@@ -110,8 +114,8 @@ export function archetypeCaptureCatalog(): Readonly<
         archetypeCaptureKinds(
           "drinkware",
           AutoMovieArchetypeDrinkware.KINDS,
-          (kind: AutoMovieArchetypeDrinkware.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ kind })),
+          (kind: AutoMovieArchetypeDrinkware.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 118, column: 13 },  ...DRINKS[kind] }, 17),
         ),
       ),
     "small-props": (): IArchetypeCaptureSubject =>
@@ -119,26 +123,26 @@ export function archetypeCaptureCatalog(): Readonly<
         ...archetypeCaptureKinds(
           "device",
           AutoMovieArchetypeDevice.KINDS,
-          (kind: AutoMovieArchetypeDevice.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeDevice.create({ kind })),
+          (kind: AutoMovieArchetypeDevice.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeDevice.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "smoking",
           AutoMovieArchetypeSmoking.KINDS,
-          (kind: AutoMovieArchetypeSmoking.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeSmoking.create({ kind })),
+          (kind: AutoMovieArchetypeSmoking.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeSmoking.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "stationery",
           AutoMovieArchetypeStationery.KINDS,
-          (kind: AutoMovieArchetypeStationery.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeStationery.create({ kind })),
+          (kind: AutoMovieArchetypeStationery.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeStationery.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "care",
           AutoMovieArchetypeCareItem.KINDS,
-          (kind: AutoMovieArchetypeCareItem.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeCareItem.create({ kind })),
+          (kind: AutoMovieArchetypeCareItem.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeCareItem.create({ kind }),
         ),
       }),
     "carried-props": (): IArchetypeCaptureSubject =>
@@ -146,21 +150,21 @@ export function archetypeCaptureCatalog(): Readonly<
         ...archetypeCaptureKinds(
           "bag",
           AutoMovieArchetypeBag.KINDS,
-          (kind: AutoMovieArchetypeBag.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeBag.create({ kind })),
+          (kind: AutoMovieArchetypeBag.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeBag.create({ kind }),
         ),
-        box: requireArchetypeFixture(AutoMovieArchetypeBox.create()),
+        box: AutoMovieArchetypeBox.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 156, column: 14 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.65 }),
         ...archetypeCaptureKinds(
           "tool",
           AutoMovieArchetypeTool.KINDS,
-          (kind: AutoMovieArchetypeTool.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeTool.create({ kind })),
+          (kind: AutoMovieArchetypeTool.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeTool.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "longTool",
           AutoMovieArchetypeLongTool.KINDS,
-          (kind: AutoMovieArchetypeLongTool.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeLongTool.create({ kind })),
+          (kind: AutoMovieArchetypeLongTool.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeLongTool.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "handcuffs",
@@ -168,8 +172,8 @@ export function archetypeCaptureCatalog(): Readonly<
             (model: string): model is AutoMovieArchetypeHandcuffs.Model =>
               model in AutoMovieArchetypeHandcuffs.MODELS,
           ),
-          (model: AutoMovieArchetypeHandcuffs.Model): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeHandcuffs.create({ model })),
+          (model: AutoMovieArchetypeHandcuffs.Model): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeHandcuffs.create({ model }),
         ),
       }),
     tableware: (): IArchetypeCaptureSubject =>
@@ -177,34 +181,34 @@ export function archetypeCaptureCatalog(): Readonly<
         ...archetypeCaptureKinds(
           "tableware",
           AutoMovieArchetypeTableware.KINDS,
-          (kind: AutoMovieArchetypeTableware.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeTableware.create({ kind })),
+          (kind: AutoMovieArchetypeTableware.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeTableware.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "food",
           AutoMovieArchetypeFood.KINDS,
-          (kind: AutoMovieArchetypeFood.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind })),
+          (kind: AutoMovieArchetypeFood.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeFood.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "light",
           AutoMovieArchetypeLight.KINDS,
-          (kind: AutoMovieArchetypeLight.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeLight.create({ kind })),
+          (kind: AutoMovieArchetypeLight.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeLight.create({ kind }),
         ),
-        umbrella: requireArchetypeFixture(AutoMovieArchetypeUmbrella.create()),
-        "umbrella-open": requireArchetypeFixture(AutoMovieArchetypeUmbrella.create({ open: true })),
+        umbrella: AutoMovieArchetypeUmbrella.create(),
+        "umbrella-open": AutoMovieArchetypeUmbrella.create({ open: true }),
         ...archetypeCaptureKinds(
           "mobilityAid",
           AutoMovieArchetypeMobilityAid.KINDS,
-          (kind: AutoMovieArchetypeMobilityAid.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeMobilityAid.create({ kind })),
+          (kind: AutoMovieArchetypeMobilityAid.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeMobilityAid.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "vessel",
           AutoMovieArchetypeVessel.KINDS,
-          (kind: AutoMovieArchetypeVessel.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeVessel.create({ kind })),
+          (kind: AutoMovieArchetypeVessel.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeVessel.create({ kind }),
         ),
       }, {
         // Inspection room ceiling height. The pendant originates at its
@@ -219,8 +223,8 @@ export function archetypeCaptureCatalog(): Readonly<
         archetypeCaptureKinds(
           "seat",
           AutoMovieArchetypeSeat.KINDS,
-          (kind: AutoMovieArchetypeSeat.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind })),
+          (kind: AutoMovieArchetypeSeat.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 227, column: 13 },  kind }, 31),
         ),
       ),
     furniture: (): IArchetypeCaptureSubject =>
@@ -228,38 +232,38 @@ export function archetypeCaptureCatalog(): Readonly<
         ...archetypeCaptureKinds(
           "bed",
           AutoMovieArchetypeBed.KINDS,
-          (kind: AutoMovieArchetypeBed.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeBed.create({ kind })),
+          (kind: AutoMovieArchetypeBed.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeBed.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 236, column: 13 },  kind }, 31),
         ),
         ...archetypeCaptureKinds(
           "table",
           AutoMovieArchetypeTable.KINDS,
-          (kind: AutoMovieArchetypeTable.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind })),
+          (kind: AutoMovieArchetypeTable.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 242, column: 13 },  ...TABLES[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "storage",
           AutoMovieArchetypeStorage.KINDS,
-          (kind: AutoMovieArchetypeStorage.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind })),
+          (kind: AutoMovieArchetypeStorage.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 248, column: 13 },  kind }, 31),
         ),
         ...archetypeCaptureKinds(
           "load",
           AutoMovieArchetypeLoad.KINDS,
-          (kind: AutoMovieArchetypeLoad.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeLoad.create({ kind })),
+          (kind: AutoMovieArchetypeLoad.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeLoad.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "barrel",
           AutoMovieArchetypeBarrel.KINDS,
-          (kind: AutoMovieArchetypeBarrel.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeBarrel.create({ kind })),
+          (kind: AutoMovieArchetypeBarrel.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeBarrel.create({ kind }),
         ),
-        highChair: requireArchetypeFixture(AutoMovieArchetypeHighChair.create()),
-        lectern: requireArchetypeFixture(AutoMovieArchetypeLectern.create()),
-        console: requireArchetypeFixture(AutoMovieArchetypeConsole.create()),
-        safe: requireArchetypeFixture(AutoMovieArchetypeSafe.create()),
-        showcase: requireArchetypeFixture(AutoMovieArchetypeShowcase.create()),
+        highChair: AutoMovieArchetypeHighChair.create(),
+        lectern: AutoMovieArchetypeLectern.create(),
+        console: AutoMovieArchetypeConsole.create(),
+        safe: AutoMovieArchetypeSafe.create(),
+        showcase: AutoMovieArchetypeShowcase.create(),
       }),
     ...archetypeCaptureFixtures(),
     vehicles: (): IArchetypeCaptureSubject =>
@@ -267,100 +271,100 @@ export function archetypeCaptureCatalog(): Readonly<
         ...archetypeCaptureKinds(
           "car",
           AutoMovieArchetypeCar.KINDS,
-          (kind: AutoMovieArchetypeCar.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind })),
+          (kind: AutoMovieArchetypeCar.Kind): IAutoMovieModelDeclaration =>
+            captureCar(kind, { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 275, column: 13 }),
         ),
-        bicycle: requireArchetypeFixture(AutoMovieArchetypeBicycle.create()),
+        bicycle: AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 277, column: 18 },  ...BICYCLE_INPUTS }, 17),
         ...archetypeCaptureKinds(
           "motorcycle",
           AutoMovieArchetypeMotorcycle.KINDS,
-          (kind: AutoMovieArchetypeMotorcycle.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeMotorcycle.create({ kind })),
+          (kind: AutoMovieArchetypeMotorcycle.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 282, column: 13 },  ...MOTORCYCLE_INPUTS[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "cart",
           AutoMovieArchetypeCart.KINDS,
-          (kind: AutoMovieArchetypeCart.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeCart.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 284, column: 13 },  kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS }, 1),
+          (kind: AutoMovieArchetypeCart.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeCart.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 288, column: 13 },  kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS }, 1),
         ),
         ...archetypeCaptureKinds(
           "wheelchair",
           AutoMovieArchetypeWheelchair.KINDS,
-          (kind: AutoMovieArchetypeWheelchair.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 289, column: 13 },  kind }, 1),
+          (kind: AutoMovieArchetypeWheelchair.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 294, column: 13 },  kind }, 1),
         ),
         ...archetypeCaptureKinds(
           "boat",
           AutoMovieArchetypeBoat.KINDS,
-          (kind: AutoMovieArchetypeBoat.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeBoat.create({ kind })),
+          (kind: AutoMovieArchetypeBoat.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeBoat.create({ kind }),
         ),
       }),
     deck: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        deck: requireArchetypeFixture(AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE)),
+        deck: AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE),
       }),
     horse: (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ horse: requireArchetypeFixture(AutoMovieArchetypeHorse.create()) }),
+      createStillArchetypeCaptureSubject({ horse: AutoMovieArchetypeHorse.create() }),
       // The bird at rest, and with both wings raised 40 degrees and the hands
       // swept 60 degrees back, so a still shows each hinge's sense.
       bird: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        bird: requireArchetypeFixture(AutoMovieArchetypeBird.create()),
-        "bird-raised": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeBird.create()).articulate({
-          leftShoulder: 40,
-          rightShoulder: 40,
-          leftWrist: 60,
-          rightWrist: 60,
-        })),
+        bird: AutoMovieArchetypeBird.create(),
+        "bird-raised": { declaration: AutoMovieArchetypeBird.create(), state: {
+          leftShoulder: [40],
+          rightShoulder: [40],
+          leftWrist: [60],
+          rightWrist: [60],
+        } },
       }),
     // The snake straight, and bent 30 degrees at every third joint.
     snake: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        snake: requireArchetypeFixture(AutoMovieArchetypeSnake.create()),
-        "snake-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeSnake.create()).articulate({
-          segment3: 30,
-          segment6: -30,
-          segment9: 30,
-        })),
+        snake: AutoMovieArchetypeSnake.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 323, column: 16 },  ...CHAIN_INPUTS.snake }, 17),
+        "snake-bent": { declaration: AutoMovieArchetypeSnake.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 324, column: 38 },  ...CHAIN_INPUTS.snake }, 17), state: {
+          segment3: [30],
+          segment6: [-30],
+          segment9: [30],
+        } },
       }),
     // The fish straight, and curled toward a C-start.
     fish: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        fish: requireArchetypeFixture(AutoMovieArchetypeFish.create()),
-        "fish-curled": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeFish.create()).articulate({
-          segment2: 20,
-          segment3: 30,
-          segment4: 30,
-          segment5: 20,
-        })),
+        fish: AutoMovieArchetypeFish.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 333, column: 15 },  ...CHAIN_INPUTS.fish }, 17),
+        "fish-curled": { declaration: AutoMovieArchetypeFish.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 334, column: 39 },  ...CHAIN_INPUTS.fish }, 17), state: {
+          segment2: [20],
+          segment3: [30],
+          segment4: [30],
+          segment5: [20],
+        } },
       }),
     // The daisy upright, and its stem bent 30 degrees toward +Z.
     flower: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        flower: requireArchetypeFixture(AutoMovieArchetypeFlower.create()),
-        "flower-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeFlower.create()).articulate({ stem: 30 })),
+        flower: AutoMovieArchetypeFlower.create(),
+        "flower-bent": { declaration: AutoMovieArchetypeFlower.create(), state: { stem: [30] } },
       }),
     // The bluestem clump, and its culms bent 30 degrees toward +Z.
     grass: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        grass: requireArchetypeFixture(AutoMovieArchetypeGrass.create()),
-        "grass-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeGrass.create()).articulate({
-          culm0: 30,
-          culm1: 30,
-          culm2: 30,
-          culm3: 30,
-          culm4: 30,
-        })),
+        grass: AutoMovieArchetypeGrass.create(),
+        "grass-bent": { declaration: AutoMovieArchetypeGrass.create(), state: {
+          culm0: [30],
+          culm1: [30],
+          culm2: [30],
+          culm3: [30],
+          culm4: [30],
+        } },
       }),
     // The boxwood, and its stems bent 10 degrees toward +Z.
     shrub: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        shrub: requireArchetypeFixture(AutoMovieArchetypeShrub.create()),
-        "shrub-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeShrub.create()).articulate({
-          stem0: 10,
-          stem1: 10,
-          stem2: 10,
-        })),
+        shrub: AutoMovieArchetypeShrub.create(),
+        "shrub-bent": { declaration: AutoMovieArchetypeShrub.create(), state: {
+          stem0: [10],
+          stem1: [10],
+          stem2: [10],
+        } },
       }),
     // The towel, the sheet and the flag on its staff, and the rope and the lace, each at rest.
     textiles: (): IArchetypeCaptureSubject =>
@@ -368,88 +372,88 @@ export function archetypeCaptureCatalog(): Readonly<
         ...archetypeCaptureKinds(
           "cloth",
           AutoMovieArchetypeCloth.MODELS,
-          (model: AutoMovieArchetypeCloth.Model): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model })),
+          (model: AutoMovieArchetypeCloth.Model): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeCloth.create({ model }),
         ),
         ...archetypeCaptureKinds(
           "cord",
           AutoMovieArchetypeCord.MODELS,
-          (model: AutoMovieArchetypeCord.Model): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeCord.create({ model })),
+          (model: AutoMovieArchetypeCord.Model): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeCord.create({ model }),
         ),
       }),
     // The honey bee at mid-stroke, and with its wings folded back.
     insect: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        insect: requireArchetypeFixture(AutoMovieArchetypeInsect.create()),
-        "insect-folded": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeInsect.create()).articulate({
-          leftWing: 90,
-          rightWing: 90,
-        })),
+        insect: AutoMovieArchetypeInsect.create(),
+        "insect-folded": { declaration: AutoMovieArchetypeInsect.create(), state: {
+          leftWing: [90],
+          rightWing: [90],
+        } },
       }),
     // The aircraft at rest, and its propeller a quarter turn round.
     aircraft: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        aircraft: requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
-        "aircraft-turned": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeAircraft.create()).articulate({
-          propeller: 90,
-        })),
+        aircraft: AutoMovieArchetypeAircraft.create(),
+        "aircraft-turned": { declaration: AutoMovieArchetypeAircraft.create(), state: {
+          propeller: [90],
+        } },
       }),
     // The helicopter at rest, and both rotors turned 45 degrees.
     helicopter: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        helicopter: requireArchetypeFixture(AutoMovieArchetypeHelicopter.create()),
-        "helicopter-turned": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeHelicopter.create()).articulate({
-          mainRotor: 45,
-          tailRotor: 45,
-        })),
+        helicopter: AutoMovieArchetypeHelicopter.create(),
+        "helicopter-turned": { declaration: AutoMovieArchetypeHelicopter.create(), state: {
+          mainRotor: [45],
+          tailRotor: [45],
+        } },
       }),
     "balance-beam": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        beam: requireArchetypeFixture(AutoMovieArchetypeBalanceBeam.create()),
+        beam: AutoMovieArchetypeBalanceBeam.create(),
       }),
     "still-rings": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ rings: requireArchetypeFixture(AutoMovieArchetypeStillRings.create()) }),
+      createStillArchetypeCaptureSubject({ rings: AutoMovieArchetypeStillRings.create() }),
       "still-rings-posed": (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        rings: requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStillRings.create()).articulate({ leftPivot: -15, rightPivot: 30 })),
+        rings: { declaration: AutoMovieArchetypeStillRings.create(), state: { leftPivot: [-15], rightPivot: [30] } },
       }),
     "uneven-bars": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        bars: requireArchetypeFixture(AutoMovieArchetypeUnevenBars.create()),
+        bars: AutoMovieArchetypeUnevenBars.create(),
       }),
     "wooden-dummy": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        dummy: requireArchetypeFixture(AutoMovieArchetypeWoodenDummy.create()),
+        dummy: AutoMovieArchetypeWoodenDummy.create(),
       }),
     "rhythmic-ball": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        ball: requireArchetypeFixture(AutoMovieArchetypeRhythmicBall.create()),
+        ball: AutoMovieArchetypeRhythmicBall.create(),
       }),
     nature: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         ...archetypeCaptureKinds(
           "rock",
           AutoMovieArchetypeRock.KINDS,
-          (kind: AutoMovieArchetypeRock.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeRock.create({ kind })),
+          (kind: AutoMovieArchetypeRock.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeRock.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "fireRing",
           AutoMovieArchetypeFireRing.KINDS,
-          (kind: AutoMovieArchetypeFireRing.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeFireRing.create({ kind })),
+          (kind: AutoMovieArchetypeFireRing.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeFireRing.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "tent",
           AutoMovieArchetypeTent.KINDS,
-          (kind: AutoMovieArchetypeTent.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeTent.create({ kind })),
+          (kind: AutoMovieArchetypeTent.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeTent.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "tree",
           AutoMovieArchetypeTree.KINDS,
-          (kind: AutoMovieArchetypeTree.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeTree.create({ kind })),
+          (kind: AutoMovieArchetypeTree.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeTree.create({ kind }),
         ),
       }),
     ...archetypeCaptureArmoury(),
@@ -460,96 +464,114 @@ export function archetypeCaptureCatalog(): Readonly<
     ...archetypeCaptureReferenceAnimals(),
     ...archetypeCaptureQuadrupeds(),
     articulated: (): IArchetypeCaptureSubject => {
-      const suitcase: Extract<ReturnType<typeof AutoMovieArchetypeBag.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-        requireArchetypeFixture(AutoMovieArchetypeBag.create({ kind: "suitcase" }));
-      const carbine: Extract<ReturnType<typeof AutoMovieArchetypeLongGun.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-        requireArchetypeFixture(AutoMovieArchetypeLongGun.create({ kind: "carbine" }));
+      const suitcase =
+        AutoMovieArchetypeBag.create({ kind: "suitcase" });
+      const carbine =
+        AutoMovieArchetypeLongGun.create({ kind: "carbine" });
       return createStillArchetypeCaptureSubject({
-        "door-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeDoor.create({ hardware: "lever" })).articulate({ hinge: 70, latch: 45 })),
-        "door-sliding-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeDoor.create({
+        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 472, column: 37 },  hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
+        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 45 },
           kind: "sliding",
-        })).articulate({
-          slide: 0.6,
-        })),
-        "chest-drawn": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "chest" })).articulate({ drawer2: 0.3, drawer3: 0.15 })),
-        "wardrobe-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" })).articulate({ leftDoor: 95, rightDoor: 45 })),
-        "suitcase-drawn": requireArchetypeFixture(suitcase.articulate({
-          telescope: suitcase.affordance("telescope").travel!,
-        })),
-        "window-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeWindow.create({
+        }, 31), state: {
+          slide: [0.6],
+        } },
+        "chest-drawn": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 478, column: 39 },  kind: "chest" }, 31), state: { drawer2: [0.3], drawer3: [0.15] } },
+        "wardrobe-open": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 479, column: 41 },  kind: "wardrobe" }, 31), state: { leftDoor: [95], rightDoor: [45] } },
+        "suitcase-drawn": { declaration: suitcase, state: openCaptureJoints(["telescope"]) },
+        "window-open": { declaration: AutoMovieArchetypeWindow.create({
           kind: "casement",
-        })).articulate({
-          sash: 60,
-        })),
-        "book-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStationery.create({
+        }), state: {
+          sash: [60],
+        } },
+        "book-open": { declaration: AutoMovieArchetypeStationery.create({
           kind: "book",
-        })).articulate({
-          hinge: 150,
-        })),
-        "car-doors-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" })).articulate({
-          driverDoor: 65,
-          passengerDoor: 30,
-          wheel: 90,
-        })),
-        "bicycle-quarter": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeBicycle.create()).articulate({ crank: 90 })),
-        "toilet-lid-down": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeSanitary.create({
-          kind: "toilet",
-        })).articulate({
-          lid: AutoMovieArchetypeSanitary.LIFT,
-        })),
-        "fridge-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeAppliance.create({
+        }), state: {
+          hinge: [150],
+        } },
+        "car-doors-open": { declaration: captureCar("sedan", { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 491, column: 42 }), state: {
+          driverDoor: [65],
+          passengerDoor: [30],
+          wheel: [90],
+        } },
+        "bicycle-quarter": { declaration: AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 496, column: 43 },  ...BICYCLE_INPUTS }, 17), state: { crank: [90] } },
+        "toilet-lid-down": { declaration: AutoMovieArchetypeSanitary.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 497, column: 43 },
+          ...SANITARY_INPUTS.toilet,
+        }), state: {
+          lid: [AutoMovieArchetypeSanitary.LIFT],
+        } },
+        "fridge-open": { declaration: AutoMovieArchetypeAppliance.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 502, column: 39 },
           kind: "refrigerator",
-        })).articulate({
-          fridgeDoor: 90,
-        })),
-        "carbine-extended": requireArchetypeFixture(carbine.articulate({
-          stock: carbine.affordance("stock").travel!,
-        })),
+        }, 31), state: {
+          fridgeDoor: [90],
+        } },
+        "carbine-extended": { declaration: carbine, state: openCaptureJoints(["stock"]) },
       });
     },
     "sport-venues": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        "pole-vault": requireArchetypeFixture(AutoMovieArchetypeHighJump.create({ kind: "poleVault" })),
+        "pole-vault": AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 512, column: 23 },  kind: "poleVault", ...SPORT_INPUTS.poleVault }, 17),
         ...archetypeCaptureKinds(
           "poolEdge",
           AutoMovieArchetypePoolEdge.KINDS,
-          (kind: AutoMovieArchetypePoolEdge.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypePoolEdge.create({ kind })),
+          (kind: AutoMovieArchetypePoolEdge.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 517, column: 13 },  kind, ...SPORT_INPUTS.poolEdge }, 17),
         ),
-        boxingGlove: requireArchetypeFixture(AutoMovieArchetypeBoxingGlove.create()),
-        heavyBag: requireArchetypeFixture(AutoMovieArchetypeHeavyBag.create()),
+        boxingGlove: AutoMovieArchetypeBoxingGlove.create(),
+        heavyBag: AutoMovieArchetypeHeavyBag.create(),
         ...archetypeCaptureKinds(
           "goal",
           AutoMovieArchetypeGoal.KINDS,
-          (kind: AutoMovieArchetypeGoal.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeGoal.create({ kind })),
+          (kind: AutoMovieArchetypeGoal.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeGoal.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 525, column: 13 },  kind, ...SPORT_INPUTS[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "stick",
           AutoMovieArchetypeStick.KINDS,
-          (kind: AutoMovieArchetypeStick.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeStick.create({ kind })),
+          (kind: AutoMovieArchetypeStick.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeStick.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 531, column: 13 },  kind, ...SPORT_INPUTS[kind] }, 17),
         ),
-        cue: requireArchetypeFixture(AutoMovieArchetypeCue.create()),
-        cueTable: requireArchetypeFixture(AutoMovieArchetypeCueTable.create()),
-        skateboard: requireArchetypeFixture(AutoMovieArchetypeSkateboard.create()),
-        ski: requireArchetypeFixture(AutoMovieArchetypeSki.create()),
-        surfboard: requireArchetypeFixture(AutoMovieArchetypeSurfboard.create()),
+        cue: AutoMovieArchetypeCue.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 533, column: 14 },   }, 17),
+        cueTable: AutoMovieArchetypeCueTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 534, column: 19 },  ...SPORT_INPUTS.cueTable }, 17),
+        skateboard: AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 535, column: 21 },  ...SPORT_INPUTS.skateboard }, 17),
+        ski: AutoMovieArchetypeSki.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 536, column: 14 },   }, 17),
+        surfboard: AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 537, column: 20 },  ...SPORT_INPUTS.surfboard }, 17),
       }),
     music: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         ...archetypeCaptureKinds(
           "instrument",
           AutoMovieArchetypeInstrument.KINDS,
-          (kind: AutoMovieArchetypeInstrument.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind })),
+          (kind: AutoMovieArchetypeInstrument.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeInstrument.create({ kind }),
         ),
         ...archetypeCaptureKinds(
           "microphone",
           AutoMovieArchetypeMicrophone.KINDS,
-          (kind: AutoMovieArchetypeMicrophone.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeMicrophone.create({ kind })),
+          (kind: AutoMovieArchetypeMicrophone.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeMicrophone.create({ kind }),
         ),
       }),
   };
 }
+
+const DRINKS = {
+  mug: MUG_INPUTS,
+  cup: CUP_INPUTS,
+  beerBottle: impactBottle(0),
+  glass: { kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 },
+  wineGlass: { kind: "wineGlass", wall: 0.002, mass: 0.19 },
+  waterBottle: { kind: "waterBottle", wall: 0.001, height: 0.22, diameter: 0.065, neckDiameter: 0.028, neckHeight: 0.04, mass: 0.023 },
+  wineBottle: { kind: "wineBottle", wall: 0.003, height: 0.3, diameter: 0.075, neckDiameter: 0.03, neckHeight: 0.08, mass: 0.48 },
+} as const;
+
+const TABLES = {
+  dining: { kind: "dining", mass: 34 },
+  desk: { kind: "desk", length: 1.4, mass: 39 },
+  coffee: { kind: "coffee", height: 0.45, mass: 19 },
+  counter: { kind: "counter", mass: 65, length: 1.8 },
+  altar: { kind: "altar", mass: 145 },
+  pupilDesk: { kind: "pupilDesk" },
+  workbench: { kind: "workbench", mass: 85 },
+  bar: { kind: "bar", length: 1.8, mass: 79 },
+  serviceCounter: { kind: "serviceCounter", size: "length30", mass: 62 },
+} as const;

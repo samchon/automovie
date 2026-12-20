@@ -1,56 +1,32 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { CAR_INPUTS } from "../cases/internal/CAR_INPUTS";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject, openCaptureJoints } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
-/**
- * Rear-access states of every coarse car class, without a performer.
- *
- * @returns One closed/open comparison subject covering rear doors/windows and
- *   each class's load opening.
- * @throws {RangeError} If an opening has no positive travel.
- */
+const REAR = ["rearLeftDoor", "rearRightDoor", "rearLeftWindow", "rearRightWindow"] as const;
+const OPENINGS = {
+  sedan: [...REAR, "boot"],
+  hatchback: [...REAR, "boot"],
+  pickup: [...REAR, "tailgate"],
+  van: ["slidingDoor", "cargoLeftDoor", "cargoRightDoor"],
+} as const satisfies Record<AutoMovieArchetypeCar.Kind, readonly AutoMovieArchetypeCar.Affordance[]>;
+
+/** The same class and installed controls for closed and open views. */
+export function captureCar(kind: AutoMovieArchetypeCar.Kind, location: IAutoMovieCompilerLocation) {
+  return AutoMovieArchetypeCar.create({ kind, location, ...CAR_INPUTS[kind] }, 17);
+}
+
+/** Demand every opening designed for the class, including both window slides. */
 export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
-  const selected: ReadonlySet<AutoMovieArchetypeCar.Affordance> = new Set([
-    "rearLeftDoor",
-    "rearRightDoor",
-    "rearLeftWindow",
-    "rearRightWindow",
-    "boot",
-    "slidingDoor",
-    "cargoLeftDoor",
-    "cargoRightDoor",
-    "tailgate",
-  ]);
-  const members: Record<string, AutoMovieArchetype> = {};
-  for (const kind of AutoMovieArchetypeCar.KINDS) {
-    const car: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-      requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind }, 17));
-    const movements: Partial<Record<AutoMovieArchetypeCar.Affordance, number>> =
-      {};
-    for (const id of selected) {
-      if (
-        !car.affordances.some(
-          (contact: IAutoMovieAffordance): boolean => contact.id === id,
-        )
-      )
-        continue;
-      const contact: IAutoMovieAffordance = car.affordance(id);
-      if ((contact.travel ?? 0) <= 0)
-        throw new RangeError(
-          `Car inspection requires the actual ${kind}/${contact.id} travel`,
-        );
-      movements[id] = contact.travel;
-    }
-    members[`${kind}-closed`] = car;
-    members[`${kind}-open`] =
-      requireArchetypeFixture(car.articulate(movements));
-  }
-  return createStillArchetypeCaptureSubject(members);
+  return createStillArchetypeCaptureSubject(Object.fromEntries(
+    AutoMovieArchetypeCar.KINDS.flatMap((kind) => {
+      const declaration = captureCar(kind, { file: "src/executable/internal/archetypeCaptureCarOpenings.ts", line: 25, column: 27 });
+      return [
+        [`${kind}-closed`, declaration],
+        [`${kind}-open`, { declaration, state: openCaptureJoints(OPENINGS[kind]) }],
+      ] as const;
+    }),
+  ));
 }
