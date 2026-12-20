@@ -172,6 +172,26 @@ test("a stopped transfer checks both sole projections once before arbitrary seek
   } });
   assert.ok(chained.success);
   assert.equal(riderReads, 1);
+  const sites = new Map(body.sites);
+  sites.set("ballRight", { bone: "rightFoot", frame: { ...down, position: { ...zero, z: 0.25 } } });
+  const staged = prepareRide(snapshot(crossing("mount", -0.5)), {
+    ...fixed, rigs: new Map([["a", { ...body, sites, human: true }]]),
+  });
+  assert.ok(staged.success);
+  const goal = staged.value.arms.find((track) => track.limb === "rightLeg")!;
+  for (const filmSecond of [2, 1.5, 1, 1.5]) {
+    const instant = { filmSecond };
+    const root = staged.value.roots.get("a")!(instant);
+    assert.ok(root.success && root.value);
+    const sample = goal.at(instant, { ...rider(), root: root.value.root });
+    assert.ok(sample.success && sample.value?.rotation && sample.value.contact);
+    const target = sample.value;
+    const point = Rigid.preparePoint({ position: target.point, rotation: sample.value.rotation })(sample.value.contact);
+    assert.ok(vclose(point, { x: -0.25, y: filmSecond === 1.5 ? 0.08 : 0, z: (2 - filmSecond) / 4 }, tolerance));
+    assert.equal(target.planted, filmSecond !== 1.5);
+    if (filmSecond === 1.5) assert.ok(target.point.y > point.y);
+    else assert.ok(nclose(target.point.y, point.y, tolerance));
+  }
 });
 
 test("the seated approach binds two round handles, one saddle and one closure pose for all seeks", () => {

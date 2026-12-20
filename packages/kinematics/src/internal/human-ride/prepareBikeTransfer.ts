@@ -29,6 +29,8 @@ import type { RideRoot } from "./RideRoot";
 
 const up = { x: 0, y: 1, z: 0 };
 const yaw = Q.prepareAxisAngle(up);
+const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const rest = Sampling.prepareMinimumJerk();
 
 /** Bind the stopped saddle and pedals once, then transport each measured ankle. */
@@ -110,6 +112,11 @@ export function prepareBikeTransfer(
     const swing = supportSwing(mount ? planted : plate, mount ? plate : planted, leave, land, lift, rest);
     if (!swing) return fail("lift", "The swing cannot clear both endpoints.", lift);
     const parent = Rigid.prepareParent(socket);
+    // During flight let the heel rise relative to the ball by the authored
+    // clearance. The forefoot lever bounds the attainable rise. Both
+    // rotations ease to zero before the sole bears on either surface.
+    const lever = Math.abs(socket.position.z);
+    const heel = rig.human && lever > 0 ? Math.asin(Math.min(1, lift / lever)) / Q.DEG2RAD : 0;
     const floor = side === pivot;
     // At exchange both feet bear. Intersect their reach spheres with the
     // vertical through the mid-transfer pelvis, once, before any seeks.
@@ -131,10 +138,21 @@ export function prepareBikeTransfer(
       support: floor ? { kind: "ground", height: 0 } : { kind: "prop", subject: id, point: feet[side].site } });
     goals.push({ performer, action, start, end, limb: side === "left" ? "leftLeg" : "rightLeg",
       at({ filmSecond }, rider) {
-        const ankle = parent(swing(filmSecond).frame);
-        return { success: true, value: { point: ankle.position, rotation: ankle.rotation,
-          bend: V.add(ankle.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 })),
-          reach: "exact", contact: socket.position, planted: filmSecond <= leave || filmSecond >= land } };
+        const placement = swing(filmSecond).frame;
+        const planted = filmSecond <= leave || filmSecond >= land;
+        let goal = parent(placement);
+        if (heel && !planted) {
+          const share = rest.share(2 * Math.min(filmSecond - leave, land - filmSecond) / (land - leave));
+          const offset = V.subtract(Rigid.preparePoint(Rigid.inverse(rider.root))(goal.position), hip.worldPosition);
+          const bank = Math.atan2(offset.x, -offset.y) / Q.DEG2RAD;
+          // Roll in the leg's frontal plane. The measured ball is the
+          // pivot, so the same swing and apex hold throughout the turn.
+          const rotation = Q.multiply(goal.rotation, Q.multiply(roll(bank * share), pitch(heel * share)));
+          goal = { rotation, position: V.subtract(placement.position, Q.rotateVector(rotation, socket.position)) };
+        }
+        return { success: true, value: { point: goal.position, rotation: goal.rotation,
+          bend: V.add(goal.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 })),
+          reach: "exact", contact: socket.position, planted } };
       },
     });
   }
