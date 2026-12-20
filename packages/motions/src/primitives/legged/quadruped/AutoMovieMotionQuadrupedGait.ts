@@ -52,6 +52,39 @@ export namespace AutoMovieMotionQuadrupedGait {
     follow: ITable["follow"];
   }
 
+  /**
+   * Stage a diagonal trot at the observed American Akita speed.
+   *
+   * Choi et al. (2021), doi:10.3390/s21196366, Table 1 reports 0.23 s
+   * fore support followed by 0.34 s swing and 0.21 s hind support.
+   * The fixed clock and synchronized diagonals are staging choices.
+   * The caller supplies the excursions and reference height.
+   */
+  export function dogTrot(props: Omit<IWalk, "phases" | "rows">): ITable {
+    const { reference, follow, ...pose } = props;
+    return {
+      limbs: LIMBS,
+      order: ["trot"],
+      gaits: {
+        trot: {
+          ...pose,
+          phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
+          rows: [{
+            speed: 2.69,
+            stride: 0.57,
+            stance: 0.23,
+            hindStance: 0.21,
+            deviation: 0,
+          }],
+        },
+      },
+      reference,
+      scaling: "absolute",
+      follow,
+      hysteresis: 0,
+    };
+  }
+
   /** One absolute walk without automatic gait changes or inferred species data. */
   export function walk(props: IWalk): ITable {
     const { reference, follow, ...walk } = props;

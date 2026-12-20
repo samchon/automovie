@@ -20,6 +20,7 @@ import {
 } from "../../../internal/test/motions/entity/playMovement";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
+import { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
 
 type Kind = "dog" | "cat" | "camel";
 
@@ -78,7 +79,7 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
   return output.value;
 }
 
-function fitted(tempo: number, mismatch: boolean) {
+function fitted(tempo: number, mismatch: boolean, path = course("dog")) {
   const model = dog("dog");
   const other = movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 83, column: 31 }, id: "cat" }, 3));
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -102,7 +103,7 @@ function fitted(tempo: number, mismatch: boolean) {
   return program.value.bind([
     {
       type: "leggedTiming", name: "walk",
-      value: { type: "model", model: model.reference, tempo, ...course("dog") },
+      value: { type: "model", model: model.reference, tempo, ...path },
     },
     {
       type: "leggedSupport", name: "support",
@@ -178,4 +179,41 @@ test("a camel's walk, with no measured spread, keeps its stride time at any temp
   const usual: number = strideTime("camel", 0);
   assert.equal(strideTime("camel", 1), usual);
   assert.equal(strideTime("camel", -1), usual);
+});
+
+test("dog trot carries diagonal contact times into the posed export interval", (): void => {
+  const bound = fitted(0, false, {
+    table: AutoMovieMotionQuadrupedGait.dogTrot({
+      reference: 0.55,
+      follow: { fore: 0.3, hind: 0.3 },
+      bob: 0,
+      nod: { range: 0, timing: "bob" },
+      lift: { fore: 0.04, hind: 0.04 },
+      fold: { fore: 45, hind: 30 },
+    }),
+    trajectory: {
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 20 }],
+      cruise: 2.69,
+      startSpeed: 2.69,
+      endSpeed: 2.69,
+    },
+  });
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  const [steps, move] = bound.value;
+  assert.ok(steps?.type === "leggedFootfalls" && move?.type === "leggedMove");
+  if (!steps.value.success) assert.fail(JSON.stringify(steps.value.errors));
+  if (!move.value.success) assert.fail(JSON.stringify(move.value.errors));
+  const { strides, stances } = steps.value.value;
+  assert.equal(strides[0]?.gait, "trot");
+  assert.ok(Math.abs(strides[0]!.end - strides[0]!.start - 0.57) < 1e-9);
+  const fore = stances.find((stance) => stance.effector === "leftFore");
+  const hind = stances.find((stance) => stance.effector === "rightHind");
+  assert.ok(fore && hind);
+  assert.equal(fore.start, hind.start);
+  assert.ok(Math.abs(fore.end - fore.start - 0.23) < 1e-9);
+  assert.ok(Math.abs(hind.end - hind.start - 0.21) < 1e-9);
+  assert.deepEqual(move.value.value.footfalls.stances, stances);
+  const plan = move.value.value.plan;
+  assert.notDeepEqual(plan.pose(0).links, plan.pose(0.4).links);
 });
