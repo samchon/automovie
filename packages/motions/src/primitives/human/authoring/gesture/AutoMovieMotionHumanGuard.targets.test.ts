@@ -15,7 +15,7 @@ test("the entered lead selects the two landing targets, their order and the shou
       left: { lead: mark("a"), rear: mark("b"), turn: -20 },
       right: { lead: mark("c"), rear: mark("d"), turn: 15 },
     },
-    depth: 0.05, tuck: 10, bounce: { share: 0.25, rate: 1 },
+    depth: 0.05, lift: { stature: 0.02 }, tuck: 10, bounce: { share: 0.25, rate: 1 },
   });
   assert.ok(feet?.type === "sided" && shoulders?.type === "sided");
   assert.deepEqual(feet.by, { type: "stance", foot: "lead" });
@@ -26,6 +26,7 @@ test("the entered lead selects the two landing targets, their order and the shou
     const turn = shoulders[side];
     assert.ok(steps.type === "footwork" && turn.type === "trunkTurn");
     const left = side === "left";
+    assert.deepEqual(steps.props.lift, { stature: 0.02 });
     assert.deepEqual(steps.props.steps, [
       { side: left ? "right" : "left", leave: "start", time: "land", point: "sole", target: mark(left ? "b" : "d") },
       { side, leave: "land", time: "set", point: "sole", target: mark(left ? "a" : "c") },

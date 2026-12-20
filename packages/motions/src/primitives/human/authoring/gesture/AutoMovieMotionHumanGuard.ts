@@ -25,6 +25,8 @@ export namespace AutoMovieMotionHumanGuard {
     targets: Readonly<Record<AutoMovieHumanSide, IStance>>;
     depth: IAutoMovieMotionHumanTrunk.Depth;
     tuck: number;
+    /** Stated swing clearance for both steps. Omit only with a sourced step.clearance. */
+    lift?: IAutoMovieMotionHumanBase.IFootwork<Instant>["lift"];
     bounce?: Omit<NonNullable<IAutoMovieMotionHumanBase.IFootwork<Instant>["bounce"]>, "start" | "end">;
   }
 
@@ -39,6 +41,7 @@ export namespace AutoMovieMotionHumanGuard {
         type: "footwork",
         props: {
           start, end: holdEnd,
+          ...(props.lift === undefined ? {} : { lift: props.lift }),
           steps: [
             {
               side: side === "left" ? "right" : "left", leave: start, time,
