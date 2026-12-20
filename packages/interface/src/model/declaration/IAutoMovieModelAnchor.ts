@@ -61,7 +61,7 @@ export interface IAutoMovieModelAnchor {
 
   /**
    * A place along a long part: a share of a `sweep`, `bar`, `strut`, `oval` or
-   * line, a section of a solid `loft`, an angle on an arc of a `path` or a
+   * line, an edge of an extrusion, a section of a solid `loft`, an angle on an arc of a `path` or a
    * distance along a `track`. Its frame has `+X` along the part and `+Y` out of
    * the section.
    */
@@ -305,7 +305,31 @@ export namespace IAutoMovieModelAnchor {
   }
 
   /** A place along a part and around its section. */
-  export type IStation = IShare | ISection | IArc | ITravel;
+  export type IStation = IShare | IEdge | ISection | IArc | ITravel;
+
+  /**
+   * A straight outer edge at the mid-depth of an extrusion.
+   *
+   * Use the authored ring before tessellation. The frame's +X follows the
+   * edge in ring order and +Y is the outward normal for either winding.
+   * Refuse a collapsed edge or an endpoint that denotes an arc.
+   */
+  export interface IEdge {
+    /**
+     * Zero-based start vertex. The last edge ends at the first vertex.
+     *
+     * @type uint32
+     */
+    edge: number;
+    /**
+     * Fraction from the selected start vertex to the next vertex.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    at: number;
+    angle?: never;
+  }
 
   /** A place between the sections of a solid `loft`. */
   export interface ISection {
@@ -351,6 +375,7 @@ export namespace IAutoMovieModelAnchor {
 
   /** A share of a part's length. */
   export interface IShare {
+    edge?: never;
     /**
      * Normalized chord-length coordinate along the spine, as
      * `IAutoMovieSweepPath` takes it: each spine point lies at its share of the
