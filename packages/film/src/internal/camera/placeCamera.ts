@@ -7,8 +7,8 @@ import { fitGroup } from "./fitGroup";
 import { fitSingle } from "./fitSingle";
 
 export function placeCamera(input: IPlacement): IAutoMovieResolvedCamera | null {
+  if (input.type === "single") return fitSingle(input, input.gate);
   const { parent, origin, aim, group } = input;
-  if (group?.single) return fitSingle(group, group.single);
   const frame: IAutoMovieResolvedCamera = parent ? {
     position: AutoMovieGeometryVector3.add(parent.position,
       AutoMovieGeometryQuaternion.rotateVector(parent.rotation, origin.position)),

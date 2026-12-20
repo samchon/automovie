@@ -3,7 +3,7 @@ import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/
 import type { IBinding } from "../binding/IBinding";
 import { rail } from "./rail";
 
-export function frameInputs(shot: IBinding["shot"]): {
+export function frameInputs(shot: Pick<IBinding["shot"], "subjects" | "placement" | "focus" | "clearance">): {
   readonly frames: IAutoMoviePerformanceReader.IFrameRequest[];
   readonly paths: ReadonlyMap<object, ReturnType<typeof rail>>;
   readonly regions: ReadonlyMap<string, readonly object[]>;

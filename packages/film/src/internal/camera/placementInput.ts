@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
-import type { IPlacement } from "./IPlacement";
+import type { IFramePlacement } from "./IFramePlacement";
 import type { frameInputs } from "./frameInputs";
 import { regionPoints } from "./regionPoints";
 import { targetPoint } from "./targetPoint";
@@ -13,17 +13,8 @@ export function placementInput(
   projection: IAutoMovieFilmView.IProjection,
   second: number,
   parent: IAutoMovieRigidTransform | null,
-): IPlacement | null {
-  let group: IPlacement["group"] = null;
-  if (placement.type === "single") {
-    const points: IAutoMovieVector3[] | null = regionPoints(inputs, sample, placement.region);
-    if (!points) return null;
-    const { bearing, point, top, bottom } = placement;
-    return {
-      origin: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, parent: null, aim: null,
-      group: { projection, points, single: { bearing, point, top, bottom } },
-    };
-  }
+): IFramePlacement | null {
+  let group: IFramePlacement["group"] = null;
   if (placement.type === "group") {
     const points: IAutoMovieVector3[] = [];
     for (const region of placement.regions) {
@@ -33,7 +24,7 @@ export function placementInput(
     }
     group = { points, projection };
     if (!("type" in placement.orientation)) return {
-      origin: { position: { x: 0, y: 0, z: 0 }, rotation: placement.orientation }, group, parent: null, aim: null,
+      type: "frame", origin: { position: { x: 0, y: 0, z: 0 }, rotation: placement.orientation }, group, parent: null, aim: null,
     };
     placement = placement.orientation;
   }
@@ -42,7 +33,7 @@ export function placementInput(
     placement.type === "aim" ? placement.origin : placement;
   const origin: IAutoMovieRigidTransform | null = base.type === "fixed" ? base.frame : inputs.paths.get(base)?.(second) ?? null;
   if (!origin) return null;
-  if (placement.type !== "aim") return { origin, parent, group, aim: null };
+  if (placement.type !== "aim") return { type: "frame", origin, parent, group, aim: null };
   const point: IAutoMovieVector3 | null = targetPoint(inputs, sample, placement.target, second);
-  return point ? { origin, parent, group, aim: { point, track: placement.track, up: placement.up } } : null;
+  return point ? { type: "frame", origin, parent, group, aim: { point, track: placement.track, up: placement.up } } : null;
 }

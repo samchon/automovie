@@ -1,38 +1,18 @@
 import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IPlacement } from "./IPlacement";
-import { aimRotation } from "./aimRotation";
+import type { ISingleGate } from "./ISingleGate";
+import type { ISinglePlacement } from "./ISinglePlacement";
 
-// Godot 7c97c297793c scene/3d/camera_3d.cpp:410–431 and
-// tests/scene/test_camera_3d.cpp:345–367 give the ray through the target.
 export function fitSingle(
-  input: NonNullable<IPlacement["group"]>,
-  goal: NonNullable<NonNullable<IPlacement["group"]>["single"]>,
+  input: Pick<ISinglePlacement, "points" | "projection">,
+  gate: ISingleGate,
 ): IAutoMovieResolvedCamera | null {
   const { points, projection: p } = input;
-  const { point, bearing, top, bottom } = goal;
-  if (points.length < 2 || !(top >= 0 && bottom <= 1 && top < bottom &&
-    point.x >= 0 && point.x <= 1 && point.y === (top + bottom) / 2)) return null;
-  const ray: IAutoMovieVector3 = {
-    x: p.left + point.x * (p.right - p.left),
-    y: p.top - point.y * (p.top - p.bottom),
-    z: -p.near,
-  };
-  const origin: IAutoMovieResolvedCamera = {
-    position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  const rotation: IAutoMovieQuaternion | null = aimRotation(origin,
-    AutoMovieGeometryVector3.scale(bearing, -1), ray, { x: 0, y: 1, z: 0 });
-  if (!rotation) return null;
-  const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(rotation);
+  const { rotation, inverse, axis, upper, lower, centre } = gate;
+  if (points.length < 2) return null;
   const base: IAutoMovieVector3 = points[0]!;
-  // At the principal point the declared bearing is the exact plane normal.
-  // Else use the camera axis, as in axialDepth. Compare world dot products
-  // before rounding either the subtraction or the local rotation.
-  const axis: IAutoMovieVector3 = ray.x === 0 && ray.y === 0 ? bearing :
-    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-  if (![axis.x, axis.y, axis.z].every(Number.isFinite)) return null;
+  // Compare world dot products before rounding the difference or rotation.
   function sameDepth(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
     return a === b || AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
       [axis.x, a.x], [axis.y, a.y], [axis.z, a.z],
@@ -43,11 +23,6 @@ export function fitSingle(
   // Gaffer 1ed7cca1bb0f src/GafferScene/FramingConstraint.cpp:265–332,503–562.
   // The authored edges define two planes. Translate each to its limiting
   // joint, then intersect them without changing the lens or clip distances.
-  const height: number = p.top - p.bottom;
-  const upper: number = (p.top - top * height) / p.near;
-  const lower: number = (p.top - bottom * height) / p.near;
-  const centre: number = ray.x / p.near;
-  if (!(upper > lower)) return null;
   const offsets: number[] = [];
   const depths: number[] = [];
   let left: number = 0;

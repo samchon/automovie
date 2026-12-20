@@ -8,11 +8,10 @@ import type {
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
-import type { IPlacement } from "../camera/IPlacement";
 import { axialDepth } from "../camera/axialDepth";
 import { frameInputs } from "../camera/frameInputs";
 import { placeCamera } from "../camera/placeCamera";
-import { placementInput } from "../camera/placementInput";
+import { preparePlacement } from "../camera/preparePlacement";
 import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
 import { refuse } from "../diagnostics/refuse";
@@ -48,9 +47,6 @@ export function prepareShot(
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
   }
   if (!(clearance.radius > 0 && Number.isFinite(clearance.radius))) return fault("clearance", "Invalid camera radius.");
-  if (placement.type === "pair" || placement.type === "move")
-    return refuse("film.frame", "framing", ["placement"], placement.type, "An evidenced camera law",
-      "No supported solver determines this constrained pose.", "Choose a supported placement law.");
   const projection: ReturnType<typeof queries.projection> = queries.projection(request, lens);
   const exposure: ReturnType<typeof queries.exposure> = queries.exposure(request, { settings, focalLength: lens.focalLength });
   if (!projection.success) return projection;
@@ -61,6 +57,11 @@ export function prepareShot(
   const optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure"> = exposure.value;
   const inputs: ReturnType<typeof frameInputs> = frameInputs(shot);
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
+  const cameraPlan: ReturnType<typeof preparePlacement> = preparePlacement(
+    placement, inputs, gate, start, held === null ? interval : [held, held],
+  );
+  if (!cameraPlan.success) return cameraPlan;
+  const evaluate: NonNullable<typeof cameraPlan.value> = cameraPlan.value;
   const window = { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) };
   const source: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
     ...(retainSource ? {} : { interval: window }),
@@ -112,12 +113,8 @@ export function prepareShot(
   const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor" ?
     anchor(clearance.safe.anchor) : null;
 
-  function keyOf(sample: IAutoMoviePerformanceReader.ISample): IPlacement | null {
-    return placementInput(placement, inputs, sample, gate, sample.filmSecond - start, parent);
-  }
   function desired(sample: IAutoMoviePerformanceReader.ISample): IAutoMovieResolvedCamera | null {
-    const key: IPlacement | null = keyOf(sample);
-    return key ? queries.placement(request, key).value : null;
+    return evaluate(sample, parent, (key) => queries.placement(request, key).value);
   }
   const opening: ReturnType<typeof reader.read> = reader.read({ filmSecond: held ?? interval[0] });
   if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
@@ -140,7 +137,8 @@ export function prepareShot(
       const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample.value));
       const from: IAutoMovieVector3 | null = safe.type === "anchor" ? safeAnchor?.position ?? null :
         targetPoint(inputs, sample.value, safe, second - start);
-      if (!from || !pose) return fault("clearance", "The safe point or intended camera is unavailable.");
+      if (!pose) return fault("placement", "The intended camera is unavailable at a push sample.");
+      if (!from) return fault("clearance", "The safe point is unavailable.");
       const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(
         obstacles, from, pose.position, clearance.radius, sample.value.shapes,
         "performer" in safe ? safe.performer : undefined,
@@ -158,10 +156,7 @@ export function prepareShot(
     const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
     if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
     let pose: IAutoMovieResolvedCamera | null = fixed ?? (!side && second === openingSecond ? initial : null);
-    if (!pose) {
-      const key: IPlacement | null = keyOf(sample.value);
-      if (key) pose = placeCamera(key);
-    }
+    if (!pose) pose = evaluate(sample.value, parent, placeCamera);
     if (!pose) return fault("placement", "The camera placement is unresolved at this time.");
     let lo: number = 0;
     let hi: number = pushes.length;

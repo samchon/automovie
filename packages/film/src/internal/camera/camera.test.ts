@@ -7,8 +7,9 @@ import { axialDepth } from "./axialDepth";
 import { blurDiameter } from "./blurDiameter";
 import { exposure } from "./exposure";
 import { fitGroup } from "./fitGroup";
-import { fitSingle } from "./fitSingle";
+import { fitSingle as fitPrepared } from "./fitSingle";
 import { picturePoint } from "./picturePoint";
+import { prepareSingle } from "./prepareSingle";
 import { projection } from "./projection";
 import { rail } from "./rail";
 
@@ -18,6 +19,14 @@ const lens: IAutoMovieFilmView["lens"] = {
 const camera: IAutoMovieResolvedCamera = {
   position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
+
+function fitSingle(
+  input: Parameters<typeof fitPrepared>[0],
+  goal: Parameters<typeof prepareSingle>[1],
+): IAutoMovieResolvedCamera | null {
+  const gate: ReturnType<typeof prepareSingle> = prepareSingle(input.projection, goal);
+  return gate && fitPrepared(input, gate);
+}
 
 test("fits actual limiting points to a shifted gate and rejects behind-camera projection", (): void => {
   const p: IAutoMovieFilmView.IProjection | null = projection(lens);
