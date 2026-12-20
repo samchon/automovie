@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
-import type { humanSegmentGeometry } from "./humanSegmentGeometry";
+import type { humanSegmentProperties } from "./humanSegmentProperties";
 import type { humanSegmentMasses } from "./humanSegmentMasses";
 
-type Geometry = Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
+type Geometry = Extract<ReturnType<typeof humanSegmentProperties>, { success: true }>["value"];
 type Measured = Extract<ReturnType<typeof humanSegmentMasses>, { success: true }>["value"];
 type Product = IAutoMovieModelProducts.IHumanSegments;
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;

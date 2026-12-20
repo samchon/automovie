@@ -48,6 +48,7 @@ import { humanRigObservations } from "./humanRigObservations";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentMasses } from "./humanSegmentMasses";
+import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { bounds, placeDressingLayers } from "./placeDressingLayers";
@@ -132,7 +133,7 @@ export function installHumanModel(
     execute: (_context, key) => ({ success: true, value: humanHumanoid(key.input, "human") }),
   });
   const solids = registry.register<
-    ISolids, Parameters<typeof humanSegments>[0], IAutoMovieModelReader.Finding, "content"
+    ISolids, Parameters<typeof humanSegmentProperties>[0], IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.segmentGeometry", keying: "content",
     execute: (context, key) => {
@@ -141,6 +142,15 @@ export function installHumanModel(
       return humanSegmentGeometry({
         layout: key.input.layout, joints: key.input.joints, modules: surface.value.modules,
       });
+    },
+  });
+  const properties = registry.register<
+    ISolids, Parameters<typeof humanSegments>[0], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.segmentProperties", keying: "content",
+    execute: (context, key) => {
+      const geometry = solids(context, key);
+      return geometry.success ? humanSegmentProperties(geometry.value) : geometry;
     },
   });
   const segments = registry.register<
@@ -154,7 +164,7 @@ export function installHumanModel(
       const layout = humanSegmentLayout(person.value);
       const measured = humanSegmentMasses(layout.map(({ bone }) => bone), observations, massKg, prior);
       if (!measured.success) return measured;
-      const geometry = solids(context, { type: "content", input: { layout, joints: person.value.joints, bones } });
+      const geometry = properties(context, { type: "content", input: { layout, joints: person.value.joints, bones } });
       if (!geometry.success) return geometry;
       return humanSegments(geometry.value, measured.value);
     },
@@ -196,8 +206,8 @@ export function installHumanModel(
   const efforts: IQuery<IEfforts, "jointTable"> = registry.register<IEfforts, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
     name: "human.legEfforts", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IEfforts>): IProjection<"jointTable"> => {
-      const { joints, sex, stature, prior }: IEfforts = key.input;
-      return { success: true, value: humanLegEfforts(joints, sex, stature, prior) };
+      const { joints, sex, stature, prior, massKg }: IEfforts = key.input;
+      return { success: true, value: humanLegEfforts(joints, sex, stature, prior, massKg) };
     },
   });
   const wearer: IQuery<ISurface, "wearer"> = registry.register<ISurface, IAutoMovieModelProducts["wearer"], IAutoMovieModelReader.Finding, "content">({
@@ -506,8 +516,27 @@ export function installHumanModel(
               const anatomy: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanBodyAnatomy> =
                 member.child("parameters")!.child("body")!.child("anatomy")!;
               return efforts(context, { type: "content", input: {
-                joints: joints.value, prior, sex: anatomy.child("sex")?.value, stature: anatomy.child("stature")?.value,
+                joints: joints.value, prior, massKg: member.field("massKg")?.value,
+                sex: anatomy.child("sex")?.value, stature: anatomy.child("stature")?.value,
               } });
+            },
+            solids: (): IProjection<"solids"> => {
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const member = find(context, source)!;
+              const bones = bind(context, { type: "content", input: {
+                rig: rig.value, observations: (member.field("observations")?.value ?? []).filter((item) => item.posture === "T"),
+              } });
+              if (!bones.success) return bones;
+              const person = humanoid(context, { type: "content", input: rig.value });
+              if (!person.success) return person;
+              const geometry = solids(context, { type: "content", input: {
+                layout: humanSegmentLayout(person.value), joints: person.value.joints, bones: bones.value,
+              } });
+              if (!geometry.success) return geometry;
+              return { success: true, value: Object.fromEntries(
+                geometry.value.map(({ carrier, shapes }) => [carrier.bone, shapes]),
+              ) };
             },
             humanSegments: (): IProjection<"humanSegments"> => {
               const member = find(context, source);
@@ -656,6 +685,7 @@ interface IMeasure {
 
 interface IEfforts {
   readonly joints: IAutoMovieHumanJointTable;
+  readonly massKg: number | undefined;
   readonly prior: IAutoMovieHumanSurveyPrior;
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
   readonly stature: number | undefined;

@@ -11,6 +11,7 @@ import { test } from "vitest";
 import { humanSegmentGeometry } from "./humanSegmentGeometry";
 import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentMasses } from "./humanSegmentMasses";
+import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 
 type Mass = IAutoMovieHumanInput.ISegmentMass;
@@ -50,12 +51,18 @@ test("measured masses scale compound inertia and preserve articulated digit cent
     layout, joints: body.joints, modules: [cube(bones[0], 1), cube(bones[1], 2)],
   });
   assert.ok(geometry.success);
+  const hull = geometry.value[1]!.shapes[0]!;
+  assert.ok(hull.kind === "hull");
+  assert.equal(Math.min(...hull.points.map((p) => p.x)), -0.5);
+  assert.equal(Math.max(...hull.points.map((p) => p.x)), 0.5);
+  const properties = humanSegmentProperties(geometry.value);
+  assert.ok(properties.success);
   const masses = humanSegmentMasses(bones, [
     { bone: "leftIndexProximal", massKg: 1, source: "fixture digit" },
     { bone: "leftHand", massKg: 3, source: "fixture palm" },
   ], 4, undefined);
   assert.ok(masses.success);
-  const result = humanSegments(geometry.value, masses.value);
+  const result = humanSegments(properties.value, masses.value);
   assert.ok(result.success);
   assert.deepEqual(result.value.joints, [{ parent: "leftHand", child: "leftIndexProximal" }]);
   assert.equal(result.value.mass, 4);

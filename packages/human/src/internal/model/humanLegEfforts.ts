@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanSurveyPrior,
 } from "@automovie/interface";
 
+import { humanBodyMeasure } from "./humanBodyMeasure";
+
 /**
  * Anderson, Madigan and Nussbaum (2007), Table 3, mean active c1.
  * RBDL 7dfbd4b1e8ce addons/muscle/Millard2016TorqueMuscle.cc:46,176–213,
@@ -17,15 +19,16 @@ export function humanLegEfforts(
   sex: AutoMovieHumanSex | undefined,
   stature: number | undefined,
   prior: IAutoMovieHumanSurveyPrior | undefined,
+  massKg?: number,
 ): IAutoMovieHumanJointTable {
   if (!sex || !stature || !prior || !Number.isSafeInteger(prior.ageYears)) return table;
   const age: number = prior.ageYears;
   const cohort: number = age >= 18 && age <= 25 ? 0 : age >= 55 && age <= 65 ? 1 : age > 65 ? 2 : -1;
   if (cohort < 0) return table;
-  const height: number = stature / 1000;
-  const mass: number = prior.type === "mass" ? prior.massKg : prior.bmi * height * height;
-  const scale: number = height * mass * 9.81;
-  if (!(height > 0 && mass > 0 && Number.isFinite(scale) && scale > 0)) return table;
+  const mass = humanBodyMeasure({ type: "mass", prior, massKg, stature });
+  if (!mass.success) return table;
+  const scale: number = stature / 1000 * mass.value * 9.81;
+  if (!(Number.isFinite(scale) && scale > 0)) return table;
   const index: number = cohort * 2 + (sex === "male" ? 0 : 1);
   const population: string = ["18–25", "55–65", "over 65"][cohort]!;
   function limit(joint: string, motion: string, coefficient: number): IAutoMovieHumanJointTable.ILimit {

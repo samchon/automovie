@@ -1,0 +1,50 @@
+import { AutoMovieGeometryPhysics as Physics, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { humanFinding } from "./humanFinding";
+import type { humanSegmentGeometry } from "./humanSegmentGeometry";
+
+type Part = IAutoMovieCombinePhysicalMassProperties.IPart;
+type Geometry = Extract<ReturnType<typeof humanSegmentGeometry>, { success: true }>["value"];
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+type CarrierGeometry = Geometry[number];
+
+interface ISolid extends CarrierGeometry {
+  readonly properties: Part;
+}
+
+// MuJoCo da8449a12f4c src/user/user_mesh.cc:1249-1302,1688-1753 and
+// test/user/user_mesh_test.cc:1198-1211. Integrate each convex band once at
+// unit density, before applying the measured mass of its carrier.
+export function humanSegmentProperties(
+  geometry: Geometry,
+): IAutoMovieResult<readonly ISolid[], Finding, null> {
+  const errors: Finding[] = [];
+  const solids: ISolid[] = [];
+  for (const { carrier, shapes } of geometry) {
+    try {
+      const parts: Part[] = shapes.map((shape): Part => {
+        if (shape.kind !== "hull" || !shape.hull) throw new Error(`Missing ring hull for ${shape.id}.`);
+        const solid = Physics.hullFacesMass(shape.hull);
+        if (!(solid.volume > 0 && Number.isFinite(solid.volume))) throw new Error("Invalid volume.");
+        return {
+          mass: solid.volume, centerOfMass: solid.centerOfMass,
+          inertia: V.scale(solid.inertia, solid.volume), inertiaRotation: solid.inertiaRotation,
+        };
+      });
+      const properties = Physics.combineMassProperties(parts);
+      if (!(properties.mass > 0 && Number.isFinite(properties.mass))) throw new Error("Invalid compound volume.");
+      solids.push({ carrier, shapes, properties });
+    } catch (error) {
+      errors.push(humanFinding("human.segmentProperties", "unsupported", ["observations"],
+        `registered solids for ${carrier.bone}`, error instanceof Error ? error.message : "Invalid inertia."));
+    }
+  }
+  return errors.length ? { success: false, value: null, errors } : { success: true, value: solids };
+}

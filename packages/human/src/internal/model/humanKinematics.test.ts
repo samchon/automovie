@@ -83,6 +83,15 @@ test("Anderson peaks retain both directions and do not extrapolate across age ga
   for (const ageYears of [17, 26, 54, Number.NaN])
     assert.equal(humanLegEfforts(base, "male", 1732, { type: "mass", ageYears, massKg: 69 }), base);
   assert.equal(humanLegEfforts(base, "male", 1732, undefined), base);
+  assert.equal(humanLegEfforts(base, "male", 1732, {
+    type: "mass", ageYears: 25, massKg: 69,
+  }, 70), base);
+  assert.equal(humanLegEfforts(base, "male", 1732, {
+    type: "bmi", ageYears: 25, bmi: 22,
+  }, 69), base);
+  assert.equal(humanLegEfforts(base, "male", 3000, {
+    type: "mass", ageYears: 25, massKg: 69,
+  }), base);
   const female: IAutoMovieHumanJointTable = humanLegEfforts(base, "female", 1600, {
     type: "bmi", ageYears: 65, bmi: 22,
   });
