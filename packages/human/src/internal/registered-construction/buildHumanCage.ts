@@ -20,7 +20,7 @@ import { orientHumanCage } from "./orientHumanCage";
 
 export function buildHumanCage(
   body: IAutoMovieHumanBodyLaw.IDefinition,
-  openings: IAutoMovieHumanEyelid.IOpenings,
+  lids: readonly IAutoMovieHumanEyelid.IColumns[],
   mouth: IAutoMovieHumanOralAnatomy,
 ): IHumanCage & Pick<IPrepareHumanSkinOptions, "lidMargins"> {
   const cage: IHumanCage = { vertices: [], faces: [], loops: new Map(), tapes: new Map() };
@@ -64,19 +64,22 @@ export function buildHumanCage(
     const name: string = `breast.${side}`;
     if (cage.loops.has(name)) {
       const surface = humanCageSurface(body, name);
+      const start: number = cage.vertices.length;
       const sections: number[][] = loftHumanCage(cage,
         humanCageInterval(surface.site("footprint"), surface.end, 8).slice(0, -1), 32, surface.at);
       bridgeHumanCage(cage, cage.loops.get(name)!, sections[0]!);
-      capHumanCage(cage, sections.at(-1)!, surface.at(surface.end, 0));
-      cage.tapes.get("chest")!.controls.push(...sections.flat());
+      capHumanCage(cage, sections.at(-1)!, surface.at(surface.end, 0), surface.at);
+      const chest = cage.tapes.get("chest");
+      if (chest)
+        for (let id = start; id < cage.vertices.length; ++id) chest.controls.push(id);
     }
-    loftHumanCageLimb(cage, body, side, true);
-    thighs.push(loftHumanCageLimb(cage, body, side, false));
+    loftHumanCageLimb(cage, body, side, trunk);
+    thighs.push(loftHumanCageLimb(cage, body, side));
   }
   const pelvis: number[] = branchHumanCage(cage, thighs, true);
   cage.loops.set("pelvis", pelvis);
   bridgeHumanCage(cage, ribs[0]!, pelvis);
-  const lidMargins = loftHumanCageHead(cage, body, ribs.at(-1)!, openings, mouth);
+  const lidMargins = loftHumanCageHead(cage, body, ribs.at(-1)!, lids, mouth);
   orientHumanCage(cage);
   return { ...cage, lidMargins };
 }

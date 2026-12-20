@@ -46,8 +46,8 @@ export function loftHumanCageMouth(
     }) - 1);
   }
   bridgeHumanCage(cage, host, border);
-  bridgeHumanCage(cage, border, crest, 1, true);
-  bridgeHumanCage(cage, crest, wet, 1, true);
+  bridgeHumanCage(cage, border, crest, true);
+  bridgeHumanCage(cage, crest, wet, true);
   cage.loops.set("lip.vermilion", border);
   cage.loops.set("lip.wet", wet);
   // Registered oral sections are coronal ellipses. Their lateral sweep
@@ -75,10 +75,10 @@ export function loftHumanCageMouth(
         return cage.vertices.push({ owner: "band.mouth", point: middle.point,
           station: a.point[0] - middle.point[0], phase: 2 * Math.PI * i / count }) - 1;
       });
-      bridgeHumanCage(cage, wet, band, 1, true);
+      bridgeHumanCage(cage, wet, band, true);
       previous = band;
     }
-    bridgeHumanCage(cage, previous, ring, 1, true);
+    bridgeHumanCage(cage, previous, ring, true);
     previous = ring;
   }
   capHumanCage(cage, previous, { owner: "mouth.sac", point: [...mouth.pharynx, 0], station: 0, phase: 0 });

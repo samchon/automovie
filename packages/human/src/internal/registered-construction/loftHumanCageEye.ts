@@ -21,29 +21,14 @@ import type { IHumanCage } from "./IHumanCage";
 import { bridgeHumanCage } from "./bridgeHumanCage";
 import { capHumanCage } from "./capHumanCage";
 import type { humanCageSurface } from "./humanCageSurface";
-import { loftHumanCage } from "./loftHumanCage";
 
 export function loftHumanCageEye(
   cage: IHumanCage,
   host: ReturnType<typeof humanCageSurface>,
-  opening: IAutoMovieHumanEyelid.IColumns,
+  lid: IAutoMovieHumanEyelid.IColumns,
   height: number,
 ): NonNullable<IPrepareHumanSkinOptions["lidMargins"]>[string] {
-  // Give each directed canthal arc one trim interval's worth of
-  // controls. Preserve the two endpoints even on unequal arcs.
   const pitch: number = AutoMovieGeometrySolidTrim.DENSITY;
-  const size: number = opening.columns.length;
-  const indices: number[] = [];
-  for (const [a, b] of [[opening.medial, opening.lateral], [opening.lateral, opening.medial]] as const) {
-    const length: number = (size + b - a) % size;
-    if (length < pitch) throw new RangeError("Unresolved canthal arc");
-    for (let i = 0; i < pitch; ++i) indices.push((a + Math.round(i * length / pitch)) % size);
-  }
-  const lid: IAutoMovieHumanEyelid.IColumns = {
-    ...opening, medial: 0, lateral: pitch,
-    columns: indices.map((i) => opening.columns[i]!),
-    reaches: indices.map((i) => opening.reaches[i]!),
-  };
   const curves = AutoMovieGeometryViewCurves.create(host.part);
   const fullness: Map<IAutoMovieViewPart.IOutline, IAutoMovieViewOutline.IOutline> = new Map();
   const profile = humanEyelidProfilePrepareProfile(lid.globe, "contact");
@@ -75,11 +60,12 @@ export function loftHumanCageEye(
     for (const column of columns) advance += V.distance(column[row - 1]!, row === end ? tip : column[row]!);
     stations.push(stations[row - 1]! + advance / columns.length);
   }
-  const rings: number[][] = loftHumanCage(cage, stations.slice(0, end), columns.length, (station, phase) => {
-    const index: number = Math.round(phase * columns.length / (2 * Math.PI));
-    return { owner: lid.name, station, phase: lid.columns[index]!.phase,
-      point: columns[index]![stations.indexOf(station)]! };
-  });
+  const rings: number[][] = stations.slice(0, end).map((station, row) =>
+    columns.map((column, i) => cage.vertices.push({
+      owner: lid.name, station, phase: lid.columns[i]!.phase, point: column[row]!,
+    }) - 1));
+  for (let row = 1; row < end; ++row)
+    bridgeHumanCage(cage, rings[row - 1]!, rings[row]!, true);
   bridgeHumanCage(cage, cage.loops.get(lid.name)!, rings[0]!);
   capHumanCage(cage, rings.at(-1)!, { point: tip, owner: lid.name, station: stations[end]!, phase: 0 });
   cage.loops.set(`${lid.name}.anterior`, rings[anterior]!);

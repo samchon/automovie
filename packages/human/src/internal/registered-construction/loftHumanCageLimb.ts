@@ -2,7 +2,9 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyLaw } from "@automovie/interface";
 
 import type { IHumanCage } from "./IHumanCage";
+import type { IHumanCageSurface } from "./IHumanCageSurface";
 import { bridgeHumanCage } from "./bridgeHumanCage";
+import { bridgeHumanCageShoulder } from "./bridgeHumanCageShoulder";
 import { capHumanCage } from "./capHumanCage";
 import { humanCageInterval } from "./humanCageInterval";
 import { humanCageStations } from "./humanCageStations";
@@ -14,8 +16,9 @@ export function loftHumanCageLimb(
   cage: IHumanCage,
   body: IAutoMovieHumanBodyLaw.IDefinition,
   side: "left" | "right",
-  arm: boolean,
+  trunk?: IHumanCageSurface,
 ): number[] {
+  const arm: boolean = trunk !== undefined;
   const name: string = `${arm ? "arm" : "leg"}.${side}`;
   const source: ReturnType<typeof humanCageSurface> = humanCageSurface(body, name);
   const measures = body.prepared.params.body.anatomy;
@@ -38,8 +41,8 @@ export function loftHumanCageLimb(
       controls: rings[i * (16 / 4)]!, horizontal: false,
     });
   }
-  if (arm) {
-    bridgeHumanCage(cage, cage.loops.get(`shoulder.${side}`)!, rings[0]!, 3);
+  if (trunk) {
+    bridgeHumanCageShoulder(cage, trunk.surface, source.surface, cage.loops.get(`shoulder.${side}`)!, rings[0]!);
     const wrist: number = stations.at(-1)!;
     const palm: number[] = humanCageInterval(wrist, source.site("knuckles"), 8).slice(1);
     const thumb: AutoMovieVector3Tuple = body.hands[side].thumb.centres[0]!;
@@ -61,7 +64,7 @@ export function loftHumanCageLimb(
     const hand: number[][] = loftHumanCage(cage, palm, 20, source.at, [
       { name: `thumb.port.${side}`, row: row - 1, column: column - 1, width: 2, height: 2 },
     ]);
-    bridgeHumanCage(cage, rings.at(-1)!, hand[0]!, 1, true);
+    bridgeHumanCage(cage, rings.at(-1)!, hand[0]!, true);
     loftHumanCageDigits(cage, body, side, hand.at(-1)!, true);
   } else {
     const foot: ReturnType<typeof humanCageSurface> = humanCageSurface(body, `foot.${side}`);
@@ -76,7 +79,7 @@ export function loftHumanCageLimb(
     const sole: number[][] = loftHumanCage(cage, rows, 20, foot.at, [
       { name: port, row: rows.indexOf(back), column: -2, height: 4, width: 4 },
     ]);
-    capHumanCage(cage, sole[0]!, foot.at(foot.start, 0));
+    capHumanCage(cage, sole[0]!, foot.at(foot.start, 0), foot.at);
     bridgeHumanCage(cage, rings.at(-1)!, cage.loops.get(port)!);
     loftHumanCageDigits(cage, body, side, sole.at(-1)!, false);
   }

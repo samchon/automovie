@@ -105,11 +105,16 @@ test("one closed cage retains its anatomical paths and ordered lip and lid bound
   for (const [name, loop] of Object.entries(loops))
     for (let i = 1; i < loop.length; ++i) assert.ok(directed.has(loop[i - 1]! * count + loop[i]!), name);
   assert.equal(deriveHumanLidMargins(mesh, options.lidMargins).margins.size, 2);
+  assert.equal(loops["nose.base"]!.length, 28);
+  assert.ok(mesh.owners.includes("nose.lobule"));
   for (const side of ["left", "right"]) {
+    assert.ok(mesh.owners.includes(`nose.ala.${side}`));
+    assert.equal(loops[`nose.nostril.${side}`]!.length, 16);
     const upper: Int32Array = loops[`eyelid.upper.posterior.${side}`]!;
     const lower: Int32Array = loops[`eyelid.lower.posterior.${side}`]!;
     assert.equal(upper[0], lower[0]);
     assert.equal(upper.at(-1), lower.at(-1));
+    assert.equal(upper.length + lower.length - 2, loops[`eye.${side}.posterior`]!.length);
     assert.ok(mesh.positions[3 * upper[0]! + 2]! * (side === "left" ? -1 : 1) > 0);
     for (let i = 1; i <= 5; ++i) assert.equal(loops[`toe.${side}.${i}`]!.length, 16);
   }

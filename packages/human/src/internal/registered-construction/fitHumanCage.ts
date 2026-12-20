@@ -31,6 +31,7 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
       return [V.dot(delta, frame.u), V.dot(delta, frame.v)];
     }));
   }
+  let edited: boolean = false;
   for (const tape of [false, true]) {
     // Geometry's holdSurfaceGirths preparation budget. #5387 specifies
     // the absolute garment tape tolerance in mm. Failure to converge
@@ -50,12 +51,7 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
           }
         if (!(measure > 0 && target > 0)) throw new RangeError(`Collapsed ${name} tape`);
         const error: number = Math.abs(measure - target);
-        if (error <= 1) {
-          if (tape && !AutoMovieGeometryPlanarGeometry.polygonIsSimple(
-            points.map(([x, y]) => ({ x: x / 1000, y: y / 1000 })),
-          )) throw new RangeError(`Crossed ${name} tape`);
-          continue;
-        }
+        if (error <= 1) continue;
         if (error > worst) {
           worst = error;
           site = name;
@@ -74,9 +70,14 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
       }
       if (!worst) break;
       if (iteration === 24) throw new RangeError(`Unresolved ${site} tape residual ${worst} mm`);
+      edited = true;
       applyHumanCageTable(table, controls, result, selected);
     }
   }
-  applyHumanCageTable(table, controls, result);
+  for (const [name, section] of read)
+    if (!AutoMovieGeometryPlanarGeometry.polygonIsSimple(
+      section().map(([x, y]) => ({ x: x / 1000, y: y / 1000 })),
+    )) throw new RangeError(`Crossed ${name} tape`);
+  if (edited) applyHumanCageTable(table, controls, result);
   return result;
 }

@@ -16,6 +16,7 @@ import { registerHumanBodyFrames } from "../skin-rig/registerHumanBodyFrames";
 import { registerHumanBodyMesh } from "../skin-rig/registerHumanBodyMesh";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { buildHumanCage } from "./buildHumanCage";
+import { humanCageLids } from "./humanCageLids";
 import { humanCageLoops } from "./humanCageLoops";
 import { prepareHumanCageTable } from "./prepareHumanCageTable";
 import { realizeHumanCage } from "./realizeHumanCage";
@@ -38,7 +39,6 @@ export function constructRegisteredHuman(
     );
     if (!source.success) return source;
     const body: IAutoMovieHumanBodyLaw.IDefinition = source.value;
-    const plan: IAutoMovieHumanEyelid.IBodyOpenings = AutoMovieHumanHeadEyeMargin.prepareBody(body);
     // Geometry ignores absent faces and operator-only chord overrides.
     // A registered request must name a source that can consume its budget.
     for (const key of ["grid", "chords"] as const)
@@ -51,15 +51,19 @@ export function constructRegisteredHuman(
     path = ["construction"];
     const face: ReturnType<typeof registerHumanBodyFace> = registerHumanBodyFace(body.prepared);
     let mesh: IAutoMovieConstructionRealization.IMesh;
+    let lids: readonly IAutoMovieHumanEyelid.IColumns[];
     let lidMargins: IPrepareHumanSkinOptions["lidMargins"];
     let loops: Readonly<Record<string, Int32Array>> | undefined;
     if (construction.construction === "cage") {
-      const cage: ReturnType<typeof buildHumanCage> = buildHumanCage(body, plan.openings, face.mouth);
+      lids = humanCageLids(body);
+      const cage: ReturnType<typeof buildHumanCage> = buildHumanCage(body, lids, face.mouth);
       const table: ReturnType<typeof prepareHumanCageTable> = prepareHumanCageTable(cage);
       mesh = registerHumanBodyMesh(realizeHumanCage(cage, table));
       lidMargins = cage.lidMargins;
-      loops = humanCageLoops(mesh, table.stencils.semanticLoops);
+      loops = humanCageLoops(lids, table.stencils.semanticLoops);
     } else {
+      const plan: IAutoMovieHumanEyelid.IBodyOpenings = AutoMovieHumanHeadEyeMargin.prepareBody(body);
+      lids = plan.openings.lids;
       const result: ReturnType<typeof registeredConicMesh> = registeredConicMesh(body, construction, plan, producer);
       if (!result.success) return result;
       ({ mesh, lidMargins } = result.value);
@@ -67,7 +71,7 @@ export function constructRegisteredHuman(
     path = ["piecesChord"];
     // Bound meridian and parallel chord errors separately in millimetres.
     const eyePieces: ReturnType<typeof registerHumanBodyEyes> = registerHumanBodyEyes(
-      plan.openings.lids, "reference", construction.piecesChord * 1000 / 2,
+      lids, "reference", construction.piecesChord * 1000 / 2,
     );
     path = ["bind"];
     const { frames, leftFrames }: ReturnType<typeof registerHumanBodyFrames> =
