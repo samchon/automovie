@@ -8,6 +8,7 @@ import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./feature
 
 /** Keep authored capture inputs distinct from similarly named feature cases. */
 export interface IMotionCaptureStaging extends IMotionFeatureStaging {
+  crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
   lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
   reactionCapture?: Parameters<typeof import("./reactionCases").reactionCases>[1];
   throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
@@ -55,7 +56,7 @@ export async function prepareMotionCaptureCases(
     case "everyday-bend":
       return (await import("./everydayCases")).everydayCases("bend");
     case "everyday-step":
-      return (await import("./everydayCases")).everydayCases("step");
+      return (await import("./everydayStepCases")).everydayStepCases(undefined, stage?.crossing);
     case "everyday-brace":
       return (await import("./everydayCases")).everydayCases("brace");
     case "everyday-type":
@@ -73,7 +74,7 @@ export async function prepareMotionCaptureCases(
     case "everyday-bend-sweep":
       return (await import("./everydayCases")).everydayCases("bend", CAPTURE_BODIES);
     case "everyday-step-sweep":
-      return (await import("./everydayCases")).everydayCases("step", CAPTURE_BODIES);
+      return (await import("./everydayStepCases")).everydayStepCases(CAPTURE_BODIES, stage?.crossing);
     case "everyday-brace-sweep":
       return (await import("./everydayCases")).everydayCases("brace", CAPTURE_BODIES);
     case "everyday-type-sweep":

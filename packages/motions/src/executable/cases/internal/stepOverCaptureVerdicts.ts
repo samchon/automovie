@@ -1,73 +1,40 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPerformance,
-} from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
-import { MARGIN } from "../../../internal/body-kinematics/step-over/MARGIN";
-import { TRAIL } from "../../../internal/body-kinematics/step-over/TRAIL";
-import { prepareHumanFootSockets } from "../../../internal/foot-support/prepareHumanFootSockets";
-import type { IObstacle } from "../../../internal/obstacle-clearance/human-obstacle/IObstacle";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
+import type { everydayVerdicts } from "./everydayVerdicts";
 
-/** Check the two displayed swing soles over the stock kerb and on landing. */
+/** Judge the displayed soles over the closed kerb slab and at each landing. */
 export function stepOverCaptureVerdicts(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  subject: string,
-  obstacle: IObstacle,
+  { motion, reader }: everydayVerdicts.IPlayback,
+  events: readonly [number, number, number, number],
 ): IMotionCaptureCase.IVerdict[] {
-  const segment = performance.segments(subject).find(
-    ({ name }) => name === "stepOver",
-  )!;
-  const lead = AutoMovieMotionHumanDominance.foot(segment.context);
-  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-  const displayed = performance.bones(subject);
-  const far = obstacle.at.z + obstacle.depth;
-  const top = obstacle.at.y + obstacle.height;
-  const readTime = (name: string): number => segment.motion.events.find(
-    (event) => event.name === name,
-  )!.time;
-  return [
-    ...read(lead, readTime("leadToeOff"), readTime("leadContact"), MARGIN),
-    ...read(trail, readTime("trailToeOff"), readTime("trailContact"), TRAIL),
-  ];
-
-  function read(
-    side: AutoMovieHumanSide,
-    start: number,
-    end: number,
-    margin: number,
-  ): IMotionCaptureCase.IVerdict[] {
-    const sockets = prepareHumanFootSockets(segment.context.body, side);
-    const onTop: number[] = [Infinity, Infinity, Infinity];
-    const ticks = Math.ceil((end - start) * 120);
-    for (let index = 0; index <= ticks; ++index) {
-      const time = segment.offset + start + (end - start) * index / ticks;
-      sockets(displayed(time)).forEach(({ point }, socket) => {
-        if (obstacle.at.z <= point.z && point.z <= far)
-          onTop[socket] = Math.min(onTop[socket]!, point.y - top);
-      });
-    }
-    const floor = sockets(displayed(segment.offset + end));
-    const lowest = Math.min(...floor.map(({ point }) => point.y));
-    const part = `${side}Foot`;
-    const plants = segment.motion.contacts.filter(
-      (contact) => contact.part === part && contact.kind === "plant",
-    );
-    const tolerance = AutoMovieCoreFilmTolerance.SITE;
+  const observed = motion.stepOver(reader, {
+    subject: "a", action: "stepOver", rate: { numerator: 120, denominator: 1 },
+  });
+  if (!observed.success)
+    return [{ name: "displayed crossing", passed: false, detail: JSON.stringify(observed.errors) }];
+  const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  return (["lead", "trail"] as const).flatMap((phase) => {
+    const swing = observed.value[phase];
+    const { side, heel, ball, toe, required, landingHeight } = swing;
+    const sites = [heel, ball, toe];
+    const plants = reader.contacts.filter((row) =>
+      row.performer === "a" && row.action === "stepOver" &&
+      row.part === `${side}Foot` && row.kind === "plant");
+    const index = phase === "lead" ? 0 : 2;
     return [
       {
         name: `${side} heel, ball and toe clear the kerb`,
-        passed: onTop.every((distance) => distance < Infinity && distance >= margin - tolerance),
-        detail: `${onTop.map((distance) => (distance * 1000).toFixed(1)).join(", ")} mm, required ${(margin * 1000).toFixed(1)} mm`,
+        passed: sites.every(({ clearance }) =>
+          clearance !== null && Number.isFinite(clearance.value) && clearance.value >= required - tolerance),
+        detail: JSON.stringify({ required, heel, ball, toe }),
       },
       {
         name: `${side} foot lands beyond the kerb and bears on the floor`,
-        passed: floor.every(({ point }) => point.z > far) && Math.abs(lowest) <= tolerance &&
-          plants.length === 2 && plants[0]!.end === start / segment.motion.end && plants[1]!.start === end / segment.motion.end,
-        detail: `lowest sole point ${(1000 * lowest).toFixed(1)} mm from the floor at ${(segment.offset + end).toFixed(3)} s`,
+        passed: sites.every(({ beyond }) => beyond > 0) && Math.abs(landingHeight) <= tolerance &&
+          plants.length === 2 && plants[0]!.end === events[index] && plants[1]!.start === events[index + 1],
+        detail: JSON.stringify({ landingHeight, plants, heel, ball, toe }),
       },
     ];
-  }
+  });
 }

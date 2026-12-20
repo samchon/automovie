@@ -26,6 +26,7 @@ import { everydayActionCases } from "./everydayActionCases";
 import { everydayBraceCase } from "./everydayBraceCase";
 import { everydayGestureCases } from "./everydayGestureCases";
 import { everydayLookCases } from "./everydayLookCases";
+import { everydayStepCases } from "./everydayStepCases";
 import { everydayPostureCases } from "./everydayPostureCases";
 import { everydayTypeCases } from "./everydayTypeCases";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -71,8 +72,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   seated at a desk and standing at a standing desk, each keyboard at the
  *   elbows' height a forearm ahead of the shoulders; the index fingertip on
  *   each key's pressed centre within 10 mm and the key dip 2 to 4 mm.
- * - `everyday-step`: stepping over a 0.3 m box, at tenths of the crossing; every
- *   sole point at least 5 cm above the box while over it.
+ * - `everyday-step`: cross the 10 cm kerb with both feet and observe each landing.
  * Parameter family: One family or every family when absent.
  * Parameter bodies: The sweep bodies to run each case on; `m-average` when absent.
  * Parameter only: Select individual gestures before preparing their performances.
@@ -82,11 +82,16 @@ export function* everydayCases(
   family?: EverydayCasesFamily,
   bodies: readonly string[] = ["m-average"],
   only?: (name: string) => boolean,
+  crossing?: Parameters<typeof everydayStepCases>[1],
 ): Iterable<IMotionCaptureCase> {
   function wants(name: string): boolean {
     return family === undefined || family === name;
   }
   const within: typeof everydayVerdicts.within = everydayVerdicts.within;
+  if (family === "step") {
+    yield* everydayStepCases(bodies, crossing);
+    return;
+  }
   if (family === "look") {
     yield* everydayLookCases(bodies);
     return;
@@ -253,6 +258,7 @@ export function* everydayCases(
     }
 
     yield* everydayPostureCases(c, wants);
+    if (wants("step")) yield* everydayStepCases([id], crossing, suffix);
     yield* everydayActionCases(c, wants);
 
     if (wants("brace")) {

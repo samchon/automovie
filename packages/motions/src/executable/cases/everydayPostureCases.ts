@@ -1,29 +1,21 @@
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
-import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { stepOverCaptureVerdicts } from "./internal/stepOverCaptureVerdicts";
 
 /*
  * The everyday posture cases.
  *
  * - `everyday-seat`: sit on a seat at the popliteal height, shift along it and
  *   rise. The hips move by the shift's `by` toward its side within 5 mm.
- * - `everyday-step`: the same 10 cm kerb at the same distance for every body.
  * - `everyday-bend` stays refused until the body `bend` action has a public
  *   template (#4862).
  *
@@ -42,7 +34,6 @@ export function everydayPostureCases(
         "The bend action has no public template (#4862).",
       ),
     );
-  if (wants("step")) step(c, out);
   return out;
 }
 
@@ -112,66 +103,6 @@ function seat(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         passed: Math.abs(moved - by) <= 0.005,
         detail: `${(moved * 1000).toFixed(1)} mm against ${by * 1000} mm`,
       },
-      ...everydayVerdicts.standard(performance, "a"),
-    ],
-  });
-}
-
-/* Step over a 10 cm kerb ahead with the default lead. */
-function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
-  const { body, man, suffix }: everydayCaseKit.IContext = c;
-  const name: string = `everyday-step${suffix}`;
-  const kerb: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "kerb",
-    requireArchetypeFixture(
-      AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.1 }),
-    ),
-    { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
-  );
-  const edge: IAutoMovieAffordance = kerb.affordances!.find(
-    ({ id }) => id === "edge",
-  )!;
-  const top: IAutoMovieAffordance = kerb.affordances!.find(
-    ({ id }) => id === "top",
-  )!;
-  const performance: IAutoMovieMotionHumanPerformance.IView | null =
-    FamilyCaseKit.attempt(out, name, () =>
-      everydayCaseKit.perform(
-        [[man, { x: 0, y: 0, z: 0 }, 0]],
-        AutoMovieMotionHumanChain.subject("a").play({
-          name: "stepOver",
-          template: AutoMovieMotionHumanStandingTransitions.stepOver,
-          params: { obstacle: "kerb" },
-        }),
-        [kerb],
-      ),
-    );
-  if (performance === null) return;
-  const events: [number, string][] = (
-    ["leadToeOff", "leadContact", "trailToeOff", "trailContact"] as const
-  ).map((event) => [everydayCaseKit.event(performance, "a", 0, event), event]);
-  const ordered: boolean = events.every(
-    ([time], i) => i === 0 || time > events[i - 1]![0],
-  );
-  out.push({
-    name,
-    times: FamilyCaseKit.times(performance, 0.1, events),
-    performers: [everydayCaseKit.figure(performance, "a", man)],
-    solids: [FamilyCaseKit.solid(performance, kerb, 0x767074)],
-    verdicts: [
-      {
-        name: "the four crossing events occur in order",
-        passed: ordered,
-        detail: events
-          .map(([time, label]) => `${label} ${time.toFixed(2)} s`)
-          .join(", "),
-      },
-      ...stepOverCaptureVerdicts(performance, "a", {
-        // The kerb faces the performer, so its own +Z points back at them.
-        at: { x: 0, y: 0, z: 0.405 - edge.frame.translation.z },
-        height: edge.frame.translation.y,
-        depth: top.depth!,
-      }),
       ...everydayVerdicts.standard(performance, "a"),
     ],
   });
