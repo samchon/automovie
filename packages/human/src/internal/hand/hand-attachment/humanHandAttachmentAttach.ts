@@ -97,8 +97,24 @@ export function humanHandAttachmentAttach(
   // dorsal split and quarter shapes. Limit it further to the measured
   // shaft envelope. The original chord itself touches the parent at
   // both ends and leaves no inward support for tracing the fold.
+  // At the outside fingers the palm can end well before the nominal
+  // half-breadth. Fit the section box to both sides and its four corners
+  // in the child's plane, retaining the same area reserve at each exit.
+  let support: number = 1;
+  for (const across of [-near.breadth / 2, near.breadth / 2])
+    for (const depth of [lower, 0, upper]) {
+      const ray: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(u, depth),
+        AutoMovieGeometrySolidVector.scale(v, across),
+      );
+      const span: number = Math.hypot(across, depth);
+      const exit: IAutoMovieHumanHandAttachment.IEdge = edge(
+        parent, root, AutoMovieGeometrySolidVector.scale(ray, 1 / span), section, 1,
+      );
+      support = Math.min(support, exit.bracket[0] / span);
+    }
   const inset: number = Math.min(
-    Math.SQRT1_2,
+    Math.SQRT1_2 * support,
     shaft.depth / (upper - lower),
     shaft.breadth / near.breadth,
   );

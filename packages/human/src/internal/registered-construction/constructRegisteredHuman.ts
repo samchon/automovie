@@ -58,7 +58,7 @@ export function constructRegisteredHuman(
       lids = humanCageLids(body);
       const cage: ReturnType<typeof buildHumanCage> = buildHumanCage(body, lids, face.mouth);
       const table: ReturnType<typeof prepareHumanCageTable> = prepareHumanCageTable(cage);
-      mesh = registerHumanBodyMesh(realizeHumanCage(cage, table));
+      mesh = registerHumanBodyMesh(realizeHumanCage(cage, table, lids));
       lidMargins = cage.lidMargins;
       loops = humanCageLoops(lids, table.stencils.semanticLoops);
     } else {
