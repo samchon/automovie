@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareShapeContact } from "./prepareShapeContact";
+import { prepareContactShape } from "./prepareContactShape";
 import { readShapePairContact } from "./readShapePairContact";
 
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -17,9 +17,9 @@ const ORIGIN: IAutoMovieRigidTransform = {
 describe("readShapePairContact", () => {
   it("keeps the overlap and its witnesses in metres across extreme coordinate scales", () => {
     for (const unit of [1e-120, 1e-80, 1, 1e80, 1e120]) {
-      const box = prepareShapeContact({
+      const box = prepareContactShape({
         kind: "box", id: "box", material: "solid", transform: ORIGIN, halfExtents: point(unit, unit, unit),
-      });
+      }, false);
       const contact = readShapePairContact(box, box, ORIGIN, { ...ORIGIN, position: point(unit, 0, 0) });
       close(contact.distance / unit, -1);
       close(contact.pointA.x / unit, 1);
@@ -37,9 +37,9 @@ describe("readShapePairContact", () => {
         const angle = 2 * Math.PI * i / sides;
         for (const z of [2, -2]) points.push(point(Math.cos(angle), Math.sin(angle), z));
       }
-      const prism = prepareShapeContact({
+      const prism = prepareContactShape({
         kind: "hull", id: "prism", material: "solid", transform: ORIGIN, points,
-      });
+      }, false);
       const contact = readShapePairContact(prism, prism, ORIGIN, ORIGIN);
       close(contact.distance, -2 * Math.cos(Math.PI / sides));
       vector(subtract(contact.pointB, contact.pointA), scale(contact.normal, contact.distance));
@@ -47,13 +47,13 @@ describe("readShapePairContact", () => {
   });
 
   it("keeps the capsule and slab witnesses on the actual surfaces", () => {
-    const slab = prepareShapeContact({
+    const slab = prepareContactShape({
       kind: "box",
       id: "slab",
       material: "solid",
       halfExtents: point(0.035, 0.004, 0.075),
       transform: ORIGIN,
-    });
+    }, false);
     const radius = 0.006;
     const tilt = axisAngle(point(0, 0, 1), 30);
     const turn = axisAngle(point(1, 2, 3), 5);
@@ -63,14 +63,14 @@ describe("readShapePairContact", () => {
       [ORIGIN.rotation, tilt, 0.004, Math.cos(Math.PI / 6)],
       [turn, turn, 0.008, 1],
     ] as const) {
-      const capsule = prepareShapeContact({
+      const capsule = prepareContactShape({
         kind: "capsule",
         id: "capsule",
         material: "solid",
         radius,
         halfLength,
         transform: ORIGIN,
-      });
+      }, false);
       const contact = readShapePairContact(
         slab,
         capsule,
@@ -91,13 +91,13 @@ describe("readShapePairContact", () => {
 
   it("uses supplied bounds to obtain separated diagonal witnesses", () => {
     // Unit cubes offset by (0, 3, 3) are √2 apart between their facing edges.
-    const shape = prepareShapeContact({
+    const shape = prepareContactShape({
       kind: "box",
       id: "box",
       material: "solid",
       halfExtents: point(1, 1, 1),
       transform: ORIGIN,
-    });
+    }, false);
     const offset: IAutoMovieRigidTransform = { ...ORIGIN, position: point(0, 3, 3) };
     let reads = 0;
     const result = readShapePairContact(
@@ -123,20 +123,20 @@ describe("readShapePairContact", () => {
   });
 
   it("solves shallow sphere-box overlap where the sphere centre stays outside the box", () => {
-    const ball = prepareShapeContact({
+    const ball = prepareContactShape({
       kind: "sphere",
       id: "ball",
       material: "solid",
       radius: 0.25,
       transform: ORIGIN,
-    });
-    const slab = prepareShapeContact({
+    }, false);
+    const slab = prepareContactShape({
       kind: "box",
       id: "slab",
       material: "solid",
       halfExtents: point(0.5, 0.5, 0.5),
       transform: ORIGIN,
-    });
+    }, false);
     // Sphere centre at x = 0.6 is 0.1 m outside the x = 0.5 box face,
     // so signed distance is 0.1 - 0.25 = -0.15 along (-1, 0, 0).
     const contact = readShapePairContact(
@@ -156,13 +156,13 @@ describe("readShapePairContact", () => {
     for (const x of [-0.2, 0.2])
       for (const y of [-0.15, 0.15])
         for (const z of [-0.1, 0.1]) corners.push(point(x, y, z));
-    const hull = prepareShapeContact({
+    const hull = prepareContactShape({
       kind: "hull",
       id: "hull",
       material: "solid",
       points: corners,
       transform: ORIGIN,
-    });
+    }, false);
     const rot = axisAngle(point(1, 2, 3), 27);
     const sep = readShapePairContact(
       hull,
