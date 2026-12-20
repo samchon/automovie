@@ -2,6 +2,8 @@ import {
   AutoMovieGeometryIndexBytes,
   AutoMovieGeometryNormalBytes,
   AutoMovieGeometryPositionBytes,
+  AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing,
+  AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory,
 } from "@automovie/geometry";
 import type {
   AutoMovieRenderMetric,
@@ -15,9 +17,7 @@ import type {
   IAutoMovieSpace,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
 const tessellateSpace = SharedPrimitiveMeshing.tessellateSpace;
-import { AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory } from "@automovie/geometry";
 const measureRenderModel = SharedRenderInventory.measureRenderModel;
 import { prepareRenderModelCitations } from "./prepareRenderModelCitations";
 

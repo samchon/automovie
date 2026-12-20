@@ -1,4 +1,7 @@
-import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type {
   IAutoMovieConstraintValidation,
@@ -10,7 +13,6 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
 const plantingBudget = SharedPlantingGrowth.plantingBudget;
 import { PLANTING_MAX_BRANCHES } from "../planting-limits/PLANTING_MAX_BRANCHES";
 import { PLANTING_MAX_CHILDREN } from "../planting-limits/PLANTING_MAX_CHILDREN";

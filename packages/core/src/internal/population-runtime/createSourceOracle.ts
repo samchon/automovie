@@ -1,4 +1,7 @@
-import { AutoMovieGeometryWorldSurfaceHeightOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime,
+  AutoMovieGeometryWorldSurfaceHeightOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCreateSourceOracle,
   IAutoMovieFormationSlot,
@@ -8,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime } from "@automovie/geometry";
 const compiledFormationSlot = SharedPopulationRuntime.compiledFormationSlot;
 const prepareInstanceSlot = SharedPopulationRuntime.prepareInstanceSlot;
 

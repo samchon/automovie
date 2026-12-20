@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -14,7 +18,6 @@ import type { IPoseFrameSelection } from "./IPoseFrameSelection";
 type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const createPoseFrames = SharedKinematics.createPoseFrames;
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;

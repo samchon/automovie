@@ -1,5 +1,5 @@
-import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
+  AutoMovieGeometryChainFitOperations as Fit,
   AutoMovieGeometryHumanoidRomOperations,
   AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryKinematicsOperations,
@@ -22,13 +22,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
-import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
-const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
+const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 
 import { prepareJointReader } from "../pose-resolution/prepareJointReader";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const prepareResolvePose = SharedKinematics.prepareResolvePose;
+const prepareResolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose;
 import type { IClinicalJoint } from "./IClinicalJoint";
 import type { IReachPoseScoreResult } from "./IReachPoseScoreResult";
 import { armChainFault } from "./armChainFault";

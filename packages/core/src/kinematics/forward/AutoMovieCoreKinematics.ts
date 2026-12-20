@@ -1,15 +1,13 @@
-import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
-import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
-import type {
-  AutoMovieGeometryDistalEndSwivelReadings,
-  AutoMovieGeometryDistalTwistSwivelRange,
-  AutoMovieGeometryKinematicsJointRotation,
-  AutoMovieGeometryKinematicsTypes,
-} from "@automovie/geometry";
 import {
+  AutoMovieGeometryChainFitOperations as Fit,
+  type AutoMovieGeometryDistalEndSwivelReadings,
+  type AutoMovieGeometryDistalTwistSwivelRange,
   AutoMovieGeometryJointRomOperations,
+  type AutoMovieGeometryKinematicsJointRotation,
   AutoMovieGeometryKinematicsOperations,
+  type AutoMovieGeometryKinematicsTypes,
   AutoMovieGeometryPoseResolutionOperations,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryTwoBoneReachOperations,
 } from "@automovie/geometry";
 import {
@@ -134,21 +132,16 @@ import { resolveHumanoidSurfaces } from "../../internal/humanoid-surfaces/resolv
 
 import { markRomOvershoot } from "../../internal/joint-rom/markRomOvershoot";
 
-
-
-
 import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
-import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
-const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
+const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 import { restRelativeConstraint as convertRestRelativeConstraint } from "../../internal/joint-rom/restRelativeConstraint";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const indexTopology = SharedKinematics.indexSkeletonTopology;
+const indexTopology = AutoMovieGeometryKinematicsOperations.indexSkeletonTopology;
 
 import { indexPoseJoints as indexPoseJointsOwner } from "../../internal/pose-resolution/indexPoseJoints";
-const prepareDecomposeJointRotationOwner = SharedKinematics.prepareDecomposeJointRotation;
+const prepareDecomposeJointRotationOwner = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotation;
 
-const prepareResolvePoseOwner = SharedKinematics.prepareResolvePose;
+const prepareResolvePoseOwner = AutoMovieGeometryKinematicsOperations.prepareResolvePose;
 import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../../internal/pose-resolution/prepareResolvePoseMap";
 import { armChainFault as armChainFaultOwner } from "../../internal/two-bone-reach/armChainFault";
 import { prepareReachPose as prepareReachPoseOwner } from "../../internal/two-bone-reach/prepareReachPose";

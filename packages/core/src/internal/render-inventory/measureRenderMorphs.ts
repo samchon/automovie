@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryDisjointSetOperations,
+  AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory,
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
@@ -12,7 +13,6 @@ import type {
 import type { IMeasureRenderMorphsProps } from "./IMeasureRenderMorphsProps";
 import type { IMeasureRenderMorphsResult } from "./IMeasureRenderMorphsResult";
 type IPreparedMeshBuffers = SharedRenderInventory.IPreparedMeshBuffers;
-import { AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory } from "@automovie/geometry";
 const readPreparedMeshBuffers = SharedRenderInventory.readPreparedMeshBuffers;
 
 const createDisjointSet = AutoMovieGeometryDisjointSetOperations.createDisjointSet;

@@ -1,5 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieGeometryPlanarAreaOperations as SharedPlanarArea } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarAreaOperations as SharedPlanarArea,
+} from "@automovie/geometry";
 const clipPlanarPolygonEdge = SharedPlanarArea.clipPlanarPolygonEdge;
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
 

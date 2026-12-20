@@ -13,10 +13,12 @@ import {
 
 import { validateDeclaredReferences as validateDeclaredReferencesImplementation } from "../internal/model-validation/validateDeclaredReferences";
 const validateTransformScalarsImplementation = SharedModelValidation.validateTransformScalars;
-import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations as SharedModelValidation,
+  AutoMovieGeometryValidationDiagnosticsOperations as SharedValidationDiagnostics,
+} from "@automovie/geometry";
 const validateUniqueValuesImplementation = SharedModelValidation.validateUniqueValues;
 import { validatePose } from "../internal/pose-admission/validatePose";
-import { AutoMovieGeometryValidationDiagnosticsOperations as SharedValidationDiagnostics } from "@automovie/geometry";
 const internalValidateColor = SharedValidationDiagnostics.validateColor;
 import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";

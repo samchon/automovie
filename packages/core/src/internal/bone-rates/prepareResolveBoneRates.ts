@@ -1,5 +1,5 @@
-import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
 import {
+  type AutoMovieGeometryKinematicsTypes,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,

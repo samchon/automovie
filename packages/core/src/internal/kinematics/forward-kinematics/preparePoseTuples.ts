@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
+  AutoMovieGeometrySkeletonBonesOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePose,
@@ -17,7 +20,6 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 const createIdentityArticulations = SharedKinematics.createIdentityArticulations;
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const createPoseFrames = SharedKinematics.createPoseFrames;
 const prepareComposePoseFrames = SharedKinematics.prepareComposePoseFrames;
 import { preparePoseDemand } from "./preparePoseDemand";

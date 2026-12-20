@@ -1,8 +1,8 @@
-import type { AutoMovieGeometrySwingTwistRange } from "@automovie/geometry";
 import {
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryPhysicalJointChartOperations,
   AutoMovieGeometryQuaternion,
+  type AutoMovieGeometrySwingTwistRange,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalJoint,

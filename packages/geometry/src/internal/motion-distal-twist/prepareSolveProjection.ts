@@ -1,7 +1,9 @@
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import type { IClamp } from "../joint-rom/IClamp";
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import {
+  AutoMovieGeometryJointRomOperations,
+} from "../../operations/AutoMovieGeometryJointRomOperations";
 import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
@@ -24,8 +26,7 @@ import type { AutoMovieGeometryMotionWristChord } from "../../motion/chain/AutoM
 import { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoMovieGeometryMotionJointProjection";
 import type { AutoMovieGeometryMotionJointProjectionReader } from "../../motion/chain/AutoMovieGeometryMotionJointProjectionReader";
 
-import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "../../operations/AutoMovieGeometryJointRomOperations";
-const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
+const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 
 import type { Harmonic } from "./Harmonic";
 import type { IEffectorHarmonic } from "./IEffectorHarmonic";

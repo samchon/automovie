@@ -1,6 +1,5 @@
 import { AutoMovieGeometryPlanarAreaOperations } from "@automovie/geometry";
-import { AutoMovieGeometryPlanarAreaOperations as SharedPlanarArea } from "@automovie/geometry";
-const clipPlanarPolygonEdge = SharedPlanarArea.clipPlanarPolygonEdge;
+const clipPlanarPolygonEdge = AutoMovieGeometryPlanarAreaOperations.clipPlanarPolygonEdge;
 
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
 

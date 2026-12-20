@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryJointRomOperations,
@@ -7,6 +6,7 @@ import {
   AutoMovieGeometryPhysicalGeometryOperations,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -22,9 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const prepareResolvePose = SharedKinematics.prepareResolvePose;
+const prepareResolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose;
 
 import type { DigitColliderGap } from "../digit-fit/DigitColliderGap";
 import { prepareCurlColliderGap } from "../digit-fit/prepareCurlColliderGap";

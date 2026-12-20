@@ -1,4 +1,7 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAffordanceAdmissionOperations,
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceTravelRange,
@@ -7,7 +10,6 @@ import type {
   IAutoMovieJointRevolute,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const couplingOf = SharedKinematics.couplingOf;
 
 const affordanceTravelRange = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;

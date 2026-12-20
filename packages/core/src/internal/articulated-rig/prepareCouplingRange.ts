@@ -1,10 +1,12 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointCoupling,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareApplyCoupling = SharedKinematics.prepareApplyCoupling;
 
 const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;

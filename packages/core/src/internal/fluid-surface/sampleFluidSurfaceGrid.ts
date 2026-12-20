@@ -1,11 +1,13 @@
-import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
 const vertexNormals = SharedPrimitiveMeshing.vertexNormals;
 
 import type { IFluidSurfaceGrid } from "./IFluidSurfaceGrid";

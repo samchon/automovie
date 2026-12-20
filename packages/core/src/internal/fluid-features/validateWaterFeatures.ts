@@ -1,4 +1,7 @@
-import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
@@ -11,7 +14,6 @@ import type {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
 const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
 

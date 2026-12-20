@@ -1,6 +1,7 @@
-import { AutoMovieGeometryChainPlant, AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryChainFitOperations as Fit,
+  AutoMovieGeometryChainPlant,
   AutoMovieGeometryKinematicsOperations,
 } from "@automovie/geometry";
 import {
@@ -18,7 +19,6 @@ import {
   type IAutoMovieSkeletonPoseResolution,
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
-
 
 import type { IPlantedLeg } from "./IPlantedLeg";
 

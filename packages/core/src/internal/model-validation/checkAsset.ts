@@ -1,4 +1,7 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations as SharedModelValidation,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
@@ -6,7 +9,6 @@ import {
 } from "@automovie/interface";
 
 import type { ICheckAssetProps } from "./ICheckAssetProps";
-import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
 const MAX_TEXTURE_EDGE = SharedModelValidation.MAX_TEXTURE_EDGE;
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;

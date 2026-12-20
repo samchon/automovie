@@ -1,4 +1,8 @@
-import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryJointRomOperations as SharedJointRom,
+  AutoMovieGeometryModelValidationOperations as SharedModelValidation,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -7,9 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
-import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
-import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
 const validateTransformScalars = SharedModelValidation.validateTransformScalars;
 
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 const multiply = AutoMovieGeometryQuaternion.multiply;

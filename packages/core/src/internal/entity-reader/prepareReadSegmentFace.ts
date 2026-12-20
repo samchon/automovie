@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
   AutoMovieGeometryMath,
   AutoMovieGeometryPhysicalShapeOperations,
   AutoMovieGeometryQuaternion,
@@ -10,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareCompose = SharedKinematics.prepareCompose;
 
 import { FACE_DIRECTIONS } from "./FACE_DIRECTIONS";

@@ -1,11 +1,13 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationDesign,
   IAutoMovieMaterializeCompiledFormationInventory,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime } from "@automovie/geometry";
 const materializeCompiledFormation = SharedPopulationRuntime.materializeCompiledFormation;
 
 export function materializeCompiledFormationInventory(

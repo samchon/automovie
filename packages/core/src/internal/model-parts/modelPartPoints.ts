@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMatrix4,
   AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryProductionModelOperations as SharedProductionModel,
 } from "@automovie/geometry";
 import type {
   IAutoMovieModel,
@@ -9,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryProductionModelOperations as SharedProductionModel } from "@automovie/geometry";
 const modelPartMatrices = SharedProductionModel.modelPartMatrices;
 
 const identityMatrix4 = AutoMovieGeometryMatrix4.identity;

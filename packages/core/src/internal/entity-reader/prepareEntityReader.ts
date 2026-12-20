@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieLinkBody,
@@ -12,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 type IPlacedEntity<Link extends string, Site extends string> = SharedKinematics.IPlacedEntity<Link, Site>;
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 type IPlacedFrames<Link extends string> = SharedKinematics.IPlacedFrames<Link>;
 const prepareCompose = SharedKinematics.prepareCompose;
 const preparePlacedEntity = SharedKinematics.preparePlacedEntity;

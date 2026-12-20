@@ -2,7 +2,9 @@ import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJo
 import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
 import { AutoMovieGeometryHingedArmFitOperations } from "../../operations/AutoMovieGeometryHingedArmFitOperations";
 import { AutoMovieGeometryHumanoidJointAxes } from "../../kinematics/joint/AutoMovieGeometryHumanoidJointAxes";
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import {
+  AutoMovieGeometryJointRomOperations,
+} from "../../operations/AutoMovieGeometryJointRomOperations";
 import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
@@ -28,8 +30,7 @@ import { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoM
 import type { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
 
 import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
-import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "../../operations/AutoMovieGeometryJointRomOperations";
-const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
+const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 
 import type { IChainRigJoint } from "./IChainRigJoint";
 import type { IPrepareChainRigConstantsHingeRangeReadResult } from "./IPrepareChainRigConstantsHingeRangeReadResult";

@@ -14,17 +14,16 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-type IPoseFrameNode = SharedKinematics.IPoseFrameNode;
+type IPoseFrameNode = AutoMovieGeometryKinematicsOperations.IPoseFrameNode;
 
-type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
+type IPreparedRigJoint = AutoMovieGeometryKinematicsOperations.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { copyJointAxes } from "./copyJointAxes";
 import { copyRestFrame } from "./copyRestFrame";
 import { definedConventionBones } from "./definedConventionBones";
 
 import { prepareJointConvention } from "./prepareJointConvention";
-const preparePoseFrameTables = SharedKinematics.preparePoseFrameTables;
+const preparePoseFrameTables = AutoMovieGeometryKinematicsOperations.preparePoseFrameTables;
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
 
 const copyQuaternion = AutoMovieGeometryQuaternion.copy;

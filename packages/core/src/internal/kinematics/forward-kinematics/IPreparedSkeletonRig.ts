@@ -1,13 +1,12 @@
-import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
 } from "@automovie/interface";
 
-type IPoseFrameTables = SharedKinematics.IPoseFrameTables;
+type IPoseFrameTables = AutoMovieGeometryKinematicsOperations.IPoseFrameTables;
 
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
+type IPreparedRigJoint = AutoMovieGeometryKinematicsOperations.IPreparedRigJoint;
 
 type IPreparedJointConvention = AutoMovieGeometryKinematicsOperations.IPreparedJointConvention;
 

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledInstancePrototype,
@@ -32,7 +35,6 @@ const materializeCompiledFormationImplementation = SharedPopulationRuntime.mater
 import { materializeCompiledFormationInventory as materializeCompiledFormationInventoryImplementation } from "../internal/population-runtime/materializeCompiledFormationInventory";
 const materializeCompiledInstanceSetImplementation = SharedPopulationRuntime.materializeCompiledInstanceSet;
 import { materializeCompiledInstanceSetInventory as materializeCompiledInstanceSetInventoryImplementation } from "../internal/population-runtime/materializeCompiledInstanceSetInventory";
-import { AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime } from "@automovie/geometry";
 const prepareCompiledFormationSlotImplementation = SharedPopulationRuntime.prepareCompiledFormationSlot;
 const prepareInstanceSlotImplementation = SharedPopulationRuntime.prepareInstanceSlot;
 const prepareSelectInstancePrototypeImplementation = SharedPopulationRuntime.prepareSelectInstancePrototype;

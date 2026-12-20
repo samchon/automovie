@@ -28,8 +28,7 @@ import type {
 
 import type { AutoMovieCoreRenderMeasureTypes } from "../../render/AutoMovieCoreRenderMeasureTypes";
 
-import { AutoMovieGeometryRenderMaterialOperations as SharedRenderMaterial } from "@automovie/geometry";
-const prepareRenderMaterialTable = SharedRenderMaterial.prepareRenderMaterialTable;
+const prepareRenderMaterialTable = AutoMovieGeometryRenderMaterialOperations.prepareRenderMaterialTable;
 
 import type { IMeasureRenderInventoryPopulation } from "./IMeasureRenderInventoryPopulation";
 import type { IMeasureRenderInventorySimulation } from "./IMeasureRenderInventorySimulation";

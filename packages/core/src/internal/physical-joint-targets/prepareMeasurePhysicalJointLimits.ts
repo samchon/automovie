@@ -1,13 +1,11 @@
-import type {
-  AutoMovieGeometryPhysicalJointChart,
-  AutoMovieGeometrySwingTwistRange,
-} from "@automovie/geometry";
 import {
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryMath,
+  type AutoMovieGeometryPhysicalJointChart,
   AutoMovieGeometryPhysicalJointChartOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRotationOperations,
+  type AutoMovieGeometrySwingTwistRange,
 } from "@automovie/geometry";
 import type {
   IAutoMovieAngleRange,

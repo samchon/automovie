@@ -1,4 +1,8 @@
-import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation,
+  AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
@@ -16,11 +20,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
 const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 const arrangePlantingCluster = SharedPlantingGrowth.arrangePlantingCluster;
-import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
 const growPlanting = SharedPlantingGrowth.growPlanting;
 
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";

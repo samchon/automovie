@@ -1,4 +1,7 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModelPart,
   IAutoMovieRenderModelCost,
@@ -6,7 +9,6 @@ import type {
 
 import type { IMeasureRenderGeometryBytesProps } from "./IMeasureRenderGeometryBytesProps";
 type IPreparedMeshBuffers = SharedRenderInventory.IPreparedMeshBuffers;
-import { AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory } from "@automovie/geometry";
 const readPreparedMeshBuffers = SharedRenderInventory.readPreparedMeshBuffers;
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;

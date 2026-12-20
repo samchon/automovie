@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshWinding,
@@ -6,7 +9,6 @@ import type {
 
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
 
-import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
 const createMeshWindingQuery = SharedMeshInspection.createMeshWindingQuery;
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";

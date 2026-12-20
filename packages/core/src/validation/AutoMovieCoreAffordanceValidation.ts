@@ -1,4 +1,7 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryAffordanceAdmissionOperations,
+  AutoMovieGeometryModelValidationOperations as SharedModelValidation,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceCoupling,
@@ -10,7 +13,6 @@ const affordanceLeadingTravelImplementation = SharedModelValidation.affordanceLe
 
 import { prepareAffordanceFollowedTravel as prepareAffordanceFollowedTravelImplementation } from "../internal/affordance-admission/prepareAffordanceFollowedTravel";
 
-import { AutoMovieGeometryModelValidationOperations as SharedModelValidation } from "@automovie/geometry";
 const validateAffordanceImplementation = SharedModelValidation.validateAffordance;
 
 const affordanceFollowedTravelImplementation = AutoMovieGeometryAffordanceAdmissionOperations.affordanceFollowedTravel;

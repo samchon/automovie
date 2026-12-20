@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryMeshBuildingOperations,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryMeshRayQueryOperations as SharedMeshRayQuery,
   AutoMovieGeometryMeshTopologyOperations,
   AutoMovieGeometryPlanarIntersectionOperations,
   AutoMovieGeometryPrimitiveMeshingOperations,
@@ -96,8 +97,7 @@ import {
 
 import { ellipseSemiAxisRamanujan1 as ellipseSemiAxisRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipseSemiAxisRamanujan1";
 import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../../internal/feature-edges/featureEdgeDistance";
-import { AutoMovieGeometryMeshInspectionOperations as SharedMeshInspection } from "@automovie/geometry";
-const measureFeatureEdgesImplementation = SharedMeshInspection.measureFeatureEdges;
+const measureFeatureEdgesImplementation = AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges;
 import { prepareFeatureEdgeDistance as prepareFeatureEdgeDistanceImplementation } from "../../internal/feature-edges/prepareFeatureEdgeDistance";
 import { checkFormExpectation as checkFormExpectationImplementation } from "../../internal/form-check/checkFormExpectation";
 import { countAtLeast as countAtLeastImplementation } from "../../internal/form-check/countAtLeast";
@@ -117,14 +117,12 @@ import { assertDeformedTriangles as assertDeformedTrianglesImplementation } from
 import { createMeshDeformer as createMeshDeformerImplementation } from "../../internal/mesh-deformation/createMeshDeformer";
 import { countMeshComponents as countMeshComponentsImplementation } from "../../internal/mesh-inspection/countMeshComponents";
 
-const measureMeshDefectsImplementation = SharedMeshInspection.measureMeshDefects;
+const measureMeshDefectsImplementation = AutoMovieGeometryMeshInspectionOperations.measureMeshDefects;
 
-const subjectBoxesOverlapImplementation = SharedMeshInspection.subjectBoxesOverlap;
-import { AutoMovieGeometryMeshQueryHierarchyOperations as SharedMeshQueryHierarchy } from "@automovie/geometry";
-const boundMeshQueryPointImplementation = SharedMeshQueryHierarchy.boundMeshQueryPoint;
+const subjectBoxesOverlapImplementation = AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap;
+const boundMeshQueryPointImplementation = AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint;
 
 import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../../internal/mesh-ray-query/createMeshDepthSampler";
-import { AutoMovieGeometryMeshRayQueryOperations as SharedMeshRayQuery } from "@automovie/geometry";
 const createMeshRayCasterImplementation = SharedMeshRayQuery.createMeshRayCaster;
 const createMeshRayRefitterImplementation = SharedMeshRayQuery.createMeshRayRefitter;
 const prepareBoxRay = SharedMeshRayQuery.prepareBoxRay;
@@ -135,15 +133,14 @@ import { createMeshSeparationQuery as buildMeshSeparation } from "../../internal
 import { measureProjectionIntervals as readProjectionIntervals } from "../../internal/mesh-separation/measureProjectionIntervals";
 import { prepareMeshSeparationQuery as bindMeshSeparation } from "../../internal/mesh-separation/prepareMeshSeparationQuery";
 
-const createMeshWindingQueryImplementation = SharedMeshInspection.createMeshWindingQuery;
+const createMeshWindingQueryImplementation = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery;
 import { measureModelContacts as measureModelContactsImplementation } from "../../internal/model-contacts/measureModelContacts";
 import { measureModelCrossings as measureModelCrossingsImplementation } from "../../internal/model-contacts/measureModelCrossings";
 import { separateMeshSequence as separateMeshSequenceImplementation } from "../../internal/model-contacts/separateMeshSequence";
 import { intersectConvexPolygons as intersectConvexPolygonsImplementation } from "../../internal/planar-intersection/intersectConvexPolygons";
 
-import { AutoMovieGeometryPrimitiveMeshingOperations as SharedPrimitiveMeshing } from "@automovie/geometry";
-const tessellateSpaceImplementation = SharedPrimitiveMeshing.tessellateSpace;
-const tessellateSurfaceImplementation = SharedPrimitiveMeshing.tessellateSurface;
+const tessellateSpaceImplementation = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace;
+const tessellateSurfaceImplementation = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface;
 
 import { integrateRadialField as integrateRadialFieldImplementation } from "../../internal/radial-field/integrateRadialField";
 import { fitSubdivisionDomain as fitSubdivisionDomainImplementation } from "../../internal/subdivision-fitting/fitSubdivisionDomain";

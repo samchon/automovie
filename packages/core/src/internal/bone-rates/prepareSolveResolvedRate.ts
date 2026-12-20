@@ -1,5 +1,7 @@
-import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryDenseLinearAlgebraOperations,
+  type AutoMovieGeometryKinematicsTypes,
+} from "@automovie/geometry";
 import { refuseResolvedRate } from "./refuseResolvedRate";
 import { resolvedRateOverflow } from "./resolvedRateOverflow";
 import { rowDot } from "./rowDot";

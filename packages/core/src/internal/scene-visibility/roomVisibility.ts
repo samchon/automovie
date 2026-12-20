@@ -1,4 +1,7 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
@@ -8,7 +11,6 @@ import {
 } from "@automovie/interface";
 
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
-import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
 const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 
 import { reach } from "./reach";

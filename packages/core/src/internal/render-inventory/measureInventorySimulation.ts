@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryFlowBytes,
   AutoMovieGeometryIndexBytes,
   AutoMovieGeometryNormalBytes,
+  AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth,
   AutoMovieGeometryPositionBytes,
   AutoMovieGeometryText,
   AutoMovieGeometryUvBytes,
@@ -21,7 +22,6 @@ import type {
 
 import { fluidDomainBudget } from "../fluid-budget/fluidDomainBudget";
 import { fluidSurfaceVertexCount } from "../fluid-surface/fluidSurfaceVertexCount";
-import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
 const plantingBudget = SharedPlantingGrowth.plantingBudget;
 
 import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";

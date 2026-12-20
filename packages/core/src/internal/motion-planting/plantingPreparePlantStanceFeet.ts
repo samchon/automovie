@@ -1,5 +1,10 @@
-import { AutoMovieGeometryChainPlant, AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometrySpace } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryChainFitOperations as Fit,
+  AutoMovieGeometryChainPlant,
+  AutoMovieGeometryKinematicsOperations as SharedKinematics,
+  AutoMovieGeometrySpace,
+} from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
@@ -16,9 +21,7 @@ import {
   type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
-
 import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
 import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";
