@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -13,7 +14,7 @@ function carries(name: string, site: string): IArchetypePromise {
 
 /** Each tack that a horse is led, ridden or hitched in lays the sites it names. */
 export const tackCases: Readonly<Record<string, IArchetypeCase>> = Object.fromEntries(
-  [
+  ([
     ["saddle", "lead"],
     ["both", "lead"],
     ["double", "lead"],
@@ -23,12 +24,12 @@ export const tackCases: Readonly<Record<string, IArchetypeCase>> = Object.fromEn
     ["sidesaddle", "lead"],
     ["harness", "hitch"],
     ["both", "hitch"],
-  ].map(([tack, site]: string[]): [string, IArchetypeCase] => [
+  ] as const).map(([tack, site]): [string, IArchetypeCase] => [
     `horse-${tack}-${site}`,
     {
       create: () =>
         AutoMovieArchetypeHorse.create(
-          { tack } as Parameters<typeof AutoMovieArchetypeHorse.create>[0],
+          { ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment[tack] },
           91,
         ),
       promises: [carries(`a horse in ${tack} tack lays the ${site}`, site)],
