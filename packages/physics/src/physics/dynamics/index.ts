@@ -1,4 +1,5 @@
 export * from "./AutoMoviePhysicsDeck";
+export * from "./AutoMoviePhysicsPhysicalBalance";
 export * from "./AutoMoviePhysicsProp";
 export * from "./AutoMoviePhysicsTrajectory";
 export * from "./IAutoMoviePhysicsMotionPlan";
