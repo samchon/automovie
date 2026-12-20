@@ -86,6 +86,10 @@ test("a bind reads observed radii in the joint frame without building a mesh", (
     center: { x: 0, y: 0, z: 1000 * (i + 1) }, radius: 30,
   }));
   assert.equal(humanPolygonBind(rig, observed.slice(0, 1)).success, false);
+  const invalid = humanPolygonBind(rig, [
+    { ...observed[0]!, section: { depth: 0, breadth: 1 } }, observed[1]!,
+  ]);
+  assert.ok(!invalid.success);
   const bind = humanPolygonBind(rig, observed);
   assert.ok(bind.success);
   assert.deepEqual(bind.value[1], {
@@ -107,6 +111,9 @@ test("polygon display follows the resolved slots in bind order without a second 
     localRotation: { x: 0, y: 0, z: 1, w: 0 },
     worldRotation: { x: 0, y: 0, z: 1, w: 0 },
   };
+  const swapped = slots.slice();
+  swapped[AutoMovieGeometryBoneIndex.neck] = { ...slots[AutoMovieGeometryBoneIndex.neck]!, bone: "head" };
+  assert.throws(() => display.posed(swapped), /Missing resolved carrier/);
   const shown = display.posed(slots);
   assert.deepEqual(shown.map(({ bone, position }) => [bone, position]), [
     ["atlas", { x: 6, y: 5, z: 3 }], ["neck", { x: 6, y: 5, z: 4 }],

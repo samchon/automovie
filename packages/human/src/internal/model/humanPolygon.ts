@@ -33,6 +33,10 @@ export function humanPolygonBind(
         const next: IAutoMovieHumanSharedSkeleton.IStation | undefined = line.stations[i + 1];
         if (!item || !next || !positive(item.radius) ||
             (["hips", "spine", "chest"].includes(joint) && !item.section) ||
+            (item.section && (!positive(item.section.depth) || !positive(item.section.breadth) ||
+              (item.section.height !== undefined && !Number.isFinite(item.section.height)))) ||
+            (item.foot && [item.foot.heel, item.foot.heelMiddle, item.foot.ballMiddle].some(
+              (p) => !Number.isFinite(Math.hypot(p.x, p.y, p.z)))) ||
             (joint.endsWith("Hand") && !positive(item.wristRadius)) ||
             (joint.endsWith("Foot") && !item.foot) ||
             (item.foot && (!positive(item.foot.heelBreadth) || !positive(item.foot.ballBreadth)))) {

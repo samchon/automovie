@@ -82,6 +82,7 @@ export function prepareHumanDisplay(
     );
   const byName = new Map(body.joints.map((joint) => [joint.bone, joint]));
   const count: number = bones.length;
+  const carriers: AutoMovieHumanoidBone[] = [];
   const jointNames: string[] = new Array<string>(count);
   const carrierIndices: Int32Array = new Int32Array(count);
   const offsets: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(count);
@@ -89,6 +90,7 @@ export function prepareHumanDisplay(
   for (let i: number = 0; i < count; ++i) {
     const joint = byName.get(bones[i]!.bone);
     if (!joint) throw new Error(`Missing polygon joint ${bones[i]!.bone}.`);
+    carriers.push(joint.carrier);
     jointNames[i] = joint.bone;
     carrierIndices[i] = index(joint.carrier);
     const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
@@ -105,7 +107,7 @@ export function prepareHumanDisplay(
         new Array<IAutoMovieHumanBonePlacement>(count);
       for (let i: number = 0; i < count; ++i) {
         const r = resolved[carrierIndices[i]!];
-        if (!r) throw new Error(`Missing resolved carrier for ${jointNames[i]}.`);
+        if (!r || r.bone !== carriers[i]) throw new Error(`Missing resolved carrier for ${jointNames[i]}.`);
         const wp: IAutoMovieVector3 = r.worldPosition;
         const wr: IAutoMovieQuaternion = r.worldRotation;
         let px: number = wp.x;
