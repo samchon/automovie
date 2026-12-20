@@ -1,5 +1,4 @@
 import type { AutoMovieCompilerFindingKind } from "./AutoMovieCompilerFindingKind";
-import type { AutoMovieCompilerKey } from "./AutoMovieCompilerKey";
 import type { IAutoMovieCompilerQuery } from "./IAutoMovieCompilerQuery";
 import type { IAutoMovieCompilerQueryRef } from "./IAutoMovieCompilerQueryRef";
 import type { IAutoMovieCompilerRead } from "./IAutoMovieCompilerRead";
@@ -13,12 +12,12 @@ import type { IAutoMovieCompilerSnapshot } from "./IAutoMovieCompilerSnapshot";
  * Stable names survive module reloads under an identical compiler digest.
  */
 export interface IAutoMovieCompilerDatabase<Module, Inputs extends object> {
-  /** Digest of the installed compiler bundle. */
-  readonly digest: AutoMovieCompilerKey;
+  /** SHA-256 digest of the installed compiler bundle. */
+  readonly digest: string;
 
   /** Ignore duplicate registration under this digest. A different digest throws. */
   register<Key, Value, Kind extends string>(
-    digest: AutoMovieCompilerKey,
+    digest: string,
     query: IAutoMovieCompilerQuery<Key, Value, Kind, Inputs>,
   ): IAutoMovieCompilerQueryRef<Key, Value, Kind>;
 

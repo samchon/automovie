@@ -1,56 +1,42 @@
-import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
-import type { IAutoMovieStage } from "../authoring/IAutoMovieStage";
-import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieWorldDesign } from "../production/scene/IAutoMovieWorldDesign";
-import type { IAutoMovieCoreShotRuntime } from "../production/shot/IAutoMovieCoreShotRuntime";
-import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
-import type { IAutoMovieSetPieceSupport } from "./IAutoMovieSetPieceSupport";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieModelPublication } from "../model";
+import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 
-/**
- * A prepared place's scene placements, compile runtime records and named
- * frames.
- */
+/** Checked rest layout. Drake geometry_state.cc:435–468 distinguishes fixed geometry. */
 export interface IAutoMovieEnvironment {
-  /** Visible placements for this environment. */
-  stage: Required<Pick<IAutoMovieStage, "set" | "environmentId">>;
+  /** Declaration identity in the enclosing scope. */
+  readonly id: string;
 
-  /** Runtime records for compiling a shot here, including the prepared world. */
-  runtime: IAutoMovieEnvironment.IRuntime;
-
-  /**
-   * Named rigid world frames, including item origins, keyed relative to this
-   * environment.
-   */
-  anchors: Readonly<Record<string, IAutoMovieTransform>>;
-
-  /**
-   * Resolved built environments available for architectural queries and prop
-   * admission.
-   */
-  builtEnvironments: readonly IAutoMovieBuiltEnvironment[];
-
-  /**
-   * How every staged set piece is supported, one finding per piece in stage
-   * order. Reported, never refused: a hanging lamp or a flying prop can be
-   * intended.
-   */
-  support: readonly IAutoMovieSetPieceSupport[];
-
-  /**
-   * Where each building opening's moving leaf meets a staged set piece, one
-   * finding per panel and piece that meet, ordered by building, opening, panel
-   * and node. Reported, never refused: a beat may never open the leaf that
-   * far.
-   */
-  clearance: readonly IAutoMovieOpeningClearance[];
+  /** Placed occurrences in declaration and expansion order. */
+  readonly placements: readonly IAutoMovieEnvironment.IPlacement[];
 }
 
-/** Runtime records of a prepared environment. */
+/** Resolved frames follow SDFormat FrameSemantics.cc:1745–1783. */
 export namespace IAutoMovieEnvironment {
-  /** The models, props and world a shot compiles against. */
-  export interface IRuntime
-    extends Required<Pick<IAutoMovieCoreShotRuntime, "models" | "props">> {
-    /** Production world with queryable terrain, routes and populations. */
-    world: IAutoMovieWorldDesign;
+  /** Multiple occurrences can share one model publication. */
+  export interface IPlacement {
+    /** Qualified occurrence id, independent of the model's id. */
+    readonly id: string;
+
+    /** Owning entry before expansion. */
+    readonly entryId: string;
+
+    /** Model or constructed content to world at rest in metres. */
+    readonly frame: IAutoMovieRigidTransform;
+
+    /** Compiled model and content key, null for environment-built solids. */
+    readonly model: IAutoMovieModelPublication | null;
+
+    /** Form identity for built geometry or the model's resolved form. */
+    readonly formKey: string;
+
+    /** World rest extent in metres, null for an empty placement. */
+    readonly bounds: IAutoMovieWorldBounds | null;
+
+    /** Whether the root is fixed to the world. */
+    readonly anchored: boolean;
+
+    /** Parts welded to the world. Moving leaves remain separate. */
+    readonly anchoredParts: readonly string[];
   }
 }

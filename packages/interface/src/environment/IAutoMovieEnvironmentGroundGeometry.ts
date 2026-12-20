@@ -1,4 +1,3 @@
-import type { AutoMovieCompilerKey } from "../compiler";
 import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { IAutoMovieEnvironmentPlanPoint } from "./declaration/IAutoMovieEnvironmentPlanPoint";
 
@@ -14,7 +13,7 @@ export interface IAutoMovieEnvironmentGroundGeometry {
   readonly surfaceId: string;
 
   /** Content identity of the rule and its domain. */
-  readonly key: AutoMovieCompilerKey;
+  readonly key: string;
 
   /** Evaluated in world metres. The shape frame is identity. */
   readonly rule: IAutoMovieHeightRule;

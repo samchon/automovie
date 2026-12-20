@@ -1,7 +1,5 @@
 export type * from "./AutoMovieCompilerDurability";
 export type * from "./AutoMovieCompilerFindingKind";
-export type * from "./AutoMovieCompilerKey";
-export type * from "./AutoMovieCompilerRevision";
 export type * from "./AutoMovieCompilerSide";
 export type * from "./IAutoMovieCompilerContext";
 export type * from "./IAutoMovieCompilerDatabase";
