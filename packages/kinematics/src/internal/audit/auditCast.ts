@@ -13,6 +13,7 @@ import { rigsOf } from "../performance/retainedRigs";
 import { auditTimes } from "./auditTimes";
 import type { humanSignature } from "./humanSignature";
 import { placeFinding } from "./placeFinding";
+import { prepareDisplayedCast } from "./prepareDisplayedCast";
 import { prepareHumanAudit } from "./prepareHumanAudit";
 import { preparePairs } from "./preparePairs";
 
@@ -21,6 +22,7 @@ export function auditCast(
   rate: Rate,
   interval: Reader["interval"],
   full: boolean,
+  display?: Motion.IDisplayedCast,
 ): IAutoMovieResult<{
   report: Human.IReport;
   checks: Motion.ICheck[];
@@ -36,23 +38,35 @@ export function auditCast(
   const partners = new Map<string, Human.IFinding>();
   const unended: string[] = [];
   const rigs = rigsOf(reader);
+  const decoded = display && prepareDisplayedCast(display, rigs);
   for (const time of times) {
     const sample = reader.read({ filmSecond: time });
     if (!sample.success) return sample;
     const current = new Map<string, ReturnType<typeof humanSignature>>();
+    const humans = new Set<string>();
     for (const row of sample.value.performers) {
-      const id = row.id;
+      const { id } = row;
       ids.add(id);
-      const human = rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones ||
-        reader.actions.some((a) => a.performer === id && (a.entryBase || a.exitBase)));
-      if (!human) continue;
+      if (rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones ||
+          reader.actions.some((a) => a.performer === id && (a.entryBase || a.exitBase)))) humans.add(id);
+    }
+    const world = decoded?.begin([...humans], time);
+    if (decoded && !world) return decoded.failure!;
+    const posed = decoded && world ? {
+      ...sample.value, performers: sample.value.performers.map((row) =>
+        decoded.poses.get(row.id)?.project(row, world.get(row.id)!) ?? row),
+    } : sample.value;
+    for (const row of posed.performers) {
+      const { id } = row;
+      if (!humans.has(id)) continue;
       let person = people.get(id);
       if (!person) {
-        person = prepareHumanAudit(reader, id, full, interval);
+        person = prepareHumanAudit(reader, id, full, interval, decoded?.refine);
         people.set(id, person);
         if (time !== interval.start) person.unresolved("balance", interval.start, "Missing opening observation.");
       }
-      current.set(id, person.observe(sample.value, row));
+      current.set(id, person.observe(posed, row, world?.get(id)));
+      if (decoded?.failure) return decoded.failure;
     }
     for (const [id, person] of people) if (!current.has(id))
       person.unresolved("balance", time, "The performer is absent at a requested instant.");

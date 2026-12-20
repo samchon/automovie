@@ -12,8 +12,7 @@ import type {
 import type { IRig } from "../performance/retainedRigs";
 import { worldJoints } from "./worldJoints";
 
-export function humanSignature(subject: Reader.ISubject, rig?: IRig) {
-  const joints = worldJoints(subject);
+export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = worldJoints(subject)) {
   function point(bone: string): Vector | undefined {
     return joints.get(bone)?.position;
   }

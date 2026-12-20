@@ -1,5 +1,14 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryTransform as T } from "@automovie/geometry";
+import {
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsJointRotation as Joint,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryTransform as T,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieSkeleton,
   IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMovieMotionHumanVerdicts as Human,
   IAutoMoviePerformanceReader as Reader,
@@ -57,6 +66,7 @@ function take(
   contacts: Reader.IContact[] = feet,
   actions: Reader.IAction[] = [action],
   airborne: Reader["interval"][] = [],
+  skeleton?: IAutoMovieSkeleton,
 ): Reader {
   return preparePerformanceReader({
     actions, events: [], cues: [], contacts, simulations: [], interactions: [], custody: [],
@@ -64,11 +74,92 @@ function take(
     filmSecond, performers: [at(filmSecond)], shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
   } }), undefined, { declarations: [{ id: "glass",
     points: { rim: { point: origin, normal: { ...origin, y: -1 } } }, frame: { ...frame, position: { ...origin, y: 1 } } }],
-    sites: new Map() }, undefined, new Map([["a", { human: true, hipHeight: 1, stature: 2, airborne, parents: new Map(), sites: new Map(), profile }]]));
+    sites: new Map() }, undefined, new Map([["a", { human: true, hipHeight: 1, stature: 2, airborne, skeleton,
+      parents: new Map(), sites: new Map(), profile }]]));
 }
 function audit(reader: Reader) {
   return installAudit({ prepare: () => ({ success: true, value: reader }) });
 }
+
+const displayedYaw = Q.prepareAxisAngle({ ...origin, y: 1 });
+const displayedSkeleton: IAutoMovieSkeleton = { id: "test", bones: [
+  { bone: "hips", parent: null, rest: T.identity(), constraint: null },
+  { bone: "leftFoot", parent: "hips", rest: T.identity(), constraint: null },
+  { bone: "rightFoot", parent: "hips", rest: T.identity(), constraint: null },
+  { bone: "leftLowerLeg", parent: "hips", rest: T.of(origin, displayedYaw(27)), constraint: null },
+] };
+
+function displayedBones(flexion = 0, dy = 0): Motion.IDisplayedBone[] {
+  const parent = displayedYaw(63);
+  const turn = Joint.prepareJointToQuaternionOnBasis(
+    AutoMovieGeometryHumanoidJointAxes.leftLowerLeg ?? AutoMovieGeometryDefaultJointAxes,
+    AutoMovieHumanoidRestFrame.leftLowerLeg,
+  )({ flexion, abduction: null, twist: null });
+  return [
+    { bone: "leftLowerLeg", position: origin, rotation: Q.multiply(parent, Q.multiply(displayedYaw(27), turn)) },
+    { bone: "leftFoot", position: { ...origin, x: -1, y: dy }, rotation: parent },
+    { bone: "rightFoot", position: { ...origin, x: 1, y: dy }, rotation: parent },
+    { bone: "hips", position: { ...origin, y: shape.radius + dy }, rotation: parent },
+  ];
+}
+
+test("displayed parents and rest frames determine range, solids and loaded statics on a single grid", () => {
+  const reader = take(() => person(2, 30), feet.map((c) => ({ ...c, load: 0.5 })), [action], [], displayedSkeleton);
+  const motion = audit(reader);
+  const times: number[] = [];
+  const clean = motion.humanVerdicts(reader, rate, undefined, { read(time) {
+    times.push(time);
+    return [{ subject: "a", bones: displayedBones(12) }];
+  } });
+  assert.ok(clean.success && clean.value.clean, JSON.stringify(clean));
+  assert.deepEqual(times, [0, 0.5, 1]);
+  const shifted = motion.humanVerdicts(reader, rate, interval, {
+    read: () => [{ subject: "a", bones: displayedBones(-5, -0.02) }],
+  });
+  assert.ok(shifted.success && !shifted.value.clean);
+  const knee = shifted.value.findings.find((f) => f.check === "range");
+  const floor = shifted.value.findings.find((f) => f.check === "floor");
+  assert.ok(knee && Math.abs(knee.value - 5) < 1e-12);
+  assert.ok(floor && Math.abs(floor.value - 0.02) < 1e-12);
+});
+
+test("missing, repeated or invalid displayed evidence never falls back to a live joint", () => {
+  const reader = take(() => person(), feet, [action], [], displayedSkeleton);
+  const bones = displayedBones();
+  const one = { subject: "a", bones };
+  for (const cast of [
+    [], [one, one], [{ ...one, subject: "other" }],
+    [{ ...one, bones: bones.slice(1) }], [{ ...one, bones: [...bones, bones[0]!] }],
+    [{ ...one, bones: [{ ...bones[0]!, rotation: { ...origin, w: 0 } }, ...bones.slice(1)] }],
+    [{ ...one, bones: [{ ...bones[0]!, position: { ...origin, x: NaN } }, ...bones.slice(1)] }],
+  ]) {
+    const result = audit(reader).humanVerdicts(reader, rate, interval, { read: () => cast });
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.segments[0], "display");
+  }
+  const missing = take(() => person());
+  assert.ok(!audit(missing).humanVerdicts(missing, rate, interval, { read: () => [one] }).success);
+  const constrained = take(() => person(), feet, [action], [], {
+    ...displayedSkeleton, bones: displayedSkeleton.bones.map((b) => ({ ...b, parent: null })),
+  });
+  assert.ok(!audit(constrained).humanVerdicts(constrained, rate, interval, { read: () => [one] }).success);
+});
+
+test("continuity refinement reads the decoded cast once per distinct midpoint", () => {
+  const reader = take(() => person(), feet, [action], [], displayedSkeleton);
+  const motion = audit(reader);
+  const reads = new Set<number>();
+  const result = motion.humanVerdicts(reader, rate, interval, { read(time) {
+    assert.ok(!reads.has(time));
+    reads.add(time);
+    return [{ subject: "a", bones: displayedBones(0, time === 1 ? -0.25 : 0) }];
+  } });
+  assert.ok(result.success && result.value.findings.some((finding) => finding.check === "jump"));
+  assert.ok(reads.has(0.75));
+  const missing = motion.humanVerdicts(reader, rate, interval, { read: (time) => time === 0.75
+    ? [] : [{ subject: "a", bones: displayedBones(0, time === 1 ? -0.25 : 0) }] });
+  assert.ok(!missing.success && missing.errors[0]!.value === 0.75);
+});
 
 test("one performer retains a measured support check and an unresolved contact cannot pass", () => {
   const still = take(() => person());

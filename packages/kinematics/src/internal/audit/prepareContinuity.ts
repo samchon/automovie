@@ -12,9 +12,13 @@ import type {
 import { placeFinding } from "./placeFinding";
 import { worldJoints } from "./worldJoints";
 
-export function prepareContinuity(reader: Reader, subject: string, turns: boolean) {
+export function prepareContinuity(
+  reader: Reader, subject: string, turns: boolean,
+  displayed?: (subject: string, time: number) => Map<string, Frame> | null,
+) {
   const findings = new Map<string, Human.IFinding>();
   function sample(filmSecond: number) {
+    if (displayed) return displayed(subject, filmSecond);
     const row = reader.read({ filmSecond });
     if (!row.success) return null;
     const performer = row.value.performers.find((p) => p.id === subject);

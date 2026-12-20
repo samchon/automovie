@@ -26,10 +26,13 @@ import { prepareRange } from "./prepareRange";
 import { readSupport } from "./readSupport";
 import { sameJointFrames } from "./sameJointFrames";
 
-export function prepareHumanAudit(reader: Reader, id: string, full: boolean, interval: Reader["interval"]) {
+export function prepareHumanAudit(
+  reader: Reader, id: string, full: boolean, interval: Reader["interval"],
+  displayed?: Parameters<typeof prepareContinuity>[3],
+) {
   const rig = rigsOf(reader)?.get(id);
   const profile = rig?.geometry ?? rig?.segments ?? rig?.profile;
-  const path = full ? prepareContinuity(reader, id, true) : undefined;
+  const path = full ? prepareContinuity(reader, id, true, displayed) : undefined;
   const self = full && profile ? preparePairs(profile, null) : undefined;
   const solids = full ? profile?.segments.flatMap((segment) => segment.shapes.map((shape) => ({
     bone: segment.bone, lowest: Geometry.preparePhysicalShapeBoundsLowest(shape),
@@ -92,9 +95,9 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
       record("balance", time, "capture point", outside, 0);
     }
   }
-  function observe(sample: Reader.ISample, row: Reader.ISubject) {
+  function observe(sample: Reader.ISample, row: Reader.ISubject, world?: Parameters<typeof humanSignature>[2]) {
     const time = sample.filmSecond;
-    const signature = humanSignature(row, rig);
+    const signature = humanSignature(row, rig, world);
     const center = signature.centre();
     const bearing = bearingWindows.filter((c) => c.start <= time && time <= c.end);
     const feet = bearing.filter((c) => c.part === "leftFoot" || c.part === "rightFoot");
@@ -192,9 +195,12 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
     if (stationary) {
       if (!center || !rig?.stature || supports.length !== bearing.length)
         unresolved("statics", time, "Load-weighted statics require body mass, contact points and measured stature.");
-      else if (row.velocity === null || row.angularVelocity === null)
+      // For a decoded track, stationarity here means a zero sampled
+      // secant across identical displayed carriers and unchanged loads.
+      else if (!world && (row.velocity === null || row.angularVelocity === null))
         unresolved("statics", time, "The pose has no unique rate.");
-      else if (V.length(row.velocity) === 0 && V.length(row.angularVelocity) === 0) {
+      else if (world || (row.velocity && row.angularVelocity &&
+          V.length(row.velocity) === 0 && V.length(row.angularVelocity) === 0)) {
         let total = 0;
         let sum: Vector = { x: 0, y: 0, z: 0 };
         for (const [i, c] of bearing.entries()) {
