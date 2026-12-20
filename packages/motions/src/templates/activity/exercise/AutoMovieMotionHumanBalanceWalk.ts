@@ -1,14 +1,14 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { lineWalk as walkLine } from "../../../internal/balance-walking/lineWalk";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+
+type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Actions along a beam or a staged line. */
 export namespace AutoMovieMotionHumanBalanceWalk {
@@ -95,16 +95,69 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    * retain the stance foot and, when specified, the pole grip.
    *
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC8960253/
-   * @param context The occurrence with support, footholds and phase cues.
-   * @returns The walk with its phase cues and footfalls.
+   * @param props The support, footholds and phase cues.
    */
-  export function lineWalk(
-    context: IAutoMovieMotionHumanActionContext<Params>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return walkLine(context);
+  export function lineWalk(props: Params): IPlay {
+    const { on, phases } = props;
+    function station(transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameTargetOffset {
+      return { type: "offset", of: { type: "root", entity: on }, transform };
+    }
+    const feet = props.type === "keyed"
+      ? AutoMovieMotionHumanBase.support<string>({
+          contacts: props.contacts.map(({ target, ...contact }) => ({
+            ...contact, target: station(target), kind: "bear",
+          })),
+          keys: props.keys,
+          ends: "standing",
+        })
+      : AutoMovieMotionHumanBase.footwork<string>({
+          on, start: "start", end: "end",
+          steps: props.steps.map(({ target, ...step }) => ({
+            ...step, target: station(target),
+          })),
+          ...(props.sink === undefined ? {} : { sink: props.sink }),
+          ...(props.lift === undefined ? {} : { lift: props.lift }),
+        });
+    const pole: string | undefined = props.type === "footwork" ? props.pole : undefined;
+    return {
+      name: "lineWalk",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", name: "feet", operation: feet.type },
+        parts: pole === undefined ? [] : [
+          { type: "input", name: "pole", operation: "custodyCarry", over: ["base"] },
+        ],
+        policy: {
+          ...(props.type === "footwork" ? { decisive: "footfall1" } : {}),
+          interrupts: {
+            balanceWalk: [{
+              window: { start: 1, end: 1 }, kind: "inertialize", entry: 0,
+              keep: pole === undefined ? ["stanceFoot"] : ["stanceFoot", "grip"],
+            }],
+          },
+        },
+      },
+      binding: {
+        family: "balanceWalk",
+        timing: {
+          phases,
+          ...(props.type === "footwork" ? {
+            names: Object.fromEntries(props.steps.map(({ time }, index) => [
+              time, `footfall${index + 1}`,
+            ])),
+          } : {}),
+        },
+        operands: {
+          feet,
+          ...(pole === undefined ? {} : {
+            pole: {
+              type: "custodyCarry" as const,
+              props: { prop: pole, sides: ["left", "right"] as const, start: "start", end: "end" },
+            },
+          }),
+        },
+      },
+    };
   }
 }
