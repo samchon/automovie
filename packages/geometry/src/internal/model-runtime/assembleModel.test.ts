@@ -195,6 +195,14 @@ test("a cuff measures its open disc at the site plane, including the supporting 
     ] }], sites: [{ id: "hole", kind: "circular-aperture", at: { part: "cuff" } }],
   };
   assert.ok(Math.abs(compile(cuff).model.affordances[0]!.radius! - Math.SQRT2) < 1e-12);
+  // The plane touches only the tip of the first post and the lower edge of the second.
+  for (const points of [
+    [{ x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }, { x: 1, y: 1, z: -1 }, { x: 2, y: 1, z: 0 }],
+    [{ x: 1, y: 0, z: -1 }, { x: 1, y: 0, z: 1 }, { x: 1, y: 1, z: 0 }, { x: 2, y: 1, z: 0 }],
+  ]) {
+    const tangent = compile({ ...cuff, parts: [...cuff.parts, { id: "post", shape: { type: "convex", points } }] });
+    assert.equal(tangent.model.affordances[0]!.radius, 1);
+  }
   const withPost: IModelInput = { ...cuff, parts: [...cuff.parts,
     { id: "post", shape: { type: "capsule", height: 1, radius: 0.5 } }],
     connections: [{ parent: { part: null, offset: { x: 1, y: 0.8 } }, child: { part: "post" } }],

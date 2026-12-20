@@ -50,4 +50,17 @@ test("zero area, missing rows and excessive rosette sizes refuse before emission
   assert.ok(flower.place.type === "rosette");
   const place = flower.place;
   assert.throws(() => build({ ...flower, place: { ...place, count: 0xffffffff } }));
+  assert.throws(() => build({ ...flower, place: { ...place, count: 3 },
+    blade: { ...flower.blade, rows: 1_000_000_000 } }), /vertex count/);
+  assert.throws(() => build({ ...flower, shade: { cell: Number.MIN_VALUE } }), /shade cell/);
+});
+
+test("crossed blades retain off-grid corners and share each on-grid row once", (): void => {
+  const { geometry } = build({ ...flower, blade: { ...flower.blade, rows: 2, crossed: true,
+    widths: [{ at: 0, width: 0 }, { at: 0.25, width: 0.1 }, { at: 0.5, width: 0.2 }, { at: 1, width: 0 }] },
+    vary: { tone: 0.2 } });
+  assert.ok(geometry.type === "mesh");
+  assert.equal(geometry.mesh.positions.length, 2 * 6 * 3);
+  assert.equal(geometry.mesh.indices!.length, 2 * 4 * 3);
+  assert.equal(geometry.mesh.colors!.length, geometry.mesh.positions.length);
 });

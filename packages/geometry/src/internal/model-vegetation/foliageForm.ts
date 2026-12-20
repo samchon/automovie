@@ -22,24 +22,25 @@ export function foliageForm(
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): IModelForm {
   const { seed, blade, place, vary, shade, stem } = shape;
-  const { area, profile } = foliageBlade(blade);
+  const { area, stations, profile: buildProfile } = foliageBlade(blade);
   const { frame, count, unit, read } = foliagePlacement(place, area, part, anchor);
   const copies: number = blade.crossed ? 2 : 1;
   const columns: number = blade.cup ? 3 : 2;
-  const pointed = Number(!profile[0]!.width) + Number(!profile.at(-1)!.width);
-  const vertices = columns * profile.length - pointed * (columns - 1);
-  const triangles = (2 * (profile.length - 1) - pointed) * (columns - 1);
+  const pointed = Number(!blade.widths[0]!.width) + Number(!blade.widths.at(-1)!.width);
+  const vertices = columns * stations - pointed * (columns - 1);
+  const triangles = (2 * (stations - 1) - pointed) * (columns - 1);
   const failure = formCapacityFailure(count * copies * vertices, count * copies * triangles * 3,
     { vertices: 0xffffffff, indices: 0xffffffff });
   if (failure) throw new FormFailure("model.foliage", failure.errors);
   if (!(Number.isInteger(count) && Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff &&
     (vary?.tone ?? 0) >= 0 && (vary?.tone ?? 0) <= 1 && (vary?.size ?? 0) >= 0 && (vary?.size ?? 0) < 1 &&
     (vary?.bend ?? 0) >= 0 && (vary?.turn ?? 0) >= 0 && (vary?.pitch ?? 0) >= 0 &&
-    (shade === undefined || (shade.cell > 0 && Number.isFinite(shade.cell ** 2)))))
+    (shade === undefined || (shade.cell > 0 && shade.cell ** 2 > 0 && Number.isFinite(shade.cell ** 2)))))
     throw new RangeError("Invalid foliage count, seed, variation or shade cell");
   if (stem && !(stem.length > 0 && stem.radius > 0 && (stem.tip ?? stem.radius) > 0 && stem.stiffness > 0 &&
     stem.density > 0 && stem.damping > 0 && stem.damping < 1))
     throw new RangeError("Invalid blade stem");
+  const profile = buildProfile();
   const random = createRandom(deriveSeed(String(seed), "foliage", id));
   const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const tilt = prepareAxisAngle({ x: 1, y: 0, z: 0 });

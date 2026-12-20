@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { FormFailure } from "../model-form/FormFailure";
 
 /** Only relative data leaves this evaluation. A failed input blocks just its dependants. */
 export class ModelIssues {
@@ -24,6 +25,11 @@ export class ModelIssues {
     if (error instanceof ModelIssues) {
       this.errors.push(...error.errors);
       this.warnings.push(...error.warnings);
+      return;
+    }
+    if (error instanceof FormFailure) {
+      for (const item of error.errors)
+        this.errors.push({ ...item, via: [{ segments }, ...(item.via ?? [])] });
       return;
     }
     if (!(error instanceof RangeError)) throw error;
