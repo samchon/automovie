@@ -2,8 +2,6 @@ import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieG
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalJointAxis,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -37,42 +35,28 @@ export function prepareSolvePhysicalTargetForest(
 ): (
   moment: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
 ) => IAutoMovieResult<IPhysicalTargetForestResult, IAutoMoviePhysicalSimulationError, IPhysicalTargetForestResult | null> {
-  // Whether every fitted bone is a declared segment.
-  const declared: boolean =
-    fixed.bones.length !== 0 &&
-    fixed.bones.every((bone: string): boolean =>
-      fixed.segments.some(
-        (segment: Pick<IAutoMoviePhysicalSegment, "bone">): boolean =>
-          segment.bone === bone,
-      ),
-    );
-  const joints: IAutoMoviePhysicalJoint[] = fixed.joints.filter(
-    (joint: IAutoMoviePhysicalJoint): boolean =>
-      fixed.bones.includes(joint.child),
-  );
-  const coordinates: ISolvePhysicalTargetForestCoordinate[] = joints.flatMap(
-    (
-      joint: IAutoMoviePhysicalJoint,
-      at: number,
-    ): ISolvePhysicalTargetForestCoordinate[] =>
-      joint.axes
-        .filter(
-          (axis: IAutoMoviePhysicalJointAxis): boolean =>
-            axis.maximum > axis.minimum,
-        )
-        .map(
-          (
-            axis: IAutoMoviePhysicalJointAxis,
-          ): ISolvePhysicalTargetForestCoordinate => ({ at, joint, axis }),
-        ),
-  );
-  if (!declared)
+  const selected = new Set(fixed.bones);
+  const declared = new Set(fixed.segments.map(({ bone }) => bone));
+  if (!selected.size || fixed.bones.some((bone) => !declared.has(bone)))
     return () => refusePhysicalSimulation({
       kind: "target", path: "$input.bones", value: fixed.bones,
       expected: "one or more declared segments",
       reason: "The articulation solve cannot address the requested segments.",
       fix: "Select only declared segments with physical targets.",
     });
+  const joints: IAutoMoviePhysicalJoint[] = [];
+  const children = new Map<string, string[]>();
+  for (const joint of fixed.joints) {
+    const { parent, child } = joint;
+    const row = children.get(parent);
+    if (row) row.push(child);
+    else children.set(parent, [child]);
+    if (selected.has(child)) joints.push(joint);
+  }
+  const coordinates: ISolvePhysicalTargetForestCoordinate[] = [];
+  for (const [at, joint] of joints.entries())
+    for (const axis of joint.axes)
+      if (axis.maximum > axis.minimum) coordinates.push({ at, joint, axis });
   if (coordinates.length > PHYSICAL_TARGET_LIMITS.coordinates)
     return () => refusePhysicalSimulation({
       kind: "budget", path: "$input.bones", value: coordinates.length,
@@ -84,7 +68,7 @@ export function prepareSolvePhysicalTargetForest(
   // order.
   const descendants: string[][] = [];
   for (const joint of joints) {
-    const subtree = subtreeSolvePhysicalTargetForest(fixed.joints, joint.child);
+    const subtree = subtreeSolvePhysicalTargetForest(children, joint.child);
     if (subtree === null)
       return () => refusePhysicalSimulation({
         kind: "body", path: "$input.profile.joints", value: joint.id,
@@ -96,9 +80,11 @@ export function prepareSolvePhysicalTargetForest(
   }
   const places: number[][] = joints.map((): number[] => []);
   for (const [index, { at }] of coordinates.entries()) places[at]!.push(index);
-  const required = new Set(
-    joints.flatMap((joint, index) => [joint.parent, ...descendants[index]!]),
-  );
+  for (const [index, joint] of joints.entries()) {
+    selected.add(joint.parent);
+    for (const bone of descendants[index]!) selected.add(bone);
+  }
+  const required = [...selected];
   const build: (
     input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
     parameters: readonly number[],
@@ -113,42 +99,28 @@ export function prepareSolvePhysicalTargetForest(
   return (
     input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
   ): IAutoMovieResult<IPhysicalTargetForestResult, IAutoMoviePhysicalSimulationError, IPhysicalTargetForestResult | null> => {
-    if (input.iterations < 1 || input.iterations > 64)
+    if (!Number.isInteger(input.iterations) || input.iterations < 1 || input.iterations > 64)
       return invalid("settings", "iterations", input.iterations, "1–64 bounded updates");
-    if (input.tolerance <= 0)
-      return invalid("settings", "tolerance", input.tolerance, "a positive residual tolerance");
-    const absent = [...required].find(
+    if (!(input.tolerance > 0 && Number.isFinite(input.tolerance)))
+      return invalid("settings", "tolerance", input.tolerance, "a finite positive residual tolerance");
+    const absent = required.find(
       (bone) => !Object.hasOwn(input.targets, bone),
     );
     if (absent !== undefined)
       return invalid("target", "targets", absent, "authored poses for the moving articulation and its parents");
-    let values: number[] = coordinates.map(
-    ({
-      joint,
-      axis,
-    }: ISolvePhysicalTargetForestCoordinate): number => {
-      const relative: IAutoMovieRigidTransform["rotation"] =
-        multiply(
-          inverse(
-            multiply(
-              input.targets[joint.parent]!.rotation,
-              joint.parentFrame.rotation,
-            ),
-          ),
-          multiply(
-            input.targets[joint.child]!.rotation,
-            joint.childFrame.rotation,
-          ),
-        );
-      const angle: number =
-        2 *
-        Math.atan2(
-          relative[axis.axis] * (relative.w < 0 ? -1 : 1),
-          Math.abs(relative.w),
-        );
-      return Math.max(axis.minimum, Math.min(axis.maximum, angle));
-    },
-  );
+    let values: number[] = [];
+    for (const [at, joint] of joints.entries()) {
+      if (!places[at]!.length) continue;
+      const relative = multiply(
+        inverse(multiply(input.targets[joint.parent]!.rotation, joint.parentFrame.rotation)),
+        multiply(input.targets[joint.child]!.rotation, joint.childFrame.rotation),
+      );
+      for (const index of places[at]!) {
+        const { axis } = coordinates[index]!;
+        const angle = 2 * Math.atan2(relative[axis.axis] * (relative.w < 0 ? -1 : 1), Math.abs(relative.w));
+        values.push(Math.max(axis.minimum, Math.min(axis.maximum, angle)));
+      }
+    }
     let targets: Record<string, IAutoMovieRigidTransform> = build(
       input,
       values,
@@ -157,27 +129,24 @@ export function prepareSolvePhysicalTargetForest(
     if (errors.length === 0 || errors.length > PHYSICAL_TARGET_LIMITS.rows)
       return invalid("budget", "measure", errors.length,
         `1–${PHYSICAL_TARGET_LIMITS.rows} residual rows`);
+    let norm = Math.hypot(...errors);
+    if (!Number.isFinite(norm))
+      return invalid("target", "measure", errors, "a finite metre residual norm");
     let iterations: number = 0;
-    while (
-    iterations < input.iterations &&
-    Math.hypot(...errors) > input.tolerance &&
-    coordinates.length
-  ) {
+    while (iterations < input.iterations && norm > input.tolerance && coordinates.length) {
       iterations++;
-      const model: (
-      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      moved?: readonly string[],
-    ) => number[] = input.linearize?.(targets) ?? input.measure;
-      const baseline: number[] = model(targets);
-      if (baseline.length !== errors.length)
-        return invalid("target", "linearize", baseline.length,
-          `exactly ${errors.length} linearized rows`, acceptedState(iterations - 1));
-    // One-sided columns: a row that is the least of several linear pieces
-    // (a contact patch) has a different slope each way. The one-sided step
-    // solves with each coordinate's slope on the side it moves to, re-solving
-    // while a coordinate changes side, so its model is exact to first order
-    // in the orthant the step lands in (the orthant-wise linearization of
-    // Andrew and Gao 2007).
+      const linear = input.linearize?.(targets);
+      const model = linear ?? input.measure;
+      const baseline: number[] = linear ? linear(targets) : errors;
+      if (linear && (baseline.length !== errors.length || !baseline.every(Number.isFinite)))
+        return invalid("target", "linearize", baseline,
+          `exactly ${errors.length} finite linearized rows`, acceptedState(iterations - 1));
+      // One-sided columns: a row that is the least of several linear pieces
+      // (a contact patch) has a different slope each way. The one-sided step
+      // solves with each coordinate's slope on the side it moves to, re-solving
+      // while a coordinate changes side, so its model is exact to first order
+      // in the orthant the step lands in (the orthant-wise linearization of
+      // Andrew and Gao 2007).
       function probe(
         index: number,
         direction: number,
@@ -206,14 +175,17 @@ export function prepareSolvePhysicalTargetForest(
           descendants[at]!,
         );
         if (residual.length !== errors.length)
-          return { ...invalid("target", "linearize", residual.length,
-            `exactly ${errors.length} linearized rows`), value: null };
-        return {
-          success: true,
-          value: residual.map(
-            (value: number, row: number): number => (value - baseline[row]!) / step,
-          ),
-        };
+          return { ...invalid("target", linear ? "linearize" : "measure", residual.length,
+            `exactly ${errors.length} residual rows`), value: null };
+        const column: number[] = [];
+        for (let row = 0; row < residual.length; ++row) {
+          const slope = (residual[row]! - baseline[row]!) / step;
+          if (!Number.isFinite(slope))
+            return { ...invalid("target", linear ? "linearize" : "measure", residual[row],
+              "finite probe residuals and representable slopes"), value: null };
+          column.push(slope);
+        }
+        return { success: true, value: column };
       }
       const forward: number[][] = [];
       for (const index of coordinates.keys()) {
@@ -243,8 +215,8 @@ export function prepareSolvePhysicalTargetForest(
           damping: 0.001,
         });
       }
-    // The ordinary step reads every slope forward; when no backtrack of it
-    // lowers the measured residual, the one-sided step is tried.
+      // The ordinary step reads every slope forward; when no backtrack of it
+      // lowers the measured residual, the one-sided step is tried.
       const plain = solve(forward);
       if (!plain.success)
         return { ...plain, value: acceptedState(iterations - 1) };
@@ -288,7 +260,7 @@ export function prepareSolvePhysicalTargetForest(
         };
       }
       let accepted: boolean = false;
-      const before: number = Math.hypot(...errors);
+      const before: number = norm;
       for (const direction of [() => plain, oneSided]) {
         const update = direction();
         if (!update.success)
@@ -319,7 +291,11 @@ export function prepareSolvePhysicalTargetForest(
           if (residual.length !== errors.length)
             return invalid("target", "measure", residual.length,
               `exactly ${errors.length} residual rows`, acceptedState(iterations - 1));
-          if (Math.hypot(...residual) >= before) continue;
+          const next = Math.hypot(...residual);
+          if (!Number.isFinite(next))
+            return invalid("target", "measure", residual, "a finite metre residual norm", acceptedState(iterations - 1));
+          if (next >= before) continue;
+          norm = next;
           values = candidate;
           targets = poses;
           errors = residual;
@@ -328,19 +304,14 @@ export function prepareSolvePhysicalTargetForest(
         }
         if (accepted) break;
       }
-      if (
-      !accepted ||
-      before - Math.hypot(...errors) <=
-        64 * Number.EPSILON * Math.max(1, before)
-    )
-      break;
+      if (!accepted || before - norm <= 64 * Number.EPSILON * Math.max(1, before)) break;
     }
     return { success: true, value: acceptedState(iterations) };
 
     function acceptedState(completed: number): IPhysicalTargetForestResult {
       return {
         targets,
-        residual: Math.hypot(...errors),
+        residual: norm,
         iterations: completed,
       };
     }

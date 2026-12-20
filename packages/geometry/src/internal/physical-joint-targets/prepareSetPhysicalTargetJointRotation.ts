@@ -16,18 +16,15 @@ export function prepareSetPhysicalTargetJointRotation(
   joint: IAutoMoviePhysicalJoint,
   descendants: readonly string[],
 ): (
-  targets: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  targets: Record<string, IAutoMovieRigidTransform>,
   relative: IAutoMovieRigidTransform["rotation"],
-) => Record<string, IAutoMovieRigidTransform> {
+) => void {
   return (
-    targets: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    targets: Record<string, IAutoMovieRigidTransform>,
     relative: IAutoMovieRigidTransform["rotation"],
-  ): Record<string, IAutoMovieRigidTransform> => {
-  /*
-   * Apply one admitted parent-joint-relative rotation to its declared descendant
-   * tree, preserving every rigid anchor. Motor targets are mutable working
-   * copies, never solved bodies.
-   */
+  ): void => {
+    // Only replace poses in the candidate record. Other candidates may still
+    // reference every pose and transform it received from the accepted state.
     const parent: IAutoMovieRigidTransform = targets[joint.parent]!;
     const child: IAutoMovieRigidTransform = targets[joint.child]!;
     const frame: IAutoMovieRigidTransform["rotation"] = multiply(
@@ -47,22 +44,13 @@ export function prepareSetPhysicalTargetJointRotation(
       parent.position,
       rotateVector(parent.rotation, joint.parentFrame.position),
     );
-    const turned: Record<string, IAutoMovieRigidTransform> = { ...targets };
     for (const bone of descendants) {
       const pose: IAutoMovieRigidTransform = targets[bone]!;
-      turned[bone] = {
-      ...pose,
-      position: add(
-        pivot,
-        rotateVector(rotation, subtract(pose.position, pivot)),
-      ),
-      // Incremental fits compose onto accepted poses instead of rebuilding
-      // from one seed, so renormalize to keep roundoff from accumulating.
-      rotation: normalize(
-        multiply(rotation, pose.rotation),
-      ),
-    };
+      targets[bone] = {
+        position: add(pivot, rotateVector(rotation, subtract(pose.position, pivot))),
+        // Incremental fits compose onto accepted poses. Keep the rotation unit length.
+        rotation: normalize(multiply(rotation, pose.rotation)),
+      };
     }
-    return turned;
   };
 }

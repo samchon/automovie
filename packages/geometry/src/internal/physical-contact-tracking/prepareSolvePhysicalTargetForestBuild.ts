@@ -10,9 +10,8 @@ import type { ISolvePhysicalTargetForestCoordinate } from "./ISolvePhysicalTarge
 
 /**
  * Prepare the poses of a candidate. They admit the seed once, then own only
- * branches changed from the accepted pose. The shared setter replaces vectors on
- * mutable pose shells, so unchanged accepted branches remain borrowed and
- * untouched.
+ * branches changed from the accepted pose. The setter replaces moved poses in one new record.
+ * Unchanged branches borrow immutable poses from the accepted candidate.
  */
 export function prepareSolvePhysicalTargetForestBuild(
   joints: readonly IAutoMoviePhysicalJoint[],
@@ -39,7 +38,7 @@ export function prepareSolvePhysicalTargetForestBuild(
     for (const [index, { at }] of coordinates.entries())
       if (previous === undefined || parameters[index] !== previous[index])
         changed[at] = true;
-    let poses: Record<string, IAutoMovieRigidTransform> = base
+    const poses: Record<string, IAutoMovieRigidTransform> = base
       ? { ...base }
       : Object.create(null);
     if (base === undefined)
@@ -48,10 +47,6 @@ export function prepareSolvePhysicalTargetForestBuild(
           position: { ...pose.position },
           rotation: { ...pose.rotation },
         };
-    else
-      for (const [at, bones] of descendants.entries())
-        if (changed[at])
-          for (const bone of bones) poses[bone] = { ...base[bone]! };
     for (const [at, update] of updates.entries()) {
       if (base && !changed[at]) continue;
       const relative: IAutoMovieRigidTransform["rotation"] = {
@@ -68,7 +63,7 @@ export function prepareSolvePhysicalTargetForestBuild(
           ) / 2,
         );
       const norm: number = Math.hypot(relative.x, relative.y, relative.z, 1);
-      poses = update.set(
+      update.set(
         poses,
         update.project({
           x: relative.x / norm,

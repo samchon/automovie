@@ -1,10 +1,8 @@
-import type { IAutoMoviePhysicalJoint } from "@automovie/interface";
-
 /**
  * A bone and every bone below it, depth first.
  */
 export function subtreeSolvePhysicalTargetForest(
-  joints: readonly IAutoMoviePhysicalJoint[],
+  children: ReadonlyMap<string, readonly string[]>,
   bone: string,
 ): string[] | null {
   const pending: string[] = [bone];
@@ -15,10 +13,8 @@ export function subtreeSolvePhysicalTargetForest(
     if (seen.has(parent)) return null;
     seen.add(parent);
     ordered.push(parent);
-    for (let index = joints.length - 1; index >= 0; index--) {
-      const joint = joints[index]!;
-      if (joint.parent === parent) pending.push(joint.child);
-    }
+    const row = children.get(parent);
+    if (row) for (let index = row.length - 1; index >= 0; --index) pending.push(row[index]!);
   }
   return ordered;
 }
