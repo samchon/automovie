@@ -83,6 +83,7 @@ export function simulateRigidScene(
       !Number.isFinite(segment.mass) || segment.mass <= 0 || !Number.isFinite(shape.radius) || shape.radius <= 0)
     return refuse("body", "bodies", "This integration requires one centered spherical free body.");
   const { bone, mass } = segment;
+  const { radius } = shape;
   const { id, mode } = body;
   if (!id.trim() || id.includes("/") || id === "floor" || !bone.trim() || !shape.id.trim())
     return refuse("body", "bodies", "Require a distinct body identity and named segment and collider.");
@@ -91,7 +92,7 @@ export function simulateRigidScene(
       material.damping >= 0 && Number.isFinite(material.damping) && Number.isFinite(material.compliance)))
     return refuse("body", "materials", "The collider needs a finite admitted material.");
   const depth = material.compliance === 0 ? 0 : material.maximumCompression;
-  if (depth === undefined || !(depth >= 0 && depth < shape.radius && (!material.compliance || depth > 0)))
+  if (depth === undefined || !(depth >= 0 && depth < radius && (!material.compliance || depth > 0)))
     return refuse("body", "maximumCompression", "The soft skin must leave a positive rigid core.");
   if (body.targets.length !== steps + 1 || body.targets.some((target) => !Object.hasOwn(target.segments, bone) ||
       Object.keys(target.segments).length !== 1 || !(target.strength >= 0 && target.strength <= 1) ||
@@ -144,7 +145,6 @@ export function simulateRigidScene(
     frames.push({ time, bodies: { [id]: { [bone]: structuredClone(state) } } });
   }
   function onFloor(p: Vector): boolean {
-    const radius = shape!.radius;
     return p.x - radius >= min.x && p.x + radius <= max.x && p.z - radius >= min.z && p.z + radius <= max.z &&
       Number.isFinite(p.y);
   }
@@ -182,7 +182,7 @@ export function simulateRigidScene(
       state.position = V.addScaled(state.position, state.velocity, dt);
       const p = state.position;
       if (!onFloor(p)) return refuse("floor-domain", "floorBounds", "A predicted pose leaves the floor domain.", end, id);
-      const separation: number = p.y - shape.radius - floor;
+      const separation: number = p.y - radius - floor;
       if (separation > 0) continue;
       if (material.friction && (state.velocity.x || state.velocity.z))
         return refuse("body", "materials", "Tangential friction requires angular integration.", end, id);
@@ -195,7 +195,7 @@ export function simulateRigidScene(
       state.velocity.y += applied / mass;
       const hard = separation <= -depth ? Math.max(0, -state.velocity.y * mass * (1 + material.restitution)) : 0;
       state.velocity.y += hard / mass;
-      if (separation < -depth) p.y = floor + shape.radius - depth;
+      if (separation < -depth) p.y = floor + radius - depth;
       const impulse = hard + soft;
       const sample: Contact.ISample = {
         start, end, point, normal, separation, compression, impulse,
