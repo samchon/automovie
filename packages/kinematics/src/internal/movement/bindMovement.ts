@@ -97,8 +97,10 @@ export function bindMovement(
       const path: string = "movement.travels[" + index + "]";
       const reason: string = "A joint track starts before the preceding movement ends.";
       const finding = movementFinding(occurrence, "travels." + index, start, reason, "channel");
-      errors.push({ ...finding, path, segments: [...occurrence.path, "travels", index],
+      const segments = [...occurrence.path, "travels", index];
+      errors.push({ ...finding, path, segments,
         source: { domain: "constraint", kind: "temporal", severity: "error", path, value: start, reason,
+          segments, sources: finding.sources, iterations: finding.iterations,
           expected: "non-overlapping joint tracks", fix: "Begin this track at or after " + available + " seconds." } });
     })
     : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
