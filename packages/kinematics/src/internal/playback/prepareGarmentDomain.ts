@@ -24,6 +24,7 @@ export function prepareGarmentDomain(
   fit: IAutoMovieMotionGarmentFit,
   path: (string | number)[],
   scope?: IAutoMovieCompilerScope["scope"],
+  initial?: ReturnType<IAutoMoviePerformanceReader["read"]>,
 ): IAutoMovieResult<IAutoMovieMotionIndexedCloth, IAutoMovieCompilerFinding, null> {
   const { dressing, band } = fit;
   if (band.depth < 0) return motionFailure("motion.soft", "range", band.depth,
@@ -42,7 +43,7 @@ export function prepareGarmentDomain(
     "The selected layer lacks physical particles or their fabric law.", [...path, "layer"]);
   const neutral = model.product(selection, { type: "wearer" });
   if (!neutral.success) return neutral;
-  const entry = reader.read({ filmSecond: reader.interval.start });
+  const entry = initial ?? reader.read({ filmSecond: reader.interval.start });
   if (!entry.success) return entry;
   const actor = entry.value.performers.find(({ id }) => id === wearer);
   const bone = actor?.bones?.find((row) => row?.bone === band.joint);

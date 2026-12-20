@@ -4,10 +4,12 @@ import type {
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import { movementFinding } from "./movementFinding";
 import { prepareCapsuleExchange } from "./prepareCapsuleExchange";
+import { prepareFollowedCloth } from "./prepareFollowedCloth";
 
 /** Resolve a cloth movement in the scope of its declaring program. */
 export function bindCloth(
@@ -16,6 +18,7 @@ export function bindCloth(
   movement: Extract<Context.IData<IAutoMovieMotionMovement>, {
     type: "rigid" | "clothFollow" | "clothClosure" | "clothDressing";
   }>,
+  performance?: IAutoMoviePerformanceReader,
 ): IAutoMovieMotionMovementOutput {
   function unavailable(axis: string, value: string, reason: string): IAutoMovieMotionMovementOutput {
     return { type: "movement", occurrence, value: { success: false, value: null,
@@ -25,6 +28,8 @@ export function bindCloth(
     case "rigid":
       break;
     case "clothFollow":
+      if (performance) return { type: "movement", occurrence,
+        value: prepareFollowedCloth(request.model, occurrence, movement, performance) };
       return unavailable("wearer", movement.wearer,
         "Bind the cloth as a performance prop to supply its wearer's timed poses.");
     case "clothDressing":
@@ -38,8 +43,10 @@ export function bindCloth(
   if (!model) return unavailable("bodies.0.model", "capsule", "The exchange needs a capsule model.");
   const { id, target, scope } = model;
   const result = request.model.product({ id, target, scope }, { type: "entity" });
+  if (result.success && !result.value)
+    return unavailable("bodies.0.model", id, "The placed model has no rig for the capsule.");
   return { type: "movement", occurrence, value: result.success
-    ? prepareCapsuleExchange(occurrence, movement, result.value)
+    ? prepareCapsuleExchange(occurrence, movement, result.value!)
     : { success: false, value: null, errors: result.errors.map((cause) =>
       movementFinding(occurrence, "bodies.0.model", cause.value, cause.reason, "parameter", cause)) } };
 }
