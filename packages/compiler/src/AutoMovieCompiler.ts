@@ -2,10 +2,14 @@ import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerResult,
   IAutoMovieDeclaration,
+  IAutoMovieEnvironmentQueries,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
+import type { IAutoMovieCompilerFilm } from "./film";
 import type { IDatabase } from "./internal/database/IDatabase";
+import type { IAutoMovieCompilerModel } from "./model";
+import type { IAutoMovieCompilerMotion } from "./motion";
 
 /**
  * One database per host, initially addressing an empty anonymous module.
@@ -21,6 +25,12 @@ export declare class AutoMovieCompiler {
   private readonly database: IDatabase;
 
   constructor(options?: AutoMovieCompiler.IOptions);
+
+  /** Each family installs its queries on first access in this database. */
+  get model(): IAutoMovieCompilerModel;
+  get environment(): IAutoMovieEnvironmentQueries;
+  get motion(): IAutoMovieCompilerMotion;
+  get film(): IAutoMovieCompilerFilm;
 
   /** Append one declaration. A duplicate refuses with both locations. */
   add(node: IAutoMovieDeclaration): AutoMovieCompiler.Change;
@@ -41,7 +51,7 @@ export declare class AutoMovieCompiler {
   open(entry: string): this;
 
   /** Retain this source across edits. Release after multi-request work. */
-  pin(): AutoMovieCompiler.IPin<this>;
+  pin(): AutoMovieCompiler.IPin;
 
   /** Release database storage. Already prepared readers retain their data. */
   close(): void;
@@ -74,7 +84,7 @@ export declare namespace AutoMovieCompiler {
    * A read-only view of the same families. Released views refuse new requests
    * with a stale finding. Previously prepared readers retain their own data.
    */
-  type IPin<Compiler extends AutoMovieCompiler> = Omit<Compiler, keyof AutoMovieCompiler> & {
+  interface IPin extends Pick<AutoMovieCompiler, "model" | "environment" | "motion" | "film"> {
     release(): void;
-  };
+  }
 }

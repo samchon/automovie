@@ -1,1 +1,0 @@
-export { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";

@@ -6,20 +6,16 @@ import type {
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
-import { AutoMovieCompilerMotion } from "../motion";
-
-/** Install film operations only for callers that request this entry. */
-export declare class AutoMovieCompilerFilm extends AutoMovieCompilerMotion {
-  readonly film: AutoMovieCompilerFilm.IQueries;
+/** Resolve the edit clock without preparing display surfaces. */
+export interface IAutoMovieCompilerFilm {
+  readonly clock: IAutoMovieFilmFrameClock;
+  layout(key: IAutoMovieFilmSequenceKey): IAutoMovieCompilerResult<
+    IAutoMovieCompilerFilm.ILayout,
+    AutoMovieFilmFindingKind | "stale"
+  >;
 }
 
-export declare namespace AutoMovieCompilerFilm {
-  interface IQueries {
-    readonly clock: IAutoMovieFilmFrameClock;
-    /** Resolve the edit clock without preparing display surfaces. */
-    layout(key: IAutoMovieFilmSequenceKey): IAutoMovieCompilerResult<ILayout, AutoMovieFilmFindingKind | "stale">;
-  }
-
+export declare namespace IAutoMovieCompilerFilm {
   interface ILayout {
     readonly rate: IAutoMovieProductionFrameRate;
     /** Half-open output span in production seconds, starting at zero. */

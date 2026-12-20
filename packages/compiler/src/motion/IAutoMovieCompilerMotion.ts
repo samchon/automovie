@@ -9,17 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCompilerEnvironment } from "../environment";
-import type { AutoMovieCompilerHuman } from "../human";
-
-/** Install kinematics independently of a scene, camera or edit. */
-export declare class AutoMovieCompilerMotion extends AutoMovieCompilerEnvironment {
-  readonly human: AutoMovieCompilerHuman.IQueries;
-  readonly motion: AutoMovieCompilerMotion.IQueries;
-}
-
-export declare namespace AutoMovieCompilerMotion {
-  interface IQueries {
+/** Kinematics independent of a scene, camera or edit. */
+export interface IAutoMovieCompilerMotion {
     /** A supplied program is local to the call. A string resolves a submitted id. */
     program(program: string | IAutoMovieMotionDefinition): IAutoMovieCompilerResult<IAutoMovieMotionPlan>;
     /** Film interval of one performer or the whole performance when omitted. */
@@ -49,11 +40,15 @@ export declare namespace AutoMovieCompilerMotion {
       performance: string,
       rates: readonly IAutoMovieProductionFrameRate[],
       request?: IAutoMoviePerformanceReader.IRequest,
-    ): IAutoMovieCompilerResult<IRecording>;
+    ): IAutoMovieCompilerResult<IAutoMovieCompilerMotion.IRecording>;
     /** Check coverage, source and track order, then reconstruct held props. */
-    replay(recording: IRecording, tracks: readonly ITrack[]): IAutoMovieCompilerResult<IAutoMoviePerformanceReader>;
-  }
+    replay(
+      recording: IAutoMovieCompilerMotion.IRecording,
+      tracks: readonly IAutoMovieCompilerMotion.ITrack[],
+    ): IAutoMovieCompilerResult<IAutoMoviePerformanceReader>;
+}
 
+export declare namespace IAutoMovieCompilerMotion {
   interface IRecording {
     readonly reader: IAutoMoviePerformanceReader;
     readonly schedules: readonly ISchedule[];

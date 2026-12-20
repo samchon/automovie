@@ -1,1 +1,1 @@
-export { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
+export type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
