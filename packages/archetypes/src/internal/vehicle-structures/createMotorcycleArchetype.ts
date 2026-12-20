@@ -265,6 +265,18 @@ export function createMotorcycleArchetype(
           ? { left: "leftFloorboard", right: "rightFloorboard" }
           : { left: "leftFootrest", right: "rightFootrest" },
       },
+      ...(scooter ? [] : sides.map(({ side, sign, end }) => ({
+        id: `${side}Flank` as const,
+        kind: "surface" as const,
+        at: {
+          part: "seat",
+          align: { x: end },
+          facing: {
+            out: { x: sign, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          },
+        },
+      }))),
       ...sides.map(({ side, sign, end }) => ({
         id: `${side}Grip` as const,
         kind: "handle" as const,

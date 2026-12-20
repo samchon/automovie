@@ -49,6 +49,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    *
    * - `seat`: the rider's seat, facing forward.
    * - `leftGrip`, `rightGrip`: the handlebar's grips on `+X` and `-X`.
+   * - `leftFlank`, `rightFlank`: outward centres of the motorcycle saddle sides.
    * - `leftFootrest`, `rightFootrest`: a motorcycle's foot pegs.
    * - `leftFloorboard`, `rightFloorboard`: two named sole contact points on the
    *   scooter's board.
@@ -59,6 +60,8 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "seat"
     | "leftGrip"
     | "rightGrip"
+    | "leftFlank"
+    | "rightFlank"
     | "leftFootrest"
     | "rightFootrest"
     | "floorboard"

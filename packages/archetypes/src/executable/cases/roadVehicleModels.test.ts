@@ -365,6 +365,32 @@ describe("a motorcycle's seating and models", (): void => {
       );
   });
 
+  test("locates both outward thigh contacts on the actual saddle sides", (): void => {
+    const machine = build("motorcycle", 31);
+    const sites = ["leftFlank", "rightFlank"];
+    const reader = requireArchetypeFixture(compiler.model.prepare(machine, {
+      tables: ["direction"], sites,
+    }));
+    const [left, right] = span(machine, "x", "seat");
+    const [bottom, top] = span(machine, "y", "seat");
+    const [back, front] = span(machine, "z", "seat");
+    for (const [site, x, sign] of [
+      ["leftFlank", right, 1], ["rightFlank", left, -1],
+    ] as const) {
+      const contact = machine.model.affordances.find(({ id }) => id === site)!;
+      near(contact.frame.translation.x, x, site);
+      near(contact.frame.translation.y, (bottom + top) / 2, site);
+      near(contact.frame.translation.z, (back + front) / 2, site);
+      const { unit } = requireArchetypeFixture(reader.read({
+        type: "direction", state: {}, from: { site, axis: "y" },
+      }));
+      near(unit.x, sign, site);
+      near(unit.y, 0, site);
+      near(unit.z, 0, site);
+    }
+    assert.ok(!build("scooter", 31).model.affordances.some(({ id }) => sites.includes(id)));
+  });
+
   test("keeps the body and fork legs off each tyre and connects both handlebars", (): void => {
     for (const kind of AutoMovieArchetypeMotorcycle.KINDS) {
       const machine = build(kind, 31);
