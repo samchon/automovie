@@ -9,6 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { isBar, prepareBar } from "../human-bar/prepareBar";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { prepareHangingRelease } from "../human-hanging/prepareHangingRelease";
 import { isHanging } from "./isHanging";
@@ -127,6 +128,8 @@ export function prepareHumanTracks(
         const drop = air && row.entryBase === "hanging" && parts.some((p) => p.type === "flightFall");
         const result = hanging && part.type === "support"
           ? prepareHanging(action, part, rig, placement, entered, contacts, fixed)
+          : part.type === "support" && isBar(action, part)
+            ? prepareBar(action, part, rig, placement, entered, contacts, fixed)
           : drop ? prepareHangingRelease(action, rig, placement, entered, contacts, fixed)
           : part.type === "support" || part.type === "footwork"
           ? prepareSupport(action, part, rig, placement, entered, contacts, fixed)

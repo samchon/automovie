@@ -14,6 +14,7 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { barExit } from "../human-bar/prepareBar";
 import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
@@ -101,6 +102,16 @@ export function placeAction(
       item.row.interval.end <= cursor && movesRoot(item));
     if (!priorRoot) return call.entry?.();
     const { row, step, travel, travelOffset = 0 } = priorRoot;
+    if (priorRoot.barEntry && row.exitBase === "hanging") {
+      const entry = call.bar?.();
+      if (!entry) return undefined;
+      const exit = barExit(priorRoot, entry.rig, priorRoot.barEntry, entry.joints, (id, site) =>
+        call.facts?.stations.find((item) => item.id === id && item.site === site)?.frame);
+      if (exit.success) return exit.value;
+      for (const error of exit.errors) errors.push(motionFailure(error.producer, error.kind, row.action,
+        error.expected, error.reason, error.segments).errors[0]!);
+      return undefined;
+    }
     if (priorRoot.climb) return row.entry + priorRoot.climb.arrival <= row.interval.end
       ? priorRoot.climb.exit : undefined;
     if (priorRoot.aerial) return completedAerial(priorRoot)?.exit;
@@ -157,10 +168,13 @@ export function placeAction(
       const { output, clock: phases } = prepared.value;
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) {
+        const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
+          prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
+            p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
         append(occurrence, cursor + part.end, phases.instants,
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
         const item: IPlacedHuman = {
-          row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
+          barEntry, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial,
@@ -266,7 +280,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    humans.push({ barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

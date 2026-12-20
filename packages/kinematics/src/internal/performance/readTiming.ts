@@ -9,6 +9,7 @@ import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import { prepareBarRig } from "./prepareBarRig";
 import { readCalls } from "./readCalls";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
@@ -27,7 +28,17 @@ export function readTiming(
   }
   const root = context.member("performance", selection.id, selection.scope)!;
   const members = root.child("performers")!;
+  const bars = new Map(facts?.bars?.map((data) => [data.actor, data]));
+  const rigs = new Map<string, ReturnType<typeof prepareBarRig>>();
   const calls = list.calls.map((call) => ({ ...call, facts,
+    bar: () => {
+      const data = bars.get(call.performer);
+      if (!data) return undefined;
+      if (!rigs.has(data.actor)) rigs.set(data.actor, prepareBarRig(data));
+      const pose = members.child(call.index)!.child("pose")?.value;
+      if (pose && ("type" in pose || pose.root)) return undefined;
+      return { rig: rigs.get(data.actor)!, joints: pose?.joints ?? [] };
+    },
     entry: () => {
       const source = members.child(call.index)!.child("source")!;
       return source.child("type")?.value === "spawn" ? source.child("frame")?.value : undefined;

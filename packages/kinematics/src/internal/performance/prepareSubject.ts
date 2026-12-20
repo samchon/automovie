@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryPhysics,
-  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
@@ -36,6 +35,8 @@ import { dressingSites, dressingLinks } from "../human-dressing/dressingSites";
 import { handSites } from "../human-hand/handSites";
 import { traceSites } from "../human-trace/traceSites";
 import { releaseSites } from "../human-release/releaseSites";
+import { humanSocket } from "./humanSocket";
+import { isBar, barSites } from "../human-bar/prepareBar";
 import { isHanging } from "../human-action/isHanging";
 import { supportSites } from "../human-support/supportSites";
 import { carrierGeometry } from "./carrierGeometry";
@@ -144,7 +145,8 @@ export function prepareSubject(
     const hanging = action.parts.some(isHanging);
     if (hanging || (action.aerial && action.row.entryBase === "hanging"))
       names.add("gripLeft").add("gripRight");
-    const supports = hanging ? { ...action, parts: action.parts.filter((p) => !isHanging(p)) } : action;
+    const supports = { ...action, parts: action.parts.filter((p) =>
+      p.type !== "support" || (!isHanging(p) && !isBar(action, p))) };
     for (const name of supportSites(supports)) names.add(name);
     if (!action.aerial) continue;
     for (const part of action.parts) {
@@ -164,6 +166,7 @@ export function prepareSubject(
   const goals = goalFrames(actions, id);
   goals.links.push(...dressingLinks(actions, id));
   for (const name of dressingSites(actions, id)) names.add(name);
+  for (const name of barSites(actions, id)) names.add(name);
   for (const name of mountSites(actions, id)) names.add(name);
   for (const name of rideSites(actions, id)) names.add(name);
   for (const name of handSites(actions, id)) names.add(name);
@@ -226,9 +229,7 @@ export function prepareSubject(
           if (!names.has(site)) continue;
           return result;
         }
-        const { bone, point, normal, forward } = result.value;
-        sites.set(site, { bone, frame: { position: point, rotation: Rotation.aimPlane(
-          { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, forward, 0) } });
+        sites.set(site, humanSocket(result.value));
       }
     } else {
       const scene = request.model.product(model, { type: "scene" });

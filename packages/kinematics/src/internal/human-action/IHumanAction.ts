@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieRigidTransform,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPart,
   IAutoMovieMotionHumanPrepared,
@@ -12,6 +13,7 @@ import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 
 export interface IHumanAction {
+  readonly barEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
   readonly climb?: IClimbClock;
   readonly step?: IStepClock;

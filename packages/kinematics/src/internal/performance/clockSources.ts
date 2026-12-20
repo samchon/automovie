@@ -14,6 +14,8 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
   const root = context.member("performance", selection.id, selection.scope)!;
   const names = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
+  const drops = new Set<string>();
+  const grips = new Map<string, Set<Target>>();
   const stations = new Map<string, Set<string>>();
   function select(id: string, site?: string): void {
     const sites = stations.get(id) ?? new Set<string>();
@@ -45,7 +47,17 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       select(part.props.obstacle, "top");
       for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
     }
-    if (part.type === "flightFall") station(part.props.land);
+    if (part.type === "flightFall") {
+      drops.add(actor);
+      station(part.props.land);
+    }
+    if (part.type === "support" && !part.props.stances && part.props.keys?.length)
+      for (const { kind, target } of part.props.contacts) {
+        if (kind !== "grip" || !target || "kind" in target || target.type === "seat") continue;
+        const targets = grips.get(actor) ?? new Set<Target>();
+        targets.add(target);
+        grips.set(actor, targets);
+      }
     if (part.type !== "flight") return;
     const { launch, land, point } = part.props;
     station(land);
@@ -75,11 +87,17 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (!subject.scope) while (path.length && !context.member(subject.target, subject.id, path)) path.pop();
     return { target: subject.target, id: subject.id, scope: subject.scope ?? path };
   }
+  for (const actor of drops) {
+    const targets = grips.get(actor);
+    if (!targets) continue;
+    if (!names.has(actor)) names.set(actor, new Set());
+    for (const target of targets) station(target);
+  }
   const people = [...names].flatMap(([actor, dimensions]) => {
     const source = root.child("performers")!.named(actor)?.child("source")?.value;
     if (source?.type !== "spawn") return [];
     const subject = model(source.subject, { type: "performer", id: actor });
-    return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions] }] : [];
+    return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions], bar: drops.has(actor) && grips.has(actor) }] : [];
   });
   const props = [...stations].flatMap(([id, sites]) => {
     const prop = root.child("props")?.named(id)?.value;
