@@ -1,7 +1,6 @@
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportSource,
-  IAutoMovieMesh,
   IAutoMovieModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -9,6 +8,7 @@ import { createRequire } from "node:module";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { exportPolygonMesh } from "../export/exportPolygonMesh";
 import type { IRegeneration } from "./IRegeneration";
 import { checkPolygonMarks } from "./checkPolygonMarks";
 
@@ -16,7 +16,21 @@ import { checkPolygonMarks } from "./checkPolygonMarks";
 export async function checkPolygonExport(
   subject: IRegeneration,
 ): Promise<void> {
-  const model: IAutoMovieModel = polygon(subject);
+  const { rig } = subject;
+  assert.ok(rig);
+  const model: IAutoMovieModel = {
+    id: "subject", name: null, origin: "generated", asset: null, body: null,
+    materials: [], skeleton: rig.skeleton,
+    parts: [{
+      id: "body", name: null, attachedBone: null, material: null, transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: exportPolygonMesh(rig.skeleton, Object.entries(subject.parts).map(
+          ([bone, positions]) => ({ bone, positions, ...rig.modules[bone]! }),
+        )),
+      },
+    }],
+  };
   const admitted = AutoMovieExport.admit({
     request: {
       type: "model",
@@ -93,7 +107,6 @@ export async function checkPolygonExport(
       scene.updateMatrixWorld(true);
       const point = new THREE.Vector3();
       const parts: Record<string, number[]> = {};
-      const rig = subject.rig!;
       const carriers = new Map(
         rig.skeleton.bones.map((bone) => [bone.bone, bone]),
       );
@@ -202,57 +215,4 @@ interface IValidator {
   validateBytes(
     bytes: Uint8Array,
   ): Promise<{ issues: { numErrors: number; numWarnings: number; truncated: boolean } }>;
-}
-
-/** Each rigid module follows its own canonical carrier, including non-rig joints. */
-function polygon(subject: IRegeneration): IAutoMovieModel {
-  const { rig } = subject;
-  assert.ok(rig);
-  const joints = rig.skeleton.bones.map(({ bone }) => bone);
-  const indices: number[] = [];
-  const positions: number[] = [];
-  const boneIndices: number[] = [];
-  const weights: number[] = [];
-  // Independently exchange forward and left for the delivery basis.
-  for (const [id, vertices] of Object.entries(subject.parts)) {
-    const module = rig.modules[id]!;
-    const joint: number = joints.indexOf(module.carrier);
-    assert.ok(joint >= 0, id);
-    const offset: number = positions.length / 3;
-    for (let i = 0; i < vertices.length; i += 3) {
-      positions.push(vertices[i + 2]!, vertices[i + 1]!, vertices[i]!);
-      boneIndices.push(joint, 0, 0, 0);
-      weights.push(1, 0, 0, 0);
-    }
-    // Baking the reflected display frame reverses the triangle winding.
-    const faces: number[] = module.indices;
-    for (let i = 0; i < faces.length; i += 3)
-      indices.push(offset + faces[i]!, offset + faces[i + 2]!, offset + faces[i + 1]!);
-  }
-  const mesh: IAutoMovieMesh = {
-    positions,
-    indices,
-    normals: null,
-    uvs: null,
-    skin: { joints, boneIndices, weights },
-  };
-  return {
-    id: "subject",
-    name: null,
-    origin: "generated",
-    asset: null,
-    body: null,
-    materials: [],
-    skeleton: rig.skeleton,
-    parts: [
-      {
-        id: "body",
-        name: null,
-        attachedBone: null,
-        material: null,
-        transform: null,
-        geometry: { type: "mesh", mesh },
-      },
-    ],
-  };
 }
