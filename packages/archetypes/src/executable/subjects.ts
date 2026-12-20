@@ -1,3 +1,4 @@
+import { AutoMovieCompilerModel } from "@automovie/compiler";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -62,7 +63,7 @@ export function subjects(): Readonly<
           {
             create: async (): Promise<IAutoMovieRenderDrawScene> => build(
               name,
-              create(),
+              capture(create),
               ENTITY_INSPECTION_SUBJECTS.has(name)
                 ? await AutoMoviePhysicsPhysicalGeometry.prepare()
                 : undefined,
@@ -72,6 +73,16 @@ export function subjects(): Readonly<
       ),
     ),
   };
+}
+
+/** Release the selected model session once the scene and pose are detached. */
+function capture(create: ArchetypeCaptureSubjectFactory): IArchetypeCaptureSubject {
+  const compiler: AutoMovieCompilerModel = new AutoMovieCompilerModel();
+  try {
+    return create(compiler);
+  } finally {
+    compiler.close();
+  }
 }
 
 /** The stock rest and articulation pairs whose acceptance includes collision. */

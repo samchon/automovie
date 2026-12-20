@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
@@ -20,8 +21,8 @@ export function archetypeCaptureQuadrupeds(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    "canonical-quadrupeds": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({
+    "canonical-quadrupeds": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject(compiler, {
         horse: AutoMovieArchetypeHorse.create({
           ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.both, mass: 665,
         }),

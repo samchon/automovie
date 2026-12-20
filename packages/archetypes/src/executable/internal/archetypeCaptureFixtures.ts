@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { MACHINE_INPUTS } from "../cases/internal/MACHINE_INPUTS";
 import { MIRROR_INPUTS } from "../cases/internal/MIRROR_INPUTS";
@@ -47,7 +48,7 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  */
 export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCaptureSubjectFactory>> {
   return {
-    doors: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+    doors: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
       "door-lever-right": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 46, column: 27 },  hardware: "lever" }, 31),
       "door-knob-left": AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 47, column: 25 },
         hinge: "left",
@@ -111,7 +112,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
       ),
       beerTap: AutoMovieArchetypeBeerTap.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 75, column: 16 },  ...PLUMBING_INPUTS.beerTap }, 7),
     }),
-    climbing: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+    climbing: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
       stairs: AutoMovieArchetypeStairs.create(
         {
           location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 93, column: 15 },
@@ -163,7 +164,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
           AutoMovieArchetypeWall.create(WALL_INPUTS[kind]),
       ),
     }),
-    fixtures: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+    fixtures: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
       ...archetypeCaptureKinds(
         "sanitary",
         AutoMovieArchetypeSanitary.KINDS,
@@ -177,7 +178,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
           AutoMovieArchetypeAppliance.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 110, column: 11 },  kind }, 31),
       ),
     }),
-    obstacles: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(
+    obstacles: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler,
       archetypeCaptureKinds(
         "obstacle",
         AutoMovieArchetypeObstacle.KINDS,
@@ -185,7 +186,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
           AutoMovieArchetypeObstacle.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 118, column: 11 },  kind, ...OBSTACLE_INPUTS[kind] }, 7),
       ),
     ),
-    street: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
+    street: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(compiler, {
       ...archetypeCaptureKinds(
         "streetFixture",
         AutoMovieArchetypeStreetFixture.KINDS,

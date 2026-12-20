@@ -1,3 +1,4 @@
+import type { AutoMovieCompilerModel } from "@automovie/compiler";
 
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
@@ -20,14 +21,14 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   const pack = { length: 0.5, width: 0.3, thickness: 0.06, railRadius: 0.02, clearance: 0.005, hook };
   const yoke = { width: 0.8, radius: 0.04, neckAt: 0.3, clearance: 0.01, hook };
   return {
-    "reference-quadrupeds": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({
+    "reference-quadrupeds": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject(compiler, {
         ox: AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 25, column: 13 },  ...AutoMovieArchetypeOx.REFERENCE }, 73),
         camel: AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 26, column: 16 },  ...AutoMovieArchetypeCamel.REFERENCE }, 73),
         deer: AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 27, column: 15 },  ...AutoMovieArchetypeDeer.REFERENCE }, 73),
       }),
-    "equipped-quadrupeds": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({
+    "equipped-quadrupeds": (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
+      createStillArchetypeCaptureSubject(compiler, {
         "yoked-packed-led-ox": AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureReferenceAnimals.ts", line: 31, column: 32 },
           ...AutoMovieArchetypeOx.REFERENCE, lead, equipment: { yoke, pack },
         }, 73),
