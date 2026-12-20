@@ -1,3 +1,4 @@
+import type { IAutoMovieBodyMeasure } from "../../skeleton/IAutoMovieBodyMeasure";
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
@@ -42,6 +43,15 @@ export interface IAutoMovieModelDraw<
    * declared dimensions are read.
    */
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
+
+  /**
+   * Bind dimensions to measured values of the attachment's wearer.
+   *
+   * Resolve only the named measurements, in metres except for mass in kg.
+   * Refuse a missing wearer, missing evidence, conflicting providers or
+   * mismatched units. Derived dimensions can read these inputs by name.
+   */
+  wearer?: Readonly<Partial<Record<Dimension, keyof IAutoMovieBodyMeasure>>>;
 
   /** Ranges every variant shares. */
   bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;

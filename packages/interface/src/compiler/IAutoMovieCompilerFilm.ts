@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerVerdict,
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
+  IAutoMovieExportOutcome,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
@@ -199,7 +200,11 @@ export interface IAutoMovieCompilerFilm {
   /** Reserve captures and bind destination channels before exchange writes bytes. */
   planDelivery(
     request: IAutoMovieFilmDeliveryPlan.IRequest,
-  ): IAutoMovieResult<IAutoMovieFilmDeliveryPlan, IAutoMovieCompilerLocated<IAutoMovieExportError>, null>;
+  ): IAutoMovieResult<
+    IAutoMovieFilmDeliveryPlan,
+    IAutoMovieCompilerLocated<IAutoMovieExportError>,
+    readonly IAutoMovieExportOutcome[] | null
+  >;
 
   /** Check decoded knots and source probes. Return a revised plan if refinement is needed. */
   assessDelivery(
@@ -208,7 +213,7 @@ export interface IAutoMovieCompilerFilm {
   ): IAutoMovieResult<
     IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan,
     IAutoMovieCompilerLocated<IAutoMovieExportError>,
-    null
+    readonly IAutoMovieExportOutcome[] | null
   >;
 }
 
