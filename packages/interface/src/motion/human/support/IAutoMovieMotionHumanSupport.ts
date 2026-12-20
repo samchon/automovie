@@ -43,9 +43,9 @@ import type { IAutoMovieMotionHumanSupportShape } from "./IAutoMovieMotionHumanS
  * points, and on a raised surface each lays its own skin flat on it (the knee,
  * the seat, the upper back or the abdomen); a contact held across stances
  * without a place stays where it was first laid; a gripping hand closes on its
- * target at its grip. Each move takes 1 second (provisional: no study of the
- * timing of a general support sequence was located) or its stance's own, a
- * step's third of it each to lift, to set down and to settle. Events: `lift<i>`
+ * target at its grip. Use the duration of the incoming move. A step spends
+ * one third each on lifting, setting down and settling. Event indices start
+ * at zero, matching the stance array. Emit `lift<i>`
  * when the move into stance `i` has its stepping parts at the top of their
  * swing, `bear<i>` when it has placed its new contacts, `stance<i>` (or the
  * stance's own event) when stance `i` is held alone.
@@ -138,8 +138,17 @@ export namespace IAutoMovieMotionHumanSupport {
      */
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 
-    /** Seconds the move into this stance takes; the planner's own when absent. */
+    /** Positive seconds to enter this stance. Refuse an unsourced duration. */
     duration?: number;
+
+    /**
+     * Seconds from the start of this move until its new contacts bear.
+     * A nonstepping transfer that adds and releases supports needs this
+     * instant strictly inside the move. Keep the old supports through it.
+     * A step already sets down at two thirds of the move. Refuse a
+     * conflicting instant or a bearing time with no new contact.
+     */
+    bear?: number;
 
     /**
      * The heading the stance faces, degrees about the vertical from the heading
@@ -252,6 +261,13 @@ export namespace IAutoMovieMotionHumanSupport {
      * from the stance before stays where it bore when absent.
      */
     step?: boolean;
+
+    /**
+     * Positive metres above the higher endpoint at the apex of the step
+     * into this contact. Required for a step without a sourced clearance.
+     * Omit for a contact that stays in place.
+     */
+    lift?: number;
   }
 
   /**
