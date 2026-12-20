@@ -1,3 +1,4 @@
+import type { MotionObservation } from "./workloads/MotionObservation";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Archetypes from "@automovie/archetypes";
 import type * as Core from "@automovie/core";
@@ -26,7 +27,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieResolveContactEvents,
   IAutoMovieResult,
@@ -125,7 +125,7 @@ interface IMeasured<Value> {
 
 interface ITestFixture {
   inputHash: string;
-  run(): unknown;
+  run(observe: MotionObservation): unknown;
 }
 
 interface IHumanSource {
@@ -719,16 +719,10 @@ function loadTestFixture(
 
 async function measureTestFixture(
   workload: TestWorkload,
-  { fixture, motions }: { fixture: ITestFixture; motions: typeof Motions },
+  { fixture }: { fixture: ITestFixture },
 ): Promise<void> {
   const methods = ["pose", "bones", "prop", "site", "segments"] as const;
   type Method = typeof methods[number];
-  type Reader = (
-    this: Motions.AutoMovieMotionHumanPerformance,
-    ...args: unknown[]
-  ) => unknown;
-  const prototype = motions.AutoMovieMotionHumanPerformance.prototype as unknown as Record<Method, Reader>;
-  const originals = methods.map((method) => prototype[method]);
   const values = new Map(
     methods.map((method) => [
       method,
@@ -740,39 +734,11 @@ async function measureTestFixture(
     ++evidence.count;
     evidence.digest.update(evidenceJson([args, value]) + "\n");
   };
-  function observedSegments(segments: readonly IAutoMovieMotionHumanSegment[]) {
-    return segments.map((segment) => ({
-      entryTime: segment.entryTime,
-      // Preserve this observation slot when loading a comparison revision.
-      start: "start" in segment ? segment.start : undefined,
-      end: segment.end,
-      offset: segment.offset,
-      anchors: segment.anchors,
-      endOfMotion: segment.motion.end,
-      events: segment.motion.events,
-      contacts: segment.motion.contacts,
-    }));
-  }
-  for (const [index, method] of methods.entries()) {
-    prototype[method] = function (...args: unknown[]): unknown {
-      const value = originals[index].apply(this, args);
-      if (method === "segments") {
-        note(method, args, observedSegments(value as readonly IAutoMovieMotionHumanSegment[]));
-        return value;
-      }
-      const sample = value as (...parameters: unknown[]) => unknown;
-      return (...parameters: unknown[]): unknown => {
-        const result = sample(...parameters);
-        note(method, [args, parameters], result);
-        return result;
-      };
-    };
-  }
   const before = performance.now();
   const cpu = process.cpuUsage();
   let accepted = false;
   try {
-    await fixture.run();
+    await fixture.run(note);
     accepted = true;
   } finally {
     const used = process.cpuUsage(cpu);
@@ -780,9 +746,6 @@ async function measureTestFixture(
       wallMs: performance.now() - before,
       cpuMs: (used.user + used.system) / 1000,
     };
-    for (const [index, method] of methods.entries())
-      prototype[method] =
-      originals[index];
     const observations = [...values].map(([method, { count, digest }]) => ({
       method,
       count,
@@ -2923,7 +2886,7 @@ async function runWorkload(
       };
     }
     if (isTestWorkload(workload)) return {
-      kind: "test" as const, workload, fixture: loadTestFixture(workload, benchmark), motions: fromRoot("./packages/motions/src/index.ts"),
+      kind: "test" as const, workload, fixture: loadTestFixture(workload, benchmark),
     };
     function loadModule<T>(specifier: string): T {
       return (root === benchmarkRoot ? fromRunner(specifier) : fromRoot(specifier)) as T;
