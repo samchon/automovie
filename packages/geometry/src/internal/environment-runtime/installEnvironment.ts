@@ -28,6 +28,7 @@ export function installEnvironment(
   type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
   interface IRetained {
     readonly state: IEnvironmentState;
+    readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
     readonly query: ReturnType<typeof collisionIndex>;
     readonly worldKey: string;
   }
@@ -64,7 +65,12 @@ export function installEnvironment(
       anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
       anchors: (key) => read(key, (state) => state.anchors),
       architecture: (key) => read(key, (state) => state.buildings),
-      instances: (key) => read(key, (state) => state.instances),
+      instances(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        return environmentAttempt("environment.instances", () => result.value.instances.map(({ prototypes, ...set }) =>
+          ({ ...structuredClone(set), prototypes: prototypes.map(({ id, model }) => ({ id, model })) })));
+      },
       props: (key) => read(key, (state) => state.props),
       mounts: (key) => read(key, (state) => state.mounts),
       display(key) {
@@ -162,7 +168,9 @@ export function installEnvironment(
             model: model ? models.get(JSON.stringify([model.key, model.model.id]))! : null };
         }),
       };
-      retained.set(snapshot, { state, query: collisionIndex(state.collisions), worldKey: world.value });
+      const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map(({ id, model }) =>
+        ({ id, model: models.get(JSON.stringify([model.key, model.model.id]))! })) }));
+      retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value });
       return { success: true, value: snapshot };
     }
 

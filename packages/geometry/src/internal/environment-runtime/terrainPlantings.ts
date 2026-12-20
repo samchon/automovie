@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieEnvironmentPlanting, IAutoMovieEnvironmentSpecies, IAutoMovieExplicitInstanceTransform,
+  IAutoMovieCompilerEnvironment, IAutoMovieEnvironmentPlanting, IAutoMovieEnvironmentSpecies,
   IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -75,7 +75,7 @@ export function terrainPlantings(
       const height = bounds(s.height, s.heights, stature);
       total += weight;
       widest = Math.max(widest, trunk * width.most);
-      return { s, width, height, trunk, end: total };
+      return { s, width, height, trunk, publication, end: total };
 
       function bounds(relative?: IAutoMovieEnvironmentSpecies.IRange, absolute?: IAutoMovieEnvironmentSpecies.IRange,
         measure?: number): IAutoMovieEnvironmentSpecies.IRange {
@@ -87,7 +87,7 @@ export function terrainPlantings(
       }
     });
     if (!(total > 0 && Number.isFinite(total))) throw new EnvironmentFault(path, "Select weighted species");
-    const transforms: IAutoMovieExplicitInstanceTransform[] = [];
+    const transforms: IAutoMovieCompilerEnvironment.IInstance[] = [];
     let selected = pick(0);
     plantingPoints(row.area, row.spacing ?? widest, random.stream("locations"), (point) => {
       const { s, across, up, radius } = selected;
@@ -114,7 +114,8 @@ export function terrainPlantings(
       throw new EnvironmentFault([...path, "count"], "Only " + transforms.length + " plants fit",
         transforms.length ? { kind: "range", minimum: 1, maximum: transforms.length, whole: true, unit: "" } : undefined,
         "Reduce the count or expand the planting area.", count);
-    builder.state.instances.push({ path: [entry, id], frame, transforms });
+    builder.state.instances.push({ path: [entry, id], frame, transforms,
+      prototypes: options.map(({ s, publication }) => ({ id: s.id, model: publication })) });
 
     function pick(i: number) {
       const ticket = choices.float(i) * total;

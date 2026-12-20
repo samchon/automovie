@@ -79,7 +79,9 @@ export function environmentLayout(
     id: source.id, scope, placements: placements.map(({ model, ...rest }) => ({ ...rest, model: model?.key })),
     spaces, anchors: state.anchors, collisions: state.collisions, lights: state.lights, sets: state.sets,
     portals: state.portals, links: state.links, fixtures: state.fixtures, tracks: state.tracks,
-    instances: state.instances, props: state.props, mounts: state.mounts, buildings: state.buildings,
+    instances: state.instances.map(({ prototypes, ...set }) => ({ ...set,
+      prototypes: prototypes.map(({ id, model }) => ({ id, key: model.key })) })),
+    props: state.props, mounts: state.mounts, buildings: state.buildings,
   }) } };
 
   function located(id: string, error: unknown): Error {
