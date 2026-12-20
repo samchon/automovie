@@ -35,6 +35,7 @@ import { isArchetypeFamily } from "./isArchetypeFamily";
 const VARIANTS: Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
 > = {
+  AutoMovieArchetypeParallelBars: GYM_INPUTS.parallel,
   AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
@@ -119,6 +120,9 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
   AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },
+  AutoMovieArchetypeExerciseBike: GYM_INPUTS.bike,
+  AutoMovieArchetypeRowingMachine: GYM_INPUTS.rower,
+  AutoMovieArchetypeJumpRope: { mass: 0.15 },
   AutoMovieArchetypeRack: GYM_INPUTS.rack,
   AutoMovieArchetypeBench: GYM_INPUTS.bench,
   AutoMovieArchetypeBarbell: GYM_INPUTS.barbell,

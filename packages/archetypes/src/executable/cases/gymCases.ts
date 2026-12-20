@@ -355,7 +355,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-exercise-bike": {
-    create: () => AutoMovieArchetypeExerciseBike.create({}, 1),
+    create: () => AutoMovieArchetypeExerciseBike.create({ location: { file: "src/executable/cases/gymCases.ts", line: 358, column: 19 }, ...GYM_INPUTS.bike }, 1),
     promises: [
       FLOOR,
       atHeight("saddle", dimension("saddleHeight")),
@@ -413,7 +413,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-jump-rope": {
-    create: () => AutoMovieArchetypeJumpRope.create({ cable: "10ft", handle: "SR-1" }, 1),
+    create: () => AutoMovieArchetypeJumpRope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 416, column: 19 }, ...GYM_INPUTS.rope }, 1),
     promises: [
       FLOOR,
       {
@@ -438,7 +438,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-jump-rope-handle": {
-    create: () => AutoMovieArchetypeJumpRopeHandle.create({ handle: "SR-1" }, 1),
+    create: () => AutoMovieArchetypeJumpRopeHandle.create({ location: { file: "src/executable/cases/gymCases.ts", line: 441, column: 19 }, handle: "SR-1", mass: 0.06 }, 1),
     promises: [
       spans("z", "handleLength"),
       {
@@ -456,7 +456,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-parallel-bars": {
-    create: () => AutoMovieArchetypeParallelBars.create({ kind: "parallelBars" }, 1),
+    create: () => AutoMovieArchetypeParallelBars.create({ location: { file: "src/executable/cases/gymCases.ts", line: 459, column: 19 }, ...GYM_INPUTS.parallel.parallelBars }, 1),
     promises: [
       FLOOR,
       spans("z", "length"),
@@ -527,7 +527,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-rowing-machine": {
-    create: () => AutoMovieArchetypeRowingMachine.create({}, 1),
+    create: () => AutoMovieArchetypeRowingMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 530, column: 19 }, ...GYM_INPUTS.rower }, 1),
     promises: [
       FLOOR,
       atHeight("seat", dimension("seatHeight")),

@@ -6,6 +6,27 @@ export const GYM_INPUTS = {
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   kettlebell: { kind: "competition", diameter: 0.21, window: 0.12 },
+  parallel: {
+    parallelBars: { kind: "parallelBars", spacing: 0.5, upright: 0.025, mass: 150 },
+    dipStation: {
+      kind: "dipStation", spacing: 0.55, upright: 0.025, mass: 30,
+      height: 1.3, diameter: 0.04, length: 0.6, posts: 0.4,
+    },
+  },
+  bike: {
+    saddleHeight: 0.925, handlebarHeight: 1.075, handlebarWidth: 0.5, saddleWidth: 0.16,
+    crank: 0.17, bracket: 0.3, reach: 0.45, setback: 0.2, stance: 0.16, grip: 0.03,
+    hand: 0.12, pedalWidth: 0.09, pedalDepth: 0.08, pedalThickness: 0.02,
+    saddleDepth: 0.26, saddleThickness: 0.03, baseHeight: 0.06, tube: 0.025, crankRadius: 0.01,
+  },
+  rower: {
+    handleWidth: 0.5, rail: 0.08, seatWidth: 0.3, seatDepth: 0.25, seatThickness: 0.05,
+    reach: 0.9, plateWidth: 0.12, plateHeight: 0.28, plateThickness: 0.02, tilt: 40,
+    grip: 0.032, footDepth: 0.06, caseWidth: 0.5, caseHeight: 0.5, caseDepth: 0.3,
+    handleRise: 0.35, handleInset: 0.32, plateInset: 0.55, plateGap: 0.04,
+    seatTravel: 0.8, handleTravel: 1.1,
+  },
+  rope: { cable: "10ft", handle: "SR-1", mass: 0.15 },
   rack: {
     kind: "squat", width: 1.1, height: 2, post: 0.06, hook: 0.08, lip: 0.02, barDiameter: 0.028, mass: 54,
   },
