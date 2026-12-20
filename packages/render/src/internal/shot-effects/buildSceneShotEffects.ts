@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieWaterFeatureFrame } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -27,6 +28,7 @@ export function buildSceneShotEffects(
   bindCollisionIntangible(group);
   const mounted: Map<string, IMountedShotEffects> = new Map();
   const retirements: (() => void)[] = [];
+  let compiler: AutoMovieCompiler | undefined;
   try {
     for (const [shot, declared] of Object.entries(shots)) {
       const effects: IAutoMovieRenderEffectViewerObject[] = [];
@@ -39,14 +41,16 @@ export function buildSceneShotEffects(
         effects.push(built);
       }
       const water: IMountedWaterFeature[] = [];
-      for (const feature of declared.waterFeatures ?? [])
+      for (const feature of declared.waterFeatures ?? []) {
+        compiler ??= new AutoMovieCompiler();
         water.push(
-          mountWaterFeature(shot, feature, declared, group, retirements),
+          mountWaterFeature(compiler.motion, shot, feature, declared, group, retirements),
         );
+      }
       mounted.set(shot, { effects, water });
     }
   } catch (error) {
-    restoreRenderModeState(retirements, { error });
+    restoreRenderModeState([...retirements, (): void => compiler?.close()], { error });
   }
   scene.add(group);
   const eye: THREE.Vector3 = new THREE.Vector3();
@@ -72,10 +76,13 @@ export function buildSceneShotEffects(
         }
         for (const effect of effects) effect.update(camera, placement.time);
         for (const feature of water) {
-          const frame: IAutoMovieWaterFeatureFrame = feature.read(
-            placement.time,
-            eye.distanceTo(feature.centre),
-          );
+          const sample: ReturnType<typeof feature.reader.read> = feature.reader.read({
+            time: placement.time,
+            cameraDistance: eye.distanceTo(feature.centre),
+          });
+          if (!sample.success)
+            throw new Error(`Cannot sample water in shot "${shot}"`, { cause: sample.errors });
+          const frame: IAutoMovieWaterFeatureFrame = sample.value;
           // Reads of one solver step share its surface, already uploaded.
           if (frame.surface === feature.uploaded)
             feature.surface.object.visible = frame.surface.bounds !== null;
@@ -93,6 +100,7 @@ export function buildSceneShotEffects(
       restoreRenderModeState([
         (): void => void scene.remove(group),
         ...retirements,
+        (): void => compiler?.close(),
       ]);
     }),
   };

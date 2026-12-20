@@ -1,4 +1,4 @@
-import { AutoMovieCoreFluid } from "@automovie/core";
+import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieWaterFeature,
@@ -19,6 +19,7 @@ import type { IMountedWaterFeature } from "./IMountedWaterFeature";
  * release joins `retirements` as soon as it exists.
  */
 export function mountWaterFeature(
+  motion: IAutoMovieCompilerMotion,
   shot: string,
   feature: IAutoMovieWaterFeature,
   declared: IAutoMovieRenderFilmProduction.IShotEffects,
@@ -40,12 +41,14 @@ export function mountWaterFeature(
   const material: THREE.Material | undefined = declared.materials?.resolve(
     feature.material,
   );
-  const read: (
-    time: number,
-    cameraDistance?: number,
-  ) => IAutoMovieWaterFeatureFrame =
-    AutoMovieCoreFluid.prepareLowerWaterFeature({ feature, domain });
-  const frame: IAutoMovieWaterFeatureFrame = read(0);
+  const prepared: ReturnType<typeof motion.water> = motion.water({ feature, domain });
+  if (!prepared.success)
+    throw new Error(`Cannot prepare water "${feature.id}" in shot "${shot}"`, { cause: prepared.errors });
+  const reader = prepared.value;
+  const opening: ReturnType<typeof reader.read> = reader.read({ time: 0 });
+  if (!opening.success)
+    throw new Error(`Cannot open water "${feature.id}" in shot "${shot}"`, { cause: opening.errors });
+  const frame: IAutoMovieWaterFeatureFrame = opening.value;
   const surface: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({
     surface: frame.surface,
     mode: feature.mode,
@@ -62,7 +65,7 @@ export function mountWaterFeature(
   group.add(spray.object);
   const grid: IAutoMovieFluidDomain["grid"] = domain.grid;
   return {
-    read,
+    reader,
     surface,
     spray,
     centre: new THREE.Vector3(

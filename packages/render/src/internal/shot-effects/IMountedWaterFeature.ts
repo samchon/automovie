@@ -1,5 +1,9 @@
 import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerReader,
   IAutoMovieFluidSurface,
+  IAutoMovieLowerWaterFeature,
+  IAutoMovieResult,
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -10,10 +14,10 @@ import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IA
 /** One water feature drawn by the film host, with its prepared lowering. */
 export interface IMountedWaterFeature {
   /** The engine lowering bound to the feature and its domain. */
-  readonly read: (
-    time: number,
-    cameraDistance?: number,
-  ) => IAutoMovieWaterFeatureFrame;
+  readonly reader: IAutoMovieCompilerReader<
+    Pick<IAutoMovieLowerWaterFeature.IProps, "time" | "cameraDistance">,
+    IAutoMovieResult<IAutoMovieWaterFeatureFrame, IAutoMovieCompilerFinding, null>
+  >;
 
   /** The free-surface mesh. */
   readonly surface: IAutoMovieRenderFluidSurfaceObject;
