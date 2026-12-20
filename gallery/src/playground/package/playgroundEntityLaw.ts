@@ -55,12 +55,9 @@ export function playgroundEntityLaw(
       return {
         ...finding,
         performer: finding.performer || object.subject,
-        location: {
-          subject: object.subject,
-          act: law.name,
-          point: at.position,
-          ...finding.location,
-        },
+        location: finding.location !== undefined
+          ? { subject: object.subject, ...finding.location }
+          : { subject: object.subject, act: law.name },
       };
     }
     if (finding.domain !== "constraint" && finding.domain !== "compiler") return finding;

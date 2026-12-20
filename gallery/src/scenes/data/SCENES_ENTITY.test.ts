@@ -302,7 +302,7 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
   assert.ok(strict.kind === "refusal" && strict.value === null);
   assert.ok(preview.kind === "refusal" && preview.value !== null);
   assert.deepEqual(preview.refusal, strict.refusal);
-  assert.equal(preview.refusal.errors?.[0]?.path, "$input.cart.site");
+  assert.equal(preview.refusal.errors?.[0]?.path, "move.guide.site");
   assert.equal(preview.refusal.errors?.[0]?.location?.subject, "cart");
   assert.deepEqual(preview.value.timeline.tracks.map(({ subject }) => subject), ["ox"]);
   const { track, props } = preview.value;
