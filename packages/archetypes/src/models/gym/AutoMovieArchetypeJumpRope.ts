@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { JUMP_ROPE_BANDS } from "../../internal/training-apparatus/JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_CORD } from "../../internal/training-apparatus/JUMP_ROPE_CORD";
@@ -21,16 +21,14 @@ export namespace AutoMovieArchetypeJumpRope {
    * the loop revolves around them.
    *
    * @param params The cable, the handle and any dimension the author fixes.
-   * @param seed The seed that draws the cable and the handle when they are not
-   *   given and every dimension left free inside its band; absent, the first of
-   *   each and the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Selects any omitted cable or handle model.
+   * @returns A declaration retaining both stock and cut lengths.
 
    */
   export function create(
-    params: AutoMovieArchetypeJumpRope.IParams | undefined = undefined,
+    params: AutoMovieArchetypeJumpRope.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeJumpRope.Affordance,
     AutoMovieArchetypeJumpRope.Dimension
   > {
@@ -57,7 +55,7 @@ export namespace AutoMovieArchetypeJumpRope {
    * - `handleLength`, `gripDiameter`: each handle's.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "handleLength" | "gripDiameter" | "mass";
+  export type Dimension = "length" | "handleLength" | "gripDiameter" | "mass" | "stock" | "separation" | "reach" | "halfSpan";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -68,7 +66,7 @@ export namespace AutoMovieArchetypeJumpRope {
   export type Cable = "10ft" | "11ft";
 
   /**
-   * Each cable's length, metres, the default first: Rogue's "cable of 120 in,
+   * Each cable's length, metres, the nominal stock lengths are: Rogue's "cable of 120 in,
    * or 10 and 11 ft".
    */
   export const CABLES: Readonly<
@@ -79,7 +77,7 @@ export namespace AutoMovieArchetypeJumpRope {
   export type Handle = "SR-1" | "SR-1S" | "SR-1L";
 
   /**
-   * Each handle's length, metres, the default first: Rogue's "handles of 5.25
+   * Each handle's length, metres: Rogue's "handles of 5.25
    * (SR-1S), 6.75 (SR-1) and 7.5 in (SR-1L)".
    */
   export const HANDLES: Readonly<
@@ -90,9 +88,11 @@ export namespace AutoMovieArchetypeJumpRope {
    * The parameters: the cable, the handle, and any free dimension fixed to a
    * value inside its band.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "length" | "handleLength">, number>
-  > {
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    /** Weighed mass of both handles and the installed cable, kilograms. */
+    mass: number;
+    gripDiameter?: number;
     /** Rogue's cable; drawn from the seed when absent. */
     cable?: Cable;
 
@@ -110,15 +110,10 @@ export namespace AutoMovieArchetypeJumpRope {
   export interface ISwing {
     /** Width between the cable outlets. Each handle continues outward. */
     separation: number;
-    /** Radial distance from the handle axis to the middle of the cable. */
-    reach: number;
+    /** Radial distance from the handle axis to the middle of the cable. Omit for a semicircle. */
+    reach?: number;
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<
-    Record<
-      Exclude<Dimension, "length" | "handleLength">,
-      IAutoMovieModelBand
-    >
-  > = JUMP_ROPE_BANDS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = JUMP_ROPE_BANDS;
 }

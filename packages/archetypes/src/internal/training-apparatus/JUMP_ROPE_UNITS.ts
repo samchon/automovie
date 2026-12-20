@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArche
 export const JUMP_ROPE_UNITS: Readonly<
   Record<AutoMovieArchetypeJumpRope.Dimension, AutoMovieModelUnit>
 > = {
-  length: "m",
+  length: "m", stock: "m", separation: "m", reach: "m", halfSpan: "m",
   handleLength: "m",
   gripDiameter: "m",
   mass: "kg",

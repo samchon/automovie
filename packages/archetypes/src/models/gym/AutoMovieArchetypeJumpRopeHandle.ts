@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { JumpRopeHandleDimension } from "../../internal/training-apparatus/JumpRopeHandleDimension";
 import { createJumpRopeHandleArchetype } from "../../internal/training-apparatus/createJumpRopeHandleArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
@@ -14,19 +14,19 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
    * when posing two matching handles.
    *
    * @param params The measured handle family, optional grip diameter in metres,
-   *   and the model's scene id.
+   *   the individual handle mass in kilograms, location and scene id.
    * @param seed Draws the handle family when omitted from params. Without a
-   *   seed the default is SR-1.
-   * @returns The admitted model or independent authored input findings.
+   *   seed, specify the handle.
+   * @returns A handle declaration with its own measured mass.
 
    */
   export function create(
     params: Pick<
       AutoMovieArchetypeJumpRope.IParams,
-      "handle" | "id" | "gripDiameter"
-    > | undefined = undefined,
+      "handle" | "id" | "gripDiameter" | "location" | "mass"
+    >,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<"grip" | "cordSocket", JumpRopeHandleDimension> {
+  ): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {
     return createJumpRopeHandleArchetype(params, seed);
   }
 }
