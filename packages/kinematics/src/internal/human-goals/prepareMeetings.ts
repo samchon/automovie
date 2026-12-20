@@ -14,8 +14,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
-
-export type MeetingFrames = ReadonlyMap<number, ReadonlyMap<Meeting, Frame>>;
+import type { MeetingFrames } from "./MeetingFrames";
 
 export function prepareMeetings(
   context: IGoalContext,

@@ -8,7 +8,7 @@ export const penetration: Motion["penetration"] = (reader, request) => {
   const count = Math.ceil((end - start) * numerator / denominator);
   if (!(reader.interval.start <= start && start <= end && end <= reader.interval.end &&
       Number.isSafeInteger(numerator) && numerator > 0 && Number.isSafeInteger(denominator) && denominator > 0 &&
-      count < 2 ** 32 - 1 && (start === end || count > 0)))
+      count < 0xffff_ffff && (start === end || count > 0)))
     return motionFailure("motion.penetration", "range", null, "a representable covered schedule",
       "The probe rate or interval cannot be sampled.");
   for (const [index, t] of request.instants.entries())

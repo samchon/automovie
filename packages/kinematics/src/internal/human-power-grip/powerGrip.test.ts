@@ -66,7 +66,7 @@ function hand(side: Side): IRig {
     sites: new Map([[side === "left" ? "palmLeft" : "palmRight", { bone: wrist, frame: {
       position: { x: sign * 0.1, y: -0.01, z: 0 },
       rotation: { x: Math.SQRT1_2, y: 0, z: sign * Math.SQRT1_2, w: 0 },
-    } }]]]),
+    } }]]),
   };
 }
 

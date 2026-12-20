@@ -25,7 +25,7 @@ export function prepareClimbClock({
   const errors: Registry.IRelative<string>[] = [];
   const paired: boolean = pattern === "stepByStep";
   const size: number = paired ? 2 * count : count + 1;
-  if (!(Number.isInteger(count) && count > 0 && 2 * size < 2 ** 32))
+  if (!(Number.isInteger(count) && count > 0 && 2 * size < 0x1_0000_0000))
     errors.push(motionFinding(owner, "parameter", ["props", "count"], count,
       "a positive whole tread count with two events per step", "The flight cannot be enumerated.",
       "Specify a representable number of treads."));

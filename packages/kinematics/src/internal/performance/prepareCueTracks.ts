@@ -54,12 +54,12 @@ export function prepareCueTracks(
       }
       case "beats": {
         const { start = 0, bpm, count, meter = 4 } = source.beats;
-        if (count + Math.ceil(count / meter) >= 2 ** 32) {
+        if (count + Math.ceil(count / meter) >= 0x1_0000_0000) {
           reject(["beats", "count"], count, "The grid has more cues than an array can hold.");
           break;
         }
         if (!(Number.isSafeInteger(count) && count > 0 && bpm > 0 && Number.isFinite(bpm) &&
-            Number.isSafeInteger(meter) && meter > 0 && count + Math.ceil(count / meter) < 2 ** 32 &&
+            Number.isSafeInteger(meter) && meter > 0 && count + Math.ceil(count / meter) < 0x1_0000_0000 &&
             Number.isFinite(start + 60 * (count - 1) / bpm))) {
           errors.push(motionFinding("motion.cues", "timing", ["cues", track], track, "a positive tempo and count",
             "The beat grid is not finite and increasing.", "Check bpm, count and meter."));
@@ -150,7 +150,8 @@ export function prepareCueTracks(
         rows.sort((a, b) => a[1] - b[1]).forEach(([name, time]) => add(name, time));
         break;
       }
-      default:
+      case "passing":
+      case "pulse":
         errors.push(motionFinding("motion.cues", "service", ["cues", track], source.type,
           "a measured cue stream", "This cue requires a resolved motion or a variation law.",
           "Supply the timed event stream."));

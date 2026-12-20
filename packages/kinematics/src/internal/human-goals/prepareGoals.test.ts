@@ -15,7 +15,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
-import { goalLinks } from "./goalSites";
+import { goalLinks } from "./goalLinks";
 import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
 
 const zero = { x: 0, y: 0, z: 0 };

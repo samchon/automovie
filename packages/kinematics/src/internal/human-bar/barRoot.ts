@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import type { IBarGrip } from "./barGrips";
+import type { IBarGrip } from "./IBarGrip";
 
 // ozz-animation 744eb9d9 src/animation/runtime/ik_two_bone_job.cc:190-222,
 // test/animation/runtime/ik_two_bone_job_tests.cc:848-898. The preferred

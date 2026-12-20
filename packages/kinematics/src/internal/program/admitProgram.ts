@@ -101,6 +101,7 @@ export function admitProgram(
         if (nested) callees.push(nested);
       }
       switch (command.type) {
+        case "agenda": break;
         case "read": parameter(command.input, "scalar", "input"); break;
         case "emit": parameter(command.instant, "seconds", "instant", "film"); break;
         case "hold":

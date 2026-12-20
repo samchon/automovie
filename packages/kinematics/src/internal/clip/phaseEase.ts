@@ -32,6 +32,7 @@ export function phaseEase(
         else hi = mid;
       }
     }
-    default: return t;
+    case undefined:
+    case "linear": return t;
   }
 }

@@ -14,7 +14,7 @@ export function relaxTimes(
   edges: readonly ITimeEdge[],
   bound: "low" | "high",
 ): ITimed<bigint[]> | ITimeConflict {
-  const times: bigint[] = Array<bigint>(count).fill(0n);
+  const times: bigint[] = new Array<bigint>(count).fill(0n);
   const incoming: ITimeEdge[] = new Array<ITimeEdge>(count);
   let changed: number = -1;
   for (let pass: number = 0; pass < count; pass++) {

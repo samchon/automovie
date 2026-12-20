@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import type { ApplyGoals } from "../human-action/prepareGoalFits";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { prepareDigitContact } from "../human-digit/prepareDigitContact";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import { goalFrame } from "../human-goals/goalFrame";
@@ -25,10 +25,11 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { rigSite } from "../performance/retainedRigs";
 import { admitHandCustody } from "./admitHandCustody";
 import { handPrecision } from "./handPrecision";
-import { contactHands } from "./handSites";
+import { contactHands } from "./contactHands";
 import { prepareHandKeys } from "./prepareHandKeys";
 
-export { contactHands, handSites } from "./handSites";
+export { contactHands } from "./contactHands";
+export { handSites } from "./handSites";
 
 type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" }>;
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;

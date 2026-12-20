@@ -68,6 +68,23 @@ export function resolveFrame(
   against?: (target: Extract<Target, { type: "against" }>) => Result,
 ): Result {
   switch (target.type) {
+    case "aimed":
+    case "between":
+    case "held":
+    case "kept":
+    case "meeting":
+    case "mirror":
+    case "place":
+    case "ring":
+    case "scattered":
+    case "segment":
+    case "station":
+    case "string":
+    case "surface":
+    case "surfacePatch":
+    case "turn":
+    case "within":
+    case "worn": break;
     case "against":
       if (against) return against(target);
       break;

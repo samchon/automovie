@@ -16,7 +16,7 @@ import { phaseEase } from "./phaseEase";
 export function sampleGait(
   [skeleton, gait, samples]: [string, IAutoMovieGait, number],
 ): IAutoMovieResult<IAutoMovieFormationPoseTake, Registry.IRelative<string>, null> {
-  if (!(Number.isSafeInteger(samples) && samples > 0 && samples < 2 ** 32 &&
+  if (!(Number.isSafeInteger(samples) && samples > 0 && samples < 0x1_0000_0000 &&
       Number.isFinite(gait.period) && gait.period > 0))
     return motionFailure("motion.gait", "range", samples, "a positive sample count and period",
       "The requested gait cycle cannot be represented.");

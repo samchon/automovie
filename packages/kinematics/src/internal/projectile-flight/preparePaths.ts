@@ -96,7 +96,7 @@ export function preparePaths(
     receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? end });
     // ECMAScript array length must be strictly below 2^32. Avoid passing
     // event counts as function argument counts when a take is long.
-    if (interactions.length + trajectory.value.interactions.length >= 2 ** 32)
+    if (interactions.length + trajectory.value.interactions.length >= 0x1_0000_0000)
       return motionFailure("motion.flight", "range", prop, "a representable interaction list",
         "The combined flight receipts exceed array capacity.");
     for (const event of structuredClone(trajectory.value.interactions)) interactions.push(event);

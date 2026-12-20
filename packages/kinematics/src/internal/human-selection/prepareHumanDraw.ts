@@ -16,7 +16,7 @@ export function prepareHumanDraw(digest: Context["digest"]) {
   function sample(key: readonly unknown[]): number {
     // Thirteen hexadecimal digits give 52 exact bits, strictly below one.
     const prefix: number = "sha256:".length;
-    return Number.parseInt(digest(key).slice(prefix, prefix + 13), 16) / 2 ** 52;
+    return Number.parseInt(digest(key).slice(prefix, prefix + 13), 16) * Number.EPSILON;
   }
 
   return function draw(

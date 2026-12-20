@@ -21,7 +21,7 @@ import { goalFrame } from "./goalFrame";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
-import type { MeetingFrames } from "./prepareMeetings";
+import type { MeetingFrames } from "./MeetingFrames";
 
 export function prepareHandStage(
   context: IGoalContext,

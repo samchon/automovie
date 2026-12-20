@@ -120,7 +120,18 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
         }
         break;
       }
-      default: return null;
+      case "band":
+      case "chainWave":
+      case "lever":
+      case "planted":
+      case "recoil":
+      case "rotors":
+      case "stride":
+      case "sway":
+      case "swing":
+      case "trail":
+      case "wave":
+      case "wings": return null;
     }
   }
   const start = source.start ?? (first === Infinity ? 0 : first);

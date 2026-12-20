@@ -12,7 +12,8 @@ import { publishSimulation } from "./publishSimulation";
 import { recordingSchedule } from "./recordingSchedule";
 
 import { rigsOf } from "../performance/retainedRigs";
-import { articulatedTracks, bindTracks } from "./articulatedTracks";
+import { articulatedTracks } from "./articulatedTracks";
+import { bindTracks } from "./bindTracks";
 
 export function installRecording(
   request: Request,

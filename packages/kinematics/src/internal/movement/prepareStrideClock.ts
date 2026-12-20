@@ -42,7 +42,7 @@ export function prepareStrideClock(
   const period: number = interpolate(a.stride, b.stride) + (tempo ?? 0) * interpolate(a.deviation, b.deviation);
   const { start, end } = route;
   const count: number = Math.ceil((end - start) / period);
-  if (!(period > 0 && start + period > start && count > 0 && count * table.limbs.length * 3 < 2 ** 32))
+  if (!(period > 0 && start + period > start && count > 0 && count * table.limbs.length * 3 < 0x1_0000_0000))
     return null;
   const footfalls: Cycle.IFootfall[] = [];
   const pairs: Legged.IPair[] = [];

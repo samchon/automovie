@@ -131,7 +131,7 @@ export function adoptClip(
     const start: number = ordered[i - 1]!;
     const end: number = ordered[i]!;
     const count: number = mode === "step" ? 1 : Math.max(1, Math.ceil((end - start) * sampleRate));
-    if (keys.length + count >= 2 ** 32) return invalid("The sample grid cannot be represented.");
+    if (keys.length + count >= 0x1_0000_0000) return invalid("The sample grid cannot be represented.");
     const low: number = keys.length - 1;
     for (let j: number = 1; j <= count; j++) {
       const time: number = j === count ? end : start + (end - start) * (j / count);

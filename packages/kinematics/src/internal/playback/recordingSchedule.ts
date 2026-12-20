@@ -40,7 +40,7 @@ export function recordingSchedule(
     if (window.kind === "kinematic" || window.end < start || window.start > end) continue;
     const rate = 1 / (window.step ?? NaN);
     const count = Math.round(duration * rate);
-    if (!(Number.isSafeInteger(rate) && rate > 0 && count > 0 && count < 2 ** 32 - 1 &&
+    if (!(Number.isSafeInteger(rate) && rate > 0 && count > 0 && count < 0xffff_ffff &&
         duration === count / rate && window.start + duration <= window.end)) return null;
     retain(window.start);
     retain(window.start + duration);

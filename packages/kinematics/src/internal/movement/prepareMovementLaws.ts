@@ -115,7 +115,10 @@ export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgra
         return body.entity ? { type: law.type, occurrence,
           value: { success: true, value: { ...body, entity: body.entity } } } : null;
       }
-      default: return null;
+      case "animalDraft":
+      case "flightContinuation":
+      case "flightImpact":
+      case "flightLaunch": return null;
     }
   };
 }

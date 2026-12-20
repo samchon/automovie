@@ -92,7 +92,7 @@ export function executeProgram(
       const site: (string | number)[] = [...prefix, "commands", i];
       const outputs: IAutoMovieMotionOutput[] = [];
       function append(rows: readonly IAutoMovieMotionOutput[]): void {
-        if (outputs.length + rows.length >= 2 ** 32) {
+        if (outputs.length + rows.length >= 0x1_0000_0000) {
           fail(rows.length, "an output expansion representable as an array", "range");
           return;
         }
@@ -202,7 +202,7 @@ export function executeProgram(
         case "repeat": {
           const count: number = number(command.count);
           if (!(Number.isSafeInteger(count) && count > 0)) fail(count, "a positive integer count", "range");
-          if (!command.carry && count >= 2 ** 32 && program.children[i]![0]!.outputs.length)
+          if (!command.carry && count >= 0x1_0000_0000 && program.children[i]![0]!.outputs.length)
             fail(count, "a representable repeat output", "range");
           let prior: IAutoMovieMotionOutput | undefined;
           for (let j: number = 0; j < count && !errors.length; j++) {
@@ -229,7 +229,9 @@ export function executeProgram(
           else outputs.push(frame);
           break;
         }
-        default: {
+        case "agenda":
+        case "compose":
+        case "solve": {
           const result: IAutoMovieMotionOutput | null = services.evaluate(command, occurrence, input, slot);
           if (result) outputs.push(result);
           else fail(command.id, "the declared law and its placement context", "physics");

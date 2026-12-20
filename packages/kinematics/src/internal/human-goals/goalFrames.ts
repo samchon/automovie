@@ -1,0 +1,80 @@
+import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { handSite } from "./handSite";
+
+export function goalFrames(actions: readonly IHumanAction[], id: string) {
+  const sites: Set<string> = new Set();
+  const links: Set<string> = new Set();
+  function visit(target: Target, owner: string): void {
+    if (target.type === "site") {
+      if ((target.entity ?? owner) === id) sites.add(target.site);
+    } else if (target.type === "link") {
+      if ((target.entity ?? owner) === id) links.add(target.link);
+    } else if (target.type === "offset") {
+      visit(target.of, owner);
+    } else if (target.type === "extended") {
+      if (owner === id) {
+        const arm = target.limb === "arm";
+        links.add(target.side + (arm ? "UpperArm" : "UpperLeg"));
+        links.add(target.side + (arm ? "LowerArm" : "LowerLeg"));
+        links.add(target.side + (arm ? "Hand" : "Foot"));
+      }
+      visit(target.of, owner);
+    } else if (target.type === "proportional") {
+      visit(target.of, owner);
+      for (const other of [target.toward, target.x?.from, target.y?.from, target.z?.from])
+        if (other) visit(other, owner);
+    } else if (target.type === "meeting") {
+      if (target.meeting.kind === "highFive" && target.meeting.at && target.meeting.roles[0])
+        visit(target.meeting.at, target.meeting.roles[0].subject);
+    }
+  }
+  for (const { row, parts } of actions) {
+    for (const part of parts) {
+      if (part.type === "limb" && part.props.on) visit(part.props.on, row.performer);
+      if (part.type === "handSequence")
+        for (const key of part.props.keys) for (const digit of key.digits)
+          if (digit.type === "contact") visit(digit.target, row.performer);
+      if (part.type === "gripDrive") visit(part.props.target, row.performer);
+      if (part.type === "strike" || part.type === "reachStrike") {
+        const { limb, windup, bend } = part.props;
+        const goal = part.type === "strike" ? part.props : part.props.goal;
+        visit(goal.target, row.performer);
+        if (windup?.target) visit(windup.target, row.performer);
+        if (bend?.type === "pole") visit(bend.target, row.performer);
+        if (row.performer === id && limb) {
+          const side = limb.startsWith("left") ? "left" : "right";
+          const { effector } = goal;
+          if (effector?.type === "hand") sites.add(handSite(side, effector.surface));
+          else if (effector?.type === "foot")
+            sites.add((effector.point ?? "sole") + (side === "left" ? "Left" : "Right"));
+          else if (effector?.type === "held") sites.add(handSite(side, "grip"));
+          else if (!effector) sites.add((limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right"));
+        }
+      }
+      if (part.type === "reachOpenPalmReturn") {
+        if (row.performer === id) sites.add(handSite(part.props.side, "palm"));
+        visit(part.props.target, row.performer);
+      }
+      if (part.type === "reachArm") {
+        if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
+        for (const stage of part.props.stages) {
+          if (stage.type !== "goal") continue;
+          const { effector, target } = stage.goal;
+          if (row.performer === id && effector.type === "hand")
+            sites.add(handSite(effector.side, effector.surface));
+          visit(target, row.performer);
+        }
+      }
+      if (part.type === "meetingLink") {
+        for (const { effector, on } of part.props.holds) {
+          if (row.performer === id && effector.type === "hand")
+            sites.add(handSite(effector.side, effector.surface));
+          visit(on, part.props.partner);
+        }
+      }
+    }
+  }
+  return { sites: [...sites], links: [...links] };
+}

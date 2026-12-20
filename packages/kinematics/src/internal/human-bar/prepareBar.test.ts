@@ -22,7 +22,8 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { type IRig, rigSite } from "../performance/retainedRigs";
-import { barExit, prepareBar } from "./prepareBar";
+import { barExit } from "./barExit";
+import { prepareBar } from "./prepareBar";
 
 type Support = Extract<IHumanAction.Part, { type: "support" }>;
 

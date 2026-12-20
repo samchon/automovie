@@ -19,7 +19,8 @@ import { test } from "vitest";
 
 import { incomingRelease } from "../audit/incomingRelease";
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { type ApplyGoals, prepareGoalFits } from "../human-action/prepareGoalFits";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
+import { prepareGoalFits } from "../human-action/prepareGoalFits";
 import { prepareCustody } from "../human-custody/prepareCustody";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import { initialCustody } from "../performance/initialCustody";

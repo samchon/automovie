@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide as Side,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieMotionFrameTargetSite as Site,
   IAutoMoviePerformanceReader as Reader,
@@ -8,18 +7,10 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
+import type { IMountLeg } from "./IMountLeg";
 
 type Support = Extract<IHumanAction.Part, { type: "support" }>;
 type Contact = NonNullable<Support["props"]["contacts"]>[number];
-
-export interface IMountLeg {
-  readonly side: Side;
-  readonly leave: number;
-  readonly land: number;
-  readonly lift: number;
-  readonly peg: Site;
-  readonly flank?: Site;
-}
 
 interface IWindows {
   readonly seat: Site;

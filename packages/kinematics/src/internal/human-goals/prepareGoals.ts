@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { admitHandCustody } from "../human-hand/admitHandCustody";
-import { contactHands } from "../human-hand/handSites";
+import { contactHands } from "../human-hand/contactHands";
 import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";

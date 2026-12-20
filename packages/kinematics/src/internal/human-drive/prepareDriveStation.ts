@@ -30,7 +30,7 @@ export function prepareDriveStation(
     if (!site) return undefined;
     const axes: Model.IAxis[] = [];
     const names: string[] = [name];
-    for (let id: string | null | undefined = site.rides; id != null; ) {
+    for (let id: string | null | undefined = site.rides; typeof id === "string"; ) {
       const joint: Model.IJoint | undefined = joints.get(id);
       if (!joint) return undefined;
       if (rates.has(id)) {

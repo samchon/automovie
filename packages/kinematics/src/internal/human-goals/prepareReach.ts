@@ -20,7 +20,7 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
 import { prepareHandStage } from "./prepareHandStage";
-import type { MeetingFrames } from "./prepareMeetings";
+import type { MeetingFrames } from "./MeetingFrames";
 
 export function prepareReach(
   context: IGoalContext,

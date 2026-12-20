@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
-import { prepareMaterials } from "./prepareDomains";
+import { prepareMaterials } from "./prepareMaterials";
 
 test("followed cloth keeps the moving world pin, signed load, ordered rim and interpolated garment after binding", () => {
   const zero = { x: 0, y: 0, z: 0 };

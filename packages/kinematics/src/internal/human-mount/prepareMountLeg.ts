@@ -26,7 +26,7 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { mountBend } from "./mountBend";
 import { mountSwing } from "./mountSwing";
-import type { IMountLeg } from "./mountWindows";
+import type { IMountLeg } from "./IMountLeg";
 
 export function prepareMountLeg(
   snapshot: IPerformanceSnapshot,

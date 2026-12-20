@@ -1,14 +1,7 @@
-import type {
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform as Frame,
-  IAutoMovieVector3 as Vector,
-} from "@automovie/interface";
+import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
-export const sampledMaterial: unique symbol = Symbol("sampledMaterial");
-
-export type MaterialProjection = (
-  sample: Reader.ISample, instant: Reader.IInstant, id: string, site?: string,
-) => Frame | { point: Vector; normal: Vector } | null;
+import { sampledMaterial } from "./sampledMaterial";
+import type { MaterialProjection } from "./MaterialProjection";
 
 /** A material point has no roll unless an oriented site supplies it. */
 export function sampleProp(

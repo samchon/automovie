@@ -2,7 +2,7 @@ import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { wornOrigin } from "./preparePropSites";
+import { wornOrigin } from "./wornOrigin";
 import { initialCustody } from "./initialCustody";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import type { IRetainedProps } from "./retainedProps";

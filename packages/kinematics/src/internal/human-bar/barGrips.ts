@@ -1,9 +1,5 @@
-import {
-  AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide as Side,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieMotionHumanBase as Base,
   IAutoMovieResult as Result,
@@ -16,17 +12,7 @@ import { gripRotation } from "../human-hanging/gripRotation";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import { barSite } from "./barSite";
-
-export interface IBarGrip {
-  readonly side: Side;
-  readonly site: string;
-  readonly subject: string;
-  readonly point: string;
-  readonly fixed: Frame;
-  readonly target: Frame;
-  readonly wrist: Frame;
-  readonly socket: Frame;
-}
+import type { IBarGrip } from "./IBarGrip";
 
 export function barGrips(
   performer: string,

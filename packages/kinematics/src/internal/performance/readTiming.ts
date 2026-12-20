@@ -62,7 +62,8 @@ export function readTiming(
         if (!row) break;
         held.push({ id: row.child("id")!.value, held: row.child("held")?.value });
       }
-      return props = held;
+      props = held;
+      return props;
     },
   });
 }

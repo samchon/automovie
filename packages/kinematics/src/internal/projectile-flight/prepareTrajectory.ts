@@ -140,7 +140,7 @@ export function prepareTrajectory(
           "The normal returns accumulate within playback without a settling law.");
       // All subsequent periods are at most this one. Count only returns
       // before the terminal instant, using the ECMAScript array length limit.
-      if (Math.ceil(remaining / period) - 1 + interactions.length >= 2 ** 32)
+      if (Math.ceil(remaining / period) - 1 + interactions.length >= 0x1_0000_0000)
         return motionFailure("motion.flight", "range", prop, "a representable interaction list",
           "The vertical returns exceed the maximum array length.");
     }

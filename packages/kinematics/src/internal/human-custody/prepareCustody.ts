@@ -84,17 +84,13 @@ export function prepareCustody(
 
   function moving(target: IAutoMovieMotionFrameTarget | undefined): boolean {
     if (!target || target.type === "world") return false;
-    switch (target.type) {
-      case "offset": return moving(target.of);
-      case "proportional":
-        return moving(target.of) || moving(target.toward) || moving(target.x?.from) ||
-          moving(target.y?.from) || moving(target.z?.from);
-      case "root":
-      case "site":
-      case "link":
-        return target.entity === undefined || !declarations.has(target.entity);
-      default: return true;
-    }
+    if (target.type === "offset") return moving(target.of);
+    if (target.type === "proportional")
+      return moving(target.of) || moving(target.toward) || moving(target.x?.from) ||
+        moving(target.y?.from) || moving(target.z?.from);
+    if (target.type === "root" || target.type === "site" || target.type === "link")
+      return target.entity === undefined || !declarations.has(target.entity);
+    return true;
   }
 
   function bind(

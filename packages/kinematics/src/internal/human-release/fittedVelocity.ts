@@ -61,7 +61,7 @@ export function fittedVelocity(
     const axis = axes.rotationOrder !== "flexion-abduction-twist" && axes.twistPlacement === "distal"
       ? "flexion" : "abduction";
     const angle = joint && Rom.prepareToRigAngle(AutoMovieHumanoidRestFrame[bone]?.[axis])(joint[axis]);
-    if (angle == null || !(Math.abs(Math.cos(angle * Q.DEG2RAD)) > Math.sqrt(Number.EPSILON)))
+    if (typeof angle !== "number" || !(Math.abs(Math.cos(angle * Q.DEG2RAD)) > Math.sqrt(Number.EPSILON)))
       return motionFailure("motion.release", "service", bone, "a regular clinical rotation",
         "A missing or pinned axis cannot establish the incoming velocity.", path);
   }

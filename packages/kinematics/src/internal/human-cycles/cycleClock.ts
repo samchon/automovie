@@ -52,7 +52,7 @@ export function cycleClock(
   if (!boundary.trim() || source.has(boundary))
     invalid("boundary", "a distinct nonblank boundary", "The successor needs a private name.");
   // The phase clock stores all instants, including start, end and aliases, in one JS array.
-  if (validCount && published.size + count * local.size > 2 ** 32 - 1)
+  if (validCount && published.size + count * local.size > 0xffff_ffff)
     invalid("count", "a clock representable by an array", "The complete instant list exceeds the array length limit.");
   if (errors.length) return { success: false, value: null, errors };
 

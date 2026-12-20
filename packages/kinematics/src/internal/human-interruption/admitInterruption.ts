@@ -86,7 +86,7 @@ export function admitInterruption(
   function entry(rule: Rule): string | number {
     return rule.entry === "start" ? 0 : rule.entry;
   }
-  for (const exit of exits ?? entries!) {
+  for (const exit of exits ?? entries ?? []) {
     if (exits && entries && !entries.some((option) => option.kind === exit.kind &&
         entry(option) === entry(exit) && option.marker === exit.marker &&
         (option.blend === undefined || exit.blend === undefined || option.blend === exit.blend))) continue;

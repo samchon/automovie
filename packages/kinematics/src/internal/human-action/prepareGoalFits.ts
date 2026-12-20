@@ -1,17 +1,10 @@
-import type {
-  AutoMovieHumanLimb,
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieHumanLimb, IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
 import { prepareLimbFit } from "./prepareLimbFit";
-
-export type ApplyGoals = (instant: Reader.IInstant, owner: Reader.ISubject) =>
-  IAutoMovieResult<Reader.ISubject, IAutoMovieCompilerFinding, Reader.ISubject>;
+import type { ApplyGoals } from "./ApplyGoals";
 
 export function prepareGoalFits(
   goals: readonly IGoalTrack[],

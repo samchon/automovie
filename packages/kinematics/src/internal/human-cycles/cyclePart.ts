@@ -62,7 +62,7 @@ export function cyclePart(
       }
       const first: number = i;
       while (i < source.length && local(source[i]!)) i++;
-      if (out.length + (i - first) * clock.count + source.length - i > 2 ** 32 - 1) {
+      if (out.length + (i - first) * clock.count + source.length - i > 0xffff_ffff) {
         reject([field], clock.count, "a representable row count",
           "The repeated rows exceed the array length limit.", "parameter");
         return source;
@@ -117,87 +117,81 @@ export function cyclePart(
     return time === row.time ? row : { ...row, time };
   }
 
-  switch (part.type) {
-    case "drive": {
-      const { keys, advance, ...props } = part.props;
-      let repeated: boolean = false;
-      if (advance !== undefined && !(Math.abs(advance) <= Number.MAX_VALUE))
-        reject(["advance"], advance, "a finite advance", "The travel increment is unbounded.", "parameter");
-      const resolved: typeof keys = rows(keys, "keys", (key) => key.time, (key, path, pass, after) => {
-        if (pass !== undefined) repeated = true;
-        const { firstStop, ...value } = timed(key, path, pass);
-        if (firstStop && (pass === undefined || (pass === 0 && key.stop !== undefined)))
-          reject([...path, "firstStop"], firstStop, "a local key without stop",
-            "Only a repeated key can stop exclusively on the first pass.", "parameter", pass);
-        const ordinal: number = pass ?? (after ? clock.count - 1 : 0);
-        // Babylon.js e6adb61287, packages/dev/core/src/Animations/animation.pure.ts:662-674
-        // and test/unit/Animations/babylon.runtimeAnimation.test.ts:188-254. The increment is authored.
-        const travel: number | "rest" = advance === undefined || key.travel === "rest" || ordinal === 0
-          ? key.travel : key.travel + ordinal * advance;
-        if (travel !== "rest" && !(Math.abs(travel) <= Number.MAX_VALUE))
-          reject([...path, "travel"], key.travel, "a representable travel",
-            "The indexed articulation travel overflows.", "parameter", ordinal);
-        return { ...value, travel, ...(firstStop && pass === 0 && { stop: true }) };
-      });
-      if (advance !== undefined && !repeated)
-        reject(["advance"], advance, "at least one local drive key",
-          "The advance has no repeated key.", "parameter");
-      return { type: "drive", props: { ...props, keys: resolved } };
-    }
-    case "support": {
-      const { keys, stances, selfContacts, flights, contacts, ...props } = part.props;
-      const common: Omit<typeof part.props, "contacts" | "stances"> = {
-        ...props,
-        ...(keys && { keys: rows(keys, "keys", (key) => key.time, timed) }),
-        ...(selfContacts && { selfContacts: rows(selfContacts, "selfContacts", (row) => row.start, window) }),
-        ...(flights && { flights: rows(flights, "flights", (row) => row.start, window) }),
-      };
-      if (stances) return { type: "support", props: {
-        ...common,
-        stances: rows(stances, "stances", (row) => row.time, (row, path, pass) => ({
-          ...timed(row, path, pass),
-          contacts: row.contacts.map((contact, i) => bearing(contact, [...path, "contacts", i], pass)),
-        })),
-      } };
-      return { type: "support", props: {
-        ...common,
-        contacts: rows(contacts, "contacts", (row) => row.start, (row, path, pass) =>
-          window(bearing(row, path, pass), path, pass)),
-      } };
-    }
-    case "custodyMove": {
-      const { path, support, upright } = part.props;
-      if (support?.start !== undefined) instant(support.start, ["support", "start"]);
-      if (support?.end !== undefined) instant(support.end, ["support", "end"]);
-      if (upright !== undefined) instant(upright, ["upright"]);
-      return { ...part, props: { ...part.props, path: rows(path, "path", (key) => key.time, timed) } };
-    }
-    case "custodyCarry":
-    case "keepClear":
-      instant(part.props.start, ["start"]);
-      instant(part.props.end, ["end"]);
-      return part;
-    case "gripOn":
-      for (const field of ["start", "time", "release", "back"] as const) {
-        const name: string | undefined = part.props[field];
-        if (name !== undefined) instant(name, [field]);
-      }
-      part.props.stages?.forEach((stage, i) => {
-        instant(stage.start, ["stages", i, "start"]);
-        if (stage.end !== undefined) instant(stage.end, ["stages", i, "end"]);
-        if (stage.type === "trace")
-          stage.times?.forEach((name, j) => instant(name, ["stages", i, "times", j]));
-      });
-      return part;
-    case "entered":
-    case "enteredStanding":
-    case "lie":
-    case "stand":
-    case "ride":
-      return part;
-    default:
-      reject([], part.type, "an operand with known cycle references",
-        "This operation cannot be bound to a repeated clock.", "service");
-      return part;
+  if (part.type === "drive") {
+    const { keys, advance, ...props } = part.props;
+    let repeated: boolean = false;
+    if (advance !== undefined && !(Math.abs(advance) <= Number.MAX_VALUE))
+      reject(["advance"], advance, "a finite advance", "The travel increment is unbounded.", "parameter");
+    const resolved: typeof keys = rows(keys, "keys", (key) => key.time, (key, path, pass, after) => {
+      if (pass !== undefined) repeated = true;
+      const { firstStop, ...value } = timed(key, path, pass);
+      if (firstStop && (pass === undefined || (pass === 0 && key.stop !== undefined)))
+        reject([...path, "firstStop"], firstStop, "a local key without stop",
+          "Only a repeated key can stop exclusively on the first pass.", "parameter", pass);
+      const ordinal: number = pass ?? (after ? clock.count - 1 : 0);
+      // Babylon.js e6adb61287, packages/dev/core/src/Animations/animation.pure.ts:662-674
+      // and test/unit/Animations/babylon.runtimeAnimation.test.ts:188-254. The increment is authored.
+      const travel: number | "rest" = advance === undefined || key.travel === "rest" || ordinal === 0
+        ? key.travel : key.travel + ordinal * advance;
+      if (travel !== "rest" && !(Math.abs(travel) <= Number.MAX_VALUE))
+        reject([...path, "travel"], key.travel, "a representable travel",
+          "The indexed articulation travel overflows.", "parameter", ordinal);
+      return { ...value, travel, ...(firstStop && pass === 0 && { stop: true }) };
+    });
+    if (advance !== undefined && !repeated)
+      reject(["advance"], advance, "at least one local drive key",
+        "The advance has no repeated key.", "parameter");
+    return { type: "drive", props: { ...props, keys: resolved } };
   }
+  if (part.type === "support") {
+    const { keys, stances, selfContacts, flights, contacts, ...props } = part.props;
+    const common: Omit<typeof part.props, "contacts" | "stances"> = {
+      ...props,
+      ...(keys && { keys: rows(keys, "keys", (key) => key.time, timed) }),
+      ...(selfContacts && { selfContacts: rows(selfContacts, "selfContacts", (row) => row.start, window) }),
+      ...(flights && { flights: rows(flights, "flights", (row) => row.start, window) }),
+    };
+    if (stances) return { type: "support", props: {
+      ...common,
+      stances: rows(stances, "stances", (row) => row.time, (row, path, pass) => ({
+        ...timed(row, path, pass),
+        contacts: row.contacts.map((contact, i) => bearing(contact, [...path, "contacts", i], pass)),
+      })),
+    } };
+    return { type: "support", props: {
+      ...common,
+      contacts: rows(contacts, "contacts", (row) => row.start, (row, path, pass) =>
+        window(bearing(row, path, pass), path, pass)),
+    } };
+  }
+  if (part.type === "custodyMove") {
+    const { path, support, upright } = part.props;
+    if (support?.start !== undefined) instant(support.start, ["support", "start"]);
+    if (support?.end !== undefined) instant(support.end, ["support", "end"]);
+    if (upright !== undefined) instant(upright, ["upright"]);
+    return { ...part, props: { ...part.props, path: rows(path, "path", (key) => key.time, timed) } };
+  }
+  if (part.type === "custodyCarry" || part.type === "keepClear") {
+    instant(part.props.start, ["start"]);
+    instant(part.props.end, ["end"]);
+    return part;
+  }
+  if (part.type === "gripOn") {
+    for (const field of ["start", "time", "release", "back"] as const) {
+      const name: string | undefined = part.props[field];
+      if (name !== undefined) instant(name, [field]);
+    }
+    part.props.stages?.forEach((stage, i) => {
+      instant(stage.start, ["stages", i, "start"]);
+      if (stage.end !== undefined) instant(stage.end, ["stages", i, "end"]);
+      if (stage.type === "trace")
+        stage.times?.forEach((name, j) => instant(name, ["stages", i, "times", j]));
+    });
+    return part;
+  }
+  if (part.type === "entered" || part.type === "enteredStanding" || part.type === "lie" ||
+      part.type === "stand" || part.type === "ride") return part;
+  reject([], part.type, "an operand with known cycle references",
+    "This operation cannot be bound to a repeated clock.", "service");
+  return part;
 }

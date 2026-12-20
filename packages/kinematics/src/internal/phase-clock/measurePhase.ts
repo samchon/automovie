@@ -94,7 +94,7 @@ export function measurePhase(
       if (relativeOnly) return "timing";
       const target: number | null | undefined = length.type === "film"
         ? length.time : inputs.event?.(length.against, length.event);
-      if (target == null) return "service";
+      if (typeof target !== "number") return "service";
       const before: ReturnType<typeof measure> = measure(length.before ?? 0, true);
       const after: ReturnType<typeof measure> = measure(length.type === "until" ? length.after ?? 0 : 0, true);
       if (typeof before !== "number") return before;
@@ -124,11 +124,18 @@ export function measurePhase(
       const movement: ReturnType<typeof measure> = measure(length.movement, true);
       if (typeof movement !== "number") return movement;
       const at: number | null | undefined = inputs.reaction?.(length, movement);
-      return at == null ? "service" : Math.max(0, at - film);
+      return typeof at !== "number" ? "service" : Math.max(0, at - film);
     }
     case "aimed":
     case "transport":
     case "scaled": return "service";
-    default: return inputs.quantity?.(length) ?? "service";
+    case "anticipation":
+    case "between":
+    case "choice":
+    case "default":
+    case "fault":
+    case "latency":
+    case "range":
+    case "scattered": return inputs.quantity?.(length) ?? "service";
   }
 }

@@ -31,17 +31,18 @@ import type {
 
 import { mountSites } from "../human-mount/mountSites";
 import { rideSites } from "../human-ride/rideSites";
-import { dressingSites, dressingLinks } from "../human-dressing/dressingSites";
+import { dressingSites } from "../human-dressing/dressingSites";
 import { handSites } from "../human-hand/handSites";
 import { traceSites } from "../human-trace/traceSites";
 import { releaseSites } from "../human-release/releaseSites";
 import { humanSocket } from "./humanSocket";
-import { isBar, barSites } from "../human-bar/prepareBar";
+import { isBar } from "../human-bar/isBar";
+import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
 import { supportSites } from "../human-support/supportSites";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
-import { goalFrames } from "../human-goals/goalSites";
+import { goalFrames } from "../human-goals/goalFrames";
 import { gripSites } from "../human-action/gripSites";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -167,8 +168,9 @@ export function prepareSubject(
     }
   }
   const goals = goalFrames(actions, id);
-  goals.links.push(...dressingLinks(actions, id));
-  for (const name of dressingSites(actions, id)) names.add(name);
+  const dressing = dressingSites(actions, id);
+  goals.links.push(...dressing.links);
+  for (const name of dressing.sites) names.add(name);
   for (const name of barSites(actions, id)) names.add(name);
   for (const name of mountSites(actions, id)) names.add(name);
   for (const name of rideSites(actions, id)) names.add(name);

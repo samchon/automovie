@@ -91,7 +91,12 @@ export function prepareFlightLaws(): IProgramServices["evaluate"] {
           ...arc, ...response, after: structuredClone(after),
         } } };
       }
-      default: return null;
+      case "ackermannDrive":
+      case "animalDraft":
+      case "leggedFootfalls":
+      case "leggedMove":
+      case "leggedTiming":
+      case "movement": return null;
     }
   };
 }

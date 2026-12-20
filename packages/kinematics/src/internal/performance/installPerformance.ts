@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import { installReplay } from "../playback/prepareDomains";
+import { installReplay } from "../playback/installReplay";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { bindPerformance } from "./bindPerformance";

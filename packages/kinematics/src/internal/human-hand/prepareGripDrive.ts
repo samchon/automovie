@@ -8,7 +8,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
-import type { MeetingFrames } from "../human-goals/prepareMeetings";
+import type { MeetingFrames } from "../human-goals/MeetingFrames";
 import { prepareReach } from "../human-goals/prepareReach";
 import { motionFailure } from "../motion/motionFailure";
 

@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanTracks } from "../human-action/prepareHumanTracks";
-import type { ApplyGoals } from "../human-action/prepareGoalFits";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { type IRig, rigSite } from "./retainedRigs";
 import { prepareProgramTrack } from "../program/prepareProgramTrack";
 import type { IPlacedTrack } from "./IPlacedTrack";

@@ -39,7 +39,7 @@ export const plantPeaks: Motion["plantPeaks"] = (reader, { subject, rate }) => {
     // The recording schedule is indexed by ECMAScript array positions.
     // Reject an unrepresentable union before reading any frame.
     count += Math.floor((c.end - c.start) * numerator / denominator) + 1;
-    if (!(count < 2 ** 32) || (c.end > c.start && c.start + denominator / numerator === c.start))
+    if (!(count < 0x1_0000_0000) || (c.end > c.start && c.start + denominator / numerator === c.start))
       return invalid("The plant schedule cannot be represented.");
     plants.push({ start: c.start, end: c.end, time: c.start, index: 0, action: c.action,
       part: c.part, ground: c.support.kind === "ground", held, anchors: new Map() });

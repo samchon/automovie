@@ -18,7 +18,7 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
-import type { IBarGrip } from "./barGrips";
+import type { IBarGrip } from "./IBarGrip";
 
 interface IArm {
   readonly limb: "leftArm" | "rightArm";

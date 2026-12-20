@@ -1,7 +1,7 @@
 import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
-import type { ApplyGoals } from "../human-action/prepareGoalFits";
-import type { RideRoot } from "../human-ride/IRide";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
+import type { RideRoot } from "../human-ride/RideRoot";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "./retainedRigs";
 

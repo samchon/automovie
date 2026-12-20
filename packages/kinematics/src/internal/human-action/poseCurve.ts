@@ -39,7 +39,7 @@ export function poseCurve(keys: readonly IKey[], rest?: Sampling.IMinimumJerk) {
           rate: rate * rest.rate(u) };
       };
     }
-    const leaving = a.after ?? tangents[i]!;
+    const leaving = a.after !== undefined ? a.after : tangents[i]!;
     const arriving = tangents[i + 1]!;
     extent = Math.max(extent, Math.abs(a.value), Math.abs(b.value),
       Math.abs(a.value + leaving * span / 3), Math.abs(b.value - arriving * span / 3));

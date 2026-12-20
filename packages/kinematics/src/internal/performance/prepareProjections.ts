@@ -14,7 +14,8 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "./retainedProps";
-import { sampledMaterial, type MaterialProjection } from "./sampleProp";
+import { sampledMaterial } from "./sampledMaterial";
+import type { MaterialProjection } from "./MaterialProjection";
 import { readTether } from "./readTether";
 
 type Services = Pick<Reader, "propPose" | "prop" | "tether" | "aim" | "bearing" | "fracture">;

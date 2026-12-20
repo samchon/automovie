@@ -86,7 +86,7 @@ export function prepareTravelClock(
   const advance: number = distance / count;
   const seconds: number = (count + 1) * steps.period;
   // The closing contact occupies one more array element.
-  if (!(count > 0 && count + 1 < 2 ** 32 && advance > 0 && seconds <= Number.MAX_VALUE))
+  if (!(count > 0 && count + 1 < 0x1_0000_0000 && advance > 0 && seconds <= Number.MAX_VALUE))
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
       "The route exceeds the step or time range.", ["props", "steps"]);
   const footfalls: ITravelClock["footfalls"][number][] = [];

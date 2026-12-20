@@ -43,7 +43,7 @@ export function prepareDriveTrack(
     for (const [i, { time, travel }] of keys.entries()) {
       const second: number | null | undefined = times.get(time);
       const key: (string | number)[] = [...path, "keys", i];
-      if (second == null) errors.push(...motionFailure("motion.drive", "reference", time,
+      if (typeof second !== "number") errors.push(...motionFailure("motion.drive", "reference", time,
         "one named action instant", "The drive instant is missing or ambiguous.", [...key, "time"]).errors);
       else if (!(second >= start && (!points.length || second > points.at(-1)!.time)))
         errors.push(...motionFailure("motion.drive", "timing", time,
@@ -60,7 +60,7 @@ export function prepareDriveTrack(
       else if (!i && (typeof travel === "number" ? travel !== 0 : x !== exit))
         errors.push(...motionFailure("motion.drive", "conflict", travel,
           "the entered coordinate at the first key", "The drive jumps from its entry state.", [...key, "travel"]).errors);
-      if (second != null) points.push({ time: second, x, z: 0 });
+      if (typeof second === "number") points.push({ time: second, x, z: 0 });
     }
     if (errors.length || points.length < 2) continue;
 

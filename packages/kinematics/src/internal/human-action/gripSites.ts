@@ -14,33 +14,21 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
       continue;
     }
     if (row.performer !== id) continue;
-    switch (part.type) {
-      case "handSequence":
-        if (part.props.prop !== undefined) select(part.props.side);
-        break;
-      case "gripDrive": select(part.props.effector.side); break;
-      case "gripOn": select(part.props.side); break;
-      case "custodyCradle":
-        select(part.props.crook);
-        sites.add(part.props.crook === "left" ? "palmRight" : "palmLeft");
-        break;
-      case "custodyTool": select(part.props.side); break;
-      case "custodyLaunch":
-      case "custodyCarry":
-        for (const side of part.props.sides) select(side);
-        break;
-      case "custodyPlace":
-        select(part.props.side);
-        select(part.props.support?.side);
-        break;
-      case "custodyMove":
-        select(part.props.lead);
-        select(part.props.support?.side);
-        break;
-      case "moveHeld":
-        select(part.held.side);
-        if (part.props.support && part.held.side) select(part.held.side === "left" ? "right" : "left");
-        break;
+    if (part.type === "handSequence") {
+      if (part.props.prop !== undefined) select(part.props.side);
+    } else if (part.type === "gripDrive") select(part.props.effector.side);
+    else if (part.type === "gripOn" || part.type === "custodyTool") select(part.props.side);
+    else if (part.type === "custodyCradle") {
+      select(part.props.crook);
+      sites.add(part.props.crook === "left" ? "palmRight" : "palmLeft");
+    } else if (part.type === "custodyLaunch" || part.type === "custodyCarry") {
+      for (const side of part.props.sides) select(side);
+    } else if (part.type === "custodyPlace" || part.type === "custodyMove") {
+      select(part.type === "custodyPlace" ? part.props.side : part.props.lead);
+      select(part.props.support?.side);
+    } else if (part.type === "moveHeld") {
+      select(part.held.side);
+      if (part.props.support && part.held.side) select(part.held.side === "left" ? "right" : "left");
     }
   }
   return [...sites];

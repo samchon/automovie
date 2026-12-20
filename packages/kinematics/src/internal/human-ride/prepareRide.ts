@@ -10,7 +10,8 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
-import type { IRide, RideRoot } from "./IRide";
+import type { IRide } from "./IRide";
+import type { RideRoot } from "./RideRoot";
 import { prepareRideSpan } from "./prepareRideSpan";
 
 export { rideSites } from "./rideSites";

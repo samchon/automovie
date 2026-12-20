@@ -58,8 +58,8 @@ export function bindEntity(
   const wheels = source.type === "vehicle" && rig && clock.route
     ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
     : null;
-  const stride = source.type === "legged" && clock.stride && rig
-    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions?.withersHeight!)
+  const stride = source.type === "legged" && clock.stride && rig && inputs.dimensions?.withersHeight !== undefined
+    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight)
     : null;
   if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
   const offset: number = inputs.offset ?? 0;

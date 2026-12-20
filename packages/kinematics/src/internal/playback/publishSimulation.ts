@@ -8,8 +8,7 @@ import type { IAutoMoviePhysicsHistory } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import { encodePhysicalArchive } from "./physicalArchive";
-
-export const solvedWindow: unique symbol = Symbol("solvedWindow");
+import { solvedWindow } from "./solvedWindow";
 
 export function publishSimulation(
   request: IAutoMovieCompilerRequest,

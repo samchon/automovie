@@ -28,59 +28,9 @@ import { barFeet } from "./barFeet";
 import { barGrips } from "./barGrips";
 import { barPosture } from "./barPosture";
 import { barRoot } from "./barRoot";
-import { barSite } from "./barSite";
 import { barWindows } from "./barWindows";
 
 type Support = Extract<IHumanAction.Part, { type: "support" }>;
-
-export function isBar(_action: IHumanAction, part: IHumanAction.Part): boolean {
-  return part.type === "support" && !part.props.stances &&
-    (!!part.props.keys?.length || part.props.contacts.some((c) => c.effector.type === "foot")) &&
-    part.props.contacts.filter((c) => c.kind === "grip" && c.effector.type === "hand").length === 2;
-}
-
-export function barSites(actions: readonly IHumanAction[], id: string): readonly string[] {
-  const sites = new Set<string>();
-  for (const action of actions) for (const part of action.parts) {
-    if (part.type !== "support" || !isBar(action, part) || part.props.stances) continue;
-    if (action.row.performer === id) {
-      sites.add("gripLeft").add("gripRight").add("soleLeft").add("soleRight");
-    } else for (const c of part.props.contacts) {
-      const source = barSite(c);
-      if (source?.entity === id) sites.add(source.site);
-    }
-  }
-  return [...sites];
-}
-
-// The following fall is timed before track publication. Its origin needs
-// only the final keyed chord and the same measured sockets as playback.
-export function barExit(
-  action: IHumanAction,
-  rig: IRig,
-  root: Frame,
-  joints: readonly Joint[],
-  station?: IAerialInput["station"],
-): Result<Frame, Finding, null> {
-  const { row } = action;
-  const part = action.parts.find((p): p is Support => isBar(action, p));
-  const last = part?.props.keys?.at(-1);
-  if (!part || !last || !rig.resolve || !rig.skeleton || row.exitBase !== "hanging")
-    return motionFailure("motion.bar", "reference", row.action, "a measured final hang",
-      "The following action needs a keyed hanging exit.");
-  const windows = barWindows(action, part);
-  if (!windows.success) return windows;
-  const { release, end, hands, times } = windows.value;
-  if (release !== end || row.interval.end !== end || times.get(last.time) !== end)
-    return motionFailure("motion.bar", "timing", row.action, "a final key on the uncut hang",
-      "The terminal posture does not coincide with the handoff.");
-  const grips = barGrips(row.performer, hands, rig, root, station);
-  if (!grips.success) return grips;
-  const final = barPosture(rig, joints)(last);
-  const frame = final && barRoot(root, final.bones, grips.value);
-  return frame ? { success: true, value: frame } : motionFailure("motion.bar", "reach", last.time,
-    "an upright hanging posture within reach", "The final posture cannot span both stations.");
-}
 
 export function prepareBar(
   action: IHumanAction,
@@ -152,7 +102,7 @@ export function prepareBar(
   let suspension: Frame | undefined;
   for (const second of knots) {
     const key = authored.get(second);
-    const time = key?.time ?? events.get(second)!;
+    const time = key ? key.time : events.get(second)!;
     const preferred = read(key ?? { time, posture: "entered" });
     if (!preferred) return fail("range", "Unresolved posture, tilt or joint limit at a bar key.", time);
     const { posture } = preferred;

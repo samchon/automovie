@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
@@ -12,11 +11,7 @@ import type { IFlightBody } from "../projectile-flight/IFlightBody";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IRetainedProps } from "./retainedProps";
-
-export function wornOrigin(offset: Frame, anchor: Frame): Frame {
-  const { position, rotation } = offset;
-  return { position: V.subtract(position, Q.rotateVector(rotation, anchor.position)), rotation };
-}
+import { wornOrigin } from "./wornOrigin";
 
 export function preparePropSites(
   request: IAutoMovieCompilerRequest,

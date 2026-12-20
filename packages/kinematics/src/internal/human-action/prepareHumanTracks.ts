@@ -9,13 +9,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { isBar, prepareBar } from "../human-bar/prepareBar";
+import { isBar } from "../human-bar/isBar";
+import { prepareBar } from "../human-bar/prepareBar";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { prepareHangingRelease } from "../human-hanging/prepareHangingRelease";
 import { enteredSupports } from "./enteredSupports";
 import { isHanging } from "./isHanging";
 import { isMount } from "../human-mount/isMount";
-import { contactHands } from "../human-hand/handSites";
+import { contactHands } from "../human-hand/contactHands";
 import { prepareHandKeys } from "../human-hand/prepareHandKeys";
 import { prepareClimbTrack } from "../human-step-climb/prepareClimbTrack";
 import { prepareStepTrack } from "../human-step-over/prepareStepTrack";

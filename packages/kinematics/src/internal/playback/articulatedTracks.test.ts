@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IRig } from "../performance/retainedRigs";
-import { articulatedTracks, bindTracks } from "./articulatedTracks";
+import { articulatedTracks } from "./articulatedTracks";
+import { bindTracks } from "./bindTracks";
 
 test("child offsets turn with their parent between recorded keys and retain the spawn once", () => {
   const origin = { x: 0, y: 0, z: 0 };

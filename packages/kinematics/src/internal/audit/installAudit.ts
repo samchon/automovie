@@ -44,8 +44,8 @@ export function installAudit(
         return row ? measure(row)?.value ?? null : null;
       });
     },
-    humanVerdicts(reader, rate, interval = reader.interval, display) {
-      const result = auditCast(reader, rate, interval, true, display);
+    humanVerdicts(reader, rate, interval, display) {
+      const result = auditCast(reader, rate, interval ?? reader.interval, true, display);
       return result.success ? { success: true, value: result.value.report } : result;
     },
     humanInspection,
