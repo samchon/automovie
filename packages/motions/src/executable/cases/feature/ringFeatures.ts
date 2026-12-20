@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFingerRing } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -52,7 +52,7 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
           point: { type: "site", prop: "ring", site: "wear" },
           from: "strokeEnd",
           to: { type: "film", bound: "end" },
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           type: "contact",

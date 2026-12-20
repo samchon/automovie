@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanPropActs } from "../../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
-import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -30,7 +30,7 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
     type: "contact",
     part: "rightHand",
     kind: "grip",
-    with: THROW_CASE_BALL.subject,
+    with: THROW_CASE_BALL.id,
     open: contact,
     during: { type: "at", instants: [during] },
   });
@@ -40,6 +40,7 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
       name: "release-held-ball",
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
+      solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           name: "stand",
@@ -50,7 +51,7 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
           overlay.play({
             name: "release",
             template: AutoMovieMotionHumanPropActs.release,
-            params: { hand: "right", prop: THROW_CASE_BALL.subject },
+            params: { hand: "right", prop: THROW_CASE_BALL.id },
           }),
         ).node,
       promises: [
@@ -58,11 +59,11 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
         held(end, false),
         {
           type: "travel",
-          point: { type: "site", prop: THROW_CASE_BALL.subject, site: "grip" },
+          point: { type: "site", prop: THROW_CASE_BALL.id, site: "grip" },
           from: open,
           to: end,
           measure: "height",
-          maximum: -AutoMovieCoreFilmTolerance.SITE,
+          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -124,7 +125,7 @@ function dropped(): IMotionFeatureCase {
         },
         to: at("end"),
         measure: "height",
-        maximum: -AutoMovieCoreFilmTolerance.SITE,
+        maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

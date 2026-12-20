@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBarbell,
   AutoMovieArchetypeBench,
@@ -50,7 +49,7 @@ export function benchFeatures(): readonly IMotionFeatureCase[] {
           from: "benchOn",
           to: "thrust1",
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...(["back", "leftFoot", "rightFoot"] as const).map(
           (part): IMotionFeaturePromise => ({
@@ -122,7 +121,7 @@ function benchPressCase(): IMotionFeatureCase {
         from: "lower1",
         to: "chest1",
         measure: "height",
-        maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+        maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       {
         type: "travel",
@@ -130,7 +129,7 @@ function benchPressCase(): IMotionFeatureCase {
         from: "chest1",
         to: "locked",
         measure: "height",
-        minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       ...(["leftHand", "rightHand", "back", "leftFoot", "rightFoot"] as const).map(
         (part): IMotionFeaturePromise => ({

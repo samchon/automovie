@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -61,7 +61,7 @@ function separatingZip(): IMotionFeatureCase {
         from: "pinHeld",
         to: "pinSeated",
         measure: "distance",
-        minimum: PIN_TRAVEL - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: PIN_TRAVEL - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
       {
         type: "travel",
@@ -69,7 +69,7 @@ function separatingZip(): IMotionFeatureCase {
         from: "pinSeated",
         to: "zipClosed",
         measure: "distance",
-        minimum: PULL_TRAVEL - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: PULL_TRAVEL - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
     ],
   };
@@ -216,7 +216,7 @@ function zip(
         from: "stroke",
         to: "relax",
         measure: "distance",
-        minimum: Math.abs(to - from) - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: Math.abs(to - from) - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
       {
         type: "contact",
@@ -259,7 +259,7 @@ function button(
         from: "stroke",
         to: "relax",
         measure: "distance",
-        minimum: Math.abs(to - from) - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: Math.abs(to - from) - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
       {
         type: "contact",

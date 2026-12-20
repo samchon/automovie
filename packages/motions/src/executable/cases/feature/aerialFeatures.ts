@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -39,7 +39,7 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: "takeoff",
           measure: "floor",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         { type: "end", base: "standing" },
       ],

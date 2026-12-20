@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -14,7 +14,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * the leg at the first angle and then at the deeper one.
  */
 export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
-  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   const sit = (): AutoMovieMotionHumanChain =>
     AutoMovieMotionHumanChain.subject("a").play({
       name: "sit",
@@ -36,7 +36,7 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
           type: "last",
           from: at("reached"),
           to: at("release"),
-          minimum: TIMES.hold - AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: TIMES.hold - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         // Both legs stay straight through the fold.
         ...(["leftLowerLeg", "rightLowerLeg"] as const).map(
@@ -68,7 +68,7 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
               type: "last",
               from: at("reached"),
               to: at("release"),
-              minimum: TIMES.hold - AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: TIMES.hold - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             },
             // The named leg stays straight and the other knee bends as stated.
             {

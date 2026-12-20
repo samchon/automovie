@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanDress,
@@ -67,7 +67,7 @@ function tipHat(): IMotionFeatureCase {
         from: at("strokeStart"),
         to: at("stroke"),
         measure: "height",
-        minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       {
         type: "travel",
@@ -75,7 +75,7 @@ function tipHat(): IMotionFeatureCase {
         from: at("strokeStart"),
         to: at("strokeEnd"),
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
@@ -101,7 +101,7 @@ function presentHand(): IMotionFeatureCase {
         from: { type: "film", bound: "start" },
         to: "ready",
         measure: "distance",
-        minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       {
         type: "travel",
@@ -109,7 +109,7 @@ function presentHand(): IMotionFeatureCase {
         from: "ready",
         to: "relax",
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -117,7 +117,7 @@ function presentHand(): IMotionFeatureCase {
         from: { type: "film", bound: "start" },
         to: { type: "film", bound: "end" },
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
@@ -163,7 +163,7 @@ function dress(item: IAutoMovieMotionHumanDress.Item): IMotionFeatureCase {
         a: STEADY[item],
         b: { type: "region", region: STEADIED[item] },
         during: stroke,
-        within: AutoMovieCoreFilmTolerance.SELF,
+        within: AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
       },
     ],
   };

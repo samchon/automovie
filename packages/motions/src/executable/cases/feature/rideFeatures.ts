@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -87,7 +87,7 @@ function motorcycle(): IMotionFeatureCase {
         from: { type: "event", subject: "a", event: "end", action: "sit" },
         to: end,
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       ...(["left", "right"] as const).map(
         (side): IMotionFeatureCase["promises"][number] => ({

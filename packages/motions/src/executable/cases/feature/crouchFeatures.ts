@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanKneel,
@@ -71,8 +71,8 @@ function kneel(kind: IAutoMovieMotionHumanKneel.IParams["kind"]): IMotionFeature
         type: "height",
         bones: ["rightLowerLeg"],
         during: contact,
-        minimum: -AutoMovieCoreFilmTolerance.RIGID,
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "meet",

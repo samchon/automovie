@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSurfaceTasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
@@ -36,8 +36,8 @@ export function surfaceFeatures(): readonly IMotionFeatureCase[] {
           type: "height",
           bones: ["rightHand"],
           during: stroking,
-          minimum: COUNTER - AutoMovieCoreFilmTolerance.SITE,
-          maximum: COUNTER + AutoMovieCoreFilmTolerance.SITE,
+          minimum: COUNTER - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          maximum: COUNTER + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...(["leftFoot", "rightFoot"] as const).map((part) => ({
           type: "contact" as const,

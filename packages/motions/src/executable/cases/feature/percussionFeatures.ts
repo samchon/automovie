@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
 
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
@@ -39,7 +38,7 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "site", prop: "stick", site: "face" },
           b: { type: "site", prop: "drum", site: "head" },
           during: { type: "at", instants: ["recover"] },
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "contact",
@@ -73,7 +72,7 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "site", prop: "stick", site: "face" },
           b: { type: "site", prop: "cymbal", site: "edge" },
           during: { type: "at", instants: ["recover"] },
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "contact",

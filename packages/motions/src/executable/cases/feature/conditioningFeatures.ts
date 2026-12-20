@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -53,7 +53,7 @@ function driven(
   side: AutoMovieHumanSide,
   repetition: number,
 ): IMotionFeaturePromise[] {
-  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   return (
     [
       [`${side}UpperLeg`, KNEE[0]],

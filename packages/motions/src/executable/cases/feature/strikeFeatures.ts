@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -305,7 +305,7 @@ function row<P extends object>(props: {
               from: at("launch"),
               to: at("impact"),
               measure: "height",
-              maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+              maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             } satisfies IMotionFeaturePromise,
           ]),
     ],
@@ -347,7 +347,7 @@ function stays(
       from,
       to,
       measure: "floor",
-      maximum: AutoMovieCoreFilmTolerance.SLIP,
+      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
     }),
   );
 }
@@ -361,8 +361,8 @@ function moves(length: number): IMotionFeaturePromise[] {
       from: { type: "film", bound: "start" },
       to: { type: "film", bound: "end" },
       measure: "floor",
-      minimum: length - AutoMovieCoreFilmTolerance.SITE,
-      maximum: length + AutoMovieCoreFilmTolerance.SITE,
+      minimum: length - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      maximum: length + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     }),
   );
 }

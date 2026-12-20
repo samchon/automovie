@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeJumpRope,
   AutoMovieArchetypeRowingMachine,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -53,7 +53,7 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
           from: "drive1",
           to: "drive2",
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...held(["leftHand", "rightHand", "leftFoot", "rightFoot"], "drive1", "pedalled"),
       ],
@@ -97,7 +97,7 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: "finish1",
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...held(["leftHand", "rightHand", "leftFoot", "rightFoot"], "finish1", "returned"),
       ],

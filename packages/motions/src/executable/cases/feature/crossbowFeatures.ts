@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeArrow,
   AutoMovieArchetypeStageStockBowProp,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -142,7 +142,7 @@ function drawn(action: string): IMotionFeatureCase["promises"][number] {
     point: { type: "site", prop: "crossbow", site: "nock" },
     from: { type: "film", bound: "start" },
     to: at(action, "spanned"),
-    minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   };
 }
 

@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -67,7 +66,7 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
           from: "footfall1",
           to: "footfall3",
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...(["leftFoot", "rightFoot"] as const).map(
           (part): IMotionFeaturePromise => ({

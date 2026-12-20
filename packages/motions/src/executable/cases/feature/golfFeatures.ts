@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBall,
   AutoMovieArchetypeGolfClub,
@@ -202,7 +202,7 @@ function hit(props: {
         from: { type: "film", bound: "start" },
         to: impact,
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -210,7 +210,7 @@ function hit(props: {
         from: impact,
         to: { type: "film", bound: "end" },
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBench,
   AutoMovieArchetypeSphericalBall,
@@ -109,7 +108,7 @@ function thighTrap(): IMotionFeatureCase {
         from: { type: "film", bound: "start" },
         to: { type: "film", bound: "end" },
         measure: "floor",
-        maximum: AutoMovieCoreFilmTolerance.SLIP,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
       },
       { type: "end", base: "standing" },
     ],
@@ -148,7 +147,7 @@ function chestTrap(): IMotionFeatureCase {
         from: start,
         to: at("trap"),
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -156,7 +155,7 @@ function chestTrap(): IMotionFeatureCase {
         from: at("trap"),
         to: end,
         measure: "height",
-        maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+        maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       ...(["soleLeft", "soleRight"] as const).map(
         (socket) =>
@@ -166,7 +165,7 @@ function chestTrap(): IMotionFeatureCase {
             from: start,
             to: end,
             measure: "floor",
-            maximum: AutoMovieCoreFilmTolerance.SLIP,
+            maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
           }) as const,
       ),
     ],
@@ -392,7 +391,7 @@ function slidingTackle(): IMotionFeatureCase {
         from: at("touchdown"),
         to: { type: "film", bound: "end" },
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
@@ -527,7 +526,7 @@ function sprintStart(): IMotionFeatureCase {
         from: at("onYourMarks"),
         to: at("set"),
         measure: "height",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -535,7 +534,7 @@ function sprintStart(): IMotionFeatureCase {
         from: at("gun"),
         to: at("blockExit"),
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
@@ -582,7 +581,7 @@ function kick(): IMotionFeatureCase {
         from: { type: "film", bound: "start" },
         to: at("stroke"),
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -590,7 +589,7 @@ function kick(): IMotionFeatureCase {
         from: at("stroke"),
         to: { type: "film", bound: "end" },
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
 
 import type {
@@ -157,7 +156,7 @@ function stroke(kind: AutoMovieMotionHumanRacketStroke): IMotionFeatureCase {
         from: at("racket", "strokeStart"),
         to: at("racket", "stroke"),
         measure: "distance",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       { type: "end", base: "standing" },
     ],
@@ -177,7 +176,7 @@ function struck(
       from: { type: "film", bound: "start" },
       to: at(action, "stroke"),
       measure: "distance",
-      maximum: AutoMovieCoreFilmTolerance.SITE,
+      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     },
     {
       type: "travel",
@@ -185,7 +184,7 @@ function struck(
       from: at(action, "stroke"),
       to: { type: "film", bound: "end" },
       measure: "floor",
-      minimum: AutoMovieCoreFilmTolerance.SITE,
+      minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     },
   ];
 }

@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypePen,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -117,7 +117,7 @@ function stroke(): IMotionFeatureCase {
         from: at("strokeStart"),
         to: at("strokeEnd"),
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -125,7 +125,7 @@ function stroke(): IMotionFeatureCase {
         from: at("strokeStart"),
         to: at("strokeEnd"),
         measure: "height",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -133,7 +133,7 @@ function stroke(): IMotionFeatureCase {
         from: at("strokeEnd"),
         to: { type: "film", bound: "end" },
         measure: "height",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

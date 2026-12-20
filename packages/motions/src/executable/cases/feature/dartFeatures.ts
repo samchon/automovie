@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -70,7 +69,7 @@ export function dartFeatures(): readonly IMotionFeatureCase[] {
           from: at("release"),
           to: at("relax"),
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },

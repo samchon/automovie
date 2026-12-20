@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -71,7 +71,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
                   type: "last",
                   from: "gazeOn",
                   to: "settled",
-                  minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+                  minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
                 } satisfies IMotionFeaturePromise,
               ]),
           ...facing(at(degrees), { type: "at", instants: ["settled"] }),
@@ -95,7 +95,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             type: "last",
             from: START,
             to: "gazeOn",
-            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           },
           ...facing(at(120), { type: "at", instants: ["settled"] }),
           { type: "end", base: "standing" },
@@ -126,7 +126,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             type: "last",
             from: "gazeOn",
             to: "approach",
-            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           },
           ...facing(at(30), {
             type: "between",
@@ -177,7 +177,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
           type: "last",
           from: { type: "event", subject: "elite", event: "gazeOn" },
           to: { type: "event", subject: "novice", event: "gazeOn" },
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },
@@ -218,8 +218,8 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
                     during: { type: "at", instants: ["settled"] },
                     minimum:
                       bone === "rightUpperArm"
-                        ? AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE
-                        : -AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+                        ? AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE
+                        : -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
                   }
                 : {
                     type: "bend",
@@ -227,8 +227,8 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
                     axis: "abduction",
                     since: START,
                     during: { type: "at", instants: ["settled"] },
-                    minimum: -AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
-                    maximum: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+                    minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+                    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
                   },
           ),
         ],
@@ -248,7 +248,7 @@ function facing(
       bone,
       at: { type: "world", point },
       during,
-      maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
     }),
   );
 }

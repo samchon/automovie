@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionTargetPoint,
@@ -36,7 +36,7 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "height",
-          minimum: LIFT - AutoMovieCoreFilmTolerance.SITE,
+          minimum: LIFT - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },

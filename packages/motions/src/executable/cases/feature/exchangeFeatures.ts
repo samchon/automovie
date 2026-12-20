@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieAffordance,
@@ -238,7 +237,7 @@ function offering(): readonly IMotionFeaturePromise[] {
       point: { type: "socket", subject: "a", socket: "palmRight" },
       from: start,
       to: end,
-      maximum: AutoMovieCoreFilmTolerance.SITE,
+      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     },
     still("b", "palmRight", start, end),
   ];
@@ -295,7 +294,7 @@ function still(
     point: { type: "socket", subject, socket },
     from,
     to,
-    maximum: AutoMovieCoreFilmTolerance.SITE,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   };
 }
 

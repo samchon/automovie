@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
@@ -84,7 +83,7 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
           from: at("settled"),
           to: end,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -92,7 +91,7 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
           from: start,
           to: at("settled"),
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -100,7 +99,7 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
           from: start,
           to: end,
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },

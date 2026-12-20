@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
-import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -48,7 +48,7 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
             from: "grab",
             to: "secure",
             measure: "height",
-            maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+            maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           }),
         ),
       ],
@@ -72,14 +72,14 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
               from: { type: "film", bound: "start" },
               to: "stroke",
               measure: "height",
-              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             },
             {
               type: "travel",
               point: { type: "socket", socket },
               from: { type: "film", bound: "start" },
               to: { type: "film", bound: "end" },
-              maximum: AutoMovieCoreFilmTolerance.SITE,
+              maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             },
           ],
         ),
@@ -103,7 +103,7 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
           from: "relax",
           to: { type: "film", bound: "end" },
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...planted("ready", "relax"),
       ],
@@ -155,8 +155,8 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
           b: { type: "joint", subject: "b", bone: "hips" },
           during: { type: "at", instants: [{ type: "film", bound: "end" }] },
           on: "floor",
-          minimum: GAP - AutoMovieCoreFilmTolerance.SITE,
-          maximum: GAP + AutoMovieCoreFilmTolerance.SITE,
+          minimum: GAP - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          maximum: GAP + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -171,7 +171,7 @@ function sinks(to: IMotionFeatureCase.Instant): IMotionFeaturePromise {
     from: { type: "film", bound: "start" },
     to,
     measure: "height",
-    maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+    maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   };
 }
 
@@ -187,7 +187,7 @@ function planted(
       from,
       to,
       measure: "floor",
-      maximum: AutoMovieCoreFilmTolerance.SLIP,
+      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
     }),
   );
 }
@@ -207,20 +207,21 @@ function dribble(): IMotionFeatureCase {
   const held = (event: string): IMotionFeaturePromise => ({
     type: "contact",
     part: "rightHand",
-    with: THROW_CASE_BALL.subject,
+    with: THROW_CASE_BALL.id,
     open: true,
     during: { type: "at", instants: [at(event)] },
   });
-  const ball = { type: "site", prop: THROW_CASE_BALL.subject, site: "grip" } as const;
+  const ball = { type: "site", prop: THROW_CASE_BALL.id, site: "grip" } as const;
   return {
     name: "court-dribble",
     performers: [PERFORMER],
     props: [THROW_CASE_BALL],
+    solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       name: "dribble",
       template: AutoMovieMotionHumanCourt.dribble,
       params: {
-        ball: THROW_CASE_BALL.subject,
+        ball: THROW_CASE_BALL.id,
         hand: "right",
         count: 2,
         period: 0.8,
@@ -243,8 +244,8 @@ function dribble(): IMotionFeatureCase {
         from: at("push1"),
         to: at("release1"),
         measure: "height",
-        minimum: -STROKE - AutoMovieCoreFilmTolerance.SITE,
-        maximum: -STROKE + AutoMovieCoreFilmTolerance.SITE,
+        minimum: -STROKE - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        maximum: -STROKE + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       ...planted({ type: "film", bound: "start" }, { type: "film", bound: "end" }),
     ],
@@ -270,10 +271,11 @@ function shot(
     name,
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
+    solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       name: action,
       template,
-      params: { prop: THROW_CASE_BALL.subject, at: RIM },
+      params: { prop: THROW_CASE_BALL.id, at: RIM },
     }).node,
     promises: [
       {
@@ -290,7 +292,7 @@ function shot(
         type: "contact",
         part: "rightHand",
         kind: "grip",
-        with: THROW_CASE_BALL.subject,
+        with: THROW_CASE_BALL.id,
         open: false,
         during: { type: "at", instants: [at("follow")] },
       },

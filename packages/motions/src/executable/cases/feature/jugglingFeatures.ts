@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeStageBallProp } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -57,7 +57,7 @@ export function jugglingFeatures(): readonly IMotionFeatureCase[] {
           type: "last",
           from: at("juggling"),
           to: at("relax"),
-          minimum: PERFORM - AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: PERFORM - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         grip("rightHand", "ballRight"),
         grip("leftHand", "ballLeft"),

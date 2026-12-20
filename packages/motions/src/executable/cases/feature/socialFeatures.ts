@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -220,8 +220,8 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             type: "last",
             from: meeting("a", "fistBump"),
             to: meeting(subject, "fistBump"),
-            minimum: -AutoMovieCoreFilmTolerance.REFINEMENT,
-            maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+            maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           }),
         ),
         ...(["a", "b", "c", "d"] as const).map(

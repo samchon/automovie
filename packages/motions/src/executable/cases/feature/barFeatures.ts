@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeParallelBars,
   AutoMovieArchetypePullUpBar,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -85,7 +85,7 @@ export function barFeatures(): readonly IMotionFeatureCase[] {
           axis: "flexion",
           during: { type: "at", instants: ["raised1", "raised2"] },
           // The thighs come up level, a right angle at the hip.
-          minimum: 90 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
         { type: "end", base: "standing" },
       ],
@@ -159,8 +159,8 @@ function gripWidth(instant: string, width: number): IMotionFeaturePromise {
     a: { type: "socket", socket: "gripLeft" },
     b: { type: "socket", socket: "gripRight" },
     during: { type: "at", instants: [instant] },
-    minimum: width - AutoMovieCoreFilmTolerance.SITE,
-    maximum: width + AutoMovieCoreFilmTolerance.SITE,
+    minimum: width - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    maximum: width + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   };
 }
 

@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanExercise } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -48,7 +48,7 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
               from: `bottom${i}`,
               to: `top${i}`,
               measure: "height",
-              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             }),
           ),
           { type: "end", base: "standing" },
@@ -127,7 +127,7 @@ function observe(
           from: `bottom${i}`,
           to: `top${i}`,
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         }),
       );
     case "highKnees":
@@ -137,14 +137,14 @@ function observe(
           bone: "rightUpperLeg",
           axis: "flexion",
           during: { type: "at", instants: ["bottom1"] },
-          minimum: 90 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
         {
           type: "bend",
           bone: "leftUpperLeg",
           axis: "flexion",
           during: { type: "at", instants: ["bottom2"] },
-          minimum: 90 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
       ];
     case "buttKicks":
@@ -154,8 +154,8 @@ function observe(
           bone: "rightLowerLeg",
           axis: "flexion",
           during: { type: "at", instants: ["bottom1"] },
-          minimum: 130 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
-          maximum: 130 + AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 130 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+          maximum: 130 + AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
       ];
     case "jumpingJack":

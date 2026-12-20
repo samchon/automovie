@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCraftTool } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -49,7 +49,7 @@ function lifted(): IMotionFeatureCase {
         from: { type: "film", bound: "start" },
         to: at("gripClosed"),
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -57,7 +57,7 @@ function lifted(): IMotionFeatureCase {
         from: at("gripClosed"),
         to: { type: "film", bound: "end" },
         measure: "height",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

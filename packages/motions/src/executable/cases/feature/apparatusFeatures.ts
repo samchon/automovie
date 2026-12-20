@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypePullUpBar,
   AutoMovieArchetypeStillRings,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -64,7 +64,7 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
           type: "last",
           from: "supported",
           to: "held",
-          minimum: 2 - AutoMovieCoreFilmTolerance.RIGID,
+          minimum: 2 - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
         },
         ...(["leftHand", "rightHand"] as const).map(
           (part): IMotionFeaturePromise => ({
@@ -126,7 +126,7 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
             from: { type: "film", bound: "start" },
             to: "bottom1",
             measure: "floor",
-            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           },
           ...grips(
             { type: "film", bound: "start" },

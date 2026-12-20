@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeChopsticks,
   AutoMovieArchetypeFork,
@@ -86,7 +85,7 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
           from: start,
           to: event("opened"),
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -94,7 +93,7 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
           from: start,
           to: event("snipped"),
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -102,7 +101,7 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
           from: start,
           to: event("opened"),
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "contact",
@@ -230,7 +229,7 @@ function worked(): IMotionFeatureCase[] {
           from: at("scooped"),
           to: at("lifted"),
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         gripping("right", "tool", at("lifted")),
       ],
@@ -269,7 +268,7 @@ function worked(): IMotionFeatureCase[] {
             from: at("loosened"),
             to: at("opened"),
             measure: "height",
-            minimum: AutoMovieCoreFilmTolerance.SITE,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
           },
           gripping("right", "tool", at("opened")),
           gripping("left", "steady", at("opened")),
@@ -403,7 +402,7 @@ function floorStroke(
         from: at("stroke"),
         to: at(turn),
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       stayed(face, at("stroke"), at("recovered")),
       gripping("left", "tool", at("recovered")),
@@ -464,7 +463,7 @@ function moved(
     from,
     to,
     measure: "distance",
-    minimum: AutoMovieCoreFilmTolerance.SITE,
+    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   };
 }
 
@@ -480,7 +479,7 @@ function stayed(
     from,
     to,
     measure: "distance",
-    maximum: AutoMovieCoreFilmTolerance.SITE,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   };
 }
 

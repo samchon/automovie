@@ -1,10 +1,10 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
-import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -23,10 +23,11 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
         name: `throw-${style}`,
         performers: [{ subject: "a", body: "m-average" }],
         props: [THROW_CASE_BALL],
+        solids: { ball: [THROW_CASE_SPHERE] },
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "throwObject",
           template: AutoMovieMotionHumanThrowing.throwBall,
-          params: { style, ball: THROW_CASE_BALL.subject, target: mark, side: "right" },
+          params: { style, ball: THROW_CASE_BALL.id, target: mark, side: "right" },
         }).node,
         promises: thrown("throwObject"),
       }),
@@ -37,12 +38,13 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
       name: "throw-stride",
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
+      solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         name: "strideThrow",
         template: AutoMovieMotionHumanThrowing.strideThrow,
         params: {
           side: "right",
-          ball: THROW_CASE_BALL.subject,
+          ball: THROW_CASE_BALL.id,
           stride: STRIDE,
           target: MARK,
           speed: 8,
@@ -57,8 +59,8 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: at("strideThrow", "plant"),
           measure: "floor",
-          minimum: STRIDE - AutoMovieCoreFilmTolerance.SITE,
-          maximum: STRIDE + AutoMovieCoreFilmTolerance.SITE,
+          minimum: STRIDE - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          maximum: STRIDE + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -66,12 +68,13 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
       name: "throw-pass",
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
+      solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         name: "pass",
         template: AutoMovieMotionHumanThrowing.pass,
         params: {
           side: "right",
-          ball: THROW_CASE_BALL.subject,
+          ball: THROW_CASE_BALL.id,
           release: { position: RELEASE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
           velocity: { x: 0, y: 1, z: 5 },
           deliver: 0.3,
@@ -83,7 +86,7 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
         ...thrown("pass"),
         {
           type: "meet",
-          a: { type: "site", prop: THROW_CASE_BALL.subject, site: "grip" },
+          a: { type: "site", prop: THROW_CASE_BALL.id, site: "grip" },
           b: { type: "world", point: RELEASE },
           during: { type: "at", instants: [at("pass", "release")] },
         },
@@ -94,10 +97,11 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
       name: "throw-catch-unplaced",
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
+      solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         name: "catchObject",
         template: AutoMovieMotionHumanThrowing.catchObject,
-        params: { partner: "delivery", ball: THROW_CASE_BALL.subject, intercept: 1 },
+        params: { partner: "delivery", ball: THROW_CASE_BALL.id, intercept: 1 },
       }).node,
       promises: [{ type: "refuse", axis: "partner", value: "delivery" }],
     },
@@ -112,13 +116,14 @@ function aimed(style: "overarm" | "windmill"): IMotionFeatureCase {
     name: `throw-object-${style}`,
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
+    solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       name: "throwObject",
       template: AutoMovieMotionHumanThrowing.throwObject,
       params: {
         target: { kind: "point", frame: "world", at: MARK },
         style,
-        prop: THROW_CASE_BALL.subject,
+        prop: THROW_CASE_BALL.id,
       },
     }).node,
     promises: [
@@ -131,7 +136,7 @@ function aimed(style: "overarm" | "windmill"): IMotionFeatureCase {
               from: start,
               to: end,
               measure: "floor",
-              minimum: AutoMovieCoreFilmTolerance.SITE,
+              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             } as const,
           ]
         : (["soleLeft", "soleRight"] as const).map(
@@ -142,7 +147,7 @@ function aimed(style: "overarm" | "windmill"): IMotionFeatureCase {
                 from: start,
                 to: end,
                 measure: "floor",
-                maximum: AutoMovieCoreFilmTolerance.SLIP,
+                maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
               }) as const,
           )),
     ],
@@ -164,19 +169,20 @@ function paired(): IMotionFeatureCase {
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
     ],
     props: [THROW_CASE_BALL],
+    solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         name: "chestPass",
         anchor: "pass",
         template: AutoMovieMotionHumanCourt.chestPass,
-        params: { prop: THROW_CASE_BALL.subject, at: CATCH, flightDuration: FLIGHT },
+        params: { prop: THROW_CASE_BALL.id, at: CATCH, flightDuration: FLIGHT },
       })
       .with(
         AutoMovieMotionHumanChain.subject("b").play({
           name: "catchObject",
           template: AutoMovieMotionHumanThrowing.catchObject,
-          params: { partner: "pass", ball: THROW_CASE_BALL.subject, intercept: FLIGHT },
-          catching: { prop: THROW_CASE_BALL.subject, hands: ["left", "right"] },
+          params: { partner: "pass", ball: THROW_CASE_BALL.id, intercept: FLIGHT },
+          catching: { prop: THROW_CASE_BALL.id, hands: ["left", "right"] },
         }),
       ).node,
     promises: [
@@ -194,7 +200,7 @@ function paired(): IMotionFeatureCase {
             type: "contact",
             subject: "b",
             part,
-            with: THROW_CASE_BALL.subject,
+            with: THROW_CASE_BALL.id,
             open: true,
             during: { type: "at", instants: [received("secured")] },
           }) as const,
@@ -214,7 +220,7 @@ function thrown(action: string): IMotionFeatureCase["promises"] {
       type: "contact",
       part: "rightHand",
       kind: "grip",
-      with: THROW_CASE_BALL.subject,
+      with: THROW_CASE_BALL.id,
       open: true,
       during: { type: "at", instants: [{ type: "film", bound: "start" }] },
     },
@@ -222,7 +228,7 @@ function thrown(action: string): IMotionFeatureCase["promises"] {
       type: "contact",
       part: "rightHand",
       kind: "grip",
-      with: THROW_CASE_BALL.subject,
+      with: THROW_CASE_BALL.id,
       open: false,
       during: { type: "at", instants: [{ type: "film", bound: "end" }] },
     },

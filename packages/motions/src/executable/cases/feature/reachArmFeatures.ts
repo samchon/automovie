@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 
 import type {
@@ -46,7 +45,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
@@ -64,7 +63,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: HOLD,
           to: { type: "event", subject: "a", event: "lower", action: "reach" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -72,7 +71,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
@@ -98,7 +97,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },
@@ -117,7 +116,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
             from: { type: "film", bound: "start" },
             to: HOLD,
             measure: "distance",
-            maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           }),
         ),
         {
@@ -126,7 +125,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -163,7 +162,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: HOLD,
           to: LOWER,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },
@@ -207,7 +206,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", subject: "a", region: "palmRight" },
           b: { type: "world", point: NEAR },
           during: { type: "at", instants: [HOLD] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -222,7 +221,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", subject: "a", region: "palmRight" },
           b: { type: "world", point: NEAR },
           during: { type: "at", instants: [HOLD] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -245,7 +244,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", subject: "a", region: "palmRight" },
           b: { type: "world", point: NEAR },
           during: { type: "at", instants: [LOWER] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -428,7 +427,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
@@ -572,7 +571,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -580,7 +579,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: HOLD,
           to: LOWER,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],

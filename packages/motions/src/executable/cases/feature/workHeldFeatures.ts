@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFireExtinguisher } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -62,7 +62,7 @@ function squeezed(): IMotionFeatureCase {
         from: at("squeeze"),
         to: at("actuated"),
         measure: "distance",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -70,7 +70,7 @@ function squeezed(): IMotionFeatureCase {
         from: at("squeeze"),
         to: { type: "film", bound: "end" },
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

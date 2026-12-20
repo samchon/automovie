@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -64,7 +64,7 @@ function observe(
   const mine = (bone: string): `${AutoMovieHumanSide}${string}` =>
     `${side}${bone}`;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const angle = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const angle = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   switch (kind) {
     case "squat":
       return [
@@ -74,7 +74,7 @@ function observe(
           from: "bottom1",
           to: "top1",
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ];
     case "kneeRaise":
@@ -134,7 +134,7 @@ function observe(
           from: { type: "film", bound: "start" },
           to: "held1",
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ];
     case "treePose":

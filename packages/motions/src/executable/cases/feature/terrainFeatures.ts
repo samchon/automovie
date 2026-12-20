@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
@@ -104,7 +104,7 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
             from: "footfall1",
             to: "arrived",
             measure: "floor",
-            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           },
           ...(["leftFoot", "rightFoot"] as const).map(
             (part): IMotionFeaturePromise => ({

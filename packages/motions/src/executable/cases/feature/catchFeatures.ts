@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
-import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -39,18 +39,18 @@ function caught(
     name: "chestPass",
     anchor: "pass",
     template: AutoMovieMotionHumanCourt.chestPass,
-    params: { prop: THROW_CASE_BALL.subject, at: TARGET, flightDuration: FLIGHT },
+    params: { prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT },
   });
   const receiver = AutoMovieMotionHumanChain.subject("b").play({
     name: "stageCatch",
     template: AutoMovieMotionHumanCourt.stageCatch,
     params: {
       partner: "pass",
-      ball: THROW_CASE_BALL.subject,
+      ball: THROW_CASE_BALL.id,
       intercept: FLIGHT,
       ...selection,
     } as AutoMovieMotionHumanCourt.IStageCatch,
-    catching: { prop: THROW_CASE_BALL.subject, hands },
+    catching: { prop: THROW_CASE_BALL.id, hands },
   });
   return {
     name,
@@ -59,6 +59,7 @@ function caught(
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
     ],
     props: [THROW_CASE_BALL],
+    solids: { ball: [THROW_CASE_SPHERE] },
     composition: passer.with(receiver).node,
     promises: [
       {
@@ -72,7 +73,7 @@ function caught(
       {
         type: "contact",
         part: "rightHand",
-        with: THROW_CASE_BALL.subject,
+        with: THROW_CASE_BALL.id,
         open: false,
         during: { type: "at", instants: [received("secured")] },
       },
@@ -82,7 +83,7 @@ function caught(
             type: "contact",
             subject: "b",
             part: `${side}Hand`,
-            with: THROW_CASE_BALL.subject,
+            with: THROW_CASE_BALL.id,
             open: true,
             during: { type: "at", instants: [received("secured")] },
           }) as const,

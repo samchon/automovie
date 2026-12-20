@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanStretch } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -38,7 +38,7 @@ export function stretchFeatures(): readonly IMotionFeatureCase[] {
 function observe(
   kind: IAutoMovieMotionHumanStretch.Kind,
 ): IMotionFeaturePromise[] {
-  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   const moved = (
     bone: "head" | "rightHand" | "leftHand" | "hips",
     measure: "floor" | "height",
@@ -48,7 +48,7 @@ function observe(
     from: "enter",
     to: "reachEnd",
     measure,
-    minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   });
   switch (kind) {
     case "neckSide":

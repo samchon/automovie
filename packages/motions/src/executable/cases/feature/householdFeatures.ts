@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeCleaning,
   AutoMovieArchetypePourVessel,
@@ -101,7 +100,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           from: at("scrubStart"),
           to: at("scrubTurn"),
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           type: "travel",
@@ -109,7 +108,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           from: at("scrubStart"),
           to: at("scrubEnd"),
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         held(at("scrubTurn")),
         held({ type: "film", bound: "end" }),
@@ -142,7 +141,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           from: at("raised"),
           to: at("cut"),
           measure: "height",
-          maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         held(at("cut")),
         held({ type: "film", bound: "end" }),

@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionTarget,
@@ -67,7 +67,7 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
           from: START,
           to: "lowest",
           measure: "height",
-          maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         { type: "end", base: "standing" },
       ],
@@ -98,8 +98,8 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
             from: START,
             to: "caught",
             measure: "floor",
-            minimum: SLIP - AutoMovieCoreFilmTolerance.SITE,
-            maximum: SLIP + AutoMovieCoreFilmTolerance.SITE,
+            minimum: SLIP - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+            maximum: SLIP + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
           },
           { type: "end", base: "standing" },
         ],
@@ -168,8 +168,8 @@ function stagger(label: string, at: IAutoMovieVector3): IMotionFeatureCase {
 /** A knockdown from a blow ahead. */
 function knockdown(): IMotionFeatureCase {
   const rests = {
-    minimum: -AutoMovieCoreFilmTolerance.RIGID,
-    maximum: AutoMovieCoreFilmTolerance.SITE,
+    minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   } as const;
   return {
     name: "reaction-knockdown",

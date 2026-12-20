@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -92,7 +92,7 @@ function sleevesIn(): IMotionFeatureCase {
         from: at(side, "sleeveOpening"),
         to: at(side, "sleeveClear"),
         measure: "distance" as const,
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       })),
     ],
   };

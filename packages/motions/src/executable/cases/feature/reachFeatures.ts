@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
@@ -50,7 +50,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
             from: { type: "film", bound: "start" },
             to: { type: "film", bound: "end" },
             measure: "height",
-            maximum: -AutoMovieCoreFilmTolerance.SITE,
+            maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
           },
           // Both feet stay where they stood, from the first second to the last.
           ...(["leftFoot", "rightFoot"] as const).map(
@@ -60,7 +60,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
               from: { type: "film", bound: "start" },
               to: { type: "film", bound: "end" },
               measure: "floor",
-              maximum: AutoMovieCoreFilmTolerance.SITE,
+              maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             }),
           ),
         ],
@@ -95,7 +95,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "event", subject: "a", event: "point", action: "pointAt" },
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -103,7 +103,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },

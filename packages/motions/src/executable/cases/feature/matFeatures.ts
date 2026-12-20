@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -151,8 +151,8 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
                 to: `${to}${i}`,
                 measure,
                 ...(measure === "height"
-                  ? { maximum: -AutoMovieCoreFilmTolerance.REFINEMENT }
-                  : { minimum: AutoMovieCoreFilmTolerance.REFINEMENT }),
+                  ? { maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT }
+                  : { minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT }),
               }),
             ),
           ),

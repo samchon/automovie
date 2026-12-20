@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeInstrument,
   AutoMovieArchetypeViolin,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -53,7 +53,7 @@ export function violinFeatures(): readonly IMotionFeatureCase[] {
           point: { type: "site", prop: "bow", site: "hairFrog" },
           from: "contact",
           to: "lift",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           type: "contact",

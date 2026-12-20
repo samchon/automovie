@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeKettlebell,
   AutoMovieArchetypeTray,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
@@ -193,7 +193,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "event", subject: "a", event: "arrive", action: "turn" },
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -276,8 +276,8 @@ function carried(action: string, site: string): IMotionFeatureCase["promises"] {
       from,
       to: arrive,
       measure: "floor",
-      minimum: ARRIVAL.z - HELD.z - AutoMovieCoreFilmTolerance.SITE,
-      maximum: ARRIVAL.z - HELD.z + AutoMovieCoreFilmTolerance.SITE,
+      minimum: ARRIVAL.z - HELD.z - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      maximum: ARRIVAL.z - HELD.z + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     },
     {
       type: "travel",
@@ -285,8 +285,8 @@ function carried(action: string, site: string): IMotionFeatureCase["promises"] {
       from,
       to: arrive,
       measure: "height",
-      minimum: ARRIVAL.y - HELD.y - AutoMovieCoreFilmTolerance.SITE,
-      maximum: ARRIVAL.y - HELD.y + AutoMovieCoreFilmTolerance.SITE,
+      minimum: ARRIVAL.y - HELD.y - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      maximum: ARRIVAL.y - HELD.y + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     },
   ];
 }
@@ -341,8 +341,8 @@ function along(
       from: { type: "film", bound: "start" },
       to: { type: "event", subject: "a", event: "arrive", action },
       measure,
-      minimum: by - AutoMovieCoreFilmTolerance.SITE,
-      maximum: by + AutoMovieCoreFilmTolerance.SITE,
+      minimum: by - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      maximum: by + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     },
   ];
 }

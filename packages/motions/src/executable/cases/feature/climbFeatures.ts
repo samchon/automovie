@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypePullUpBar,
   AutoMovieArchetypeTree,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanProp,
@@ -71,7 +71,7 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...(["leftFoot", "rightFoot"] as const).map(
           (part): IMotionFeaturePromise => ({
@@ -110,7 +110,7 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...HANDS.map(
           (part): IMotionFeaturePromise => ({
@@ -148,7 +148,7 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...HANDS.map(
           (part): IMotionFeaturePromise => ({
@@ -191,7 +191,7 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...(["leftFoot", "rightFoot"] as const).map(
           (part): IMotionFeaturePromise => ({
@@ -236,14 +236,14 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
               point: { type: "joint", bone: leadHand },
               from: "leadRelease",
               to: "leadGrip",
-              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             },
             {
               type: "travel",
               point: { type: "joint", bone: followHand },
               from: "followRelease",
               to: "arrived",
-              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             },
             ...HANDS.map(
               (part): IMotionFeaturePromise => ({

@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanTemplate,
@@ -141,8 +141,8 @@ function clear(
         during: { type: "between", from: event(staged.from), to: event(staged.to) },
         minimum:
           staged.pass === undefined
-            ? AutoMovieCoreFilmTolerance.SITE
-            : staged.pass - AutoMovieCoreFilmTolerance.SITE,
+            ? AutoMovieGeometryFilmToleranceOperations.FILM_SITE
+            : staged.pass - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       ...(staged.pass === undefined
         ? []
@@ -152,7 +152,7 @@ function clear(
               a,
               b,
               during: { type: "at", instants: [event(staged.from)] },
-              maximum: staged.pass + AutoMovieCoreFilmTolerance.SITE,
+              maximum: staged.pass + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             } as const,
           ]),
     ],

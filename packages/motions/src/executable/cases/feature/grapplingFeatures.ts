@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFoldingKnife } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -175,8 +175,8 @@ function hostageHeld(): IMotionFeatureCase {
     type: "last",
     from,
     to,
-    minimum: -AutoMovieCoreFilmTolerance.REFINEMENT,
-    maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+    minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   });
   return {
     name: "grappling-hostage-hold",

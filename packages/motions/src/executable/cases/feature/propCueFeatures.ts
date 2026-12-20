@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeMotorcycle,
   AutoMovieArchetypePourVessel,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -35,7 +35,7 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
           point: { type: "site", prop: "cup", site: "handle" },
           from: { type: "film", bound: "start" },
           to: "accent",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           // The responder is down only after the accent.
@@ -44,7 +44,7 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
           from: "accent",
           to: { type: "film", bound: "end" },
           measure: "height",
-          maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },

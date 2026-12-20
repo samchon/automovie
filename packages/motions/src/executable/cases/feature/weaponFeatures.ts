@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeClub,
   AutoMovieArchetypeSword,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionTarget,
@@ -51,7 +51,7 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
           from: at("low"),
           to: at("high"),
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         held("sword", at("high")),
       ],
@@ -284,7 +284,7 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
             from: at("beat", "strokeStart"),
             to: at("beat", "strokeEnd"),
             measure: "floor",
-            maximum: AutoMovieCoreFilmTolerance.SLIP,
+            maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
           }),
         ),
       ],
@@ -411,7 +411,7 @@ function falling(
         from: at("cut", "strokeStart"),
         to: at("cut"),
         measure: "height",
-        maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+        maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
     ],
   };

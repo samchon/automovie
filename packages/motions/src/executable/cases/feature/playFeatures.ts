@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPlay } from "../../../templates/performance/play/AutoMovieMotionHumanPlay";
@@ -31,7 +31,7 @@ export function playFeatures(): readonly IMotionFeatureCase[] {
         type: "last",
         from: at("a", "reveal"),
         to: at("b", "reveal"),
-        maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       ...["a", "b"].flatMap((subject) => planted(subject)),
       {
@@ -40,7 +40,7 @@ export function playFeatures(): readonly IMotionFeatureCase[] {
         from: { type: "film", bound: "start" },
         to: { type: "film", bound: "end" },
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   }));

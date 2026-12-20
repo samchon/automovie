@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanScene,
   IAutoMovieVector3,
@@ -43,7 +43,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: answered("stand"),
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...planted(answered("stand")),
       ],
@@ -76,8 +76,8 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "distance",
-          minimum: 0.2 - AutoMovieCoreFilmTolerance.SITE,
-          maximum: 0.2 + AutoMovieCoreFilmTolerance.SITE,
+          minimum: 0.2 - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          maximum: 0.2 + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "contact",
@@ -162,7 +162,7 @@ function facing(
       bone,
       at,
       during: { type: "at", instants: [instant] },
-      maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
     }),
   );
 }

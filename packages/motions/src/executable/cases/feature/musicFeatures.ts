@@ -1,5 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanProp,
@@ -52,7 +51,7 @@ export function musicFeatures(): readonly IMotionFeatureCase[] {
             from: ictuses[i]!,
             to: ictus,
             measure: "distance",
-            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           }),
         ),
         {

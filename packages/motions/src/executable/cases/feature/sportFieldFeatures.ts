@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import {
   AutoMovieArchetypeHighJump,
@@ -99,7 +99,7 @@ function highJump(): IMotionFeatureCase {
         from: at("flight"),
         to: at("touchdown"),
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -107,7 +107,7 @@ function highJump(): IMotionFeatureCase {
         from: at("flight"),
         to: { type: "film", bound: "end" },
         measure: "distance",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

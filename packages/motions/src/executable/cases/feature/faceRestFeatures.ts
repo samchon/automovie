@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanTemplate,
@@ -48,7 +48,7 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", region: "palmRight" },
           b: { type: "region", region: "mouth" },
           during: { type: "at", instants: ["atFlame"] },
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     ),
@@ -112,7 +112,7 @@ function habit<P extends object>(
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         }),
       ),
     ],
@@ -140,7 +140,7 @@ function rest(
           from: "placed",
           to: { type: "film", bound: "end" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         }),
       ),
       { type: "end", base: "standing" },
@@ -173,7 +173,7 @@ function raised(
     from: { type: "film", bound: "start" },
     to: instant,
     measure: "height",
-    minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   };
 }
 

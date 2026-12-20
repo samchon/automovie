@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -43,8 +43,8 @@ export function everydayFeatures(): readonly IMotionFeatureCase[] {
               from: { type: "film", bound: "start" },
               to: at("shifted"),
               measure: "floor",
-              minimum: Math.abs(by) - AutoMovieCoreFilmTolerance.SITE,
-              maximum: Math.abs(by) + AutoMovieCoreFilmTolerance.SITE,
+              minimum: Math.abs(by) - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+              maximum: Math.abs(by) + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             },
             ...(["leftFoot", "rightFoot"] as const).map(
               (part): IMotionFeaturePromise => ({
