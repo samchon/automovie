@@ -13,6 +13,8 @@ Expose the entire public SDK through `src/index.ts`. Consumers import only from 
 | Motion | Kinematics |
 | Film | Film |
 
-Import implementations from their public package roots. Keep registration local to the requested family. Importing the root or compiling a model or motion must never load film. No implementation package imports this facade.
+Keep the synchronous facade small. Static imports from public implementation roots are allowed. No implementation package imports this facade.
+
+Importing the SDK must avoid expensive initialization. Install a family's queries in the database on first use. A model or motion request must neither register film queries nor run film calculations. Measure import cost separately from the first request and verify which queries were registered and executed.
 
 Include the public root in the [shared type check](../../.agents/skills/development/testing/SKILL.md#type-checking). Run focused tests with `pnpm --filter @automovie/compiler test <path>` and verify the installed root in CI.
