@@ -1,6 +1,7 @@
 import type { IAutoMovieConstraintError, IAutoMovieModel } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { findingSegments } from "../family/findingSegments";
 import { validateModel } from "../model-validation/validateModel";
 import type { ModelIssues } from "./ModelIssues";
 
@@ -14,9 +15,7 @@ export function admitModelAsset(model: IAutoMovieModel, issues: ModelIssues): vo
   }
 
   function add(item: IAutoMovieConstraintError): void {
-    const segments: (string | number)[] = ["source", "model"];
-    for (const match of item.path.matchAll(/\.([\w$-]+)|\[(\d+)\]/gu))
-      segments.push(match[1] ?? Number(match[2]));
+    const segments: (string | number)[] = ["source", "model", ...findingSegments(item.path)];
     const result = familyFinding("model.supplied",
       item.kind === "type" ? "reference" : item.kind === "topology" ? "closure" : "range",
       segments, null, item.reason, item.fix, item.expected);

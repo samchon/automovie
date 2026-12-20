@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { axis } from "../rigid-transforms/transform/axis";
 import { finiteInputs } from "../family/finiteInputs";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
@@ -22,6 +23,7 @@ import { partSpan } from "./partSpan";
 import { poseModel } from "./poseModel";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
+import { prepareEntityPose } from "./prepareEntityPose";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
@@ -40,6 +42,7 @@ export function modelReader(
       throw new RangeError(`Missing site ${id}. Available sites include ${record.model.affordances.map((a) => a.id).join(", ") || "none"}.`);
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const entity = tables.has("entityPose") ? prepareEntityPose(record) : undefined;
   const meshes: Map<string, IAutoMovieMesh> = new Map();
   function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
     const known = meshes.get(part.id);
@@ -83,6 +86,7 @@ export function modelReader(
     });
 
     function sample(request: Request): Sample {
+      if (request.type === "entityPose") return entity!(request.pose);
       if (request.type === "sweep") {
         state(request.start);
         state(request.end);
@@ -108,6 +112,26 @@ export function modelReader(
         poses.set(key, posed);
       }
       switch (request.type) {
+        case "siteExtent": {
+          if (!sites.has(request.site)) throw new RangeError(`Unprepared site ${request.site}`);
+          const site = posed.affordances.find((item) => item.id === request.site)!;
+          const points = site.extent ?? site.outline;
+          if (!points || points.length < 3) throw new RangeError(`Missing support polygon at ${request.site}`);
+          const direction = modelDirection(record, posed, sites,
+            { type: "direction", state: resolved, from: request.along }).unit;
+          const x: number = dot(direction, axis(site.frame, "x"));
+          const z: number = dot(direction, axis(site.frame, "z"));
+          const offset: number = dot(direction, site.frame.translation);
+          let min: number = Infinity;
+          let max: number = -Infinity;
+          for (const point of points) {
+            const d: number = offset + x * point.x + z * point.z;
+            min = Math.min(min, d);
+            max = Math.max(max, d);
+          }
+          if (!Number.isFinite(min) || !Number.isFinite(max)) throw new RangeError("Nonfinite support projection");
+          return { type: "siteExtent", min, max };
+        }
         case "direction": return modelDirection(record, posed, sites, request);
         case "gap": return { type: "gap", metres: modelGap(record, posed, request) };
         case "distance":

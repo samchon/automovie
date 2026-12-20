@@ -5,6 +5,7 @@ import type {
 import { planarCross } from "../planar-intersection/planarCross";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import type { IModelForm } from "./IModelForm";
+import { FormFailure } from "./FormFailure";
 import { convexForm } from "./convexForm";
 import { ellipsePoints } from "./ellipsePoints";
 
@@ -13,7 +14,7 @@ export function extrudedForms(shape: IAutoMovieModelShapeExtrusion): IModelForm[
   const region: ReturnType<typeof triangulateRegion> = triangulateRegion(
     ring(shape.outer), (shape.holes ?? []).map(ring), "extrusion",
   );
-  if (!region.success) throw new RangeError(region.errors[0]!.reason);
+  if (!region.success) throw new FormFailure("model.extrusion", region.errors);
   const { points, rings, triangles } = region.value;
   if (rings.length === 1 && points.every((p: IAutoMovieProfilePoint, i: number): boolean =>
     planarCross(p, points[(i + 1) % points.length]!, points[(i + 2) % points.length]!) >= 0))

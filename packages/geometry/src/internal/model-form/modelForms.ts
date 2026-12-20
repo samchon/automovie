@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 import { extrudedForms } from "./extrudedForms";
@@ -64,6 +65,7 @@ export function modelForms({ shape, physical }: {
         "Supply its resolved drawing and physical cells separately.")] };
     }
   } catch (error) {
+    if (error instanceof FormFailure) return { success: false, value: null, errors: error.errors };
     if (!(error instanceof RangeError)) throw error;
     return { success: false, value: null, errors: [familyFinding("model.form", "range", [], shape.type,
       error.message, "Correct the dimensions, topology or placement of this form.")] };

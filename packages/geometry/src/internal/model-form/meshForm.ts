@@ -12,6 +12,7 @@ import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
+import { FormFailure } from "./FormFailure";
 import { convexForm } from "./convexForm";
 import { ellipsePoints } from "./ellipsePoints";
 
@@ -24,7 +25,7 @@ export function meshForm(
   if (shape.type === "mesh") mesh = shape.mesh;
   else if (shape.type === "sheet") {
     const region = triangulateRegion(ring(shape.outline), (shape.holes ?? []).map(ring), "sheet");
-    if (!region.success) throw new RangeError(region.errors[0]!.reason);
+    if (!region.success) throw new FormFailure("model.sheet", region.errors);
     const p: number[] = [];
     const uv: number[] = [];
     for (const { x, y } of region.value.points) {
@@ -34,7 +35,7 @@ export function meshForm(
     mesh = meshOf(p, [...region.value.triangles], uv);
   } else {
     const surface = shape.type === "sweep" ? sweepForm(shape, budget) : revolveProfile(shape, budget);
-    if (!surface.success) throw new RangeError(surface.errors[0]!.reason);
+    if (!surface.success) throw new FormFailure("model." + shape.type, surface.errors);
     mesh = surface.value;
   }
   const n: number = mesh.positions.length / 3;

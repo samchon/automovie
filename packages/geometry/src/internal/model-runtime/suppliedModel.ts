@@ -3,6 +3,8 @@ import type {
   IAutoMoviePhysicalShape, IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { prepareArticulatedRigBinding } from "../articulated-rig/prepareArticulatedRigBinding";
+import { admitBodies } from "../entity-admission/admitBodies";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -25,11 +27,15 @@ export function suppliedModel(
     used.add(part.id);
     features.push({ partId: part.id, source: { path: [part.id] }, cells: [], frame: part.transform ?? identity() });
   }
-  for (const { bone, parent, rest, joint } of entity?.rig.bones ?? []) {
-    if (frames.has(bone) || (parent && !frames.has(parent))) throw new RangeError(`Unknown parent or duplicate link ${bone}`);
+  const binding = entity && prepareArticulatedRigBinding(entity.rig);
+  if (binding && entity) admitBodies(entity.bodies, binding.places);
+  const bodies = new Map(entity?.bodies.map((body) => [body.link, body]));
+  for (const i of binding?.sheet ?? []) {
+    const { bone, parent, joint } = entity!.rig.bones[i]!;
+    const rest = binding!.ordered[binding!.places.get(bone)!]!.rest;
     const frame: IAutoMovieTransform = parent ? compose(frames.get(parent)!, rest) : rest;
     frames.set(bone, frame);
-    const link = entity?.bodies.find((b) => b.link === bone);
+    const link = bodies.get(bone);
     const owner: string | null = parent ? links.get(parent) ?? null : null;
     const driver: string | null = joint.type === "fixed" ? owner : bone;
     if (driver) {

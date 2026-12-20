@@ -13,6 +13,7 @@ import { assembleModel } from "./assembleModel";
 import { modelAttempt } from "./modelAttempt";
 import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
+import { suppliedModel } from "./suppliedModel";
 
 const panel: IModelInput = {
   id: "panel", family: "door", name: "door", stands: false, dimensions: {},
@@ -72,6 +73,45 @@ test("a directed comparison measures the posed pull arm and rejects a vanished p
   ]);
   assert.ok(angle.success && Math.abs(angle.value.angleDegrees! - 45) < 1e-12);
   assert.ok(!parallel.success);
+});
+
+test("a child-first entity applies a world root separately and keeps model part order", (): void => {
+  const { scene } = compile(panel);
+  const value = suppliedModel({
+    ...scene, affordances: [], entity: {
+      id: "door", profile: null, sites: [], slots: [], effectors: [],
+      rig: { id: "door", bones: [
+        { bone: "hinge", parent: "root", rest: identity(), joint: {
+          type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },
+        } },
+        { bone: "root", parent: null, rest: identity(), joint: { type: "fixed" } },
+      ] },
+      bodies: [{ link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] }],
+    },
+  }, undefined, (input) => createHash("sha256").update(serialize(input)).digest("hex"));
+  const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
+  const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
+  const [bad, turned] = reader.batch([
+    { type: "entityPose", pose: { root, links: { hinge: identity().rotation }, travels: {} } },
+    { type: "entityPose", pose: { root, links: {}, travels: { hinge: 90 } } },
+  ]);
+  assert.ok(!bad.success && turned.success);
+  assert.deepEqual(turned.value.placement.translation, root.position);
+  assert.equal(turned.value.parts[0]!.id, "leaf");
+  assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.z + 1) < 1e-12);
+  assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.x) < 1e-12);
+});
+
+test("posed site support projects all vertices and refuses a point contact", (): void => {
+  const record = compile({ ...panel, sites: [...panel.sites,
+    { id: "top", kind: "stack-top", at: { part: "leaf", align: { y: "max" } } }] });
+  const reader = modelReader(record, { tables: ["siteExtent"], sites: ["top", "pull"] });
+  const [point, polygon] = reader.batch([
+    { type: "siteExtent", site: "pull", state: {}, along: "x" },
+    { type: "siteExtent", site: "top", state: { hinge: [90] }, along: "z" },
+  ]);
+  assert.ok(!point.success && polygon.success);
+  assert.ok(Math.abs(polygon.value.min + 2) < 1e-12 && Math.abs(polygon.value.max) < 1e-12);
 });
 
 test("batch support uses a tilted panel axis and isolates refused and mutable reads", (): void => {
