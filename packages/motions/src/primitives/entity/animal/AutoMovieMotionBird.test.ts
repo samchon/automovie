@@ -1,13 +1,9 @@
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMotionTrajectoryPlanner,
-} from "@automovie/core";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeBird } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieEntity,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieRigidTransform,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieVector3,
@@ -16,8 +12,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionBird } from "./AutoMovieMotionBird";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+
+// Pennycuick (1990) gives a 0.647 m span and 0.064 m² area for the pigeon.
+const span: number = 0.647;
+const mass: number = 0.32;
+
+function pigeon(): IMovementModel {
+  return movementModel(AutoMovieArchetypeBird.create({ span, mass }));
+}
 
 /**
  * A bounding flap binds both shoulders and both wrist folds of the stock bird:
@@ -25,19 +28,15 @@ import { requireArchetypeFixture } from "../../../internal/test/requireArchetype
  * stroke's bottom, and the hands tuck in the bound's pause.
  */
 test("the bird flight flaps and bounds the stock bird archetype on its own hinges", (): void => {
-  const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create());
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(bird);
-  // Pennycuick (1990): a 0.647 m pigeon wing pair spans 0.064 m^2; the area
-  // scales with the drawn span squared at the same shape.
-  const span: number = bird.dimensions.span ?? Number.NaN;
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const bird: IMovementModel = pigeon();
+  const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionBird.flight({
-      entity,
+      model: bird.reference,
       wings: {
         mode: "flapBound",
-        mass: bird.dimensions.mass ?? Number.NaN,
+        mass,
         span,
-        area: 0.064 * (span / 0.647) ** 2,
+        area: 0.064,
         frequency: 2,
         amplitude: 80,
         duty: 0.5,
@@ -54,6 +53,7 @@ test("the bird flight flaps and bounds the stock bird archetype on its own hinge
         deceleration: 2,
       },
     }),
+    bird,
   );
 
   // A 2 Hz stroke from 10 s bottoms a quarter second later, each shoulder
@@ -64,14 +64,20 @@ test("the bird flight flaps and bounds the stock bird archetype on its own hinge
       Math.abs((bottom.travels[`${side}Shoulder`] ?? 0) + 40) <= 1e-9,
       `${side} shoulder at the bottom: ${bottom.travels[`${side}Shoulder`]}`,
     );
-  const prepared = AutoMovieCoreEntity.prepare(entity);
-  const rest = prepared.pose({ root: bottom.root, links: {}, travels: {} }).links;
-  const low = prepared.pose(bottom).links;
-  for (const side of ["left", "right"] as const)
-    assert.ok(
-      low[`${side}Wrist`]!.position.y < rest[`${side}Wrist`]!.position.y - 0.03,
-      `${side} wrist falls at the bottom`,
-    );
+  const rest: ReturnType<typeof playMovementRig> = playMovementRig({
+    type: "entity",
+    model: bird.reference,
+    course: { type: "placement", placement: bottom.root },
+    start: 10,
+    end: 11,
+  }, bird);
+  for (const side of ["left", "right"] as const) {
+    const wrist: string = `${side}Wrist`;
+    const low: IAutoMovieRigidTransform | null = plan.frame("link", wrist, 10.25);
+    const spread: IAutoMovieRigidTransform | null = rest.frame("link", wrist, 10.25);
+    assert.ok(low && spread);
+    assert.ok(low.position.y < spread.position.y - 0.03, `${side} wrist falls at the bottom`);
+  }
   // In the bound's pause the hands are tucked on their folds.
   const pause: IAutoMovieMotionPose<string> = plan.pose(10.75);
   for (const side of ["left", "right"] as const)
@@ -87,31 +93,26 @@ test("the bird flight flaps and bounds the stock bird archetype on its own hinge
  * samples.
  */
 test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s", (z: number): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeBird.create()),
-  );
-  const prepared: IAutoMovieEntity.IPrepared<string> = AutoMovieCoreEntity.prepare(entity);
-  const rest = prepared.pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    links: {},
-    travels: {},
-  });
-  const knee: number = rest.links.leftKnee!.position.y;
+  const bird: IMovementModel = pigeon();
+  const rest: ReturnType<typeof playMovementRig> = playMovementRig({
+    type: "entity", model: bird.reference, start: 0, end: 1,
+  }, bird);
+  const knee: IAutoMovieRigidTransform | null = rest.frame("link", "leftKnee", 0);
+  assert.ok(knee);
   const speed: number = 0.15;
-  const course = AutoMovieCoreMotionTrajectoryPlanner.plan({
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z, heading: 0 },
     legs: [{ kind: "straight", length: 0.24 }],
     cruise: speed,
     startSpeed: speed,
     endSpeed: speed,
-  });
-  if (!course.success) assert.fail(course.errors[0]!.reason);
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  };
+  const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionBird.walk({
-      entity,
-      trajectory: course.value,
-      body: { withers: knee, hip: knee },
-      reference: knee,
+      model: bird.reference,
+      trajectory,
+      ground: { type: "plane", height: 0 },
+      reference: knee.position.y,
       gait: {
         rows: [{ speed, stride: 0.4, deviation: 0, stance: 0.25 }],
         bob: 0,
@@ -120,6 +121,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
         lift: { legs: 0.1 },
       },
     }),
+    bird,
   );
   const steps: number = 200;
   for (const side of ["left", "right"] as const) {
@@ -128,11 +130,13 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
     let planted: number = 0;
     for (let i = 0; i <= steps; ++i) {
       const t: number = plan.start + ((plan.end - plan.start) * i) / steps;
-      const at: IAutoMovieVector3 = prepared.pose(plan.pose(t)).effectors[foot]!.position;
-      const down: boolean = Math.abs(at.y) <= AutoMovieCoreFilmTolerance.RIGID;
+      const frame: IAutoMovieRigidTransform | null = plan.frame("effector", foot, t);
+      assert.ok(frame);
+      const at: IAutoMovieVector3 = frame.position;
+      const down: boolean = Math.abs(at.y) <= 0.002;
       if (down && before !== null)
         assert.ok(
-          AutoMovieGeometryVector3.distance(before, at) <= AutoMovieCoreFilmTolerance.SLIP,
+          AutoMovieGeometryVector3.distance(before, at) <= 0.005,
           `${foot} slips at ${t} s`,
         );
       if (down) ++planted;
@@ -144,18 +148,16 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
 
 /** Binding wings to a prepared flight course beats both shoulders over that course. */
 test("bindWings plays the authored wingbeat over a supplied course", (): void => {
-  const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create());
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(bird);
-  const span: number = bird.dimensions.span ?? Number.NaN;
+  const bird: IMovementModel = pigeon();
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionBird.bindWings(
       {
-        entity,
+        model: bird.reference,
         wings: {
           mode: "flapBound",
-          mass: bird.dimensions.mass ?? Number.NaN,
+          mass,
           span,
-          area: 0.064 * (span / 0.647) ** 2,
+          area: 0.064,
           frequency: 2,
           amplitude: 80,
           duty: 0.5,
@@ -174,6 +176,7 @@ test("bindWings plays the authored wingbeat over a supplied course", (): void =>
         deceleration: 2,
       },
     ),
+    bird,
   );
   const bottom: IAutoMovieMotionPose<string> = plan.pose(10.25);
   assert.ok(Math.abs((bottom.travels.leftShoulder ?? 0) + 40) <= 1e-9);

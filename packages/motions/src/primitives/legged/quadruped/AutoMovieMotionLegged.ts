@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionImprint,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionMovementFootfalls,
+  IAutoMovieMotionMovementGait,
   IAutoMovieMotionMovementLegged,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionMovementSurface,
@@ -8,6 +10,28 @@ import type {
 
 /** Locomotion and postures of any entity with a gait table. */
 export namespace AutoMovieMotionLegged {
+  /** Standalone timing uses measured dimensions and an authored path. */
+  export interface IPlan<Gait extends string, Effector extends string>
+    extends Omit<IAutoMovieMotionLegged.IProps<Gait, Effector, string>, "trajectory"> {
+    trajectory: IAutoMovieMotionMovementLegged["trajectory"];
+  }
+
+  /** Resolve anatomy and joint limits from the referenced model. */
+  export interface IMove<Gait extends string, Effector extends string, Link extends string>
+    extends Omit<IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
+      "entity" | "body" | "ground" | "trajectory"> {
+    model: IAutoMovieMotionMovementLeggedPose["model"];
+    trajectory: IAutoMovieMotionMovementLegged["trajectory"];
+    ground?: IAutoMovieMotionMovementLegged["ground"];
+    tempo?: number;
+  }
+
+  /** Keys in the frame of a fixed or moving support. */
+  export interface IPose<Gait extends string, Effector extends string, Link extends string>
+    extends Omit<IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
+      "entity" | "body" | "ground" | "trajectory">,
+      Pick<IAutoMovieMotionMovementLeggedPose, "model" | "ground" | "trajectory"> {}
+
   /** A movement and the footprints it presses into its ground. */
   export interface IImprint extends Omit<IAutoMovieMotionImprint, "type" | "contacts"> {
     /** The movement whose feet press. */
@@ -27,9 +51,9 @@ export namespace AutoMovieMotionLegged {
    * every touchdown and lift-off, so a rider or walker can time to them.
    */
   export function plan<Gait extends string, Effector extends string>(
-    props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
-  ): IAutoMovieMotionMovementLegged {
-    return { type: "legged", ...props };
+    props: IPlan<Gait, Effector>,
+  ): IAutoMovieMotionMovementFootfalls {
+    return { type: "footfalls", ...props };
   }
 
   /**
@@ -44,8 +68,8 @@ export namespace AutoMovieMotionLegged {
     Effector extends string,
     Link extends string,
   >(
-    props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
-  ): IAutoMovieMotionMovementLegged {
+    props: IMove<Gait, Effector, Link>,
+  ): IAutoMovieMotionMovementGait {
     return { type: "legged", ...props };
   }
 
@@ -69,7 +93,7 @@ export namespace AutoMovieMotionLegged {
     Effector extends string,
     Link extends string,
   >(
-    props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
+    props: IPose<Gait, Effector, Link>,
   ): IAutoMovieMotionMovementLeggedPose {
     return { type: "leggedPose", ...props };
   }

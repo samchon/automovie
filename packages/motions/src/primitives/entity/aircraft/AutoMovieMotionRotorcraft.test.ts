@@ -1,19 +1,18 @@
 import { AutoMovieArchetypeHelicopter } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieEntity,
+  IAutoMovieRigidTransform,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionRotorcraft } from "./AutoMovieMotionRotorcraft";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 /**
  * The stock helicopter autorotates from 5 m to the ground: it touches down with
@@ -21,13 +20,10 @@ import { requireArchetypeFixture } from "../../../internal/test/requireArchetype
  * hub stays on the mast.
  */
 test("the autorotation lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
-  const helicopter = requireArchetypeFixture(
-    AutoMovieArchetypeHelicopter.create(),
-  );
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(helicopter);
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create());
+  const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionRotorcraft.autorotate({
-      entity,
+      model: model.reference,
       rotor: "mainRotor",
       descent: {
         position: { x: 0, y: 5, z: 2 },
@@ -62,6 +58,7 @@ test("the autorotation lands the stock helicopter archetype on its skids, turnin
         ],
       },
     }),
+    model,
   );
   const touchdown: IAutoMovieMotionPose<string> = plan.pose(16);
   assert.ok(
@@ -73,11 +70,16 @@ test("the autorotation lands the stock helicopter archetype on its skids, turnin
     (touchdown.travels.mainRotor ?? 0) < -360,
     `${touchdown.travels.mainRotor}`,
   );
-  const hub = AutoMovieCoreEntity.prepare(entity).pose(touchdown).links
-    .mainRotor!;
-  const drawn = helicopter.affordance("mainRotor").frame.translation;
+  const hub: IAutoMovieRigidTransform | null = plan.frame("link", "mainRotor", 16);
+  assert.ok(hub);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const sites = compiler.model.product(model.declaration, { type: "affordances" });
+  if (!sites.success) assert.fail(JSON.stringify(sites.errors));
+  const drawn = sites.value.find(({ id }) => id === "mainRotor");
+  assert.ok(drawn);
   assert.ok(
-    Math.abs(hub.position.y - drawn.y) <= 1e-9 &&
+    Math.abs(hub.position.y - drawn.frame.translation.y) <= 1e-9 &&
       Math.abs(hub.position.x - touchdown.root.position.x) <= 1e-9,
     JSON.stringify(hub.position),
   );
@@ -101,9 +103,10 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
       movementRig.bone(link, "base", position, movementRig.continuous(yAxis)),
     ),
   ]);
+  const model: IMovementModel = movementModel(entity);
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRotorcraft.flight({
-      entity,
+      model: model.reference,
       start: 0,
       course: {
         mass: 4,
@@ -124,6 +127,7 @@ test("flight carries a quadrotor through its waypoints and turns every rotor", (
         })),
       },
     }),
+    model,
   );
   assert.ok(plan.pose(2).root.position.y > plan.pose(0).root.position.y);
   for (const { link } of spin)

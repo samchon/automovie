@@ -6,7 +6,7 @@ Returns an entity movement with an authored trajectory course and optional cruis
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Builds the literal trajectory course from props and attaches declarePropeller's single cruise rate key when a propeller is named.
+The declaration carries the model reference, course and optional shaft rates. The compiler integrates the rates and resolves leg times.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

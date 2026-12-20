@@ -1,9 +1,11 @@
 import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedAttention,
-  IAutoMovieMotionMovementLegged,
+  IAutoMovieMotionMovementGait,
   IAutoMovieMotionMovementLeggedPose,
 } from "@automovie/interface";
+
+import type { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
 /**
  * Acts of a four-legged animal between postures.
@@ -12,12 +14,12 @@ import type {
  * supports. Give times for the rig and take being authored.
  */
 export namespace AutoMovieMotionQuadruped {
-  /** The animal, its feet, its body and its ground. */
+  /** The animal, its feet and its ground. */
   export type ISubject<
     Gait extends string,
     Effector extends string,
     Link extends string,
-  > = Omit<IAutoMovieMotionLegged.IPose<Gait, Effector, Link>, "keys" | "shakes">;
+  > = Omit<AutoMovieMotionLegged.IPose<Gait, Effector, Link>, "keys" | "shakes">;
 
   /** A transition between standing and sitting. */
   export interface ITransition<
@@ -138,7 +140,7 @@ export namespace AutoMovieMotionQuadruped {
   /** Turn the neck and head to targets over a gait, a sit, a rest or a stand. */
   export function face<
     Movement extends
-      | IAutoMovieMotionMovementLegged
+      | IAutoMovieMotionMovementGait
       | IAutoMovieMotionMovementLeggedPose,
   >(
     movement: Movement,

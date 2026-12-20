@@ -6,7 +6,7 @@ Returns an entity movement declaring the flight course and optional propeller ra
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Wraps the props course and calls declarePropeller, which only selects cited PROPELLER_SPEEDS values for stated legs without reading or solving aircraft pose.
+The declaration carries the model reference, course and optional shaft rates. The compiler integrates the rates and resolves leg times.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

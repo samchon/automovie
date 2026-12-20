@@ -1,18 +1,16 @@
 import type {
-  IAutoMovieEntity,
+  IAutoMovieMotionTravelRate,
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionCourseTrajectory,
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
-import { declarePropeller } from "../../../internal/entity-movement/declarePropeller";
-
 /** Fixed-wing aircraft and glider actions on the film clock. */
 export namespace AutoMovieMotionAircraft {
   /** A fixed-wing entity and its authored three-dimensional course. */
-  export interface IFlight<Link extends string> {
+  export interface IFlight {
     /** The rig whose origin follows the course, with +Y up and +Z forward. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The start, ordered flight legs and admission limits. */
     course: Omit<IAutoMovieMotionCourseFlight, "type">;
@@ -21,63 +19,60 @@ export namespace AutoMovieMotionAircraft {
      * A free continuous link turning about the body's +Z that carries the
      * propeller; a glider or a jet names none.
      */
-    propeller?: NoInfer<Link>;
+    propeller?: Omit<IAutoMovieMotionTravelRate, "type" | "axis">;
   }
 
   /** A fixed-wing entity on an authored trajectory. */
-  export interface IAlong<Link extends string>
+  export interface IAlong
     extends Omit<IAutoMovieMotionCourseTrajectory, "type"> {
     /** The rig whose origin follows the trajectory, with +Y up and +Z forward. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /**
      * A free continuous link turning about the body's +Z that carries the
      * propeller; a glider or a jet names none.
      */
-    propeller?: NoInfer<Link>;
+    propeller?: Omit<IAutoMovieMotionTravelRate, "type" | "axis">;
   }
 
   /**
    * Fly a fixed-wing take-off, flight or landing on authored legs.
    *
-   * A propeller runs at full power through a take-off and a climb, at cruise
-   * power level, and at idle down, through a landing and before a start from
-   * rest. A loop or a roll keeps the power set before it.
+   * Name the continuous propeller link and author its rates by leg or film time.
    *
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook | FAA Airplane Flying Handbook, chapters 3, 6, 9 and 10}
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook | FAA Glider Flying Handbook, chapters 5 and 7}
    */
-  export function flight<Link extends string>(
-    props: IFlight<Link>,
+  export function flight(
+    props: IFlight,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, course, propeller } = props;
+    const { model, course, propeller } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "flight", ...course },
       ...(propeller === undefined
         ? {}
-        : { travels: [declarePropeller(propeller, course)] }),
+        : { travels: [{ ...propeller, type: "rate" as const, axis: { x: 0, y: 0, z: 1 } }] }),
     };
   }
 
   /**
-   * Fly a banked pass along a timed trajectory with a propeller at cruise
-   * power.
+   * Fly a banked pass along a timed trajectory with authored propeller rates.
    *
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook | FAA Airplane Flying Handbook, chapter 3, turns}
    */
-  export function along<Link extends string>(
-    props: IAlong<Link>,
+  export function along(
+    props: IAlong,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, propeller, ...course } = props;
+    const { model, propeller, ...course } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "trajectory", ...course },
       ...(propeller === undefined
         ? {}
-        : { travels: [declarePropeller(propeller)] }),
+        : { travels: [{ ...propeller, type: "rate" as const, axis: { x: 0, y: 0, z: 1 } }] }),
     };
   }
 }

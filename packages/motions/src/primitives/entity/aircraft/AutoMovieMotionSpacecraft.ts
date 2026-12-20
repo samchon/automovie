@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionBodyState,
   IAutoMovieMotionCourseAscent,
   IAutoMovieMotionCourseOrbit,
@@ -11,9 +10,9 @@ import type {
 /** Spacecraft launches, orbital coasts, landings, turns and docking. */
 export namespace AutoMovieMotionSpacecraft {
   /** A spacecraft model and its scene's central-body orbit. */
-  export interface IOrbit<Link extends string> {
+  export interface IOrbit {
     /** The model with its rig origin at the position described by the orbit. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** Elements about the world origin at the authored film second. */
     course: Pick<IAutoMovieMotionCourseOrbit, "epoch" | "mu"> & {
@@ -23,19 +22,19 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** An orbital coast described by the craft's state at entry. */
-  export interface IStateOrbit<Link extends string>
+  export interface IStateOrbit
     extends Pick<IAutoMovieMotionCourseOrbit, "epoch" | "mu"> {
     /** The model with its rig origin at the position described by the orbit. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** World position from the central body and velocity at `epoch`. */
     state: IAutoMovieMotionBodyState;
   }
 
   /** A spacecraft model and its staged ascent from a world pad. */
-  export interface ILaunch<Link extends string> {
+  export interface ILaunch {
     /** The craft whose root follows the ascent, with local +Y along thrust. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The launch pad, film clock, stages and pitch-over. */
     course: Omit<IAutoMovieMotionCourseAscent, "type">;
@@ -76,9 +75,9 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** A spacecraft model and its powered landing onto a world pad. */
-  export interface ILanding<Link extends string> {
+  export interface ILanding {
     /** The craft whose root follows the landing, with local +Y along thrust. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The entry state, burn limits and authored touchdown. */
     course: IDescent;
@@ -106,9 +105,9 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** A spacecraft turning in place between two authored attitudes. */
-  export interface ISlew<Link extends string> {
+  export interface ISlew {
     /** The craft with its rig origin at the centre of the turn. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The fixed world position of the rig origin, in metres. */
     position: IAutoMovieVector3;
@@ -151,57 +150,57 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** An approaching model and the target station's local docking course. */
-  export interface IDock<Link extends string> {
+  export interface IDock {
     /** The approaching model, with its docking point at its rig origin. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The port and approach in the target-local orbital frame. */
     course: IApproach;
   }
 
   /** Coast in a central-body orbit. */
-  export function orbit<Link extends string>(
-    props: IOrbit<Link>,
+  export function orbit(
+    props: IOrbit,
   ): IAutoMovieMotionMovementEntity {
     const { elements, epoch, mu } = props.course;
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "orbit", entry: elements, epoch, mu },
     };
   }
 
   /** Coast in the orbit an authored position and velocity enter. */
-  export function orbitFromState<Link extends string>(
-    props: IStateOrbit<Link>,
+  export function orbitFromState(
+    props: IStateOrbit,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, state, epoch, mu } = props;
+    const { model, state, epoch, mu } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "orbit", entry: state, epoch, mu },
     };
   }
 
   /** Launch from a level pad, pitch over and follow a gravity turn. */
-  export function launch<Link extends string>(
-    props: ILaunch<Link>,
+  export function launch(
+    props: ILaunch,
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "ascent", ...props.course },
     };
   }
 
   /** Brake a powered descent onto its pad at the authored touchdown. */
-  export function land<Link extends string>(
-    props: ILanding<Link>,
+  export function land(
+    props: ILanding,
   ): IAutoMovieMotionMovementEntity {
     const { from, start, pad, touchdown, sink, gravity, ...limits } = props.course;
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: {
         type: "states",
         states: [
@@ -215,13 +214,13 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** Turn in place between two attitudes, at rest at both. */
-  export function slew<Link extends string>(
-    props: ISlew<Link>,
+  export function slew(
+    props: ISlew,
   ): IAutoMovieMotionMovementEntity {
     const { from, to, start, ...limits } = props.turn;
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: {
         type: "states",
         start,
@@ -238,14 +237,14 @@ export namespace AutoMovieMotionSpacecraft {
    * Bring a craft to a port's corridor and close straight along it to
    * contact, in the target's orbital frame.
    */
-  export function dock<Link extends string>(
-    props: IDock<Link>,
+  export function dock(
+    props: IDock,
   ): IAutoMovieMotionMovementEntity {
     const { rate, from, port, axis, corridor, contact, start, corridorTime, end, attitude } =
       props.course;
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: {
         type: "states",
         states: [

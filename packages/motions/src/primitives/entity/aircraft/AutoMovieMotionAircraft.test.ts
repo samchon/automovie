@@ -1,10 +1,6 @@
 import { AutoMovieArchetypeAircraft } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-} from "@automovie/core";
 import type {
-  IAutoMovieEntity,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieVector3,
@@ -13,8 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionAircraft } from "./AutoMovieMotionAircraft";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
 /**
  * The stock aircraft takes off: it rolls on the runway until rotation, then
@@ -23,12 +18,10 @@ import { requireArchetypeFixture } from "../../../internal/test/requireArchetype
  * 960 ft from brake release, near 1.3 m/s^2 to a 55 KIAS rotation.
  */
 test("the flight takes the stock aircraft archetype off the runway", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
-  );
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create());
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionAircraft.flight({
-      entity,
+      model: model.reference,
       course: {
         start: {
           position: { x: 0, y: 0, z: 0 },
@@ -52,6 +45,7 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
         ],
       },
     }),
+    model,
   );
   assert.deepEqual(
     plan.instants.map(({ name }) => name),
@@ -69,25 +63,27 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
 
 /** A powered aircraft flies its timed trajectory at cruise power and banks in the turn. */
 test("along carries the aircraft along its trajectory at cruise propeller speed", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
-  );
-  const planned = AutoMovieCoreMotionTrajectoryPlanner.plan({
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create());
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: -10, heading: 0 },
     time: 0,
     cruise: 8,
     startSpeed: 8,
     endSpeed: 8,
     legs: [{ kind: "turn", radius: 16, angle: 65 }],
-  });
-  assert.ok(planned.success, JSON.stringify(planned));
+  };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionAircraft.along({
-      entity,
-      propeller: "propeller",
-      plan: planned.value,
+      model: model.reference,
+      propeller: {
+        link: "propeller",
+        unit: "rpm",
+        keys: [{ at: "start", rate: 1200 }],
+      },
+      trajectory,
       bank: 30,
     }),
+    model,
   );
   const start: IAutoMovieVector3 = plan.pose(0).root.position;
   const later: IAutoMovieVector3 = plan.pose(2).root.position;

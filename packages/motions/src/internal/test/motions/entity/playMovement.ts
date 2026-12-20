@@ -93,15 +93,11 @@ export function playMovement(
 export function playMovementRig(
   movement: IAutoMovieMotionMovement,
   ...models: IMovementModel[]
-): IAutoMovieMotionEntityPlan {
+): IAutoMovieMotionEntityPlan & IAutoMovieMotionMoved.IBody {
   const moved: ReturnType<typeof playMovement> = playMovement(movement, ...models);
   if (!moved.success)
     assert.fail(moved.errors.map((error) => JSON.stringify(error)).join("\n"));
-  const plans: IAutoMovieMotionEntityPlan[] = moved.value.bodies.flatMap(
-    ({ entity, ...body }) => (entity === undefined ? [] : [{ ...body, entity }]),
-  );
-  const plan: IAutoMovieMotionEntityPlan | undefined = plans.at(-1);
-  assert.ok(plan !== undefined, "the movement shows no rig");
-  return plan;
+  const plan: IAutoMovieMotionMoved.IBody | undefined = moved.value.bodies.at(-1);
+  assert.ok(plan?.entity, "the movement shows no terminal rig");
+  return { ...plan, entity: plan.entity };
 }
-
