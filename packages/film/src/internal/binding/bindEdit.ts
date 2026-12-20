@@ -32,7 +32,9 @@ export function bindEdit(
       for (const entry of entries)
         if (entry.type === "play") selected.push(findScope(context, "shot", entry.shot,
           [...scope, { type: "play", id: entry.id }]));
+      const profile: IBoundEdit["sequence"]["propagationProfile"] = member.field("propagationProfile")?.value;
       return { success: true, value: { type: "sequence", id: selection.id, name: member.field("name")!.value,
+        ...(profile ? { propagationProfile: profile } : {}),
         rate: member.field("rate")!.value, entries } };
     });
   if (!projection.success) return projection;

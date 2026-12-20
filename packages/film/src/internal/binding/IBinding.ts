@@ -10,6 +10,10 @@ export interface IBinding {
   readonly environment: IAutoMovieCompilerSelection<"environment"> | null;
   readonly performers: readonly string[];
   readonly props: readonly string[];
+  readonly models: readonly {
+    readonly id: string;
+    readonly selection: IAutoMovieCompilerSelection<"model" | "supplied-model">;
+  }[];
   readonly shot: IAutoMovieCompilerQueryContext.IData<Omit<IAutoMovieShot, "scene">>;
   readonly range: ISourceRange;
 }

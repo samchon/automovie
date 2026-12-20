@@ -1,6 +1,6 @@
 import type {
   AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieFilmLayer, IAutoMovieFilmView, IAutoMovieProductionFrameRate,
-  IAutoMovieProductionReader,
+  IAutoMovieProductionReader, IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -16,8 +16,10 @@ import { localTime } from "../edit-clock/localTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
+import { productionSound } from "./productionSound";
 
 export class ProductionReader implements IAutoMovieProductionReader {
+  private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
   public readonly type = "production";
   public readonly sequenceId: string;
   public readonly rate: IAutoMovieProductionFrameRate;
@@ -25,6 +27,11 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public get layout(): IAutoMovieProductionReader["layout"] {
     return structuredClone(this.bound.edit.display);
+  }
+
+  public sound(): IAutoMovieMixFilmSound.IEventPreparation {
+    this.mix ??= productionSound(this);
+    return structuredClone(this.mix);
   }
 
   public constructor(

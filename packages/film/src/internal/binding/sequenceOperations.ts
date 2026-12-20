@@ -51,7 +51,7 @@ export function sequenceOperations(
       const result: IFilmResult<IBoundEdit> = bound(input, scope);
       if (!result.success) return result;
       for (const binding of result.value.bindings.values())
-        if (binding.range.events.length) {
+        if (binding.shot.events?.some((event): boolean => !!event.predicates?.length)) {
           const prepared: ReturnType<typeof prepareProduction> = prepareProduction(scope, queries, result.value);
           return prepared.success ? { success: true, value: structuredClone(prepared.value.events) } : prepared;
         }

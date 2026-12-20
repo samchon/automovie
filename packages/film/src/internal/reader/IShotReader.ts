@@ -1,5 +1,5 @@
 import type { AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -10,6 +10,8 @@ export interface IShotReader {
   readonly inputs: ReturnType<typeof frameInputs>;
   readonly reader: IAutoMoviePerformanceReader;
   readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
+  readonly contacts: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContactParticipant>;
+  readonly footfalls: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContact>;
   readonly pushes: readonly {
     readonly second: number;
     readonly position: IAutoMovieVector3;

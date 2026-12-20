@@ -28,6 +28,9 @@ test("a gap needs no camera and only a closing left limit exists", (): void => {
   assert.equal(reader.frame(24).success, false);
   assert.equal(reader.present(1, "left").success, true);
   assert.equal(reader.present(0, "left").success, false);
+  const mix: ReturnType<typeof reader.sound> = reader.sound();
+  assert.deepEqual(mix, { success: true, value: { events: [] } });
+  assert.notEqual(reader.sound().value, mix.value);
   assert.deepEqual(reader.batch([1, 0, 0.5, 0]), [reader.read(1), reader.read(0), reader.read(0.5), reader.read(0)]);
 });
 

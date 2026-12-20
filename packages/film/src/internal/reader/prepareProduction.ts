@@ -42,7 +42,7 @@ export function prepareProduction(
     for (const event of visible.value) events.push(event);
     for (const [j, id] of (input.requiredEvents ?? []).entries())
       if (visible.value.filter((event: IAutoMovieCompilerFilm.IEvent): boolean =>
-        event.id === id && !event.action && !event.cue && !event.interaction).length !== 1)
+        event.id === id && !event.action && !event.cue && !event.interaction && !event.footfall).length !== 1)
         return refuse("film.events", "edit", ["entries", i, "requiredEvents", j], id,
           "One visible shot event", "The event is missing or ambiguous in this play.", "Check this occurrence's trim and event id.");
     for (const [j, requirement] of (input.continuity ?? []).entries()) {

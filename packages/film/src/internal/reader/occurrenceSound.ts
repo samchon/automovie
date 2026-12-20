@@ -1,45 +1,90 @@
-import { AutoMovieGeometryCounterRandomOperations } from "@automovie/geometry";
-import type { IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFilm, IAutoMovieConstraintError, IAutoMovieFilmView, IAutoMovieProductionSoundEvent,
+  IAutoMovieResult, IAutoMovieShotEventContract, IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IEdit } from "../edit-clock/IEdit";
-import type { ISpan } from "../edit-clock/ISpan";
+import type { IBinding } from "../binding/IBinding";
+import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
+import { closingSpeed } from "../contact-foley/closingSpeed";
 import { displayTime } from "../edit-clock/displayTime";
-import { frameTime } from "../edit-clock/frameTime";
 import type { ISoundMass } from "../sound-planning/ISoundMass";
+import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceSample";
 import { resolveSourceMass } from "../sound-planning/resolveSourceMass";
 import { sampleSoundOccurrence } from "../sound-planning/sampleSoundOccurrence";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { IShotReader } from "./IShotReader";
+import { eventSubject } from "./eventSubject";
 
 export function occurrenceSound(
-  reader: IShotReader, edit: IEdit, span: ISpan, id: string, frame: number, time: number, filmSecond: number,
-): IAutoMovieProductionSoundEvent | null {
-  const binding: typeof reader.binding = reader.binding;
-  const event: NonNullable<typeof binding.shot.events>[number] | undefined =
-    binding.shot.events?.find((item): boolean => item.id === id);
-  const view: ReturnType<typeof reader.read> = reader.read(filmSecond);
-  if (!event || !view.success) return null;
-  const subjects: ISoundMass[] = [];
-  for (const subject of event.subjects) {
-    const performer: IAutoMoviePerformanceReader.ISubject | undefined =
-      view.value.performance.performers.find((item): boolean => item.id === subject);
-    const frame: IAutoMoviePerformanceReader.ISubject["root"] | undefined = performer?.root ??
-      view.value.environment?.placements.find((item): boolean => item.id === subject)?.frame;
-    if (!frame) return null;
-    subjects.push({ centroid: frame.position, count: 1, variance: 0 });
+  reader: IShotReader, event: IAutoMovieCompilerFilm.IEvent, path: string,
+): IAutoMovieResult<ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind">, IAutoMovieConstraintError, null> {
+  const sample: ReturnType<typeof reader.read> = reader.read(event.filmSecond);
+  const declaration: NonNullable<IBinding["shot"]["events"]>[number] | undefined =
+    reader.binding.shot.events?.find((item): boolean => item.id === event.id);
+  const step: typeof event.footfall = event.footfall;
+  function fail(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+    return { success: false, value: null, errors: [productionSoundFinding("coverage", path, event.id,
+      "One located occurrence with resolvable participants", reason, "Check the event subjects and the retained shot.")] };
   }
-  const path: string = "$input.events";
-  const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(binding, event.subjects, subjects, path);
-  if (!mass.success) return null;
-  const result: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
-    id, path, kind: event.kind, time, read: () => ({ success: true, value: { mass: mass.value } }),
-  }, () => view.value.camera);
-  if (!result.success) return null;
-  const { emitter, listener, distanceMeters, memberCount, spreadRadiusMeters, densityGain, pan, attenuation } = result.value;
-  const index: number = edit.spans.indexOf(span);
-  const shot: string = binding.shot.id;
-  return { id: `${index}:${shot}:${id}`, shot, event: id, kind: event.kind, frame,
-    timeSeconds: displayTime(frameTime(frame, edit.display.rate)), emitter, listener, distanceMeters,
-    memberCount, spreadRadiusMeters, densityGain, pan, attenuation,
-    seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(`${edit.display.id}|${index}|${shot}|${id}|${frame}`),
-  };
+  if (!sample.success) return fail(sample.errors[0]!.reason);
+  const view: IAutoMovieFilmView = sample.value;
+  const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
+  const sources: ISoundMass[] = [];
+  const velocities: IAutoMovieVector3[] = [];
+  let moving: boolean = false;
+  if (step) {
+    const contact: IAutoMovieProductionSoundEvent.IContact | undefined = reader.footfalls.get(step.id);
+    if (!contact) return fail("The recorded touchdown has no retained contact.");
+    participants.push(...contact.participants);
+    sources.push({ centroid: step.point, count: 1, variance: 0 });
+    velocities.push(step.velocity);
+    moving = true;
+  } else if (declaration) {
+    let distance: number = Infinity;
+    let striker: string | null = null;
+    let velocity: IAutoMovieVector3 | null = null;
+    const start: number = displayTime(reader.binding.range.start);
+    for (const hit of reader.reader.interactions) {
+      const t: number = hit.filmSecond - start;
+      const delta: number = Math.abs(hit.filmSecond - event.filmSecond);
+      const body: string | null = hit.object ?? hit.actor;
+      if (!hit.velocity || delta >= distance ||
+        (declaration.window ? t < declaration.window.from || t > declaration.window.to : delta !== 0) ||
+        !declaration.subjects.some((id): boolean => id === body || id === hit.target)) continue;
+      distance = delta;
+      striker = body;
+      velocity = hit.velocity;
+    }
+    for (const subject of declaration.subjects) {
+      const resolved: ReturnType<typeof eventSubject> = eventSubject(view, subject);
+      if (!resolved) return fail("A source subject is absent or ambiguous.");
+      sources.push({ centroid: resolved.position, count: 1, variance: 0 });
+      if (declaration.kind !== "contact") continue;
+      const performer = resolved.performer;
+      const placement: string = performer?.placement?.path[0] ?? subject;
+      const fixed = view.draws.find((item): boolean => item.placement === placement)?.model;
+      participants.push(reader.contacts.get(subject) ?? { subject, material: fixed?.acoustic ?? "soft",
+        sizeMeters: CONTACT_MODES.referenceSizeMeters });
+      const speed: IAutoMovieVector3 | null | undefined = subject === striker ? velocity : performer?.velocity;
+      moving ||= subject === striker || (!!speed && AutoMovieGeometryVector3.length(speed) > 0);
+      velocities.push(speed ?? AutoMovieGeometryVector3.create());
+    }
+    if (velocity && (striker === null || !declaration.subjects.includes(striker))) {
+      velocities.push(velocity);
+      moving = true;
+    }
+  } else return fail("The shot has no declaration for the occurrence.");
+  const kind: IAutoMovieShotEventContract["kind"] = step ? "contact" : declaration!.kind;
+  const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(reader.binding,
+    step ? [step.performer] : declaration!.subjects, sources, path);
+  if (!mass.success) return mass;
+  const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
+    id: event.id, path, kind, time: event.shotSecond, read: () => ({ success: true, value: { mass: mass.value,
+      ...(kind === "contact" ? { contact: (): IAutoMovieProductionSoundEvent.IContact => ({
+        participants, impactSpeed: moving ? closingSpeed(velocities) : CONTACT_MODES.referenceSpeed,
+      }) } : {}),
+    } }),
+  }, () => view.camera);
+  return measured.success ? { success: true, value: { ...measured.value, kind } } : measured;
 }

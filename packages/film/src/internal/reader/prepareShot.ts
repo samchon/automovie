@@ -20,6 +20,8 @@ import { displayTime } from "../edit-clock/displayTime";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { candidates } from "./candidates";
+import { contactParticipants } from "./contactParticipants";
+import { footfallContacts } from "./footfallContacts";
 import { practicalMaterials } from "./practicalMaterials";
 import { surfaceGraphics } from "./surfaceGraphics";
 
@@ -169,5 +171,7 @@ export function prepareShot(
       environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
     } };
   }
-  return { success: true, value: { binding, reader, inputs, obstacles, pushes, read } };
+  const contacts: IShotReader["contacts"] = contactParticipants(request.model, binding, stage);
+  const footfalls: IShotReader["footfalls"] = footfallContacts(request, binding, reader, stage, draws);
+  return { success: true, value: { binding, reader, inputs, obstacles, pushes, contacts, footfalls, read } };
 }

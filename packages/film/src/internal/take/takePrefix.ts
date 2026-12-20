@@ -23,7 +23,8 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
     const { events: authored, source, ...shot } = binding.shot;
     const visible: Set<string> = new Set();
     for (const event of events)
-      if (event.entryId === span.entry.entryId && !event.action && !event.cue && !event.interaction) visible.add(event.id);
+      if (event.entryId === span.entry.entryId && !event.action && !event.cue && !event.interaction && !event.footfall)
+        visible.add(event.id);
     entries.push({ shot, scene: binding.scene, sceneName: binding.sceneName, performance: binding.performance,
       environment: binding.environment, events: authored?.filter((event): boolean => visible.has(event.id)),
       entry: span.entry.entryId, start: span.entry.start, activeStart: span.entry.activeStart,
@@ -35,5 +36,6 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
   const join: ReturnType<IAutoMovieProductionReader["read"]> = anchor.side === "before" ?
     reader.present(through, "left") : reader.read(through);
   if (!join.success) return null;
-  return { sequence: reader.sequenceId, rate: reader.rate, entries, events, picture: join.value.picture };
+  return { sequence: reader.sequenceId, rate: reader.rate, profile: reader.bound.sequence.propagationProfile ?? null,
+    entries, events, picture: join.value.picture };
 }

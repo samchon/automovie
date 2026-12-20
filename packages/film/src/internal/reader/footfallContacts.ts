@@ -1,0 +1,43 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  AutoMovieAcousticMaterial, IAutoMovieCompilerRequest, IAutoMovieEnvironmentGround,
+  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent,
+} from "@automovie/interface";
+
+import type { IBinding } from "../binding/IBinding";
+import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
+import type { IShotReader } from "./IShotReader";
+
+// Use the same explicit unclassified-ground and shoe defaults as
+// prepareDeriveProductionSoundFootfall. Never infer a step from a stance.
+export function footfallContacts(
+  request: IAutoMovieCompilerRequest, binding: IBinding, reader: IAutoMoviePerformanceReader,
+  stage: IAutoMovieFilmView["environment"], draws: IAutoMovieFilmView["draws"],
+): IShotReader["footfalls"] {
+  const contacts: Map<string, IAutoMovieProductionSoundEvent.IContact> = new Map();
+  const footwear: Map<string, AutoMovieAcousticMaterial> = new Map();
+  for (const step of reader.footfalls) {
+    const id: string = step.performer;
+    if (!footwear.has(id)) {
+      const selected: IBinding["models"][number] | undefined = binding.models.find((item): boolean => item.id === id);
+      const shoe: AutoMovieAcousticMaterial | undefined = selected ?
+        request.model.product(selected.selection, { type: "scene" }).value?.footwear :
+        draws.find((item): boolean => item.placement === id)?.model.footwear;
+      footwear.set(id, shoe ?? "soft");
+    }
+    const { x, y, z } = step.point;
+    const surfaces: IAutoMovieEnvironmentGround[] = [];
+    if (stage) for (const space of stage.spaces) {
+      const ground = request.environment.ground({ environment: stage, spaceId: space.id, x, z });
+      if (ground.success && ground.value?.height === y) surfaces.push(ground.value);
+    }
+    if (surfaces.length > 1) continue;
+    const surface: IAutoMovieEnvironmentGround | undefined = surfaces[0];
+    const sizeMeters: number = CONTACT_MODES.referenceSizeMeters;
+    contacts.set(step.id, { participants: [
+      { subject: id, material: footwear.get(id)!, sizeMeters },
+      { subject: surface?.surfaceId ?? "ground", material: surface?.acoustic ?? "soft", sizeMeters },
+    ], impactSpeed: AutoMovieGeometryVector3.length(step.velocity) });
+  }
+  return contacts;
+}

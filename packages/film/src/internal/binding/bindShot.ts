@@ -49,6 +49,14 @@ export function bindShot(
       fault(["subjects", i, "performer"], region.performer, "Unknown performer.");
     if (!region.joints?.length && !region.frames?.length)
       fault(["subjects", i], region.id, "The region has no observation points.");
+    if (region.joints && new Set(region.joints).size !== region.joints.length)
+      fault(["subjects", i, "joints"], region.joints, "Duplicate joint.");
+    for (const field of ["hard", "dead"] as const) {
+      const zone = region[field];
+      if (zone && !(zone.left >= 0 && zone.left <= zone.right && zone.right <= 1 &&
+        zone.top >= 0 && zone.top <= zone.bottom && zone.bottom <= 1))
+        fault(["subjects", i, field], zone, "Invalid closed screen rectangle.");
+    }
     subjects.add(region.performer);
   }
   if (!subjects.size) subjects.add(undefined);
@@ -68,6 +76,8 @@ export function bindShot(
   const ids: Set<string> = new Set();
   for (const [i, event] of (shot.events ?? []).entries()) {
     if (ids.has(event.id)) fault(["events", i, "id"], event.id, "Duplicate shot event.");
+    if (!event.subjects.length || new Set(event.subjects).size !== event.subjects.length)
+      fault(["events", i, "subjects"], event.subjects, "An event requires unique subjects.");
     ids.add(event.id);
     const at: IRatio | null = resolveBound(request.motion, performance, event.at);
     if (!at || !start || !end || subtractTime(at, start).n < 0n || subtractTime(end, at).n <= 0n) {
@@ -75,7 +85,8 @@ export function bindShot(
       continue;
     }
     const second: IRatio = subtractTime(at, start);
-    if (event.window && !(event.window.from <= displayTime(second) && displayTime(second) <= event.window.to))
+    if (event.window && !(event.window.from >= 0 && event.window.from <= displayTime(second) &&
+      displayTime(second) <= event.window.to && event.window.to <= displayTime(subtractTime(end, start))))
       fault(["events", i, "window"], event.window, "The event falls outside its required window.");
     events.push({ id: event.id, second });
   }

@@ -10,6 +10,8 @@ import { occlusion } from "../inspection/occlusion";
 import { pinhole } from "../inspection/pinhole";
 import { boundary } from "../reader/boundary";
 import { displayShot } from "../reader/displayShot";
+import { ProductionReader } from "../reader/ProductionReader";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { standalone } from "../reader/standalone";
 import { takeOperations } from "../take/takeOperations";
 import { audioStarts } from "../transport/audioStarts";
@@ -30,6 +32,13 @@ export function installFilm(
     }
     return {
       clock, crop, pinhole, keypoints, occlusion, boundary, playback, audioStarts, display,
+      sound(production): ReturnType<IAutoMovieCompilerFilm["sound"]> {
+        if (production instanceof ProductionReader) return production.sound();
+        return { success: false, value: null, errors: [
+          productionSoundFinding("coverage", "$input.production", production.sequenceId, "A retained production",
+            "The production has no retained sound sources.", "Prepare the sequence before mixing its sound."),
+        ] };
+      },
       ...sequences, ...takeOperations(request), ...deliveryOperations(request, clock, queries),
       view(shot, filmSecond, grid): ReturnType<IAutoMovieCompilerFilm["view"]> {
         const prepared: ReturnType<typeof display> = display(shot, grid);

@@ -27,10 +27,26 @@ export function projectShot(
     source.field("environment")?.value;
   const performers: string[] = [];
   const props: string[] = [];
-  for (const performer of source.field("performers")!.value) performers.push(performer.id);
-  for (const prop of source.field("props")?.value ?? []) props.push(prop.id);
+  const models: IBinding["models"][number][] = [];
+  for (const performer of source.field("performers")!.value) {
+    performers.push(performer.id);
+    if (performer.source.type !== "spawn") continue;
+    const use: typeof performer.source.subject = performer.source.subject;
+    if (use.type === "model" || use.type === "supplied-model" ||
+      (use.type === "reference" && (use.target === "model" || use.target === "supplied-model")))
+      models.push({ id: performer.id, selection: findScope(context, use.type === "reference" ? use.target : use.type,
+        use, [...eachOwner(performance), { type: "performer", id: performer.id }]) });
+  }
+  for (const prop of source.field("props")?.value ?? []) {
+    props.push(prop.id);
+    const use: typeof prop.subject = prop.subject;
+    if (use && (use.type === "model" || use.type === "supplied-model" ||
+      (use.type === "reference" && (use.target === "model" || use.target === "supplied-model"))))
+      models.push({ id: prop.id, selection: findScope(context, use.type === "reference" ? use.target : use.type,
+        use, [...eachOwner(performance), { type: "prop", id: prop.id }]) });
+  }
   return {
-    selection, scene, sceneName: stage.field("name")!.value, performance, performers, props,
+    selection, scene, sceneName: stage.field("name")!.value, performance, performers, props, models,
     environment: environment ? findScope(context, "environment", environment, eachOwner(performance)) : null,
     shot: {
       type: "shot", id: selection.id, name: member.field("name")!.value,
