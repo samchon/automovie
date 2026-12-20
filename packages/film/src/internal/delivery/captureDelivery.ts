@@ -1,9 +1,10 @@
-import type { IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type { IAutoMovieExportOptions, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliverySpan } from "./IDeliverySpan";
 import { deliveryFailure } from "./deliveryFailure";
+import { refineDelivery } from "./refineDelivery";
 
 // glTF f6925ecaa292 Specification.adoc:3158–3168,3223–3233 and
 // glTF-Validator 40a561dad1bf animation.dart:235–262. A cubic key keeps
@@ -13,6 +14,7 @@ export function captureDelivery(
   bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[],
   remaining: number,
   budget: number,
+  options: Omit<IAutoMovieExportOptions, "revision">,
 ): IFilmResult<IDeliveryCapture> {
   const { clip, entryId, output, source, origin, localStart, localEnd } = span;
   const probes: IAutoMovieFilmDeliveryPlan.IProbe[] = [];
@@ -20,7 +22,7 @@ export function captureDelivery(
   const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
   const segment: IAutoMovieFilmDeliveryPlan.ISegment = { entryId, output, source, origin, probes };
   if (!clip) return bindings.length ? deliveryFailure("Static span has animation targets.") :
-    { success: true, value: { segment, channels, rows, bytes: 0, samples: 0 } };
+    { success: true, value: { segment, channels, rows, bytes: 0, samples: 0, sampled: [] } };
   const tracks: readonly IAutoMovieExportSource.IChannel[] | undefined = clip.channels;
   if (!tracks || !clip.sample || tracks.length !== bindings.length)
     return deliveryFailure("A composed evaluation or channel binding is missing.");
@@ -86,12 +88,50 @@ export function captureDelivery(
       rows.push(copied);
     }
   }
+  const observations: Map<number, readonly Float64Array[]> = new Map();
+  for (const [i, time] of times.entries()) observations.set(time, knots[i]!);
+  const selected: Map<number, readonly Float64Array[]> = new Map(observations);
+  const evaluate: NonNullable<typeof clip.sample> = clip.sample;
+  function sample(time: number): readonly Float64Array[] | null {
+    const present: readonly Float64Array[] | undefined = observations.get(time);
+    if (present) return present;
+    if (++samples > remaining) return null;
+    const value: ReturnType<typeof evaluate> = evaluate(time, "at");
+    if (!("length" in value) || value.length !== bindings.length) return null;
+    const copy: Float64Array[] = [];
+    for (const [i, item] of value.entries()) {
+      bytes += item.length * Float64Array.BYTES_PER_ELEMENT;
+      if (bytes > budget || item.length !== knots[0]![i]!.length) return null;
+      const row: Float64Array = Float64Array.from(item);
+      if (!row.every(Number.isFinite)) return null;
+      copy.push(row);
+    }
+    observations.set(time, copy);
+    probes.push({ second: origin + (time - localStart), channels: paths });
+    rows.push(copy);
+    return copy;
+  }
+  if (!refineDelivery(tracks, times, selected, options, sample))
+    return deliveryFailure("A sampled curve could not be resolved within its evaluation and capture budgets.");
+  const refined: number[] = [...selected.keys()].sort((a: number, b: number): number => a - b);
+  previous = -Infinity;
+  for (const time of refined) {
+    const encoded: number = Math.fround(time - localStart);
+    if (!(encoded > previous)) return deliveryFailure("Refined keys collide in binary32 seconds.");
+    previous = encoded;
+    const displaced: number = localStart + encoded;
+    if (displaced > localStart && displaced < localEnd && displaced !== time && !sample(displaced))
+      return deliveryFailure("Unable to compare the displaced output knot on the source clock.");
+  }
   for (const [i, track] of tracks.entries()) {
     const values: number[][] = [];
+    const keys: readonly number[] = track.interpolation === "sampled" ? refined : times;
     const interpolation: IAutoMovieFilmDeliveryPlan.IStream["interpolation"] = times.length === 1 ? "STEP" :
       track.interpolation === "sampled" ? "LINEAR" : track.interpolation;
-    for (const [j, t] of times.entries()) {
-      const tuple: Float64Array = knots[j]![i]!;
+    for (const t of keys) {
+      const tuple: Float64Array = selected.get(t)![i]!;
+      bytes += (tuple.length + 1) * Float64Array.BYTES_PER_ELEMENT;
+      if (bytes > budget) return deliveryFailure("Channel streams exceed the capture budget.");
       if (interpolation === "CUBICSPLINE") {
         samples += 2;
         bytes += tuple.byteLength * 2;
@@ -103,7 +143,9 @@ export function captureDelivery(
         values.push([...left, ...tuple, ...right]);
       } else values.push(Array.from(tuple));
     }
-    channels.push({ ...bindings[i]!, interpolation, times: times.map((t: number): number => t - localStart), values });
+    channels.push({ ...bindings[i]!, interpolation, times: keys.map((t: number): number => t - localStart), values });
   }
-  return { success: true, value: { segment, channels, rows, bytes, samples } };
+  const sampled: number[] = [];
+  for (const [index, track] of tracks.entries()) if (track.interpolation === "sampled") sampled.push(index);
+  return { success: true, value: { segment, channels, rows, bytes, samples, sampled } };
 }

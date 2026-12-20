@@ -75,7 +75,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     for (const span of spans) {
       const count: number = span.clip?.channels?.length ?? 0;
       const captured: IFilmResult<IDeliveryCapture> = captureDelivery(span, bindings.slice(used, used + count),
-        limits.samples - samples, limits.captureBytes - bytes);
+        limits.samples - samples, limits.captureBytes - bytes, options);
       if (!captured.success) return captured;
       samples += captured.value.samples;
       bytes += captured.value.bytes;
@@ -83,7 +83,8 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       captures.push(captured.value);
     }
     if (used !== bindings.length || (!used && !resources.length)) return deliveryFailure("Unmatched or empty delivery bindings.");
-    const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, structuredClone(outcomes), digest);
+    const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, structuredClone(outcomes),
+      structuredClone({ budgets: options.budgets, allow: options.allow }), digest);
     return { success: true, value: plan };
   }
   return {
