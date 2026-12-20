@@ -37,6 +37,7 @@
   "author": "Samchon",
   "license": "MIT",
   "dependencies": {
+    "@automovie/compiler": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/kinematics": "workspace:^",
     "@automovie/physics": "workspace:^",

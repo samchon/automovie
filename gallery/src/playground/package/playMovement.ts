@@ -1,49 +1,92 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerReference,
+  IAutoMovieDeclaration,
   IAutoMovieError,
+  IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMoved,
   IAutoMovieMotionMovement,
   IAutoMovieMotionOutput,
-  IAutoMovieMotionPlan,
+  IAutoMovieMotionPerformance,
   IAutoMovieResult,
+  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
-import { AutoMovieMotionCompiler } from "@automovie/motions";
-
-// One admitted program serves every declared movement. Each call binds its own.
-let program: ReturnType<typeof AutoMovieMotionCompiler.compile> | undefined;
-let generation: number = 0;
 
 /**
  * Prepare a declared movement through the motion compiler.
  *
  * @param movement The declaration a motion primitive returned.
+ * @param inputs The roots and placed subjects referenced by this movement.
  * @returns Its bodies and surfaces, or the findings with whatever can still play.
  */
 export function playMovement(
   movement: IAutoMovieMotionMovement,
+  inputs: playMovement.IInputs = {},
 ): IAutoMovieResult<IAutoMovieMotionMoved, IAutoMovieError, IAutoMovieMotionMoved | null> {
-  program ??= AutoMovieMotionCompiler.compile({ roots: [{
-    name: "movement",
-    parameters: [{ type: "movement", name: "movement" }],
-    commands: [{ type: "solve", source: "move", law: { type: "movement", movement: "movement" } }],
-    outputs: [0],
-  }] });
-  if (!program.success) return { ...program, value: null };
-  const bound: ReturnType<IAutoMovieMotionPlan["bind"]> = program.value.bind([
-    { type: "movement", name: "movement", generation: ++generation, value: movement },
-  ]);
-  if (!bound.success) return { ...bound, value: null };
-  const outcome: IAutoMovieMotionOutput | undefined = bound.value[0];
-  if (outcome?.type !== "movement") throw new Error("The movement program lost its outcome.");
-  return outcome.value;
+  const compiler = new AutoMovieCompiler();
+  try {
+    const submitted = compiler.replace(inputs.roots ?? []);
+    if (!submitted.success) return { ...submitted, value: null };
+    const warnings: IAutoMovieError[] = [...(submitted.warnings ?? [])];
+    const program = compiler.motion.program({
+      type: "program", id: "movement", location: playMovement.location,
+      parameters: [{ type: "movement", name: "movement" }],
+      commands: [{
+        type: "solve", id: "move", source: "move", location: playMovement.location,
+        law: { type: "movement", movement: "movement" },
+      }],
+      outputs: ["move"],
+    });
+    warnings.push(...(program.warnings ?? []));
+    if (!program.success) return { ...program, warnings };
+    const bound = program.value.bind([
+      { type: "movement", name: "movement", value: movement },
+    ], { performance: inputs.performance });
+    warnings.push(...(bound.warnings ?? []));
+    const outcome: IAutoMovieMotionOutput | undefined = bound.value?.[0];
+    if (outcome?.type !== "movement") {
+      if (!bound.success) return { ...bound, value: null, warnings };
+      throw new Error("The movement program lost its outcome.");
+    }
+    const result = outcome.value;
+    warnings.push(...(result.warnings ?? []));
+    if (!bound.success) return {
+      success: false, value: result.value, warnings,
+      errors: [...bound.errors, ...(result.success ? [] : result.errors)],
+    };
+    return { ...result, warnings };
+  } finally {
+    compiler.close();
+  }
 }
 
 export namespace playMovement {
+  export interface IInputs {
+    roots?: readonly IAutoMovieDeclaration[];
+    performance?: IAutoMovieMotionPerformance;
+  }
+
+  export const location: IAutoMovieCompilerLocation = {
+    file: "gallery/src/playground/package/playMovement.ts", line: 29, column: 21,
+  };
+
+  export function reference(id: string): IAutoMovieCompilerReference<"supplied-model"> {
+    return { type: "reference", target: "supplied-model", id, location };
+  }
+
+  export function supplied(id: string, model: IAutoMovieModel): IAutoMovieSuppliedModel {
+    const { id: _modelId, ...payload } = model;
+    return { type: "supplied-model", id, location, model: payload };
+  }
+
   /** The prepared plans of every displayed rig, a named source's first. */
   export function rigs(
     movement: IAutoMovieMotionMovement,
+    inputs?: IInputs,
   ): IAutoMovieResult<IAutoMovieMotionEntityPlan[], IAutoMovieError, IAutoMovieMotionEntityPlan[]> {
-    const moved: ReturnType<typeof playMovement> = playMovement(movement);
+    const moved: ReturnType<typeof playMovement> = playMovement(movement, inputs);
     const value: IAutoMovieMotionEntityPlan[] = (moved.value?.bodies ?? []).flatMap(
       ({ entity, ...body }) => entity === undefined ? [] : [{ ...body, entity }],
     );
@@ -53,8 +96,9 @@ export namespace playMovement {
   /** The prepared plan of the moved rig itself, after any it follows. */
   export function rig(
     movement: IAutoMovieMotionMovement,
+    inputs?: IInputs,
   ): IAutoMovieResult<IAutoMovieMotionEntityPlan, IAutoMovieError, IAutoMovieMotionEntityPlan | null> {
-    const moved: ReturnType<typeof rigs> = rigs(movement);
+    const moved: ReturnType<typeof rigs> = rigs(movement, inputs);
     const plan: IAutoMovieMotionEntityPlan | undefined = moved.value.at(-1);
     if (!moved.success) return { ...moved, value: plan ?? null };
     if (plan === undefined) throw new Error("The movement shows no rig.");

@@ -159,7 +159,8 @@ export namespace checkDigitContacts {
         if (value < reading.least) [reading.least, reading.leastAt] = [value, time];
         if (step === 0 && reading.bears) {
           const { pose } = segments[index]!;
-          const point: IAutoMovieVector3 = touching(shape, pose, solid, prop);
+          const point: IAutoMovieVector3 =
+            AutoMovieGeometryPhysics.prepareShapePairContact(shape, solid)(pose, prop).pointB;
           touches.set(part, {
             index,
             finger: AutoMovieGeometryRigidTransform.prepareLocalPoint(pose)(point),
@@ -265,28 +266,6 @@ function partOf(side: AutoMovieHumanSide, bone: string): checkDigitContacts.Part
   const match: RegExpExecArray | null = BONE.exec(bone);
   if (match === null || match[1] !== side) return undefined;
   return match[2] === "Hand" ? "Palm" : match[2] as IAutoMovieMotionHumanGrip.Digit;
-}
-
-/** The point of a solid nearest a digit's collider, world metres. */
-function touching(
-  shape: IAutoMoviePhysicalShape,
-  pose: IAutoMovieRigidTransform,
-  solid: IAutoMoviePhysicalShape,
-  prop: IAutoMovieRigidTransform,
-): IAutoMovieVector3 {
-  const place = AutoMovieGeometryRigidTransform.preparePoint(
-    AutoMovieGeometryRigidTransform.prepareCompose(pose)(shape.transform),
-  );
-  const distance = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(solid)(prop);
-  let least: number = Infinity;
-  let wire: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined;
-  for (const [from, to] of AutoMovieGeometryPhysics.physicalShapePairDistanceWires(shape).segments) {
-    const placed = [place(from), place(to)] as const;
-    const value: number = distance(...placed);
-    if (value < least) [least, wire] = [value, placed];
-  }
-  assert(wire !== undefined, "a digit's collider has no extent");
-  return AutoMovieGeometryPhysics.preparePhysicalShapeNearest(solid)(prop, ...wire).point;
 }
 
 /** A digit collider's distance to one of the object's colliders. */

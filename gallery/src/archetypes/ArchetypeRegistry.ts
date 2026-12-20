@@ -3,6 +3,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
   IAutoMovieMotionMovement,
+  IAutoMovieSuppliedModel,
   IAutoMovieTransform,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -722,6 +723,9 @@ export namespace ArchetypeRegistry {
 
     /** The declared movement when something follows the ride's moving sites. */
     movement?: IAutoMovieMotionMovement;
+
+    /** All model declarations the movement references, including its leaders. */
+    models: readonly IAutoMovieSuppliedModel[];
   }
 
   /** One film second of a ride. */

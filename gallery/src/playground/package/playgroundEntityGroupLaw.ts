@@ -1,6 +1,4 @@
-import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import { AutoMovieArchetypeCart } from "@automovie/archetypes";
 
 import type {
   IAutoMovieError,
@@ -24,7 +22,6 @@ import { playMovement } from "./playMovement";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
 
-type Cart = Parameters<typeof AutoMovieArchetypeCart.towed>[0];
 
 /** Prepare a group once and give each displayed subject its frame reader. */
 export function playgroundEntityGroupLaw(
@@ -55,42 +52,28 @@ export function playgroundEntityGroupLaw(
           "The tow leader needs a physical quadruped with its native gait.",
           "Use a harnessed quadruped as the first subject.",
         );
-      const cart: Cart = models[1]! as Cart;
-      const vehicle: ReturnType<typeof AutoMovieArchetypeCart.towed> =
-        PlaygroundConstraintRefusal.located(AutoMovieArchetypeCart.towed(cart), law.subjects[1]!);
-      const input: ReturnType<typeof playgroundLeggedMove.inputs> =
-        playgroundLeggedMove.inputs(animal, law.params.trajectory, law.subjects[0]!);
-      const noted: IAutoMovieError[] = [...(input.warnings ?? []), ...(vehicle.warnings ?? [])];
-      if (!input.success) return {
-        ...input, warnings: noted, errors: [...input.errors, ...(vehicle.success ? [] : vehicle.errors)],
+      const cart: SceneArchetype.Model = models[1]!;
+      const move = playgroundLeggedMove.inputs(animal, law.params.trajectory, law.subjects[0]!);
+      const load: AutoMovieMotionAnimalDraft.ICart = {
+        model: playMovement.reference(law.subjects[1]!),
+        site: "hitch",
       };
-      const { move, prepared, restLinks } = input.value;
-      const load = vehicle.success
-        ? { entity: AutoMovieCoreEntity.fromModel(cart), vehicle: vehicle.value, site: "hitch" }
-        : undefined;
-      // A refused cart still leaves its independently playable leader in the preview.
-      const movement: IAutoMovieMotionMovement = load === undefined
-        ? AutoMovieMotionLegged.move(move)
-        : law.name === "AutoMovieMotionAnimalDraft.prepare"
-          ? AutoMovieMotionAnimalDraft.prepare({ animal: move, cart: load })
-          : AutoMovieMotionVehicle.tow({ ...load, leader: AutoMovieMotionLegged.move(move) });
-      const moved: ReturnType<typeof playMovement> = playMovement(movement);
-      const [leading, trailing] = moved.value?.bodies ?? [];
-      const warnings: IAutoMovieError[] = [...noted, ...(moved.warnings ?? [])];
-      const leader: playgroundEntityLaw.IPlan | null = leading === undefined
-        ? null
-        : playgroundEntityLaw.bind(animal, { ...leading, entity: move.entity }, prepared, restLinks);
-      const errors: IAutoMovieError[] = [
-        ...(vehicle.success ? [] : vehicle.errors),
-        ...(moved.success ? [] : moved.errors.map((error): IAutoMovieError =>
-          PlaygroundConstraintRefusal.placed(error, law.subjects[error.domain === "motion" ? 0 : 1]!))),
-      ];
-      if (errors.length > 0)
-        return { success: false, warnings, errors, value: leader === null ? null : [leader, null] };
-      return {
-        success: true, warnings,
-        value: [leader!, playgroundEntityLaw.bind(cart, { ...trailing!, entity: load!.entity })],
+      const movement: IAutoMovieMotionMovement = law.name === "AutoMovieMotionAnimalDraft.prepare"
+        ? AutoMovieMotionAnimalDraft.prepare({ animal: move, cart: load })
+        : AutoMovieMotionVehicle.tow({ ...load, leader: AutoMovieMotionLegged.move(move) });
+      const moved: ReturnType<typeof playMovement.rigs> = playMovement.rigs(movement, {
+        roots: models.map((model, index) => playMovement.supplied(law.subjects[index]!, model)),
+      });
+      const [leading, trailing] = moved.value;
+      const leader = leading === undefined ? null : playgroundEntityLaw.bind(animal, leading);
+      if (!moved.success) return {
+        ...moved,
+        errors: moved.errors.map((error): IAutoMovieError =>
+          PlaygroundConstraintRefusal.placed(error, law.subjects[error.domain === "motion" ? 0 : 1]!)),
+        value: leader === null ? null : [leader, null],
       };
+      if (leader === null || trailing === undefined) throw new Error("A tow requires both rigs.");
+      return { ...moved, value: [leader, playgroundEntityLaw.bind(cart, trailing)] };
     }
     case "AutoMovieMotionFlock.plan": {
       const { goal, ...params } = law.params;
@@ -123,15 +106,17 @@ export function playgroundEntityGroupLaw(
         );
       return play(AutoMovieMotionRail.train({
         ...trip,
-        cars: models.map((model, index) => {
+        cars: models.map((_, index) => {
           const dimensions = cars[index]!;
           return {
             ...dimensions,
-            entity: AutoMovieCoreEntity.fromModel(model),
+            model: playMovement.reference(law.subjects[index]!),
             mount: fromFront(dimensions.length),
           };
         }),
-      }), law.subjects[0] ?? "train");
+      }), law.subjects[0] ?? "train", undefined, {
+        roots: models.map((model, index) => playMovement.supplied(law.subjects[index]!, model)),
+      });
     }
     case "AutoMovieMotionTraffic.street": {
       const { lanes, vehicles, ...rest } = law.params;
@@ -142,24 +127,11 @@ export function playgroundEntityGroupLaw(
           "Traffic drivers must name the subjects in their input order.",
           "Give each placed subject one vehicle with the same id, in matching order.",
         );
-      const planned: AutoMovieMotionTraffic.IStreet["lanes"][number][] = [];
-      const warnings: IAutoMovieError[] = [];
-      const errors: IAutoMovieError[] = [];
-      for (const [index, { trajectory, ...lane }] of lanes.entries()) {
-        const route = PlaygroundConstraintRefusal.located(
-          AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory), `lanes[${index}]`,
-        );
-        warnings.push(...(route.warnings ?? []));
-        if (route.success) planned.push({ ...lane, trajectory: route.value });
-        else errors.push(...route.errors);
-      }
-      if (errors.length > 0) return { success: false, value: null, errors, warnings };
-      const street = play(
-        AutoMovieMotionTraffic.street({ ...rest, vehicles, lanes: planned }),
+      return play(
+        AutoMovieMotionTraffic.street({ ...rest, vehicles, lanes }),
         law.subjects[0] ?? "traffic",
         (index: number): IAutoMovieRigidTransform => fromFront(vehicles[index]!.length),
       );
-      return { ...street, warnings: [...warnings, ...(street.warnings ?? [])] };
     }
     default: {
       const saved = law as { name: string; subjects: string[] };
@@ -177,9 +149,10 @@ function play(
   movement: IAutoMovieMotionMovement,
   subject: string,
   mount?: (index: number) => IAutoMovieRigidTransform,
+  inputs?: playMovement.IInputs,
 ): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly playgroundEntityLaw.IPlan[] | null> {
   const moved: ReturnType<typeof playMovement> =
-    PlaygroundConstraintRefusal.located(playMovement(movement), subject);
+    PlaygroundConstraintRefusal.located(playMovement(movement, inputs), subject);
   const plans = ({ bodies }: IAutoMovieMotionMoved): playgroundEntityLaw.IPlan[] =>
     bodies.map((body, index) => fromRoot(body, mount?.(index)));
   return moved.success

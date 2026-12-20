@@ -1,9 +1,5 @@
 import type { AutoMovieKinematicsRigidCarrierSample } from "@automovie/kinematics";
 import * as archetypes from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-} from "@automovie/core";
 import type {
   IAutoMovieMotionMovement,
   IAutoMovieMotionTrajectory,
@@ -19,6 +15,7 @@ import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
+import { playMovement } from "./playMovement";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
 import { playgroundVehicleDrive } from "./playgroundVehicleDrive";
 import type { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -73,7 +70,7 @@ export function playgroundVehicleTrajectory(
     : leader?.begins;
   const prepared = object.tow === undefined
     ? drive(object, model, begins ?? 0, oceans)
-    : tow(object, model, leader?.movement);
+    : tow(object, model, leader);
   if (!prepared.success) return prepared;
   const ride = prepared.value;
 
@@ -185,6 +182,7 @@ export function playgroundVehicleTrajectory(
     begins,
     linkParts: ride.linkParts,
     movement: ride.movement,
+    models: ride.models,
     placement: (seconds: number): IAutoMovieRigidTransform => {
       const pose: IAutoMovieTransform = at(seconds).placement;
       return { position: pose.translation, rotation: pose.rotation };
@@ -243,6 +241,7 @@ export namespace playgroundVehicleTrajectory {
 
     /** The declared movement another entity can follow. */
     movement: IAutoMovieMotionMovement | undefined;
+    models: ArchetypeRegistry.IRide["models"];
 
     /** The vehicle's world frame at a film second. */
     placement: (seconds: number) => IAutoMovieRigidTransform;
@@ -308,17 +307,10 @@ function drive(
       "The scull has no stroke or its named ocean is unavailable.",
       "Author a stroke and place the referenced ocean.",
     );
-  const scull = model as Parameters<typeof archetypes.AutoMovieArchetypeDoubleScull.vehicle>[0];
-  const plannedRoute = PlaygroundConstraintRefusal.located(
-    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
-    object.subject,
-  );
-  if (!plannedRoute.success) return { ...plannedRoute, value: null };
-  const planned = playgroundVehicleDrive.ride(
+  return playgroundVehicleDrive.ride(
     AutoMovieMotionRowing.scull({
-      entity: AutoMovieCoreEntity.fromModel(scull),
-      vehicle: archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull),
-      trajectory: plannedRoute.value,
+      model: playMovement.reference(object.subject),
+      trajectory,
       surface: ocean,
       stroke: {
         stroke: row.stroke,
@@ -327,37 +319,30 @@ function drive(
       },
     }),
     object.subject,
+    [playMovement.supplied(object.subject, model)],
   );
-  return { ...planned, warnings: [...(plannedRoute.warnings ?? []), ...(planned.warnings ?? [])] };
 }
 
 function tow(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
-  leader: IAutoMovieMotionMovement | undefined,
+  leader: playgroundVehicleTrajectory.ITrajectory | undefined,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  if (object.trajectory !== undefined || object.producer !== "createCart" || leader === undefined)
+  if (object.trajectory !== undefined || object.producer !== "createCart" || leader?.movement === undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "tow", object.tow,
       "The tow has no usable stock cart and moving leader.",
       "Place a stock cart without its own trajectory and name a moving leader.",
     );
-  const cart = model as Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0];
-  const towed = PlaygroundConstraintRefusal.located(
-    archetypes.AutoMovieArchetypeCart.towed(cart),
-    object.subject,
-  );
-  if (!towed.success) return towed;
-  const ridden = playgroundVehicleDrive.ride(
+  return playgroundVehicleDrive.ride(
     AutoMovieMotionVehicle.tow({
-      entity: AutoMovieCoreEntity.fromModel(cart),
-      vehicle: towed.value,
-      leader,
+      model: playMovement.reference(object.subject),
+      leader: leader.movement,
       site: object.tow!.site,
     }),
     object.subject,
+    [...leader.models, playMovement.supplied(object.subject, model)],
   );
-  return { ...ridden, warnings: [...(towed.warnings ?? []), ...(ridden.warnings ?? [])] };
 }
 
 /*
@@ -402,63 +387,16 @@ const RIDE_BUILDERS: Readonly<
   Record<
     string,
     (
-      model: object,
+      model: SceneArchetype.Model,
       trajectory: IAutoMovieMotionTrajectory.ITrajectory,
       subject: string,
     ) => IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null>
   >
 > = {
-  createChariot: (model, trajectory, subject) => {
-    // The route locates the axle, so each wheel rolls on its own path.
-    // The chariot and the towed cart use the same stock wheel joints.
-    const chariot: Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0] =
-      model as Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0];
-    const sheet: ReturnType<typeof archetypes.AutoMovieArchetypeCart.towed> = PlaygroundConstraintRefusal.located(
-      archetypes.AutoMovieArchetypeCart.towed(chariot),
-      subject,
-    );
-    if (!sheet.success) return sheet;
-    const planned: ReturnType<typeof playgroundVehicleDrive> = playgroundVehicleDrive(
-      chariot,
-      { type: "differential", rear: -sheet.value.axle.z, wheels: sheet.value.wheels },
-      trajectory,
-      subject,
-    );
-    return { ...planned, warnings: [...(sheet.warnings ?? []), ...(planned.warnings ?? [])] };
-  },
-  createCar: (model, trajectory, subject) => {
-    const car = model as Parameters<
-      typeof archetypes.AutoMovieArchetypeCar.vehicle
-    >[0];
-    return playgroundVehicleDrive(
-      car,
-      archetypes.AutoMovieArchetypeCar.vehicle(car),
-      trajectory,
-      subject,
-    );
-  },
-  createBicycle: (model, trajectory, subject) => {
-    const bicycle = model as Parameters<
-      typeof archetypes.AutoMovieArchetypeBicycle.vehicle
-    >[0];
-    return playgroundVehicleDrive(
-      bicycle,
-      archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
-      trajectory,
-      subject,
-    );
-  },
-  createMotorcycle: (model, trajectory, subject) => {
-    const machine = model as Parameters<
-      typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
-    >[0];
-    return playgroundVehicleDrive(
-      machine,
-      archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
-      trajectory,
-      subject,
-    );
-  },
+  createChariot: playgroundVehicleDrive,
+  createCar: playgroundVehicleDrive,
+  createBicycle: playgroundVehicleDrive,
+  createMotorcycle: playgroundVehicleDrive,
   createHorse: (model, trajectory, subject) =>
     playgroundLeggedMove(
       model as archetypes.AutoMovieArchetype<string, string>,
@@ -482,32 +420,25 @@ const RIDE_BUILDERS: Readonly<
 
 /** Carry the unchanged model and its passenger contacts along the planned route. */
 function rigidRide(
-  model: object,
+  model: SceneArchetype.Model,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  const route = PlaygroundConstraintRefusal.located(
-    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
-    subject,
-  );
-  if (!route.success) return { ...route, value: null };
-  const ridden = playgroundVehicleDrive.ride(
+  return playgroundVehicleDrive.ride(
     {
       type: "entity",
-      entity: AutoMovieCoreEntity.fromModel(
-        model as archetypes.AutoMovieArchetype<string, string>,
-      ),
-      course: { type: "trajectory", plan: route.value, bank: 0 },
+      model: playMovement.reference(subject),
+      course: { type: "trajectory", trajectory, bank: 0 },
     },
     subject,
+    [playMovement.supplied(subject, model)],
   );
-  return { ...ridden, warnings: [...(route.warnings ?? []), ...(ridden.warnings ?? [])] };
 }
 
 /** Resolve and run the live trajectory builder for a producer. */
 function buildRide(
   id: string,
-  model: object,
+  model: SceneArchetype.Model,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {

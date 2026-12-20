@@ -1,15 +1,12 @@
 import * as archetypes from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-} from "@automovie/core";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieAffordance,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieEntity,
-  IAutoMovieMotionLegged,
+  IAutoMovieSuppliedModel,
   IAutoMovieMotionMovement,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
@@ -28,10 +25,10 @@ import { playMovement } from "./playMovement";
 
 /**
  * Move a quadruped archetype along a trajectory by the legged law
- * (`AutoMovieMotionLegged.move`) over the animal's entity
+ * (`AutoMovieMotionLegged.move`) over the supplied animal.
  * (`AutoMovieCoreEntity.fromModel`), as the playground's ride reader.
  *
- * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), and the
+ * The compiler plans the trajectory and the
  * table of the animal's kind times its footfalls at its withers height, hip
  * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
@@ -53,7 +50,7 @@ export function playgroundLeggedMove(
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
   if (!result.success) return result;
-  const { plan, movement, prepared, restLinks } = result.value;
+  const { plan, movement, models, prepared, restLinks } = result.value;
   const draw = AutoMovieCoreEntity.prepareDrawFromLinks(
     animal,
     prepared.entity,
@@ -61,6 +58,7 @@ export function playgroundLeggedMove(
   );
   const value: ArchetypeRegistry.IRide = {
     movement,
+    models,
     linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
@@ -108,73 +106,43 @@ export function playgroundLeggedMove(
 
 export namespace playgroundLeggedMove {
   /** A prepared legged route and the skeleton needed to draw it. */
-  export interface IPrepared extends ISkeleton {
+  export interface IPrepared {
     plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
     movement: IAutoMovieMotionMovement;
-  }
-
-  interface ISkeleton {
+    models: readonly IAutoMovieSuppliedModel[];
     prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   }
 
-  /** A solo walk and a draft team read the same gait inputs. */
-  export interface IInputs extends ISkeleton {
-    move: IAutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink, string>;
+  /** A solo walk and a draft team declare the same gait. */
+  export function inputs(
+    animal: archetypes.AutoMovieArchetype<string, string>,
+    trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+    subject: string,
+  ): AutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink> {
+    return {
+      table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
+      model: playMovement.reference(subject),
+      trajectory,
+      neck: "neck",
+    };
   }
 
-  /** Prepare the stock gait for its own poses and any entity following its sites. */
+  /** Keep the leader declaration available for a subsequent tow. */
   export function prepare(
     animal: archetypes.AutoMovieArchetype<string, string>,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
   ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
-    const input: IAutoMovieResult<IInputs, IAutoMovieError, null> = inputs(animal, trajectory, subject);
-    if (!input.success) return input;
-    const { move, prepared, restLinks } = input.value;
-    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(move);
+    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(inputs(animal, trajectory, subject));
+    const models: IAutoMovieSuppliedModel[] = [playMovement.supplied(subject, animal)];
     const moved: ReturnType<typeof playMovement.rig> =
-      PlaygroundConstraintRefusal.located(playMovement.rig(movement), subject);
-    const warnings: IAutoMovieError[] = [...(input.warnings ?? []), ...(moved.warnings ?? [])];
-    if (!moved.success) return { ...moved, value: null, warnings };
+      PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);
+    if (!moved.success) return { ...moved, value: null };
     const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
-    return { ...moved, value: { plan, movement, prepared, restLinks }, warnings };
-  }
-
-  /** Prepare the path and rest geometry without scheduling the gait twice. */
-  export function inputs(
-    animal: archetypes.AutoMovieArchetype<string, string>,
-    trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-    subject: string,
-  ): IAutoMovieResult<IInputs, IAutoMovieError, null> {
-    const planned = PlaygroundConstraintRefusal.located(
-      AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
-      subject,
-    );
-    if (!planned.success) return { ...planned, value: null };
-    const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
-      ...(AutoMovieCoreEntity.fromModel(
-        animal,
-      ) as IAutoMovieEntity<AutoMovieQuadrupedLink>),
-      id: subject,
-    };
-    const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
-      AutoMovieCoreEntity.prepare(entity);
-    const restLinks: ISkeleton["restLinks"] = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
-    const hip: number = restLinks.leftHindFemur.position.y;
-    const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
-    const move: IInputs["move"] = {
-      table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
-      body: {
-        withers: dimensions.withersHeight!,
-        hip,
-        mass: animal.properties.mass,
-      },
-      trajectory: planned.value,
-      entity,
-      neck: "neck",
-    };
-    return { ...planned, value: { move, prepared, restLinks } };
+    const prepared = AutoMovieCoreEntity.prepare(plan.entity);
+    const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+    return { ...moved, value: { plan, movement, models, prepared, restLinks } };
   }
 }
 

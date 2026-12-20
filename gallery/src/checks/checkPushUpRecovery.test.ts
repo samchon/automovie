@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
-  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
@@ -37,9 +37,8 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
         .filter(({ bone }) => bone === name)
         .map(({ offset, rotation, shapes }) => ({
           bone: AutoMovieGeometryBoneIndex[name],
-          offset,
-          rotation,
-          bounds: shapes.map(AutoMovieGeometryPhysics.preparePhysicalShapeBoundsLowestFromParent),
+          local: { position: offset, rotation },
+          bounds: shapes.map(AutoMovieGeometryPhysics.preparePhysicalShapeBoundsLowest),
         })),
     );
     for (const time of [
@@ -54,13 +53,12 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
       let height = Infinity;
       for (const segment of feet) {
         const bone = pose[segment.bone]!;
-        const y = bone.worldPosition.y + AutoMovieGeometryQuaternion.rotateVectorY(
-          bone.worldRotation,
-          segment.offset,
-        );
-        const rotation = AutoMovieGeometryQuaternion.multiply(bone.worldRotation, segment.rotation);
+        const parent = AutoMovieGeometryRigidTransform.prepareCompose({
+          position: bone.worldPosition,
+          rotation: bone.worldRotation,
+        })(segment.local);
         for (const lowest of segment.bounds)
-          height = Math.min(height, lowest(y, rotation));
+          height = Math.min(height, lowest(parent));
       }
       assert.ok(
         height >= -AutoMovieCoreFilmTolerance.RIGID && height <= AutoMovieMotionHumanFoot.BEARING,
