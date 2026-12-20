@@ -1,4 +1,4 @@
-import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
@@ -213,8 +213,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(before.losses, resolved.losses);
     assert.equal(before.model.id, resolved.model.id);
     assert.deepEqual(before.model.images, resolved.model.images);
-    const report: ReturnType<typeof AutoMovieCoreModelValidation.validateModel> =
-      AutoMovieCoreModelValidation.validateModel({ model: resolved.model });
+    const report: ReturnType<typeof Validation.validateModel> =
+      Validation.validateModel({ model: resolved.model });
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
 
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
@@ -306,8 +306,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.equal(new Set(ids).size, ids.length);
     assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
     for (const { id } of alone.model.images!) assert.ok(ids.includes(id), id);
-    const report: ReturnType<typeof AutoMovieCoreModelValidation.validateModel> =
-      AutoMovieCoreModelValidation.validateModel({ model: dressed.model });
+    const report: ReturnType<typeof Validation.validateModel> =
+      Validation.validateModel({ model: dressed.model });
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
     // A bare person keeps the prepared model itself.
     assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);

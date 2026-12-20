@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryConicOperations as Conic,
   AutoMovieGeometryLoftViewRead,
   AutoMovieGeometryLoftViewSource,
 } from "@automovie/geometry";
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -389,7 +389,7 @@ export function humanNativeFamilyCreate(
           const row = rowResult.value;
           const a: number = (row.extents[0]! + row.extents[2]!) / 2,
             b: number = (row.extents[1]! + row.extents[3]!) / 2;
-          return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a, b);
+          return Conic.ellipsePerimeterRamanujan1(a, b);
         }),
       );
       prepared = {

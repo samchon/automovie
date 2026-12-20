@@ -1,5 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+  AutoMovieGeometrySolidVector as Vector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -75,7 +77,7 @@ export function prepareHumanHairCranium(
   }
   if (faces.length === 0)
     throw new Error("Draped hair found no skin above the neck.");
-  const caster: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster(
+  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(
     {
       positions: xyz,
       indices: faces,

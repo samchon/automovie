@@ -1,6 +1,6 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import {
   AutoMovieGeometryConstruction,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
@@ -126,7 +126,7 @@ describe("humanOralSac", (): void => {
   );
   // Use one index over the unchanged lining in metres for every crown and
   // roof probe. The smallest positive travel excludes hits at the origin.
-  const lining: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster({
+  const lining: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster({
     positions: real.mesh.positions,
     indices: real.mesh.indices,
     normals: null, uvs: null, skin: null,

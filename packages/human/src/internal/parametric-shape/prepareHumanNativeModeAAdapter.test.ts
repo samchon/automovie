@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { Session } from "node:inspector/promises";
 
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryConstruction, AutoMovieGeometryLoftViewFullSource } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometryMeshInspectionOperations as Inspection,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -1042,7 +1045,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       posBufRef[99]!, posBufRef[100]!, posBufRef[101]!,
     ];
     function contact(positions: Float64Array): IAutoMovieSignedMeshQueryHit {
-      return AutoMovieCoreGeometry.createSignedMeshQuery({
+      return Inspection.createSignedMeshQuery({
         positions: Array.from(positions), indices: allIndices,
         normals: null, skin: null, uvs: null,
       }, { boundary: "open" })(probe);

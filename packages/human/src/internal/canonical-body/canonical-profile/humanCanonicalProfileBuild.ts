@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMath,
   AutoMovieGeometryPhysicalHull,
   AutoMovieGeometryPhysics,
@@ -10,7 +11,6 @@ import {
 import {
   AutoMovieHumanDefaultHumanoidRom,
 } from "../../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
@@ -769,7 +769,7 @@ function axesOf(
       continue;
     const sign: number = Math.sign(d[letter]);
     const frame = AutoMovieHumanoidRestFrame[bone]?.[clinical];
-    const rigAngle = AutoMovieCoreKinematics.prepareToRigAngle(frame);
+    const rigAngle = Rom.prepareToRigAngle(frame);
     function physical(c: number): number {
       return (
         (sign * rigAngle(c)! * Math.PI) / 180

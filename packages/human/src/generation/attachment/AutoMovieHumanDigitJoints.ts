@@ -10,8 +10,8 @@ import { humanDigitJointsAt } from "../../internal/digit/digit-joints/humanDigit
  * digit's front-view outline and its tape at the knots the digit walk turns
  * at.
  *
- * Source: the population table `@automovie/core`'s
- * `AutoMovieHumanHandAnthropometry` holds (Rastgoo Balov et al. 2026, SAGE Open
+ * The population table in `AutoMovieHumanHandAnthropometry` draws on
+ * Rastgoo Balov et al. (2026, SAGE Open
  * Med, PMC13039577, Tables 1 and 2: the right hands of 51 women and 49 men,
  * each digit's breadth and girth at its first and second joint from the tip,
  * with the hand length; means), which the objects a hand takes read too.

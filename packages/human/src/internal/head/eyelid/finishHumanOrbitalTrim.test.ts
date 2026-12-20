@@ -1,7 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import {
   AutoMovieGeometryConstruction,
   AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryMeshInspectionOperations as Inspection,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -79,11 +79,11 @@ test.each(["reference", "master"] as const)("the %s eye pockets share the head w
   // a sphere. The nearest triangle then tests the entire surface rather
   // than only the sampled strip vertices.
   const scale: number = radial / axial;
-  const sclera = AutoMovieCoreGeometry.createSignedMeshQuery({
+  const sclera = Inspection.createSignedMeshQuery({
     ...geometry,
     positions: positions.map((value, i) => i % 3 === 0 ? value * scale : value),
   }, { boundary: "open" });
-  const cornea = AutoMovieCoreGeometry.createSignedMeshQuery(geometry, { boundary: "open" });
+  const cornea = Inspection.createSignedMeshQuery(geometry, { boundary: "open" });
   const retained = copyHumanSkinSurface(mesh);
   const chart = retained.normalizedCoordinates;
   const locate = prepareLocateHumanSkinPoint({ ...retained, coordinates: chart });

@@ -1,5 +1,4 @@
-import type { AutoMovieGeometryPhysicsGjkTypes } from "@automovie/geometry";
-import { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMovieGeometryPhysics, type AutoMovieGeometryPhysicsGjkTypes } from "@automovie/geometry";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,

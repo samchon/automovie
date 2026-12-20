@@ -1,5 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryViewChain } from "@automovie/geometry";
+import {
+  AutoMovieGeometryConicOperations as Conic,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
@@ -57,5 +59,5 @@ function girth(
     );
     return (Math.max(...values) - Math.min(...values)) / 2;
   });
-  return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a!, b!);
+  return Conic.ellipsePerimeterRamanujan1(a!, b!);
 }

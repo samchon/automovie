@@ -1,9 +1,10 @@
 import {
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as Kinematics,
+  AutoMovieGeometryPoseResolutionOperations as Pose,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,7 +14,7 @@ describe("canonical hip joint axes", () => {
   test.each(["leftUpperLeg", "rightUpperLeg"] as const)("%s twists along the flexed femur", (bone) => {
     const axes = AutoMovieGeometryHumanoidJointAxes[bone]!;
     const frame = AutoMovieHumanoidRestFrame[bone];
-    const rotate = AutoMovieCoreKinematics.prepareJointToQuaternion(axes, frame);
+    const rotate = Pose.prepareJointToQuaternion(axes, frame);
     const seated = { bone, flexion: 83.3, abduction: 20, twist: 55.2 };
     const crossed = rotate(seated);
     const untilted = rotate({ ...seated, twist: 0 });
@@ -22,7 +23,7 @@ describe("canonical hip joint axes", () => {
       AutoMovieGeometryQuaternion.rotateVector(crossed, femur),
       AutoMovieGeometryQuaternion.rotateVector(untilted, femur),
     ) <= 1e-12);
-    const result = AutoMovieCoreKinematics.prepareDecomposeJointRotation(axes, frame)(crossed);
+    const result = Kinematics.prepareDecomposeJointRotation(axes, frame)(crossed);
     for (const angle of ["flexion", "abduction", "twist"] as const)
       assert.ok(Math.abs(result[angle] - seated[angle]) <= 1e-9, angle);
   });

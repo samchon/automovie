@@ -1,5 +1,5 @@
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import { prepareHumanDisplay } from "../internal/canonical-body/canonical-body/humanCanonicalBodyPrepareDisplay";
+import { prepareHumanDisplay } from "../internal/canonical-body/canonical-body/prepareHumanDisplay";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
