@@ -212,12 +212,13 @@ export namespace IAutoMovieMotionHumanSupport {
     part: IAutoMovieMotionHumanSupport.Part;
 
     /**
-     * Where it touches: a floor point, a prop's surface, a person's region;
-     * `on`, the surface the action is given
-     * (`IAutoMovieMotionHumanSupport.IParams.on`), the part placed on its own
-     * side of it by the body's own width; anywhere on the floor the stance's
-     * solve lays it when absent, so a stance can name the parts it rests on
-     * without a place.
+     * A floor point, a prop surface or a person's region. Omit to let the
+     * stance solver place the contact on the floor.
+     *
+     * `on` selects the action's shared surface. Measure lateral placement
+     * from the station in the entered heading frame. Place each hand on
+     * its own side at the neutral shoulder half-width and each knee or foot
+     * at the neutral hip half-width. Keep midline contacts centred.
      */
     target?: IAutoMovieMotionTarget | "on";
 
