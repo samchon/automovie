@@ -8,5 +8,6 @@ export const GLOVE_UNITS: Readonly<
 > = {
   length: "m",
   width: "m",
+  thickness: "m",
   mass: "kg",
 };

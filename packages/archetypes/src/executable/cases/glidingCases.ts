@@ -131,7 +131,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gliding-surfboard": {
-    create: () => AutoMovieArchetypeSurfboard.create({}, 1),
+    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 134, column: 19 },  mass: 3 }, 1),
     promises: [
       {
         name: "the board lies on its rail with its deck up",

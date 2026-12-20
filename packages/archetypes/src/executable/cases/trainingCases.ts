@@ -166,7 +166,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "fielder-glove": {
-    create: () => AutoMovieArchetypeGlove.create({ kind: "fielder" }, 21),
+    create: () => AutoMovieArchetypeGlove.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 169, column: 19 },  mass: 0.6, thickness: 0.07, kind: "fielder" }, 21),
     promises: [
       {
         name: "the fielder's glove is the 13 in the rules allow from tip to heel",
@@ -216,7 +216,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "catcher-mitt": {
-    create: () => AutoMovieArchetypeGlove.create({ kind: "catcher" }, 21),
+    create: () => AutoMovieArchetypeGlove.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 219, column: 19 },  mass: 0.8, thickness: 0.09, width: 0.18, kind: "catcher" }, 21),
     promises: [
       {
         name: "the mitt is the 15 1/2 in the rules allow from top to bottom",
