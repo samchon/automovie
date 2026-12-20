@@ -17,13 +17,19 @@ type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
 type Point = IAutoMovieVector3;
 type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
 
-/** One module in the same canonical coordinates and winding as model.polygon. */
-export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): Result<{
-  bone: AutoMovieHumanoidBone;
+interface ISeat {
+  bone: "hips";
+  point: Point;
+}
+
+interface ISurface {
+  bone: Exclude<AutoMovieHumanoidBone, "hips">;
   origin: Point;
   toward: Point;
   mesh: ReturnType<typeof humanPolygonMesh>;
-}> {
+}
+
+export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): Result<ISeat | ISurface> {
   const { bone, names, observations } = input;
   try {
     const bones: Bone[] = [];
@@ -44,11 +50,12 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       if (name.endsWith("Hand") && !(item.wristRadius && item.wristRadius > 0 && Number.isFinite(item.wristRadius)))
         throw new Error(`Missing positive T wrist radius on ${name}.`);
       if (name.endsWith("Distal") && !item.toward) throw new Error(`Missing tip on ${name}.`);
-      const section = name === "chest" ? item.section : undefined;
-      if (name === "chest" && (!section || !(section.depth > 0 && section.breadth > 0) ||
+      const trunk: boolean = name === "chest" || name === "hips" || name === "spine";
+      const section = trunk ? item.section : undefined;
+      if (trunk && (!section || !(section.depth > 0 && section.breadth > 0) ||
           !Number.isFinite(section.depth) || !Number.isFinite(section.breadth) ||
           (section.height !== undefined && !Number.isFinite(section.height))))
-        throw new Error("Missing or invalid measured T chest section.");
+        throw new Error(`Missing or invalid measured T ${name} section.`);
       bones.push({
         ...(section ? { section: {
           depth: section.depth / unit, breadth: section.breadth / unit,
@@ -63,8 +70,23 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
     const selected = AutoMovieGeometryHumanoidRings.resolve(bones, bone).find((item) => item.bone === bone);
     if (!selected) throw new Error(`Missing surface for ${bone}.`);
     const point = ([z, y, x]: readonly number[]): Point => ({ x: x!, y: y!, z: z! });
-    const origin = point(bones[0]!.position);
-    const toward = point(bones[0]!.tip ?? bones.find((row) => bone === "chest" ? row.bone === "neck" : row.bone.endsWith("MiddleProximal"))!.position);
+    const origin: Point = point(bones[0]!.position);
+    if (bone === "hips") {
+      // The lower ring centre is the shared vertex of the polygon's flat cap.
+      // OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
+      // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
+      const cap: IAutoMovieResolveHumanoidRingModules.IRing = selected.rings[0]!;
+      const offset: Point = {
+        x: cap.centre.z - origin.x, y: cap.centre.y - origin.y, z: cap.centre.x - origin.z,
+      };
+      if (selected.basePole || !(cap.depth > 0 && cap.breadth > 0 && offset.y < 0 &&
+          Number.isFinite(Math.hypot(offset.x, offset.y, offset.z))))
+        throw new Error("Missing lower support plane on the pelvis.");
+      return { success: true, value: { bone, point: offset } };
+    }
+    const toward: Point = point(bones[0]!.tip ?? (bone.endsWith("Hand")
+      ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
+      : bones[1]!).position);
     return { success: true, value: { bone, origin, toward, mesh: humanPolygonMesh(selected) } };
   } catch (error) {
     return materialSiteFailure(bone, error);

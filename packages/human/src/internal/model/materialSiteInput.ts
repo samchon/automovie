@@ -3,24 +3,27 @@ import type { AutoMovieHumanoidBone, IAutoMovieCompilerModel, IAutoMovieHumanInp
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
 type Observation = IAutoMovieHumanInput.IObservation;
 
-/** Keep the opposite hand and unrelated finger sections out of the read. */
-export function materialSiteInput(site: Site, observations: readonly Observation[]) {
-  if (site === "sternum") {
-    const names = ["chest", "neck", "head", "leftUpperArm", "rightUpperArm"];
+interface IMaterialInput {
+  readonly bone: AutoMovieHumanoidBone;
+  readonly names: readonly string[];
+  readonly observations: readonly Observation[];
+}
+
+export function materialSiteInput(site: Site, observations: readonly Observation[]): IMaterialInput {
+  function select(bone: AutoMovieHumanoidBone, ...others: string[]): IMaterialInput {
+    const names: string[] = [bone, ...others];
     return {
-      bone: "chest" as const, names,
-      observations: observations.filter((item) => item.posture === "T" && names.includes(item.joint)),
+      bone, names,
+      observations: observations.filter((item: Observation): boolean => item.posture === "T" && names.includes(item.joint)),
     };
   }
-  const side = site.endsWith("Left") ? "left" : "right";
-  const digit = /^(thumb|index|middle|ring|little)(Pad|Tip)(Left|Right)$/.exec(site)?.[1];
-  const name = digit ? digit[0]!.toUpperCase() + digit.slice(1) + "Distal" : "Hand";
-  const bone = (side + name) as AutoMovieHumanoidBone;
-  const names = digit ? [bone] : [bone, ...["Index", "Middle", "Ring", "Little"].map(
-    (finger) => side + finger + "Proximal",
-  )];
-  return {
-    bone, names,
-    observations: observations.filter((item) => item.posture === "T" && names.includes(item.joint)),
-  };
+  if (site === "sternum") return select("chest", "neck", "head", "leftUpperArm", "rightUpperArm");
+  if (site === "seat") return select("hips", "spine", "leftUpperLeg", "rightUpperLeg");
+  const side: "left" | "right" = site.endsWith("Left") ? "left" : "right";
+  if (site.startsWith("thighInner")) return select(`${side}UpperLeg`, `${side}LowerLeg`);
+  const digit: string | undefined = /^(thumb|index|middle|ring|little)(Pad|Tip)(Left|Right)$/.exec(site)?.[1];
+  if (digit) return select((side + digit[0]!.toUpperCase() + digit.slice(1) + "Distal") as AutoMovieHumanoidBone);
+  return select(`${side}Hand`, ...["Index", "Middle", "Ring", "Little"].map(
+    (finger: string): string => side + finger + "Proximal",
+  ));
 }

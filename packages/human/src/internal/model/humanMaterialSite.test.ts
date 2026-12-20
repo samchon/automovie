@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieHumanInput } from "@automovie/interface";
+import type { IAutoMovieHumanInput, IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { humanMaterialSite } from "./humanMaterialSite";
@@ -128,4 +128,86 @@ test("sternum uses the anterior chest exit in the carrier frame with mixed surve
   assert.ok(!read([{ ...chest, posture: "bind" }, ...rest]).success);
   const { section, ...bare } = chest;
   assert.ok(section && !read([bare, ...rest]).success);
+});
+
+test("the seat follows the lower cap of the observed pelvis in the hips frame", (): void => {
+  const hips: Observation = {
+    posture: "T", source: "synthetic", frame: "forward-up-left-mm", joint: "hips",
+    center: { x: 45, y: 940, z: 15 }, radius: 125,
+    section: { breadth: 320, depth: 220, height: 960 },
+  };
+  const waist: Observation = {
+    ...hips, joint: "spine", center: { x: 25, y: 1080, z: 15 }, radius: 100,
+    section: { breadth: 240, depth: 180 },
+  };
+  const left: Observation = {
+    posture: "T", source: "synthetic", frame: "left-up-forward-m", joint: "leftUpperLeg",
+    center: { x: 0.135, y: 0.91, z: 0.045 }, radius: 0.08,
+  };
+  const right: Observation = {
+    ...left, joint: "rightUpperLeg", frame: "forward-up-left-mm",
+    center: { x: 45, y: 910, z: -105 }, radius: 70,
+  };
+  function read(...rows: Observation[]): ReturnType<typeof humanMaterialSite> {
+    return humanMaterialSite("seat", materialSiteMesh(materialSiteInput("seat", rows)));
+  }
+  const seat: ReturnType<typeof read> = read(right, hips, left, waist);
+  assert.ok(seat.success);
+  const { bone, point, normal, forward } = seat.value;
+  assert.equal(bone, "hips");
+  // The support plane is at 870 mm, below the pivot and the hip caliper.
+  // Allow binary64 roundoff in metres and unit directions.
+  assert.ok(V.distance(point, { x: 0, y: -0.07, z: 0 }) < 1e-12);
+  assert.ok(V.distance(normal, { x: 0, y: -1, z: 0 }) < 1e-12);
+  assert.ok(V.distance(forward, { x: 0, y: 0, z: 1 }) < 1e-12);
+  const changed: ReturnType<typeof read> = read(hips, waist, left, { ...right, radius: 95 });
+  assert.ok(changed.success && Math.abs(changed.value.point.y + 0.08) < 1e-12);
+  assert.ok(!read(hips, waist, left).success);
+  assert.ok(!read(hips, waist, left, { ...right, posture: "bind" }).success);
+  assert.ok(!read(hips, waist, left, right, right).success);
+  assert.ok(!read(hips, waist, { ...left, source: " " }, right).success);
+  const { section, ...bare } = hips;
+  assert.ok(section && !read(bare, waist, left, right).success);
+});
+
+test("each inner thigh uses its own tapered polygon and the outward facet at midspan", (): void => {
+  const left: Observation = {
+    posture: "T", source: "synthetic", frame: "left-up-forward-m", joint: "leftUpperLeg",
+    center: { x: 0.12, y: 0.9, z: 0.02 }, radius: 0.08,
+  };
+  const knee: Observation = {
+    ...left, joint: "leftLowerLeg", frame: "forward-up-left-mm",
+    center: { x: 20, y: 500, z: 120 }, radius: 40,
+  };
+  const right: Observation = {
+    ...left, joint: "rightUpperLeg", center: { x: -0.12, y: 0.9, z: 0.02 }, radius: 0.09,
+  };
+  const other: Observation = {
+    ...right, joint: "rightLowerLeg", center: { x: -0.12, y: 0.5, z: 0.02 }, radius: 0.05,
+  };
+  function read(site: "thighInnerLeft" | "thighInnerRight", ...rows: Observation[]): ReturnType<typeof humanMaterialSite> {
+    return humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
+  }
+  for (const [site, thigh, joint, x] of [
+    ["thighInnerLeft", left, knee, -0.06],
+    ["thighInnerRight", right, other, 0.07],
+  ] as const) {
+    const result: ReturnType<typeof read> = read(site, joint, thigh);
+    assert.ok(result.success);
+    const { bone, point, normal, forward } = result.value;
+    assert.equal(bone, thigh.joint);
+    assert.ok(V.distance(point, { x, y: -0.2, z: 0 }) < 1e-12);
+    // Either incident facet contains the medial edge, which narrows by
+    // 40 mm over 400 mm. Its outward normal also points toward the knee.
+    const edge: IAutoMovieVector3 = { x: x < 0 ? 0.04 : -0.04, y: -0.4, z: 0 };
+    assert.ok(normal.x * x > 0 && normal.y < 0 && forward.y < 0);
+    assert.ok(Math.abs(V.dot(normal, edge)) < 1e-12);
+    assert.ok(Math.abs(V.length(normal) - 1) < 1e-12);
+    assert.ok(Math.abs(V.length(forward) - 1) < 1e-12);
+    assert.ok(Math.abs(V.dot(normal, forward)) < 1e-12);
+  }
+  assert.ok(read("thighInnerLeft", left, knee, right, right).success);
+  assert.ok(!read("thighInnerRight", left, knee, right).success);
+  assert.ok(!read("thighInnerLeft", left, { ...knee, radius: 0 }).success);
+  assert.ok(!read("thighInnerRight", right, { ...other, center: right.center }).success);
 });

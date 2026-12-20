@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
+  IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -27,6 +28,8 @@ const forward: Point = { x: 0, y: 0, z: 1 };
 /** Read the outer exit, even when the ray crosses more than one convex band. */
 export function humanMaterialSite(site: Site, surface: ReturnType<typeof materialSiteMesh>): Result<Frame> {
   if (!surface.success) return surface;
+  if (surface.value.bone === "hips")
+    return { success: true, value: { ...surface.value, normal: { ...down }, forward: { ...forward } } };
   const { bone, origin, toward, mesh } = surface.value;
   try {
     const caster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh, "linear");
@@ -36,25 +39,29 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const axis = unit(V.subtract(toward, origin));
-    if (site === "sternum" || site.startsWith("palm")) {
+    if (site === "sternum" || site === "thighInnerLeft" || site === "thighInnerRight" ||
+        site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
-      if (site === "sternum") {
-        const sternum = AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_LIST.find(
-          (row) => row.region === site,
-        )?.definition;
-        if (!sternum || sternum.station.type !== "station" || sternum.station.bone !== bone ||
-            sternum.station.toward !== "neck")
-          throw new Error("Missing chest-to-neck sternum station or indexed surface.");
-        start = V.prepareLerp(origin, toward)(sternum.station.share);
-        direction = unit(sternum.direction);
-      } else {
+      if (site === "palmLeft" || site === "palmRight") {
         start = V.prepareLerp(origin, toward)(0.5);
         direction = down;
+      } else {
+        const region: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
+          AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
+        const endpoint: string = site === "sternum" ? "neck" :
+          site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
+        if (!region || region.station.type !== "station" || region.station.bone !== bone ||
+            region.station.toward !== endpoint)
+          throw new Error(`Missing ${bone}-to-${endpoint} station for ${site}.`);
+        start = V.prepareLerp(origin, toward)(region.station.share);
+        direction = unit(region.direction);
       }
       const hit = exit(start, direction);
       // The station defines the ray. The sloped facet defines the contact plane.
+      // Trimesh b185452cfbb1 ray/ray_triangle.py:232-290 retains the triangle
+      // with each forward crossing. See tests/test_ray_upstream.py:35-54.
       const indices = mesh.indices;
       const vertex = (corner: number): Point => {
         const i = 3 * indices[3 * hit.triangle + corner]!;

@@ -371,15 +371,16 @@ export function installHumanModel(
             },
             humanoidSite: (): IProjection<"humanoidSite"> => {
               if (demand.type !== "humanoidSite" ||
-                  demand.site !== "sternum" && !/^(heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented sternum, foot, hand or digit surface");
+                  demand.site !== "sternum" && demand.site !== "seat" &&
+                  !/^(thighInner|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                return unavailable("humanoidSite", "an oriented sternum, seat, inner thigh, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
               const plantar = /^(heel|ball|toe|sole)/.test(demand.site);
               const side = demand.site.endsWith("Left") ? "left" : "right";
-              const names: readonly string[] = plantar
-                ? [side + "Foot", side + "HalluxDistal", ...(demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])]
-                : materialSiteInput(demand.site, []).names;
+              const surface: Surface | null = plantar ? null : materialSiteInput(demand.site, []);
+              const names: readonly string[] = surface?.names ??
+                [side + "Foot", side + "HalluxDistal", ...(demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])];
               const rows = member.child("observations");
               const observations: IAutoMovieHumanInput.IObservation[] = [];
               for (let i = 0; rows; ++i) {
@@ -388,9 +389,9 @@ export function installHumanModel(
                 if (names.includes(row.child("joint")!.value) && row.child("posture")!.value === "T")
                   observations.push(row.value);
               }
-              if (plantar) return footSite(context, { type: "content", input: { site: demand.site, observations } });
+              if (!surface) return footSite(context, { type: "content", input: { site: demand.site, observations } });
               return material(context, { type: "content", input: {
-                site: demand.site, surface: materialSiteInput(demand.site, observations),
+                site: demand.site, surface: { ...surface, observations },
               } });
             },
             polygonBind: (): IProjection<"polygonBind"> => {
