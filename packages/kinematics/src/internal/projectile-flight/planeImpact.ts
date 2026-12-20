@@ -20,6 +20,7 @@ export function planeImpact(
   launch: Launch,
   arc: Flight,
   plane: Plane,
+  levelGap?: number,
 ): Impact | null | string {
   const length: number = Math.hypot(plane.normal.x, plane.normal.y, plane.normal.z);
   if (!plane.id.length || !(length > 0 && length <= Number.MAX_VALUE))
@@ -27,7 +28,7 @@ export function planeImpact(
   const normal: Vector = { x: plane.normal.x / length, y: plane.normal.y / length, z: plane.normal.z / length };
   const a: number = V.dot(launch.gravity, normal) / 2;
   const b: number = V.dot(V.subtract(launch.velocity, plane.velocity), normal);
-  const c: number = V.dot(V.subtract(launch.origin, plane.point), normal) - launch.radius;
+  const c: number = levelGap ?? V.dot(V.subtract(launch.origin, plane.point), normal) - launch.radius;
   if (!(Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) <= Number.MAX_VALUE))
     return "The normal projection exceeds the supported range.";
   if (c < 0) return "The sphere already penetrates the plane at launch.";

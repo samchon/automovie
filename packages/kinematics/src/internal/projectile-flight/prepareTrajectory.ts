@@ -1,0 +1,151 @@
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieMotionFlightReader as Flight,
+  IAutoMovieMotionPropLaunch as Launch,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieProjectileState as State,
+  IAutoMovieQuaternion as Rotation,
+  IAutoMovieResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import type { IFlightBody } from "./IFlightBody";
+import type { IFloor } from "./IFloor";
+import { firstLanding } from "./firstLanding";
+import { prepareArc } from "./prepareArc";
+import { sphereResponse } from "./sphereResponse";
+
+export interface ITrajectory {
+  readonly interactions: readonly Reader.IInteraction[];
+  read(instant: Reader.IInstant): State;
+}
+
+export function prepareTrajectory(
+  launch: Launch,
+  body: IFlightBody,
+  release: Reader.IInteraction,
+  end: number,
+  floor?: IFloor,
+): IAutoMovieResult<ITrajectory, IAutoMovieCompilerFinding, null> {
+  const { sphere, attitude, rotation, prop } = launch;
+  if (!rotation) return motionFailure("motion.flight", "reference", prop, "a displayed release rotation",
+    "The world frame is missing at release.");
+  if (floor && !sphere) return motionFailure("motion.flight", "service", prop,
+    "one measured spherical collision shape", "The swept prop requires a supported collider in this environment.");
+  const offset: Vector | undefined = sphere && Q.rotateVector(rotation, sphere.centre);
+  const spin = attitude?.kind === "spin" ? Q.prepareAxisAngle(attitude.axis) : undefined;
+  const interactions: Reader.IInteraction[] = [release];
+  const arcs: Flight[] = [];
+  const gravity: Vector = Gravity.down();
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  let start: number = release.filmSecond;
+  let origin: Vector = offset ? V.add(launch.point, offset) : launch.point;
+  let velocity: Vector = launch.velocity;
+  let angular: Vector = zero;
+  const friction: Map<string, number> = new Map();
+  for (;;) {
+    const path = { origin, velocity, gravity, scope: { start, end } };
+    const arc: Flight | null = prepareArc(path);
+    if (!arc) return motionFailure("motion.flight", "range", prop, "a finite trajectory",
+      "The arc exceeds the available range on the film clock.");
+    arcs.push(arc);
+    if (!floor || !sphere) break;
+    const result = firstLanding(floor, { ...path, radius: sphere.radius }, arc);
+    if (!result.success) return result;
+    if (!result.value) break;
+    const { impact, shape } = result.value;
+    const { time, before, normal, point } = impact;
+    const incoming: Vector = before.velocity;
+    const stopped: boolean = incoming.y === 0;
+    if (stopped && (incoming.x !== 0 || incoming.z !== 0))
+      return motionFailure("motion.flight", "service", prop, "a resolved rolling or sliding contact",
+        "Horizontal contact begins without an approaching normal speed.");
+    const restitution = body.body?.restitution;
+    if (!stopped && (restitution === undefined || !(restitution >= 0 && restitution <= 1)))
+      return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
+        "The body has no admitted contact response.");
+    const contact = body.body?.contact;
+    if (contact?.fracture !== undefined || contact?.passLoss !== undefined ||
+        contact?.embed !== undefined || contact?.glance !== undefined)
+      return motionFailure("motion.flight", "service", prop, "a non-destructive sphere contact",
+        "The declared impact outcome needs a separate material law.");
+    // Drake a09e1934 examples/bouncing_ball/bouncing_ball.h:106-130,
+    // test/bouncing_ball_test.cc:17-73,159-220. A purely normal impact
+    // requires neither a tangent material pair nor an inertia estimate.
+    origin = before.position;
+    start = time;
+    if (stopped) velocity = zero;
+    else if (incoming.x === 0 && incoming.z === 0 && angular.x === 0 && angular.z === 0)
+      velocity = { x: 0, y: -restitution! * incoming.y, z: 0 };
+    else {
+      const gyration = contact?.gyration;
+      if (!gyration) return motionFailure("motion.flight", "reference", prop, "the sphere's measured inertia ratio",
+        "A tangential contact changes both speed and spin.");
+      let coefficient = sphere.tangentialFriction ?? body.body?.kineticFriction ?? friction.get(shape.id);
+      if (coefficient === undefined) {
+        if (!body.friction) return motionFailure("motion.flight", "reference", shape.id,
+          "kinetic friction for this material pair", "The incident sphere has a tangential rate.");
+        const pair = body.friction(shape);
+        if (!pair.success) return pair;
+        coefficient = pair.value;
+        friction.set(shape.id, coefficient);
+      }
+      const response = sphereResponse(impact, zero, sphere.radius, {
+        restitution: restitution!, friction: coefficient, gyration,
+      }, angular);
+      if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",
+        "The material pair or incident relative velocity is inadmissible.");
+      velocity = response.after.velocity;
+      angular = response.spin;
+    }
+    if (velocity.y === 0 && (velocity.x !== 0 || velocity.z !== 0 || angular.x !== 0 || angular.z !== 0))
+      return motionFailure("motion.flight", "service", prop, "a rolling or sliding law after contact",
+        "The sphere retains tangential motion while supported.");
+    if (!stopped && restitution! > 0 && !(velocity.y > 0))
+      return motionFailure("motion.flight", "range", prop, "a resolvable outgoing normal speed",
+        "The reflected velocity is too small to separate from the surface.");
+    if (!stopped) interactions.push({
+      ...release, id: JSON.stringify(["contact", prop, shape.id, time]), kind: "contact",
+      source: "collisionSolver", filmSecond: time, target: shape.entryId, velocity: incoming,
+      point, normal, exit: velocity, outcome: velocity.y === 0 ? "stick" : "bounce",
+    });
+    if (velocity.y === 0) {
+      const position: Vector = origin;
+      arcs.push({ interval: { start, end }, at: () => ({ position: { ...position }, velocity: { ...zero } }) });
+      break;
+    }
+    // Each vertical return takes 2v/g, then restitution scales the next
+    // duration. An infinite series cannot produce a finite interaction list.
+    if (velocity.x === 0 && velocity.z === 0 && restitution! < 1 &&
+        2 * velocity.y / Gravity.STANDARD <= (end - start) * (1 - restitution!))
+      return motionFailure("motion.flight", "service", prop, "a finite sequence of isolated impacts",
+        "The normal returns accumulate within playback without a settling law.");
+  }
+  return { success: true, value: {
+    interactions,
+    read({ filmSecond, side }) {
+      let low: number = 0;
+      let high: number = arcs.length;
+      while (low + 1 < high) {
+        const mid: number = Math.floor((low + high) / 2);
+        const at: number = arcs[mid]!.interval.start;
+        if (filmSecond > at || (filmSecond === at && side !== "left")) low = mid;
+        else high = mid;
+      }
+      const state: State = arcs[low]!.at(filmSecond);
+      // Drake a09e1934 multibody/benchmarks/free_body/free_body.cc:73-85,
+      // test/multibody_plant_free_body_test.cc:92-117. Compose local spin
+      // on the right. A spherical launch keeps its registered rotation.
+      const turn: Rotation = spin && attitude?.kind === "spin"
+        ? Q.multiply(rotation, spin(attitude.rate * (filmSecond - release.filmSecond))) : { ...rotation };
+      const position: Vector = offset ? V.subtract(state.position, offset) : state.position;
+      return { position, velocity: state.velocity, rotation: turn };
+    },
+  } };
+}
