@@ -33,7 +33,7 @@ export function projectMember(
       throw request.refusal;
     }
     const item: unknown = key === undefined ? undefined : (value as Record<PropertyKey, unknown>)[key];
-    const observation: IObservation = {
+    let observation: IObservation = {
       type: "input", collection, id: node.id, path: next, mode: "presence",
       digest: key === undefined ? undefined : "present", created: node.created,
       durability: durability(node.type), revision: node.fields.get(field)?.revision ?? node.revised,
@@ -46,8 +46,14 @@ export function projectMember(
     const projection: object = {
       get value(): unknown {
         check();
-        record(frame, { ...observation, mode: "value",
-          digest: next.length === 1 ? node.fields.get(field)!.digest : digest(item) });
+        if (observation.mode === "presence") {
+          const value: IObservation = { ...observation, mode: "value",
+            digest: next.length === 1 ? node.fields.get(field)!.digest : digest(item) };
+          // A value also proves presence. Preserve the order of any intervening reads.
+          if (frame.reads.at(-1) === observation) frame.reads[frame.reads.length - 1] = value;
+          else record(frame, value);
+          observation = value;
+        }
         return structuredClone(item);
       },
       child,

@@ -73,6 +73,8 @@ test("membership, optional fields, entry isolation and remove/recreate", (): voi
   assert.equal(value(), undefined);
   const pin: ISourcePin = db.pin("entry");
   const prior: IAutoMovieCompilerRequest["run"] = db.bind(pin, []);
+  db.submit("entry", { update: [program("a")] });
+  assert.equal(value(), "absent");
   db.submit("entry", { remove: [program("a")] });
   db.submit("entry", { add: [program("a", "new")] });
   assert.equal(value(), "new");
@@ -183,7 +185,11 @@ test("named projections survive reordering while ordinal projections follow the 
   let ordinal: number = 0;
   const byName: ReturnType<typeof query<string | undefined>> = query(db, "byName", (ctx, id) => {
     ++named;
-    return ctx.member("model", id)?.child("parts")?.named("shape")?.child("color")?.value;
+    const color: IAutoMovieCompilerQueryContext.IField<string | undefined> | undefined =
+      ctx.member("model", id)?.child("parts")?.named("shape")?.child("color");
+    const value: string | undefined = color?.value;
+    for (let i: number = 0; i < 32; ++i) assert.equal(color?.value, value);
+    return value;
   });
   const byIndex: ReturnType<typeof query<string | undefined>> = query(db, "byIndex", (ctx, id) => {
     ++ordinal;
@@ -196,6 +202,12 @@ test("named projections survive reordering while ordinal projections follow the 
   }
   assert.equal(named, 3);
   assert.equal(ordinal, 3);
+  // Verification visits the model, its parts, the selected part and its color once each.
+  for (const memo of db.store.memos.values()) assert.equal(memo.reads.length, 4);
+  const recolored: typeof first = { ...first, color: "#abcdef" };
+  assert.ok(db.submit("", [{ ...model, parts: [recolored] }]).success);
+  assert.equal(read(db, (ctx) => byName(ctx, model.id)), recolored.color);
+  assert.equal(named, 4);
 });
 
 test("verify in order, backdate equal output and propagate decreased durability", (): void => {
