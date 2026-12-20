@@ -633,14 +633,24 @@ function armLengths(share: number): IAutoMovieMotionFrameTargetProportional.IDis
   return { shares: { upperArm: share, forearm: share } };
 }
 
-function raised(side: AutoMovieHumanSide, height: number, forward: number): Goal {
+function shoulderMark(
+  side: AutoMovieHumanSide,
+  mark: IAutoMovieVector3,
+): IAutoMovieMotionFrameTargetProportional {
+  return {
+    type: "proportional",
+    of: { type: "place", name: "shoulder", side },
+    x: armLengths(side === "left" ? mark.x : -mark.x),
+    y: armLengths(mark.y),
+    z: armLengths(mark.z),
+  };
+}
+
+function raised(side: AutoMovieHumanSide, mark: IAutoMovieVector3): Goal {
   return {
     effector: { type: "hand", side },
     target: {
-      type: "proportional",
-      of: { type: "place", name: "shoulder", side },
-      x: armLengths(side === "left" ? 0.1 : -0.1),
-      y: armLengths(height), z: armLengths(forward),
+      ...shoulderMark(side, mark),
       facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
     },
     track: "live",
