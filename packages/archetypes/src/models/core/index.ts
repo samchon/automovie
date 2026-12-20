@@ -8,7 +8,6 @@ export * from "./AutoMovieArchetypeFrame";
 export * from "./AutoMovieArchetypeFriction";
 export * from "./AutoMovieArchetypeMarks";
 export * from "./AutoMovieArchetypeMaterial";
-export * from "./AutoMovieArchetypeRestitution";
 export * from "./AutoMovieArchetypeUnits";
 export * from "./IAutoMovieArchetypeBand";
 export * from "./IAutoMovieArchetypeProps";
