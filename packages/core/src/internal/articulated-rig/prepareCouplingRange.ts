@@ -4,7 +4,8 @@ import type {
   IAutoMovieJointCoupling,
 } from "@automovie/interface";
 
-import { prepareApplyCoupling } from "./prepareApplyCoupling";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareApplyCoupling = SharedKinematics.prepareApplyCoupling;
 
 const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 

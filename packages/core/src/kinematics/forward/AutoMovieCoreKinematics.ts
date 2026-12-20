@@ -177,7 +177,7 @@ const indexTopology = SharedKinematics.indexSkeletonTopology;
 
 import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
 import { indexPoseJoints as indexPoseJointsOwner } from "../../internal/pose-resolution/indexPoseJoints";
-import { prepareDecomposeJointRotation as prepareDecomposeJointRotationOwner } from "../../internal/pose-resolution/prepareDecomposeJointRotation";
+const prepareDecomposeJointRotationOwner = SharedKinematics.prepareDecomposeJointRotation;
 
 const prepareResolvePoseOwner = SharedKinematics.prepareResolvePose;
 import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../../internal/pose-resolution/prepareResolvePoseMap";

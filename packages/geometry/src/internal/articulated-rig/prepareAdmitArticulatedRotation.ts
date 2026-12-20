@@ -1,4 +1,4 @@
-import { AutoMovieGeometryJointRomOperations } from "@automovie/geometry";
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,

@@ -5,12 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IArticulatedJoint } from "./IArticulatedJoint";
-import type { IArticulatedRigBinding } from "./IArticulatedRigBinding";
-import { couplingOrder } from "./couplingOrder";
-import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
+type IArticulatedJoint = SharedKinematics.IArticulatedJoint;
+type IArticulatedRigBinding<Link extends string> = SharedKinematics.IArticulatedRigBinding<Link>;
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const couplingOrder = SharedKinematics.couplingOrder;
+const prepareArticulatedRigBinding = SharedKinematics.prepareArticulatedRigBinding;
 import { prepareCouplingRange } from "./prepareCouplingRange";
-import { prepareInvertCoupling } from "./prepareInvertCoupling";
+const prepareInvertCoupling = SharedKinematics.prepareInvertCoupling;
 
 /**
  * Prepare the values a rig's one-axis joints take while some of them move.

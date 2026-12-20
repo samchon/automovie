@@ -11,13 +11,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IPlacedEntity } from "../entity-preparation/IPlacedEntity";
-import type { IPlacedFrames } from "../entity-preparation/IPlacedFrames";
-import { prepareCompose } from "../entity-preparation/prepareCompose";
-import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
+type IPlacedEntity<Link extends string, Site extends string> = SharedKinematics.IPlacedEntity<Link, Site>;
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IPlacedFrames<Link extends string> = SharedKinematics.IPlacedFrames<Link>;
+const prepareCompose = SharedKinematics.prepareCompose;
+const preparePlacedEntity = SharedKinematics.preparePlacedEntity;
 
 import type { ILinkReading } from "./ILinkReading";
-import type { IPlacedPart } from "./IPlacedPart";
+type IPlacedPart<Link extends string> = SharedKinematics.IPlacedPart<Link>;
 import type { ISegmentEnds } from "./ISegmentEnds";
 import type { ISegmentFace } from "./ISegmentFace";
 import { prepareReadSegmentFace } from "./prepareReadSegmentFace";

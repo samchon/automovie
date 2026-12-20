@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
-import { prepareEntity as prepareEntityInternal } from "../internal/entity-preparation/prepareEntity";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareEntityInternal = SharedKinematics.prepareEntity;
 import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
 import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
 import { prepareEntityReader as prepareEntityReaderInternal } from "../internal/entity-reader/prepareEntityReader";

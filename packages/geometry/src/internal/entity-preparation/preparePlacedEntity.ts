@@ -133,7 +133,7 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
             travels,
             order,
           );
-        if (!posed.success) throw new RangeError(posed.errors[0]!.reason);
+        if (!posed.success) throw new RangeError(posed.errors.map((item) => item.reason).join(" / "));
         return posed.value.map(
             (
               frame: IAutoMovieTransform | undefined,

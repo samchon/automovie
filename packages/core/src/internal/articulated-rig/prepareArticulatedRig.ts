@@ -3,8 +3,9 @@ import type {
   IAutoMovieArticulatedRigReader,
 } from "@automovie/interface";
 
-import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
-import { prepareArticulatedRigReader } from "./prepareArticulatedRigReader";
+const prepareArticulatedRigBinding = SharedKinematics.prepareArticulatedRigBinding;
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareArticulatedRigReader = SharedKinematics.prepareArticulatedRigReader;
 
 export function prepareArticulatedRig<Bone extends string>(
   rig: IAutoMovieArticulatedRig<Bone>,

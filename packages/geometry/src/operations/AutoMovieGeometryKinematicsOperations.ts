@@ -1,3 +1,17 @@
+import type { IPlacedEntity as internalIPlacedEntity } from "../internal/entity-preparation/IPlacedEntity";
+import type { IPlacedPart as internalIPlacedPart } from "../internal/entity-reader/IPlacedPart";
+import type { IArticulatedRigBinding as internalIArticulatedRigBinding } from "../internal/articulated-rig/IArticulatedRigBinding";
+import type { IArticulatedJoint as internalIArticulatedJoint } from "../internal/articulated-rig/IArticulatedJoint";
+import { prepareInvertCoupling as internalPrepareInvertCoupling } from "../internal/articulated-rig/prepareInvertCoupling";
+import { prepareDecomposeJointRotation as internalPrepareDecomposeJointRotation } from "../internal/pose-resolution/prepareDecomposeJointRotation";
+import { prepareArticulatedRigBinding as internalPrepareArticulatedRigBinding } from "../internal/articulated-rig/prepareArticulatedRigBinding";
+import { prepareArticulatedRigReader as internalPrepareArticulatedRigReader } from "../internal/articulated-rig/prepareArticulatedRigReader";
+import { preparePlacedEntity as internalPreparePlacedEntity } from "../internal/entity-preparation/preparePlacedEntity";
+import { prepareEntity as internalPrepareEntity } from "../internal/entity-preparation/prepareEntity";
+import { prepareCompose as internalPrepareCompose } from "../internal/entity-preparation/prepareCompose";
+import { prepareApplyCoupling as internalPrepareApplyCoupling } from "../internal/articulated-rig/prepareApplyCoupling";
+import { couplingOrder as internalCouplingOrder } from "../internal/articulated-rig/couplingOrder";
+import type { IPlacedFrames as internalIPlacedFrames } from "../internal/entity-preparation/IPlacedFrames";
 import type { IPoseCompositionTables as internalIPoseCompositionTables } from "../internal/kinematics/forward-kinematics/IPoseCompositionTables";
 import type { IPoseFrameTables as internalIPoseFrameTables } from "../internal/kinematics/forward-kinematics/IPoseFrameTables";
 import { prepareResolvePose as internalPrepareResolvePose } from "../internal/pose-resolution/prepareResolvePose";
@@ -121,4 +135,18 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export const prepareResolvePose = internalPrepareResolvePose;
   export type IPoseFrameTables = internalIPoseFrameTables;
   export type IPoseCompositionTables = internalIPoseCompositionTables;
+  export type IPlacedFrames<Link extends string> = internalIPlacedFrames<Link>;
+  export const couplingOrder = internalCouplingOrder;
+  export const prepareApplyCoupling = internalPrepareApplyCoupling;
+  export const prepareCompose = internalPrepareCompose;
+  export const prepareEntity = internalPrepareEntity;
+  export const preparePlacedEntity = internalPreparePlacedEntity;
+  export const prepareArticulatedRigReader = internalPrepareArticulatedRigReader;
+  export const prepareArticulatedRigBinding = internalPrepareArticulatedRigBinding;
+  export const prepareDecomposeJointRotation = internalPrepareDecomposeJointRotation;
+  export const prepareInvertCoupling = internalPrepareInvertCoupling;
+  export type IArticulatedJoint = internalIArticulatedJoint;
+  export type IArticulatedRigBinding<Link extends string> = internalIArticulatedRigBinding<Link>;
+  export type IPlacedPart<Link extends string> = internalIPlacedPart<Link>;
+  export type IPlacedEntity<Link extends string, Site extends string> = internalIPlacedEntity<Link, Site>;
 }

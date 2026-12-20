@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieJoint,
   IAutoMovieJointCoupling,
@@ -12,7 +9,7 @@ import { articulatedRange } from "./articulatedRange";
 import { copyCoupling } from "./copyCoupling";
 import { rotationLimit } from "./rotationLimit";
 
-const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 const lengthVector3 = AutoMovieGeometryVector3.length;
 const scale = AutoMovieGeometryVector3.scale;
 

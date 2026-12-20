@@ -2,7 +2,8 @@ import type { IAutoMovieJointCoupling } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareApplyCoupling } from "./prepareApplyCoupling";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareApplyCoupling = SharedKinematics.prepareApplyCoupling;
 import { prepareCouplingRange } from "./prepareCouplingRange";
 
 describe("prepareCouplingRange", () => {

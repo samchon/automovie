@@ -10,7 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareCompose } from "../entity-preparation/prepareCompose";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareCompose = SharedKinematics.prepareCompose;
 
 import { FACE_DIRECTIONS } from "./FACE_DIRECTIONS";
 import type { ISegmentColliders } from "./ISegmentColliders";

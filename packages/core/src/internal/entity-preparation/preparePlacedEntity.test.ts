@@ -3,9 +3,10 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModel } from "@automovie/interface";
 
 import { entityFromModel } from "./entityFromModel";
-import { prepareEntity } from "./prepareEntity";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareEntity = SharedKinematics.prepareEntity;
 import { prepareEntityDraw } from "./prepareEntityDraw";
-import { preparePlacedEntity } from "./preparePlacedEntity";
+const preparePlacedEntity = SharedKinematics.preparePlacedEntity;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 

@@ -14,7 +14,8 @@ import type {
   IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
-import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareDecomposeJointRotation = SharedKinematics.prepareDecomposeJointRotation;
 
 import type { IJointRecord } from "./IJointRecord";
 

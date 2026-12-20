@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const refusedOnUse = SharedKinematics.refusedOnUse;
-import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";
+const prepareDecomposeJointRotation = SharedKinematics.prepareDecomposeJointRotation;
 
 /*
  * Prepare one bone's reading on its axes, rest frame and domain; a basis that

@@ -8,7 +8,8 @@ import {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
-import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const prepareDecomposeJointRotation = SharedKinematics.prepareDecomposeJointRotation;
 
 /**
  * Prepare one bone's clinical decomposition, read at its original post-geometry
