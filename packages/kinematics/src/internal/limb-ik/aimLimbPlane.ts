@@ -1,0 +1,27 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as R,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+
+// ozz-animation 744eb9d99f606eda849acb0b1204f7a3dc20bca1
+// src/animation/runtime/ik_two_bone_job.cc:215-297 and ik_aim_job.cc:114-173.
+// Once the two rays agree only a rotation about the target ray remains.
+// ik-geo a3a1675e1f01ad6f8f15f2cc787fa01472082a11, matlab/+subproblem/sp_1.m:21-27
+// gives the signed angle between the two transverse normals.
+export function aimLimbPlane(
+  ray: IAutoMovieVector3,
+  normal: IAutoMovieVector3,
+  direction: IAutoMovieVector3,
+  desired: IAutoMovieVector3,
+  twistRadians: number,
+): IAutoMovieQuaternion {
+  const aim: IAutoMovieQuaternion = R.shortestArcBetween(ray, direction);
+  const aligned: IAutoMovieVector3 = Q.rotateVector(aim, normal);
+  const roll: number = Math.atan2(
+    V.dot(V.cross(direction, aligned), desired),
+    V.dot(aligned, desired),
+  );
+  return Q.multiply(R.axisAngle(direction, (roll + twistRadians) * R.RAD2DEG), aim);
+}
