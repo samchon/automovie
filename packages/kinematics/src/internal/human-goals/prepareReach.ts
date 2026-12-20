@@ -225,8 +225,11 @@ export function prepareReach(
   // Bending straight to contact can sweep an extended finger through
   // the target before arrival, even when every joint stays in range.
   const away = answering ? ready - (release - ready) / (2 * repeat.count) : ready;
+  // The paired pump prescribes both wrists only while the palms meet.
+  // Withdraw in joint space so a straight arm retains its terminal twist.
+  const clasp = repeat?.stroke.type === "meeting";
   const free = stages.length === 1 && !elbow && !enteredWrist && !held && start < away &&
-    ((closing && !repeat) || ((answering || (!repeat && (local || offer || world))) && back === end && release < end));
+    ((closing && !repeat) || ((answering || clasp || (!repeat && (local || offer || world))) && back === end && release < end));
   // Outside a single circular stroke the tool leaves and returns to the
   // measured carry. Its path within the stroke remains fully constrained.
   const returning = carry && setup && !elbow && stages.length === 1 &&

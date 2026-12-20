@@ -302,6 +302,11 @@ test("clasped palms pump together in world up and stay opposed through release",
   }
   const result = prepare(pump("first"), pump("second"));
   assert.ok(result.success);
+  for (const track of result.value.arms) {
+    assert.equal(track.freeArm?.arrival, 1);
+    assert.equal(track.freeArm?.release, 3);
+    assert.equal(track.freeArm?.fixed, false);
+  }
   for (const t of [3, 1.75, 1.5, 1.25, 2.5, 1]) {
     const y = t === 1.25 || t === 1.75 ? 0.08 : 0;
     const a = read(result.value.arms[0]!, t);
