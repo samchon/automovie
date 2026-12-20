@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
@@ -73,7 +74,7 @@ export namespace sceneAffordanceFrame {
       }
       const posed: SceneArchetype.Model = empty
         ? model
-        : requireSceneResult(model.articulate(state));
+        : requireSceneResult(prepareGalleryModel.pose(model, state));
       const base: IAutoMovieTransform = {
         translation: root.position,
         rotation: root.rotation,

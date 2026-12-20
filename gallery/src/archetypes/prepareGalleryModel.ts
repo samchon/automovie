@@ -1,0 +1,109 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+  IAutoMovieError,
+  IAutoMovieModel,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
+
+/**
+ * Keep the authored model for staging and the compiler's detached scene for
+ * display. Motion must receive the declaration, including its dimensions and
+ * running gear, even when a posed frame is already available for display.
+ */
+export function prepareGalleryModel(
+  declaration: IAutoMovieModelDeclaration,
+): IAutoMovieResult<prepareGalleryModel.IModel, IAutoMovieError, null> {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const publication = compiler.model.compile(declaration);
+    if (!publication.success) return publication;
+    const warnings: IAutoMovieError[] = [...(publication.warnings ?? [])];
+    const scene = compiler.model.product(publication.value, { type: "scene" });
+    warnings.push(...(scene.warnings ?? []));
+    if (!scene.success) return { ...scene, warnings };
+    const model = publication.value.model;
+    const pose = compiler.model.prepare(publication.value, { tables: ["pose"], sites: [] });
+    warnings.push(...(pose.warnings ?? []));
+    if (!pose.success) return { ...pose, warnings };
+    const value: prepareGalleryModel.IModel = {
+      ...scene.value,
+      declaration,
+      reader: pose.value,
+      archetype: model.archetype,
+      dimensions: model.dimensions,
+      properties: model.properties,
+      provenance: model.provenance,
+      affordances: model.affordances,
+      affordance: lookup(model.affordances, model.archetype),
+    };
+    return { success: true, value, warnings };
+  } finally {
+    compiler.close();
+  }
+}
+
+export namespace prepareGalleryModel {
+  export interface IModel extends IAutoMovieModel {
+    readonly declaration: IAutoMovieModelDeclaration;
+    readonly reader: IAutoMovieModelReader;
+    readonly archetype: string;
+    readonly dimensions: IAutoMovieCompiledModel["dimensions"];
+    readonly properties: IAutoMovieCompiledModel["properties"];
+    readonly provenance: IAutoMovieCompiledModel["provenance"];
+    affordances: IAutoMovieAffordance[];
+    affordance(id: string): IAutoMovieAffordance;
+  }
+
+  /** Read the physical projection only for a scene check that uses colliders. */
+  export function solids(model: IModel): IAutoMoviePhysicalShape[] {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const result = compiler.model.product(model.declaration, { type: "solids" });
+      if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      return Object.values(result.value).flat();
+    } finally {
+      compiler.close();
+    }
+  }
+
+  /** Gallery keys address scalar joints in their authored units. */
+  export function pose(
+    model: IModel,
+    state: Readonly<Partial<Record<string, number>>>,
+  ): IAutoMovieResult<IModel, IAutoMovieError, null> {
+    const coordinates: Record<string, readonly number[]> = Object.create(null);
+    for (const [name, value] of Object.entries(state))
+      if (value !== undefined) coordinates[name] = [value];
+    const result = model.reader.read({ type: "pose", state: coordinates });
+    if (!result.success) return result;
+    return { ...result, value: frame(model, [...result.value.parts], [...result.value.affordances]) };
+  }
+
+  /** Keep the parts and contacts of an articulated frame together. */
+  export function frame(model: IModel, parts: IAutoMovieModel["parts"], affordances: IAutoMovieAffordance[]): IModel {
+    return { ...model, parts, affordances, affordance: lookup(affordances, model.archetype) };
+  }
+}
+
+function lookup(
+  affordances: readonly IAutoMovieAffordance[],
+  archetype: string,
+): (id: string) => IAutoMovieAffordance {
+  const sites: Map<string, IAutoMovieAffordance> = new Map(affordances.map((site) => [site.id, site]));
+  return (id: string): IAutoMovieAffordance => {
+    const found = sites.get(id);
+    if (found) return found;
+    throw {
+      domain: "archetype", kind: "affordance", severity: "error", archetype,
+      path: "affordances", axis: "affordances", value: id,
+      expected: "a named model affordance", feasible: { kind: "alternatives", values: [...sites.keys()] },
+      reason: `Unknown ${archetype} affordance ${id}.`, fix: "Select a published affordance.",
+    } satisfies IAutoMovieArchetypeError;
+  };
+}

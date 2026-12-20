@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "@automovie/archetypes";
 import type {
-  IAutoMovieArchetypeError,
+  IAutoMovieError,
   IAutoMovieBodyMeasure,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -18,7 +17,7 @@ export namespace SceneArchetype {
   export type Model = ArchetypeRegistry.Model;
 
   /** Whether a model has the mass and contacts that physical laws consume. */
-  export function physical(model: Model): model is AutoMovieArchetype<string, string> {
+  export function physical(model: Model): model is Model & { properties: NonNullable<Model["properties"]>; body: NonNullable<Model["body"]> } {
     return model.body !== null && model.properties !== null;
   }
 
@@ -44,7 +43,7 @@ export namespace SceneArchetype {
   export function prepare(
     object: IPlaygroundComposition.IObject,
     measure?: Readonly<IAutoMovieBodyMeasure>,
-  ): IAutoMovieResult<Model, IAutoMovieArchetypeError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError, null> {
     const producer: ArchetypeRegistry.IFactory | undefined =
       ArchetypeRegistry.get(object.producer);
     if (producer === undefined) return ArchetypeRegistry.missingProducer(object.producer, object.subject);
@@ -65,9 +64,10 @@ export namespace SceneArchetype {
       producer,
       {
         ...(object.params ?? {}),
+        id: object.subject,
         ...(object.kind === undefined ? {} : { [key]: object.kind }),
         // Each fitted piece is its own model in its wearer's fitting.
-        ...(fitted ? { measure, id: object.subject } : {}),
+        ...(fitted ? { measure } : {}),
       },
       object.seed,
     );

@@ -1,13 +1,14 @@
 import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieCompiledModel,
+  IAutoMovieError,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionMovement,
-  IAutoMovieSuppliedModel,
   IAutoMovieTransform,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareGalleryModel } from "./prepareGalleryModel";
 import { ARCHETYPE_FAMILY_EXPORTS, ARCHETYPE_VALIDATING_FACTORIES } from "./ArchetypeFamilyExports.generated";
 
 /** Stable authored IDs whose package owners are namespaces with `.create`. */
@@ -452,11 +453,7 @@ const STABLE_MEMBER_IDS: Readonly<
 /** The website's local resolver for the installed archetype package. */
 export namespace ArchetypeRegistry {
   /** A model the website can display or place. */
-  export type Model = archetypes.AutoMovieArchetype<
-    string,
-    string,
-    IAutoMovieCompiledModel.IMassProperties | null
-  >;
+  export type Model = prepareGalleryModel.IModel;
 
   /** A factory and only the metadata website consumers use. */
   export interface IFactory {
@@ -509,7 +506,7 @@ export namespace ArchetypeRegistry {
   type InstalledFactory = (
     params: Record<string, unknown>,
     seed?: number,
-  ) => Model | IAutoMovieResult<Model, IAutoMovieArchetypeError, null>;
+  ) => IAutoMovieModelDeclaration;
 
   /** A package export associated with a stable authored root ID. */
   interface IRoot extends Pick<IFactory, "id" | "expression"> {
@@ -654,7 +651,7 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
-  ): IAutoMovieResult<Model, IAutoMovieArchetypeError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
     if (producer.validates && key !== "" && variant !== undefined) {
@@ -674,8 +671,11 @@ export namespace ArchetypeRegistry {
         }] };
     }
     try {
-      const made: ReturnType<InstalledFactory> = producer.call(params, seed);
-      return "success" in made ? made : { success: true, value: made };
+      const declaration: IAutoMovieModelDeclaration = producer.call({
+        ...params,
+        location: { file: "gallery/src/archetypes/ArchetypeRegistry.ts", line: 674, column: 55 },
+      }, seed);
+      return prepareGalleryModel(declaration);
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
@@ -684,10 +684,10 @@ export namespace ArchetypeRegistry {
 
   /** Read a successful authored archetype result, keeping its full findings on failure. */
   export function requireValue<Value, Fallback>(
-    result: IAutoMovieResult<Value, IAutoMovieArchetypeError, Fallback>,
+    result: IAutoMovieResult<Value, IAutoMovieError, Fallback>,
   ): Value {
     if (!result.success)
-      throw new Error(result.errors.map(describeError).join("\n"));
+      throw new Error(result.errors.map((error) => error.domain === "archetype" ? describeError(error) : error.reason).join("\n"));
     return result.value;
   }
 
@@ -725,7 +725,7 @@ export namespace ArchetypeRegistry {
     movement?: IAutoMovieMotionMovement;
 
     /** All model declarations the movement references, including its leaders. */
-    models: readonly IAutoMovieSuppliedModel[];
+    models: readonly IAutoMovieModelDeclaration[];
   }
 
   /** One film second of a ride. */
@@ -741,7 +741,7 @@ export namespace ArchetypeRegistry {
      * animal's stride drawn at its legged plan's pose; absent for a vehicle
      * law's ride, whose state alone moves the archetype at rest.
      */
-    archetype?: archetypes.AutoMovieArchetype<string, string>;
+    archetype?: Model;
   }
 
   /** A ride's named instant. */

@@ -43,7 +43,7 @@ const placement: IAutoMovieRigidTransform = {
 
 const movement: IAutoMovieMotionMovementEntity = {
   type: "entity",
-  model: playMovement.reference(marker.id),
+  model: { type: "reference", target: "supplied-model", id: marker.id, location: marker.location },
   course: { type: "placement", placement },
   start: 0,
   end: 2,

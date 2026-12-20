@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
@@ -27,7 +28,7 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
   const at = sceneAffordanceFrame.prepare(performance, model, "aid");
   const palm = body.surfaces.regions.palmRight;
   const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(palm);
-  const parts = model.shapes();
+  const parts = prepareGalleryModel.solids(model);
   const bar = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(parts.find(({ id }) => id === "handle")!);
   const active = /^right(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
   const gaps = new Map(body.colliders.segments.filter(({ bone }) => active.test(bone)).flatMap(

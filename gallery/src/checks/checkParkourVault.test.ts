@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
@@ -34,7 +35,7 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const { performance, models } = built.value;
   const bones = performance.bones("ren");
   const table = performance.prop("vault");
-  const surfaces = models.get("vault")!.shapes();
+  const surfaces = prepareGalleryModel.solids(models.get("vault")!);
   const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
   const tangles = AutoMovieMotionHumanVerdicts.prepareTangle(body);
   const gaps = new Map(body.colliders.segments.flatMap(({ shapes }) =>

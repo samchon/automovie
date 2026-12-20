@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
@@ -78,7 +79,7 @@ function read(played: checkSceneTakes.IPlayed): void {
         subject === "camera",
     )!,
   );
-  const shell: IAutoMoviePhysicalShape[] = camera.shapes();
+  const shell: IAutoMoviePhysicalShape[] = prepareGalleryModel.solids(camera);
   const body: IAutoMovieMotionHumanBody = photo.context.body;
   const nose = body.surfaces.regions.noseBridge;
   const nosePoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);

@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieError,
@@ -497,8 +498,8 @@ export namespace TakeCompute {
           const state: Record<string, number> = stateAt(seconds);
           const key: string | undefined = poseAt === undefined ? JSON.stringify(state) : undefined;
           if (poseAt !== undefined || key !== previous) {
-            const sampled: ReturnType<SceneArchetype.Model["articulate"]> | undefined =
-              poseAt !== undefined || Object.keys(state).length === 0 ? undefined : model.articulate(state);
+            const sampled: ReturnType<typeof prepareGalleryModel.pose> | undefined =
+              poseAt !== undefined || Object.keys(state).length === 0 ? undefined : prepareGalleryModel.pose(model, state);
             if (sampled !== undefined) {
               for (const warning of sampled.warnings ?? [])
                 observe(PlaygroundConstraintRefusal.sampled(warning, subject, seconds, frame.position));

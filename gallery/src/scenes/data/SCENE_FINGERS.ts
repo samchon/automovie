@@ -14,7 +14,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 /** Match the counter, paper and keys to the actual stock supports. */
 const BAR_TOP: number = ArchetypeRegistry.requireValue(
   AutoMovieArchetypeTable.create({ kind: "bar" }),
-).site("top").translation.y;
+).affordance("top").frame.translation.y;
 const PIANO = ArchetypeRegistry.requireValue(AutoMovieArchetypeUprightPiano.create());
 const PIANO_Z: number = 0.38 + PIANO.affordance("keybed").frame.translation.z;
 const PAPER = { type: "site", entity: "paper", site: "face" } as const;

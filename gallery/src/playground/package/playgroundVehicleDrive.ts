@@ -1,13 +1,12 @@
 import type {
-  IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovement,
-  IAutoMovieMotionMovementSurface,
+  IAutoMovieMotionTravelTrack,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
-  IAutoMovieSuppliedModel,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -28,23 +27,23 @@ import { playMovement } from "./playMovement";
  * @param model The vehicle archetype at rest.
  * @param trajectory The trajectory its root follows.
  * @param subject The placed subject named in a refusal.
- * @param surface The carrier's moving support surface, when authored.
+ * @param travels Articulation keys on the film clock.
  * @returns The prepared ride or the trajectory or vehicle findings.
  */
 export function playgroundVehicleDrive(
-  model: IAutoMovieModel,
+  model: ArchetypeRegistry.Model,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
-  surface?: IAutoMovieMotionMovementSurface,
+  travels?: readonly IAutoMovieMotionTravelTrack[],
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   return playgroundVehicleDrive.ride(
     AutoMovieMotionVehicle.drive({
       model: playMovement.reference(subject),
       trajectory,
-      ...(surface === undefined ? {} : { surface }),
+      travels,
     }),
     subject,
-    [playMovement.supplied(subject, model)],
+    [model.declaration],
   );
 }
 
@@ -53,7 +52,7 @@ export namespace playgroundVehicleDrive {
   export function ride(
     movement: IAutoMovieMotionMovement,
     subject: string,
-    models: readonly IAutoMovieSuppliedModel[],
+    models: readonly IAutoMovieModelDeclaration[],
   ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
     const planned: ReturnType<typeof playMovement.rig> =
       PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);

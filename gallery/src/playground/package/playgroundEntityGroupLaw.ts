@@ -62,7 +62,7 @@ export function playgroundEntityGroupLaw(
         ? AutoMovieMotionAnimalDraft.prepare({ animal: move, cart: load })
         : AutoMovieMotionVehicle.tow({ ...load, leader: AutoMovieMotionLegged.move(move) });
       const moved: ReturnType<typeof playMovement.rigs> = playMovement.rigs(movement, {
-        roots: models.map((model, index) => playMovement.supplied(law.subjects[index]!, model)),
+        roots: models.map((model) => model.declaration),
       });
       const [leading, trailing] = moved.value;
       const leader = leading === undefined ? null : playgroundEntityLaw.bind(animal, leading);
@@ -115,7 +115,7 @@ export function playgroundEntityGroupLaw(
           };
         }),
       }), law.subjects[0] ?? "train", undefined, {
-        roots: models.map((model, index) => playMovement.supplied(law.subjects[index]!, model)),
+        roots: models.map((model) => model.declaration),
       });
     }
     case "AutoMovieMotionTraffic.street": {

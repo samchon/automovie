@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
@@ -235,7 +236,7 @@ function fixedProps(played: checkSceneTakes.IPlayed, lift: number): certifyTrack
       assert.deepEqual(reader(played.performance.end), start, `${object.subject} stays fixed`);
       return {
         subject: object.subject,
-        shapes: model.shapes(),
+        shapes: prepareGalleryModel.solids(model),
         pose: { ...start, position: { ...start.position, y: start.position.y + lift } },
       };
     });

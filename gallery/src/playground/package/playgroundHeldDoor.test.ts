@@ -1,3 +1,5 @@
+import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
+import { GALLERY_CARS } from "../../scenes/data/GALLERY_CARS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
@@ -61,8 +63,10 @@ function door(hinge: IAutoMovieVector3): IAutoMovieMotionDefinition {
 }
 
 test("boarding holds the sedan at its cue while the driver door carries the handle", ({ onTestFinished }): void => {
-  const built: ReturnType<typeof AutoMovieArchetypeCar.create> =
-    AutoMovieArchetypeCar.create({ kind: "sedan" }, 42);
+  const declaration = AutoMovieArchetypeCar.create({
+    ...GALLERY_CARS.sedan, kind: "sedan", id: "car", location: playMovement.location,
+  }, 42);
+  const built = prepareGalleryModel(declaration);
   if (!built.success) assert.fail(built.errors[0]!.reason);
   const car = built.value;
   const hinge: IAutoMovieVector3 = car.affordance("driverDoor").frame.translation;
@@ -72,7 +76,7 @@ test("boarding holds the sedan at its cue while the driver door carries the hand
   };
   const compiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
-  const added = compiler.add(playMovement.supplied("car", car));
+  const added = compiler.add(declaration);
   if (!added.success) assert.fail(added.errors[0]!.reason);
   const compiled = compiler.motion.program(door(hinge));
   if (!compiled.success) assert.fail(compiled.errors[0]!.reason);

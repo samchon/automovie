@@ -54,7 +54,7 @@ export function playgroundFracture(
       const speed: number = 1 + (2 * random.float(site) - 1) * variation;
       return { x: x * speed, z: z * speed };
     }),
-  }), { roots: [playMovement.supplied(object.subject, model)] });
+  }), { roots: [model.declaration] });
   function context<Finding extends IAutoMovieError>(error: Finding): Finding {
     const location = { point: initial.position, ...error.location, subject: error.location?.subject ?? object.subject };
     return error.domain === "motion"

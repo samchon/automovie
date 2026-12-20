@@ -4,14 +4,12 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieError,
-  IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMoved,
   IAutoMovieMotionMovement,
   IAutoMovieMotionOutput,
   IAutoMovieMotionPerformance,
   IAutoMovieResult,
-  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 
 /**
@@ -72,13 +70,8 @@ export namespace playMovement {
     file: "gallery/src/playground/package/playMovement.ts", line: 29, column: 21,
   };
 
-  export function reference(id: string): IAutoMovieCompilerReference<"supplied-model"> {
-    return { type: "reference", target: "supplied-model", id, location };
-  }
-
-  export function supplied(id: string, model: IAutoMovieModel): IAutoMovieSuppliedModel {
-    const { id: _modelId, ...payload } = model;
-    return { type: "supplied-model", id, location, source: { type: "asset", model: payload } };
+  export function reference(id: string): IAutoMovieCompilerReference<"model"> {
+    return { type: "reference", target: "model", id, location };
   }
 
   /** The prepared plans of every displayed rig, a named source's first. */

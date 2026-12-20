@@ -1,7 +1,6 @@
 import { AutoMovieCoreEntity } from "@automovie/core";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeFish,
   AutoMovieArchetypeSnake,
 } from "@automovie/archetypes";
@@ -93,7 +92,7 @@ export function playgroundEntityLaw(
     rest?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ): playgroundEntityLaw.IPlan {
     const moved: ReturnType<typeof playMovement.rig> = playMovement.rig(movement, {
-      roots: [playMovement.supplied(object.subject, model)],
+      roots: [model.declaration],
     });
     return drawResult({
       ...moved,
@@ -255,7 +254,7 @@ export function playgroundEntityLaw(
 
 export namespace playgroundEntityLaw {
   /** Whether the placed model is a four-legged animal's, with its dimensions. */
-  export function quadruped(model: SceneArchetype.Model): model is AutoMovieArchetype<string, string> {
+  export function quadruped(model: SceneArchetype.Model): boolean {
     return SceneArchetype.physical(model) && model.dimensions.withersHeight !== undefined &&
       AutoMovieCoreEntity.fromModel(model).profile === "quadruped";
   }
@@ -356,7 +355,7 @@ type IQuadrupedInput = Pick<
 >;
 
 function quadruped(
-  animal: AutoMovieArchetype<string, string>,
+  animal: SceneArchetype.Model,
   subject: string,
   display: (movement: IAutoMovieMotionMovement) => playgroundEntityLaw.IPlan,
   declare: (input: IQuadrupedInput) => IAutoMovieMotionMovement,

@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { AutoMovieMotionHumanObject, AutoMovieMotionHumanPerformance } from "@automovie/motions";
@@ -85,8 +86,8 @@ test("the held chopsticks' pinch travel stays within its admitted interval at ev
     if (t < 0 || t > film.end) continue;
     const value: number = pinch(t);
     assert.ok(value >= 0 && value <= travel, `pinch ${value} at ${t} s`);
-    assert.ok(model.articulate({ pinch: value }).success, `the hinge refuses ${value} at ${t} s`);
+    assert.ok(prepareGalleryModel.pose(model, { pinch: value }).success, `the hinge refuses ${value} at ${t} s`);
   }
   // The rounding the opening once ended on is the travel the hinge refuses.
-  assert.strictEqual(model.articulate({ pinch: -2.842170943040401e-14 }).success, false);
+  assert.strictEqual(prepareGalleryModel.pose(model, { pinch: -2.842170943040401e-14 }).success, false);
 });

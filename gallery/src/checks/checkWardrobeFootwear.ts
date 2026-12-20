@@ -1,3 +1,4 @@
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
@@ -151,5 +152,5 @@ function shapes(composition: IPlaygroundComposition): readonly IAutoMoviePhysica
   assert(object, "the wardrobe has its shoe");
   const model: SceneArchetype.Model = SceneArchetype.model(object);
   assert(SceneArchetype.physical(model), "the shoe has physical shapes");
-  return model.shapes();
+  return prepareGalleryModel.solids(model);
 }
