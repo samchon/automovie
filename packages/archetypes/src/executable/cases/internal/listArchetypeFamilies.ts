@@ -117,6 +117,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeExerciseBike: GYM_INPUTS.bike,
   AutoMovieArchetypeRowingMachine: GYM_INPUTS.rower,
   AutoMovieArchetypeJumpRope: { mass: 0.15 },
+  AutoMovieArchetypeStillRings: GYM_INPUTS.rings,
   AutoMovieArchetypeRack: GYM_INPUTS.rack,
   AutoMovieArchetypeBench: GYM_INPUTS.bench,
   AutoMovieArchetypeBarbell: GYM_INPUTS.barbell,

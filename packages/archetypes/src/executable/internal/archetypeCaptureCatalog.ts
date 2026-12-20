@@ -417,9 +417,9 @@ export function archetypeCaptureCatalog(): Readonly<
         beam: AutoMovieArchetypeBalanceBeam.create(),
       }),
     "still-rings": (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ rings: AutoMovieArchetypeStillRings.create() }),
+      createStillArchetypeCaptureSubject({ rings: AutoMovieArchetypeStillRings.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 420, column: 51 },  ...GYM_INPUTS.rings }, 1) }),
       "still-rings-posed": (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        rings: { declaration: AutoMovieArchetypeStillRings.create(), state: { leftPivot: [-15], rightPivot: [30] } },
+        rings: { declaration: AutoMovieArchetypeStillRings.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 422, column: 31 },  ...GYM_INPUTS.rings }, 1), state: { leftPivot: [-15], rightPivot: [30] } },
       }),
     "uneven-bars": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({

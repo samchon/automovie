@@ -6,6 +6,7 @@ export const GYM_INPUTS = {
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   kettlebell: { kind: "competition", diameter: 0.21, window: 0.12 },
+  rings: { mass: 147, ringMass: 0.3, strapMass: 0.15, cableMass: 0.3 },
   parallel: {
     parallelBars: { kind: "parallelBars", spacing: 0.5, upright: 0.025, mass: 150 },
     dipStation: {

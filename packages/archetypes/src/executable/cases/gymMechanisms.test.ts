@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -98,5 +99,35 @@ test("FIG rail height refers to the upper edge and the oval section clears both 
     near(archetypeExtent(reader, "x", rail).size, 0.04);
     for (const end of ["front", "back"])
       near(archetypeExtent(reader, "y", [`upright-${side}-${end}`]).high, vertical.low);
+  }
+});
+
+test("the left suspension swings without carrying the other ring or the beam", () => {
+  const declaration = AutoMovieArchetypeStillRings.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 106, column: 23 },
+    ...GYM_INPUTS.rings, innerHeight: 2.9, diameter: 0.028, suspension: 3, spacing: 0.5,
+  }, 1);
+  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const { model } = publication;
+  near(model.properties!.mass, 147);
+  for (const side of ["left", "right"]) {
+    near(model.masses[`${side}-ring`]!, 0.3);
+    near(model.masses[`${side}-strap`]!, 0.15);
+    near(model.masses[`${side}-cable`]!, 0.3);
+  }
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    tables: ["pose"], sites: ["leftPivot", "leftGrip", "rightGrip"],
+  }));
+  const rest = contacts(reader, {});
+  near(rest("leftPivot").translation.y, 5.9);
+  near(rest("leftGrip").translation.y, 2.886);
+  near(rest("leftGrip").translation.x, 0.25);
+  near(rest("rightGrip").translation.x, -0.25);
+  for (const angle of [-30, 30]) {
+    const moved = contacts(reader, { leftPivot: [angle] });
+    assert.deepEqual(moved("rightGrip"), rest("rightGrip"));
+    const grip = moved("leftGrip").translation;
+    near(grip.x, 0.25);
+    near(grip.y, 5.9 - 3.014 * Math.sqrt(3) / 2);
+    near(grip.z, angle > 0 ? -1.507 : 1.507);
   }
 });

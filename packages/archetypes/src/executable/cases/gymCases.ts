@@ -585,7 +585,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-still-rings": {
-    create: () => AutoMovieArchetypeStillRings.create({}, 1),
+    create: () => AutoMovieArchetypeStillRings.create({ location: { file: "src/executable/cases/gymCases.ts", line: 588, column: 19 },  ...GYM_INPUTS.rings }, 1),
     promises: [
       FLOOR,
       {
