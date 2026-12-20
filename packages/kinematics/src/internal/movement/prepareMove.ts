@@ -29,8 +29,9 @@ export function prepareMove(profile: Profile, offset: number): IEntityClock.IMov
   // Ruckig 14c9814f position_second_step1.cpp:11-61, zero endpoint rates.
   const { acceleration } = profile;
   if (!(acceleration > 0 && Number.isFinite(acceleration))) return null;
-  const peak = Math.min(profile.rate, Math.sqrt(distance * acceleration));
+  const peak = Math.min(profile.rate, Math.sqrt(distance) * Math.sqrt(acceleration));
   const ramp = peak / acceleration;
   const end = distance === 0 ? start : start + ramp + distance / peak;
-  return Number.isFinite(end) ? { start, end, from, to, shape: { type, ramp, peak } } : null;
+  return Number.isFinite(end) && (distance === 0 || (peak > 0 && ramp > 0 && end > start))
+    ? { start, end, from, to, shape: { type, ramp, peak } } : null;
 }

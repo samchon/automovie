@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometrySpatialPath,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -10,8 +12,6 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import { aimLimbPlane } from "../limb-ik/aimLimbPlane";
-import { prepareSpatialPath } from "../spatial-path/prepareSpatialPath";
 import type { IEntityClock } from "./IEntityClock";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { sampleMove } from "./sampleMove";
@@ -29,9 +29,10 @@ export function bindEntity(
   const entity = model ? structuredClone(model) : undefined;
   const rig = entity ? prepareEntityRig(entity, new Set(channels.map((row) => row.link))) : null;
   if ((entity || channels.length) && !rig) return null;
-  const path = course?.type === "path" ? prepareSpatialPath(course.path) : null;
+  const path = course?.type === "path" ? AutoMovieGeometrySpatialPath.prepare(course.path) : null;
   if (course?.type === "path") {
-    if (!path || (course.span !== undefined && !(course.span > 0))) return null;
+    if (!path || (course.span !== undefined && !(course.span > 0 &&
+      (course.path.closed ? course.span < path.length : course.span <= path.length)))) return null;
     const positions = "from" in course.run ? [course.run.from, course.run.to] : course.run.map((mark) => mark.distance);
     if (positions.some((x) => x < (course.path.closed ? 0 : course.span ?? 0) || x > path.length)) return null;
   }
@@ -42,8 +43,14 @@ export function bindEntity(
     if (clock.path) return sampleMove(clock.path, t).value;
     if (course?.type !== "path" || "from" in course.run) return 0;
     const marks = course.run;
-    const i = marks.findIndex((mark) => mark.time > t);
-    if (i < 0) return marks[marks.length - 1]!.distance;
+    let i: number = 0;
+    let high: number = marks.length;
+    while (i < high) {
+      const mid: number = Math.floor((i + high) / 2);
+      if (marks[mid]!.time <= t) i = mid + 1;
+      else high = mid;
+    }
+    if (i === marks.length) return marks[i - 1]!.distance;
     if (!i) return marks[0]!.distance;
     const a = marks[i - 1]!;
     const b = marks[i]!;
@@ -63,7 +70,7 @@ export function bindEntity(
         const tail = path.at(behind < 0 ? behind + path.length : behind);
         const forward = V.normalize(V.subtract(frame.position, tail.position));
         const up = { ...zero, y: 1 };
-        frame.rotation = aimLimbPlane({ ...zero, z: 1 }, up, forward, Q.rotateVector(frame.rotation, up), 0);
+        frame.rotation = Rotation.aimPlane({ ...zero, z: 1 }, up, forward, Q.rotateVector(frame.rotation, up), 0);
       }
       return course.mount ? Rigid.prepareCompose(frame)(course.mount) : frame;
     }
@@ -89,11 +96,10 @@ export function bindEntity(
     const limits = new Set([start, ...channels.flatMap((channel) =>
       channel.moves.flatMap((move) => [move.start, move.end]))]);
     if (Number.isFinite(end)) limits.add(end);
-    for (const t of limits) if (!rig.resolve(values(limit(t)))) return null;
+    for (const t of limits) if (!rig.admits(pose(t))) return null;
   }
   function pose(time: number): Pose {
     const travels = values(limit(time));
-    if (rig && !rig.resolve(travels)) throw new RangeError("Joint position violates its admitted domain.");
     return { root: root(time), links: {}, travels: { ...travels } };
   }
   return {
