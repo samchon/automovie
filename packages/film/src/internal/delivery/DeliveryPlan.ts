@@ -9,6 +9,7 @@ import { measureDelivery } from "./measureDelivery";
 export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
   public readonly type = "plan";
   public readonly expected: IAutoMovieFilmDeliveryPlan.IContent;
+  public readonly outcomes: readonly IAutoMovieExportOutcome[];
   public readonly segments: readonly IAutoMovieFilmDeliveryPlan.ISegment[];
   public readonly reservations: readonly IAutoMovieFilmDeliveryPlan.IReservation[];
   private captures: readonly IDeliveryCapture[] | null;
@@ -19,10 +20,12 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     private readonly owner: object,
     captures: readonly IDeliveryCapture[],
     resources: readonly IAutoMovieFilmDeliveryPlan.IResource[],
-    private readonly outcomes: readonly IAutoMovieExportOutcome[],
+    private readonly prior: readonly IAutoMovieExportOutcome[],
     private readonly policy: Pick<IAutoMovieExportOptions, "allow" | "budgets">,
     digest: (content: IAutoMovieFilmDeliveryPlan.IContent) => string,
+    projected: readonly IAutoMovieExportOutcome[] = [],
   ) {
+    this.outcomes = structuredClone(projected);
     this.captures = captures;
     this.expected = structuredClone({ resources, channels: captures.flatMap((capture: IDeliveryCapture) => capture.channels) });
     this.fingerprint = digest(this.expected);
@@ -53,7 +56,7 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     this.release();
     if (digest(this.expected) !== this.fingerprint || this.expected === decoded)
       return deliveryFailure("The source reference changed or was passed back as decoded evidence.");
-    return measureDelivery(this.expected, decoded, captures, this.policy, this.outcomes);
+    return measureDelivery(this.expected, decoded, captures, this.policy, this.prior);
   }
 
   public release(): void {

@@ -10,6 +10,7 @@ import type { IDeliverySpan } from "./IDeliverySpan";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
+import { measureDelivery } from "./measureDelivery";
 import { staticDelivery } from "./staticDelivery";
 
 export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IAutoMovieFilmFrameClock, owner: object):
@@ -83,8 +84,19 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       captures.push(captured.value);
     }
     if (used !== bindings.length || (!used && !resources.length)) return deliveryFailure("Unmatched or empty delivery bindings.");
+    const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
+    const narrowed: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
+    for (const capture of captures)
+      for (const channel of capture.channels) {
+        channels.push(channel);
+        narrowed.push(capture.snapshot ? channel : { ...channel, times: channel.times.map(Math.fround),
+          values: channel.values.map((row): number[] => row.map(Math.fround)) });
+      }
+    const measured: ReturnType<typeof measureDelivery> = measureDelivery({ resources, channels },
+      { resources, channels: narrowed }, captures, options, outcomes);
+    if (!measured.success) return measured;
     const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, structuredClone(outcomes),
-      structuredClone({ budgets: options.budgets, allow: options.allow }), digest);
+      structuredClone({ budgets: options.budgets, allow: options.allow }), digest, measured.value.outcomes);
     return { success: true, value: plan };
   }
   return {

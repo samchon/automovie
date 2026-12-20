@@ -45,7 +45,8 @@ export function deliverySpans(
       if (!(origin >= 0 && rate > 0 && Number.isFinite(origin + localEnd * rate))) return null;
       spans.push({ entryId: String(shot.origin), clip, output: [start, end], source: [
         origin + localStart * rate, origin + localEnd * rate,
-      ], origin: start, localStart, localEnd });
+      ], origin: start, localStart, localEnd, aspect: shot.aspectRatio,
+        scene: generation.scenes.find((item): boolean => item.id === segment.scene) });
     }
     if (next !== limit) return null;
   } else {
@@ -53,6 +54,10 @@ export function deliverySpans(
     if (request.type === "model" ? !generation.models.some((model): boolean => model.id === id) :
       !generation.scenes.some((scene): boolean => scene.id === id)) return null;
     const evaluation: typeof request.evaluation = request.evaluation;
+    const optics: Pick<IDeliverySpan, "scene" | "aspect"> = request.type === "model" ? {} : {
+      scene: generation.scenes.find((item): boolean => item.id === id),
+      aspect: request.type === "scene" ? request.aspectRatio : undefined,
+    };
     if (evaluation.type === "rest") spans.push({
       entryId: id, clip: null, output: [0, 0], source: null, origin: 0, localStart: 0, localEnd: 0,
     });
@@ -60,11 +65,11 @@ export function deliverySpans(
       const clip: IAutoMovieExportSource.IClip | undefined = clips.get(evaluation.clip);
       const t: number = evaluation.seconds;
       if (!clip || !(t >= 0 && t <= clip.duration)) return null;
-      spans.push({ entryId: clip.id, clip, output: [t, t], source: null, origin: t, localStart: t, localEnd: t });
+      spans.push({ ...optics, entryId: clip.id, clip, output: [t, t], source: null, origin: t, localStart: t, localEnd: t });
     } else for (const item of evaluation.clips) {
       const clip: IAutoMovieExportSource.IClip | undefined = clips.get(item.id);
       if (!clip || !(item.start >= 0 && item.start < item.end && item.end <= clip.duration)) return null;
-      spans.push({ entryId: item.name ?? item.id, clip, output: [item.start, item.end], source: null,
+      spans.push({ ...optics, entryId: item.name ?? item.id, clip, output: [item.start, item.end], source: null,
         origin: item.start, localStart: item.start, localEnd: item.end });
     }
   }

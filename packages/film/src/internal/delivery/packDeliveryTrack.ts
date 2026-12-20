@@ -1,0 +1,73 @@
+import type { IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+
+import { trackResidual } from "./trackResidual";
+
+// glTF f6925ecaa292 Specification.adoc:3400–3484. Endpoint derivatives
+// outside the selected interval are unused. Preserve encodeGltfTrack's
+// convex-control scale test and its signed source and encoded arc test.
+export function packDeliveryTrack(
+  track: IAutoMovieExportSource.IChannel,
+  binding: IAutoMovieFilmDeliveryPlan.IBinding,
+  keys: readonly number[],
+  read: (time: number) => Float64Array,
+  reserve: (bytes: number, samples: number) => boolean,
+  editorial: boolean,
+): IAutoMovieFilmDeliveryPlan.IChannel[] | null {
+  const interpolation: IAutoMovieFilmDeliveryPlan.IStream["interpolation"] = keys.length === 1 ? "STEP" :
+    track.interpolation === "sampled" ? "LINEAR" : track.interpolation;
+  const times: number[] = [];
+  const values: number[][] = [];
+  for (const [i, t] of keys.entries()) {
+    const tuple: Float64Array = read(t);
+    const relative: number = t - keys[0]!;
+    const encoded: number = Math.fround(relative);
+    const previous: number[] | undefined = values[i - 1];
+    if (encoded !== relative && interpolation !== "LINEAR") {
+      if (editorial && interpolation === "STEP" && previous && i === keys.length - 1 &&
+        trackResidual(track.path, tuple, previous) === 0) continue;
+      return null;
+    }
+    if (!(Number.isFinite(encoded) && (i === 0 || encoded > Math.fround(times[i - 1]!)))) return null;
+    times.push(relative);
+    const cubic: boolean = interpolation === "CUBICSPLINE";
+    if (!reserve((1 + tuple.length * (cubic ? 3 : 1)) * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
+    if (cubic) {
+      if (!track.derivative || !tuple.every((v): boolean => v === Math.fround(v))) return null;
+      const data: number[] = new Array<number>(tuple.length * 3).fill(0);
+      for (const [k, v] of tuple.entries()) data[tuple.length + k] = v;
+      for (const sign of [-1, 1]) {
+        const neighbor: number | undefined = keys[i + sign];
+        if (neighbor === undefined) continue;
+        if (!reserve(0, 1)) return null;
+        const rate: ArrayLike<number> = track.derivative(t, sign < 0 ? "before" : "after");
+        if (rate.length !== tuple.length) return null;
+        for (let j: number = 0; j < rate.length; ++j) {
+          const value: number = rate[j]!;
+          if (!Number.isFinite(value) || value !== Math.fround(value) ||
+            (track.path === "scale" && !(tuple[j]! + (neighbor - t) * value / 3 > 0))) return null;
+          data[(sign + 1) * tuple.length + j] = value;
+        }
+      }
+      values.push(data);
+      continue;
+    }
+    const row: number[] = Array.from(tuple);
+    if (track.path === "rotation" && previous) {
+      let source: number = 0;
+      let target: number = 0;
+      for (let j: number = 0; j < 4; ++j) {
+        source += previous[j]! * row[j]!;
+        target += Math.fround(previous[j]!) * Math.fround(row[j]!);
+      }
+      if (interpolation !== "STEP" && (!source || !target || (source < 0) !== (target < 0))) return null;
+      if (target < 0) for (let j: number = 0; j < 4; ++j) row[j] = -row[j]!;
+    }
+    values.push(row);
+  }
+  if (track.path !== "coneAngle" || binding.type !== "pointer") return [{ ...binding, interpolation, times, values }];
+  const prefix: string = binding.pointer.slice(1, -"outerConeAngle".length);
+  return [
+    { ...binding, interpolation, times, values: values.map(([outer]): number[] => [outer!]) },
+    { ...binding, interpolation, times, pointer: `/${prefix}innerConeAngle`, values: values.map(([, inner]): number[] => [inner!]) },
+  ];
+}

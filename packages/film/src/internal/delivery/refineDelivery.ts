@@ -1,53 +1,63 @@
-import type { IAutoMovieExportOptions, IAutoMovieExportSource } from "@automovie/interface";
+import type { IAutoMovieExportError } from "@automovie/interface";
 
-import { linearTuple } from "./linearTuple";
-import { trackMetric } from "./trackMetric";
-import { trackResidual } from "./trackResidual";
+import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { deliveryTrackError } from "./deliveryTrackError";
+import { refineDeliveryTrack } from "./refineDeliveryTrack";
+import { shareDeliveryRefinement } from "./shareDeliveryRefinement";
 
-// The quarter probes used by the exchange animation corpus expose a curve
-// crossing its chord at the midpoint. This establishes a sampled maximum only.
 export function refineDelivery(
-  tracks: readonly IAutoMovieExportSource.IChannel[],
-  mandatory: readonly number[],
-  keys: Map<number, readonly Float64Array[]>,
-  options: Omit<IAutoMovieExportOptions, "revision">,
+  name: string,
+  start: number,
+  tracks: readonly IDeliveryTrack[],
+  cuts: readonly number[],
   sample: (time: number) => readonly Float64Array[] | null,
-): boolean {
-  const sampled: [number, number][] = [];
-  for (const [index, track] of tracks.entries()) {
-    if (track.interpolation !== "sampled") continue;
-    const budget: IAutoMovieExportOptions.IBudget | undefined = options.budgets.find((item): boolean =>
-      item.feature === "animation" && item.metric === trackMetric(track.path));
-    if (!budget || budget.coverage !== "sampled" || !(budget.maximum >= 0 && Number.isFinite(budget.maximum))) return false;
-    sampled.push([index, budget.maximum]);
-  }
-  if (!sampled.length) return true;
-  const stack: [number, number, number][] = [];
-  for (let i: number = 1; i < mandatory.length; ++i) {
-    const a: number = mandatory[i - 1]!;
-    const b: number = mandatory[i]!;
-    stack.push([a, a + (b - a) / 2, b]);
-  }
-  while (stack.length) {
-    const [a, m, b] = stack.pop()!;
-    const first: number = a + (b - a) / 4;
-    const last: number = a + 0.75 * (b - a);
-    if (!(a < first && first < m && m < last && last < b)) return false;
-    let split: boolean = false;
-    for (const time of [first, m, last]) {
-      const observation: readonly Float64Array[] | null = sample(time);
-      if (!observation) return false;
-      for (const [index, tolerance] of sampled) {
-        const property: string = tracks[index]!.path;
-        const chord: number[] = linearTuple(property, keys.get(a)![index]!, keys.get(b)![index]!, (time - a) / (b - a));
-        if (!(trackResidual(property, observation[index]!, chord) <= tolerance)) split = true;
-      }
+): IAutoMovieExportError | null {
+  const adaptive: IDeliveryTrack[] = tracks.filter((track): boolean => track.channel.interpolation === "sampled");
+  if (!adaptive.length) return null;
+  const slots: number[] = adaptive.map((track): number => tracks.indexOf(track));
+  const samples: Map<number, number[][]> = new Map();
+  function read(slot: number, time: number): number[] | IAutoMovieExportError {
+    let rows: number[][] | undefined = samples.get(time);
+    if (!rows) {
+      const frame: readonly Float64Array[] | null = sample(time);
+      if (!frame) return deliveryTrackError("capacity", "limits.samples", time, "A complete probe",
+        "Unable to retain the source pose.", "Check the source evaluator and its budgets.");
+      rows = slots.map((index: number): number[] => Array.from(frame[index]!));
+      samples.set(time, rows);
     }
-    if (!split) continue;
-    const pivot: readonly Float64Array[] | null = sample(m);
-    if (!pivot) return false;
-    keys.set(m, pivot);
-    stack.push([m, last, b], [a, first, m]);
+    return rows[slot]!;
   }
-  return true;
+  const splits: Map<number, Map<number, number>> = new Map();
+  const foreign: boolean = adaptive.some((track): boolean => track.keys.size < cuts.length);
+  let extended: boolean = false;
+  function split(left: number, right: number, middle: number): void {
+    const ends: Map<number, number> = splits.get(left) ?? new Map();
+    if (ends.has(right)) return;
+    ends.set(right, middle);
+    splits.set(left, ends);
+    extended = true;
+  }
+  for (const [slot, track] of adaptive.entries()) {
+    const error: IAutoMovieExportError | null = refineDeliveryTrack(track, start, track.tolerance!,
+      (time: number) => read(slot, time), name, adaptive.length > 1 ? split : undefined, undefined,
+      track.keys.size < cuts.length ? cuts : undefined);
+    if (error) return error;
+  }
+  let dirty: Set<number> | undefined;
+  while (splits.size || foreign) {
+    extended = false;
+    const changed: Set<number> = new Set();
+    const before: number = samples.size;
+    const error: IAutoMovieExportError | null = shareDeliveryRefinement(adaptive, start, samples, splits,
+      foreign ? cuts : [], (slot, interval): IAutoMovieExportError | null => {
+        changed.add(slot);
+        if (interval[3]) split(interval[0], interval[2], interval[1]);
+        const track: IDeliveryTrack = adaptive[slot]!;
+        return refineDeliveryTrack(track, start, track.tolerance!, (t: number) => read(slot, t), name, split, interval);
+      }, dirty);
+    if (error) return error;
+    if (!changed.size) break;
+    dirty = !extended && before === samples.size ? changed : undefined;
+  }
+  return null;
 }

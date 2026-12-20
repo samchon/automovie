@@ -4,10 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeliveryCapture } from "./IDeliveryCapture";
-import { decodeTuple } from "./decodeTuple";
+import { measureDeliveryTrack } from "./measureDeliveryTrack";
 import { deliveryFailure } from "./deliveryFailure";
-import { trackMetric } from "./trackMetric";
-import { trackResidual } from "./trackResidual";
+import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
 
 export function measureDelivery(
   expected: IAutoMovieFilmDeliveryPlan.IContent,
@@ -64,53 +63,57 @@ export function measureDelivery(
   }
   let slot: number = 0;
   for (const capture of captures) {
-    for (const [j, reference] of capture.channels.entries()) {
-      const channel: IAutoMovieFilmDeliveryPlan.IChannel = actual.channels[slot++]!;
-      if (reference.entryId !== channel.entryId || reference.type !== channel.type ||
-        !same(reference.path, channel.path) || reference.pointer !== channel.pointer ||
-        reference.node !== channel.node || reference.interpolation !== channel.interpolation ||
-        (reference.type === "node" && (channel.type !== "node" || reference.property !== channel.property)) ||
-        reference.times.length !== channel.times.length || channel.values.length !== channel.times.length)
-        return deliveryFailure("The decoded track has a different target, interpolation or shape.", reference.path);
-      const property: string = reference.path[reference.path.length - 1]!;
-      let timing: number = 0;
-      let timingAt: number = 0;
-      let unchanged: boolean = true;
-      for (const [i, t] of channel.times.entries()) {
-        const knot: number = reference.times[i]!;
-        const row: readonly number[] = channel.values[i]!;
-        if (!(t >= 0 && Number.isFinite(t) && (i === 0 || t > channel.times[i - 1]!)) ||
-          (t !== knot && (channel.interpolation !== "LINEAR" || t !== Math.fround(knot))) ||
-          row.length !== reference.values[i]!.length || !row.every(Number.isFinite))
-          return deliveryFailure("An encoded knot is missing, invalid or displaced.", [...reference.path, i]);
-        if (Math.abs(t - knot) > timing) {
-          timing = Math.abs(t - knot);
-          timingAt = i;
+    const rotations: Map<number, number> = new Map();
+    let stream: number = 0;
+    for (const [i, law] of capture.laws.entries()) {
+      const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
+      for (let k: number = 0; k < (law.path === "coneAngle" ? 2 : 1); ++k) {
+        const reference: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[stream++]!;
+        const channel: IAutoMovieFilmDeliveryPlan.IChannel = actual.channels[slot++]!;
+        if (reference.entryId !== channel.entryId || reference.type !== channel.type ||
+          !same(reference.path, channel.path) || reference.pointer !== channel.pointer ||
+          reference.node !== channel.node || reference.interpolation !== channel.interpolation ||
+          (reference.type === "node" && (channel.type !== "node" || reference.property !== channel.property)) ||
+          reference.times.length !== channel.times.length || channel.values.length !== channel.times.length)
+          return deliveryFailure("The decoded track has a different target, interpolation or shape.", reference.path);
+        for (const [j, t] of channel.times.entries()) {
+          const knot: number = reference.times[j]!;
+          const row: readonly number[] = channel.values[j]!;
+          if (!(t >= 0 && Number.isFinite(t) && (j === 0 || t > channel.times[j - 1]!)) ||
+            t !== (capture.snapshot ? knot : Math.fround(knot)) ||
+            row.length !== reference.values[j]!.length || !row.every(Number.isFinite))
+            return deliveryFailure("An encoded knot is missing, invalid or displaced.", [...reference.path, j]);
+          for (const [axis, value] of row.entries()) {
+            const original: number = reference.values[j]![axis]!;
+            if (value !== (capture.snapshot ? original : Math.fround(original)))
+              return deliveryFailure("A channel tuple differs from its source.", [...reference.path, j, axis]);
+          }
         }
-        for (const [k, value] of row.entries()) {
-          if (value === reference.values[i]![k]) continue;
-          if (value !== Math.fround(reference.values[i]![k]!))
-            return deliveryFailure("A channel tuple differs from its source.", [...reference.path, i, k]);
-          unchanged = false;
-        }
+        channels.push(channel);
       }
-      if (timing && !record("timing", "time-s", reference.path, timing, String(timingAt), timing))
-        return deliveryFailure("Encoded timing exceeds the permitted displacement.", reference.path);
-      let maximum: number = 0;
-      let witness: number = 0;
-      for (const [i, probe] of capture.segment.probes.entries()) {
-        const tuple: readonly number[] = decodeTuple(channel, capture.offsets[i]!, probe.side);
-        const residual: number = trackResidual(property, capture.rows[i]![j]!, tuple);
-        if (!Number.isFinite(residual)) return deliveryFailure("The decoded sample is not finite.", reference.path);
-        if (residual > maximum) {
-          maximum = residual;
-          witness = probe.second;
-        }
+      const first: number = outcomes.length;
+      if (!measureDeliveryTrack(capture, i, channels, outcomes))
+        return deliveryFailure("A source observation contradicts its track.", channels[0]!.path);
+      if (channels[0]!.type === "node" && law.path === "rotation" && !capture.snapshot)
+        rotations.set(channels[0]!.node, outcomes.length - 1);
+      for (let j: number = first; j < outcomes.length; ++j) {
+        const outcome: IAutoMovieExportOutcome = outcomes[j]!;
+        const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
+        if (evidence.type !== "measured" || !Number.isFinite(evidence.maximum))
+          return deliveryFailure("The decoded sample is not finite.", outcome.source);
+        const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
+          item.feature === outcome.feature && item.metric === evidence.metric);
+        if (budget && (evidence.maximum > budget.maximum || (budget.coverage === "continuous" &&
+          (evidence.bound === null || evidence.bound > budget.maximum))))
+          return deliveryFailure("The track exceeds the requested coverage or budget.", outcome.source);
+        if (outcome.status !== "preserved" && !policy.allow.some((item): boolean => item.feature === outcome.feature &&
+          item.loss === outcome.status && (!item.source || same(item.source, outcome.source))))
+          return deliveryFailure("The track has no matching loss grant.", outcome.source);
       }
-      const bound: number | null = unchanged && !timing && !maximum && !capture.sampled.includes(j) ? 0 : null;
-      if (!record("animation", trackMetric(property), reference.path, maximum, String(witness), bound))
-        return deliveryFailure("Decoded animation exceeds the requested coverage or budget.", reference.path);
     }
+    const document: string = capture.segment.source ? capture.segment.entryId : captures[0]!.segment.entryId;
+    if (rotations.size && !reportDeliveryDisplacement(expected.resources, document, capture, rotations, outcomes))
+      return deliveryFailure("A rotation cannot be scoped to a finite descendant reach.");
   }
   return { success: true, value: { type: "accepted", outcomes, losses: [] } };
 }
