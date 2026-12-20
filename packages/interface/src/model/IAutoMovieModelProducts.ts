@@ -369,8 +369,18 @@ export namespace IAutoMovieModelProducts {
   }
 
   export interface IBindJoint {
+    /** Joint addressed by this skin palette entry. */
     readonly joint: AutoMovieSkinJoint;
+    /**
+     * Anatomical pivot on the shared skeleton. Preserve its measured offset
+     * when several pivots follow one motion channel, as the toes do.
+     */
     readonly pivot: AutoMovieHumanJointName;
+    /**
+     * Map a point in the bound mesh's model space to this joint's local
+     * space, in metres. Invert the joint-to-model transform at binding,
+     * before pose, scene placement or display reflection.
+     */
     readonly inverseBind: IAutoMovieRigidTransform;
   }
 
