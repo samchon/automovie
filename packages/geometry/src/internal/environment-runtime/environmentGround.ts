@@ -13,7 +13,8 @@ export function environmentGround(
 ): (point: IAutoMovieEnvironmentGround.IPoint) => IAutoMovieEnvironmentGround | null {
   const readers = patches.filter((patch) => spaces.has(patch.support.spaceId)).map((patch) => ({
     ...patch, contains: prepareSurfaceContainsPoint(patch.support.boundary),
-    holes: patch.support.holes.map(prepareSurfaceContainsPoint), ground: prepareGroundRule(patch.rule),
+    holes: patch.support.holes.map((ring) => prepareSurfaceContainsPoint(ring, false)),
+    ground: prepareGroundRule(patch.rule),
   }));
   return (point: IAutoMovieEnvironmentGround.IPoint): IAutoMovieEnvironmentGround | null => {
     const { spaceId, surfaceId, x, z } = point;
@@ -40,7 +41,8 @@ export function environmentGround(
     if (!hits.length) return null;
     const finished = hits.filter((r) => r.finish);
     const owners = finished.length ? finished : hits;
-    if (owners.length > 1 && owners.some((r) => r.support.material !== owners[0]!.support.material))
+    if (owners.some((r) => r.support.material !== owners[0]!.support.material ||
+      r.support.acoustic !== owners[0]!.support.acoustic))
       throw new RangeError("Ambiguous ground finish");
     const { support } = owners[0]!;
     const facets: IAutoMovieEnvironmentGround.IFacet[] = [];
@@ -72,7 +74,7 @@ export function environmentGround(
     const first = facets[0];
     if (!first) throw new RangeError("Point outside the heightfield samples");
     return { spaceId, surfaceId: support.surfaceId, height: highest, material: support.material,
-      availableStart: support.availableStart, facets,
+      acoustic: support.acoustic, availableStart: support.availableStart, facets,
       risePerX: facets.every((f) => f.risePerX === first.risePerX) ? first.risePerX : null,
       risePerZ: facets.every((f) => f.risePerZ === first.risePerZ) ? first.risePerZ : null };
   };

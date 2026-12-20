@@ -9,7 +9,10 @@ import { test } from "vitest";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { environmentFrame } from "./environmentFrame";
+import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
+import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
 import { firstBlock } from "./firstBlock";
 import { walkableRegions } from "./walkableRegions";
@@ -44,9 +47,25 @@ test("a later literal anchor places a block while layer samples distinguish hole
   ]);
   assert.ok(land?.success && land.value && hole?.success && hole.value === null && missing && !missing.success);
   assert.equal(land.value.height, 1.3125);
+  assert.equal(land.value.acoustic, "stone");
+  const rim = reader.batch([{ spaceId, x: 1, z: 1.5 }])[0];
+  assert.ok(rim?.success && rim.value?.height === 1.25);
   assert.equal(land.value.risePerX, 0.25);
   assert.equal(walkableRegions(state, spaceId, { height: 1, radius: 3 }).regions.length, 0);
   assert.throws(() => environmentReader(state, { spaces: [], anchors: [["a", "b", "amenities", "spot"]] }));
+});
+
+test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {
+  const point = { spaceId: "floor", x: 0.1, z: 0.1 };
+  const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const wood = environmentPatch("house", "floor", { id: "wood", kind: "floor", polygon,
+    material: "wood", anchor: polygon[0]! }, environmentFrame(), true);
+  const rug = environmentPatch("house", "floor", { id: "rug", kind: "floor", polygon,
+    material: "wood", acoustic: "soft", anchor: polygon[0]! }, environmentFrame(), true);
+  const spaces: Set<string> = new Set(["floor"]);
+  assert.equal(environmentGround([wood], spaces)(point)?.acoustic, "wood");
+  assert.equal(environmentGround([rug], spaces)(point)?.acoustic, "soft");
+  assert.throws(() => environmentGround([wood, rug], spaces)(point), /Ambiguous/);
 });
 
 test("the world index keeps both touching solids in declaration order", (): void => {

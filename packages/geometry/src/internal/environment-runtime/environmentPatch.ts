@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { acousticClass } from "../family/acousticClass";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -13,6 +14,8 @@ export function environmentPatch(
   walkable: boolean, finish: boolean = false,
 ): IEnvironmentState.IPatch {
   const { rotation, position } = frame;
+  if (surface.height ? surface.anchor || surface.rampTo : !surface.anchor)
+    throw new RangeError("Supply one height rule or an anchor with optional ramp");
   if (rotation.x || rotation.z) throw new RangeError(`Space ${spaceId} leans away from the vertical`);
   const world = preparePoint(frame);
   let rule: IAutoMovieHeightRule;
@@ -33,6 +36,7 @@ export function environmentPatch(
     const dx: number = end.x - anchor.x;
     const dz: number = end.z - anchor.z;
     const span: number = dx * dx + dz * dz;
+    if (surface.rampTo && !(span >= 1e-9)) throw new RangeError("Ramp anchors are too close");
     const ratio: number = span ? (end.y - anchor.y) / span : 0;
     const sx: number = surface.height?.kind === "plane" ? surface.height.slopeX : surface.height ? 0 : dx * ratio;
     const sz: number = surface.height?.kind === "plane" ? surface.height.slopeZ : surface.height ? 0 : dz * ratio;
@@ -50,6 +54,7 @@ export function environmentPatch(
   const support: IAutoMovieEnvironmentSupport = {
     entryId, spaceId, surfaceId: entryId + "/" + surface.id, kind: surface.kind,
     material: surface.material ?? null, availableStart: surface.availableStart ?? null,
+    acoustic: surface.acoustic ?? acousticClass(surface.material) ?? null,
     boundary: surface.polygon.map(lift), holes: (surface.holes ?? []).map((ring) => ring.map(lift)),
   };
   return { rule, support, walkable, finish };

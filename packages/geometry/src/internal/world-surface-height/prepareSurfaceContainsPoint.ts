@@ -18,11 +18,13 @@ import { SURFACE_EDGE_TOLERANCE } from "./SURFACE_EDGE_TOLERANCE";
  * simple ring and arbitrary for a self-crossing one, and an empty ring contains
  * nothing. Height is not consulted.
  * Parameter polygon: World surface footprint in XZ.
+ * Parameter includeBoundary: False for a hole, whose rim still bears weight.
  * Returns: A reader of whether a plan position in world metres is inside or on
  * the footprint.
  */
 export function prepareSurfaceContainsPoint(
   polygon: readonly IAutoMovieGroundQueryPoint[],
+  includeBoundary: boolean = true,
 ): (point: IAutoMovieGroundQueryPoint) => boolean {
   const edges: readonly ISurfaceFootprintEdge[] = polygon.map(
     (
@@ -48,7 +50,7 @@ export function prepareSurfaceContainsPoint(
         Math.hypot(point.x - nearest.x, point.z - nearest.z) <=
         SURFACE_EDGE_TOLERANCE
       )
-        return true;
+        return includeBoundary;
     }
     let inside: boolean = false;
     for (const { current, prior } of edges)
