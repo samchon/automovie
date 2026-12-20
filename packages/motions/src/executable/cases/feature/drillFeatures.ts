@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDrill } from "../../../templates/activity/exercise/AutoMovieMotionHumanDrill";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -13,22 +14,31 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * or pose reaches `held1`, keeps it for the `hold` it is given, and returns to
  * standing; the side that does not work does not change its place.
  */
-export function drillFeatures(): readonly IMotionFeatureCase[] {
+export function drillFeatures(
+  stage: Partial<Record<AutoMovieMotionHumanDrill.Kind, Partial<Record<AutoMovieHumanSide,
+    Omit<AutoMovieMotionHumanDrill.IDrill, "kind" | "side" | "count" | "hold"> & { hold?: number }
+  >>>> = {},
+): readonly IMotionFeatureCase[] {
   return SIDES.flatMap((side) =>
     KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `drill-${kind}-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 21, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 25, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          id: "drill",
-          location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 25, column: 11 },
-          ...AutoMovieMotionHumanDrill.drill({
-            kind,
-            side,
-            ...(REPEATED.includes(kind) ? { count: 2 } : { hold: HOLD }),
-          }),
-        }),
+        get composition() {
+          const exercise = stage[kind]?.[side];
+          if (!exercise) throw new MissingMotionFeatureInput(`${side} ${kind} needs effort angles and phase times.`);
+          const repeated = REPEATED.includes(kind);
+          const hold = repeated ? exercise.hold : HOLD;
+          if (hold === undefined) throw new MissingMotionFeatureInput(`${side} ${kind} needs effort hold seconds.`);
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "drill",
+            location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 35, column: 13 },
+            ...AutoMovieMotionHumanDrill.drill({
+              ...exercise, kind, side, hold, count: repeated ? 2 : 1,
+            }),
+          });
+        },
         promises: [...cues(kind), ...observe(kind, side), END],
       }),
     ),

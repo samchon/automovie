@@ -3,6 +3,10 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  jump?: Parameters<typeof import("./jumpFeatures").jumpFeatures>[0];
+  gymnastics?: Parameters<typeof import("./gymnasticsFeatures").gymnasticsFeatures>[0];
+  mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
+  drill?: Parameters<typeof import("./drillFeatures").drillFeatures>[0];
   sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
   sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
   sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
@@ -41,7 +45,7 @@ const FAMILIES: readonly Family[] = [
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
   ["bar", async () => (await import("./barFeatures")).barFeatures()],
   ["climb", async () => (await import("./climbFeatures")).climbFeatures()],
-  ["drill", async () => (await import("./drillFeatures")).drillFeatures()],
+  ["drill", async (stage) => (await import("./drillFeatures")).drillFeatures(stage.drill)],
   ["gaze", async () => (await import("./gazeFeatures")).gazeFeatures()],
   ["juggling", async () => (await import("./jugglingFeatures")).jugglingFeatures()],
   ["everyday", async () => (await import("./everydayFeatures")).everydayFeatures()],
@@ -67,8 +71,8 @@ const FAMILIES: readonly Family[] = [
   ["exchange", async () => (await import("./exchangeFeatures")).exchangeFeatures()],
   ["exercise", async (stage) => (await import("./exerciseFeatures")).exerciseFeatures(stage.exercise)],
   ["floor", async () => (await import("./floorFeatures")).floorFeatures()],
-  ["gymnastics", async () => (await import("./gymnasticsFeatures")).gymnasticsFeatures()],
-  ["mat", async () => (await import("./matFeatures")).matFeatures()],
+  ["gymnastics", async (stage) => (await import("./gymnasticsFeatures")).gymnasticsFeatures(stage.gymnastics)],
+  ["mat", async (stage) => (await import("./matFeatures")).matFeatures(stage.mat)],
   ["stretch", async () => (await import("./stretchFeatures")).stretchFeatures()],
   ["swim", async () => (await import("./swimFeatures")).swimFeatures()],
   ["crouch", async () => (await import("./crouchFeatures")).crouchFeatures()],
@@ -77,7 +81,7 @@ const FAMILIES: readonly Family[] = [
   ["reaction", async (stage) => (await import("./reactionFeatures")).reactionFeatures(stage.reaction)],
   ["group", async () => (await import("./groupFeatures")).groupFeatures()],
   ["gait", async () => (await import("./gaitFeatures")).gaitFeatures()],
-  ["jump", async () => (await import("./jumpFeatures")).jumpFeatures()],
+  ["jump", async (stage) => (await import("./jumpFeatures")).jumpFeatures(stage.jump)],
   ["locomotion", async (stage) => (await import("./locomotionFeatures")).locomotionFeatures(stage.locomotion)],
   ["terrain", async () => (await import("./terrainFeatures")).terrainFeatures()],
   ["tool", async () => (await import("./toolFeatures")).toolFeatures()],

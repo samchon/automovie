@@ -2,20 +2,26 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanJumping } from "../../../templates/locomotion/walking/AutoMovieMotionHumanJumping";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /** A leap lands on its mark, and both feet leave the floor. */
-export function jumpFeatures(): readonly IMotionFeatureCase[] {
+export function jumpFeatures(
+  stage?: Pick<AutoMovieMotionHumanJumping.IJump, "apex" | "push" | "foot" | "recover">,
+): readonly IMotionFeatureCase[] {
   return [
     {
       name: "jump-forward",
-      location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 12, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 14, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        id: "jump",
-        location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 16, column: 9 },
-        ...AutoMovieMotionHumanJumping.jump({ to: MARK }),
-      }),
+      get composition() {
+        if (!stage) throw new MissingMotionFeatureInput("Forward leap needs push foot, apex, push and recovery.");
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "jump",
+          location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 20, column: 11 },
+          ...AutoMovieMotionHumanJumping.jump({ ...stage, to: MARK }),
+        });
+      },
       promises: [
         {
           type: "height",
