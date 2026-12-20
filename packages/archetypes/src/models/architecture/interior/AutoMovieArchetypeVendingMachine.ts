@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 
@@ -18,9 +22,9 @@ export namespace AutoMovieArchetypeVendingMachine {
    * @returns The admitted fixture or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeVendingMachine.IParams | undefined = undefined,
+    params: AutoMovieArchetypeVendingMachine.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVendingMachine.Affordance,
     AutoMovieArchetypeVendingMachine.Dimension
   > {
@@ -48,11 +52,17 @@ export namespace AutoMovieArchetypeVendingMachine {
   export type Dimension = "depth" | "height" | "mass" | "width";
 
   /**
-   * The numeric overrides and optional scene identifier. The model selects the
-   * manufacturer's fixed width.
+   * Source location, required mass, optional numeric overrides and optional
+   * scene identifier. The model selects the manufacturer's fixed width.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
-    /** A unique scene identifier, defaulting to the saved family name. */
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Empty vending machine mass, kilograms. */
+    mass: number;
+
+    /** A unique scene identifier, defaulting to `vendingMachine`. */
     id?: string;
 
     /** The measured model, drawn by seed when omitted. */

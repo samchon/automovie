@@ -1,11 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { drawMachine } from "./drawMachine";
+
+type Dimension = AutoMovieArchetypeMachine.Dimension;
 
 /**
  * The shelf, metres: its top 763 mm up, protruding 174 mm from the fascia (NCR
@@ -44,45 +47,31 @@ const SCREEN = { y: 1.126, width: 0.3048, height: 0.2286 } as const;
  * an exposed touchscreen.
  */
 export function createAtmArchetype(
-  params: AutoMovieArchetypeAtm.IParams = {},
+  params: AutoMovieArchetypeAtm.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeAtm.Affordance,
-  AutoMovieArchetypeAtm.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawMachine("atm", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const size = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeMachine.Dimension, number>
-  >;
-  const cabinet = declareServiceCabinet(size, "#b3202a");
+): IAutoMovieModelDeclaration<AutoMovieArchetypeAtm.Affordance, Dimension> {
+  const cabinet = declareServiceCabinet("#b3202a");
   // A place `back` from the shelf's front edge, half the depth and the shelf out.
-  const fromEdge = (back: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 0.5, powers: { depth: 1 } },
-          { factor: SHELF.out - back },
-        ],
-      },
-      { depth: size.depth },
-    );
-  return AutoMovieArchetype.compile<
-    AutoMovieArchetypeAtm.Affordance,
-    AutoMovieArchetypeMachine.Dimension
-  >({
-    id: params.id,
+  const fromEdge = (
+    back: number,
+  ): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+    operator: "+",
+    left: { operator: "*", left: 0.5, right: { dimension: "depth" } },
+    right: SHELF.out - back,
+  });
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "atm",
     name: "cash machine",
-    dimensions: dimensions.value,
+    draw: drawMachine("atm", params, seed),
     parts: [
       cabinet.part,
       {
         id: "shelf",
         shape: {
           type: "box",
-          width: size.width,
+          width: { dimension: "width" },
           height: SHELF.thickness,
           depth: SHELF.out,
         },
@@ -120,7 +109,10 @@ export function createAtmArchetype(
           x,
           y,
           depth,
-        }): IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance>,
+          Dimension
+        > => ({
           id,
           kind: "socket",
           at: {
@@ -143,6 +135,10 @@ export function createAtmArchetype(
         depth: SCREEN.height,
       },
     ],
-    physics: { mass: size.mass, material: "composite", acoustic: "metal" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
+  };
 }

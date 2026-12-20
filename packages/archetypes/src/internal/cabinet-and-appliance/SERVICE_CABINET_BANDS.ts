@@ -7,7 +7,8 @@ import { SERVICE_CABINET_NCR } from "./SERVICE_CABINET_NCR";
 import { SERVICE_CABINET_STRADA } from "./SERVICE_CABINET_STRADA";
 
 /**
- * The band of each free dimension, by kind.
+ * The published band of each service-cabinet dimension, by kind. Complete
+ * cabinet mass is supplied by the author.
  */
 export const SERVICE_CABINET_BANDS: Readonly<
   Record<
@@ -28,13 +29,6 @@ export const SERVICE_CABINET_BANDS: Readonly<
       0.813,
       SERVICE_CABINET_MERCHANT,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      250,
-      350,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   atm: {
     width: AutoMovieArchetypeBand.metres(
@@ -48,13 +42,6 @@ export const SERVICE_CABINET_BANDS: Readonly<
       SERVICE_CABINET_NCR,
     ),
     depth: AutoMovieArchetypeBand.metres(0.8, 0.8, SERVICE_CABINET_NCR),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      250,
-      400,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   payStation: {
     width: AutoMovieArchetypeBand.metres(
@@ -71,13 +58,6 @@ export const SERVICE_CABINET_BANDS: Readonly<
       0.328,
       0.328,
       `${SERVICE_CABINET_STRADA}: the body`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      60,
-      90,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
 };

@@ -1,25 +1,35 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+
+type Dimension = AutoMovieArchetypeMachine.Dimension;
+
 /** The standing cabinet a service machine is built on. */
 interface IServiceCabinet {
-  part: IAutoMovieModelElement;
-  connection: IAutoMovieModelConnection;
-  sites: readonly IAutoMovieModelSite<"front" | "side">[];
+  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+  connection: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >;
+  sites: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<"front" | "side">,
+    Dimension
+  >[];
 }
 
 /**
  * A cabinet on the floor centred at the origin, with a surface on its front and
  * one on its `+X` side.
  */
-export function declareServiceCabinet(
-  size: Readonly<Record<"width" | "height" | "depth", number>>,
-  color: string,
-): IServiceCabinet {
-  const { width, height, depth } = size;
+export function declareServiceCabinet(color: string): IServiceCabinet {
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
   return {
     part: {
       id: "cabinet",

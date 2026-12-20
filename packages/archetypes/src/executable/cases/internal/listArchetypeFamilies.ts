@@ -5,6 +5,7 @@ import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
 import { LIGHT_INPUTS, TORCH_INPUTS } from "./LIGHT_INPUTS";
 import { LOAD_INPUTS } from "./LOAD_INPUTS";
+import { MACHINE_INPUTS } from "./MACHINE_INPUTS";
 import { PRAM_INPUTS } from "./PRAM_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
 import { SPORT_INPUTS } from "./SPORT_INPUTS";
@@ -54,6 +55,7 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeInstrument: INSTRUMENT_INPUTS,
   AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
   AutoMovieArchetypeLight: LIGHT_INPUTS,
+  AutoMovieArchetypeMachine: MACHINE_INPUTS,
   AutoMovieArchetypeHolster: {
     holster: { kind: "holster", ...COSTUME_INPUTS.holster },
     scabbard: { kind: "scabbard", ...COSTUME_INPUTS.scabbard },

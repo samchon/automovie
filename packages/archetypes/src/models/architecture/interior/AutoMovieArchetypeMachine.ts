@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
@@ -23,7 +27,7 @@ export namespace AutoMovieArchetypeMachine {
   export function create(
     params: AutoMovieArchetypeMachine.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMachine.Affordance,
     AutoMovieArchetypeMachine.Dimension
   > {
@@ -87,8 +91,14 @@ export namespace AutoMovieArchetypeMachine {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Which machine. */
     kind: K;
+
+    /** Empty service cabinet mass, kilograms. */
+    mass: number;
 
     /**
      * A vending machine's model; drawn from the seed when absent. Other kinds
@@ -146,8 +156,6 @@ export namespace AutoMovieArchetypeMachine {
     payStation: AutoMovieArchetypePayStation.create,
     atm: AutoMovieArchetypeAtm.create,
   } as const satisfies Readonly<
-    Record<Kind, (
-      ...args: never[]
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
+    Record<Kind, (...args: never[]) => IAutoMovieModelDeclaration>
   >;
 }

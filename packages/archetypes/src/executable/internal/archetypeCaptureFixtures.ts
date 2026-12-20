@@ -1,4 +1,5 @@
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
+import { MACHINE_INPUTS } from "../cases/internal/MACHINE_INPUTS";
 import { MIRROR_INPUTS } from "../cases/internal/MIRROR_INPUTS";
 import { WALL_INPUTS } from "../cases/internal/WALL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
@@ -182,7 +183,17 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "machine",
         AutoMovieArchetypeMachine.KINDS,
         (kind: AutoMovieArchetypeMachine.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeMachine.create({ kind }),
+          AutoMovieArchetypeMachine.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureFixtures.ts",
+                line: 186,
+                column: 11,
+              },
+              ...MACHINE_INPUTS[kind],
+            },
+            1,
+          ),
       ),
       valve: AutoMovieArchetypeValve.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 146, column: 14 },  ...PLUMBING_INPUTS.valve, model: "4in" }, 7),
       elevator: AutoMovieArchetypeElevator.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 147, column: 17 },  mass: 750, wall: 0.05, leaf: 0.03 }, 7),

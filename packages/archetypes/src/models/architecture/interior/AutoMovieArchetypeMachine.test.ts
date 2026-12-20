@@ -1,45 +1,85 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { MACHINE_INPUTS } from "../../../executable/cases/internal/MACHINE_INPUTS";
 import { AutoMovieArchetypeAtm } from "../structure/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "../structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
+const location = {
+  file: "src/models/architecture/interior/AutoMovieArchetypeMachine.test.ts",
+  line: 14,
+  column: 18,
+} as const;
+
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
   Record<
     AutoMovieArchetypeMachine.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
+    (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  vendingMachine: (seed) => AutoMovieArchetypeVendingMachine.create({}, seed),
-  payStation: (seed) => AutoMovieArchetypePayStation.create({}, seed),
-  atm: (seed) => AutoMovieArchetypeAtm.create({}, seed),
+  vendingMachine: (seed) =>
+    AutoMovieArchetypeVendingMachine.create(
+      { location, mass: MACHINE_INPUTS.vendingMachine.mass },
+      seed,
+    ),
+  payStation: (seed) =>
+    AutoMovieArchetypePayStation.create(
+      { location, mass: MACHINE_INPUTS.payStation.mass },
+      seed,
+    ),
+  atm: (seed) =>
+    AutoMovieArchetypeAtm.create(
+      { location, mass: MACHINE_INPUTS.atm.mass },
+      seed,
+    ),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeMachine.KINDS,
-      (kind, seed) => AutoMovieArchetypeMachine.create({ kind }, seed),
+      (kind, seed) =>
+        AutoMovieArchetypeMachine.create(
+          { location, ...MACHINE_INPUTS[kind] },
+          seed,
+        ),
       OWN,
     ),
     [],
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
+test("refuses every kind's banded dimension at twice its maximum and nonpositive mass", (): void => {
   assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeMachine.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeMachine.create(
-        { kind, ...dimensions } as AutoMovieArchetypeMachine.IParams,
-        1,
-      ),
+    inspectArchetypeKindRefusals(
+      AutoMovieArchetypeMachine.BANDS,
+      (kind, dimensions) =>
+        AutoMovieArchetypeMachine.create(
+          {
+            location,
+            ...MACHINE_INPUTS[kind],
+            ...dimensions,
+          } as AutoMovieArchetypeMachine.IParams,
+          1,
+        ),
     ),
     [],
   );
+  for (const kind of AutoMovieArchetypeMachine.KINDS) {
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeMachine.create({ location, kind, mass: -1 }, 1),
+    );
+    assert.ok(!refused.success, `${kind} negative mass admitted`);
+    assert.ok(
+      refused.errors.some(({ segments }) => segments.includes("mass")),
+      `${kind} names mass`,
+    );
+  }
 });
