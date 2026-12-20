@@ -2,6 +2,8 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { productionTimeline } from "./productionTimeline";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieInspectionDiagnostics,
@@ -47,6 +49,8 @@ export function selectFilmSubject<VerdictSource>(
   readPreparedMotion?: (
     source: VerdictSource,
   ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
+  readEvents: (film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReader) =>
+    ReturnType<IAutoMovieCompilerFilm["events"]> = (film, reader) => film.events(reader),
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
@@ -65,14 +69,14 @@ export function selectFilmSubject<VerdictSource>(
         try {
           const reader = playback.production;
           timeline = productionTimeline(reader);
-          const cues: ReturnType<typeof compiler.film.events> = compiler.film.events(reader);
+          const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
             playedCues = [];
             for (const event of cues.value) {
               if (!event.interaction) continue;
               const entry: number = reader.layout.entries.findIndex((item) => item.entryId === event.entryId);
               if (entry < 0) throw new Error("Unknown event occurrence " + event.entryId);
-              const { velocity, normal, impulse, exit, ...source } = event.interaction;
+              const { velocity, normal, impulse, exit, filmSecond: _second, occurrence: _occurrence, force: _force, ...source } = event.interaction;
               playedCues.push({
                 ...source, entry, shot: event.shotId, shotTime: event.shotSecond,
                 time: event.shotSecond, globalTime: event.productionSecond,

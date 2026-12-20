@@ -20,6 +20,7 @@ export function createTestProduction(
     rate?: number;
     dissolve?: number;
     fade?: number;
+    events?: readonly { id: string; seconds: number }[];
   }[],
   rate: number | IAutoMovieProductionFrameRate = 24,
   id: string = "seq",
@@ -43,6 +44,10 @@ export function createTestProduction(
           end: { type: "second", seconds: 8, location },
         },
         subjects: [],
+        events: play.events?.map(({ id, seconds }): IAutoMovieShot.IEvent => ({
+          id, location, kind: "arrival", subjects: ["ball"],
+          at: { type: "second", seconds, location },
+        })),
         placement: {
           type: "fixed", location,
           frame: {

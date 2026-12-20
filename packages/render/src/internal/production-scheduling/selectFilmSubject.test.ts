@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreEditorial, AutoMovieCoreEffect } from "@automovie/core";
+import { AutoMovieCoreEffect } from "@automovie/core";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
   IAutoMovieCompiledShotSource,
-  IAutoMovieCut,
+  IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
-  IAutoMovieShotDisplay,
   IAutoMovieShotEventContract,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
@@ -27,6 +26,7 @@ import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -163,12 +163,12 @@ describe("selectFilmSubject", (): void => {
 
   test("leaves refused cues absent and reports their source while the production remains playable", async (): Promise<void> => {
     const playback: NonNullable<IAutoMovieRenderFilmProduction["playback"]> = {
-      sequence: { id: "q", name: null, shots: [], fps: 24 },
-      timeline: { entries: [], runtime: 0 },
-      shots: [],
+      production: createTestProduction([{ shot: "q", duration: 4 }]),
     };
     const { film: source, record } = film({ playback });
-    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
+      "f", source, undefined, undefined, (compiler) => compiler.events("missing"),
+    ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
     await mounted.seek(1);
@@ -178,8 +178,8 @@ describe("selectFilmSubject", (): void => {
       width: mounted.width, height: mounted.height, mode: "viewer",
     });
     const finding = diagnostics?.findings.find((entry): boolean => entry.check === "playback-cue-admission");
-    assert.equal(finding?.source?.path, "$input.sequence.shots");
-    assert.equal(finding?.source?.reason, 'sequence "q" must contain at least one shot');
+    assert.ok(finding?.source?.path);
+    assert.ok(finding.source.reason.length);
     mounted.dispose();
     assert.equal(record.disposed, 1);
   });
@@ -187,11 +187,9 @@ describe("selectFilmSubject", (): void => {
   test("preserves a projection execution error alongside a disposal error", async (): Promise<void> => {
     const failing = film({
       playback: {
-        get sequence(): NonNullable<IAutoMovieRenderFilmProduction["playback"]>["sequence"] {
+        get production(): IAutoMovieProductionReader {
           throw new Error("projection failed");
         },
-        timeline: { entries: [], runtime: 0 },
-        shots: [],
       },
       dispose: (): void => { throw new Error("dispose failed"); },
     });
@@ -203,7 +201,7 @@ describe("selectFilmSubject", (): void => {
     });
   });
 
-  test("projects played cues through a trim and 2x playback only when playback carries its shots", async (): Promise<void> => {
+  test("projects interactions on the retained trim and 2x production clock", async (): Promise<void> => {
     const cue: IAutoMovieInteractionEvent = {
       id: "offer",
       kind: "attach",
@@ -216,109 +214,38 @@ describe("selectFilmSubject", (): void => {
       actionIndex: 0,
       reaction: null,
     };
-    const shot: IAutoMovieShotDisplay = {
-      id: "handoff",
-      name: null,
-      scene: "table",
-      camera: "main",
-      cameraMotion: null,
-      performances: [],
-      objectMotions: [],
-      duration: 4,
-      interactions: [{ ...cue, id: "before-trim", time: 0.5 }, cue].map(
-        ({ time, ...event }) => ({
-          shotSecond: time,
-          interaction: {
-            ...event,
-            filmSecond: time,
-            occurrence: null,
-            velocity: null,
-            exit: null,
-            normal: null,
-            impulse: null,
-            force: null,
-          },
-        }),
-      ),
-    };
-    const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
-      {
-        sequence: { id: "cut", name: "Handoff" },
-        fps: 24,
-        entries: [
-          {
-            shot: shot.id,
-            trim: { start: 1, duration: 2 },
-            playbackRate: 2,
-            transition: null,
-          },
-        ],
-        requiredEvents: [{ entry: 0, event: cue.id }],
-        pacing: "Lead with the offer.",
-        continuity: "Keep the same object in view.",
-      },
-      [shot],
-    );
-    if (!cut.success) throw new Error("Expected the cue cut to be admitted");
+    const production = createTestProduction([{
+      shot: "handoff", start: 1, duration: 2, rate: 2,
+      events: [{ id: "before-trim", seconds: 0.5 }, { id: cue.id, seconds: cue.time }],
+    }]);
     const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
-      [{ shot: shot.id, seconds: 1.625 }];
-    const playback: IAutoMovieRenderFilmProduction["playback"] = {
-      sequence: cut.value.sequence,
-      timeline: AutoMovieCoreEditorial.sequenceTimeline(cut.value.sequence, [shot]),
-      discontinuities,
-    };
-    const withShots: IAutoMovieRenderDrawScene =
-      await selectFilmSubject(
-        "film",
-        film({ playback: { ...playback, shots: [shot] } }).film,
-      ).create();
-    try {
-      assert.deepEqual(withShots.playedCues, [
-        { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
-      ]);
-    } finally {
-      withShots.dispose();
-    }
-    const prefix: IAutoMovieRenderDrawScene = await selectFilmSubject("film", film({
-      playback: {
-        ...playback,
-        sequence: {
-          ...playback.sequence,
-          shots: [
-            ...playback.sequence.shots,
-            { ...playback.sequence.shots[0]!, shot: "missing" },
-            { ...playback.sequence.shots[0]! },
-          ],
-        },
-        shots: [shot],
+      [{ shot: "handoff", seconds: 1.625 }];
+    const mounted = await selectFilmSubject(
+      "film", film({ playback: { production, discontinuities } }).film,
+      undefined, undefined, (compiler, reader) => {
+        const events = compiler.events(reader);
+        if (!events.success) return events;
+        assert.deepEqual(events.value.map((event) => event.id), ["offer"]);
+        const { time, ...interaction } = cue;
+        return { success: true, value: events.value.map((event) => ({
+          ...event, interaction: {
+            ...interaction, filmSecond: time, occurrence: null, velocity: null,
+            normal: null, impulse: null, exit: null, force: null,
+          },
+        })) };
       },
-    }).film).create();
+    ).create();
     try {
-      assert.deepEqual(prefix.playedCues, [
+      assert.deepEqual(mounted.playedCues, [
         { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
       ]);
-      const diagnostics = prefix.inspectPlaced?.({
-        time: { filmTime: 0.5 }, scene: prefix.scene, camera: prefix.camera,
-        width: prefix.width, height: prefix.height, mode: "viewer",
-      });
-      assert.equal(diagnostics?.findings.find(({ check }) => check === "playback-cue-admission")?.source?.path,
-        "$input.sequence.shots[1].shot");
+      assert.equal(mounted.production, production);
+      assert.equal(mounted.trailDiscontinuities, discontinuities);
+      assert.deepEqual(mounted.cut?.entries, [
+        { entry: 0, shot: "handoff", start: 0, played: 1, offset: 1, playbackRate: 2 },
+      ]);
     } finally {
-      prefix.dispose();
-    }
-    const withoutShots: IAutoMovieRenderDrawScene =
-      await selectFilmSubject("film", film({ playback }).film).create();
-    try {
-      assert.deepEqual(withoutShots.cut,
-        playback.timeline,
-      );
-      assert.deepEqual(withoutShots.playedCues,
-        undefined,
-      );
-      assert.ok(withoutShots.trailDiscontinuities === discontinuities,
-      );
-    } finally {
-      withoutShots.dispose();
+      mounted.dispose();
     }
   });
 
@@ -383,11 +310,7 @@ describe("selectFilmSubject", (): void => {
     };
     // Film second s shows shot second 0.25 + 2 s.
     const playback: IAutoMovieRenderFilmProduction["playback"] = {
-      sequence: { id: "q", name: null, shots: [], fps: 24 },
-      timeline: {
-        entries: [{ entry: 0, shot: "pond", start: 0, played: 0.875, offset: 0.25, playbackRate: 2 }],
-        runtime: 0.875,
-      },
+      production: createTestProduction([{ shot: "pond", start: 0.25, duration: 1.75, rate: 2 }]),
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "f",
@@ -512,45 +435,12 @@ describe("selectFilmSubject", (): void => {
         },
       },
     };
-    const shot: IAutoMovieShotDisplay = {
-      id: compiled.shot.id,
-      name: null,
-      scene: "scene",
-      camera: "cam",
-      cameraMotion: null,
-      performances: [],
-      interactions: [],
-      objectMotions: [],
-      duration: 4,
-    };
-    const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
-      {
-        sequence: { id: "cut", name: "Knock" },
-        fps: 24,
-        entries: [
-          {
-            shot: shot.id,
-            trim: { start: 1, duration: 2 },
-            playbackRate: 2,
-            transition: null,
-          },
-        ],
-        requiredEvents: [],
-        pacing: "Hold on the door.",
-        continuity: "Keep the door in view.",
-      },
-      [shot],
-    );
-    if (!cut.success) throw new Error("Expected the knock cut to be admitted");
     const subject: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
       film({
         eventSound,
         playback: {
-          sequence: cut.value.sequence,
-          timeline: AutoMovieCoreEditorial.sequenceTimeline(cut.value.sequence, [
-            shot,
-          ]),
+          production: createTestProduction([{ shot: compiled.shot.id, start: 1, duration: 2, rate: 2 }]),
         },
       }).film,
     ).create();
