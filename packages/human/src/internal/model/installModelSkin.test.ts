@@ -168,6 +168,21 @@ test("one generated calibration straightens the native limbs and maps their bind
   assert.equal(again.value.skeleton.bones[0]!.rest.translation.y, original);
   assert.equal(queries.executions("human.parameterRig"), 3);
   assert.equal(queries.executions("human.skin"), 0);
+
+  const cage = identify({
+    ...again.value, parameters: shape,
+    construction: { detail: "coordinates", construction: "cage", piecesChord: construction.piecesChord },
+  });
+  assert.notEqual(cage.identity, prepared.identity);
+  const encoded = queries.encode(context, structuredClone(cage));
+  assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
+  assert.ok(verifyHumanArchive(cage, encoded.value.archive));
+  const drawn = queries.skin(context, cage);
+  assert.ok(drawn.success);
+  assert.equal(drawn.value.skeleton, again.value.skeleton);
+  assert.equal(drawn.value.bind, encoded.value.identity);
+  assert.ok(drawn.value.coordinates);
+  assert.equal(queries.executions("human.skin"), 1);
 });
 
 test("one registered binding supplies detached archives, anatomical toes and material readers", (): void => {

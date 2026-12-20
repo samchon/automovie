@@ -46,6 +46,29 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
 
+test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {
+  let reads = 0;
+  const wearer: IAutoMovieModelProducts["wearer"] = {
+    ...surface,
+    get indices() {
+      ++reads;
+      return surface.indices;
+    },
+  };
+  const held: IAutoMovieGarmentCut = { ...cut, holds: [{ opening: "waist" }] };
+  assert.ok(placeDressingLayers(wearer, [layer], [cut], {}).success);
+  assert.equal(reads, 0);
+  const result = placeDressingLayers(wearer, [
+    { ...layer, at: { x: 0, y: 0.25, z: 0 } },
+    { ...layer, id: "outer", at: { x: 0, y: 0.75, z: 0 } },
+  ], [held, held], {});
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments, kind }) => [segments, kind]), [
+    [["layers", 0], "closure"], [["layers", 1], "closure"],
+  ]);
+  assert.equal(reads, 1);
+});
+
 test("cloth support admission reports independent errors by layer", (): void => {
   const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers([
     { ...layer, clearance: 0, stretch: -1 }, { ...layer, color: "bad" },
