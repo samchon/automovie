@@ -6,7 +6,7 @@ import type { IAutoMoviePhysicsHistory } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { decodePhysicalArchive, encodePhysicalArchive } from "./physicalArchive";
+import { decodePhysicalArchive, encodePhysicalArchive, preparePhysicalPlayback } from "./physicalArchive";
 
 test("a held physical root retains exact frames, ownership and independent byte and expansion limits", () => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -66,6 +66,11 @@ test("a solver archive retains substep impulses, frozen authority, and chord int
   const read = decodePhysicalArchive(written.value.bytes, identity,
     { maximumBytes: written.value.bytes.length, maximumSegments: 1, maximumFrames: 2 });
   assert.ok(read.success);
+  const direct = preparePhysicalPlayback(history, identity);
+  for (const second of [1, 0.25, 0, 0.25]) assert.deepEqual(direct.at(second), read.value.at(second));
+  direct.at(1).bodies.ball!.root!.position.y = 42;
+  assert.deepEqual(direct.at(1), history.frames[1]);
+  assert.deepEqual(direct.contacts, read.value.contacts);
   assert.deepEqual(read.value.contacts, history.contacts);
   assert.ok(Object.isFrozen(read.value.contacts[0]!.samples![0]!.compliant!.appliedImpulse));
   assert.equal(read.value.ownershipAt("ball", "root", 0), "dynamic");

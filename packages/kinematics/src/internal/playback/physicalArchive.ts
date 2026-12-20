@@ -188,6 +188,43 @@ export function decodePhysicalArchive(
     return { position: vector(0), rotation: { ...vector(3), w: read(6) },
       velocity: vector(7), angularVelocity: vector(10) };
   }
+  return { success: true, value: playbackOf(identity, end, rate, history, records,
+    (record, index) => state(record.start + index * recordLength)) };
+}
+
+/** Bind the solver's immutable history without serializing a second copy. */
+export function preparePhysicalPlayback(
+  history: IAutoMoviePhysicsHistory,
+  identity: string,
+): IAutoMoviePhysicalPlayback {
+  const { frames, rate, end, contacts, ownership, impulses } = history;
+  const records = Object.entries(frames[0]!.bodies).flatMap(([body, bones]) =>
+    Object.entries(bones).map(([bone, first]) => {
+      const initial = components(first);
+      const held = frames.every((frame) => components(frame.bodies[body]![bone]!)
+        .every((value, index) => Object.is(value, initial[index])));
+      return { body, bone, held };
+    }));
+  function freeze(value: unknown): void {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      for (const field of Object.values(value)) freeze(field);
+      Object.freeze(value);
+    }
+  }
+  const events = structuredClone({ contacts, ownership, impulses });
+  freeze(events);
+  return playbackOf(identity, end, rate, events, records,
+    ({ body, bone }, index) => structuredClone(frames[index]!.bodies[body]![bone]!));
+}
+
+function playbackOf<Row extends { body: string; bone: string; held: boolean }>(
+  identity: string,
+  end: number,
+  rate: number,
+  history: Pick<IAutoMoviePhysicalPlayback, "contacts" | "ownership" | "impulses">,
+  records: readonly Row[],
+  state: (record: Row, index: number) => State,
+): IAutoMoviePhysicalPlayback {
   function check(t: number): void {
     if (!(t >= 0 && t <= end)) throw new RangeError("Time outside physical playback.");
   }
@@ -211,11 +248,11 @@ export function decodePhysicalArchive(
       const t = time * rate - index;
       const chord = history.contacts.some((c) => c.end > index / rate && c.start < (index + 1) / rate) ||
         history.impulses.some((event) => event.time === index / rate);
-      for (const { body, bone, held, start } of records) {
-        const at = start + (held ? 0 : index * recordLength);
-        const a = state(at);
+      for (const record of records) {
+        const { body, bone, held } = record;
+        const a = state(record, held ? 0 : index);
         if (!key && !held) {
-          const b = state(at + recordLength);
+          const b = state(record, index + 1);
           // three.js 7817146 GLTFLoader.js:2181-2261, velocity tangents are in seconds.
           const u = chord ? t : t * t * (3 - 2 * t);
           const p = V.prepareLerp(a.position, b.position)(u);
@@ -232,5 +269,5 @@ export function decodePhysicalArchive(
       return { time, bodies };
     },
   };
-  return { success: true, value: playback };
+  return playback;
 }

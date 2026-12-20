@@ -45,8 +45,9 @@ export namespace AutoMovieKinematicsMotion {
     const bindSimulation = installSimulation(registry);
     return (request) => {
       const { diagnostic, ...performance } = bindPerformance(request);
+      const { simulate, simulation } = bindSimulation(request);
       return {
-        inspection: AutoMoviePhysicsInspection,
+        inspection: { ...AutoMoviePhysicsInspection, simulation },
         validatePose,
         prepareRig,
         preparePlayback,
@@ -59,7 +60,7 @@ export namespace AutoMovieKinematicsMotion {
           () => prepareExpression(input)(input.expression, input.visemes).weights),
         fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         prepareClip,
-        simulate: bindSimulation(request),
+        simulate,
         ...bindProgram(request),
         ...performance,
         prepare: diagnostic,
