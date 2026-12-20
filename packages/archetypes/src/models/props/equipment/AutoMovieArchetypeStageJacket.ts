@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Jacket. */
@@ -11,14 +11,14 @@ export namespace AutoMovieArchetypeStageJacket {
    * and fits around the wearer's upper arm. One visible zipper pull travels
    * along the placket from its lower stop toward the neck.
    *
-   * @param params An optional identity and authored dimensions in metres.
-   * @param seed Selects dimensions left unbound by the author.
-   * @returns The admitted model or independent authored input findings.exit and closure contacts.
+   * @param params Measured dimensions in metres and complete mass in kilograms.
+   * @param seed Optional draw identity.
+   * @returns A rigid staging model with sleeve and zipper contacts.
    */
   export function create(
-    params: AutoMovieArchetypeStageJacket.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageJacket.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageJacket.Affordance,
     AutoMovieArchetypeStageJacket.Dimension
   > {
@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeStageJacket {
    *
    * - `leftSleeveOpening`, `rightSleeveOpening`: each sleeve's top opening at the
    *   shoulder line on `+X` and `-X`, an aperture `sleeveWidth` square whose
-   *   `+Y` points back along `-Z`, through which the arm goes in.
+   *   `+Y` points back along `-Z`, and its +Z points down the sleeve.
    * - `leftSleeveExit`, `rightSleeveExit`: where the arm leaves each sleeve, at
    *   the sleeve's bottom `sleeveLength` below, an unrotated socket.
    * - `hold`: the front collar edge, a 7 cm handle a hand holds in a power grip
@@ -54,8 +54,9 @@ export namespace AutoMovieArchetypeStageJacket {
     | "wear"
     | "zip";
 
-  /** The overall torso, clear short sleeves and zipper travel as metre values. */
+  /** Torso, sleeves and zipper travel in metres, complete mass in kilograms. */
   export type Dimension =
+    | "mass"
     | "width"
     | "depth"
     | "length"
@@ -64,7 +65,8 @@ export namespace AutoMovieArchetypeStageJacket {
     | "zipTravel";
 
   /** Input constraints and optional scene identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;
   }
