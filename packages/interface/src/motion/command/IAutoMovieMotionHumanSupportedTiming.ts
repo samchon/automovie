@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedTiming } from "./IAutoMovieMotionHuma
 /** A prepared clock whose support must succeed before dependent parts can run. */
 export interface IAutoMovieMotionHumanSupportedTiming extends Pick<
   IAutoMovieMotionHumanPreparedTiming,
-  "index"
+  "command"
 > {
   /**
    * On support failure, retain any playable base to its realized end with

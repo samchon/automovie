@@ -7,9 +7,8 @@ import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
  */
 export interface IAutoMovieModelElement {
   /**
-   * Part id, unique in the model. A shape of several convex cells publishes them
-   * as `<id>-0`, `<id>-1` and so on; naming `id` in a joint, fragment or mass
-   * request names them all.
+   * Literal part id, unique in the model. A joint, fragment or mass request
+   * names all of its convex cells. Keep cell ordinals separate from the id.
    */
   id: string;
 

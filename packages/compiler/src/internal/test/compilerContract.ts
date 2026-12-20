@@ -5,7 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieMotionBinding,
   IAutoMovieMotionDefinition,
+  IAutoMovieMotionOutput,
   IAutoMovieMotionPerformance,
+  IAutoMovieShot,
   IAutoMovieSite,
 } from "@automovie/interface";
 
@@ -19,6 +21,7 @@ declare const stage: IAutoMovieEnvironmentDeclaration;
 declare const program: IAutoMovieMotionDefinition;
 declare const bindings: readonly IAutoMovieMotionBinding[];
 declare const performance: IAutoMovieMotionPerformance;
+declare const shot: IAutoMovieShot;
 
 const compiler = new AutoMovieCompiler();
 const skeleton = compiler.model.product(human, { type: "skeleton" });
@@ -34,7 +37,17 @@ if (model.success) {
 }
 
 const plan = compiler.motion.program(program);
-if (plan.success) plan.value.bind(bindings);
+if (plan.success) {
+  const bound = plan.value.bind(bindings);
+  if (!bound.success) {
+    bound.value satisfies readonly IAutoMovieMotionOutput[] | null;
+    bound.errors.map(error => error.occurrence);
+  }
+  for (const output of bound.value ?? []) {
+    if (output.type === "human" && !output.value.success)
+      output.value.errors.map(error => error.performer);
+  }
+}
 
 compiler.add(door);
 compiler.add(stage);
@@ -50,9 +63,31 @@ if (layout.success) compiler.environment.anchor({
 compiler.edit({ add: [program, performance], update: [door] });
 const pin = compiler.pin();
 const before = pin.motion.prepare(performance.id);
+const local = compiler.motion.prepare(performance, {
+  frames: [
+    { performer: "door", type: "part", path: ["leaf"] },
+    { performer: "guest", type: "display-site", path: ["indexTip"] },
+  ],
+});
+if (local.success) {
+  compiler.motion.extent(local.value);
+  compiler.motion.record(local.value, [{ numerator: 24, denominator: 1 }]);
+  const pose = local.value.read({ filmSecond: 0 });
+  if (pose.success)
+    for (const subject of pose.value.performers)
+      for (const frame of subject.frames) frame.world.translation.x satisfies number;
+}
+const report = compiler.motion.diagnose(performance);
+if (report.success)
+  for (const row of report.value)
+    if (row.outcome.success) row.outcome.value.interval.end satisfies number;
+    else row.outcome.errors.map(error => error.firstDroppedAction);
 compiler.remove("model", door.id);
 compiler.replace([]);
 pin.release();
+const stale = pin.model.compile(door.id);
+if (!stale.success && stale.errors.some(error => error.kind === "stale"))
+  stale.value satisfies null;
 if (before.success) before.value.read({ filmSecond: 0 });
 const location = { file: "starter.ts", line: 1, column: 1 };
 const film = compiler.film.prepare({
@@ -71,10 +106,44 @@ const film = compiler.film.prepare({
 });
 if (film.success) {
   const frame = film.value.read(0);
+  if (frame.success && frame.value.picture.type === "gap")
+    frame.value.picture.filler.r satisfies number;
+  film.value.present(film.value.duration, "left");
+}
+compiler.add(shot);
+const reference = { type: "reference", target: "shot", id: shot.id, location } as const;
+const trim = { location, start: 0.5, duration: 2 };
+const repeated = compiler.film.prepare({
+  type: "sequence",
+  id: "replay",
+  location,
+  name: null,
+  rate: { numerator: 4, denominator: 1 },
+  entries: [
+    {
+      type: "play", id: "fast", location, shot: reference, trim, playbackRate: 2,
+      transition: { location, kind: "crossDissolve", inOffset: 0.5, outOffset: 0 },
+    },
+    {
+      type: "play", id: "slow", location, shot: reference, trim, playbackRate: 0.5,
+      transition: null,
+    },
+  ],
+});
+if (repeated.success) {
+  const frame = repeated.value.read(0.75);
   if (frame.success && frame.value.picture.type === "blend") {
     frame.value.picture.incoming.view.shotSecond satisfies number;
     frame.value.picture.outgoing.view.performance.filmSecond satisfies number;
   }
-  film.value.present(film.value.duration, "left");
+  const play = { production: repeated.value, entryId: "slow" };
+  compiler.film.anchor(play, 0.75, "after");
+  compiler.film.inspect({
+    subject: play,
+    target: "guest",
+    interval: [0.5, 1],
+    representation: "display",
+    grid: { origin: 0, rate: repeated.value.rate },
+  });
 }
 compiler.close();

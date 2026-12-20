@@ -14,7 +14,7 @@ import type { IAutoMovieMotionSelectorInput } from "./IAutoMovieMotionSelectorIn
 import type { IAutoMovieMotionVehicleCourseBinding } from "./IAutoMovieMotionVehicleCourseBinding";
 import type { IAutoMovieMotionMovementBinding } from "./movement/IAutoMovieMotionMovementBinding";
 
-/** One value or live handle in a prepared program environment. */
+/** One named value or declaration reference for a program occurrence. */
 export type IAutoMovieMotionBinding =
   | IAutoMovieMotionPlacementInput
   | IAutoMovieMotionAckermannVehicleBinding

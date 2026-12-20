@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionHumanActionContext } from "../human/action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
 /**
@@ -13,8 +12,8 @@ export interface IAutoMovieMotionHumanPartMoveHeld<
 
   /** The entry owner and the hold it must provide. */
   readonly held: {
-    /** Original action context, before any additional support layers. */
-    readonly context: IAutoMovieMotionHumanActionContext;
+    /** Resolve custody for this performer on entry, before support layers. */
+    readonly performer: string;
     /** Name of the held prop. */
     readonly prop: string;
     /** Input name for a missing hold. */

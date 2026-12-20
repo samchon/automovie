@@ -1,7 +1,4 @@
-import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
-import type { IAutoMovieMotionHumanActionContext } from "../human/action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanAuthoring } from "../human/authoring/IAutoMovieMotionHumanAuthoring";
-import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
@@ -22,8 +19,8 @@ export interface IAutoMovieMotionHumanBinding<
   /** Read only at final publication for supported timing with bound events. */
   readonly omitPhaseEvents?: boolean;
 
-  /** The admitted terminal posture, read only by an entry with bindEnds. */
-  readonly ends?: IAutoMovieMotionHumanBase;
+  /** Earlier action supplying the terminal posture for an entry with bindEnds. */
+  readonly ends?: string;
 
   /**
    * The inputs for each side, of which the side a rule picks as the action is
@@ -59,12 +56,6 @@ export interface IAutoMovieMotionHumanBinding<
   };
 
   /**
-   * The action's parameters for this occurrence, which replace the context's
-   * for every reader after it, such as the stances of the side a rule picks.
-   */
-  readonly params?: object;
-
-  /**
    * What the same composition performs instead when a chance falls, such as a
    * misfire, or when the action is entered on one foot.
    */
@@ -78,35 +69,11 @@ export interface IAutoMovieMotionHumanBinding<
     readonly play: IAutoMovieMotionHumanBinding<string, string>;
   };
 
-  /** Existing part outcomes in prepared reference order. */
-  readonly parts?: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[];
-
   /** Operation arguments observed only when the referenced part executes. */
   readonly operands?: readonly IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">[];
 
   /** Flat, ordered rows for the declaration's repeated operation group. */
   readonly groups?: readonly (readonly IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">[])[];
-
-  /**
-   * Iterate a reached tail once before inspecting its findings. Bind a fresh
-   * iterator for each attempt when the source cannot be traversed twice.
-   */
-  readonly tails?: readonly Iterable<IAutoMovieMotionHumanAuthoring.IPartOutcome>[];
-
-  /** The active physical interval. Explicit null disables the base interval. */
-  readonly physicalWindow?: IAutoMovieMotionHumanAuthoring.IPrepareResult["physicalWindow"];
-
-  /**
-   * Earlier findings to prepend only after ordinary final assembly, including
-   * a refusal of its last part. Early prerequisites do not read this list.
-   */
-  readonly assemblyWarnings?: readonly IAutoMovieMotionError[];
-
-  /**
-   * Findings to prepend once the entire independent prefix succeeds. These
-   * apply even when a later prerequisite prevents final assembly.
-   */
-  readonly admittedWarnings?: readonly IAutoMovieMotionError[];
 
   /**
    * Event name resolved after every part and the composition are admitted.
@@ -116,23 +83,14 @@ export interface IAutoMovieMotionHumanBinding<
    */
   readonly decisive?: string;
 
-  /** Realized end, events and optional uses for a reduced-clock composition. */
-  readonly summaries?: readonly IAutoMovieMotionHumanAuthoring.IPrepareResult["phases"][];
-
   /** Family of this occurrence when determined by the live action. */
   readonly family?: IAutoMovieMotionHumanAuthoring.IPrepareResult["family"];
 
   /** Authored balance policy for this occurrence. */
   readonly balance?: IAutoMovieMotionHumanAuthoring.IPrepareResult["balance"];
 
-  /** Resolved balance interval. An explicit inactive window overrides the base. */
-  readonly balanceWindow?: IAutoMovieMotionHumanAuthoring.IPrepareResult["balanceWindow"];
-
   /** Original channels relinquished by the complete action or its retained prefix. */
   readonly yields?: IAutoMovieMotionHumanAuthoring.IPrepareResult["yields"];
-
-  /** Existing clocks in prepared reference order. */
-  readonly clocks?: readonly IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end">[];
 
   /** The clock this occurrence declares, read by an `input` timing. */
   readonly timing?: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias>;
@@ -141,11 +99,20 @@ export interface IAutoMovieMotionHumanBinding<
   readonly lengths?: Readonly<Partial<Record<Phase, number>>>;
 
   /** The other performers of an agreed clock's act, each with a role of its table. */
-  readonly partners?: readonly IAutoMovieMotionHumanActionContext.IPartner[];
+  readonly partners?: readonly IAutoMovieMotionHumanBinding.IPartner[];
 
   /** Live incoming cuts for this occurrence, also used by any retained prefix. */
   readonly accepts?: IAutoMovieMotionHumanPreparedCuts;
 
   /** Live interruption table for this occurrence, overriding the declared policy. */
   readonly interrupts?: IAutoMovieMotionHumanPreparedCuts;
+}
+
+export namespace IAutoMovieMotionHumanBinding {
+  /** Locate one partner's declared action without importing its live context. */
+  export interface IPartner {
+    readonly performer: string;
+    readonly action: string;
+    readonly role: string;
+  }
 }

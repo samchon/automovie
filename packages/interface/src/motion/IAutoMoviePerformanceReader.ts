@@ -1,8 +1,11 @@
 import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerResult } from "../compiler";
 import type { IAutoMovieCompilerVerdict } from "../errors";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
+import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
 import type { IAutoMovieWorldBounds } from "../production";
+import type { IAutoMovieSoftBodySurface } from "../soft";
+import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
+import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
 import type { IAutoMovieMotionInterval } from "./schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
@@ -18,6 +21,8 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   IAutoMovieCompilerResult<IAutoMoviePerformanceReader.ISample>
 > {
   readonly interval: IAutoMovieMotionInterval;
+  /** Occurrences in authored order, including each declared overlay. */
+  readonly actions: readonly IAutoMoviePerformanceReader.IAction[];
   /** Half-open events in film time, preserving effect order at ties. */
   readonly events: readonly IAutoMoviePerformanceReader.IEvent[];
   /** Prop custody used for exact reconstruction between recording samples. */
@@ -25,6 +30,26 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
 }
 
 export namespace IAutoMoviePerformanceReader {
+  /** A reader selects its retained source, including one-shot declarations. */
+  export type ISource = string | IAutoMovieMotionPerformance | IAutoMoviePerformanceReader;
+
+  export interface IAction {
+    readonly performer: string;
+    readonly action: string;
+    readonly program: string;
+    readonly occurrence: IAutoMovieMotionOccurrence;
+    /** Null outside a mutual act. */
+    readonly role: string | null;
+    /** Id of the underlying action, null on the base track. */
+    readonly overlay: string | null;
+    /** Entry and played interval in film seconds. */
+    readonly entry: number;
+    readonly interval: IAutoMovieMotionInterval;
+    /** Film second, null if no decisive event was declared. */
+    readonly decisive: number | null;
+    readonly events: readonly IEvent[];
+  }
+
   /** Omission requests the value at the instant. Rates at a kink are null. */
   export interface IInstant {
     readonly filmSecond: number;
@@ -38,6 +63,21 @@ export namespace IAutoMoviePerformanceReader {
     readonly interval?: IAutoMovieMotionInterval;
     /** Omit or supply an empty list for pose-only output. */
     readonly display?: readonly string[];
+    /** Omit or supply an empty list to skip site and rigid part projections. */
+    readonly frames?: readonly IFrameRequest[];
+  }
+
+  export interface IFrameRequest {
+    readonly performer: string;
+    /** A displayed site includes skin and contact corrections. */
+    readonly type: "part" | "site" | "display-site" | "joint";
+    /** Each assembly in order, then a literal local id. */
+    readonly path: readonly [string, ...string[]];
+  }
+
+  export interface IFrame extends IFrameRequest {
+    /** Requested local frame to world, translation in metres. */
+    readonly world: IAutoMovieTransform;
   }
 
   export interface ISample {
@@ -47,6 +87,10 @@ export namespace IAutoMoviePerformanceReader {
 
   export interface ISubject {
     readonly id: string;
+    /** Null for a new instance. An existing placement replaces its rest draw. */
+    readonly placement: IAutoMovieMotionPlacement | null;
+    /** Requested part, site and joint transformations in request order. */
+    readonly frames: readonly IFrame[];
     /** Local to world, in metres. */
     readonly root: IAutoMovieRigidTransform;
     /** Null for rigid objects without an articulated pose. */
@@ -57,6 +101,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly angularVelocity: IAutoMovieVector3 | null;
     /** Complete corrected meshes in model metres. Empty if display was omitted. */
     readonly surfaces: readonly IAutoMovieMesh[];
+    /** Displayed textile layers from inside to outside. */
+    readonly layers: readonly IAutoMovieSoftBodySurface[];
   }
 
   export interface IEvent {
@@ -78,7 +124,7 @@ export namespace IAutoMoviePerformanceReader {
 
   /** A projection includes ancestor tracks and all interpolation support. */
   export interface IWindow {
-    readonly performance: string;
+    readonly performance: ISource;
     readonly performer: string;
     readonly interval: IAutoMovieMotionInterval;
     /** Omit for all joints. Empty requests the root alone. */

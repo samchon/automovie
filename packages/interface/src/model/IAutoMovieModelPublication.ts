@@ -9,6 +9,11 @@ export interface IAutoMovieModelPublication {
   /** Content identity of the compiled snapshot, including supplied assets. */
   readonly key: string;
 
-  /** Rest model with publication labels and dimension provenance. */
-  readonly model: IAutoMovieCompiledModel;
+  /**
+   * Detached rest data. Mutating an exported mesh cannot affect this publication
+   * or a later query. The compiler retains its own private immutable copy.
+   */
+  readonly model: Omit<Readonly<IAutoMovieCompiledModel>, "parts"> & {
+    readonly parts: readonly Readonly<IAutoMovieCompiledModel["parts"][number]>[];
+  };
 }

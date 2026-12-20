@@ -37,7 +37,7 @@ export interface IAutoMovieCompilerFilm {
   inspect(request: IAutoMovieCompilerFilm.ICheck): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IReport>;
   /** Refuse a gap, an absent side or an entry inactive at this instant. */
   anchor(
-    occurrence: IAutoMovieFilmEntryKey,
+    occurrence: IAutoMovieCompilerFilm.IPlay,
     productionSecond: number,
     side: IAutoMovieMotionTakeAnchor["side"],
   ): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IAnchor>;
@@ -48,12 +48,18 @@ export interface IAutoMovieCompilerFilm {
 }
 
 export declare namespace IAutoMovieCompilerFilm {
-  type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey;
+  type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey | IAutoMovieProductionReader;
+  /** The reader retains the exact production even after editing a same-named sequence. */
+  type IPlay = IAutoMovieFilmEntryKey | IRetainedPlay;
+  interface IRetainedPlay {
+    readonly production: IAutoMovieProductionReader;
+    readonly entryId: string;
+  }
   type IResult<Value> = IAutoMovieCompilerResult<Value, AutoMovieFilmFindingKind | "stale">;
 
   interface IGrid {
     readonly rate: IAutoMovieProductionFrameRate;
-    /** Film second of the first sample. */
+    /** First sample on the request's clock, in seconds. */
     readonly origin: number;
   }
 
@@ -99,11 +105,14 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   interface ICheck {
-    readonly subject: IAutoMovieFilmShotKey | IAutoMovieFilmEntryKey;
+    readonly subject: IAutoMovieFilmShotKey | IAutoMovieShot | IPlay;
     readonly target: string;
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
-    /** Null requires continuous evidence. */
+    /**
+     * Null requires continuous evidence. Otherwise origin and interval are
+     * both on the subject's clock, including the phase of the selected play.
+     */
     readonly grid: IGrid | null;
     readonly representation: "proxy" | "display";
   }

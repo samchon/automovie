@@ -34,6 +34,10 @@ export namespace IAutoMovieMotionPerformance {
   export interface IAction extends IAutoMovieCompilerNode {
     readonly program: IAutoMovieCompilerUse<IAutoMovieMotionDefinition>;
     readonly bindings: readonly IAutoMovieMotionBinding[];
+    /** A role within a shared act. Omit for an independent action. */
+    readonly role?: string;
+    /** Id of the action to overlay on this performer. Omit for the base track. */
+    readonly overlay?: string;
     /** Film seconds or a cue. Omit to continue from the preceding exit. */
     readonly at?: number | ICue;
     /** Omit to let the compiler select from feasible durations in seconds. */

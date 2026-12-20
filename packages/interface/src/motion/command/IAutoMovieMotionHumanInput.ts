@@ -12,8 +12,5 @@ export interface IAutoMovieMotionHumanInput {
   readonly performer: string;
 
   /** Optional authored operands and phase declarations. Outcomes remain internal. */
-  readonly binding?: Pick<
-    IAutoMovieMotionHumanBinding<string, string>,
-    "operands" | "groups" | "timing" | "lengths" | "yields" | "baseDefaults"
-  >;
+  readonly binding?: IAutoMovieMotionHumanBinding<string, string>;
 }

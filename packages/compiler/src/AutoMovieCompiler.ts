@@ -22,7 +22,7 @@ import type { IAutoMovieCompilerMotion } from "./motion";
  * 4140–4174 for preflight and fine-grained replacement.
  */
 export declare class AutoMovieCompiler {
-  private readonly database: IDatabase;
+  readonly #database: IDatabase;
 
   constructor(options?: AutoMovieCompiler.IOptions);
 

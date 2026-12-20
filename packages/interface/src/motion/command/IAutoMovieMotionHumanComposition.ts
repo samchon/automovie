@@ -77,8 +77,8 @@ export interface IAutoMovieMotionHumanComposition<
   /** Ordered rows after the fixed publication slots, on a full clock. */
   readonly each?: IAutoMovieMotionHumanEach;
 
-  /** Append a bound list of existing outcomes after all declared operations. */
-  readonly tail?: IAutoMovieMotionHumanPartPrepared;
+  /** Append earlier command outcomes in this order. Empty appends nothing. */
+  readonly tail?: readonly IAutoMovieMotionHumanPartPrepared[];
 
   /** Events, interruption rules and other action-level choices. */
   readonly policy: Omit<IAutoMovieMotionHumanAuthoring.IPrepareResult, "phases" | "base" | "parts">;
