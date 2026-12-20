@@ -23,6 +23,7 @@ import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { barExit } from "./barExit";
+import { barArc } from "./barArc";
 import { prepareBar } from "./prepareBar";
 
 type Support = Extract<IHumanAction.Part, { type: "support" }>;
@@ -32,9 +33,11 @@ const bar: Frame = { ...root, position: { ...root.position, y: 2.09375 } };
 // Roundoff in metre-scale FK through a straight two-link singularity.
 const rounding: number = 1e-7;
 
-function rig(): IRig {
+function rig(lockUpper = false): IRig {
   function link(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, y: number): IAutoMovieBone {
-    return { bone, parent, constraint: null, rest: { ...Transform.identity(), translation: { x, y, z: 0 } } };
+    const constraint = lockUpper && bone.endsWith("UpperArm")
+      ? { flexion: null, abduction: { min: 90, max: 90 }, twist: null } : null;
+    return { bone, parent, constraint, rest: { ...Transform.identity(), translation: { x, y, z: 0 } } };
   }
   // Each clavicle rises from -15 to +15 degrees. The shoulder moves
   // vertically by 1/16 m between these keys, with unchanged lateral reach.
@@ -107,6 +110,17 @@ function station(id: string, site?: string): Frame | undefined {
   return id === "rack" && site === "rail" ? bar : undefined;
 }
 
+test("a changing elbow radius or moving transfer cannot use a stopped circular pull", () => {
+  const pivot = { x: 0, y: 0, z: 0 };
+  const a = { second: 0, stop: true, position: { ...pivot, y: 1 }, pivot };
+  const b = { second: 1, stop: true, position: { ...pivot, z: 1 }, pivot };
+  assert.equal(barArc(a, { ...b, position: { ...pivot, z: 1.01 } }), undefined);
+  assert.equal(barArc(a, { ...b, stop: false }), undefined);
+  assert.equal(barArc(a, { ...b, pivot: { ...pivot, x: 1 } }), undefined);
+  const arc = barArc(a, b)!;
+  assert.ok(vclose(arc(0.5).position, { ...pivot, y: Math.SQRT1_2, z: Math.SQRT1_2 }, rounding));
+});
+
 for (const underhand of [false, true]) {
   test(`a ${underhand ? "supinated" : "pronated"} pull keeps both displayed grip centres and palm directions`, () => {
     const body = rig();
@@ -119,6 +133,13 @@ for (const underhand of [false, true]) {
     };
     const result = prepareHumanTracks(subject, body, [action], undefined, station);
     assert.ok(result.success);
+    for (const t of [4, 5]) {
+      const before = result.value.at(t, true).route!;
+      const after = result.value.at(t, false).route!;
+      assert.deepEqual(before.root.position, after.root.position);
+      assert.deepEqual(before.velocity, after.velocity);
+      assert.ok(nclose(before.root.position.y, t === 4 ? 0.03125 : 0.15625, rounding));
+    }
     const clock = barExit(action, body, root, [], station);
     assert.ok(clock.success);
     // The 1.5 m shoulder, two 0.25 m arm links and 1/16 m socket
@@ -128,6 +149,11 @@ for (const underhand of [false, true]) {
       const sample = result.value.at(t, false);
       assert.deepEqual(sample.errors, []);
       assert.ok(sample.bones && sample.route);
+      if (t === 4.5 || t === 5.5) {
+        // At half phase the elbow has turned 30 degrees about the fixed wrist.
+        assert.ok(nclose(sample.route.root.position.y, 0.03125 + 0.25 * (1 - Math.sqrt(3) / 2), rounding));
+        assert.ok(nclose(Math.abs(sample.route.velocity!.y), Math.PI / 16, rounding));
+      }
       const world = Rigid.prepareCompose(sample.route.root);
       for (const name of ["gripLeft", "gripRight"]) {
         const hand = world(rigSite(body, sample.bones, name)!);
@@ -204,7 +230,10 @@ test("a mount publishes the authored load on each grip and refuses a partial spl
 });
 for (const side of ["left", "right"] as const) {
   test(`the ${side} forearm takes roll without moving the wrist or suppressing its limits`, () => {
-    const body = rig();
+    // Fix the upper arm in the T pose. Otherwise an elbow swivel can
+    // deliver the same hand frame without the requested forearm roll.
+    const body = rig(true);
+    const free = prepareLimbFit(rig(), `${side}Arm`)!;
     const solve = prepareLimbFit(body, `${side}Arm`)!;
     const pose = { skeleton: "athlete", root: null, joints: [
       { bone: `${side}LowerArm` as const, flexion: 30, abduction: null, twist: 45 },
@@ -222,6 +251,17 @@ for (const side of ["left", "right"] as const) {
         point: hand.position, rotation: hand.rotation, bend: elbow.position, reach: "exact",
       }, "roll");
       assert.ok(result.value);
+      if (twist === 120 && flexion === 60) {
+        const alternate = free(root, pose, entered, {
+          point: hand.position, rotation: hand.rotation, bend: elbow.position, reach: "exact",
+        }, "roll");
+        assert.ok(alternate.success);
+        const { observation } = alternate.value;
+        assert.ok(observation.swivel !== 0 && Math.abs(observation.twist!) <= 90);
+        assert.equal(observation.limits.length, 0);
+        assert.ok(observation.positionErrorMetres <= rounding);
+        assert.ok(observation.orientationErrorDegrees! <= rounding);
+      }
       assert.equal(result.success, twist !== 120);
       const observed = result.value.observation;
       assert.ok(nclose(observed.twist!, twist, rounding));
