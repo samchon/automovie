@@ -18,7 +18,7 @@ import type { ITravelLeg } from "./ITravelLeg";
 // In the canonical standing frame +Z selects the forward knee branch.
 // The ankle's own offset from the floor is measured separately per leg.
 export function prepareTravelLeg(
-  clock: ITravelClock, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide,
+  clock: Pick<ITravelClock, "entry" | "advance">, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide,
 ): ITravelLeg | null {
   const hip: IAutoMovieVector3 | undefined = bones[Index[`${side}UpperLeg`]]?.worldPosition;
   const knee: IAutoMovieVector3 | undefined = bones[Index[`${side}LowerLeg`]]?.worldPosition;
