@@ -12,9 +12,9 @@ import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
  * and tests/check/gst/gstutils.c:280–310,880–909.
  */
 export interface IAutoMovieFilmFrameClock {
-  /** Decode positive safe-integer terms and return the reduced frame rate. */
+  /** Reduce positive integer terms or resolve a numeric frame rate for FFmpeg. */
   rate(
-    framesPerSecond: readonly [numerator: number, denominator: number],
+    framesPerSecond: number | readonly [numerator: number, denominator: number],
   ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Exact number of stream ticks in a frame. A fractional tick refuses. */
@@ -43,17 +43,28 @@ export interface IAutoMovieFilmFrameClock {
   /**
    * Rounded display seconds.
    *
+   * Measure elapsed time from originFrame, zero by default. The origin
+   * itself maps to zero. An explicit openingSecond replaces its grid
+   * instant when measuring later frames from an off-grid cut.
    * Preserve frame and rate for identity, ordering,
    * grid conversion and sampling. Distinct frames can round to the same value.
    */
   seconds(
     frame: number,
     rate: IAutoMovieProductionFrameRate,
+    originFrame?: number,
+    openingSecond?: number,
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Encoded count for a positive output duration, nearest with ties upward. */
+  /**
+   * Count frames for a positive output duration.
+   *
+   * Nearest rounds ties upward and is the default. Exact requires a unique
+   * frame boundary whose displayed seconds equal the requested duration.
+   */
   frameCount(
     durationSeconds: number,
     rate: IAutoMovieProductionFrameRate,
+    rounding?: "nearest" | "exact",
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 }

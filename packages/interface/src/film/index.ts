@@ -1,6 +1,7 @@
 export type * from "./AutoMovieFilmFindingKind";
 export type * from "./IAutoMovieFilmBlend";
 export type * from "./IAutoMovieFilmDeliveryGarment";
+export type * from "./IAutoMovieFilmDeliveryGeneration";
 export type * from "./IAutoMovieFilmDeliveryModel";
 export type * from "./IAutoMovieFilmDeliveryNode";
 export type * from "./IAutoMovieFilmDeliveryPerformance";
@@ -10,6 +11,7 @@ export type * from "./IAutoMovieFilmDeliveryProduction";
 export type * from "./IAutoMovieFilmDeliveryReceipt";
 export type * from "./IAutoMovieFilmDeliveryScene";
 export type * from "./IAutoMovieFilmEntryKey";
+export type * from "./IAutoMovieFilmEntrySelection";
 export type * from "./IAutoMovieFilmFiller";
 export type * from "./IAutoMovieFilmFrameClock";
 export type * from "./IAutoMovieFilmLayer";

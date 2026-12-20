@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieExportOptions } from "../export";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
+import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
 import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
 import type { IAutoMovieFilmDeliveryNode } from "./IAutoMovieFilmDeliveryNode";
 import type { IAutoMovieFilmDeliveryPerformance } from "./IAutoMovieFilmDeliveryPerformance";
@@ -28,13 +29,15 @@ export interface IAutoMovieFilmDeliveryPlan {
 
 export namespace IAutoMovieFilmDeliveryPlan {
   /** Source identity comes from the retained subject, never a caller version. */
-  export type IRequest = Omit<IAutoMovieExportOptions, "revision"> & (
-    | IAutoMovieFilmDeliveryProduction
-    | IAutoMovieFilmDeliveryScene
-    | IAutoMovieFilmDeliveryModel
-    | IAutoMovieFilmDeliveryGarment
-    | IAutoMovieFilmDeliveryPerformance
-  );
+  export type IRequest =
+    | IAutoMovieFilmDeliveryGeneration
+    | (Omit<IAutoMovieExportOptions, "revision"> & (
+        | IAutoMovieFilmDeliveryProduction
+        | IAutoMovieFilmDeliveryScene
+        | IAutoMovieFilmDeliveryModel
+        | IAutoMovieFilmDeliveryGarment
+        | IAutoMovieFilmDeliveryPerformance
+      ));
 
   /** The decoder must supply all channels and static bindings independently. */
   export interface IContent {

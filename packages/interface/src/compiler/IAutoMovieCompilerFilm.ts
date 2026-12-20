@@ -8,6 +8,7 @@ import type {
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
+  IAutoMovieFilmEntrySelection,
   IAutoMovieFilmFrameClock,
   IAutoMovieFilmSequenceKey,
   IAutoMovieFilmShotKey,
@@ -109,11 +110,16 @@ export interface IAutoMovieCompilerFilm {
     request: IAutoMovieCompilerFilm.ICheck,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IReport, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Refuse a gap, an absent side or an entry inactive at this instant. */
+  /**
+   * Resolve a unique active play and side.
+   *
+   * Use after for an interior instant. Refuse gaps, missing sides, inactive
+   * entries and ambiguous cuts or blends without an explicit selection.
+   */
   anchor(
-    occurrence: IAutoMovieCompilerFilm.IPlay,
+    occurrence: IAutoMovieCompilerFilm.IPlay | IAutoMovieFilmEntrySelection,
     productionSecond: number,
-    side: IAutoMovieMotionTakeAnchor["side"],
+    side?: IAutoMovieMotionTakeAnchor["side"],
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IAnchor, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Resolve a first save from a checked occurrence without requiring parent bytes. */
