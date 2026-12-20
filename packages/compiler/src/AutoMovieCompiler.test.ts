@@ -1,0 +1,162 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieFilmFrameClock,
+  IAutoMovieModelProducts,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { performance } from "node:perf_hooks";
+import { test } from "vitest";
+
+import type {
+  AutoMovieCompiler,
+  IAutoMovieCompilerExecution,
+  IAutoMovieCompilerPin,
+  IAutoMovieCompilerStorage,
+} from "./index";
+import type { IServices, ISession, IView } from "./internal/session";
+import { box } from "./internal/test/box";
+import { program } from "./internal/test/program";
+
+function width(model: IAutoMovieCompilerModel): number {
+  const extent: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
+    model.product("box", { type: "restExtent" });
+  assert.ok(extent.success);
+  return extent.value.max.x - extent.value.min.x;
+}
+
+test("open independent entries and retain a source across a refused batch and live edits", async (): Promise<void> => {
+  const start: number = performance.now();
+  const sdk: typeof import("./index") = await import("./index");
+  const imported: number = performance.now();
+  const events: IAutoMovieCompilerExecution[] = [];
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
+    observe(event: IAutoMovieCompilerExecution): void { events.push(event); },
+  });
+  assert.equal(events.length, 0);
+  assert.equal(compiler.add(box()).value, true);
+  const ready: number = performance.now();
+  assert.equal(width(compiler.model), 1);
+  console.info({ importMs: imported - start, setupMs: ready - imported, firstModelMs: performance.now() - ready });
+  const other: AutoMovieCompiler = compiler.open("second");
+  assert.equal(other.add(box(4)).value, true);
+  const pin: IAutoMovieCompilerPin = compiler.pin();
+  assert.equal(compiler.edit({ update: [box(3)], remove: [{ type: "program", id: "missing" }] }).success, false);
+  assert.equal(width(compiler.model), 1);
+  assert.equal(compiler.update(box(2)).value, true);
+  assert.equal(width(pin.model), 1);
+  assert.equal(width(compiler.model), 2);
+  assert.equal(width(other.model), 4);
+  pin.release();
+  const stale: IAutoMovieResult<IAutoMovieModelProducts.IExtent, IAutoMovieCompilerFinding, null> =
+    pin.model.product("box", { type: "restExtent" });
+  assert.ok(!stale.success);
+  assert.equal(stale.errors[0].kind, "stale");
+  assert.equal(compiler.replace([]).value, true);
+  assert.ok(!compiler.model.product("box", { type: "restExtent" }).success);
+  assert.equal(width(other.model), 4);
+  compiler.close();
+  const expired: ReturnType<IAutoMovieCompilerMotion["program"]> = pin.motion.program(program("late"));
+  assert.ok(!expired.success);
+  assert.equal(expired.errors[0].kind, "stale");
+});
+
+test("request environment, motion and film independently through the public root", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
+  assert.ok(compiler.environment.compile({
+    type: "environment", id: "empty", entries: [], location: program("empty").location,
+  }).success);
+  assert.ok(!compiler.environment.compile("empty").success);
+  assert.ok(compiler.motion.program(program("local")).success);
+  assert.ok(!compiler.motion.program("local").success);
+  const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
+  const rate: ReturnType<typeof clock.rate> = clock.rate([48000, 2002]);
+  assert.ok(rate.success);
+  assert.equal(clock.ticksPerFrame([1, 24000], rate.value).value, 1001);
+  assert.equal(clock.frame(3003, 1001).value, 3);
+  assert.ok(!clock.frame(3004, 1001).success);
+  compiler.close();
+});
+
+test("rebind an archived performance in another session and retain readers after close", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
+  const storage: IAutoMovieCompilerStorage = {
+    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> {
+      return files.get(address) ?? null;
+    },
+    async store(write: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
+      assert.equal(write.expected, null);
+      files.set(write.address, { generation: "1", bytes: write.bytes, size: write.bytes.length });
+      return true;
+    },
+  };
+  const readers: IAutoMoviePerformanceReader[] = [];
+  const executions: string[] = [];
+  for (const expected of ["rebuilt", "restored"]) {
+    const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
+      identity: (): IAutoMovieCompilerStorage.IIdentity => ({
+        compilerDigest: "sdk", productionDigest: "source", runtime: "node", platform: "win32", architecture: "x64",
+      }),
+      observe(event: IAutoMovieCompilerExecution): void {
+        if (event.type === "execute") executions.push(event.name);
+      },
+    });
+    assert.ok(compiler.add({
+      type: "performance", id: "empty", location: program("empty").location, performers: [],
+    }).success);
+    const receipt: Awaited<ReturnType<AutoMovieCompiler["archive"]>> =
+      await compiler.archive({ target: "performance", id: "empty" }, storage);
+    assert.equal(receipt.value?.type, expected);
+    const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = compiler.motion.prepare("empty");
+    assert.ok(prepared.success);
+    readers.push(prepared.value);
+    assert.ok(compiler.remove("performance", "empty").success);
+    compiler.close();
+  }
+  assert.deepEqual(executions, ["motion.performance"]);
+  const instants: IAutoMoviePerformanceReader.IInstant[] = [
+    { filmSecond: 0 }, { filmSecond: -1 }, { filmSecond: 0 },
+  ];
+  for (const reader of readers) {
+    const samples: ReturnType<typeof reader.batch> = reader.batch(instants);
+    assert.deepEqual(samples.map((sample) => sample.success), [true, false, true]);
+    assert.deepEqual(samples, instants.map((instant) => reader.read(instant)));
+  }
+  assert.deepEqual(executions, ["motion.performance"]);
+});
+
+test("model and motion leave the film registry untouched until first film use", async (): Promise<void> => {
+  const { createSession } = await import("./internal/session");
+  const { productionServices } = await import("./internal/session/productionServices");
+  let installs: number = 0;
+  const executions: string[] = [];
+  const session: ISession = createSession({
+    observe(event: IAutoMovieCompilerExecution): void {
+      if (event.type === "execute" || event.type === "service") executions.push(event.name);
+    },
+  }, {
+    ...productionServices,
+    film(registry: IAutoMovieCompilerRegistry): ReturnType<IServices["film"]> {
+      ++installs;
+      return productionServices.film(registry);
+    },
+  });
+  const view: IView = session.open("scene");
+  assert.equal(session.database.store.queries.size, 0);
+  session.database.submit("scene", [box(), program("p")]);
+  assert.equal(width(view.model), 1);
+  assert.ok(view.motion.program("p").success);
+  assert.equal(installs, 0);
+  assert.deepEqual([...session.database.store.queries.keys(), ...executions]
+    .filter((name: string): boolean => /^(film|human)[./]/u.test(name)), []);
+  assert.ok(view.film.clock.rate(24).success);
+  assert.ok(session.open("another").film.clock.rate(30).success);
+  assert.equal(installs, 1);
+  session.database.close();
+});
