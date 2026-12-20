@@ -16,11 +16,12 @@ export function createPlatformRailCarriageArchetype(
   const edge: number = 0.5 * RAIL_CARRIAGE_REFERENCE.width + 0.075;
   const height: number = RAIL_CARRIAGE_REFERENCE.floor;
   return {
+    type: "model",
+    location: params.location,
     id: params.id ?? "railPlatform",
     name: "rail platform",
     draw: {
       family: "railPlatform",
-      location: params.location,
       units: {},
     },
     ...declareBoxes([

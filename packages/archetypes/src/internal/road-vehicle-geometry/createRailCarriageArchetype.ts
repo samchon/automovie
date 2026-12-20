@@ -87,11 +87,12 @@ export function createRailCarriageArchetype(
   ]);
   const runs = bays().map(declareBays);
   return {
+    type: "model",
+    location: params.location,
     id: params.id ?? "railCarriage",
     name: "metro carriage",
     draw: {
       family: "railCarriage",
-      location: params.location,
       units: RAIL_CARRIAGE_UNITS,
       seed,
       fixed:
@@ -411,8 +412,9 @@ function running(): IBoxRow[] {
 function seats(): RailBoxRow[] {
   const padThickness: number = 0.07;
   const baseHeight: IAutoMovieModelDeclaration.IArithmetic<RailDimension> = {
-    op: "add",
-    terms: ["seatHeight", -padThickness],
+    operator: "-",
+    left: { dimension: "seatHeight" },
+    right: padThickness,
   };
   const width: number = 2 * SEAT_WIDTH;
   const pitch: number = 32 * INCH;

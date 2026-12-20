@@ -57,11 +57,12 @@ export function createTransitBusArchetype(
   const runs = bays().map(declareBays);
   const doorway: number = 2 * bus.leaf;
   return {
+    type: "model",
+    location: params.location,
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
     draw: {
       family: "transitBus",
-      location: params.location,
       units: { aisleWidth: "m" },
       seed,
       fixed:
@@ -166,7 +167,7 @@ export function createTransitBusArchetype(
         id: "aisle",
         kind: "surface",
         at: { part: "deck", align: { y: "max" } },
-        width: "aisleWidth",
+        width: { dimension: "aisleWidth" },
         depth: 2 * bus.end - 0.14,
       },
     ],
@@ -528,11 +529,13 @@ function seats(): BusBoxRow[] {
             align: { y: "max" },
             offset: {
               x: {
-                op: "add",
-                terms: [
-                  { op: "scale", factor: 0.5 * side, of: "aisleWidth" },
-                  side * seat.width,
-                ],
+                operator: "+",
+                left: {
+                  operator: "*",
+                  left: 0.5 * side,
+                  right: { dimension: "aisleWidth" },
+                },
+                right: side * seat.width,
               },
               z: front - 0.5 * seat.depth,
             },
