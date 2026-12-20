@@ -7,7 +7,7 @@ import { PRAM_BUGABOO_SOURCE } from "../wheeled-carriages/PRAM_BUGABOO_SOURCE";
 
 /** The band of each free dimension. */
 export const PRAM_BANDS: Readonly<
-  Record<AutoMovieArchetypePram.Dimension, IAutoMovieModelBand>
+  Record<AutoMovieArchetypePram.DrawnDimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     36.6 * AutoMovieArchetypeUnits.INCH,

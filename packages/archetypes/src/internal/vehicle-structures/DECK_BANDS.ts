@@ -9,7 +9,7 @@ import { DECK_ISO_5480_SOURCE } from "../watercraft-geometry/DECK_ISO_5480_SOURC
  * limit.
  */
 export const DECK_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeDeck.Dimension, "mass">, IAutoMovieModelBand>
+  Record<AutoMovieArchetypeDeck.DrawnDimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     1,

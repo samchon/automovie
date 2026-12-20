@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createFireRingArchetype` declares the fire-ring family's dimensions, parts, connections, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+`AutoMovieArchetypeFireRing.create` forwards to `createFireRingArchetype`, returning an `IAutoMovieModelDeclaration` directly with `FIRE_RING_BANDS`, tube plate geometry, `rim` and `fire` sites and steel mass; the model compiler computes all draws, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeFireRing.create` call path uses only genuine model-compiler services and has no moved or hidden calculation.
+`createFireRingArchetype` and `declareFireRing` emit plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeFireRing.create` builds the campground steel ring with `rim` on the top edge and `fire` at the ring centre; `archetypeFamilies.test.ts` exercises its default, band extrema and out-of-band refusals, `outdoorCases.ts`'s "fire-ring-campground" checks the rim one wall height above the ground and the fire at the origin, and `structureModels.test.ts`'s "a campground fire ring is its one published size for any seed" checks size invariance.
+`AutoMovieArchetypeFireRing.create` declares the campground steel fire ring with `rim` on the top edge and `fire` at the ring centre; `archetypeFamilies.test.ts` checks its default, bands and refusals, `outdoorCases.ts` checks rim height and fire centre, and `structureModels.test.ts` checks diameter, height, wall thickness, rim position, fire centre and mass across seeds.
 
 # src/models/nature/AutoMovieArchetypeFlower.ts#AutoMovieArchetypeFlower.create
 
@@ -72,15 +72,15 @@ The source function `AutoMovieArchetypeShrub.create` builds the boxwood crown wi
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createTentArchetype` declares the tent family's dimensions, parts, connections, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+`AutoMovieArchetypeTent.create` forwards to `createTentArchetype`, returning an `IAutoMovieModelDeclaration` directly with `TENT_BANDS`, wall, roof-plate and vestibule geometry, outer and inner door apertures and mass; the model compiler computes all draws, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeTent.create` path through `createTentArchetype` reaches only genuine model-compiler services and keeps no hidden calculation.
+`createTentArchetype` and `declareTent` emit plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeTent.create` builds the relief family tent with vestibule doors and inner doors from its frame and panel dimensions; `structureModels.test.ts`'s "a relief family tent keeps the published frame, walls, ridge, weight and doors" checks the published frame, walls, ridge, weight and doors, `outdoorCases.ts`'s "tent-relief-family" checks the outer doors at the vestibules' ends, `plantCases.ts` checks grounding and the 2.2 m ridge within a slab, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+`AutoMovieArchetypeTent.create` declares UNHCR's relief family tent with vestibule doors and inner doors; `structureModels.test.ts` checks frame span, wall height, vestibule length, ridge height, mass and door apertures across 50 seeds, `outdoorCases.ts` checks outer doors at the vestibule ends, `plantCases.ts` checks grounding and ridge height, and `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/nature/AutoMovieArchetypeTree.ts#AutoMovieArchetypeTree.create
 

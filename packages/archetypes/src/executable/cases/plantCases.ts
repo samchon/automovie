@@ -87,7 +87,14 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [GROUND],
   },
   "tent-relief-family": {
-    create: () => AutoMovieArchetypeTent.create({ kind: "reliefFamily" }),
+    create: () =>
+      AutoMovieArchetypeTent.create(
+        {
+          location: { file: "src/executable/cases/plantCases.ts", line: 87, column: 7 },
+          kind: "reliefFamily",
+        },
+        1,
+      ),
     promises: [
       GROUND,
       {

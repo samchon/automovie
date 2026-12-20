@@ -321,7 +321,10 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
     deck: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        deck: AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE),
+        deck: AutoMovieArchetypeDeck.create({
+          location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 312, column: 15 },
+          ...AutoMovieArchetypeDeck.REFERENCE,
+        }),
       }),
     horse: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({ horse: AutoMovieArchetypeHorse.create(EQUID_INPUTS.horse) }),
@@ -506,13 +509,22 @@ export function archetypeCaptureCatalog(): Readonly<
           "fireRing",
           AutoMovieArchetypeFireRing.KINDS,
           (kind: AutoMovieArchetypeFireRing.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeFireRing.create({ kind }),
+            AutoMovieArchetypeFireRing.create({
+              location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 492, column: 13 },
+              kind,
+            }),
         ),
         ...archetypeCaptureKinds(
           "tent",
           AutoMovieArchetypeTent.KINDS,
           (kind: AutoMovieArchetypeTent.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeTent.create({ kind }),
+            AutoMovieArchetypeTent.create(
+              {
+                location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 500, column: 13 },
+                kind,
+              },
+              1,
+            ),
         ),
         ...archetypeCaptureKinds(
           "tree",

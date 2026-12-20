@@ -1,7 +1,9 @@
 import { AIR_INPUTS } from "./AIR_INPUTS";
 import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
+import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
 import { LOAD_INPUTS } from "./LOAD_INPUTS";
+import { PRAM_INPUTS } from "./PRAM_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
 import { STATIONERY_INPUTS } from "./STATIONERY_INPUTS";
 import { TABLETOP_INPUTS } from "./TABLETOP_INPUTS";
@@ -64,6 +66,7 @@ const VARIANTS: Readonly<
     cartridge: { kind: "cartridge", ...PROJECTILE_INPUTS.cartridge },
     stone: { kind: "stone", ...PROJECTILE_INPUTS.stone },
   },
+  AutoMovieArchetypeDrinkware: DRINKWARE_INPUTS,
   AutoMovieArchetypeTray: {
     tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
     basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
@@ -165,6 +168,7 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
   AutoMovieArchetypeHelicopter: AIR_INPUTS.helicopter,
+  AutoMovieArchetypePram: PRAM_INPUTS,
   AutoMovieArchetypeHatch: BUILDING_INPUTS.hatch,
   AutoMovieArchetypeRamp: BUILDING_INPUTS.ramp,
   AutoMovieArchetypeSaloonDoor: BUILDING_INPUTS.saloonDoor,

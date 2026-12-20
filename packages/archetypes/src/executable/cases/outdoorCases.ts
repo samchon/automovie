@@ -6,7 +6,11 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 /** Fire rings, tents and flowers. */
 export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   "fire-ring-campground": {
-    create: () => AutoMovieArchetypeFireRing.create({ kind: "campground" }),
+    create: () =>
+      AutoMovieArchetypeFireRing.create({
+        location: { file: "src/executable/cases/outdoorCases.ts", line: 10, column: 7 },
+        kind: "campground",
+      }),
     promises: [
       {
         name: "the rim stands on the top edge of the wall",
@@ -32,7 +36,14 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tent-relief-family": {
-    create: () => AutoMovieArchetypeTent.create({ kind: "reliefFamily" }),
+    create: () =>
+      AutoMovieArchetypeTent.create(
+        {
+          location: { file: "src/executable/cases/outdoorCases.ts", line: 39, column: 7 },
+          kind: "reliefFamily",
+        },
+        1,
+      ),
     promises: [
       {
         name: "the outer doors stand at the two ends of the vestibules",

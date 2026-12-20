@@ -128,15 +128,15 @@ roadVehicleModels.test.ts checks body and fork clearances, handlebar connections
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the pram dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared wheel, bassinet, push-rod, bar, connection, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+`AutoMovieArchetypePram.create` forwards to `createPramArchetype`, returning an `IAutoMovieModelDeclaration` directly with `PRAM_BANDS`, required authored limits for bassinet clearance, depth, floor height, push-bar reach and grip diameter, wheels, push rods, bar, contacts and mass; the model compiler computes all draws, geometry, mass properties and contact frames.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows from the drawn dimensions and fixed construction data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+`createPramArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, compile calls or hardcoded bassinet or push-bar estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypePram.create` draws the pram's wheels, bassinet, push rod and bar; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `pramCases.ts` plus `structureModels.test.ts` check the wheel width, bar and bed placement promises.
+`AutoMovieArchetypePram.create` declares the pram's wheels, bassinet, push rods and handle bar; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, and `pramCases.ts` plus `structureModels.test.ts` check wheel track, push-bar length and height, and bassinet bed placement.
 
 # src/models/vehicles/land/AutoMovieArchetypeRickshaw.ts#AutoMovieArchetypeRickshaw.create
 

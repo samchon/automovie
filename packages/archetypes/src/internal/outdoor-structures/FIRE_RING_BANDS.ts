@@ -7,14 +7,16 @@ import { FIRE_RING_RING } from "./FIRE_RING_RING";
 
 /** The band of each free dimension, by kind. */
 export const FIRE_RING_BANDS: Readonly<
-  Record<AutoMovieArchetypeFireRing.Kind, Readonly<Record<AutoMovieArchetypeFireRing.Dimension, IAutoMovieModelBand>>>
+  Record<
+    AutoMovieArchetypeFireRing.Kind,
+    Readonly<Record<AutoMovieArchetypeFireRing.Dimension, IAutoMovieModelBand>>
+  >
 > = {
   campground: {
     diameter: AutoMovieArchetypeBand.metres(
       30 * AutoMovieArchetypeUnits.INCH,
       30 * AutoMovieArchetypeUnits.INCH,
-      `${FIRE_RING_RING}: taking it as the outside is a choice, not a reading, and the rim reads it; the inside reading differs by twice the plate, about 9.5 mm`,
-      true,
+      FIRE_RING_RING,
     ),
     height: AutoMovieArchetypeBand.metres(
       8 * AutoMovieArchetypeUnits.INCH,
