@@ -1,8 +1,8 @@
-import type { IAutoMovieGeometry } from "@automovie/interface";
+import type { IAutoMovieMeshGeometry } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { afterAll, describe, it } from "vitest";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
@@ -10,35 +10,17 @@ import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 
-const create = (): AutoMovieArchetype.IAdmission<AutoMovieArchetype> =>
-  AutoMovieArchetypeTable.create({ kind: "bar" }, 3);
-
-/** The same model with some of what it publishes replaced. */
-function spoil(
-  changes: (model: AutoMovieArchetype) => Partial<AutoMovieArchetype>,
-): string[] {
-  const model: AutoMovieArchetype = requireArchetypeFixture(create());
-  const replaced: Partial<AutoMovieArchetype> = changes(model);
-  // A proxy, not `Object.create`: the model keeps private fields, which only
-  // the model itself may read, so every other member runs on the real model.
-  return inspectArchetypeModel(
-    new Proxy(model, {
-      get: (target: AutoMovieArchetype, key: string | symbol): unknown => {
-        if (key in replaced) return replaced[key as keyof AutoMovieArchetype];
-        const value: unknown = Reflect.get(target, key, target);
-        return typeof value === "function" ? value.bind(target) : value;
-      },
-    }),
-  );
-}
-
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+const create = () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 15, column: 22 },  kind: "bar" }, 3);
 describe("inspectArchetypeModel", (): void => {
   it("finds nothing on a sound model", (): void => {
-    assert.deepEqual(spoil(() => ({})), []);
+    const publication = requireArchetypeFixture(compiler.model.compile(create()));
+    assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
   });
 
   it("reports a part left open and a mass the parts do not sum to", (): void => {
-    const open: IAutoMovieGeometry = {
+    const open: IAutoMovieMeshGeometry = {
       type: "mesh",
       mesh: {
         positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
@@ -48,17 +30,21 @@ describe("inspectArchetypeModel", (): void => {
         skin: null,
       },
     };
-    let id: string = "";
-    const findings: string[] = spoil((model) => {
-      id = model.parts.find((part) => model.masses[part.id]! > 0)!.id;
-      return {
-        parts: model.parts.map((part) =>
-          part.id === id ? { ...part, geometry: open } : part,
-        ),
-        masses: { ...model.masses, [id]: model.masses[id]! + 1 },
-      };
+    const input = create();
+    const publication = requireArchetypeFixture(compiler.model.compile(input));
+    const { model } = publication;
+    const id = model.parts.find((part) => model.masses[part.id]! > 0)!.id;
+    assert.ok(input.parts.some((part) => part.id === id));
+    const result = compiler.model.compile({
+      ...input,
+      parts: input.parts.map((part) => part.id === id ? { ...part, shape: open } : part),
     });
-    assert.ok(findings.some((one) => one.includes(`"${id}" is not closed`)));
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ reason }) => /closed|watertight|manifold|volume/i.test(reason)));
+    const findings = inspectArchetypeModel(compiler, {
+      ...publication,
+      model: { ...model, masses: { ...model.masses, [id]: model.masses[id]! + 1 } },
+    });
     assert.ok(findings.some((one) => one.startsWith("its parts weigh")));
   });
 });
@@ -92,8 +78,8 @@ describe("checkArchetypeCase", (): void => {
   });
 
   it("keeps a promise for every part of a group, so one loose part fails it", (): void => {
-    const crib = (): AutoMovieArchetype.IAdmission<AutoMovieArchetype> =>
-      AutoMovieArchetypeCrib.create({}, 2);
+    const crib = () =>
+      AutoMovieArchetypeCrib.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 82, column: 7 }, }, 2);
     const gap: IArchetypeCase.IBuilt["promises"][number] = {
       name: "slats close",
       each: "slat-side-a-",
@@ -105,7 +91,7 @@ describe("checkArchetypeCase", (): void => {
       create: crib,
       promises: [{ ...gap, most: 0 }],
     });
-    const slats: number = requireArchetypeFixture(crib()).parts.filter((part) =>
+    const slats: number = requireArchetypeFixture(compiler.model.compile(crib())).model.parts.filter((part) =>
       part.id.startsWith("slat-side-a-"),
     ).length;
     assert.ok(slats >= 3);
