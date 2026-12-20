@@ -13,16 +13,17 @@ import type {
 
 import { prepareArc } from "../projectile-flight/prepareArc";
 
+interface IFlight {
+  root(time: number): Frame;
+  pose(time: number): Pose;
+}
+
 // The planted endpoints fix the launch velocity. Drake's free-body arc in
 // prepareArc uses film seconds, world metres and gravity along negative Y.
 export function prepareLeggedAir(
   keys: readonly Legged.IPoseKey[],
   planted: (time: number) => Pose,
-) {
-  interface IFlight {
-    root(time: number): Frame;
-    pose(time: number): Pose;
-  }
+): ReadonlyMap<number, IFlight> | null {
   const flights = new Map<number, IFlight>();
   const euler = Q.prepareFromEuler();
   const jerk = Sampling.prepareMinimumJerk();
