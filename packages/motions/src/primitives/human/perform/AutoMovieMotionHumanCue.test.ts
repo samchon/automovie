@@ -1,53 +1,57 @@
-﻿import assert from "node:assert/strict";
+import type { IAutoMovieMotionHumanCueTrack, IAutoMoviePerformanceReader } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { AutoMovieMotionHumanCue } from "../../../index";
+import { motionSession } from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
 
-/** The cues' names and seconds, in order. */
-function listed(cues: readonly IAutoMovieScheduleCue[]): string {
-  return cues
-    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
-    .join(" ");
+/** Prepare unreferenced tracks as well as those driving actions. */
+function prepare(track: IAutoMovieMotionHumanCueTrack) {
+  return motionSession().motion.prepare({
+    type: "performance", id: "score",
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts", line: 10, column: 10 },
+    performers: [],
+    cues: { score: track },
+  });
 }
 
-/**
- * `AutoMovieMotionHumanCue` writes cue tracks in film seconds that the
- * engine's schedule readers consume. The per-track rules live with each track's
- * builder; these are the public edges.
- *
- * Scenarios:
- *
- * 1. A meter of one makes every beat a downbeat, and a single beat is one
- *    downbeat and one beat at its second, even at the least positive tempo.
- * 2. A fractional tempo from a negative start keeps phase and cue order, and
- *    the second beat and downbeat fall at seconds 7 and 15.
- * 3. A beat track past array capacity is refused before it is emitted.
- * 4. A saved section wave without its `type` reads distances on the wave's
- *    clock and seconds as given.
- */
+function placed(track: IAutoMovieMotionHumanCueTrack): readonly IAutoMoviePerformanceReader.ICue[] {
+  const result = prepare(track);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value.cues;
+}
+
+function listed(cues: readonly IAutoMoviePerformanceReader.ICue[]): string {
+  return cues.map(({ event, filmSecond }) => `${event}@${filmSecond}`).join(" ");
+}
+
+function refusedAt(result: ReturnType<typeof prepare>, path: string): void {
+  assert.ok(!result.success);
+  const first = result.errors[0]!;
+  assert.ok(first.path === path || first.path.endsWith("." + path), first.path);
+  assert.ok(first.sources.length > 0);
+}
+
 describe("AutoMovieMotionHumanCue", () => {
   test("makes every beat a downbeat in one and a lone beat at its second", () => {
     assert.equal(
-      listed(requireMotionValue(AutoMovieMotionHumanCue.beats({ bpm: 60, count: 2, meter: 1 }))),
+      listed(placed(AutoMovieMotionHumanCue.beats({ bpm: 60, count: 2, meter: 1 }))),
       "downbeat@0 beat@0 downbeat@1 beat@1",
     );
     assert.equal(
-      listed(requireMotionValue(AutoMovieMotionHumanCue.beats({ bpm: 100, count: 1, start: 2 }))),
+      listed(placed(AutoMovieMotionHumanCue.beats({ bpm: 100, count: 1, start: 2 }))),
       "downbeat@2 beat@2",
     );
     assert.equal(
       listed(
-        requireMotionValue(AutoMovieMotionHumanCue.beats({ bpm: Number.MIN_VALUE, count: 1, start: 3 })),
+        placed(AutoMovieMotionHumanCue.beats({ bpm: Number.MIN_VALUE, count: 1, start: 3 })),
       ),
       "downbeat@3 beat@3",
     );
   });
 
   test("keeps a fractional tempo's phase from a negative start", () => {
-    const shifted: IAutoMovieScheduleCue[] = requireMotionValue(AutoMovieMotionHumanCue.beats({
+    const shifted: readonly IAutoMoviePerformanceReader.ICue[] = placed(AutoMovieMotionHumanCue.beats({
       bpm: 7.5,
       count: 3,
       start: -1,
@@ -58,50 +62,50 @@ describe("AutoMovieMotionHumanCue", () => {
       "downbeat@-1 beat@-1 beat@7 downbeat@15 beat@15",
     );
     assert.deepEqual(
-      ["beat", "downbeat"].map((name) => shifted.filter((cue) => cue.name === name)[1]?.time),
+      ["beat", "downbeat"].map((name) => shifted.filter((cue) => cue.event === name)[1]?.filmSecond),
       [7, 15],
     );
   });
 
   test("refuses a beat track past array capacity before emitting it", () => {
-    const failed = AutoMovieMotionHumanCue.beats({
+    const failed = prepare(AutoMovieMotionHumanCue.beats({
       bpm: 60,
       count: 2 ** 32 - 1,
       meter: Number.MAX_SAFE_INTEGER,
-    });
+    }));
     assert.ok(!failed.success);
     assert.equal(failed.value, null);
-    assert.equal(failed.errors[0]?.path, "count");
+    refusedAt(failed, "count");
     assert.match(failed.errors[0]!.reason, /more cues than an array can/);
   });
 
   test("reads an untyped saved section wave by distance or by second", () => {
     assert.equal(
-      listed(requireMotionValue(AutoMovieMotionHumanCue.sectionWave({ distances: [0, 2], start: 1, speed: 2 }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ distances: [0, 2], start: 1, speed: 2 }))),
       "section@1 section@2",
     );
     assert.equal(
-      listed(requireMotionValue(AutoMovieMotionHumanCue.sectionWave({ times: [1, 2] }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ times: [1, 2] }))),
       "section@1 section@2",
     );
   });
 
   test("times a section wave by its speed and refuses a section out of order, a speed that is not positive or no section", () => {
     assert.equal(
-      listed(requireMotionValue(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 4 }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 4 }))),
       "section@1 section@1.5",
     );
-    const reversed = AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 4, 2], start: 1, speed: 2 });
+    const reversed = prepare(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 4, 2], start: 1, speed: 2 }));
     assert.ok(!reversed.success);
-    assert.equal(readMotionFinding(reversed).path, "distances[2]");
-    assert.equal(listed(reversed.value ?? []), "section@1 section@3");
-    const still = AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 0 });
+    refusedAt(reversed, "distances[2]");
+    assert.equal(listed(reversed.value?.cues ?? []), "section@1 section@3");
+    const still = prepare(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 0 }));
     assert.ok(!still.success);
-    assert.equal(readMotionFinding(still).path, "speed");
+    refusedAt(still, "speed");
     assert.equal(still.value, null);
-    const empty = AutoMovieMotionHumanCue.sectionWave({ type: "seconds", times: [] });
+    const empty = prepare(AutoMovieMotionHumanCue.sectionWave({ type: "seconds", times: [] }));
     assert.ok(!empty.success);
-    assert.equal(readMotionFinding(empty).path, "times");
+    refusedAt(empty, "times");
   });
 
   test("places dialogue cues across lines, with id-local twins before later lines", () => {
@@ -109,7 +113,7 @@ describe("AutoMovieMotionHumanCue", () => {
       { id: "answer", start: 3, end: 5, accents: [4], phrases: [4.5], marks: [{ name: "turn", time: 3.75 }] },
       { id: "question", start: 0, end: 2, accents: [0.5, 1.5] },
     ] as const;
-    const track = requireMotionValue(AutoMovieMotionHumanCue.dialogue(lines));
+    const track = placed(AutoMovieMotionHumanCue.dialogue(lines));
     assert.equal(
       listed(track),
       [
@@ -124,59 +128,59 @@ describe("AutoMovieMotionHumanCue", () => {
         "lineEnd@5", "answer/lineEnd@5",
       ].join(" "),
     );
-    assert.deepEqual(requireMotionValue(AutoMovieMotionHumanCue.dialogue(lines)), track);
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.dialogue(lines)), track);
   });
 
   test("refuses a dialogue cue outside its line and keeps the complete lines before it", () => {
-    const result = AutoMovieMotionHumanCue.dialogue([
+    const result = prepare(AutoMovieMotionHumanCue.dialogue([
       { id: "first", start: 0, end: 1, accents: [0.5] },
       { id: "second", start: 1, end: 2, phrases: [2.5] },
-    ]);
+    ]));
     assert.ok(!result.success);
-    assert.equal(readMotionFinding(result).path, "lines[1].phrases[0]");
+    refusedAt(result, "lines[1].phrases[0]");
     assert.equal(
-      listed(result.value ?? []),
+      listed(result.value?.cues ?? []),
       "lineStart@0 first/lineStart@0 accent@0.5 first/accent@0.5 lineEnd@1 first/lineEnd@1",
     );
-    const repeatedId = AutoMovieMotionHumanCue.dialogue([
+    const repeatedId = prepare(AutoMovieMotionHumanCue.dialogue([
       { id: "same", start: 0, end: 1 },
       { id: "same", start: 1, end: 2 },
-    ]);
+    ]));
     assert.ok(!repeatedId.success);
-    assert.equal(readMotionFinding(repeatedId).path, "lines[1].id");
+    refusedAt(repeatedId, "lines[1].id");
     assert.equal(
-      listed(repeatedId.value ?? []),
+      listed(repeatedId.value?.cues ?? []),
       "lineStart@0 same/lineStart@0 lineEnd@1 same/lineEnd@1",
     );
-    const markWithoutId = AutoMovieMotionHumanCue.dialogue([
+    const markWithoutId = prepare(AutoMovieMotionHumanCue.dialogue([
       { start: 0, end: 1, marks: [{ name: "point", time: 0.5 }] },
-    ]);
+    ]));
     assert.ok(!markWithoutId.success);
-    assert.equal(readMotionFinding(markWithoutId).path, "lines[0].marks[0]");
+    refusedAt(markWithoutId, "lines[0].marks[0]");
   });
 
   test("refuses a dialogue mark that repeats or falls outside its line", () => {
-    const repeated = AutoMovieMotionHumanCue.dialogue([
+    const repeated = prepare(AutoMovieMotionHumanCue.dialogue([
       {
         id: "line",
         start: 0,
         end: 1,
         marks: [{ name: "beat", time: 0.25 }, { name: "beat", time: 0.75 }],
       },
-    ]);
+    ]));
     assert.ok(!repeated.success);
-    assert.equal(readMotionFinding(repeated).path, "lines[0].marks[1].name");
+    refusedAt(repeated, "lines[0].marks[1].name");
     assert.equal(repeated.value, null);
-    const outside = AutoMovieMotionHumanCue.dialogue([
+    const outside = prepare(AutoMovieMotionHumanCue.dialogue([
       { id: "line", start: 0, end: 1, marks: [{ name: "beat", time: 1.25 }] },
-    ]);
+    ]));
     assert.ok(!outside.success);
-    assert.equal(readMotionFinding(outside).path, "lines[0].marks[0].time");
-    assert.deepEqual(AutoMovieMotionHumanCue.dialogue([]), { success: true, value: [] });
+    refusedAt(outside, "lines[0].marks[0].time");
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.dialogue([])), []);
   });
 
   test("orders commands by execution time and places each caution before it, refusing an overlapped caution", () => {
-    const track = requireMotionValue(AutoMovieMotionHumanCue.orders([
+    const track = placed(AutoMovieMotionHumanCue.orders([
       { word: "halt", time: 5, caution: 1 },
       { word: "march", time: 2 },
       { word: "left", time: 3, caution: 0.5 },
@@ -186,25 +190,25 @@ describe("AutoMovieMotionHumanCue", () => {
       "march@2 leftCaution@2.5 left@3 haltCaution@4 halt@5",
     );
     assert.deepEqual(
-      AutoMovieMotionHumanCue.orders([
+      placed(AutoMovieMotionHumanCue.orders([
         { word: "halt", time: 5, caution: 1 },
         { word: "march", time: 2 },
         { word: "left", time: 3, caution: 0.5 },
-      ]),
-      { success: true, value: track },
+      ])),
+      track,
     );
-    const cascade = AutoMovieMotionHumanCue.orders([
+    const cascade = prepare(AutoMovieMotionHumanCue.orders([
       { word: "march", time: 2 },
       { word: "halt", time: 3, caution: 1.5 },
-    ]);
+    ]));
     assert.ok(!cascade.success);
-    assert.equal(readMotionFinding(cascade).path, "orders[1].caution");
-    assert.equal(listed(cascade.value ?? []), "march@2");
-    const negative = AutoMovieMotionHumanCue.orders([
+    refusedAt(cascade, "orders[1].caution");
+    assert.equal(listed(cascade.value?.cues ?? []), "march@2");
+    const negative = prepare(AutoMovieMotionHumanCue.orders([
       { word: "halt", time: 1, caution: 0 },
-    ]);
+    ]));
     assert.ok(!negative.success);
-    assert.equal(readMotionFinding(negative).path, "orders[0].caution");
+    refusedAt(negative, "orders[0].caution");
     assert.equal(negative.value, null);
   });
 
@@ -217,11 +221,11 @@ describe("AutoMovieMotionHumanCue", () => {
         { label: "pass", time: 0.5 },
       ],
     } as const;
-    const all = AutoMovieMotionHumanCue.instants(source);
+    const all = placed(AutoMovieMotionHumanCue.instants(source));
     assert.equal(listed(all), "lead@0.5 pass@0.5 heel@1.5 heel@2.25");
-    assert.deepEqual(AutoMovieMotionHumanCue.instants(source), all);
-    assert.equal(listed(AutoMovieMotionHumanCue.instants(source, ["heel"])), "heel@1.5 heel@2.25");
-    assert.deepEqual(AutoMovieMotionHumanCue.instants(source, ["absent"]), []);
-    assert.deepEqual(AutoMovieMotionHumanCue.instants({ instants: [] }), []);
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.instants(source)), all);
+    assert.equal(listed(placed(AutoMovieMotionHumanCue.instants(source, ["heel"]))), "heel@1.5 heel@2.25");
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.instants(source, ["absent"])), []);
+    assert.deepEqual(placed(AutoMovieMotionHumanCue.instants({ instants: [] })), []);
   });
 });
