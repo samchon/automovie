@@ -1,6 +1,6 @@
 import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
 import { HUMAN_F1_HAND } from "../../hand/f1-hand/HUMAN_F1_HAND";
-import { HUMAN_F1_AURICLE } from "../../head/HUMAN_F1_AURICLE";
+import { HUMAN_F1_AURICLE_PARAMS } from "../../head/HUMAN_F1_AURICLE_PARAMS";
 import { HUMAN_F1_NOSE } from "../../head/HUMAN_F1_NOSE";
 import { HUMAN_F1_NOSTRIL } from "../../head/HUMAN_F1_NOSTRIL";
 import { HUMAN_F1_LEG } from "../../leg/f1-leg/HUMAN_F1_LEG";
@@ -20,7 +20,7 @@ import { HUMAN_F1_PLACING_TABLE } from "./HUMAN_F1_PLACING_TABLE";
  * Own / ESTIMATE. These measured families and attachment rails describe
  * one specimen. The arm is supplied before adding the buried section.
  */
-export const HUMAN_F1_ASSEMBLY_SOURCE: IHumanAssemblySource = {
+export const HUMAN_F1_ASSEMBLY_SOURCE: IHumanAssemblySource<typeof HUMAN_F1_AURICLE_PARAMS> = {
   reference: {
     table: HUMAN_F1_PLACING_TABLE,
     reference: HUMAN_F1_PLACEMENT_REFERENCE,
@@ -29,7 +29,7 @@ export const HUMAN_F1_ASSEMBLY_SOURCE: IHumanAssemblySource = {
       arm: HUMAN_F1_ARM,
       hand: HUMAN_F1_HAND,
       leg: HUMAN_F1_LEG,
-      ear: HUMAN_F1_AURICLE,
+      ear: HUMAN_F1_AURICLE_PARAMS,
       nose: createHumanNasalFamily(
         HUMAN_F1_NOSE,
         HUMAN_F1_PLACING_TABLE,

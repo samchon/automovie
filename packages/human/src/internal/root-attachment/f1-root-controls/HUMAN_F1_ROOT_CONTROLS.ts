@@ -382,7 +382,7 @@ export const HUMAN_F1_ROOT_CONTROLS: IAutoMovieHumanF1.IRootControls = {
       1.1431310393961416, 1.1380008222584306, 1.1337228724913904,
     ],
   },
-  // The auricle's ring on the head: 3 mm outside the auricle's own first ring, on the trunk's wall (`HUMAN_F1_AURICLE`).
+  // The auricle's ring on the head: 3 mm outside the auricle's own first ring, on the trunk's wall (`HUMAN_F1_AURICLE_PARAMS`).
   ear: [
     {
       centre: { station: 0.7905007776547508, phase: 1.4034370691995672 },
