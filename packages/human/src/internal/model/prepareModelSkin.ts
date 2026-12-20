@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { admitHumanJawIdentity } from "./admitHumanJawIdentity";
 import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanFinding } from "./humanFinding";
 import { humanJawRegistration } from "./humanJawRegistration";
@@ -82,20 +83,25 @@ export function prepareModelSkin(
     if (!failure.success) errors.push(...failure.errors);
   }
   if (!rig.success) errors.push(...rig.errors);
+  const grid: IAutoMovieHumanConstructionInput["grid"] = skin.field("grid")?.value;
+  const chords: IAutoMovieHumanConstructionInput["chords"] = skin.field("chords")?.value;
+  const eyeGrid: IAutoMovieHumanConstructionInput["eyeGrid"] = skin.field("eyeGrid")?.value;
+  const mouth: IAutoMovieHumanConstructionInput["mouth"] = skin.field("mouth")?.value;
   const construction: IAutoMovieModelProducts.ISkinPreparation["construction"] = {
     chord: skin.field("chord")!.value,
     piecesChord: skin.field("piecesChord")!.value,
     detail: skin.field("detail")!.value,
     construction: skin.field("construction")?.value ?? "conic",
-    ...(skin.field("grid")?.value ? { grid: skin.field("grid")!.value } : {}),
-    ...(skin.field("chords")?.value ? { chords: skin.field("chords")!.value } : {}),
-    ...(skin.field("eyeGrid")?.value ? { eyeGrid: skin.field("eyeGrid")!.value } : {}),
-    ...(skin.field("mouth")?.value ? { mouth: skin.field("mouth")!.value } : {}),
+    ...(grid ? { grid } : {}),
+    ...(chords ? { chords } : {}),
+    ...(eyeGrid ? { eyeGrid } : {}),
+    ...(mouth ? { mouth } : {}),
   };
   errors.push(...admitSkinConstruction(construction));
+  const jaw: IAutoMovieCompilerQueryContext.IData<IAutoMovieHumanInput["jaw"]> = human.field("jaw")?.value;
+  if (jaw && resolved.success) errors.push(...admitHumanJawIdentity(resolved.value.parameters.head, jaw));
   if (!rig.success || !resolved.success || errors.length)
     return { success: false, value: null, errors };
-  const jaw: IAutoMovieCompilerQueryContext.IData<IAutoMovieHumanInput["jaw"]> = human.field("jaw")?.value;
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction, parameters: resolved.value.parameters, skeleton: rig.value,
     ...(jaw ? { jaw: humanJawRegistration(jaw) } : {}),
