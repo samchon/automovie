@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeMirror } from "../../models/architecture/interio
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
- * Each kind's standard sizes with the reflecting surface's width and height
- * each gives, metres, the default first: Bobrick B-290's for a wall mirror; a
+ * Each kind's standard sizes with the outside frame width and height
+ * each gives, metres, as specified by the maker: Bobrick B-290's for a wall mirror; a
  * standing mirror has one read model.
  */
 export const MIRROR_SIZES: Readonly<{

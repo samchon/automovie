@@ -1,6 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { MIRROR_BANDS } from "../../../internal/mounted-fixtures/MIRROR_BANDS";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
@@ -14,24 +14,20 @@ export namespace AutoMovieArchetypeMirror {
    *
    * A wall mirror is one of Bobrick's standard sizes, given or drawn from the
    * seed; it hangs in the `XY` plane with the wall at `z = 0` behind it and its
-   * face toward `+Z`, the bottom of its reflecting surface at the standard's
+   * face toward `+Z`, the bottom of its reflecting surface at the authored
    * height. A standing mirror stands on the floor at the origin, its panel
    * upright facing `+Z` on two feet running front to back. `face` is the
    * reflecting surface, a surface a person stands before and looks into, its
    * `+Y` out of the glass.
    *
-   * @param params The kind, a wall mirror's size and any dimension the author
-   *   fixes.
-   * @param seed The seed that draws a wall mirror's size when it is not given
-   *   and every dimension left free inside its band; absent, the first size and
-   *   the middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Total mass, installation dimensions and any selected size.
+   * @param seed Required for an unselected wall mirror size.
+   * @returns A wall-mounted or freestanding mirror declaration.
    */
   export function create(
     params: AutoMovieArchetypeMirror.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMirror.Affordance,
     AutoMovieArchetypeMirror.Dimension
   > {
@@ -65,8 +61,8 @@ export namespace AutoMovieArchetypeMirror {
   export type Size = IKindSizes[Kind];
 
   /**
-   * Each kind's standard sizes with the reflecting surface's width and height
-   * each gives, metres, the default first: Bobrick B-290's for a wall mirror; a
+   * Each kind's standard sizes with the outside frame width and height
+   * each gives, metres, as specified by the maker: Bobrick B-290's for a wall mirror; a
    * standing mirror has one read model.
    */
   export const SIZES: Readonly<{
@@ -99,6 +95,8 @@ export namespace AutoMovieArchetypeMirror {
     | "frame"
     | "offset"
     | "depth"
+    | "panel"
+    | "foot"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -115,9 +113,9 @@ export namespace AutoMovieArchetypeMirror {
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
-  > {
+  export type IKindParams<K extends Kind> = Partial<Record<Dimension, number>> & {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Which mirror. */
     kind: K;
 
@@ -129,7 +127,7 @@ export namespace AutoMovieArchetypeMirror {
 
     /** The model's id, unique in a scene; `mirror` when absent. */
     id?: string;
-  }
+  } & (K extends "wall" ? { bottom: number } : { panel: number; foot: number });
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

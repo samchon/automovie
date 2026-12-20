@@ -3,7 +3,6 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { MIRROR_ADA } from "./MIRROR_ADA";
 import { MIRROR_BOBRICK } from "./MIRROR_BOBRICK";
 import { MIRROR_IKORNNES } from "./MIRROR_IKORNNES";
 
@@ -17,11 +16,6 @@ export const MIRROR_BANDS: Readonly<
   >
 > = {
   wall: {
-    bottom: AutoMovieArchetypeBand.metres(
-      40 * AutoMovieArchetypeUnits.INCH,
-      40 * AutoMovieArchetypeUnits.INCH,
-      MIRROR_ADA,
-    ),
     frame: AutoMovieArchetypeBand.metres(
       0.75 * AutoMovieArchetypeUnits.INCH,
       0.75 * AutoMovieArchetypeUnits.INCH,
@@ -31,13 +25,6 @@ export const MIRROR_BANDS: Readonly<
       0.75 * AutoMovieArchetypeUnits.INCH,
       0.75 * AutoMovieArchetypeUnits.INCH,
       MIRROR_BOBRICK,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      4,
-      15,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
   cheval: {
@@ -55,13 +42,6 @@ export const MIRROR_BANDS: Readonly<
       52 * AutoMovieArchetypeUnits.CENTIMETRE,
       52 * AutoMovieArchetypeUnits.CENTIMETRE,
       MIRROR_IKORNNES,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      12,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
 };
