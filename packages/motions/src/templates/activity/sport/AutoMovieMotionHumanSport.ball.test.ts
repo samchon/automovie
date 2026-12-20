@@ -5,11 +5,14 @@ import { AutoMovieMotionHumanSport as Sport } from "./AutoMovieMotionHumanSport"
 
 test("a left kick aims the instep one radius behind the ball and retains the launch line", () => {
   const action = Sport.kickBall({
-    foot: "left", ball: "match", backswing: 0.35, followThrough: 0.15,
+    foot: "left", contactSpeed: 14, follow: 0.3, ball: "match", backswing: 0.35, followThrough: 0.15,
     recovery: 0.45, speed: 20, lift: 3,
   });
   const [hit, launch] = action.binding?.groups?.hit ?? [];
   assert.ok(hit?.type === "strike" && launch?.type === "custodyStrike");
+  assert.equal(hit.props.speed, 14);
+  assert.equal(hit.props.follow, 0.3);
+  assert.equal(hit.props.throughTime, "strokeEnd");
   assert.equal(hit.props.time, "stroke");
   assert.equal(launch.props.time, "stroke");
   assert.deepEqual(hit.props.effector, { type: "foot", side: "left", point: "instep" });
@@ -44,11 +47,14 @@ test("a contact-only header schedules the forehead without assigning outgoing ve
 
 test("the racket face arrives at the authored second and carries the same hand into impact", () => {
   const action = Sport.forehand({
-    ball: "tennis", tool: "racket", hand: "right", impact: 0.55, recovery: 0.4, speed: 8.9,
+    contactSpeed: 21, follow: 0.45, ball: "tennis", tool: "racket", hand: "right", impact: 0.55, recovery: 0.4, speed: 8.9,
   });
   const [hit, launch] = action.binding?.groups?.hit ?? [];
   assert.ok(hit?.type === "strike" && launch?.type === "custodyStrike");
   assert.deepEqual(hit.props.effector, { type: "held", prop: "racket", site: "face" });
+  assert.equal(hit.props.speed, 21);
+  assert.equal(hit.props.follow, 0.45);
+  assert.equal(hit.props.throughTime, "strokeEnd");
   assert.equal(launch.props.hand, "right");
   assert.deepEqual(action.binding?.timing?.names, { stroke: "contact", strokeEnd: "relax" });
   assert.deepEqual(action.binding?.timing?.phases.map((p) => p.length), [

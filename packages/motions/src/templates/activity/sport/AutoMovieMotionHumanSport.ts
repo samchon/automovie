@@ -604,9 +604,17 @@ export namespace AutoMovieMotionHumanSport {
   };
   type Aimed<T> = Omit<T, "target"> & { target?: ILine };
 
-  /** Strike with the instep at the measured peak of the forward swing. */
+  /** The striking point's motion, independent of the ball's outgoing velocity. */
+  export interface IDelivery {
+    /** Speed of the instep or racket face at contact in metres per second. */
+    contactSpeed: number;
+    /** Positive travel beyond contact in metres before the recovery. */
+    follow: number;
+  }
+
+  /** Strike with the instep at the authored contact speed. */
   export function kickBall(
-    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & { foot: AutoMovieHumanSide },
+    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
   ): Play {
     return ballContact("kickBall", props, {
       phases: [
@@ -621,11 +629,7 @@ export namespace AutoMovieMotionHumanSport {
     }, {
       start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
-      impact: 1,
-      peak: {
-        key: "kickBall.instep", novice: 13.6, elite: 20.3, unit: "m/s", axis: "speed",
-        source: { type: "cited", citation: "Kapidžić et al. (2014), J Hum Kinet 42:81 and Levanon and Dapena (1998), Med Sci Sports Exerc 30:917, foot speeds at ball contact." },
-      },
+      speed: props.contactSpeed, follow: props.follow,
     });
   }
 
@@ -643,7 +647,7 @@ export namespace AutoMovieMotionHumanSport {
 
   /** Meet the ball at the authored impact second with the held racket face. */
   export function forehand(
-    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & { hand: AutoMovieHumanSide },
+    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & IDelivery & { hand: AutoMovieHumanSide },
   ): Play {
     // Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2.
     const swing = 0.26;
@@ -657,11 +661,8 @@ export namespace AutoMovieMotionHumanSport {
       names: { stroke: "contact", strokeEnd: "relax" },
     }, {
       start: "strokeStart", limb: props.hand === "left" ? "leftArm" : "rightArm",
-      effector: { type: "held", prop: props.tool, site: "face" }, impact: 1,
-      peak: {
-        key: "forehand.racket", novice: 31.1, elite: 33.1, unit: "m/s", axis: "speed",
-        source: { type: "cited", citation: "Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2." },
-      },
+      effector: { type: "held", prop: props.tool, site: "face" },
+      speed: props.contactSpeed, follow: props.follow,
     }, props.hand);
   }
 
@@ -669,7 +670,7 @@ export namespace AutoMovieMotionHumanSport {
     name: string,
     { ball, speed, lift, target }: { ball: string; speed?: number; lift?: number; target?: ILine },
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "peak" | "impact">
+    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow">
       & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
   ): Play {
