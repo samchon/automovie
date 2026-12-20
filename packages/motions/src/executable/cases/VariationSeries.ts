@@ -1,18 +1,16 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieProficiency,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { VARIATION_RATIO } from "./VARIATION_RATIO";
 
 /*
  * What the variation capture's series of repeats share: the repeat count, the
- * spread ratio every series is held to, the stage a series is performed on and
- * the two spread measures.
+ * spread ratio every series is held to, the stage a series is performed on.
  */
 export namespace VariationSeries {
   /*
@@ -23,7 +21,7 @@ export namespace VariationSeries {
   /*
    * The least ratio of a spread at proficiency 0 to that at proficiency 1.
    */
-  export const RATIO: number = 2;
+  export const RATIO: number = VARIATION_RATIO;
 
   /*
    * One performer at the origin facing +Z, trained by default, and an
@@ -57,46 +55,6 @@ export namespace VariationSeries {
       performers,
       composition: chain.node,
     });
-  }
-
-  /*
-   * The root mean square distance of points from their mean, metres.
-   */
-  export function dispersion(points: IAutoMovieVector3[]): number {
-    const mean: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      points.reduce(
-        (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieGeometryVector3.add(sum, p),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / points.length,
-    );
-    return Math.sqrt(
-      points.reduce(
-        (sum: number, p: IAutoMovieVector3): number =>
-          sum +
-          AutoMovieGeometryVector3.length(
-            AutoMovieGeometryVector3.subtract(p, mean),
-          ) **
-            2,
-        0,
-      ) / points.length,
-    );
-  }
-
-  /*
-   * The standard deviation of values.
-   */
-  export function deviation(values: number[]): number {
-    const mean: number =
-      values.reduce((sum: number, v: number): number => sum + v, 0) /
-      values.length;
-    return Math.sqrt(
-      values.reduce(
-        (sum: number, v: number): number => sum + (v - mean) ** 2,
-        0,
-      ) / values.length,
-    );
   }
 }
 

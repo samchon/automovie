@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
+  IAutoMovieCompilerMotion,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -32,6 +33,7 @@ import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/Au
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
+import { requireValue } from "./capturePerformance";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
 
@@ -62,6 +64,7 @@ export namespace VariationStrikes {
   export function read(
     body: IAutoMovieMotionHumanBody,
     struck: IAutoMovieMotionHumanBody,
+    motion: IAutoMovieCompilerMotion,
   ): IAutoMovieResult<IReadResult, IAutoMovieMotionError, IReadResult | null> {
     const verdicts: IMotionCaptureCase.IVerdict[] = [];
     const radius: number = readStrikingRegionRadius(struck, "abdomen");
@@ -114,8 +117,8 @@ export namespace VariationStrikes {
         AutoMovieGeometryVector3.subtract(s.point, s.centre),
       );
     }
-    const wide: number = VariationSeries.dispersion(offsets(novice));
-    const narrow: number = VariationSeries.dispersion(offsets(expert));
+    const wide: number = requireValue(motion.dispersion({ unit: "m", values: offsets(novice) }));
+    const narrow: number = requireValue(motion.dispersion({ unit: "m", values: offsets(expert) }));
     verdicts.push({
       name: "strike point dispersion ratio",
       // A novice whose strike points do not spread at all shows no variation.

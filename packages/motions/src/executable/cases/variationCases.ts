@@ -1,5 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerMotion,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -28,6 +30,7 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
+import { requireValue } from "./capturePerformance";
 import { VariationSeries } from "./VariationSeries";
 import { VariationStrikes } from "./VariationStrikes";
 
@@ -73,10 +76,13 @@ export function* variationCases(
   for (const who of MotionBodies.SWEEP) {
     const name: string = `variation-${who}`;
     if (only !== undefined && !only(name)) continue;
+    const compiler = new AutoMovieCompiler();
     try {
-      yield build(name, who);
+      yield build(name, who, compiler.motion);
     } catch (error: unknown) {
       yield FamilyCaseKit.refused(name, error);
+    } finally {
+      compiler.close();
     }
   }
 }
@@ -146,7 +152,7 @@ type IBuildTargetsItem = {
 /*
  * Build one body's case.
  */
-function build(name: string, who: string): IMotionCaptureCase {
+function build(name: string, who: string, motion: IAutoMovieCompilerMotion): IMotionCaptureCase {
   const man: humanPolygonMan.IPolygonMan = MotionBodies.population(who);
   const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
     man.body.skeleton,
@@ -199,8 +205,8 @@ function build(name: string, who: string): IMotionCaptureCase {
     function hands(run: IBuildStartsRun): IAutoMovieVector3[] {
       return run.repeats.map((r: IRepeat): IAutoMovieVector3 => r.hand);
     }
-    const wide: number = VariationSeries.dispersion(hands(novice));
-    const narrow: number = VariationSeries.dispersion(hands(expert));
+    const wide: number = requireValue(motion.dispersion({ unit: "m", values: hands(novice) }));
+    const narrow: number = requireValue(motion.dispersion({ unit: "m", values: hands(expert) }));
     verdicts.push({
       name: `${kind} place dispersion ratio`,
       // A novice whose places do not spread at all shows no variation, whatever the expert's.
@@ -208,9 +214,7 @@ function build(name: string, who: string): IMotionCaptureCase {
       detail: `${(1000 * wide).toFixed(1)} mm at proficiency 0, ${(1000 * narrow).toFixed(1)} mm at 1, ratio ${(wide / narrow).toFixed(2)}; bound ${VariationSeries.RATIO}`,
     });
     function starts(run: IBuildStartsRun): number {
-      return VariationSeries.deviation(
-        run.repeats.map((r: IRepeat): number => r.prepare),
-      );
+      return requireValue(motion.dispersion({ unit: "s", values: run.repeats.map((r: IRepeat): number => r.prepare) }));
     }
     const noviceStartSpread: number = starts(novice);
     const eliteStartSpread: number = starts(expert);
@@ -237,8 +241,8 @@ function build(name: string, who: string): IMotionCaptureCase {
     metrics[kind] = {
       wide,
       narrow,
-      still: VariationSeries.dispersion(hands(stillNovice)),
-      stillElite: VariationSeries.dispersion(hands(stillExpert)),
+      still: requireValue(motion.dispersion({ unit: "m", values: hands(stillNovice) })),
+      stillElite: requireValue(motion.dispersion({ unit: "m", values: hands(stillExpert) })),
     };
     for (const [run, color] of [
       [novice, 0xe08030],
@@ -285,7 +289,7 @@ function build(name: string, who: string): IMotionCaptureCase {
   });
 
   // The strike point of a body punch.
-  const strike = VariationStrikes.read(body, struck);
+  const strike = VariationStrikes.read(body, struck, motion);
   diagnostics.push(
     ...(strike.success ? [] : strike.errors),
     ...(strike.warnings ?? []),
