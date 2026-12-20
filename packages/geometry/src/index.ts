@@ -15,6 +15,7 @@ export * from "./random";
 export * from "./render";
 export * from "./resolve";
 export * from "./rom";
+export * from "./service";
 export * from "./skinning";
 export * from "./sound";
 export * from "./space";
