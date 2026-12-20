@@ -31,9 +31,7 @@ import { prepareChainFitStage } from "./prepareChainFitStage";
  * over the constants' rig-only readers with it, which the caller built for
  * these same clinical tables; any other chain gets readers of its own.
  *
- * The rig stage (`prepareChainFitStage`) is prepared here for this one source
- * pose; a limb that fits many poses prepares it once
- * (`prepareSeededChainFitLimb`).
+ * The rig stage (`prepareChainFitStage`) is prepared for this source pose.
  */
 export function prepareChainFit(
   source: Omit<IAutoMovieFitChainToTargetProps, "target">,

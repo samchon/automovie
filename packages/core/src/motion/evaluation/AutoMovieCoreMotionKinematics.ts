@@ -1,40 +1,19 @@
 import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
-  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePrepareChainFit,
-  IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
-  IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSolvedChainPlant,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { root as continueHingedOrientationRoot } from "../../internal/hinged-arm-fit/continue-hinged-orientation/root";
-import { bindChainFitOptions } from "../../internal/motion-chain/bindChainFitOptions";
-import type { ILimb as IPrepareChainFitLimb } from "../../internal/motion-chain/prepare-chain-fit/ILimb";
-import type { ILimbOptions as IPrepareChainFitLimbOptions } from "../../internal/motion-chain/prepare-chain-fit/ILimbOptions";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../../internal/motion-chain/prepare-chain-fit/IWorkspace";
-import { prepareChainFit } from "../../internal/motion-chain/prepareChainFit";
-import { prepareChainFitSource } from "../../internal/motion-chain/prepareChainFitSource";
-import { prepareChainFitWorkspace } from "../../internal/motion-chain/prepareChainFitWorkspace";
-import { prepareSeededChainFitLimb as prepareChainFitLimb } from "../../internal/motion-chain/prepareSeededChainFitLimb";
-import { prepareSolveChainContinuation } from "../../internal/motion-chain/prepareSolveChainContinuation";
-import { prepareSolveChainFit } from "../../internal/motion-chain/prepareSolveChainFit";
-import { readFittedChainSeed } from "../../internal/motion-chain/readFittedChainSeed";
 import { kinematicsPrepareFitChainToTarget } from "../../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
-import { kinematicsPrepareFitHingedChainCandidate } from "../../internal/motion-kinematics/kinematicsPrepareFitHingedChainCandidate";
-import { kinematicsPrepareFitHingedRotationError } from "../../internal/motion-kinematics/kinematicsPrepareFitHingedRotationError";
-import { kinematicsPrepareFitSeededChainToTarget } from "../../internal/motion-kinematics/kinematicsPrepareFitSeededChainToTarget";
-import { kinematicsPrepareHingedChainAt } from "../../internal/motion-kinematics/kinematicsPrepareHingedChainAt";
-import { kinematicsPrepareReadHingedChainSeed } from "../../internal/motion-kinematics/kinematicsPrepareReadHingedChainSeed";
-import type { AutoMovieCoreChainContinuationObserver } from "./AutoMovieCoreChainContinuationObserver";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieCoreMotionKinematics {
@@ -45,42 +24,6 @@ export namespace AutoMovieCoreMotionKinematics {
     rotation: IAutoMovieQuaternion,
     position: () => IAutoMovieVector3,
   ) => void;
-
-  /**
-   * A uniquely admitted root return carries its facts.
-   */
-  export interface IOrientationRooted {
-    /**
-     * Set by the continuation on the one result it admits.
-     */
-    rooted?: IOrientationRoot;
-  }
-
-  /**
-   * Actual local uniqueness and work facts; no trajectory or goal is certified.
-   */
-  export interface IOrientationRoot {
-    /**
-     * Selected hinge branch of this actual result.
-     */
-    readonly branch: number;
-    /**
-     * Selected swivel in degrees, including its original zero sign.
-     */
-    readonly swivel: number;
-    /**
-     * Finite isolated roots proposed over the full swivel turn.
-     */
-    readonly proposals: number;
-    /**
-     * In-bracket roots actually sent through physical verification.
-     */
-    readonly trials: number;
-    /**
-     * Physically admitted in-bracket candidates; always one for an issued read.
-     */
-    readonly accepted: number;
-  }
 
   /**
    * A chain placed at a swivel.
@@ -197,42 +140,8 @@ export namespace AutoMovieCoreMotionKinematics {
     effector(pose: IAutoMoviePose): IAutoMovieChainBone;
   }
 
-  /**
-   * Fixed rig, original pose, chain and clinical mappings of a synchronous goal
-   * search.
-   */
-  export type ISeededChainFitSource = Pick<
-    IAutoMovieFitChainToTargetProps,
-    "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames"
-  >;
-
-  /**
-   * Live goal/search fields; target points remain the bound workspace's fit
-   * input.
-   */
-  export type ISeededChainFitOptions = Omit<
-    IAutoMovieFitChainToTargetProps,
-    keyof ISeededChainFitSource | "target"
-  >;
-
-  /** A source prepared once for changing fit options (`bindSeededChainFit`). */
-  export interface ISeededChainFitPreparedSource {
-    /** The prepared chain every set of options shares. */
-    readonly chain: IPrepareChainFitWorkspace;
-
-    /** The source pose's frames, when the caller holds them. */
-    readonly readAuthored: ISeededChainReadAuthored | undefined;
-
-    /** The rig's immutable pose reader, when the caller holds one. */
-    readonly poseResolution: ISeededChainFitSkeletonResolution | undefined;
-  }
-
   /** Authored frame reader admitted by a seeded fit workspace. */
   export type ISeededChainReadAuthored = () => IAutoMovieResolvedBones;
-
-  /** Optional chain-plant preparation used by a seeded fit workspace. */
-  export type ISeededChainPlantReader =
-    () => IAutoMoviePreparedChainPlant | null;
 
   /** Branch-invariant lower-joint readings shared across one swivel branch. */
   export interface IHingedRotationBranch {
@@ -263,10 +172,6 @@ export namespace AutoMovieCoreMotionKinematics {
     "target" | "near" | "incumbent"
   >;
 
-  /** Immutable skeleton-pose reader for the source rig and topology. */
-  export type ISeededChainFitSkeletonResolution =
-    IAutoMovieSkeletonPoseResolution.IRig;
-
   /**
    * The interface contract (`IAutoMoviePrepareChainFit.IRig`).
    */
@@ -284,34 +189,6 @@ export namespace AutoMovieCoreMotionKinematics {
     source: Omit<IAutoMovieFitChainToTargetProps, "target">,
   ): (target: IAutoMovieVector3) => IAutoMoviePose {
     return kinematicsPrepareFitChainToTarget(source);
-  }
-
-  /**
-   * Prepare fits of a chain that retain their seed, branch, swivel and planted
-   * result.
-   *
-   * @param source The fit request without its target.
-   * @returns The reader of a target, model metres: the fit.
-   */
-  export function prepareFitSeededChainToTarget(
-    source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  ): (target: IAutoMovieVector3) => IAutoMovieSeededChainFit {
-    return kinematicsPrepareFitSeededChainToTarget(source);
-  }
-
-  /** Prepare repeated targets for an unchanged source request. */
-  export function prepareSeededChainFit(
-    source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-    readAuthored?: ISeededChainReadAuthored,
-    poseResolution?: ISeededChainFitSkeletonResolution,
-    plant?: ISeededChainPlantReader,
-  ): ISeededChainFitWorkspace {
-    return prepareChainFitWorkspace(
-      source,
-      readAuthored,
-      poseResolution,
-      plant,
-    );
   }
 
   /**
@@ -335,143 +212,7 @@ export namespace AutoMovieCoreMotionKinematics {
   ) => IAutoMovieSeededChainFit;
 
   /**
-   * Prepare the fits of a prepared chain's targets.
-   *
-   * @param workspace The prepared chain.
-   * @returns The reader of a target (`ISolveSeededChainFit`).
-   */
-  export function prepareSolveSeededChainFit(
-    workspace: ISeededChainFitWorkspace,
-  ): ISolveSeededChainFit {
-    return prepareSolveChainFit(workspace);
-  }
-
-  /**
-   * The continued fit of one target of a prepared chain: where the effector
-   * should reach, model metres, the branch and swivel to continue, and an
-   * observer that reports which attempts ran and never changes the answer.
-   */
-  export type ISolveContinuedChainFit = (
-    target: IAutoMovieVector3,
-    near: IAutoMovieSwivelNear,
-    observe?: AutoMovieCoreChainContinuationObserver,
-  ) => IAutoMovieSeededChainFit;
-
-  /**
-   * Prepare the continuation of a smooth curve of fits to a prepared chain's
-   * targets.
-   *
-   * The curve's owner supplies the branch and swivel to continue, with a
-   * positive tolerance in degrees, and checks the result's effector turn, pole
-   * side, range, contacts and branch itself. A two-axis effector first tries
-   * its exact orientation roots, then the seed is refined; where neither
-   * reaches the target, or the seed is out of range, the whole fit runs cold.
-   *
-   * @param workspace The prepared chain.
-   * @returns The reader of a target (`ISolveContinuedChainFit`).
-   */
-  export function prepareSolveContinuedChainFit(
-    workspace: ISeededChainFitWorkspace,
-  ): ISolveContinuedChainFit {
-    return prepareSolveChainContinuation(workspace);
-  }
-
-  /** Prepare a reusable source for changing fit options and targets. */
-  export function prepareSeededChainFitSource(
-    source: ISeededChainFitSource,
-    readAuthored?: ISeededChainReadAuthored,
-    poseResolution?: ISeededChainFitSkeletonResolution,
-  ): ISeededChainFitPreparedSource {
-    return prepareChainFitSource(source, readAuthored, poseResolution);
-  }
-
-  /** Prepare one set of fit options over a prepared source. */
-  export function bindSeededChainFit(
-    source: ISeededChainFitPreparedSource,
-    options: ISeededChainFitOptions,
-  ): ISeededChainFitWorkspace {
-    return bindChainFitOptions(source, options);
-  }
-
-  /**
-   * What a limb's chain fits share across every source pose
-   * (`prepareSeededChainFitLimb`): the rig, the chain and its clinical tables.
-   */
-  export type ILimb = IPrepareChainFitLimb;
-
-  /**
-   * One source pose's goal options for a limb prepared once
-   * (`prepareSeededChainFitLimb`): the fit request's goal fields, the reference
-   * given as the chain's own two records, and the source pose's resolved
-   * frames where the caller holds them.
-   */
-  export type ILimbOptions = IPrepareChainFitLimbOptions;
-
-  /**
-   * Prepare a limb's chain fits once, for any source pose and goal options.
-   *
-   * The rig's merged clinical axes, the chain's rig constants, the fit's
-   * rig-only readers, the swivel geometry, the hinged placer and the frame
-   * demands are prepared here. Each call then reads only its pose: it places
-   * the chain from the frame of the chain root's parent and builds the
-   * workspace's pose-dependent members, as pinocchio (b4a2283,
-   * `include/pinocchio/src/algorithm/kinematics.hxx`) builds its model once and
-   * writes only its data per query.
-   *
-   * A call's workspace equals `prepareSeededChainFit` of the same request, with
-   * the same pose resolution and a plant placed from the same chain constants,
-   * to the bit. A chain that is not parent to child twice prepares its rig
-   * stage from each pose's forward kinematics instead.
-   *
-   * @param limb The rig, the chain and its clinical tables, unchanged while the
-   *   result is in use.
-   * @param poseResolution The rig's immutable pose resolution, where the caller
-   *   holds one for the same rig and clinical tables.
-   * @returns The workspace of a source pose under goal options.
-   */
-  export function prepareSeededChainFitLimb(
-    limb: ILimb,
-    poseResolution?: ISeededChainFitSkeletonResolution,
-  ): (pose: IAutoMoviePose, options?: ILimbOptions) => ISeededChainFitWorkspace {
-    return prepareChainFitLimb(limb, poseResolution);
-  }
-
-  /** Read producer-owned orientation-root provenance from one exact fit result. */
-  export function seededChainFitOrientationRoot(
-    result: IAutoMovieSeededChainFit & IOrientationRooted,
-  ): IOrientationRoot | undefined {
-    return continueHingedOrientationRoot(result);
-  }
-
-  /**
-   * Prepare one unchanged source for hinged-chain placements and readings at
-   * any target, swivel and bend branch, without searching, building the chain's
-   * rig setup once.
-   *
-   * Each `place` or `free` of the result equals the one of a placer prepared
-   * from the same request to the bit, for every request that shares the
-   * source's rig, pose, chain, topology, clinical tables, reference, bend hint
-   * and effector rotation and differs only in its target, `near` or
-   * `obstruction`. The setup (the chain's rig constants, clinical domains and
-   * articulation-free frames under the source pose) is built here and each call
-   * evaluates only its target's swivel chain, as pinocchio builds its model once
-   * and writes only its data per query. Keep the source's fields unchanged while
-   * the result is in use; it reads no clock and keeps no answer of an earlier
-   * call.
-   *
-   * @param source The fit request every call shares; its target is not read.
-   * @param workspace The source's own chain preparation, where a caller has it.
-   * @returns The prepared placer.
-   */
-  export function prepareHingedChainAt(
-    source: IAutoMovieFitChainToTargetProps,
-    workspace: IPrepareChainFitWorkspace = prepareChainFit(source),
-  ): IHingedChainPlacer {
-    return kinematicsPrepareHingedChainAt(source, workspace);
-  }
-
-  /**
-   * A source prepared for placements at any target (`prepareHingedChainAt`).
+   * A source prepared for placements at any target.
    */
   export interface IHingedChainPlacer {
     /**
@@ -547,178 +288,5 @@ export namespace AutoMovieCoreMotionKinematics {
 
     /** The joint that leaves no swivel; null when `seeds` has one. */
     refused: "upper" | "lower" | "effector" | null;
-  }
-
-  /**
-   * Prepare the swivel and bend branch of a posed hinged chain, in the frame the
-   * fit's seeds, `IAutoMovieSwivelNear` and the placer use.
-   *
-   * The branch is the one whose hinge articulation is nearest the given mid
-   * joint's; the swivel is the root's turn about the root-to-target line past the
-   * aim of that branch (`AutoMovieCoreHingedArmSwivel.prepareRead`); the twist
-   * is the mid joint's own, where it has one.
-   *
-   * @param source The fit request without its target.
-   * @returns The reader of the posed effector's place, model metres, and the
-   * posed root and mid joints, clinical degrees: the seed; null when the chain is
-   * not a hinged two-bone chain or is degenerate.
-   */
-  export function prepareReadHingedChainSeed(
-    source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-  ): (
-    target: IAutoMovieVector3,
-    upper: IAutoMovieJointPose,
-    lower: IAutoMovieJointPose,
-  ) => IAutoMovieSwivelSeed | null {
-    return kinematicsPrepareReadHingedChainSeed(source);
-  }
-
-  /**
-   * Project a fitted bend onto the requested target's swivel axis.
-   *
-   * The pose must retain the source root and ancestors. Check placement at
-   * the requested point separately before using this seed for playback.
-   * Returns null without a hinged chain or an invertible bend.
-   */
-  export function readFittedSeed(
-    workspace: ISeededChainFitWorkspace,
-    pose: IAutoMoviePose,
-    target: IAutoMovieVector3,
-  ): IAutoMovieSwivelSeed | null {
-    return readFittedChainSeed(workspace, pose, target);
-  }
-
-  /**
-   * Prepare the scores of the displayed effector-rotation error of one chain's
-   * hinged candidates.
-   *
-   * @param source The fit request without its target.
-   * @param prepared The chain's preparation.
-   * @param axes The mid bone's axes.
-   * @param rotation The requested effector rotation.
-   * @param rig The rig of the same unchanged source workspace.
-   * @returns The reader of a candidate: its error, degrees.
-   */
-  export function prepareFitHingedRotationError(
-    source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-    prepared: IAutoMoviePreparedChainPlant,
-    axes: IAutoMovieJointAxes,
-    rotation: IAutoMovieQuaternion,
-    rig?: IHingedChainFitRig,
-  ): IHingedRotationError {
-    return kinematicsPrepareFitHingedRotationError(
-      source,
-      prepared,
-      axes,
-      rotation,
-      rig,
-    );
-  }
-
-  /**
-   * The hinged chain's candidate: `prepareHingedArmArticulation`'s swivel sweep with
-   * each candidate decomposed through the prepared clinical domains, scored first
-   * by the rig's ROM overshoot plus the request's `obstruction` of the
-   * candidate's mid and end joints, and then by one continuous cost: the
-   * requested effector rotation's error in degrees (when one is requested), plus
-   * two degrees per unit of the mid joint's swing away from the bend hint's side
-   * of the root-to-target axis (`1 - cos`; without a hint, the side the posed
-   * hinge already bends toward, see `preparePosedHingeSwing`), plus, when the request
-   * carries a `referencePose` (a grid-free reference such as the solution at a
-   * contact event, never the previous frame, so a pose stays a pure function of
-   * time), the degrees the root and mid joints turn away from it, with the
-   * clinical effort as a vanishing tie-break. The cost is continuous in the
-   * target, so the chosen swivel moves continuously as a target moves and jumps
-   * only where two separate minima tie exactly; the reference term then decides
-   * the tie toward the reference's side. The weights are provisional, as no
-   * source fixes them. Under this continuous cost the cold fit starts in closed
-   * form: without a requested rotation at the side term's peak, the pole of
-   * two-bone IK, which alone answers when no reference
-   * or obstruction is asked; with one, at the swivel needing the least end-joint
-   * articulation (`prepareHingedRotationStart`, or `prepareHingedTwistStart` on a limb whose
-   * mid segment twists distally). It searches locally and keeps a legal result
-   * whose rotation is met; the full sweep runs otherwise and when the limb has no
-   * side. Before either, a requested rotation on a limb without distal twist
-   * whose end joint has one immobile axis (an ankle) is answered with no search:
-   * such a joint takes the rotation only where the rotation demanded of it reads
-   * that axis neutral, at most two swivels a bend branch in closed form
-   * (`prepareImmobileAxisSwivels`), and the best of them under the same score is the fit
-   * when it is legal and the rotation is met. A limb whose mid segment twists
-   * distally (an arm) offers one candidate the same way: the swivel nearest the
-   * hint's pole that its end joint's box (`prepareDistalEndSwivelArcs`) and its mid
-   * segment's twist range (`AutoMovieCoreDistalTwistSwivelRange`) both admit, an interval end
-   * in closed form (`prepareDistalEndSwivelNearest`); with a reference pose, the box's
-   * alone, since the reference's turn then ranks beside the hint. Where that
-   * candidate does not answer, the sweep is bounded from below by the least the
-   * end joint must miss the rotation by at each swivel (`prepareDistalEndSwivelMiss`)
-   * or, when greater, the least the mid segment's twist range must
-   * (`AutoMovieCoreDistalTwistSwivelRange`'s miss), besides the hint's side, so a rotation no
-   * swivel lets the wrist take is fitted by scoring only the swivels near the
-   * least miss, with the full sweep's choice. One degree of joint turn from the
-   * reference counts as much as one degree of effector error (times the request's
-   * `referenceWeight`, 1 when omitted), so the reference's side is kept unless a
-   * turn buys at least as much accuracy; and the hint's side is worth 2 degrees
-   * per unit of `1 - cos` (4 degrees for the opposite side), enough to decide
-   * between otherwise equal swivels while never outweighing a visible effector
-   * error. A request continuing a nearby fit (`near`) refines that fit's seed
-   * instead of sweeping, and the candidate carries the seed it was chosen at. A
-   * request whose bend is the place a completed elbow search chose (`placed`)
-   * searches locally from that place's pole and answers there when legal,
-   * sweeping only where it is not. A request with a `strain` ranks the swivels by
-   * task priority instead (Siciliano and Slotine 1991): legality, then the hand's
-   * rotation error, two errors in one bucket of the joints' tolerance
-   * (`AutoMovieCoreRomTolerance`) being one (a quantisation, so the ranking is transitive and
-   * its choice independent of the order candidates are met in; the rotation's
-   * certified miss bounds that first key, so swivels whose miss lies in a later
-   * bucket are not scored), then the turn from a `referencePose` when one is
-   * given (which keeps a stroke's side), else the strain, with no bend hint; the
-   * candidate carries the value it was chosen by, so a caller ranking keys by
-   * their fits reads one continuous value (Berge's maximum theorem) instead of a
-   * measure taken at another search's argmin. Under that ranking a candidate at a
-   * swivel where the closed form shows the rotation met (inside the end joint's
-   * box arcs, its mid segment's twist inside its range) is ranked in the first
-   * bucket without its error being measured; the chosen candidate's error is
-   * measured for the value, and a choice whose measured bucket differs from the
-   * one it was ranked by is searched again with every error measured. A continued
-   * fit tries the closed-form candidates lying by its seed before refining it
-   * (`hingedSwivelNear`), on a limb with an immobile end axis the root of that
-   * axis nearest its seed, so a knee keeps the side its seed chose (Tolani,
-   * Goswami and Badler 2000, section 3.2.4, the feasible swivel nearest the
-   * desired one), and a cold fit whose rotation's certified miss exceeds the
-   * tolerance at every swivel skips the pole start that could not be accepted. A
-   * continued fit starts inside the root's feasible interval overlapping its
-   * seed's (`prepareHingedSwivelFeasible`) and the admitted arc overlapping its seed's,
-   * and reports an interval's vanishing instead of jumping to another. A cold fit
-   * with no obstruction whose root's box refuses every swivel (a hip whose
-   * flexion the target takes past its range on the whole swivel circle) has no
-   * legal candidate: its least overshoot is searched for from the swivels at
-   * which each limit of the box is least violated (`prepareBoxLeastSwivels`, Tolani,
-   * Goswami and Badler 2000, section 3.2.3), not by the sweep.
-   * @param source The fit request without its target, with merged axes.
-   * @param prepared The chain's preparation.
-   * @param axes The mid bone's axes; its flexion is the hinge.
-   * @param rotation A requested effector rotation, ranked before the hint's side
-   * when given.
-   * @param rig The rig of the same unchanged source workspace, carrying the upper
-   * joint's prepared swing region; source-only basis, reference, hinge range
-   * and posed swing are shared, while every candidate score and callback
-   * remains target-local.
-   * @returns The reader of a target with its seeds: the candidate, or null for a
-   * degenerate chain.
-   */
-  export function prepareFitHingedChainCandidate(
-    source: Omit<IAutoMovieFitChainToTargetProps, "target">,
-    prepared: IAutoMoviePreparedChainPlant,
-    axes: IAutoMovieJointAxes,
-    rotation: IAutoMovieQuaternion | undefined,
-    rig: IHingedChainFitRig,
-  ): (goal: IHingedChainGoal) => IAutoMovieSolvedChainPlant | null {
-    return kinematicsPrepareFitHingedChainCandidate(
-      source,
-      prepared,
-      axes,
-      rotation,
-      rig,
-    );
   }
 }

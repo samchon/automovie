@@ -4,8 +4,7 @@ import type { IAutoMovieChainFitScore } from "./IAutoMovieChainFitScore";
 
 /**
  * A chain fit with the seed that continues it: the fitted pose, and the branch
- * and swivel of its hinged candidate when that candidate is the answer
- * (`prepareFitSeededChainToTarget`).
+ * and swivel of its hinged candidate when that candidate is the answer.
  */
 export interface IAutoMovieSeededChainFit {
   /**

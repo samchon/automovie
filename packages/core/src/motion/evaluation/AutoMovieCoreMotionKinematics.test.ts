@@ -14,11 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionKinematics,
-  AutoMovieCoreQuaternion,
-} from "../../index";
+import { prepareChainFit } from "../../internal/motion-chain/prepareChainFit";
+import { prepareChainFitWorkspace } from "../../internal/motion-chain/prepareChainFitWorkspace";
+import { prepareSolveChainFit } from "../../internal/motion-chain/prepareSolveChainFit";
+import { kinematicsPrepareHingedChainAt } from "../../internal/motion-kinematics/kinematicsPrepareHingedChainAt";
+import { AutoMovieCoreKinematics } from "../../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import type { AutoMovieCoreMotionKinematics } from "./AutoMovieCoreMotionKinematics";
 
 /** Joint axes on the parent's X, Y and Z. */
 const axes: IAutoMovieJointAxes = {
@@ -65,9 +67,9 @@ function same(a: unknown, b: unknown): boolean {
   );
 }
 
-describe("AutoMovieCoreMotionKinematics.prepareHingedChainAt", (): void => {
+describe("kinematicsPrepareHingedChainAt", (): void => {
   /**
-   * `prepareHingedChainAt` builds a hinged chain's setup once for one source and
+   * `kinematicsPrepareHingedChainAt` builds a hinged chain's setup once for one source and
    * places or reads it at any target: every placement and free reading equals the
    * same request prepared independently for each target to
    * the bit.
@@ -154,15 +156,14 @@ describe("AutoMovieCoreMotionKinematics.prepareHingedChainAt", (): void => {
     ];
 
     // 1. Prepared against one-shot, in order.
+    const initial = request({ x: 0, y: 0, z: 2 });
     const placer: AutoMovieCoreMotionKinematics.IHingedChainPlacer =
-      AutoMovieCoreMotionKinematics.prepareHingedChainAt(
-        request({ x: 0, y: 0, z: 2 }),
-      );
+      kinematicsPrepareHingedChainAt(initial, prepareChainFit(initial));
     const placed: unknown[] = [];
     for (const [target, swivel] of cases) {
       const props = request(target);
       const oneShot =
-        AutoMovieCoreMotionKinematics.prepareHingedChainAt(props);
+        kinematicsPrepareHingedChainAt(props, prepareChainFit(props));
       const one: unknown = oneShot.place(props, swivel, 0);
       const prepared: unknown = placer.place(props, swivel, 0);
       placed.push(prepared);
@@ -177,10 +178,9 @@ describe("AutoMovieCoreMotionKinematics.prepareHingedChainAt", (): void => {
     }
 
     // 2. Another prepared source, read backwards.
+    const reversed = request({ x: 0, y: 0, z: 2 });
     const again: AutoMovieCoreMotionKinematics.IHingedChainPlacer =
-      AutoMovieCoreMotionKinematics.prepareHingedChainAt(
-        request({ x: 0, y: 0, z: 2 }),
-      );
+      kinematicsPrepareHingedChainAt(reversed, prepareChainFit(reversed));
     for (let k: number = cases.length - 1; k >= 0; --k) {
       const [target, swivel]: [IAutoMovieVector3, number] = cases[k]!;
       assert.ok(
@@ -191,7 +191,7 @@ describe("AutoMovieCoreMotionKinematics.prepareHingedChainAt", (): void => {
   });
 });
 
-describe("AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit", (): void => {
+describe("prepareSolveChainFit", (): void => {
   /**
    * An obstruction sends a prescribed hinged arm to its continued orientation
    * fit. The arm starts straight on +Z, with a fixed shoulder and wrist. The
@@ -249,7 +249,7 @@ describe("AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit", (): void =>
       ),
     );
     const fit: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =
-      AutoMovieCoreMotionKinematics.prepareSeededChainFit({
+      prepareChainFitWorkspace({
         skeleton,
         pose: { skeleton: skeleton.id, root: null, joints: [] },
         chain: {
@@ -267,7 +267,7 @@ describe("AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit", (): void =>
         obstruction: (): number => 1,
       });
     const solve =
-      AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit(fit);
+      prepareSolveChainFit(fit);
     const target: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
     const placed: IAutoMovieSwivelNear = {
       swivel: 0,
@@ -312,7 +312,7 @@ describe("AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit", (): void =>
   });
 });
 
-describe("AutoMovieCoreMotionKinematics.prepareFitSeededChainToTarget", (): void => {
+describe("prepareSolveChainFit swivel seeds", (): void => {
   /**
    * A hinged limb reaching straight keeps a swivel seed. A limb of two 1 m
    * segments on +Z, its root free within wide limits and its mid joint a
@@ -363,13 +363,13 @@ describe("AutoMovieCoreMotionKinematics.prepareFitSeededChainToTarget", (): void
           },
         ],
       };
-      const fit = AutoMovieCoreMotionKinematics.prepareFitSeededChainToTarget({
+      const fit = prepareSolveChainFit(prepareChainFitWorkspace({
         skeleton,
         pose: { skeleton: skeleton.id, root: null, joints: [] },
         chain: { upper, lower, effector },
         topology: AutoMovieCoreKinematics.indexSkeletonTopology(skeleton),
         jointAxes: { [upper]: axes, [lower]: axes, [effector]: axes },
-      });
+      }));
       const end = AutoMovieCoreKinematics.prepareResolvePose(
         skeleton,
         { [upper]: axes, [lower]: axes, [effector]: axes },
