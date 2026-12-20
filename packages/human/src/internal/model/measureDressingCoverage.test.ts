@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieGarmentStretchSet,
@@ -38,7 +39,7 @@ test("coverage uses the actual draw buffers, accepts closed standoff and never d
     name: "front", success: true, required: 0.5, uncovered: 0, unresolved: 0, reason: null,
   });
   assert.ok(read(0.5).success);
-  assert.equal(read(0.5 + 2 ** -24).uncovered, 0.5);
+  assert.equal(read(0.5 + AutoMovieGeometryMath.pow(2, -24)).uncovered, 0.5);
   assert.equal(read(-0.25).uncovered, 0.5);
   assert.equal(read(0.25, 0.75).unresolved, 0.5);
 });

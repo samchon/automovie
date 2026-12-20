@@ -55,9 +55,15 @@ export function calibrateHumanStationTube(
       while (ring.length < count && samples[ring.length]! < first + parameters.length - 1) {
         const t: number = parameters[samples[ring.length]! - first]!;
         const s: number = 1 - t;
+        const ss: number = s * s;
+        const tt: number = t * t;
+        const a: number = ss * s;
+        const b: number = 3 * ss * t;
+        const c: number = 3 * s * tt;
+        const d: number = tt * t;
         function read(axis: keyof IAutoMovieVector2): number {
-          return s ** 3 * control[0]![axis] + 3 * s * s * t * control[1]![axis] +
-            3 * s * t * t * control[2]![axis] + t ** 3 * control[3]![axis];
+          return a * control[0]![axis] + b * control[1]![axis] +
+            c * control[2]![axis] + d * control[3]![axis];
         }
         const p: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
           AutoMovieGeometryVector3.addScaled(station.position, station.transverse, read("x")), second, read("y"),

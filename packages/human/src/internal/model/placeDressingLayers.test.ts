@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieDressing,
@@ -69,7 +70,8 @@ test("fit verifies the drawn rigid translation and rejects deformation or roundi
   assert.deepEqual([...draw], [2, 2, 3, 3, 2, 3, 2, 3, 3]);
   posed[0] = 1;
   assert.equal(fit.value.update(posed, [draw]).success, false);
-  assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + 2 ** 25), [draw]).success, false);
+  const offset: number = AutoMovieGeometryMath.pow(2, 25);
+  assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + offset), [draw]).success, false);
   assert.equal(fit.value.update(surface.positions, []).success, false);
 });
 
