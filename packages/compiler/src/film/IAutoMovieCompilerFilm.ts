@@ -24,6 +24,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieCompilerEmpty, IAutoMovieCompilerSampled } from "../inspection";
+import type { IAutoMovieCompilerFilmBreakpoint } from "./IAutoMovieCompilerFilmBreakpoint";
+import type { IAutoMovieCompilerFilmClear } from "./IAutoMovieCompilerFilmClear";
+import type { IAutoMovieCompilerFilmFrameSample } from "./IAutoMovieCompilerFilmFrameSample";
+import type { IAutoMovieCompilerFilmHit } from "./IAutoMovieCompilerFilmHit";
+import type { IAutoMovieCompilerFilmOverlap } from "./IAutoMovieCompilerFilmOverlap";
+import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilmStartSample";
+import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
+import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
+
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
@@ -121,7 +131,7 @@ export declare namespace IAutoMovieCompilerFilm {
   export type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey | IAutoMovieProductionReader;
 
   /** The reader retains the exact production even after editing a same-named sequence. */
-  export type IPlay = IAutoMovieFilmEntryKey | IRetainedPlay;
+  export type IPlay = IAutoMovieFilmEntryKey | IAutoMovieCompilerFilm.IRetainedPlay;
   export interface IRetainedPlay {
     readonly production: IAutoMovieProductionReader;
     readonly entryId: string;
@@ -139,15 +149,19 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly interval: readonly [start: number, end: number];
     readonly second: number;
     /** Null requests continuous evaluation. Otherwise hold on this grid. */
-    readonly grid: IGrid | null;
-    /** Positive transport seconds per wall second. */
+    readonly grid: IAutoMovieCompilerFilm.IGrid | null;
+    /**
+     * Transport seconds per wall second.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly rate: number;
     readonly mode: "once" | "loop";
     readonly playing: boolean;
   }
 
   export interface IPlayback {
-    readonly next: ITransport;
+    readonly next: IAutoMovieCompilerFilm.ITransport;
     /** Actual placement time after grid selection or the exact closing limit. */
     readonly second: number;
     readonly side: "left" | "right";
@@ -157,14 +171,18 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly id: string;
     readonly asset: string;
     readonly digest: string;
-    readonly clock: ITransport["clock"];
+    readonly clock: IAutoMovieCompilerFilm.ITransport["clock"];
     /** Start and duration in transport seconds. */
     readonly start: number;
     /** Null requests the remaining source after the offset. */
     readonly duration: number | null;
     /** Source offset in seconds. */
     readonly offset: number;
-    /** Positive source seconds per transport second. */
+    /**
+     * Source seconds per transport second.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly rate: number;
     /** Linear gain. */
     readonly gain: number;
@@ -185,7 +203,7 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   /** An ended cue returns null. Missing or mismatched assets refuse only their cues. */
-  export interface IStart extends Pick<ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
+  export interface IStart extends Pick<IAutoMovieCompilerFilm.ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
     /** Wall seconds until the start. */
     readonly delay: number;
     /** Offset and remaining duration in source seconds. */
@@ -198,19 +216,24 @@ export declare namespace IAutoMovieCompilerFilm {
   export interface ISchedule {
     readonly rate: IAutoMovieProductionFrameRate;
     /** Encoded frames only, in presentation order. */
-    readonly frames: readonly IFrame[];
+    readonly frames: readonly IAutoMovieCompilerFilm.IFrame[];
     /** Exact production end for presenting the closing limit. */
     readonly terminal: number;
   }
 
   export interface IFrame {
-    /** Exact zero-based encoded index on the schedule rate. */
+    /**
+     * Encoded frame index at the schedule rate.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     readonly index: number;
     readonly productionSecond: number;
     /** One gap or play, or two plays in outgoing and incoming order. */
     readonly entries: readonly [string] | readonly [string, string];
     /** Source times per play. Empty for a gap. */
-    readonly sources: readonly ISource[];
+    readonly sources: readonly IAutoMovieCompilerFilm.ISource[];
   }
 
   export interface ISource {
@@ -220,7 +243,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly filmSecond: number;
   }
 
-  export interface IEvent extends ISource {
+  export interface IEvent extends IAutoMovieCompilerFilm.ISource {
     readonly id: string;
     readonly productionSecond: number;
     /** Null for a subframe occurrence outside the encoded frame range. */
@@ -236,7 +259,7 @@ export declare namespace IAutoMovieCompilerFilm {
 
   export interface ICheck {
     readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure";
-    readonly subject: IAutoMovieFilmShotKey | IAutoMovieShot | IPlay;
+    readonly subject: IAutoMovieFilmShotKey | IAutoMovieShot | IAutoMovieCompilerFilm.IPlay;
     readonly target: string;
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
@@ -244,26 +267,29 @@ export declare namespace IAutoMovieCompilerFilm {
      * Null requires continuous evidence. Otherwise origin and interval are
      * both on the subject's clock, including the phase of the selected play.
      */
-    readonly grid: IGrid | null;
+    readonly grid: IAutoMovieCompilerFilm.IGrid | null;
     readonly representation: "proxy" | "display";
     /** Scoped visibility exceptions use the same clock as the half-open interval. */
-    readonly occlusions?: readonly {
-      readonly blocker: string;
-      readonly interval: readonly [start: number, end: number];
-      readonly reason: string;
-    }[];
+    readonly occlusions?: readonly IAutoMovieCompilerFilm.IOcclusion[];
     /** Separately include the exact closing pose, without adding an encoded frame. */
     readonly terminal?: boolean;
   }
 
+  export interface IOcclusion {
+    readonly blocker: string;
+    /** Same clock as the inspected interval. */
+    readonly interval: readonly [start: number, end: number];
+    readonly reason: string;
+  }
+
   export interface IReport {
-    readonly request: ICheck;
-    readonly verdict: IAutoMovieCompilerVerdict | { readonly type: "sampled" | "empty" };
+    readonly request: IAutoMovieCompilerFilm.ICheck;
+    readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
     /**
      * Intersect play frames with actual encoded indices. Retain a required
      * off-grid start independently, even if no encoded frame is in the span.
      */
-    readonly samples: readonly ISample[];
+    readonly samples: readonly IAutoMovieCompilerFilm.ISample[];
     /** Time domains on the film clock, with actual shapes and limit sides. */
     readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
     readonly findings: readonly (IAutoMovieCameraError | IAutoMovieCompilerFinding)[];
@@ -273,21 +299,23 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly filmSecond: number;
     readonly productionSecond: number | null;
     readonly origin:
-      | { readonly type: "frame"; readonly index: number }
-      | { readonly type: "start" | "breakpoint" | "terminal" };
+      | IAutoMovieCompilerFilmFrameSample
+      | IAutoMovieCompilerFilmStartSample
+      | IAutoMovieCompilerFilmBreakpoint
+      | IAutoMovieCompilerFilmTerminal;
     readonly result: "passed" | "violated" | "excepted" | "undecided";
     readonly blocker: string | null;
-    readonly sweep: ISweep | null;
+    readonly sweep: IAutoMovieCompilerFilm.ISweep | null;
   }
 
   /** Check the origin even for zero travel. Earlier uncertainty precludes a first hit. */
   export type ISweep =
-    | { readonly type: "clear" }
-    | { readonly type: "initial-overlap"; readonly obstacle: string }
-    | { readonly type: "hit"; readonly obstacle: string; readonly safeFraction: number; readonly unsafeFraction: number }
-    | { readonly type: "uncertain"; readonly interval: readonly [number, number]; readonly reason: string };
+    | IAutoMovieCompilerFilmClear
+    | IAutoMovieCompilerFilmOverlap
+    | IAutoMovieCompilerFilmHit
+    | IAutoMovieCompilerFilmUncertain;
 
-  export interface IAnchor extends ISource {
+  export interface IAnchor extends IAutoMovieCompilerFilm.ISource {
     /** Preserve the version 1 entry index and shot-local sourceSeconds on disk. */
     readonly saved: IAutoMovieMotionTakeAnchor;
   }
@@ -301,18 +329,18 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly provenance: IAutoMovieMotionTakeProvenance;
   }
 
-  export interface ISave extends IIdentity {
-    readonly anchor: IAnchor;
+  export interface ISave extends IAutoMovieCompilerFilm.IIdentity {
+    readonly anchor: IAutoMovieCompilerFilm.IAnchor;
   }
 
-  export interface ITake extends IIdentity {
+  export interface ITake extends IAutoMovieCompilerFilm.IIdentity {
     readonly artifact: Uint8Array;
     readonly file: IAutoMovieMotionTakeProvenance.IFile;
   }
 
-  export interface IBranch extends IIdentity {
-    readonly parent: ITake;
-    readonly join: IAnchor;
+  export interface IBranch extends IAutoMovieCompilerFilm.IIdentity {
+    readonly parent: IAutoMovieCompilerFilm.ITake;
+    readonly join: IAutoMovieCompilerFilm.IAnchor;
     /** Omit to create a new branch with this identity. */
     readonly saved?: Uint8Array;
   }

@@ -14,6 +14,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IAutoMovieCompilerEmpty, IAutoMovieCompilerSampled } from "../inspection";
+
 /** Kinematics independent of a scene, camera or edit. */
 export interface IAutoMovieCompilerMotion {
   /** A supplied program is local to the call. A string resolves a submitted id. */
@@ -87,7 +89,7 @@ export interface IAutoMovieCompilerMotion {
 
 export declare namespace IAutoMovieCompilerMotion {
   /** Resolve the current caller chain on both native and structural failures. */
-  export type IFinding = IAutoMovieCompilerFinding | IPlacedError;
+  export type IFinding = IAutoMovieCompilerFinding | IAutoMovieCompilerMotion.IPlacedError;
 
   export type IPlacedError = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
 
@@ -96,7 +98,7 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly performer: string;
     readonly action: string;
     /** Native findings preserve the action, occurrence, axis, value and feasible range. */
-    readonly findings: readonly IPlacedError[];
+    readonly findings: readonly IAutoMovieCompilerMotion.IPlacedError[];
     /** A failed row has no played span. Dependent skips identify firstDroppedAction. */
     readonly outcome: IAutoMovieResult<IAutoMoviePerformanceReader.IAction, IAutoMovieCompilerFinding, null>;
   }
@@ -105,18 +107,18 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly condition: string;
     readonly interval: IAutoMovieMotionInterval;
     readonly samples: readonly number[];
-    readonly verdict: IAutoMovieCompilerVerdict | { readonly type: "sampled" | "empty" };
+    readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
     readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
     readonly findings: readonly IAutoMovieCompilerFinding[];
   }
 
   export interface IPreview {
     readonly reader: IAutoMoviePerformanceReader;
-    readonly schedules: readonly ISchedule[];
+    readonly schedules: readonly IAutoMovieCompilerMotion.ISchedule[];
     readonly terminal: IAutoMoviePerformanceReader.ISample;
   }
 
-  export interface IRecording extends IPreview {
+  export interface IRecording extends IAutoMovieCompilerMotion.IPreview {
     /** Compiler-computed identity covering the source, bind, placement and schedules. */
     readonly source: string;
   }
@@ -125,19 +127,23 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IDecoded {
     readonly source: string;
     readonly rate: IAutoMovieProductionFrameRate;
-    readonly tracks: readonly ITrack[];
+    readonly tracks: readonly IAutoMovieCompilerMotion.ITrack[];
     readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
     /** Independently decoded meshes and spray. Check every scheduled frame and domain step. */
-    readonly effects: readonly {
-      readonly filmSecond: number;
-      readonly samples: readonly IAutoMoviePerformanceReader.IEffect[];
-    }[];
-    readonly particles: readonly {
-      readonly prop: string;
-      readonly filmSecond: number;
-      /** Packed world xyz metres in the source's physical vertex order. */
-      readonly positions: readonly number[];
-    }[];
+    readonly effects: readonly IAutoMovieCompilerMotion.IEffects[];
+    readonly particles: readonly IAutoMovieCompilerMotion.IParticles[];
+  }
+
+  export interface IEffects {
+    readonly filmSecond: number;
+    readonly samples: readonly IAutoMoviePerformanceReader.IEffect[];
+  }
+
+  export interface IParticles {
+    readonly prop: string;
+    readonly filmSecond: number;
+    /** Packed world xyz metres in the source's physical vertex order. */
+    readonly positions: readonly number[];
   }
 
   export interface ISchedule {
