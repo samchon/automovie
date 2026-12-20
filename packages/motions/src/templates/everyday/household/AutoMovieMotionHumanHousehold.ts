@@ -44,6 +44,7 @@ export namespace AutoMovieMotionHumanHousehold {
     ], [
       AutoMovieMotionHumanCustody.place({
         prop: p.bundle, side: p.side, via: p.baseSite,
+        setback: p.setback, retreat: p.retreat,
         target: { type: "rest", on: p.receiving }, freedom: { type: "fixed" },
         start: "start", time: "loaded", holdEnd: "released", end: "end",
       }),
@@ -148,6 +149,10 @@ export namespace AutoMovieMotionHumanHousehold {
 
   /** One laundry placement into an open receptacle. */
   export interface ILoadLaundry {
+    /** Length of the final straight approach in metres. */
+    setback: number;
+    /** Distance the placing hand withdraws after release in metres. */
+    retreat: number;
     /** Rigid bundle already in hand. */
     bundle: string;
     /** The holding hand. */

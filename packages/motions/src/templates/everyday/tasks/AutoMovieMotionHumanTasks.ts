@@ -113,6 +113,7 @@ export namespace AutoMovieMotionHumanTasks {
     }, [
       AutoMovieMotionHumanCustody.place({
         prop: p.brick, side: p.side, via: p.beddingSite,
+        setback: p.setback, retreat: p.retreat,
         target: { type: "rest", on: p.course }, freedom: { type: "fixed" },
         start: "start", time: "bedded", holdEnd: "released", end: "end",
       }),
@@ -330,6 +331,10 @@ export namespace AutoMovieMotionHumanTasks {
 
   /** A single brick laid by the hand already holding it. */
   export interface ISetBrick {
+    /** Length of the final straight approach in metres. */
+    setback: number;
+    /** Distance the placing hand withdraws after release in metres. */
+    retreat: number;
     /** The held brick subject. */
     brick: string;
     /** The holding hand. */

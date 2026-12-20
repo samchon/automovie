@@ -6,7 +6,7 @@ Motion template. It composes a held laundry bundle's placement through a `custod
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The placement binds the base site to the receiving frame with fixed freedom. The clock separates first support, release and withdrawal.
+The placement binds the base site to the receiving frame with fixed freedom. The clock separates first support, release and withdrawal. The caller supplies the final approach and hand withdrawal distances in metres.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
