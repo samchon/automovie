@@ -39,6 +39,15 @@ export namespace AutoMovieArchetypeHorseCart {
   export type Dimension =
     | "clearance"
     | "girth"
+    | "saddleBehind"
+    | "terretX"
+    | "terretHeight"
+    | "tugHeight"
+    | "draftHeight"
+    | "buttockLength"
+    | "halfWidthPerGirth"
+    | "lineGripHeight"
+    | "lineGripAhead"
     | "mass"
     | "seatHeight"
     | "shaftLength"
@@ -57,7 +66,7 @@ export namespace AutoMovieArchetypeHorseCart {
   /** The model's id, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "id" | "girth" | "track" | "clearance" | "seatHeight" | "withersHeight" | "mass"
+    "location" | "measurements" | "id" | Exclude<Dimension, "shaftLength" | "wheelDiameter">
   > {
     /**
      * Which read cart; drawn from the seed when absent, with a clearance fixed

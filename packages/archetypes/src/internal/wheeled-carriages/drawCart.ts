@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import type { ICartFigures } from "./ICartFigures";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
@@ -33,12 +32,20 @@ const HANDLES = {
 const LIMITS = {
   trolley: { ...HANDLES, length: LENGTH, width: LENGTH, mass: MASS },
   wheelbarrow: HANDLES,
-  cart: { girth: LENGTH, seatHeight: LENGTH, mass: MASS },
+  cart: {
+    girth: LENGTH, seatHeight: LENGTH, mass: MASS, withersHeight: LENGTH,
+    saddleBehind: { ...LENGTH, maximum: "buttockLength", open: "both" },
+    buttockLength: LENGTH, terretX: LENGTH, terretHeight: LENGTH,
+    tugHeight: LENGTH, draftHeight: LENGTH,
+    halfWidthPerGirth: { ...LENGTH, unit: "", maximum: 0.25, open: "both",
+      source: "The closed girth is longer than twice the barrel width." },
+    lineGripHeight: LENGTH, lineGripAhead: LENGTH,
+  },
   rickshaw: { mass: MASS },
   carriage: { mass: MASS },
   limber: {},
   wagon: {},
-  chariot: {},
+  chariot: { withersHeight: LENGTH },
 } as const;
 
 /** One kind's authored inputs and catalogue, including every candidate row. */
@@ -100,16 +107,12 @@ function modelOf(
   clearance: NonNullable<Option["bands"]>["clearance"],
 ): Option {
   const { ranges, shafts } = AutoMovieArchetypeCart.MODELS;
-  const buttock = {
-    operator: "*",
-    left: HORSE_BODY.buttock,
-    right: { dimension: "withersHeight" },
-  } as const;
+  const buttock = { dimension: "buttockLength" } as const;
   switch (name) {
     case "multiUse":
       return {
         figures,
-        narrows: ranges.multiUse,
+        bands: ranges.multiUse,
         choices: {
           shaft: { value: params.shaft, options: optionsOf(shafts.multiUse!) },
         },

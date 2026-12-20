@@ -9,9 +9,8 @@ import type {
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { HORSE_BANDS } from "../../../internal/equine-animation-data/HORSE_BANDS";
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
-import { CART_HARNESS_LINES } from "../../../internal/wheeled-carriages/CART_HARNESS_LINES";
+import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
 import { CART_LINE_LENGTH } from "../../../internal/wheeled-carriages/CART_LINE_LENGTH";
 import type { ICartCarriage } from "../../../internal/wheeled-carriages/ICartCarriage";
 import type { ICartHarnessLine } from "../../../internal/wheeled-carriages/ICartHarnessLine";
@@ -419,8 +418,9 @@ export namespace AutoMovieArchetypeCart {
    * driving line passes from the bit through the ring on the breastplate's neck
    * strap and the saddle's terret to the cart's line grip (Harness Stuff).
    */
-  export const HARNESS_LINES: readonly Readonly<ICartHarnessLine>[] =
-    CART_HARNESS_LINES;
+  export function harnessLines(traceRadius: number): readonly Readonly<ICartHarnessLine>[] {
+    return cartHarnessLines(traceRadius);
+  }
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
@@ -650,7 +650,13 @@ export namespace AutoMovieArchetypeCart {
    *   beyond its frame; a wagon's tongue.
    * - `withersHeight`, `girth`: the height at the withers of the horse a cart or
    *   a chariot is sized for, as `AutoMovieArchetypeHorse` draws it, and that
-   *   horse's heart girth (`AutoMovieArchetypeHorse.PROFILE`).
+   *   heart girth of its horse.
+   * - halfWidthPerGirth is the barrel half-width divided by heart girth.
+   * - buttockLength and saddleBehind are distances behind the shoulder.
+   * - tugHeight, draftHeight and terretHeight are heights above ground.
+   * - terretX is the distance from the centreline to either terret.
+   * - lineGripHeight and lineGripAhead locate the driving grip above ground
+   *   and ahead of the axle.
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -671,6 +677,15 @@ export namespace AutoMovieArchetypeCart {
     | "poleLength"
     | "withersHeight"
     | "girth"
+    | "saddleBehind"
+    | "terretX"
+    | "terretHeight"
+    | "tugHeight"
+    | "draftHeight"
+    | "buttockLength"
+    | "halfWidthPerGirth"
+    | "lineGripHeight"
+    | "lineGripAhead"
     | "height"
     | "bedDepth"
     | "frontWheelDiameter"
@@ -696,6 +711,15 @@ export namespace AutoMovieArchetypeCart {
     poleLength: "m",
     withersHeight: "m",
     girth: "m",
+    saddleBehind: "m",
+    terretX: "m",
+    terretHeight: "m",
+    tugHeight: "m",
+    draftHeight: "m",
+    buttockLength: "m",
+    halfWidthPerGirth: "",
+    lineGripHeight: "m",
+    lineGripAhead: "m",
     height: "m",
     bedDepth: "m",
     frontWheelDiameter: "m",
@@ -783,9 +807,7 @@ export namespace AutoMovieArchetypeCart {
 
   /**
    * The band of each free dimension of a cart, by kind, with the source it was
-   * read at, a read model's own figures being `MODELS`'s and not bands. A
-   * drawn vehicle sized for a horse draws the horse's withers height from the
-   * saddle horse's own band, and the cart takes the horse's measured girth separately.
+   * read at, a read model's own figures being `MODELS`'s and not bands. The horse and harness are measured separately.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>>
@@ -803,7 +825,6 @@ export namespace AutoMovieArchetypeCart {
         20 * AutoMovieArchetypeUnits.INCH,
         'IVC Carriage, Types of Horse Carriage Shafts: "there should be 8-20" of clearance from the horse to the closest part of the vehicle" (https://www.ivccarriage.com/blogs/ivc-carriage/types-of-horse-carriage-shafts)',
       ),
-      withersHeight: HORSE_BANDS.withersHeight,
 
     },
     rickshaw: {
@@ -835,7 +856,6 @@ export namespace AutoMovieArchetypeCart {
         "poleLength",
         SOURCES.chariot,
       ),
-      withersHeight: HORSE_BANDS.withersHeight,
       mass: AutoMovieArchetypeBand.of(
         "kg",
         24,

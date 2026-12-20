@@ -1,10 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
-import { EQUINE_HARNESS_ESTIMATES } from "../equine-equipment/EQUINE_HARNESS_ESTIMATES";
-import { EQUINE_SADDLE_BEHIND } from "../equine-equipment/EQUINE_SADDLE_BEHIND";
-import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
-import { HORSE_SHOULDER } from "../quadruped-anatomy/HORSE_SHOULDER";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -32,9 +28,7 @@ export function createHorseCartArchetype(
 /**
  * A body on the axle with a seat over it, two shafts reaching forward level at
  * the horse's tugs, and a single tree as wide as the barrel, level with the
- * points of shoulder, for the traces. The driving lines' grips stand at elbow
- * height above the seat, a third of the way from it to the single tree, which
- * is an estimate.
+ * points of shoulder, for the traces. The driver holds the lines at the measured grip stations.
  */
 function declareHorseCart(): ICartForm[] {
   const d = {
@@ -43,24 +37,29 @@ function declareHorseCart(): ICartForm[] {
     shaftLength: { dimension: "shaftLength" },
     track: { dimension: "track" },
     wheelDiameter: { dimension: "wheelDiameter" },
-    withersHeight: { dimension: "withersHeight" },
+    saddleBehind: { dimension: "saddleBehind" },
+    terretX: { dimension: "terretX" },
+    terretHeight: { dimension: "terretHeight" },
+    tugHeight: { dimension: "tugHeight" },
+    draftHeight: { dimension: "draftHeight" },
+    buttockLength: { dimension: "buttockLength" },
+    halfWidthPerGirth: { dimension: "halfWidthPerGirth" },
+    lineGripHeight: { dimension: "lineGripHeight" },
+    lineGripAhead: { dimension: "lineGripAhead" },
   } as const;
-  const { COLORS, LINE, REST, SHAFT_RADIUS, SINGLE_TREE } =
+  const { COLORS, LINE, SHAFT_RADIUS, SINGLE_TREE } =
     AutoMovieArchetypeCart;
-  const { terret } = EQUINE_HARNESS_ESTIMATES;
-  const back = { operator: "*", left: HORSE_BODY.back, right: d.withersHeight } as const;
-  const side = { operator: "*", left: HORSE_BODY.section.across, right: d.girth } as const;
-  const draft = { operator: "*", left: HORSE_SHOULDER, right: d.withersHeight } as const;
+  const side = { operator: "*", left: d.halfWidthPerGirth, right: d.girth } as const;
+  const draft = d.draftHeight;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   const floorWidth = { operator: "-", left: d.track, right: 0.16 } as const;
   const inner = { operator: "-", left: floorWidth, right: 0.1 } as const;
   const seat = d.seatHeight;
   const edge: number = 0.15;
-  // The tugs hang at the barrel's axis, and the shafts pass either side of it.
-  const tug = { operator: "-", left: back, right: { operator: "*", left: HORSE_BODY.section.along, right: d.girth } } as const;
+  const tug = d.tugHeight;
   const shaft = { operator: "+", left: side, right: SHAFT_RADIUS } as const;
   const tip = { operator: "+", left: SINGLE_TREE, right: d.shaftLength } as const;
-  const coupling = { operator: "-", left: tip, right: EQUINE_SADDLE_BEHIND } as const;
+  const coupling = { operator: "-", left: tip, right: d.saddleBehind } as const;
   const paint = { color: COLORS.paint };
   const wood = { color: COLORS.wood };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
@@ -197,16 +196,16 @@ function declareHorseCart(): ICartForm[] {
               symmetry: "round",
               at: {
                 ...placeCart(
-                  sign * terret.x,
-                  { operator: "+", left: seat, right: REST.elbow },
-                  edge + (SINGLE_TREE - edge) / 3,
+                  { operator: "*", left: sign, right: d.terretX },
+                  d.lineGripHeight,
+                  d.lineGripAhead,
                 ),
                 facing: {
                   out: { x: 0, y: 1, z: 0 },
                   along: {
                     to: placeCart(
-                      sign * terret.x,
-                      { operator: "+", left: back, right: terret.rise },
+                      { operator: "*", left: sign, right: d.terretX },
+                      d.terretHeight,
                       coupling,
                     ),
                   },
