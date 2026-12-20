@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes the clinch template with a three-second authored hold for restraining a partner; the clinch helper declares the paired grasps, partner contacts and hold phase.
+The two partner holds share the authored release.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It forwards `hold: 3` in the params to `src/internal/clinch/playClinch.ts#playClinch` and performs no calculation; the Motion compiler solves the restraint motion and timing.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanGrappling.restrain: Motion template. It composes the clinch template with a three-second authored hold for restraining a partner; the clinch helper declares the paired grasps, partner contacts and hold phase. The feature case `grappling-restrain` in `packages/motions/src/executable/cases/feature/grapplingFeatures.ts` stands `a` 0.45 m before `b`, face to face, and plays `restrain` with grip `collarSleeve` on partner `b`, who stands. It requires `ready` to come no later than `relax`, and `ready` to `relax` to last 3 seconds within the case's clock rounding. It does not read where the hands close.
+AutoMovieMotionHumanGrappling.restrain requests this outcome. AutoMovieMotionHumanGrappling.test.ts distinguishes a denied cue from a two-site hold. Grip trajectories still need playback verification.

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It combines both hands' reach-travel lengths, `Grip.on` closures with optional offset, an optional `Force.enter` body lean-under and optional `Balance.keep` into a timed in-place clinch over a partner; `src/internal/clinch/playClinch.ts#playClinch` builds the phases and layers and calls `performLayered`.
+Both holds follow the partner between ready and relax over any authored dip.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The `playClinch` helper only reads authored `clinchPlaces` region/spread data and maps hands through `actWithHand`/`timeWithHand` into `Reach.travel` and `Grip.on` declarations. The Motion compiler solves the arms, partner contact, lean-under and balance; no fit or contact check is calculated here.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanGrappling.clinch: Motion template. It combines both hands' reach-travel lengths, `Grip.on` closures with optional offset, an optional `Force.enter` body lean-under and optional `Balance.keep` into a timed in-place clinch over a partner; `src/internal/clinch/playClinch.ts#playClinch` builds the phases and layers and calls `performLayered`. The feature cases in `packages/motions/src/executable/cases/feature/grapplingFeatures.ts` stand `a` 0.45 m before `b`, face to face, and play a 0.3-second `stand` then `clinch` with grip `plum` on partner `b`, who stands throughout. `grappling-clinch-plum` holds 2 seconds and requires `ready` to come no later than `relax`, `ready` to `relax` to last 2 seconds within the case's clock rounding, and `a`'s left and right palms each to meet `b`'s nape within the region tolerance at `ready`. `grappling-clinch-plum-held-longer` holds 3.5 seconds and requires the same order and a lasting of 3.5 seconds.
+AutoMovieMotionHumanGrappling.clinch requests this outcome. AutoMovieMotionHumanGrappling.test.ts distinguishes a denied cue from a two-site hold. Grip trajectories still need playback verification.
