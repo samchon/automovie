@@ -1,0 +1,102 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieCompilerFinding,
+  IAutoMovieMotionFrameTarget as Target,
+  IAutoMovieMotionFrameTargetMeeting as Meeting,
+  IAutoMovieMotionHumanReachGoalStage as Stage,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import { goalFrame } from "./goalFrame";
+import { handSite } from "./handSite";
+import type { IGoalContext } from "./IGoalContext";
+import type { IHandStage } from "./IHandStage";
+
+export function prepareHandStage(
+  context: IGoalContext,
+  meetings: ReadonlyMap<Meeting, Frame>,
+  row: Reader.IAction,
+  side: AutoMovieHumanSide,
+  stage: Stage,
+  start: number,
+  end: number,
+  departure: number,
+): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
+  const { performer, action } = row;
+  const { effector, target, offset, tolerance, track, delay } = stage.goal;
+  const alignment = stage.goal.align ?? (target.type === "site" ? "contact" : "frame");
+  if (effector.type !== "hand" || effector.side !== side)
+    return motionFailure("motion.reach", "service", effector.type, "a surface on the reaching hand",
+      "This effector requires another chain or a held-object transform.", [action, stage.start]);
+  const name = handSite(side, effector.surface);
+  const site = context.rigs.get(performer)?.sites.get(name);
+  if (!site || site.bone !== `${side}Hand`)
+    return motionFailure("motion.reach", "reference", name, "a measured wrist-relative hand surface",
+      "The material point and axes must be bound to this hand.", [action, stage.start]);
+  const material: Frame = effector.surface === "wrist"
+    ? { position: { x: 0, y: 0, z: 0 }, rotation: site.frame.rotation } : site.frame;
+  const { approach, setback, retreat, freedom, margin } = stage.goal;
+  const position = tolerance?.position;
+  const bound = position?.type === "ball" && typeof position.radius === "number" ? position.radius : undefined;
+  if (stage.fixedWrist || approach || setback !== undefined || retreat !== undefined || freedom || margin ||
+      tolerance?.rotation || (position && bound === undefined))
+    return motionFailure("motion.reach", "service", action, "an unconstrained approach and point tolerance",
+      "The reach needs an insertion, rotation, freedom or body recruitment solve.", [action, stage.start]);
+  if ((bound !== undefined && !(bound >= 0)) || (delay !== undefined && !(delay >= 0)))
+    return motionFailure("motion.reach", "range", action, "nonnegative tolerance and delay",
+      "A distance or reaction time is negative.", [action, stage.start]);
+  const contact = material.position;
+  const limits = bound === undefined ? undefined : [{ contact, bound }];
+  const parent = Rigid.prepareParent(material);
+  // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and
+  // math/test/rigid_transform_test.cc:446-514. W_wrist = W_surface * inverse(wrist_surface).
+  function wrist(frame: Frame): Frame {
+    const placed = offset ? Rigid.prepareCompose(frame)(offset) : frame;
+    return parent(alignment === "frame" ? placed : {
+      position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }),
+    });
+  }
+  let source: Target = target;
+  while (source.type === "offset" || source.type === "proportional" || source.type === "extended")
+    source = source.of;
+  const entity = source.type === "site" || source.type === "root" || source.type === "link"
+    ? source.entity ?? performer : undefined;
+  const live = track === "live" || (track === undefined && entity !== undefined && context.actors.has(entity));
+  const partner = live && entity !== undefined && entity !== performer && context.actors.has(entity);
+  if (partner && start > departure && delay === undefined)
+    return motionFailure("motion.reach", "service", entity, "a declared live approach delay",
+      "No reaction draw was bound for this moving partner.", [action, stage.start]);
+  let fixed: Frame | undefined;
+  if (target.type === "meeting") {
+    const frame = meetings.get(target);
+    if (!frame) return motionFailure("motion.reach", "reference", target.role, "a shared contact frame",
+      "The meeting has no paired placement.", [action, stage.start]);
+    fixed = wrist(frame);
+  } else if (target.type === "world") fixed = wrist(target.transform);
+  else if (!live) {
+    const instant: Reader.IInstant = { filmSecond: start };
+    const owner = context.base(performer, instant);
+    if (!owner) return motionFailure("motion.reach", "reference", performer, "the base at arrival",
+      "The frozen goal has no opening pose.", [action, stage.start]);
+    const frame = goalFrame(context, target, instant, owner);
+    if (!frame.success) return frame;
+    fixed = wrist(frame.value);
+  }
+  return { success: true, value: {
+    start, end, contact, limits, touch: stage.touch,
+    wrist(instant, owner) {
+      if (fixed) return { success: true, value: fixed };
+      const time = partner && delay && instant.filmSecond < start
+        ? { ...instant, filmSecond: instant.filmSecond - delay } : instant;
+      const frame = goalFrame(context, target, time, owner);
+      return frame.success ? { success: true, value: wrist(frame.value) } : frame;
+    },
+  } };
+}

@@ -20,8 +20,8 @@ export function goalSites(actions: readonly IHumanAction[], id: string): readonl
           if (other) visit(other, owner);
         break;
       case "meeting":
-        if (target.meeting.kind === "highFive" && target.meeting.at)
-          visit(target.meeting.at, target.meeting.roles[0]!.subject);
+        if (target.meeting.kind === "highFive" && target.meeting.at && target.meeting.roles[0])
+          visit(target.meeting.at, target.meeting.roles[0].subject);
         break;
     }
   }

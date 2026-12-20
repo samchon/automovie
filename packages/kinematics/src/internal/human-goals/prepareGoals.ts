@@ -1,0 +1,103 @@
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieCompilerFinding,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { motionFailure } from "../motion/motionFailure";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { Rigs } from "../performance/retainedRigs";
+import type { IGoalContext } from "./IGoalContext";
+import type { IGoalTrack } from "./IGoalTrack";
+import type { IPreparedGoals } from "./IPreparedGoals";
+import { prepareCarrier } from "./prepareCarrier";
+import { prepareMeetings } from "./prepareMeetings";
+import { prepareReach } from "./prepareReach";
+
+export { goalSites } from "./goalSites";
+export type { IGoalTrack } from "./IGoalTrack";
+
+export function prepareGoals(
+  snapshot: IPerformanceSnapshot,
+  props: IRetainedProps,
+  rigs: Rigs,
+  subjects: readonly Reader.ISubject[],
+  base: IGoalContext["base"],
+): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
+  const actors = new Set(subjects.map((actor) => actor.id));
+  const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
+  const meetings = prepareMeetings(actions);
+  if (!meetings.success) return meetings;
+  const choices = new Map<string, string[]>();
+  const driven = new Map<string, Set<string>>();
+  function mark(id: string, limb: AutoMovieHumanLimb): void {
+    const bones = driven.get(id) ?? new Set<string>();
+    const side = limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
+    const arm = limb.endsWith("Arm");
+    bones.add(side + (arm ? "UpperArm" : "UpperLeg"));
+    bones.add(side + (arm ? "LowerArm" : "LowerLeg"));
+    bones.add(side + (arm ? "Hand" : "Foot"));
+    driven.set(id, bones);
+  }
+  for (const { row, parts } of actions) for (const part of parts) {
+    if (part.type === "limb") {
+      mark(row.performer, part.props.limb);
+      const alternatives = part.props.alternatives;
+      if (alternatives) {
+        const { group, goals } = alternatives;
+        const common = choices.get(group);
+        choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
+      }
+    }
+    if (part.type === "reachArm") mark(row.performer, `${part.props.side}Arm`);
+    if (part.type === "meetingLink")
+      for (const { effector } of part.props.holds)
+        if (effector.type === "hand") mark(row.performer, `${effector.side}Arm`);
+  }
+  for (const [group, ids] of choices)
+    if (ids.length !== 1) return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
+      "one common alternative across the complete hold", ids.length
+        ? "Multiple alternatives require a coupled feasibility solve."
+        : "The limbs have no shared alternative.", ["alternatives", group]);
+  const context: IGoalContext = { actors, props, rigs, base, driven };
+  const arms: IGoalTrack[] = [];
+  const consumed = new Set<IHumanAction.Part>();
+  for (const { row, parts } of actions) for (const part of parts) {
+    if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
+      const group = part.props.alternatives?.group;
+      const track = prepareCarrier(context, row, part.props, group === undefined ? undefined : choices.get(group)![0]);
+      if (!track.success) return track;
+      if (track.value.start <= track.value.end) arms.push(track.value);
+    } else if (part.type === "reachArm") {
+      const track = prepareReach(context, meetings.value, row, part.props);
+      if (!track.success) return track;
+      if (track.value.start <= track.value.end) arms.push(track.value);
+    } else if (part.type === "meetingLink") {
+      const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
+      if (!actors.has(partner) || partner === row.performer || !holds.length ||
+          (anchor !== undefined && !actions.some((action) =>
+            action.row.performer === partner && action.row.action === anchor)))
+        return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
+          "The partner, action or holds are missing.", [row.action, partner]);
+      if (role !== "lead" || compliance || delay !== undefined)
+        return motionFailure("motion.link", "service", role, "a lead on its own gait",
+          "Following, delay and compliance require the partner's resolved gait.", [row.action, partner]);
+      for (const { effector, kind, on } of holds) {
+        if (kind !== "bear" || effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
+          return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
+            "The hold requires a different chain or a grip solution.", [row.action, partner]);
+        const track = prepareReach(context, meetings.value, row, {
+          side: effector.side, start, back: end, stages: [{ type: "goal", start, end, touch: true,
+            goal: { effector, target: { ...on, entity: partner }, align: "contact", track: "live" } }],
+        });
+        if (!track.success) return track;
+        if (track.value.start <= track.value.end) arms.push(track.value);
+      }
+    } else continue;
+    consumed.add(part);
+  }
+  return { success: true, value: { arms, consumed } };
+}

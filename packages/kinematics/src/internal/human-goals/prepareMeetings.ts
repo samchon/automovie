@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryViolationCollector,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
@@ -19,9 +20,10 @@ export function prepareMeetings(
   const frames = new Map<Meeting, Frame>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type !== "reachArm") continue;
-    for (const stage of part.props.stages) {
+    for (const [i, stage] of part.props.stages.entries()) {
       if (stage.type !== "goal" || stage.goal.target.type !== "meeting") continue;
-      const { target, effector, align, offset } = stage.goal;
+      const target = stage.goal.target;
+      const { effector, align, offset } = stage.goal;
       const { meeting, role } = target;
       if (meeting.kind !== "highFive" || target.contact === "elbow" || meeting.prop !== undefined ||
           meeting.at?.type !== "world")
@@ -39,18 +41,26 @@ export function prepareMeetings(
         return motionFailure("motion.meeting", "conflict", role, "the named palm on its own role frame",
           "The high-five role, performer, hand or contact alignment differs.", [row.action, role]);
       const start = row.instants.find((item) => item.name === stage.start)?.filmSecond;
-      const end = stage.end === undefined ? row.interval.end :
-        row.instants.find((item) => item.name === stage.end)?.filmSecond;
+      const leave = stage.end ?? part.props.stages[i + 1]?.start ?? part.props.back;
+      const end = leave === undefined ? row.interval.end :
+        row.instants.find((item) => item.name === leave)?.filmSecond;
       if (start === undefined || end === undefined || start > end || end > row.interval.end)
         return motionFailure("motion.meeting", "timing", role, "a complete contact window",
           "A high five requires both arrival and separation.", [row.action, role]);
       const key = JSON.stringify([meeting.roles.map(({ name, subject, side }) => [name, subject, side]), start, end]);
       const pair = pairs.get(key) ?? new Map<string, Frame>();
       const frame = meeting.at.transform;
+      const rotation = frame.rotation;
+      const collector = new AutoMovieGeometryViolationCollector();
+      collector.unitQuaternion("rotation", rotation, "high-five frame");
+      if (collector.items.length || ![...Object.values(frame.position), ...Object.values(rotation)].every(Number.isFinite))
+        return motionFailure("motion.meeting", "range", role, "a rigid high-five frame",
+          "The meeting must have a finite position and unit rotation.", [row.action, role]);
       const reference = pair.values().next().value;
+      const sign = reference && Q.dot(reference.rotation, rotation) < 0 ? -1 : 1;
       if (pair.has(role) || (reference && (!V.equals(reference.position, frame.position) ||
-          reference.rotation.x !== frame.rotation.x || reference.rotation.y !== frame.rotation.y ||
-          reference.rotation.z !== frame.rotation.z || reference.rotation.w !== frame.rotation.w)))
+          reference.rotation.x !== sign * rotation.x || reference.rotation.y !== sign * rotation.y ||
+          reference.rotation.z !== sign * rotation.z || reference.rotation.w !== sign * rotation.w)))
         return motionFailure("motion.meeting", "conflict", role, "one shared high-five placement",
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
