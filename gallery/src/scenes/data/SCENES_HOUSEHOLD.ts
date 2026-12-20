@@ -1,11 +1,13 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -13,6 +15,37 @@ const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the fixed kitchen and laundry worktops, metres. */
 const TOP: number = SceneBuild.COUNTER_TOP;
+
+// The pan stands on the stirring right hand's side, as the useTool law's
+// own stir case stages it: stirred at the body's midline, the right
+// forearm would cross the belly.
+const KITCHEN_PAN: IPlaygroundComposition.IObject = fixture(
+  "pan",
+  "createVessel",
+  "saucepan",
+  -0.22,
+  0.39,
+  0,
+  TOP,
+  { mass: 1.2 },
+);
+const KITCHEN_PAN_MODEL: SceneArchetype.Model = SceneArchetype.model(KITCHEN_PAN);
+const KITCHEN_PAN_INSIDE = KITCHEN_PAN_MODEL.affordance("inside");
+const KITCHEN_PAN_RIM = KITCHEN_PAN_MODEL.affordance("rim");
+const KITCHEN_STIR_CENTRE: IAutoMovieMotionFrameTarget = {
+  type: "offset",
+  of: { type: "site", entity: "pan", site: "inside" },
+  axes: "world",
+  transform: {
+    position: {
+      x: 0,
+      y: (KITCHEN_PAN_RIM.frame.translation.y - KITCHEN_PAN_INSIDE.frame.translation.y) / 2,
+      z: 0,
+    },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
+const KITCHEN_STIR_RADIUS: number = KITCHEN_PAN_INSIDE.width! / 4;
 
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
@@ -28,6 +61,9 @@ const MOP_PARKED: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0.35 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
+
+/** A spoon lying flat and transverse (+X) on the counter, bowl up, palm-down grip. */
+const SPOON_TRANSVERSE = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
 
 /** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
 const MOP_TILT: number = 20;
@@ -99,28 +135,31 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
           tool: "stir",
           prop: "spoon",
           side: "right",
-          on: { type: "site", entity: "pan", site: "inside" },
+          on: KITCHEN_STIR_CENTRE,
           count: 2,
           cycleSeconds: 0.7,
           approach: 0.45,
           recover: 0.45,
-          path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+          path: { type: "circle", radius: KITCHEN_STIR_RADIUS, turns: 1, start: "near" },
         }),
         act("putDown", {
           type: "world",
           prop: "spoon",
           hand: "right",
           to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
-          yaw: 0,
+          rotation: SPOON_TRANSVERSE,
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("wipe", {
           hand: "left",
@@ -142,19 +181,16 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     ],
     [
       fixture("counter", "createTable", "counter", 0, 0.6, 180, 0, { length: 1.8, mass: 65 }),
-      // The pan stands on the stirring right hand's side, as the useTool law's
-      // own stir case stages it: stirred at the body's midline, the right
-      // forearm would cross the belly.
-      fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP, { mass: 1.2 }),
+      KITCHEN_PAN,
       fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP, { mass: 0.4, wall: 0.004 }),
       {
-        ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {
+        ...object("spoon", "createTool", "spoon", -0.24, 0.32, 0, TOP + 0.005, {
           length: 0.15,
           bowl: 0.04,
           gripDiameter: 0.01,
           mass: 0.04,
         }),
-        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+        rotation: SPOON_TRANSVERSE,
       },
     ],
   ),
@@ -184,6 +220,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.25,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
         }),
         // Far enough back that the cloth's crossing to the port clears every
         // stock body's chest; a shorter arm stoops to the drum floor.

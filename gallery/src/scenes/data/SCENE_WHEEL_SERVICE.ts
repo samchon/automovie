@@ -91,12 +91,12 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
   "wheel-service",
   [person("mechanic", "m1", WHEEL_MARK.x, WHEEL_MARK.z, 270, [
     act("kneel", KNEEL),
-    act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+    act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
     act("turnFastener", {
       ...WORK, fastener: socket("fastener", "drive"), wrench: socket("wrench", "drive"),
       side: "right", angle: -90, clearance: 0.045,
     }, { anchor: "loosen" }),
-    act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+    act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
     act("getUp", RISE),
     act("walk", { to: JACK_MARK, face: 205 }),
     act("kneel", KNEEL),
@@ -117,12 +117,12 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
     act("getUp", RISE),
     act("walk", { to: WHEEL_MARK, face: 270 }),
     act("kneel", KNEEL),
-    act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+    act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
     act("turnFastener", {
       ...WORK, fastener: socket("fastener", "drive"), wrench: socket("wrench", "drive"),
       side: "right", angle: 90, clearance: 0.045,
     }, { anchor: "tighten" }),
-    act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+    act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
     act("getUp", RISE),
   ])],
   [

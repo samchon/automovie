@@ -107,7 +107,7 @@ describe("pickup custody from the real entry", () => {
       seed: "washDish",
       performers: [person("a", "m1", 0, 0, 0, [
         act("stand", { hold: 0.3 }),
-        act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0.05, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0.05, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("washDish", {
           sponge: "item", side: "right",
           dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },

@@ -48,6 +48,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
         }),
         // The carrying hand releases at the collar. The right arm threads
         // first, then the left arm follows.
@@ -79,6 +80,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
         }),
         // The hand that holds the shoe dons the opposite foot.
         act("thread", {
@@ -105,6 +107,8 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("wardrobe", { kind: "openZip", prop: "jacket", side: "right", ...ZIP_TIMING }),
         act("thread", {
@@ -134,6 +138,8 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("walk", { to: to(0.65, 0.4) }),
       ]),

@@ -561,7 +561,7 @@ export const SCENES_BLADES: readonly IScene[] = [
     "range-counter",
     [
       person("eve", "m2", 0, 0.12, 0, [
-        act("draw", { prop: "gun", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("draw", { prop: "gun", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
         act("present", presentParams("aim")),
         act("fire", FIRE_DOWNRANGE),
@@ -584,6 +584,8 @@ export const SCENES_BLADES: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
     ],
@@ -614,7 +616,7 @@ export const SCENES_BLADES: readonly IScene[] = [
     "reload-drill",
     [
       person("fil", "m2", 0, 0.12, 0, [
-        act("draw", { prop: "gun", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("draw", { prop: "gun", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
         act("touch", {
           approach: 0.35,
@@ -637,6 +639,8 @@ export const SCENES_BLADES: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
     ],

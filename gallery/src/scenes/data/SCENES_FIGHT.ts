@@ -322,6 +322,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", enGardeParams("swordR")),
@@ -375,6 +376,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", enGardeParams("swordB")),
@@ -589,7 +591,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
     "standoff",
     [
       person("gun", "m1", 0, 0, 0, [
-        act("draw", { prop: "pistol", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("draw", { prop: "pistol", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "pistol",
           hand: "right",
@@ -615,7 +617,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
         }),
       ]),
       person("ace", "m2", 0, 6, 180, [
-        act("draw", { prop: "pistolB", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("draw", { prop: "pistolB", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "pistolB",
           hand: "right",
@@ -631,6 +633,8 @@ export const SCENES_FIGHT: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("surrender", { raise: 0.6, hold: 1.2 }),
       ]),
@@ -675,7 +679,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
         };
         return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
-          act("draw", { prop: gun, hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+          act("draw", { prop: gun, hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("present", {
             gun,
             hand: "right",

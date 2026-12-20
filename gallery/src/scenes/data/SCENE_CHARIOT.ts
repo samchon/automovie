@@ -88,6 +88,7 @@ export const SCENE_CHARIOT: IScene = scene(
                 reach: 0.4,
                 gripClosed: 0.12,
                 liftOff: 0.35,
+                carry: SceneBuild.carryTarget("left"),
               }),
               act("quiverDraw", {
                 arrow: "arrow",

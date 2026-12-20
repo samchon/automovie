@@ -13,6 +13,13 @@ const MEETING_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
+    at: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 1, z: 1.815 },
+        rotation: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
+      },
+    },
     roles: [
       { name: "initiator", subject: "ana", side: "right" },
       { name: "responder", subject: "ben", side: "right" },

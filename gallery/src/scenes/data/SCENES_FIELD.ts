@@ -358,7 +358,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("ali", "m1", -3, -5.4, 0, [
         act("jog", { to: to(-3, 0), face: 90 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", {
           recruit: "trunk",
           target: { type: "site", entity: "bea", site: "face" },
@@ -494,7 +494,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       person("eli", "f2", 0, -0.6, 0, [
         act("gesture", galleryGestureStroke({ kind: "clap", count: 3 })),
         act("jog", { to: to(0, 1.2), face: 0 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", {
           recruit: "trunk",
           target: { type: "site", entity: "fen", site: "face" },

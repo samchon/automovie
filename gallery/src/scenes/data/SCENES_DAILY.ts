@@ -448,6 +448,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.DRINK_USE,
         }),
         act("handToFace", {
@@ -468,6 +469,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("gestureNod"),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
@@ -491,6 +494,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.DRINK_USE,
         }),
         act("handToFace", {
@@ -511,6 +515,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
       person("cal", "m2", 3, -1, 0, [
@@ -724,7 +730,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     "smoke",
     [
       person("gus", "m2", 0, 0.12, 0, [
-        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "cig", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("smoke", {
           approach: 0.45,
           hold: 1.8,
@@ -856,6 +862,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
         act("photograph", {

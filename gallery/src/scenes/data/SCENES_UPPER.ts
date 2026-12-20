@@ -176,6 +176,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
           use: {
             tip: "wear",
             line: "worn",
@@ -246,6 +247,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
@@ -302,6 +304,8 @@ export const SCENES_UPPER: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("gestureRubHands"),
       ]),

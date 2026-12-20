@@ -147,7 +147,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         // The tote crosses the counter as left luggage is returned: the
         // attendant sets it down on the traveller's side of the top, and the
         // traveller takes it up by its strap once it is let go.
-        act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "putDown",
           {
@@ -318,6 +318,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
           use: {
             tip: "wear",
             line: "worn",

@@ -892,6 +892,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("left"),
         }),
         act("pickUp", {
           prop: "bea-racket",
@@ -902,6 +903,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "sweetSpot", line: "oblique" },
         }),
         act("stand", { hold: 1.5 }),
@@ -935,6 +937,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "sweetSpot", line: "oblique" },
         }),
         act("racket", readyRacket(0.25, "ana-racket")),
@@ -1035,7 +1038,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     "baseball",
     [
       person("pit", "m2", 0, 6, 180, [
-        act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("stand", { hold: 2.8 }),
         act("pass", BASEBALL_PITCH, { anchor: "pit" }),
       ]),
@@ -1051,6 +1054,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "strike", line: "square" },
         }),
         act("baseball", batterAddress("bat")),
@@ -1339,6 +1343,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "head", line: "forearm" },
         }),
         act("racket", golfClubAddress("driver", 0.8)),
@@ -1373,6 +1378,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             gripClosed: 0.12,
             liftOff: 0.2,
             lifted: 0.35,
+            carry: SceneBuild.carryTarget("right"),
             use: { tip: "head", line: "forearm" },
           }),
           act("racket", golfClubAddress("putter", 0.6)),
@@ -1808,7 +1814,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "handball", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "handball", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(
           "ballSport",
           {
@@ -1992,7 +1998,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("hammerTurn", hammerTurn(2, false)),
         act("walk", { to: to(0, 0), face: 0 }),
         act("stand", { hold: 0.4 }),
-        act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("hammerTurn", hammerTurn(3, true), { anchor: "hammer-release" }),
         act("look", {
           target: { type: "site", entity: "hammer", site: "head" },

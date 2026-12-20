@@ -325,6 +325,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
         act(
@@ -583,16 +584,16 @@ export const SCENES_GESTURES: readonly IScene[] = [
       // Each takes the glass by its bowl: a precision pinch on the thin stem
       // closes the thumb inside it.
       person("val", "f1", 0, -0.62, 0, [
-        act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "g1", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
       person("wes", "m1", 0, 0.62, 180, [
-        act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "g2", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
       person("xio", "m2", -0.62, 0, 90, [
-        act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "g3", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
       person("yeo", "f2", 0.62, 0, 270, [
-        act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "g4", handle: "body", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       ]),
     ],
     [

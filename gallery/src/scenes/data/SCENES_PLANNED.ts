@@ -656,7 +656,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
       person("cly", "m1", 0, 0, 0, [
-        act("draw", { prop: "revolver", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("draw", { prop: "revolver", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", {
           gun: "revolver",
           hand: "right",
@@ -734,6 +734,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
@@ -801,6 +802,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           gripClosed: 0.12,
           liftOff: 0.2,
           lifted: 0.35,
+          carry: SceneBuild.carryTarget("right"),
           use: SceneBuild.BLADE_USE,
         }),
         act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
@@ -968,7 +970,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
             to: to(VAN_HANDLE.right.x, VAN_REAR - CASE_STANCE),
             face: 0,
           }),
-          act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+          act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("walk", {
             to: to(PARKED.van, VAN_REAR - VAN_LOAD.stance),
             face: 0,
@@ -985,6 +987,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
             carry: 0.45,
             releaseSeconds: 0.2,
             release: 0.35,
+            setback: 0.05,
+            retreat: 0.05,
           }),
         ],
       ),
@@ -997,7 +1001,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         TAILGATE_OPENING - TOOLBOX_CARRY,
         0,
         [
-          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("walk", {
             to: to(TAILGATE_GRIP.x, TAILGATE_OPENING),
             face: TAILGATE_HEADING,
@@ -1034,6 +1038,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
             carry: 0.45,
             releaseSeconds: 0.2,
             release: 0.35,
+            setback: 0.05,
+            retreat: 0.05,
           }),
         ],
       ),
@@ -1672,10 +1678,10 @@ function dinner(): IScene {
         act("everydaySit", { seat: seat("seatA"), ...SIT_TIMING, hold: 0.4 }, { anchor: "dinner-seated" }),
         // Turn the near rim toward each seated hand. Square the platter
         // between them for the change of grip.
-        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act(
           "putDown",
-          { type: "world", prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left", carry: 0.45, releaseSeconds: 0.2, release: 0.35 },
+          { type: "world", prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 },
           { anchor: "dinner-pass" },
         ),
       ]),
@@ -1683,10 +1689,10 @@ function dinner(): IScene {
         act("everydaySit", { seat: seat("seatB"), ...SIT_TIMING, hold: 0.4 }),
         act(
           "pickUp",
-          { prop: "platter", handle: "leftRim", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 },
+          { prop: "platter", handle: "leftRim", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") },
           { sync: { of: "dinner-pass", event: "release" } },
         ),
-        act("putDown", { type: "world", prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right", carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+        act("putDown", { type: "world", prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right", carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
       ]),
       person("cam", "m2", -0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatC"), ...SIT_TIMING, hold: 0.4 }),
@@ -1719,7 +1725,7 @@ function dinner(): IScene {
       ]),
       person("dee", "f2", 0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatD"), ...SIT_TIMING, hold: 0.6 }),
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, use: SceneBuild.DRINK_USE }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right"), use: SceneBuild.DRINK_USE }),
         act("handToFace", {
           approach: 0.4,
           hold: 0,
@@ -1731,7 +1737,7 @@ function dinner(): IScene {
           prop: "mug",
           strokeSeconds: 1.71,
         }),
-        act("putDown", { type: "world", prop: "mug", hand: "right", to: { x: 0.27, y: table, z: 0.27 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35 }),
+        act("putDown", { type: "world", prop: "mug", hand: "right", to: { x: 0.27, y: table, z: 0.27 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
       ]),
     ],
     [

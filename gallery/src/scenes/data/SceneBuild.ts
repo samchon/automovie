@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -395,6 +396,29 @@ export namespace SceneBuild {
         },
       }),
     ];
+  }
+
+  /**
+   * Authored carry target frame for one hand at waist/chest level ahead of the
+   * torso, scaled from the acting performer's body measures.
+   *
+   * @param side Carrying hand side.
+   * @returns Proportional carry frame aligned with the hand's grip socket.
+   */
+  export function carryTarget(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+    const sign: number = side === "left" ? 1 : -1;
+    return {
+      type: "proportional",
+      of: { type: "link", link: "chest" },
+      axes: "heading",
+      x: { shares: { shoulderHalfWidth: sign, forearmRadius: sign * 1.5 } },
+      y: { shares: { upperArm: -0.25 } },
+      z: { shares: { forearm: 1 } },
+      facing: {
+        y: { x: -sign, y: 0, z: 0 },
+        z: { x: 0, y: 0, z: -1 },
+      },
+    };
   }
 
   /**

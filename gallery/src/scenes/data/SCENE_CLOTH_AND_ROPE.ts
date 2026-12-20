@@ -126,7 +126,7 @@ export const SCENE_CLOTH_AND_ROPE: IScene = scene(
       fold: { seconds: 0.55, to: spread(TOWEL_X, 0.58, 1.17, 0.5) },
     })]),
     person("waver", "m1", 0, 0, 0, [
-      act("pickUp", { prop: STAFF.subject, hand: "right", handle: "grip", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+      act("pickUp", { prop: STAFF.subject, hand: "right", handle: "grip", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       act("waveFlag", {
         flag: FLAG.subject, staff: STAFF.subject, side: "right", frame: at(0, 0, 0),
         outward: { seconds: 0.45, pose: staffPose(-0.4, 1.2, 0.29, 24) },

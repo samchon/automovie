@@ -169,6 +169,13 @@ const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
+    at: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 1, z: 0 },
+        rotation: { x: -0.5, y: 0.5, z: 0.5, w: 0.5 },
+      },
+    },
     roles: [
       { name: "initiator", subject: "b", side: "right" },
       { name: "responder", subject: "a", side: "right" },
@@ -180,6 +187,13 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.0,
+    at: {
+      type: "world",
+      transform: {
+        position: { x: -0.23, y: 1, z: 0.305 },
+        rotation: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
+      },
+    },
     roles: [
       { name: "initiator", subject: "red", side: "right" },
       { name: "responder", subject: "blue", side: "right" },
@@ -349,6 +363,7 @@ function taken(subject: string, kind: string): ReturnType<typeof act> {
     gripClosed: 0.12,
     liftOff: 0.2,
     lifted: 0.35,
+    carry: SceneBuild.carryTarget("right"),
     use: use(kind),
   });
 }
@@ -1200,7 +1215,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         trooper.z - 0.2,
         0,
         [
-          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
@@ -1365,6 +1380,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         taken("sawA", "saw"),
         act("useTool", {
@@ -1386,6 +1403,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         taken("hammerA", "hammer"),
         act("useTool", {
@@ -1406,6 +1425,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
       ]),
       person("w2", "f1", -0.05, 0, 0, [
@@ -1428,6 +1449,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act("wipe", {
           on: work(-0.05),
@@ -1480,7 +1503,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // ahead, turns and carries it to the counter behind, setting it down in
       // line with the right shoulder.
       person("w4", "f2", -2.5, 1, 0, [
-        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
+        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
           prop: "basket",
@@ -1489,6 +1512,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           carry: 0.45,
           releaseSeconds: 0.2,
           release: 0.35,
+          setback: 0.05,
+          retreat: 0.05,
         }),
         act(
           "gesture",
