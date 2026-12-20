@@ -32,7 +32,7 @@ export function createPlayingCardArchetype(
     parts: [
       {
         id: "card",
-        shape: { type: "box", width, height: thickness, depth: length },
+        shape: { type: "box", width, height: { dimension: "thickness" }, depth: length },
         color: "#b22a2a",
       },
     ],
@@ -42,7 +42,7 @@ export function createPlayingCardArchetype(
         child: { part: "card", align: { y: "min" } },
       },
     ],
-    sites: declareTabletopSites("card", thickness),
-    physics: { mass, material: "paper" },
-    };
+    sites: declareTabletopSites("card", { dimension: "thickness" }),
+    physics: { mass: { dimension: "mass" }, material: "paper" },
+  };
 }

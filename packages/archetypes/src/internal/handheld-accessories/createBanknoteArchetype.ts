@@ -29,7 +29,7 @@ export function createBanknoteArchetype(
     parts: [
       {
         id: "note",
-        shape: { type: "box", width: length, height: thickness, depth: width },
+        shape: { type: "box", width: length, height: { dimension: "thickness" }, depth: width },
         color: "#7f9b72",
       },
     ],
@@ -39,7 +39,7 @@ export function createBanknoteArchetype(
         child: { part: "note", align: { y: "min" } },
       },
     ],
-    sites: declareTabletopSites("note", thickness),
-    physics: { mass, material: "paper" },
-    };
+    sites: declareTabletopSites("note", { dimension: "thickness" }),
+    physics: { mass: { dimension: "mass" }, material: "paper" },
+  };
 }

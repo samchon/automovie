@@ -89,6 +89,6 @@ export function createEaselArchetype(
         depth: height,
       },
     ],
-    physics: { mass, material: "wood" },
-    };
+    physics: { mass: { dimension: "mass" }, material: "wood" },
+  };
 }

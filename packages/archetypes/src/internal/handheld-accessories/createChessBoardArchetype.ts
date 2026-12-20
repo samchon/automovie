@@ -17,7 +17,10 @@ export function createChessBoardArchetype(
 > {
   const { square, border, thickness, mass } = params;
   const side = { dimension: "side" } as const;
-  const middle = (index: number): number => border + (index + 0.5) * square;
+  const middle = (index: number) => ({
+    operator: "+", left: { dimension: "border" },
+    right: { operator: "*", left: index + 0.5, right: { dimension: "square" } },
+  } as const);
   return {
     type: "model", location: params.location,
     id: params.id ?? "chessBoard",
@@ -39,7 +42,7 @@ export function createChessBoardArchetype(
     parts: [
       {
         id: "board",
-        shape: { type: "box", width: side, height: thickness, depth: side },
+        shape: { type: "box", width: side, height: { dimension: "thickness" }, depth: side },
         color: "#b58b5a",
       },
     ],
@@ -64,7 +67,7 @@ export function createChessBoardArchetype(
           (
             rank,
             j,
-          ): IAutoMovieModelSite<AutoMovieArchetypeChessBoard.Affordance> => ({
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeChessBoard.Affordance>, AutoMovieArchetypeChessBoard.Dimension> => ({
             id: `${file}${rank}`,
             kind: "socket",
             at: {
@@ -79,6 +82,6 @@ export function createChessBoardArchetype(
         ),
       ),
     ],
-    physics: { mass, material: "wood" },
-    };
+    physics: { mass: { dimension: "mass" }, material: "wood" },
+  };
 }

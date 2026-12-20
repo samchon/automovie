@@ -83,6 +83,6 @@ export function createChessPieceArchetype(
       },
       { id: "base", kind: "socket", at: { part: null } },
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

@@ -29,8 +29,8 @@ export function createGamingChipArchetype(
         id: "chip",
         shape: {
           type: "cylinder",
-          radius: 0.5 * diameter,
-          height: thickness,
+          radius: { operator: "*", left: 0.5, right: { dimension: "diameter" } },
+          height: { dimension: "thickness" },
         },
         color: "#2a6db2",
       },
@@ -41,7 +41,7 @@ export function createGamingChipArchetype(
         child: { part: "chip", align: { y: "min" } },
       },
     ],
-    sites: declareTabletopSites("chip", diameter),
-    physics: { mass, material: "plastic" },
-    };
+    sites: declareTabletopSites("chip", { dimension: "diameter" }),
+    physics: { mass: { dimension: "mass" }, material: "plastic" },
+  };
 }

@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeChessPiece {
   /** Upper precision `grip` and upright `base` at the bottom centre. */
   export type Affordance = "grip" | "base";
 
-  /** Piece height and base diameter in metres, and estimated mass in kilograms. */
+  /** Piece height and base diameter in metres, and measured mass in kilograms. */
   export type Dimension = "height" | "base" | "mass";
 
   /** Required piece kind and optional render side and scene ID. */
