@@ -92,12 +92,17 @@ const LINE: IAutoMovieMotionFrameTargetAimed = {
 
 /** A hand-held bow fixture with grip, sliding string and nocking point. */
 function bowProp(): Prop {
+  // Match declareHandBow. The upright grip and nock face the string (+Z),
+  // and the slider travels along +Z. Both sites on the moving link are
+  // local to its origin, which already accounts for the brace height.
+  const upright = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
+  const slide = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-90);
   const string: IAutoMovieAffordance = {
     id: "string",
     kind: "slider",
     extent: null,
     travel: 0.55,
-    frame: { translation: { x: 0, y: 0, z: 0.18 }, rotation: IDENTITY, scale: ONE },
+    frame: { translation: ZERO, rotation: slide, scale: ONE },
   };
   const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
     {
@@ -108,7 +113,7 @@ function bowProp(): Prop {
         kind: "handle",
         symmetry: "none",
         extent: null,
-        frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
+        frame: { translation: ZERO, rotation: upright, scale: ONE },
       },
     },
     { id: "string", link: "string", affordance: string },
@@ -120,7 +125,7 @@ function bowProp(): Prop {
         kind: "socket",
         rides: "string",
         extent: null,
-        frame: { translation: { x: 0, y: 0, z: 0.18 }, rotation: IDENTITY, scale: ONE },
+        frame: { translation: ZERO, rotation: upright, scale: ONE },
       },
     },
   ];
