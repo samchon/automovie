@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
+import type { IAllocation } from "./IAllocation";
 import type { IIntern } from "./IIntern";
 import type { IMemo } from "./IMemo";
 import type { IQuery } from "./IQuery";
@@ -11,7 +12,7 @@ export interface IStore {
   readonly memos: Map<string, IMemo>;
   readonly interned: Map<string, IIntern>;
   values: WeakMap<object, IIntern>;
-  readonly allocations: Map<object, number>;
+  readonly allocations: Map<object, IAllocation>;
   bytes: number;
   peak: number;
   revision: number;

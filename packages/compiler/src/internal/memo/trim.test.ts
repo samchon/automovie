@@ -31,6 +31,25 @@ test("an interned argument keeps one backing allocation across entries and consu
   assert.equal(db.store.bytes, 0);
 });
 
+test("charge additional owners once and reject inconsistent charges before publishing", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 48000 });
+  const owner: object = {};
+  const fetch = db.register<number, number, never, "content">({
+    name: "allocation", keying: "content",
+    execute: (_ctx, key) => ({ success: true, value: key.input }),
+    allocations(value, retain): void { retain(owner, value === 3 ? 1 : 32768); },
+  });
+  for (const input of [1, 2]) read(db, (ctx) => fetch(ctx, { type: "content", input }));
+  assert.equal(db.store.allocations.size, 1);
+  assert.equal(db.store.memos.size, 2);
+  const retained: number = db.memory().retained;
+  assert.ok(retained >= 32768 && retained <= db.store.capacity);
+  assert.throws(() => read(db, (ctx) => fetch(ctx, { type: "content", input: 3 })), /Conflicting sizes/);
+  assert.equal(db.memory().retained, retained);
+  db.close();
+  assert.equal(db.memory().retained, 0);
+});
+
 test("reclaim oversized keys and values before notifying a cancelling observer", (): void => {
   const db: IDatabase = createDatabase({
     capacity: 4096,

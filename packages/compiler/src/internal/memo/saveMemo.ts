@@ -36,6 +36,9 @@ export function saveMemo(
   if (result.success) query.allocations?.(result.value, (owner: object, size: number): void => {
     if (!Number.isSafeInteger(size) || size < 0) throw new RangeError("Invalid allocation size");
     if (store.handles.has(owner)) throw new Error("A query handle escaped its request");
+    const bytes: number | undefined = extras.get(owner) ?? store.allocations.get(owner)?.bytes
+      ?? encoded.owners.get(owner) ?? (owner instanceof ArrayBuffer ? owner.byteLength : undefined);
+    if (bytes !== undefined && bytes !== size) throw new RangeError("Conflicting sizes for a shared allocation");
     extras.set(owner, size);
   });
   const entry: string = request.entry;
