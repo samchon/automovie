@@ -6,14 +6,14 @@ import type {
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
-import { AutoMovieCompiler as MotionCompiler } from "../motion";
+import { AutoMovieCompilerMotion } from "../motion";
 
 /** Install film operations only for callers that request this entry. */
-export declare class AutoMovieCompiler extends MotionCompiler {
-  readonly film: AutoMovieCompiler.IQueries;
+export declare class AutoMovieCompilerFilm extends AutoMovieCompilerMotion {
+  readonly film: AutoMovieCompilerFilm.IQueries;
 }
 
-export declare namespace AutoMovieCompiler {
+export declare namespace AutoMovieCompilerFilm {
   interface IQueries {
     readonly clock: IAutoMovieFilmFrameClock;
     /** Resolve the edit clock without preparing display surfaces. */

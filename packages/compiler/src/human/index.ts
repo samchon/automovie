@@ -1,0 +1,1 @@
+export { AutoMovieCompilerHuman } from "./AutoMovieCompilerHuman";

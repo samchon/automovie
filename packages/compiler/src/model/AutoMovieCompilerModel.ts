@@ -1,8 +1,8 @@
 import type { IAutoMovieModelQueries } from "@automovie/interface";
 
-import { AutoMovieCompiler as Database } from "../index";
+import { AutoMovieCompiler } from "../AutoMovieCompiler";
 
 /** Model operations bound to this instance's database. */
-export declare class AutoMovieCompiler extends Database {
+export declare class AutoMovieCompilerModel extends AutoMovieCompiler {
   readonly model: IAutoMovieModelQueries;
 }

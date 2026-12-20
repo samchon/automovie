@@ -39,42 +39,42 @@
       },
       "./package.json": "./package.json",
       "./model": {
-        "types": "./lib/model.d.ts",
-        "default": "./lib/model.mjs"
+        "types": "./lib/model/index.d.ts",
+        "default": "./lib/model/index.mjs"
       },
       "./environment": {
-        "types": "./lib/environment.d.ts",
-        "default": "./lib/environment.mjs"
+        "types": "./lib/environment/index.d.ts",
+        "default": "./lib/environment/index.mjs"
       },
       "./human": {
-        "types": "./lib/human.d.ts",
-        "default": "./lib/human.mjs"
+        "types": "./lib/human/index.d.ts",
+        "default": "./lib/human/index.mjs"
       },
       "./motion": {
-        "types": "./lib/motion.d.ts",
-        "default": "./lib/motion.mjs"
+        "types": "./lib/motion/index.d.ts",
+        "default": "./lib/motion/index.mjs"
       },
       "./film": {
-        "types": "./lib/film.d.ts",
-        "default": "./lib/film.mjs"
+        "types": "./lib/film/index.d.ts",
+        "default": "./lib/film/index.mjs"
       }
     },
     "typesVersions": {
       "*": {
         "model": [
-          "lib/model.d.ts"
+          "lib/model/index.d.ts"
         ],
         "environment": [
-          "lib/environment.d.ts"
+          "lib/environment/index.d.ts"
         ],
         "human": [
-          "lib/human.d.ts"
+          "lib/human/index.d.ts"
         ],
         "motion": [
-          "lib/motion.d.ts"
+          "lib/motion/index.d.ts"
         ],
         "film": [
-          "lib/film.d.ts"
+          "lib/film/index.d.ts"
         ]
       }
     }
@@ -101,29 +101,29 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./model": "./src/model.ts",
-    "./environment": "./src/environment.ts",
-    "./human": "./src/human.ts",
-    "./motion": "./src/motion.ts",
-    "./film": "./src/film.ts",
+    "./model": "./src/model/index.ts",
+    "./environment": "./src/environment/index.ts",
+    "./human": "./src/human/index.ts",
+    "./motion": "./src/motion/index.ts",
+    "./film": "./src/film/index.ts",
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "model": [
-        "src/model.ts"
+        "src/model/index.ts"
       ],
       "environment": [
-        "src/environment.ts"
+        "src/environment/index.ts"
       ],
       "human": [
-        "src/human.ts"
+        "src/human/index.ts"
       ],
       "motion": [
-        "src/motion.ts"
+        "src/motion/index.ts"
       ],
       "film": [
-        "src/film.ts"
+        "src/film/index.ts"
       ]
     }
   }

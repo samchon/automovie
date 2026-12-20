@@ -11,14 +11,14 @@ import type {
   IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCompiler as ModelCompiler } from "../model";
+import { AutoMovieCompilerModel } from "../model";
 
 /** Independent neutral-body, display and garment reads. */
-export declare class AutoMovieCompiler extends ModelCompiler {
-  readonly human: AutoMovieCompiler.IQueries;
+export declare class AutoMovieCompilerHuman extends AutoMovieCompilerModel {
+  readonly human: AutoMovieCompilerHuman.IQueries;
 }
 
-export declare namespace AutoMovieCompiler {
+export declare namespace AutoMovieCompilerHuman {
   interface IQueries {
     dimensions(humanId: string): IAutoMovieCompilerResult<IAutoMovieHumanBodyMeasures>;
     measure(humanId: string): IAutoMovieCompilerResult<IAutoMovieBodyMeasure>;

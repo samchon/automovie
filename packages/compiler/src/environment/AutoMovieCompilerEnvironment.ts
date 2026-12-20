@@ -1,8 +1,8 @@
 import type { IAutoMovieEnvironmentQueries } from "@automovie/interface";
 
-import { AutoMovieCompiler as ModelCompiler } from "../model";
+import { AutoMovieCompilerModel } from "../model";
 
 /** Place models and query terrain without a performance or sequence. */
-export declare class AutoMovieCompiler extends ModelCompiler {
+export declare class AutoMovieCompilerEnvironment extends AutoMovieCompilerModel {
   readonly environment: IAutoMovieEnvironmentQueries;
 }

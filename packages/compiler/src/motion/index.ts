@@ -1,0 +1,1 @@
+export { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";

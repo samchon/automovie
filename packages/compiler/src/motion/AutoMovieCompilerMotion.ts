@@ -9,16 +9,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCompiler as EnvironmentCompiler } from "../environment";
-import type { AutoMovieCompiler as HumanCompiler } from "../human";
+import { AutoMovieCompilerEnvironment } from "../environment";
+import type { AutoMovieCompilerHuman } from "../human";
 
 /** Install kinematics independently of a scene, camera or edit. */
-export declare class AutoMovieCompiler extends EnvironmentCompiler {
-  readonly human: HumanCompiler.IQueries;
-  readonly motion: AutoMovieCompiler.IQueries;
+export declare class AutoMovieCompilerMotion extends AutoMovieCompilerEnvironment {
+  readonly human: AutoMovieCompilerHuman.IQueries;
+  readonly motion: AutoMovieCompilerMotion.IQueries;
 }
 
-export declare namespace AutoMovieCompiler {
+export declare namespace AutoMovieCompilerMotion {
   interface IQueries {
     /** A supplied program is local to the call. A string resolves a submitted id. */
     program(program: string | IAutoMovieMotionDefinition): IAutoMovieCompilerResult<IAutoMovieMotionPlan>;
