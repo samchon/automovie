@@ -36,8 +36,6 @@ import { composeScene as composeSceneImplementation } from "../internal/scene-gr
 import { evaluateDrivenCurve as evaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/evaluateDrivenCurve";
 import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "../internal/scene-graph/resolve/lowerSkeletonNodes";
 import { orderValueDrivers as orderValueDriversImplementation } from "../internal/scene-graph/resolve/orderValueDrivers";
-import { placementChildNode as placementChildNodeImplementation } from "../internal/scene-graph/resolve/placementChildNode";
-import { placementNodePrefix as placementNodePrefixImplementation } from "../internal/scene-graph/resolve/placementNodePrefix";
 
 import { prepareResolveFrame as prepareResolveFrameImplementation } from "../internal/scene-graph/resolve/prepareResolveFrame";
 import { profileSemanticKeys as profileSemanticKeysImplementation } from "../internal/scene-graph/resolve/profileSemanticKeys";
@@ -358,24 +356,6 @@ export namespace AutoMovieCoreResolve {
     pointer: string,
   ): IAutoMovieLightPointer | null {
     return AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer(pointer);
-  }
-
-  /**
-   * Join a placement ID and a local child ID into the scene node name used by
-   * scene lowering and animation.
-   */
-  export function placementChildNode(placement: string, child: string): string {
-    return placementChildNodeImplementation(placement, child);
-  }
-
-  /**
-   * Return the shared node-name prefix for children of a placement.
-   *
-   * Append one slash to the supplied placement ID. Scene lowering, profile
-   * binding and clip channels use this spelling.
-   */
-  export function placementNodePrefix(placement: string): string {
-    return placementNodePrefixImplementation(placement);
   }
 
   /**

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMatrix4, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieNode, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, IAutoMovieQuaternion, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, IAutoMovieScene, type IAutoMovieSkeleton, IAutoMovieTrack, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieChannelValueType, IAutoMovieChannel, IAutoMovieChannelLimit, IAutoMovieClip, IAutoMovieCopyDriver, IAutoMovieDrivenDriver, type IAutoMovieDriver, IAutoMovieIKDriver, IAutoMovieLight, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieNode, IAutoMovieProfile, IAutoMovieProfileBinding, type IAutoMoviePropPlacement, type IAutoMoviePropSpec, IAutoMovieQuaternion, type IAutoMovieResolveOutput, type IAutoMovieSampledChannel, type IAutoMovieSceneDisplay, type IAutoMovieSkeleton, IAutoMovieTrack, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
@@ -1220,7 +1220,7 @@ describe("AutoMovieCoreResolve.resolveFrame door profile", (): void => {
 describe("AutoMovieCoreResolve.sceneToNodes prop guards", (): void => {
   function scene(
     placements: ReadonlyArray<readonly [string, string]>,
-  ): IAutoMovieScene {
+  ): IAutoMovieSceneDisplay {
     return {
       id: "scene-pg",
       name: null,
@@ -1321,7 +1321,7 @@ describe("AutoMovieCoreResolve.sceneToNodes prop guards", (): void => {
 });
 
 describe("AutoMovieCoreResolve.sceneToNodes prop lowering", (): void => {
-  function placedScene(): IAutoMovieScene {
+  function placedScene(): IAutoMovieSceneDisplay {
     return {
       id: "scene-p",
       name: null,
@@ -1422,7 +1422,7 @@ describe("AutoMovieCoreResolve.sceneToNodes prop lowering", (): void => {
 });
 
 describe("AutoMovieCoreResolve.sceneToNodes guards", (): void => {
-  function scene(nodeId: string, modelRef: string): IAutoMovieScene {
+  function scene(nodeId: string, modelRef: string): IAutoMovieSceneDisplay {
     return {
       id: "scene-g",
       name: null,
@@ -1490,7 +1490,7 @@ describe("AutoMovieCoreResolve.sceneToNodes guards", (): void => {
       ), "missing model ref throws");
 
     // A placement literally named like the actor's lowered hip bone node.
-    const colliding: IAutoMovieScene = {
+    const colliding: IAutoMovieSceneDisplay = {
       ...scene("actor", "hero"),
       nodes: [
         ...scene("actor", "hero").nodes,
@@ -1944,7 +1944,7 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
     const skeleton: IAutoMovieSkeleton = createSkeleton();
     const actorModel: IAutoMovieModel = { ...createModel(skeleton), id: "hero" };
     const propModel: IAutoMovieModel = { ...createModel(null), id: "crate" };
-    const scene: IAutoMovieScene = {
+    const scene: IAutoMovieSceneDisplay = {
       id: "scene-1",
       name: null,
       nodes: [

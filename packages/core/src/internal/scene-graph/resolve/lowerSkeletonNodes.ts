@@ -1,12 +1,8 @@
-import { AutoMovieGeometryTransform } from "@automovie/geometry";
+import { AutoMovieGeometryProductionModelOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
 import {
   IAutoMovieNode,
   type IAutoMovieLowerSkeletonNodes,
 } from "@automovie/interface";
-
-import {
-  AutoMovieCoreMotionRootNodeId,
-} from "../../../resolve/AutoMovieCoreMotionRootNodeId";
 
 const identity = AutoMovieGeometryTransform.identity;
 const of = AutoMovieGeometryTransform.of;
@@ -23,7 +19,7 @@ export function lowerSkeletonNodes(
   props: IAutoMovieLowerSkeletonNodes.IProps,
 ): IAutoMovieNode[] {
   const prefix: string = props.prefix ?? "";
-  const rootId: string = `${prefix}${AutoMovieCoreMotionRootNodeId}`;
+  const rootId: string = prefix + AutoMovieGeometryProductionModelOperations.motionRootNodeId;
   const nodes: IAutoMovieNode[] = [
     {
       id: rootId,

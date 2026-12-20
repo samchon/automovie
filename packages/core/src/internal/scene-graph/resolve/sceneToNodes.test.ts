@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieCamera,
   IAutoMovieLight,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ function placed(id: string, model: string): IAutoMovieSceneNode {
   };
 }
 
-function scene(nodes: IAutoMovieSceneNode[]): IAutoMovieScene {
+function scene(nodes: IAutoMovieSceneNode[]): IAutoMovieSceneDisplay {
   return { id: "hall", name: null, nodes, cameras: [], lights: [] };
 }
 

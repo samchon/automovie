@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { placementNodePrefix } from "./placementNodePrefix";
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import { readLocal } from "./readLocal";
 import { readWorld } from "./readWorld";
 import { validateInfluence } from "./validateInfluence";
@@ -33,7 +33,7 @@ describe("required resolver reads", () => {
   });
 
   test("prefixes placement children with one slash", () => {
-    assert.equal(placementNodePrefix("bay/left"), "bay/left/");
-    assert.equal(placementNodePrefix(""), "/");
+    assert.equal(AutoMovieGeometryProductionModelOperations.placementNodePrefix("bay/left"), "bay/left/");
+    assert.equal(AutoMovieGeometryProductionModelOperations.placementNodePrefix(""), "/");
   });
 });

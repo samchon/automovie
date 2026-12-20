@@ -1,16 +1,15 @@
-import {
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
+import type {
   AutoMovieNodeKind,
   IAutoMovieModel,
   IAutoMovieNode,
   IAutoMoviePropArticulation,
   IAutoMoviePropSpec,
-  IAutoMovieScene,
+  IAutoMovieSceneToNodes,
   IAutoMovieTransform,
-  type IAutoMovieSceneToNodes,
 } from "@automovie/interface";
 
 import { lowerSkeletonNodes } from "./lowerSkeletonNodes";
-import { placementNodePrefix } from "./placementNodePrefix";
 
 /**
  * Lower staged placements, cameras, lights and registered articulation
@@ -31,12 +30,7 @@ export function sceneToNodes(
     models,
     props: propSpecs,
     allowPartialModels = false,
-  }: {
-    scene: IAutoMovieScene;
-    models?: Record<string, IAutoMovieModel>;
-    props?: Record<string, IAutoMoviePropSpec>;
-    allowPartialModels?: boolean;
-  } = props;
+  }: IAutoMovieSceneToNodes.IProps = props;
   const nodes: IAutoMovieNode[] = [];
 
   for (const placement of scene.nodes) {
@@ -63,7 +57,7 @@ export function sceneToNodes(
         nodes.push(
           ...lowerArticulationNodes(
             spec.articulation,
-            placementNodePrefix(placement.id),
+            AutoMovieGeometryProductionModelOperations.placementNodePrefix(placement.id),
             placement.id,
           ),
         );
@@ -78,7 +72,7 @@ export function sceneToNodes(
     nodes.push(
       ...lowerSkeletonNodes({
         skeleton: model.skeleton,
-        prefix: placementNodePrefix(placement.id),
+        prefix: AutoMovieGeometryProductionModelOperations.placementNodePrefix(placement.id),
         rootParent: placement.id,
       }),
     );
