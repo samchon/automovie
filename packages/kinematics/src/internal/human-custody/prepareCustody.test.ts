@@ -11,6 +11,8 @@ import { test } from "vitest";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { initialCustody } from "../performance/initialCustody";
+import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import type { ICustodyPlan } from "./ICustodyPlan";
@@ -140,6 +142,52 @@ test("the two handles follow one carried pose until both hands leave the support
     assert.ok(nclose(a.y, second >= 5 ? 0.5 : 2, 1e-12));
   }
   assert.equal(reads.length, count);
+});
+
+test("a mouth release ends only the carried projectile and preserves the launcher grip", () => {
+  const retained: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } },
+      { id: "round", points: {}, frame: origin }],
+    sites: new Map([["box", new Map([
+      ["R", frame(-0.25, 0, 0)], ["L", { ...frame(0.25, 0, 0), rotation: { x: 1, y: 0, z: 0, w: 0 } }],
+    ])]]),
+    carrier: (id, site, { filmSecond }) => id === "a" && site === "gripRight"
+      ? frame(0, 1, filmSecond) : undefined,
+  };
+  const loose: IHumanAction.Part = { type: "custodyLoose", props: {
+    prop: "round", time: "go", speed: 4, line: { type: "mouth", prop: "box", site: "L" },
+  } };
+  const send = (parts: IHumanAction.Part[]) => prepare([action("serve", 2, 4, parts, { go: 3 })], retained);
+  const result = send([loose]);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.custody.map(({ prop, carrier, interval }) => [prop, carrier, interval.end]),
+    [["box", "a", 8], ["round", "box", 3]]);
+  assert.ok(!send([loose, loose]).success);
+  const human = action("serve", 2, 4, [loose], { go: 3 });
+  const interval = { start: 0, end: 8 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "launch" }, environment: undefined,
+    performers: [], props: retained.declarations, groupContacts: [], forces: [], simulations: [],
+    timing: { interval, humans: [human], performers: ["a"], actions: [human.row],
+      calls: [{ index: 0, ordinal: 0, action: "serve" }], events: [], cues: [], interactions: [], tracks: [] },
+  };
+  const reader = preparePerformanceReader({
+    actions: [human.row], events: [], cues: [], interactions: [], simulations: [],
+    custody: result.value.custody, contacts: result.value.contacts,
+  }, interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [actor(filmSecond)], shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
+  } }), undefined, retained);
+  const flight = prepareFlights(snapshot, reader);
+  assert.ok(flight.success);
+  assert.equal(flight.value.interactions.length, 1);
+  const event = flight.value.interactions[0]!;
+  assert.ok(vclose(event.point!, { x: 0.5, y: 1, z: 3 }, 0));
+  assert.ok(vclose(event.velocity!, { x: 0, y: -4, z: 1 }, 0));
+  const before = reader.prop("round", { filmSecond: 3, side: "left" });
+  assert.ok(before.success);
+  const after = flight.value.read({ filmSecond: 3, side: "right" })[0]!;
+  assert.ok(vclose(after.state.position, before.value.position, 0));
+  assert.deepEqual(after.state.rotation, before.value.rotation);
 });
 
 test("a joint release closes the incoming grip exactly once and leaves no resting pose", () => {

@@ -9,6 +9,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRelease } from "./IRelease";
+import { looseRelease } from "./looseRelease";
 
 /** Collect every release before resolving aims so no aim can read a stale prop. */
 export function bindReleases(
@@ -26,16 +27,29 @@ export function bindReleases(
   }
   const releases: Map<string, IRelease> = new Map();
   for (const { row, parts } of humans) for (const [index, part] of parts.entries()) {
-    if (part.type !== "custodyLaunch") continue;
-    const { props } = part;
-    const { prop, aim, holding, sides } = props;
-    if (prop === undefined && !holding && aim.type !== "inherit") continue;
+    if (part.type !== "custodyLaunch" && part.type !== "custodyLoose") continue;
+    if (part.type === "custodyLaunch" && part.props.prop === undefined &&
+        !part.props.holding && part.props.aim.type !== "inherit") continue;
     const path: (string | number)[] = [...row.occurrence.path, "parts", index, "props"];
-    const time: number | undefined = row.instants.find((item) => item.name === props.time)?.filmSecond;
+    const time = row.instants.find((item) => item.name === part.props.time)?.filmSecond;
     if (time === undefined || time < row.interval.start)
-      return motionFailure("motion.flight", "reference", props.time, "a placed release instant",
+      return motionFailure("motion.flight", "reference", part.props.time, "a placed release instant",
         "The launch has no played anchor.", [...path, "time"]);
     if (time > row.interval.end || (!releaseOnly && time === reader.interval.end)) continue;
+    if (part.type === "custodyLoose") {
+      const { prop } = part.props;
+      if (releases.has(prop) || reader.custody.some((other) => other.prop === prop && other.interval.end > time))
+        return motionFailure("motion.flight", "conflict", prop, "one release followed by uninterrupted flight",
+          "Another grip or launch requires an admitted handover.", path);
+      const loose = looseRelease(row, part.props, time, reader);
+      if (!loose.success) return { ...loose, errors: loose.errors.map((error) => ({
+        ...error, segments: [...path, ...error.segments],
+      })) };
+      releases.set(prop, loose.value);
+      continue;
+    }
+    const { props } = part;
+    const { prop, aim, holding, sides } = props;
     const velocity = props.swing && fitted?.get(part);
     if (props.from || (props.swing && !velocity) || props.start !== undefined || aim.type === "rebound")
       return motionFailure("motion.flight", "service", prop ?? row.performer, "a measured direct hand release",

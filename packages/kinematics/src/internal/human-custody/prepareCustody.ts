@@ -99,6 +99,44 @@ export function prepareCustody(
     const { row, times } = context;
     const { performer } = row;
     const done = { success: true, value: null } as const;
+    if (part.type === "custodyLoose") {
+      const { prop, line, side } = part.props;
+      const time = times.get(part.props.time);
+      if (time === undefined || time < row.interval.start)
+        return motionFailure("motion.custody", "timing", part.props.time, "a covered release cue",
+          "The loose operation has no release on this action.");
+      if (time > row.interval.end) return done;
+      const item = declarations.get(prop);
+      if (!item || item.fixed || item.worn || item.mate || launched.has(prop))
+        return motionFailure("motion.custody", "conflict", prop, "one available rigid projectile",
+          "The projectile is missing, constrained or already released.");
+      const hold = held.get(prop);
+      if (hold) {
+        if (!side || hold.performer !== performer || hold.grips.length !== 1 || hold.grips[0]!.side !== side ||
+            !(hold.grips[0]!.start < time && time <= hold.grips[0]!.end) || (hold.paths.at(-1)?.stop ?? row.entry) > time)
+          return motionFailure("motion.custody", "conflict", prop, "one closing grip on the projectile",
+            "The requested release disagrees with the held prop.");
+        close(hold, time);
+      } else if (item.mounted) {
+        const index = custody.findIndex((entry) => entry.prop === prop);
+        const mount = custody[index];
+        if (!mount || (line?.type === "mouth" && (mount.carrier !== line.prop || mount.site !== line.site)))
+          return motionFailure("motion.custody", "conflict", prop, "the stated launcher mount",
+            "The projectile has no matching attachment.");
+        custody[index] = { ...mount, interval: { start: mount.interval.start, end: time } };
+      } else if (line?.type === "mouth") {
+        if (prop === line.prop || !declarations.has(line.prop) || launched.has(line.prop))
+          return motionFailure("motion.custody", "reference", line.prop, "a distinct staged launcher",
+            "The projectile cannot follow this launcher.");
+        custody.push({ prop, carrier: line.prop, site: line.site, bone: null, moving: false,
+          interval: { start: timing.interval.start, end: time },
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
+      } else if (side)
+        return motionFailure("motion.custody", "reference", prop, "an incoming grip",
+          "The named hand does not hold the projectile.");
+      launched.add(prop);
+      return done;
+    }
     if (part.type === "custodyLaunch") {
       return prepareLaunchRelease(context, part.props, held, (hold, time) => {
         close(hold, time);
@@ -275,7 +313,8 @@ export function prepareCustody(
       dressed = plan.consumed;
     }
     if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
-        p.type === "custodyCradle" || p.type === "custodyLaunch" || p.type === "custodyShare" || p.type === "custodyPlace" ||
+        p.type === "custodyCradle" || p.type === "custodyLaunch" || p.type === "custodyLoose" ||
+        p.type === "custodyShare" || p.type === "custodyPlace" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || (p.type === "claim" && p.props.role === "grip")))
       continue;
     const context: ICustodyAction = {

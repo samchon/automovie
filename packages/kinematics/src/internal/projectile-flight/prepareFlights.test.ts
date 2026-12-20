@@ -10,6 +10,7 @@ import { test } from "vitest";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IRelease } from "./IRelease";
+import type { looseRelease } from "./looseRelease";
 import { prepareFlights } from "./prepareFlights";
 
 const frame: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -25,7 +26,8 @@ const direct: IRelease["props"] = {
   aim: { type: "velocity", velocity: { x: 2, y: 0, z: 0 } },
 };
 
-function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = [], drag = false): {
+function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = [], drag = false,
+  loose?: Parameters<typeof looseRelease>[1]): {
   result: ReturnType<typeof prepareFlights>;
   samples: () => number;
 } {
@@ -35,7 +37,8 @@ function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAc
     timing: {
       interval: { start: 0, end: 6 }, actions: [row], performers: ["server"],
       calls: [{ index: 0, ordinal: 2, action: "serve" }], events: [], cues: [], interactions: [], tracks: [],
-      humans: [{ row: { ...row, defaults }, parts: [{ type: "custodyLaunch", props }] }],
+      humans: [{ row: { ...row, defaults }, parts: [loose ? { type: "custodyLoose", props: loose }
+        : { type: "custodyLaunch", props }] }],
     },
     performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
     props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
@@ -60,15 +63,31 @@ function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAc
       shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
     } };
   }, undefined, {
-    declarations: snapshot.props, sites: new Map(),
+    declarations: snapshot.props, sites: new Map([["ball", new Map([
+      ["tail", frame], ["tip", { ...frame, position: { x: 0, y: 0, z: 2 } }],
+    ])]]),
     bodies: drag ? new Map([["ball", { body: {
       mass: 1, centerOfMass: frame.position, drag: { coefficient: 1, area: 0.1 },
     }, sphere: { centre: frame.position, radius: 0.1 } }]]) : undefined,
-    carrier: (subject, site, instant) => subject === "server" && site === "gripRight" && instant.side === "left"
+    carrier: (subject, site, instant) => subject === "server" && site === "gripRight" && (loose || instant.side === "left")
       ? { position: { x: instant.filmSecond, y: 2, z: 1 }, rotation: frame.rotation } : undefined,
   });
   return { result: prepareFlights(snapshot, reader), samples: () => samples };
 }
+
+test("a loose prop inherits the moving grip and leaves along its measured axis", () => {
+  const props = { prop: "ball", time: "release", speed: 4, side: "right" } as const;
+  for (const line of [{ from: "tail", to: "tip" }, { line: { type: "own", from: "tail", to: "tip" } }] as const) {
+    const { result } = place(direct, 3, [], false, { ...props, ...line });
+    assert.ok(result.success);
+    assert.ok(vclose(result.value.interactions[0]!.velocity!, { x: 1, y: 0, z: 4 }, 0));
+    assert.equal(result.value.read({ filmSecond: 3, side: "left" }).length, 0);
+    assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position,
+      { x: 4, y: 2 - Gravity.STANDARD / 2, z: 5 }, 0));
+  }
+  for (const to of ["tail", "absent"])
+    assert.ok(!place(direct, 3, [], false, { ...props, from: "tail", to }).result.success);
+});
 
 test("retained drag slows a free throw and declines inverse launch constraints", () => {
   const { result } = place(direct, 3, [], true);

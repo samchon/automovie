@@ -209,7 +209,8 @@ export function bindKinematicReader(
     if (combined.success) fits = fitRiders(roots, rigs, combined.value);
     return combined;
   }
-  const launched = timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyLaunch"));
+  const launched = timing.humans?.some(({ parts }) =>
+    parts.some((part) => part.type === "custodyLaunch" || part.type === "custodyLoose"));
   const swing = launched && timing.humans?.some(({ parts }) =>
     parts.some((part) => part.type === "custodyLaunch" && part.props.swing));
   let locators: readonly IStrikeLocator[] = [];

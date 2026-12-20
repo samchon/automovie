@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareArc } from "../projectile-flight/prepareArc";
+import { incomingVelocity } from "../projectile-flight/incomingVelocity";
 
 /** Differentiate the displayed centre under one continuous grip, independently of the launch law. */
 export function incomingRelease(
@@ -29,15 +30,7 @@ export function incomingRelease(
   }
   const a = sample(start), b = sample(mid), c = sample(end);
   if (!a || !b || !c) return null;
-  // SciPy e29dcb6 scipy/interpolate/_polyint.py:334-390 and tests/test_polyint.py:175-194.
-  // Evaluate the Newton quadratic derivative at the final sample. Represented
-  // film times can have unequal spacings even with one requested step.
-  function rate(first: number, middle: number, last: number): number {
-    const incoming = (last - middle) / (end - mid);
-    const previous = (middle - first) / (mid - start);
-    return incoming + ((end - mid) / (end - start)) * (incoming - previous);
-  }
-  const velocity = { x: rate(a.x, b.x, c.x), y: rate(a.y, b.y, c.y), z: rate(a.z, b.z, c.z) };
+  const velocity = incomingVelocity(start, mid, end, a, b, c);
   const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
   const arc = prepareArc({ origin: c, velocity, gravity: Gravity.down(), scope: { start: end, end: until } });
   if (!arc || !Number.isFinite(speed)) return null;

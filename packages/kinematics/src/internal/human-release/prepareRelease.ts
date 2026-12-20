@@ -24,7 +24,7 @@ export function prepareRelease(
   const actions = snapshot.timing.humans ?? [];
   const releases = new Map<string, Pick<IRelease, "time">>();
   for (const { row, parts } of actions) for (const part of parts) {
-    if (part.type !== "custodyLaunch" || part.props.prop === undefined) continue;
+    if ((part.type !== "custodyLaunch" && part.type !== "custodyLoose") || part.props.prop === undefined) continue;
     const { prop, time } = part.props;
     const at = row.instants.find((instant) => instant.name === time)?.filmSecond;
     if (at !== undefined && at <= row.interval.end && at < (releases.get(prop)?.time ?? Infinity))
