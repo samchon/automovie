@@ -56,13 +56,16 @@ export declare class AutoMovieCompiler {
 
   /**
    * Warm a retained skin or performance from verified storage. Rebuild an
-   * absent or corrupt private object. Refuse a stale source before publishing.
-   * User-authored take files always go through film admission.
+   * absent or corrupt private object. Storage never changes the active entry.
+   * After all I/O, compare both bundle digests, runtime, session and pinned
+   * source and adopt in one synchronous turn without invoking user code
+   * between the final check and adoption. Closing or editing during the wait
+   * returns stale. User-authored take files always go through film admission.
    */
   archive(
     target: AutoMovieCompiler.IArchive,
     storage: IAutoMovieCompilerStorage,
-  ): Promise<IAutoMovieCompilerResult<"restored" | "published", AutoMovieCompilerFindingKind | "stale" | "storage">>;
+  ): Promise<IAutoMovieCompilerResult<"restored" | "rebuilt", AutoMovieCompilerFindingKind | "stale" | "storage">>;
 
   /** Release database storage. Already prepared readers retain their data. */
   close(): void;

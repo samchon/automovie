@@ -7,13 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "../../IAutoMovieCompilerEdit";
+import type { IReportSite } from "./IReportSite";
 import type { ISourcePin } from "./ISourcePin";
 
 /** A compiler-owned registry. Each host shares one database across entries. */
 export interface IDatabase extends IAutoMovieCompilerRegistry {
-  /** SHA-256 digest of the compiler bundle used for archive compatibility. */
-  readonly digest: string;
-
   /**
    * Replace a forest or commit disjoint edits at once. Compare fields after
    * copying mutable data. Return false on an unchanged submission. Refusal
@@ -27,10 +25,14 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
   /** Freeze the current source until the caller releases it. */
   pin(entry: string): ISourcePin;
 
-  /** Share sibling reads until the request exits. Live entries bind at entry. */
+  /**
+   * Share sibling reads until the request exits. Resolve current source chains
+   * and nested causes here, on both hits and misses, outside every tracked call.
+   */
   request<Value, Kind extends string>(
     source: string | ISourcePin,
-    operation: (context: IAutoMovieCompilerQueryContext) => IAutoMovieCompilerResult<Value, Kind>,
+    use: IReportSite,
+    operation: (context: IAutoMovieCompilerQueryContext) => IAutoMovieCompilerRegistry.IResult<Value, Kind>,
   ): IAutoMovieCompilerResult<Value, Kind | "stale">;
 
   /** Release retained memos and pins. Published readers keep owned data. */

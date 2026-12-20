@@ -66,8 +66,11 @@ if (layout.success) compiler.environment.anchor({
   path: ["east/door", "hinge"],
 });
 compiler.edit({ add: [program, performance], update: [door] });
-const archived = await compiler.archive({ type: "performance", id: performance.id }, storage);
-if (archived.success) archived.value satisfies "restored" | "published";
+const archived = compiler.archive({ type: "performance", id: performance.id }, storage);
+archived.then(result => {
+  if (result.success) result.value satisfies "restored" | "rebuilt";
+  else result.value satisfies null;
+});
 const pin = compiler.pin();
 const before = pin.motion.prepare(performance.id);
 const local = compiler.motion.prepare(performance, {

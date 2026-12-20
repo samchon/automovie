@@ -1,6 +1,4 @@
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
-import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
-import type { IAutoMovieCompilerResult } from "./IAutoMovieCompilerResult";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /**
@@ -9,12 +7,6 @@ import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
  * lines 228–242 and src/active_query.rs lines 107–162.
  */
 export interface IAutoMovieCompilerQueryContext {
-  /** Resolve all cause paths from this use in the current source, including on a hit. */
-  report<Value, Kind extends string>(
-    result: IAutoMovieCompilerRegistry.IResult<Value, Kind>,
-    use: IAutoMovieCompilerQueryContext.IUse,
-  ): IAutoMovieCompilerResult<Value, Kind>;
-
   /** One exact scope, root if omitted. Lexical search records each nearer miss. */
   member<Type extends IAutoMovieDeclaration["type"]>(
     type: Type,
@@ -36,16 +28,26 @@ export interface IAutoMovieCompilerQueryContext {
 }
 
 export namespace IAutoMovieCompilerQueryContext {
-  /** Numeric indices and literal property names stay distinct. */
-  export interface IUse {
-    readonly segments: readonly (string | number)[];
-    readonly iterations: readonly number[];
-  }
+  /**
+   * Project data without authored source positions, including inline nodes.
+   * Writable buffers are detached from input storage before crossing this boundary.
+   */
+  export type IData<Value> = Value extends ArrayBufferView | ArrayBuffer
+    ? Value
+    : Value extends readonly unknown[]
+      ? { readonly [Index in keyof Value]: IData<Value[Index]> }
+      : Value extends object
+        ? { readonly [Name in keyof Value as Exclude<Name, "location">]: IData<Value[Name]> }
+        : Value;
 
   /** A projection bound to a declaration and the revision of this request. */
   export interface IMember<Node extends IAutoMovieDeclaration> {
     readonly id: string;
     /** Absent fields return undefined. A present undefined retains its wrapper. */
-    field<Name extends keyof Node>(name: Name): { readonly value: Node[Name] } | undefined;
+    field<Name extends Exclude<keyof Node, "location">>(name: Name): IField<Node[Name]> | undefined;
+  }
+
+  export interface IField<Value> {
+    readonly value: IData<Value>;
   }
 }

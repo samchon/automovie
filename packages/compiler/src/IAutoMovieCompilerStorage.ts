@@ -1,24 +1,28 @@
 /**
  * Optional host transport for private persistent products. The compiler selects
- * the address and verifies bytes. The host owns I/O and atomic replacement.
+ * the address and verifies bytes. Only the compiler can adopt a stored object.
  */
 export interface IAutoMovieCompilerStorage {
-  /** Resolve the current production bundle and execution platform for this entry. */
-  identity(entry: string): Promise<IAutoMovieCompilerStorage.IIdentity>;
+  /** Read the host's current loaded bundle identities synchronously at entry and adoption. */
+  identity(entry: string): IAutoMovieCompilerStorage.IIdentity;
 
   /** Null means absent. Reject the promise for an I/O failure. */
   read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null>;
 
   /**
-   * Commit only if the expected object is still current. A concurrent write
-   * returns false. Failure rejects and preserves the last accepted object.
+   * Store by content address only. Never move an entry's active pointer.
+   * A different storage generation returns false. Failure rejects and
+   * preserves the previous bytes. Unadopted objects remain reclaimable.
    */
-  replace(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean>;
+  store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean>;
 }
 
 export declare namespace IAutoMovieCompilerStorage {
   interface IIdentity {
-    readonly bundleDigest: string;
+    /** Digest of the production module and its transitive declaration inputs. */
+    readonly productionDigest: string;
+    /** Digest of the loaded SDK and all implementations, including geometry. */
+    readonly compilerDigest: string;
     readonly runtime: string;
     readonly platform: string;
     readonly architecture: string;
