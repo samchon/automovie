@@ -1,4 +1,4 @@
-import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
+import { AutoMovieArchetypeHorse } from "../../../models/animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeMule } from "../../../models/animals/domestic/AutoMovieArchetypeMule";
 import type { AutoMovieArchetypeEquine } from "../../../models/animals/equine/AutoMovieArchetypeEquine";
 
@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeEquine } from "../../../models/animals/equine/Au
 // No cohort supplies the fitted mass or a biological law for the other sizes.
 const horse = {
   location: { file: "src/executable/cases/internal/EQUID_INPUTS.ts", line: 8, column: 15 },
-  body: HORSE_BODY,
+  body: AutoMovieArchetypeHorse.BODY,
   tack: "bare",
   withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45, tempo: 0,
 } as const;
