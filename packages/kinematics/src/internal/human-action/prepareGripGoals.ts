@@ -11,6 +11,7 @@ import type { IArmTrack } from "../human-custody/IArmTrack";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
+import { preparePickup } from "./preparePickup";
 
 /** Invert the measured hand-to-grip transform once for each moving grip. */
 export function prepareGripGoals(
@@ -21,12 +22,14 @@ export function prepareGripGoals(
   for (const track of tracks) {
     const { performer, side, action, start, end } = track;
     const site = (track.site ?? "grip") + (side === "left" ? "Left" : "Right");
-    const grip = rigs.get(performer)?.sites.get(site);
+    const rig = rigs.get(performer);
+    const grip = rig?.sites.get(site);
     if (!grip || grip.bone !== side + "Hand") return motionFailure("motion.grip", "reference", site,
       "a grip measured in the holding hand", "The requested grip has no wrist-local frame.");
     const parent = Rigid.prepareParent(grip.frame);
     const elbow = Index[side === "left" ? "leftLowerArm" : "rightLowerArm"];
     goals.push({
+      pickup: track.pickup && rig ? preparePickup(track, rig, grip.frame) : undefined,
       follows: track.follows && `${track.follows}Arm`,
       performer, action, start, end, transport: track.transport, limb: side === "left" ? "leftArm" : "rightArm",
       at(instant, owner) {

@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 export interface IArmTrack {
+  /** The free hand has no prescribed path before it takes a stationary prop. */
+  readonly pickup?: { opening: Reader.ISubject; closure: Reader.ISubject };
   readonly follows?: AutoMovieHumanSide;
   readonly station?: string;
   readonly site?: "palm";

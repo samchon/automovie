@@ -21,6 +21,8 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { prepareGoalFits } from "./prepareGoalFits";
+import { prepareGripGoals } from "./prepareGripGoals";
 import { prepareHumanTracks } from "./prepareHumanTracks";
 import { prepareLimbFit } from "./prepareLimbFit";
 
@@ -45,6 +47,52 @@ function rig(locked = false): IRig {
   return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
+
+test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {
+  const body = rig();
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const hand = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] })[Index.rightHand]!;
+  const grip = { position: { x: -0.07, y: 0, z: 0 }, rotation: frame.rotation };
+  const target = Rigid.prepareCompose(frame)(Rigid.prepareCompose({
+    position: hand.worldPosition, rotation: hand.worldRotation,
+  })(grip));
+  let resolutions = 0, reads = 0;
+  const actor: IRig = { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame: grip }]]),
+    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const rigs = new Map([["a", actor]]);
+  const goals = prepareGripGoals([{ performer: "a", action: "take", side: "right", start: 0, end: 1,
+    pickup: { opening: subject, closure: subject }, at(instant) {
+      ++reads;
+      assert.equal(instant.filmSecond, 1);
+      return target;
+    } }], rigs);
+  assert.ok(goals.success && goals.value[0]!.pickup);
+  const fits = prepareGoalFits(goals.value, rigs, 1);
+  assert.ok(fits.success);
+  const apply = fits.value.get("a")!;
+  const before = resolutions;
+  for (const filmSecond of [0.5, 0.1, 0.9, 0.5]) {
+    const result = apply({ filmSecond }, subject);
+    assert.ok(result.success, JSON.stringify(result.value?.limbs));
+    assert.equal(result.value.limbs[0]!.limits.length, 0);
+    if (filmSecond === 0.5) {
+      const elbow = result.value.motion!.pose.joints.find((joint) => joint.bone === "rightLowerArm")!;
+      assert.ok(Math.abs(elbow.flexion! - 45) < 1e-8);
+    }
+  }
+  assert.equal(resolutions - before, 4);
+  assert.equal(reads, 1);
+  const close = apply({ filmSecond: 1 }, subject);
+  assert.ok(close.success);
+  assert.equal(reads, 2);
+  assert.ok(close.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
+});
 
 test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {
   const base: IRig = rig();

@@ -3,10 +3,16 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 export interface IGoalTrack {
+  /** An unconstrained pickup can travel between two admitted joint poses. */
+  pickup?(second: number, pose: IAutoMoviePose, root: Reader.ISubject["root"]): {
+    pose: IAutoMoviePose; bones: IAutoMovieResolvedBones; goal: IAutoMovieHumanLimbGoal;
+  };
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */

@@ -111,7 +111,8 @@ export function prepareGrasp(
     });
     return { success: true, value: held };
   }
-  const approach = prepareApproach(context, side, start, time, targetFrame);
+  const approach = prepareApproach(context, side, start, time, targetFrame,
+    request.take && !held && !live && !drive ? owner : undefined);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.

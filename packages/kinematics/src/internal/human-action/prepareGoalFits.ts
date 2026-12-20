@@ -74,19 +74,23 @@ export function prepareGoalFits(
       for (const index of active) {
         const track = tracks[index]!;
         const { limb, action } = track;
-        const target = track.at(instant, track.follows ? subject : owner);
+        const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+        const conflict = subject.limbs.some((row) => row.limb === limb);
+        const free = track.pickup && filmSecond < track.end && subject.bones && !conflict
+          ? track.pickup(filmSecond, pose, subject.root) : undefined;
+        const target = free ? { success: true as const, value: free.goal } :
+          track.at(instant, track.follows ? subject : owner);
         if (!target.success) {
           errors.push(...target.errors);
           continue;
         }
         if (!target.value) continue;
-        if (!subject.bones || subject.limbs.some((row) => row.limb === limb)) {
+        if (!subject.bones || conflict) {
           errors.push(...motionFailure("motion.fit", "conflict", limb, "one available limb",
             "A moving goal conflicts with the base pose.", [id, action, limb]).errors);
           continue;
         }
-        const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
-        const fitted = fits.get(limb)!(subject.root, pose, subject.bones, target.value, action,
+        const fitted = fits.get(limb)!(subject.root, free?.pose ?? pose, free?.bones ?? subject.bones, target.value, action,
           left && track.regularAt === filmSecond);
         if (!fitted.success) errors.push(...fitted.errors);
         if (!fitted.value) continue;
