@@ -32,11 +32,19 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
   const tracks: Deck.ITrack[] = [];
   const origins: ((frame: Frame) => Frame)[] = [];
   const bounds: ReturnType<typeof Geometry.preparePhysicalShapeBounds>[][] = [];
+  const releases = new Set<number>();
+  const ticks: number[] = [];
   const responses: Map<string, number>[] = [];
   let extent: number = 0;
   let speed: number = 0;
   for (const [i, row] of rows.entries()) {
     const { profile, from, fixed, velocity, spin } = row;
+    const exact = (row.delay ?? 0) * rate;
+    const tick = Math.round(exact);
+    if (!(tick >= 0 && tick < count && Math.abs(tick - exact) <= Number.EPSILON * Math.max(1, count)))
+      throw new RangeError("A deck release must fall on a 120 Hz interval before the end.");
+    ticks.push(tick);
+    releases.add(tick);
     const segment = profile.segments[0];
     if (profile.segments.length !== 1 || !segment || profile.joints.length || !segment.shapes.length ||
         !representable(velocity) || !representable(spin) || (fixed && (V.length(velocity) || V.length(spin))))
@@ -95,10 +103,18 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
   const ground: IAutoMoviePhysicalShape = { id: "floor", material: "floor", transform: identity, kind: "box", halfExtents };
   bodies.push(massBody({ mass: null, center: { ...zero, y: floor - extent }, orientation: identity.rotation,
     shape: ground, halfExtents, restitution: 0, friction: 0 }, rows.length, zero));
-  const advance = prepareBoxStep(bodies, Gravity.down(), 1 / (16 * rate), 1);
+  if (!releases.has(0)) throw new RangeError("At least one body must open the deck history.");
+  // Keep the original indices for contacts. A future release is absent from
+  // the broad phase as well as integration until its own launch interval.
+  const prepare = (tick: number) => prepareBoxStep(
+    bodies.filter(({ index }) => index === rows.length || ticks[index]! <= tick), Gravity.down(), 1 / (16 * rate), 1,
+  );
+  let advance = prepare(0);
   const seen = new Set<number>();
   for (let k: number = 0; k <= count * 16; ++k) {
     if (k) {
+      const tick = (k - 1) / 16;
+      if (tick && releases.has(tick)) advance = prepare(tick);
       const incoming = bodies.map(({ velocity, orientation, spin }) => ({ velocity, orientation, spin }));
       for (const contact of advance()) {
         const a = contact.a.index;
@@ -116,6 +132,10 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
       }
     }
     for (const [i, track] of tracks.entries()) {
+      if (k <= ticks[i]! * 16) {
+        if (!(k % 16)) track.frames.push(rows[i]!.from);
+        continue;
+      }
       const body = bodies[i]!;
       const frame: Frame = { position: body.center, rotation: body.orientation };
       if (body.inverseMass) for (const measure of bounds[i]!) {

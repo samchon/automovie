@@ -22,11 +22,11 @@ export function bindDeck(
       errors: [movementFinding(occurrence, axis, value, reason)] } };
   }
   const { end, bodies, planes } = movement;
-  const start = bodies[0]?.start;
+  const start = bodies.reduce((t, body) => Math.min(t, body.start ?? NaN), Infinity);
   const floor = planes?.[0];
   if (!floor || planes?.length !== 1 || floor.normal.x || floor.normal.z || !(floor.normal.y > 0) ||
       floor.restitution || floor.friction || floor.resistance || movement.wind || movement.targets?.length ||
-      movement.breaks || end === undefined || start === undefined || !(end > start))
+      movement.breaks || end === undefined || !(Number.isFinite(start) && end > start))
     return refuse("planes", planes, "A deck needs one level backup floor and a finite shared release window.");
   const ids = new Map<string, number>();
   const rows: Deck.IBody[] = [];
@@ -34,10 +34,10 @@ export function bindDeck(
   const zero = { x: 0, y: 0, z: 0 };
   for (const [i, { model, shape, from, start: at, velocity = zero, spin = zero, fixed = false, carrier }] of bodies.entries()) {
     if (shape.type !== "profile" || !shape.id || ids.has(shape.id) || !("position" in from) ||
-        "type" in velocity || at !== start)
+        "type" in velocity || at === undefined || !(at < end))
       return refuse("bodies." + i, shape.type, "Supply distinct names and directly placed profiles at release.");
     ids.set(shape.id, i);
-    rows.push({ from, profile: structuredClone(shape.profile) as IAutoMoviePhysicalProfile,
+    rows.push({ delay: at - start, from, profile: structuredClone(shape.profile) as IAutoMoviePhysicalProfile,
       velocity: carrier ? V.add(velocity, carrier) : velocity, spin, fixed });
     if (model) {
       const { id, target, scope } = model;
@@ -51,17 +51,13 @@ export function bindDeck(
     if (watch.bodies.some((id) => !ids.has(id)) || (watch.type === "crossing" &&
         watch.mouths.some((m) => m.type !== "pocket" || !(m.reach > 0 && Number.isFinite(m.reach)))))
       return refuse("watch", watch.bodies, "A deck watch needs named participants and measured bed pockets.");
-  let history: Deck.IHistory;
-  try {
-    history = Deck.solve(rows, floor.point.y, end - start);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    return refuse("bodies", bodies.length, error.message);
-  }
+  const solved = Deck.solve(rows, floor.point.y, end - start);
+  if (!solved.success) return refuse("bodies", bodies.length, solved.errors[0]!.reason);
+  const history = solved.value;
   const names = [...ids.keys()];
   const readers: Moved.IBody[] = [];
   for (const [i, { frames, contacts }] of history.tracks.entries()) {
-    const body = rigidReader(entities[i], start, end,
+    const body = rigidReader(entities[i], bodies[i]!.start!, end,
       contacts.map(({ index, time }) => ({ name: "impact:" + names[index], time: start + time })),
       (t) => {
         const tick = Math.max(0, Math.min(frames.length - 1, (t - start) * history.rate));

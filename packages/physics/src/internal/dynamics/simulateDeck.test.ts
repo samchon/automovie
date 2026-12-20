@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMoviePhysicsDeck as Deck } from "../../physics/dynamics/AutoMoviePhysicsDeck";
+import { AutoMoviePhysicsDeck as Deck } from "../../physics/dynamics/AutoMoviePhysicsDeck";
 import { simulateDeck } from "./simulateDeck";
 
 const zero = { x: 0, y: 0, z: 0 };
@@ -40,4 +40,18 @@ test("a deck refuses fractional ticks and invalid moments before integration", (
   assert.throws(() => simulateDeck([row], -2, 1 / 240), RangeError);
   row.profile.segments[0]!.inertia.x = 1;
   assert.throws(() => simulateDeck([row], -2, 0.25), RangeError);
+});
+
+test("a delayed ball is absent during earlier collisions and falls only after its release", () => {
+  const late = { ...ball(0, 0), delay: 0.25 };
+  const result = Deck.solve([late, ball(-1, 10)], -10, 0.5);
+  assert.ok(result.success);
+  const [delayed, early] = result.value.tracks;
+  assert.ok(delayed && early);
+  assert.deepEqual(delayed.contacts, []);
+  assert.deepEqual(delayed.frames[30], late.from);
+  assert.equal(delayed.frames[60]!.position.y, early.frames[30]!.position.y);
+  assert.ok(nclose(early.frames[60]!.position.x, 4, 1e-12));
+  const invalid = Deck.solve([{ ...late, delay: 1 / 240 }, ball(-1, 10)], -10, 0.5);
+  assert.ok(!invalid.success && invalid.value === null);
 });
