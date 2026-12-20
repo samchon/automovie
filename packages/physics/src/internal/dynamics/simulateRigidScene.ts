@@ -57,6 +57,8 @@ export function simulateRigidScene(
   if (!body || !segment || !shape)
     return refuse("body", "bodies", "A physical playback requires a nonempty body and collider set.");
   if (input.bodies.length > 1 || body.profile.segments.length > 1 || segment.shapes.length > 1 ||
+      input.forces?.length || input.impulses.some((event) => event.pointFrame === "bone") ||
+      body.releaseOnContact || (body.maximumRootForce && body.targets.some((target) => target.strength)) ||
       shape.kind !== "sphere" || V.length(segment.centerOfMass) !== 0 ||
       V.length(shape.transform.position) !== 0 || segment.contactShapes?.length ||
       (body.mode.kind === "simulated" && input.impulses.length && body.profile.materials.some(

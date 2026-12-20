@@ -182,6 +182,27 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     }
   }
   const events: Map<number, Input.IInputImpulse[]> = new Map();
+  const loads: { first: number; last: number; body: IBody; arm: Vector; impulse: Vector }[] = [];
+  function arm(index: number, point: Vector): Vector {
+    const principal = principalFrames[index - 1]!;
+    return Q.rotateVector(Q.inverse(principal.rotation), V.subtract(point, principal.position));
+  }
+  // qu3e 1f519c95 src/dynamics/q3Body.cpp:197-220. Integrate world newtons
+  // over one native step and transform the current moment to principal axes.
+  function apply(body: IBody, lever: Vector, impulse: Vector): void {
+    const local = Q.rotateVector(Q.inverse(body.orientation), V.cross(lever, impulse));
+    body.spin = V.add(body.spin, Q.rotateVector(body.orientation, principalProduct(body.inverseInertia, local)));
+    body.velocity = V.addScaled(body.velocity, impulse, body.inverseMass);
+  }
+  for (const [i, load] of (input.forces ?? []).entries()) {
+    const index = indices.get(load.body)?.get(load.bone);
+    const first = Math.round(load.start * rate);
+    const last = Math.round(load.end * rate);
+    if (!index || !representable(load.point) || !representable(load.force) ||
+        !(first >= 0 && last > first && last <= count && first / rate === load.start && last / rate === load.end))
+      return refuse("target", "forces[" + i + "]", "A force needs a dynamic recipient and whole output intervals.");
+    loads.push({ first, last, body: bodies[index]!, arm: arm(index, load.point), impulse: V.scale(load.force, 1 / speed) });
+  }
   for (const [i, event] of input.impulses.entries()) {
     const index: number | undefined = indices.get(event.body)?.get(event.bone);
     if (!index || sides[index]!.bone !== event.bone || !Number.isSafeInteger(event.step) ||
@@ -220,13 +241,9 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
   const advance = prepareBoxStep(bodies, gravity, 1 / speed, 1, links, excluded);
   for (let step: number = 1; step <= count; ++step) {
     for (const event of events.get(step) ?? []) {
-      // qu3e 1f519c95 src/dynamics/q3Body.cpp:215-220. Transform the
-      // moment to principal axes before applying the diagonal inverse.
       const body: IBody = bodies[indices.get(event.body)!.get(event.bone)!]!;
-      const moment: Vector = V.cross(V.subtract(event.point, body.center), event.impulse);
-      const local: Vector = Q.rotateVector(Q.inverse(body.orientation), moment);
-      body.spin = V.add(body.spin, Q.rotateVector(body.orientation, principalProduct(body.inverseInertia, local)));
-      body.velocity = V.addScaled(body.velocity, event.impulse, body.inverseMass);
+      apply(body, event.pointFrame === "bone" ? Q.rotateVector(body.orientation, arm(body.index, event.point))
+        : V.subtract(event.point, body.center), event.impulse);
       impulses.push({ body: event.body, time: (step - 1) / rate });
     }
     for (let k: number = 0; k < substeps; ++k) {
@@ -234,6 +251,8 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
       const start: number = tick / speed;
       const end: number = (tick + 1) / speed;
       try {
+        for (const load of loads) if (load.first < step && step <= load.last)
+          apply(load.body, Q.rotateVector(load.body.orientation, load.arm), load.impulse);
         for (const row of advance()) {
           if (!row.impulse) continue;
           const { a, b, point, normal, separation, impulse } = row;

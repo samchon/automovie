@@ -122,6 +122,23 @@ test("a one-newton-second blow away from the mass centre changes both momenta be
   assert.equal(result.value.frames[0]!.bodies.cube!.root!.velocity.y, 0);
 });
 
+test("a later impulse follows the translated segment and a sustained load ends at its named boundary", () => {
+  const input = F.input([F.body("cube", cube(), 3 / 120)], 3 / 120);
+  const point = { x: 0, y: 0, z: 0 };
+  input.forces = [{ body: "cube", bone: "root", start: 0, end: 1 / 120, point, force: { ...point, x: 120 } }];
+  input.impulses = [{ body: "cube", bone: "root", step: 2, pointFrame: "bone", point,
+    impulse: { ...point, y: 1 } }];
+  const result = simulateRigidScene(input);
+  assert.ok(result.success);
+  const end = result.value.frames[3]!.bodies.cube!.root!;
+  assert.ok(Math.abs(end.velocity.x - 1) < 1e-12);
+  assert.ok(Math.abs(end.velocity.y - 1) < 1e-12);
+  assert.equal(end.angularVelocity.z, 0);
+  input.forces[0]!.end = 1 / 240;
+  const failure = simulateRigidScene(input);
+  assert.ok(!failure.success && failure.value === null);
+});
+
 test("a supported box records actual impulses on both dynamic sides of a stack", () => {
   const top = cube();
   top.segments[0]!.neutral.position.y = 2;
