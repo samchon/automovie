@@ -83,8 +83,13 @@ test("a footfall in the support frame retains its measured socket across seeks a
   const body = rig(() => ++reads);
   const base = { ...root, position: { ...origin, x: 2 } };
   const plan = action(walk);
-  const result = prepareSupport(plan, walk, body, base, [], [], (id) => id === "line" ? base : undefined);
+  let placements = 0;
+  const result = prepareSupport(plan, walk, body, base, [], [], (id) => {
+    ++placements;
+    return id === "line" ? base : undefined;
+  });
   assert.ok(result.success);
+  assert.equal(placements, 1);
   const { at, footfalls, contacts } = result.value;
   assert.equal(footfalls.length, 1);
   assert.ok(vclose(footfalls[0]!.point, { x: 2.125, y: 0, z: 0.625 }, rounding));

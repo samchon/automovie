@@ -62,9 +62,15 @@ export function prepareSupport(
     shared = { entity, name, frame };
     return { success: true, value: frame };
   }
+  // Steps offset from the same fixed support share its frame for this action.
+  const platform = part.type === "footwork" ? part.props.on : undefined;
+  let placement: Frame | undefined;
   function locate(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+    if (placement && entity === platform && name === undefined)
+      return { success: true, value: placement };
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;
     const frame = entity === id ? (local ? world(local) : undefined) : station?.(entity, name);
+    if (entity === platform && name === undefined) placement = frame;
     return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
       name ?? entity, "a fixed contact frame", "The support has no retained stationary placement.");
   }

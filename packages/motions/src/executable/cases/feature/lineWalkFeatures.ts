@@ -33,14 +33,17 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
             rotation: AutoMovieGeometryQuaternion.identity(),
           },
           points: {},
+          fixed: true,
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "walk",
-        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 40, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 41, column: 9 },
         ...AutoMovieMotionHumanBalanceWalk.lineWalk({
           type: "footwork",
           on: "line",
+          // Authored swing clearance for this synthetic line exercise, metres.
+          lift: 0.04,
           phases: [
             { name: "ready", length: 0.5 },
             { name: "first", length: 1 },
