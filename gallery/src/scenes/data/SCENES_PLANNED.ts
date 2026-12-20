@@ -656,7 +656,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
       person("cly", "m1", 0, 0, 0, [
-        act("draw", { prop: "revolver", hand: "right" }),
+        act("draw", { prop: "revolver", hand: "right", reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35 }),
         act("present", {
           gun: "revolver",
           hand: "right",

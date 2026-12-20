@@ -65,7 +65,7 @@ export const SCENE_SIEGE: IScene = scene(
         release: 0.35,
       }),
       act("pickUp", { prop: "bolt-cor", handle: "nockGrip", hand: "right", lift: 0, reach: 0.4 }),
-      act("loadBolt", { crossbow: "cb-load", bolt: "bolt-cor", hand: "right" }),
+      act("loadBolt", { crossbow: "cb-load", bolt: "bolt-cor", hand: "right", carry: 0.45, placed: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
       act("stand", { hold: 0.8 }),
     ]),
     // Cranequin spanner: winds cranequin crank to draw the heavy steel prod.
