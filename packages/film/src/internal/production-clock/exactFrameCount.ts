@@ -2,7 +2,8 @@ import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 
 // Both public boundary forms are monotone. Lower-bound search each one
 // independently because large indices may alias after either division.
-export function exactFrameCount(clock: IPreparedFrameClock, duration: number): number | null {
+export function exactFrameCount(clock: IPreparedFrameClock, duration: number,
+  fallback?: "floor" | "ceiling"): number | null {
   const fps: number = clock.rate.numerator / clock.rate.denominator;
   const estimate: number = Math.round(duration * fps);
   let match: number | null = null;
@@ -26,5 +27,5 @@ export function exactFrameCount(clock: IPreparedFrameClock, duration: number): n
       (match !== null && match !== low)) return null;
     match = low;
   }
-  return match;
+  return match ?? (fallback ? clock.frames(duration, fallback) : null);
 }

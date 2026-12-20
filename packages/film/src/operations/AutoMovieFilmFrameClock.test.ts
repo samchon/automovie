@@ -16,6 +16,15 @@ test("distinguishes an encoder rate from a decimal rate and rebases off-grid cut
   assert.equal(clock.frameCount(9 / (24000 / 1001), rate, "exact").value, 9);
   assert.equal(clock.frameCount(9009 / 24000 + 2 ** -54, rate, "exact").success, false);
   assert.equal(clock.frameCount(0.375, rate, "exact").success, false);
+  for (const mode of ["floor", "ceiling"] as const) {
+    assert.equal(clock.frameCount(0, rate, mode).value, 0);
+    assert.equal(clock.frameCount(9009 / 24000, rate, mode).value, 9);
+    assert.equal(clock.frameCount(9 / (24000 / 1001), rate, mode).value, 9);
+    assert.equal(clock.frameCount(0.375, rate, mode).value, mode === "floor" ? 8 : 9);
+    assert.equal(clock.frameCount(9009 / 24000 + 2 ** -54, rate, mode).value, mode === "floor" ? 9 : 10);
+    const third = { numerator: 3, denominator: 1 };
+    assert.equal(clock.frameCount((Number.MAX_SAFE_INTEGER - 2) / 3, third, mode).success, false);
+  }
   assert.equal(clock.seconds(3, rate, 3, 0.125).value, 0);
   assert.equal(clock.seconds(4, rate, 3, 0.125).value, 1004 / 24000);
   assert.equal(clock.seconds(4, rate, 3).value, 1001 / 24000);

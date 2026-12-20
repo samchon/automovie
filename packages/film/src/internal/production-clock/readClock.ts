@@ -108,18 +108,18 @@ export function readClock(): IAutoMovieFilmFrameClock {
         "The opening cut reaches or exceeds this later frame.", "Choose a cut before this boundary.");
     },
     frameCount(duration: number, rate: IAutoMovieProductionFrameRate,
-      rounding: "nearest" | "exact" = "nearest"): ReturnType<IAutoMovieFilmFrameClock["frameCount"]> {
+      rounding: "nearest" | "exact" | "floor" | "ceiling" = "nearest"): ReturnType<IAutoMovieFilmFrameClock["frameCount"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
-      if (!(duration > 0 && duration <= Number.MAX_VALUE))
+      const boundary: boolean = rounding === "floor" || rounding === "ceiling";
+      if (!((boundary ? duration >= 0 : duration > 0) && duration <= Number.MAX_VALUE))
         errors.push(filmFinding("film.clock", "clock", ["durationSeconds"], duration,
-          "A positive duration in seconds", "The encoded span has no positive duration.",
+          boundary ? "A nonnegative time in seconds" : "A positive duration in seconds", "The time is outside its domain.",
           "Supply the elapsed time of the output interval."));
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
-      const count: number | null = clock?.frames(duration, "nearest") ?? null;
-      if (rounding === "exact" && clock && errors.length === 0)
-        return result(errors, exactFrameCount(clock, duration), "durationSeconds", duration,
-          "Duration does not identify exactly one frame boundary.", "Use a unique displayed end boundary.");
-      return result(errors, count, "durationSeconds", duration,
+      if (rounding !== "nearest" && clock && errors.length === 0)
+        return result(errors, exactFrameCount(clock, duration, rounding === "exact" ? undefined : rounding), "durationSeconds", duration,
+          "The time has no unique representable frame index.", "Use a unique displayed end boundary.");
+      return result(errors, clock?.frames(duration, "nearest") ?? null, "durationSeconds", duration,
         "The encoded count exceeds the safe frame range.", "Shorten the duration or lower the frame rate.");
     },
   };
