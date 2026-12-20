@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the fighting stance footwork, glove guard hold and fist shapes with rear and lead phases; the compiler solves the stance and guard.
+Place the rear foot, then the lead foot, and hold the two gloves on their targets.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playGuard, which writes literal rear and lead 0.3 phases, default duration one and stance-to-lead mapping, without fitting the stance.
+Guard.take and Guard.hold share the lead and set instant. The compiler chooses the entered lead when omitted.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.guard: Composes the fighting stance footwork, glove guard hold and fist shapes with rear and lead phases; the compiler solves the stance and guard. The feature case `strike-guard` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` takes the orthodox stance for 1.2 s and requires `set` before the film's end, neither sole sliding farther than the slip tolerance from `set` to the end, and the body ending standing.
+The feature case `strike-guard` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` takes the orthodox stance for 1.2 s and requires `set` before the film's end, neither sole sliding farther than the slip tolerance from `set` to the end, and the body ending standing.

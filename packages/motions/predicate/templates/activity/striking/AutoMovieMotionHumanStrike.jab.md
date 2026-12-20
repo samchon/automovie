@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the lead-hand straight jab through the punch template with the authored row preset; the compiler solves the arm strike and recovery.
+Compose the lead-hand straight jab through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Spreads the literal STRIKE_ROWS.jab.params preset over the authored params and forwards to playPunch, adding no strike trajectory.
+Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.jab: Composes the lead-hand straight jab through the punch template with the authored row preset; the compiler solves the arm strike and recovery. The feature case `strike-row-jab` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` throws it at the chin of a partner 0.9 m ahead and requires `launch`, `impact` and `recovered` in that order, the left fist on the chin at `impact`, and the left elbow bent 5 to 25 degrees there, the straight's landing band.
+The feature case `strike-row-jab` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` throws it at the chin of a partner 0.9 m ahead and requires `launch`, `impact` and `recovered` in that order, the left fist on the chin at `impact`, and the left elbow bent 5 to 25 degrees there, the straight's landing band.
