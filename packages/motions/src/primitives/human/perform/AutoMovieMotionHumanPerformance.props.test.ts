@@ -185,3 +185,41 @@ test("retains only completed kinematic windows on the prepared performance", ():
   assert.deepEqual(refused.value?.simulations ?? [], []);
   assert.deepEqual(original.value.simulations, []);
 });
+
+test("a fixed marker retains the same carry offset on both sides of a refused frame read", () => {
+  const compiler = motionSession();
+  const rod = anchor("tip");
+  const submitted = compiler.replace([rod.declaration]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const source = stage(rod);
+  const prepared = compiler.motion.prepare(source);
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const reader = prepared.value;
+  const first = { type: "root", entity: "marker" } as const;
+  const second = { type: "root", entity: "observer" } as const;
+  const at = {
+    interval: { start: 0.015, end: 0.153 },
+    rate: { numerator: 24, denominator: 1 },
+  };
+  const carry = compiler.motion.compareFrames(reader, { first, second, measure: "drift", at });
+  if (!carry.success) assert.fail(JSON.stringify(carry.errors));
+  assert.deepEqual(carry.value, { value: 0, filmSecond: at.interval.start });
+  const absent = compiler.motion.compareFrames(reader, {
+    first: { type: "root", entity: "missing" }, second, measure: "distance", at,
+  });
+  assert.equal(absent.success, false);
+  const separation = compiler.motion.compareFrames(reader, {
+    first, second, measure: "distance", at,
+  });
+  if (!separation.success) assert.fail(JSON.stringify(separation.errors));
+  assert.deepEqual(separation.value, { value: 1, filmSecond: at.interval.start });
+  const tilt = compiler.motion.compareFrames(reader, {
+    first, second: {
+      type: "world",
+      transform: { position: movementRig.ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } },
+    },
+    measure: "tilt", at: { filmSecond: 1 },
+  });
+  if (!tilt.success) assert.fail(JSON.stringify(tilt.errors));
+  assert.equal(tilt.value.value, 180);
+});
