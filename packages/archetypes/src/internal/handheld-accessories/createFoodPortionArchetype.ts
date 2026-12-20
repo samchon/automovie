@@ -1,14 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
 
 /** A slab of food standing on its underside at the origin. */
 export function createFoodPortionArchetype(
   params: AutoMovieArchetypeFoodPortion.IParams,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFoodPortion.Affordance,
   AutoMovieArchetypeFoodPortion.Dimension
 > {
@@ -18,10 +20,10 @@ export function createFoodPortionArchetype(
     const { width, height, mass } = FOOD_PORTION_SIZES[kind];
     return { figures: { width, height, mass } };
   };
-  const dimensions = AutoMovieCoreModelCompiler.draw<
+  const draw: IAutoMovieModelDraw<
     AutoMovieArchetypeFoodPortion.Dimension,
     { kind: AutoMovieArchetypeFoodPortion.Kind }
-  >({
+  > = {
     family: "foodPortion",
     units: { width: "m", height: "m", mass: "kg" },
     choices: {
@@ -34,15 +36,26 @@ export function createFoodPortionArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { kind } = dimensions.value.choices;
+  };
+  const { kind } = params;
+  if (!Object.hasOwn(FOOD_PORTION_SIZES, kind))
+    return {
+      type: "model",
+      location: params.location,
+      id: params.id ?? String(kind),
+      name: String(kind),
+      draw,
+      parts: [],
+      physics: { mass: { dimension: "mass" }, material: "foam" },
+    };
   const { width, height, depth, mass } = FOOD_PORTION_SIZES[kind];
   const top = { part: "portion", align: { y: "max" } } as const;
-  return AutoMovieArchetype.compile({
+  return {
+    type: "model",
+    location: params.location,
     id: params.id ?? kind,
     name: kind,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: "portion",
@@ -66,5 +79,5 @@ export function createFoodPortionArchetype(
       { id: "pick", kind: "socket", at: top },
     ],
     physics: { mass, material: "foam" },
-  });
+  };
 }

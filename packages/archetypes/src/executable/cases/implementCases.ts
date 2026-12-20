@@ -140,10 +140,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-hose-line": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeHoseLine.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeHoseLine.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 136,
+          column: 7,
+        },
+      }),
     promises: [
       apart(null, "tip", "z", {
         equals: { read: { type: "dimension", id: "length" } },

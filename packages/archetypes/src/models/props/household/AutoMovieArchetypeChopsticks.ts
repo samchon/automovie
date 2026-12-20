@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createChopsticksArchetype } from "../../../internal/handheld-accessories/createChopsticksArchetype";
 
 /** Constructs a fixed lower chopstick and one hinged upper chopstick. */
@@ -12,12 +16,12 @@ export namespace AutoMovieArchetypeChopsticks {
    * index pad's contact on the upper stick where it is held, on its side away
    * from the lower stick, riding `pinch`.
    *
-   * @param params Optional scene ID, defaulting to `chopsticks`.
-   * @returns The articulated pair with its grip, hinge, pad and tip contact.
+   * @param params Source location and optional scene ID, defaulting to `chopsticks`.
+   * @returns The chopsticks declaration with its grip, hinge, pad and tip contact.
    */
   export function create(
-    params: AutoMovieArchetypeChopsticks.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeChopsticks.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeChopsticks.Affordance,
     AutoMovieArchetypeChopsticks.Dimension
   > {
@@ -33,8 +37,11 @@ export namespace AutoMovieArchetypeChopsticks {
   /** Both rods' length and diameter in metres, and pair mass in kilograms. */
   export type Dimension = "length" | "diameter" | "mass";
 
-  /** The scene ID of the fixed-size pair. */
+  /** Source location and scene ID of the fixed-size pair. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Scene object ID, defaulting to `chopsticks`. */
     id?: string;
   }

@@ -1,6 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
 import { CLEANING_UNITS } from "./CLEANING_UNITS";
@@ -9,14 +11,14 @@ import { CLEANING_UNITS } from "./CLEANING_UNITS";
 export function createCleaningArchetype(
   params: AutoMovieArchetypeCleaning.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCleaning.Affordance,
   AutoMovieArchetypeCleaning.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
+  const draw: IAutoMovieModelDraw<
     AutoMovieArchetypeCleaning.Dimension,
     { kind: AutoMovieArchetypeCleaning.Kind }
-  >({
+  > = {
     family: "cleaning",
     units: CLEANING_UNITS,
     seed,
@@ -26,20 +28,35 @@ export function createCleaningArchetype(
         value: params.kind,
         options: {
           cloth: { bands: CLEANING_BANDS.cloth },
-          sponge: { bands: CLEANING_BANDS.sponge },
+          sponge: {
+            bands: CLEANING_BANDS.sponge,
+            limits: { mass: { minimum: 0, open: "minimum" } },
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { kind } = dimensions.value.choices;
-  const { width, length, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeCleaning.Dimension, number>>;
+  };
+  const { kind } = params;
+  if (kind !== "cloth" && kind !== "sponge")
+    return {
+      type: "model",
+      location: params.location,
+      id: params.id,
+      name: String(kind),
+      draw,
+      parts: [],
+      physics: { mass: { dimension: "mass" }, material: "fabric" },
+    };
   const cloth: boolean = kind === "cloth";
-  return AutoMovieArchetype.compile({
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  return {
+    type: "model",
+    location: params.location,
     id: params.id,
     name: kind,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: kind,
@@ -72,6 +89,9 @@ export function createCleaningArchetype(
         depth: length,
       },
     ],
-    physics: { mass, material: cloth ? "fabric" : "foam" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: cloth ? "fabric" : "foam",
+    },
+  };
 }

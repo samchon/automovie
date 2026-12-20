@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
@@ -64,17 +65,29 @@ function placed(
 /** The facts that make each small hand-held thing right. */
 export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-chopsticks": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeChopsticks.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeChopsticks.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 67,
+          column: 7,
+        },
+      }),
     promises: [
       spans("z", "length", ["lower"]),
       placed("grip", "z", "length", 1 / 3),
     ],
   },
   "pocket-chopping-block": {
-    create: () => AutoMovieArchetypeChoppingBlock.create(),
+    create: () =>
+      AutoMovieArchetypeChoppingBlock.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 80,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.choppingBlock,
+      }),
     promises: [
       RESTING,
       spans("y", "height"),
@@ -82,10 +95,14 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-fire-extinguisher": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeFireExtinguisher.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeFireExtinguisher.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 95,
+          column: 7,
+        },
+      }),
     promises: [
       RESTING,
       spans("x", "diameter", ["cylinder"]),
@@ -98,7 +115,14 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-lighter": {
-    create: () => AutoMovieArchetypeLighter.create(),
+    create: () =>
+      AutoMovieArchetypeLighter.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 115,
+          column: 7,
+        },
+      }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -107,7 +131,15 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-cigarette": {
-    create: () => AutoMovieArchetypeCigarette.create(),
+    create: () =>
+      AutoMovieArchetypeCigarette.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 130,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.smoking.cigarette,
+      }),
     promises: [
       RESTING,
       spans("z", "length"),

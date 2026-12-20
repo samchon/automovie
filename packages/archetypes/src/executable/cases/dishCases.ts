@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeStationery } from "../../models/props/equipment/AutoMovieArchetypeStationery";
 import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
@@ -50,7 +51,7 @@ function wiper(
   params: AutoMovieArchetypeCleaning.IParams,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCleaning.create(params),
+    create: () => AutoMovieArchetypeCleaning.create(params, 1),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -71,7 +72,15 @@ function portion(kind: AutoMovieArchetypeFoodPortion.Kind): IArchetypeCase {
     read: { type: "dimension", id: "height" },
   };
   return {
-    create: () => AutoMovieArchetypeFoodPortion.create({ kind }),
+    create: () =>
+      AutoMovieArchetypeFoodPortion.create({
+        location: {
+          file: "src/executable/cases/dishCases.ts",
+          line: 74,
+          column: 7,
+        },
+        kind,
+      }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -127,8 +136,23 @@ function stationery(
 
 /** The facts of wipes, portions, dishes and saved stationery. */
 export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
-  "dish-cleaning-cloth": wiper({ kind: "cloth" }),
-  "dish-cleaning-sponge": wiper({ kind: "sponge", thickness: 0.017 }),
+  "dish-cleaning-cloth": wiper({
+    location: {
+      file: "src/executable/cases/dishCases.ts",
+      line: 132,
+      column: 26,
+    },
+    kind: "cloth",
+  }),
+  "dish-cleaning-sponge": wiper({
+    location: {
+      file: "src/executable/cases/dishCases.ts",
+      line: 140,
+      column: 27,
+    },
+    ...ACCESSORY_INPUTS.cleaning.sponge,
+    thickness: 0.017,
+  }),
   "dish-portion-steak": portion("steak"),
   "dish-portion-piece": portion("piece"),
   "dish-portion-morsel": portion("morsel"),

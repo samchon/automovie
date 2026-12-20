@@ -334,7 +334,18 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-smoking-lighter": {
-    create: () => AutoMovieArchetypeSmoking.create({ kind: "lighter" }, 1),
+    create: () =>
+      AutoMovieArchetypeSmoking.create(
+        {
+          location: {
+            file: "src/executable/cases/personalCases.ts",
+            line: 325,
+            column: 7,
+          },
+          kind: "lighter",
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("y", "length"),

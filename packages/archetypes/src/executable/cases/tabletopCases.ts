@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
@@ -85,15 +86,39 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, TOP_AT_HEIGHT],
   },
   "tabletop-bread": {
-    create: () => AutoMovieArchetypeFood.create({ kind: "bread" }),
+    create: () =>
+      AutoMovieArchetypeFood.create({
+        location: {
+          file: "src/executable/cases/tabletopCases.ts",
+          line: 92,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.food.bread,
+      }),
     promises: [RESTING],
   },
   "tabletop-apple": {
-    create: () => AutoMovieArchetypeFood.create({ kind: "apple" }),
+    create: () =>
+      AutoMovieArchetypeFood.create({
+        location: {
+          file: "src/executable/cases/tabletopCases.ts",
+          line: 104,
+          column: 7,
+        },
+        kind: "apple",
+      }),
     promises: [RESTING],
   },
   "tabletop-drumstick": {
-    create: () => AutoMovieArchetypeFood.create({ kind: "drumstick" }),
+    create: () =>
+      AutoMovieArchetypeFood.create({
+        location: {
+          file: "src/executable/cases/tabletopCases.ts",
+          line: 116,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.food.drumstick,
+      }),
     promises: [RESTING],
   },
   "tabletop-pen": {

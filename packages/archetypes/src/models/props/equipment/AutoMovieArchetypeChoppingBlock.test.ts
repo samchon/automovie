@@ -1,30 +1,82 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../../internal/test/archetypes/assertArchetypeRefused";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeChoppingBlock } from "./AutoMovieArchetypeChoppingBlock";
+
+const LOCATION = {
+  file: "src/models/props/equipment/AutoMovieArchetypeChoppingBlock.test.ts",
+  line: 10,
+  column: 1,
+} as const;
 
 describe("AutoMovieArchetypeChoppingBlock", (): void => {
   test("stands a round on the floor with its top surface covering the cut face", (): void => {
-    for (const seed of [0, 1, 2]) {
-      const block = requireArchetypeFixture(AutoMovieArchetypeChoppingBlock.create({}, seed));
-      const y = archetypeExtent(block, "y");
-      const x = archetypeExtent(block, "x");
-      assert.ok(Math.abs(y.low) <= 1e-12, `${seed} on the floor`);
-      assert.ok(Math.abs(archetypeExtent(block, "z").size - x.size) <= 1e-12, `${seed} round`);
-      const top = block.affordance("top");
-      assert.ok(Math.abs(top.frame.translation.y - y.high) <= 1e-12, `${seed} the top at the cut face`);
-      assert.ok(Math.abs((top.width ?? 0) - x.size) <= 1e-12, `${seed} across the whole face`);
+    for (const [radius, height, mass] of [
+      [0.18, 0.45, 25],
+      [0.22, 0.55, 38],
+      [0.25, 0.65, 50],
+    ] as const) {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeChoppingBlock.create({
+            location: LOCATION,
+            radius,
+            height,
+            mass,
+          }),
+        ),
+      );
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication),
+      );
+      const y = archetypeExtent(reader, "y");
+      const x = archetypeExtent(reader, "x");
+      assert.ok(Math.abs(y.low) <= 1e-12, `${radius} on the floor`);
+      assert.ok(
+        Math.abs(archetypeExtent(reader, "z").size - x.size) <= 1e-12,
+        `${radius} round`,
+      );
+      const top = publication.model.affordances.find(({ id }) => id === "top");
+      assert.ok(top !== undefined);
+      assert.ok(
+        Math.abs(top.frame.translation.y - y.high) <= 1e-12,
+        `${radius} the top at the cut face`,
+      );
+      assert.ok(
+        Math.abs((top.width ?? 0) - x.size) <= 1e-12,
+        `${radius} across the whole face`,
+      );
     }
   });
 
-  test("keeps an in-band radius and refuses one past the band's top", (): void => {
-    const { radius } = AutoMovieArchetypeChoppingBlock.BANDS;
-    const inside: number = (radius.minimum + radius.maximum) / 2;
-    const block = requireArchetypeFixture(AutoMovieArchetypeChoppingBlock.create({ radius: inside }, 3));
-    assert.ok(Math.abs(archetypeExtent(block, "x").size - 2 * inside) <= 1e-12);
-    assertArchetypeRefused(AutoMovieArchetypeChoppingBlock.create({ radius: radius.maximum + 0.02 }, 3), { axis: "radius" });
+  test("keeps a positive radius and refuses a non-positive one", (): void => {
+    const inside: number = 0.21;
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeChoppingBlock.create({
+          location: LOCATION,
+          radius: inside,
+          height: 0.5,
+          mass: 30,
+        }),
+      ),
+    );
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    assert.ok(Math.abs(archetypeExtent(reader, "x").size - 2 * inside) <= 1e-12);
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeChoppingBlock.create({
+        location: LOCATION,
+        radius: 0,
+        height: 0.5,
+        mass: 30,
+      }),
+    );
+    assert.equal(refused.success, false);
+    assert.ok(
+      refused.errors.some(({ segments }) => segments.includes("radius")),
+    );
   });
 });

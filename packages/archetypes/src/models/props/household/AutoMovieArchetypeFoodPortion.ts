@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
 
 /** Public operations for Auto Movie Archetype Food Portion. */
@@ -13,12 +17,12 @@ export namespace AutoMovieArchetypeFoodPortion {
    * `pick` is the centre of its upper face, where a fork's tines or chopstick
    * tips take it.
    *
-   * @param params The kind and the optional scene id.
-   * @returns The portion and its contacts in metres, or a finding for an unknown kind.
+   * @param params Source location, kind and optional scene id.
+   * @returns The portion declaration and its contacts in metres.
    */
   export function create(
     params: AutoMovieArchetypeFoodPortion.IParams,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFoodPortion.Affordance,
     AutoMovieArchetypeFoodPortion.Dimension
   > {
@@ -52,8 +56,11 @@ export namespace AutoMovieArchetypeFoodPortion {
   /** The width, the height and the mass. */
   export type Dimension = "width" | "height" | "mass";
 
-  /** The kind and the scene id. */
+  /** Source location, kind and scene id. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which portion. */
     kind: Kind;
 

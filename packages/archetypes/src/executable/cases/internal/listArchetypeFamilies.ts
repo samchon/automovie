@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "./ACCESSORY_INPUTS";
 import { AIR_INPUTS } from "./AIR_INPUTS";
 import { BLADE_PROP_INPUTS } from "./BLADE_PROP_INPUTS";
 import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
@@ -62,6 +63,19 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeBag: CONTAINER_INPUTS.bag,
   AutoMovieArchetypeBar: MOUNTED_FIXTURE_INPUTS.bar,
   AutoMovieArchetypeBoard: MOUNTED_FIXTURE_INPUTS.board,
+  AutoMovieArchetypeCleaning: {
+    cloth: { kind: "cloth" },
+    sponge: ACCESSORY_INPUTS.cleaning.sponge,
+  },
+  AutoMovieArchetypeFood: {
+    bread: ACCESSORY_INPUTS.food.bread,
+    apple: { kind: "apple" },
+    drumstick: ACCESSORY_INPUTS.food.drumstick,
+  },
+  AutoMovieArchetypeSmoking: {
+    cigarette: { kind: "cigarette", ...ACCESSORY_INPUTS.smoking.cigarette },
+    lighter: { kind: "lighter" },
+  },
   AutoMovieArchetypeSwitch: MOUNTED_FIXTURE_INPUTS.switch,
   AutoMovieArchetypeVessel: CONTAINER_INPUTS.vessel,
   AutoMovieArchetypeMachine: MACHINE_INPUTS,

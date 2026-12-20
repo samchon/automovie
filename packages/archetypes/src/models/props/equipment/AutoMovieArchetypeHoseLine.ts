@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
 
 /** Public operations for Auto Movie Archetype Hose Line. */
@@ -15,12 +19,12 @@ export namespace AutoMovieArchetypeHoseLine {
    * turns the run behind it about the vertical to either side; `tip` is the
    * outlet, its `+Y` the stream's direction along `+Z`.
    *
-   * @param params The optional scene id.
-   * @returns The hose line and its contacts, metres.
+   * @param params Source location and optional scene id.
+   * @returns The hose line declaration and its contacts, metres.
    */
   export function create(
-    params: AutoMovieArchetypeHoseLine.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeHoseLine.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHoseLine.Affordance,
     AutoMovieArchetypeHoseLine.Dimension
   > {
@@ -63,8 +67,11 @@ export namespace AutoMovieArchetypeHoseLine {
   /** The bore, the length and the mass. */
   export type Dimension = "bore" | "length" | "mass";
 
-  /** The scene id. */
+  /** Source location and scene id. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `hose` when absent. */
     id?: string;
   }

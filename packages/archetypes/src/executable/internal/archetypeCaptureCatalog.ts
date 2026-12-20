@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "../cases/internal/ACCESSORY_INPUTS";
 import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { CONTAINER_INPUTS } from "../cases/internal/CONTAINER_INPUTS";
@@ -147,7 +148,24 @@ export function archetypeCaptureCatalog(): Readonly<
           "smoking",
           AutoMovieArchetypeSmoking.KINDS,
           (kind: AutoMovieArchetypeSmoking.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeSmoking.create({ kind }),
+            kind === "cigarette"
+              ? AutoMovieArchetypeSmoking.create({
+                  location: {
+                    file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                    line: 138,
+                    column: 15,
+                  },
+                  kind,
+                  ...ACCESSORY_INPUTS.smoking.cigarette,
+                })
+              : AutoMovieArchetypeSmoking.create({
+                  location: {
+                    file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                    line: 147,
+                    column: 15,
+                  },
+                  kind,
+                }),
         ),
         ...archetypeCaptureKinds(
           "stationery",
@@ -218,7 +236,23 @@ export function archetypeCaptureCatalog(): Readonly<
           "food",
           AutoMovieArchetypeFood.KINDS,
           (kind: AutoMovieArchetypeFood.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeFood.create({ kind }),
+            kind === "apple"
+              ? AutoMovieArchetypeFood.create({
+                  location: {
+                    file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                    line: 218,
+                    column: 15,
+                  },
+                  kind,
+                })
+              : AutoMovieArchetypeFood.create({
+                  location: {
+                    file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                    line: 227,
+                    column: 15,
+                  },
+                  ...ACCESSORY_INPUTS.food[kind],
+                }),
         ),
         ...archetypeCaptureKinds(
           "light",

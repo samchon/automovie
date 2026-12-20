@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 
 /** Public operations for Auto Movie Archetype Fire Extinguisher. */
@@ -15,12 +19,12 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * ring, riding it, where the free hand pulls. `nozzle` is the horn's outlet
    * ahead of the valve, its `+Y` the discharge direction, along `+Z`.
    *
-   * @param params The optional scene id.
-   * @returns The extinguisher and its contacts, metres.
+   * @param params Source location and optional scene id.
+   * @returns The extinguisher declaration and its contacts, metres.
    */
   export function create(
-    params: AutoMovieArchetypeFireExtinguisher.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeFireExtinguisher.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFireExtinguisher.Affordance,
     AutoMovieArchetypeFireExtinguisher.Dimension
   > {
@@ -59,8 +63,11 @@ export namespace AutoMovieArchetypeFireExtinguisher {
   /** The height, the diameter and the mass. */
   export type Dimension = "height" | "diameter" | "mass";
 
-  /** The scene id. */
+  /** Source location and scene id. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `extinguisher` when absent. */
     id?: string;
   }
