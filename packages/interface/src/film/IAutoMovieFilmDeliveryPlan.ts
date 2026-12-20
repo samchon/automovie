@@ -1,6 +1,6 @@
 import type { AutoMovieCompilerSide } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieExportOptions, IAutoMovieExportOutcome } from "../export";
+import type { IAutoMovieExportObservation, IAutoMovieExportOptions, IAutoMovieExportOutcome } from "../export";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
@@ -25,6 +25,13 @@ export interface IAutoMovieFilmDeliveryPlan {
    * Only a receipt from independently decoded output authorizes publication.
    */
   readonly outcomes: readonly IAutoMovieExportOutcome[];
+  /**
+   * Worst positional displacement in metres per requested influence study.
+   *
+   * Preserve request order and the witnessing clip, probe and vertex across
+   * all clips in the bound document. Empty when no studies were requested.
+   */
+  readonly influences: readonly IAutoMovieExportObservation[];
   /** Encoded targets and reference values for exchange, before byte conversion. */
   readonly expected: IAutoMovieFilmDeliveryPlan.IContent;
   readonly segments: readonly IAutoMovieFilmDeliveryPlan.ISegment[];
