@@ -60,6 +60,20 @@ test("eligible options account for dependent axes before consuming a random draw
   for (const name of Object.keys(style.options)) assert.ok(impossible.errors[0]!.reason.includes(name));
 });
 
+test("a nested option cannot replace a required parent measurement with an optional one", (): void => {
+  const result = drawModel({
+    family: "scales", units: { mass: "kg" }, choices: { style: { value: "parent", options: { parent: {
+      limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "weighing" } },
+      choices: { variant: { value: "child", options: { child: {
+        limits: { mass: { unit: "kg", minimum: 0, maximum: null, source: "optional" } },
+      } } } },
+    } } } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => error.segments),
+    [["choices", "variant", "options", "child", "limits", "mass"], ["fixed", "mass"]]);
+});
+
 test("legacy provisional ranges cannot fix or narrow a measurement", (): void => {
   const width = { provisional: true, unit: box.units.width!,
     minimum: 1, maximum: 3, source: "estimate" };

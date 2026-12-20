@@ -109,7 +109,10 @@ export function chooseModelOptions(
           if (figure !== undefined) return `multiple figures for ${key}`;
           figure = option.figures?.[key];
         }
-        if (Object.hasOwn(option.limits ?? {}, key)) limit = option.limits?.[key];
+        if (Object.hasOwn(option.limits ?? {}, key)) {
+          if (limit) return `multiple measurement limits for ${key}`;
+          limit = option.limits?.[key];
+        }
         if (Object.hasOwn(option.bands ?? {}, key)) spec = option.bands?.[key];
         if (Object.hasOwn(option.laws ?? {}, key)) law = true;
         if (Object.hasOwn(option.narrows ?? {}, key)) narrows.push(option.narrows![key]!);

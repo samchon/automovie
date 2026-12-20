@@ -49,7 +49,11 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
       else authored.set(key, value);
       activeInputs.add(key);
     }
-    for (const [key, limit] of Object.entries(option.limits ?? {}).sort(compare)) if (limit) bounds.set(key, limit);
+    for (const [key, limit] of Object.entries(option.limits ?? {}).sort(compare)) {
+      if (!limit) continue;
+      if (bounds.has(key)) refuse(["choices", axis, "options", name, "limits", key], "Multiple measurement limits.");
+      else bounds.set(key, limit);
+    }
     for (const [key, value] of Object.entries(option.figures ?? {}).sort(compare)) {
       if (value === undefined) continue;
       if (values.has(key) || !Object.hasOwn(draw.units, key)) refuse(["choices", axis], `Conflicting figure ${key}`);
