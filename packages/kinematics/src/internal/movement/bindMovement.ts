@@ -84,12 +84,14 @@ export function bindMovement(
   }
   // Direct movement bindings retain the prepared reader with the body.
   // Performance clocks and running gear use serializable route coefficients.
-  if (source.type === "entity" && source.course?.type === "trajectory") {
-    const result = planTrajectory(source.course.trajectory);
+  const course = source.type === "entity" ? source.course :
+    source.type === "vehicle" && inputs.gear?.type === "two-wheel" ? source.guide : undefined;
+  if (course?.type === "trajectory") {
+    const result = planTrajectory(course.trajectory);
     if (result.success) inputs = { ...inputs, trajectory: result.value };
     else for (const issue of result.errors) {
       const field: string = issue.path.replace(/^\$input\.(trajectory\.)?/, "").replace(/\[(\d+)\]/g, ".$1");
-      const finding = movementFinding(occurrence, "course.trajectory." + field, issue.value, issue.reason);
+      const finding = movementFinding(occurrence, (source.type === "vehicle" ? "guide." : "course.") + "trajectory." + field, issue.value, issue.reason);
       errors.push({ ...finding, expected: issue.expected, fix: issue.fix, feasible: issue.feasible });
     }
   }
@@ -105,7 +107,7 @@ export function bindMovement(
           segments, sources: finding.sources, iterations: finding.iterations,
           expected: "non-overlapping joint tracks", fix: "Begin this track at or after " + available + " seconds." } });
     })
-    : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
+    : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride, inputs.trajectory);
   if (errors.length) return { success: false, value: null, errors };
   if (source.type === "legged" && "type" in source.trajectory) {
     if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence, "trajectory",

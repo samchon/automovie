@@ -1,3 +1,4 @@
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { prepareCompanionRoute } from "./prepareCompanionRoute";
@@ -7,7 +8,7 @@ import { prepareRoute } from "./prepareRoute";
 import { prepareStrideClock } from "./prepareStrideClock";
 
 export function prepareMovementClock(
-  source: IEntityClock["source"], withers?: number, timing?: IStrideClock,
+  source: IEntityClock["source"], withers?: number, timing?: IStrideClock, vehiclePath?: IEntityClock.IInputs["trajectory"],
 ): IEntityClock | null {
   if (source.type === "entity") return prepareEntityClock(source);
   if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
@@ -23,8 +24,13 @@ export function prepareMovementClock(
     const { guide } = source;
     if (guide.type !== "trajectory" || guide.coasts?.length || guide.slips?.length ||
         guide.cadence !== undefined || guide.rowing || (guide.surface && guide.surface.type !== "plane")) return null;
+    if (!vehiclePath && guide.trajectory.kind !== "timed" && guide.trajectory.transition !== undefined) {
+      const planned = planTrajectory(guide.trajectory);
+      if (!planned.success) return null;
+      vehiclePath = planned.value;
+    }
     const clock = prepareEntityClock({ type: "entity", model: source.model, travels: source.travels,
-      course: { type: "trajectory", trajectory: guide.trajectory } });
+      course: { type: "trajectory", trajectory: guide.trajectory } }, vehiclePath);
     return clock && { ...clock, source };
   }
   if (source.footing || source.tail || source.lean || source.ground?.type === "layer") return null;

@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { bindEntity } from "./bindEntity";
 import { prepareMovementClock } from "./prepareMovementClock";
 import { publishFootfalls } from "./publishFootfalls";
@@ -260,4 +261,49 @@ test("a serialized flight shares the exact leg boundary with its shaft ramp", ()
   assert.equal(body.root(4).position.z, 20);
   assert.equal(body.root(1).position.z, 0);
   assert.equal(body.root(6).position.z, 30);
+});
+
+test("a bicycle rolls on the eased ride, retains its gearing and refuses excess lean", () => {
+  const bicycle = rig();
+  for (const [bone, z] of [["front", 0.6], ["rear", -0.4], ["crank", 0]] as const)
+    bicycle.rig.bones.push({ bone, parent: "body", rest: at(0, 0.3, z), joint: spin });
+  const guide: IAutoMovieMotionMovementVehicle["guide"] = { type: "trajectory", trajectory: {
+    start: { x: 0, z: 0, heading: 0 }, time: 5.6, cruise: 0.5, acceleration: 0.6, deceleration: 0.6,
+    transition: 0.5, legs: [
+      { kind: "straight", length: 1.2 }, { kind: "turn", radius: 3, angle: 15 }, { kind: "straight", length: 0.6 },
+    ],
+  } };
+  const clock = prepareMovementClock({ type: "vehicle", model: reference, guide });
+  assert.ok(clock);
+  const gear = { type: "two-wheel" as const, wheelbase: 1, rear: 0.4, lean: 35,
+    wheels: [{ spin: "front", radius: 0.3 }, { spin: "rear", radius: 0.3 }],
+    chain: { crank: "crank", driven: "rear", gears: [{ chainring: 34, sprocket: 17 }] } };
+  const body = bindEntity(structuredClone(clock), bicycle, undefined, { gear });
+  assert.ok(body);
+  const finish = body.pose(clock.end);
+  const planned = planTrajectory(guide.trajectory);
+  assert.ok(planned.success);
+  let reads = 0;
+  const trajectory = { ...planned.value, at(t: number) { ++reads; return planned.value.at(t); } };
+  const measured = bindEntity(clock, bicycle, undefined, { gear, trajectory });
+  assert.ok(measured);
+  reads = 0;
+  assert.deepEqual(measured.pose(clock.end), finish);
+  assert.equal(reads, 1);
+  reads = 0;
+  const easing = trajectory.easements[0]!;
+  const middle = trajectory.when(easing.from + easing.span / 2);
+  assert.deepEqual(measured.pose(middle), body.pose(middle));
+  // One root sample and one shared ten-point rule for both wheels and the crank.
+  assert.equal(reads, 11);
+  reads = 0;
+  measured.pose(clock.start + 0.1);
+  assert.equal(reads, 1);
+  assert.equal(finish.travels.crank, finish.travels.rear! / 2);
+  assert.ok(finish.travels.front! > finish.travels.rear!);
+  assert.equal(body.pose(clock.start).travels.crank, 0);
+  assert.deepEqual(body.pose(clock.end), finish);
+  assert.ok(body.pose(clock.start + 3.6).root.rotation.z < 0);
+  assert.equal(bindEntity(clock, bicycle, undefined, { gear: { ...gear, lean: 0.1 } }), null);
+  assert.equal(bindEntity(clock, bicycle, undefined, { gear: { ...gear, wheels: [gear.wheels[0]!] } }), null);
 });

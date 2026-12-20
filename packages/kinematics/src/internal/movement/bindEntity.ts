@@ -21,6 +21,7 @@ import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareLeggedSkin } from "./prepareLeggedSkin";
 import { prepareStandingBody } from "./prepareStandingBody";
 import { prepareStridePose } from "./prepareStridePose";
+import { prepareSingleTrack } from "./prepareSingleTrack";
 import { prepareWheels } from "./prepareWheels";
 import { routeIndex } from "./routeIndex";
 import { sampleMove } from "./sampleMove";
@@ -67,8 +68,11 @@ export function bindEntity(
     }
   }
   const surface = source.type === "vehicle" ? source.guide.surface : undefined;
-  const wheels = source.type === "vehicle" && rig && clock.route
-    ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
+  const height = surface?.type === "plane" ? surface.height : undefined;
+  const wheels = source.type === "vehicle" && rig && inputs.gear?.type === "two-wheel" && source.guide.type === "trajectory"
+    ? prepareSingleTrack(source.guide.trajectory, inputs.trajectory, rig.prepared, inputs.gear, height, driven)
+    : source.type === "vehicle" && rig && clock.route
+    ? prepareWheels(clock.route, rig.prepared, inputs.gear, height, driven)
     : null;
   const stride = source.type === "legged" && clock.stride && rig && inputs.dimensions?.withersHeight !== undefined
     ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight, inputs.dimensions,
@@ -147,7 +151,7 @@ export function bindEntity(
       for (const mark of course.run) limits.add(mark.time);
     if (Number.isFinite(end)) limits.add(end);
     for (const { roll } of channels) if (roll) limits.add(roll.start);
-    if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
+    if (wheels && clock.route) for (const leg of clock.route.legs) limits.add(leg.start);
     if (stride) for (const peak of stride.peaks) limits.add(peak);
     if (stride) for (const foot of clock.stride!.strides[0]!.footfalls) {
       const period: number = clock.stride!.period;
@@ -187,7 +191,7 @@ export function bindEntity(
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
       if (clock.jet && time >= start && time <= end) return prepareJet.frame(clock.jet, time);
-      if (course?.type === "path" || clock.route || inputs.trajectory) return null;
+      if (course?.type === "path" || wheels || clock.route || inputs.trajectory) return null;
       if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)
         return prepareFlight.frame(clock.flight.phases, time);
       const velocity = course?.type === "translation" && time >= start && time <= end ? course.velocity : zero;
