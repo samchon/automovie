@@ -10,7 +10,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
 import { planInspectionTrailTimes } from "../inspection-identity/planInspectionTrailTimes";
 import { MAXIMUM_PATTERNS } from "./MAXIMUM_PATTERNS";
-import { placeDrawLayer } from "./placeDrawLayer";
+import { placePlannedLayer } from "./placePlannedLayer";
 import { planDrawPicture } from "./planDrawPicture";
 import { readMotionTrailSample } from "./readMotionTrailSample";
 
@@ -77,7 +77,7 @@ export async function samplePlayedTrails(
   let entryIndex: number | null = null;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
-    await placeDrawLayer(name, scene, plan.placed, at);
+    await placePlannedLayer(scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
     if (producer !== undefined && rate !== null) {
       const entry = plan.placed;

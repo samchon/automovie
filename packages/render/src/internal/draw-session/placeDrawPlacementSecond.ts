@@ -10,6 +10,7 @@ import { clearDialogueMouthRecord } from "../dialogue-audio/clearDialogueMouthRe
 import { markInspectionTrails } from "../inspection-identity/markInspectionTrails";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { placeDrawLayer } from "./placeDrawLayer";
+import { placePlannedLayer } from "./placePlannedLayer";
 import { planDrawPicture } from "./planDrawPicture";
 import { prepareDrawPlacementMarks } from "./prepareDrawPlacementMarks";
 import { samplePlayedTrails } from "./samplePlayedTrails";
@@ -39,10 +40,14 @@ export async function placeDrawPlacementSecond(
   const { name, scene }: IDrawPlacement = placement;
   const readMarks: ReturnType<typeof prepareDrawPlacementMarks> =
     prepareDrawPlacementMarks(placement, request);
-  const placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null =
-    preparedPlacement === undefined
-      ? planDrawPicture(name, scene, seconds).placed
-      : preparedPlacement;
+  const production = scene.production;
+  const prior = placement.settled;
+  const retained = prior && prior.production === production && prior.seeks === placement.seeks &&
+    Object.is(prior.seconds, seconds) ? prior.planned : undefined;
+  const planned = preparedPlacement === undefined
+    ? retained ?? planDrawPicture(name, scene, seconds).placed
+    : undefined;
+  const placed = planned === undefined ? preparedPlacement ?? null : planned;
   const trails: IAutoMovieInspectionTrail[] =
     request.trail.length === 0
       ? []
@@ -61,18 +66,22 @@ export async function placeDrawPlacementSecond(
   if (
     !placement.reusesPlacement ||
     settled === null ||
+    settled.production !== production ||
     settled.seeks !== placement.seeks ||
     !Object.is(settled.seconds, seconds) ||
     settled.entry !== entry ||
     settled.shot !== shot
   ) {
-    placement.settled = null;
     clearMouths();
-    await placeDrawLayer(name, scene, placed, seconds);
-    if (placement.reusesPlacement)
-      placement.settled = { seconds, entry, shot, seeks: placement.seeks };
+    if (planned !== undefined && production === scene.production)
+      await placePlannedLayer(scene, planned, seconds);
+    else await placeDrawLayer(name, scene, placed, seconds);
+    if (placement.reusesPlacement && production === scene.production)
+      placement.settled = {
+        seconds, entry, shot, seeks: placement.seeks, production, planned: planned ?? undefined,
+      };
   }
-  onPlaced?.(placed, clearMouths);
+  onPlaced?.(placed && planned ? { ...placed } : placed, clearMouths);
   const marks: IAutoMovieMark[] = [
     ...(readMarks?.(seconds, onMarkFindings) ?? []),
     ...markInspectionTrails(trails, seconds),

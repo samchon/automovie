@@ -3,7 +3,7 @@ import type { IAutoMovieFilmLayer, IAutoMoviePlaybackLayer, IAutoMovieProduction
 /** Match the retained occurrence, including repeated shots and intervening gaps. */
 export function drawLayer(
   production: IAutoMovieProductionReader,
-  layer: IAutoMovieFilmLayer,
+  layer: IAutoMovieFilmLayer<IAutoMovieProductionReader.IClock>,
   live: string | null,
   weight: number,
 ): IAutoMoviePlaybackLayer {

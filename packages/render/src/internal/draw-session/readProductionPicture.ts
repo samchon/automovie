@@ -4,11 +4,9 @@ import type { IAutoMovieProductionReader } from "@automovie/interface";
 export function readProductionPicture(
   production: IAutoMovieProductionReader,
   seconds: number,
-): IAutoMovieProductionReader.IFrame {
-  const frame: ReturnType<IAutoMovieProductionReader["read"]> =
-    seconds === production.duration
-      ? production.present(seconds, "left")
-      : production.read(seconds);
+): IAutoMovieProductionReader.IFrame<IAutoMovieProductionReader.IClock> {
+  const frame: ReturnType<IAutoMovieProductionReader["plan"]> =
+    production.plan(seconds, seconds === production.duration ? "left" : undefined);
   if (!frame.success)
     throw new RangeError(frame.errors.map((finding) => finding.reason).join(" "), {
       cause: frame.errors,

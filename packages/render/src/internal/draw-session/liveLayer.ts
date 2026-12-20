@@ -6,8 +6,8 @@ import { readProductionPicture } from "./readProductionPicture";
 export function liveLayer(
   production: IAutoMovieProductionReader,
   seconds: number,
-): IAutoMovieFilmLayer | null {
-  const { picture, live }: IAutoMovieProductionReader.IFrame = readProductionPicture(production, seconds);
+): IAutoMovieFilmLayer<IAutoMovieProductionReader.IClock> | null {
+  const { picture, live } = readProductionPicture(production, seconds);
   if (picture.type === "gap") return null;
   if (picture.type === "play") return picture;
   return picture.incoming.entryId === live ? picture.incoming : picture.outgoing;

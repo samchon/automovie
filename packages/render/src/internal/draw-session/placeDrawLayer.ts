@@ -27,9 +27,15 @@ export async function placeDrawLayer(
     throw new Error(
       `Subject "${name}" has no sequence entry ${layer.entry} to place the shot "${layer.shot}" as`,
     );
-  if (seconds >= 0 && seconds <= production.duration &&
-    readProductionPicture(production, seconds).live === entryId)
-    return scene.seek(seconds);
+  if (seconds >= 0 && seconds <= production.duration) {
+    const { live, picture } = readProductionPicture(production, seconds);
+    if (live === entryId) return scene.seek(seconds);
+    if (scene.seekShot && picture.type === "blend") {
+      const other = picture.outgoing.entryId === live ? picture.incoming : picture.outgoing;
+      if (other.entryId === entryId)
+        return scene.seekShot(layer.shot, other.view.shotSecond, seconds);
+    }
+  }
   if (scene.seekShot)
     return scene.seekShot(layer.shot, readLayerTime(production, entryId, seconds), seconds);
   throw new Error(`Subject "${name}" requires seekShot to place "${layer.shot}" outside its live span`);

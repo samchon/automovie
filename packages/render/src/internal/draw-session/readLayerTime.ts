@@ -6,11 +6,11 @@ export function readLayerTime(
   entryId: string,
   seconds: number,
 ): number {
-  const result: ReturnType<IAutoMovieProductionReader["layer"]> =
-    production.layer(entryId, seconds);
+  const result: ReturnType<IAutoMovieProductionReader["layerTime"]> =
+    production.layerTime(entryId, seconds);
   if (!result.success)
     throw new RangeError(result.errors.map((finding) => finding.reason).join(" "), {
       cause: result.errors,
     });
-  return result.value.view.shotSecond;
+  return result.value;
 }

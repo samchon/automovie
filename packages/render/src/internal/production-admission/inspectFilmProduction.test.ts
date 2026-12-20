@@ -222,7 +222,11 @@ describe("inspectFilmProduction collision reuse", (): void => {
       const active = inspect(0.5, 0.01, true);
       assert.deepEqual(pairs(active, "permitted-contact"), [["bench", "thigh"], ["hand", "held"]]);
       assert.deepEqual(pairs(active, "scene-penetration"), [["rail", "torso"]]);
-      assert.equal(pairs(active, "grip-range-error").length, 1);
+      const grip = active.findings.filter(({ code }) => code === "grip-physics-error");
+      assert.equal(grip.length, 1);
+      assert.ok(grip[0]!.paths.includes("hold.windows[0].angle"));
+      assert.deepEqual(grip[0]!.witness?.measurements?.find(({ name }) => name === "angle"),
+        { name: "angle", value: Math.PI, limit: 0.01, unit: "rad" });
       const observed = reduceInspectionEpisodes(
         [active, inspect(0.75, 0.012)].map((packet, outputFrame) => ({
           ...packet,
