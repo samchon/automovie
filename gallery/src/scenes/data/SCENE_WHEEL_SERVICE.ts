@@ -37,6 +37,23 @@ const WRENCH_ROTATION = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 const WHEEL_MARK = to(0.64, 0);
 const JACK_MARK = to(0.22, 0.54);
 const WORK = { approachSeconds: 0.65, strokeSeconds: 0.86, returnSeconds: 0.6 };
+const KNEEL = {
+  kind: "both" as const,
+  knee: "right" as const,
+  step: 0.45,
+  lower: 0.5,
+  settle: 0.35,
+  hold: 0.2,
+  rise: false,
+  posture: {},
+};
+const RISE = {
+  lead: "right" as const,
+  route: [
+    { stage: "squat" as const, seconds: 0.8, posture: { trunk: { pitch: 25 }, both: { hip: 105, knee: 110 } } },
+    { stage: "stood" as const, seconds: 0.8, posture: { trunk: { pitch: 0 } } },
+  ] as const,
+};
 
 function socket(entity: string, site: string): IAutoMovieMotionFrameTargetSite & { entity: string } {
   return { type: "site", entity, site };
@@ -73,40 +90,40 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
   },
   "wheel-service",
   [person("mechanic", "m1", WHEEL_MARK.x, WHEEL_MARK.z, 270, [
-    act("kneel", { kind: "both", hold: 0.2, rise: false }),
+    act("kneel", KNEEL),
     act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08 }),
     act("turnFastener", {
       ...WORK, fastener: socket("fastener", "drive"), wrench: socket("wrench", "drive"),
       side: "right", angle: -90, clearance: 0.045,
     }, { anchor: "loosen" }),
     act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION }),
-    act("getUp", { from: "low" }),
+    act("getUp", RISE),
     act("walk", { to: JACK_MARK, face: 205 }),
-    act("kneel", { kind: "both", hold: 0.2, rise: false }),
+    act("kneel", KNEEL),
     act("crankJack", { ...WORK, side: "right", handle: socket("jack", "handle"), angle: 150 }, { anchor: "raise" }),
-    act("getUp", { from: "low" }),
+    act("getUp", RISE),
     act("walk", { to: WHEEL_MARK, face: 270 }),
-    act("kneel", { kind: "both", hold: 0.2, rise: false }),
+    act("kneel", KNEEL),
     act("takeFromCarrier", { prop: "wheel", hand: "right", handle: "gripRight", lift: 0 }),
     act("reseatWheel", {
       hub: socket("hub", "mount"), wheel: socket("wheel", "mount"), lead: "right",
       support: "gripLeft", clearance: 0.082, braceSeconds: 0.6, extractSeconds: 0.7,
       holdSeconds: 0.35, installSeconds: 0.7, releaseSeconds: 0.45,
     }, { anchor: "wheel" }),
-    act("getUp", { from: "low" }),
+    act("getUp", RISE),
     act("walk", { to: JACK_MARK, face: 205 }),
-    act("kneel", { kind: "both", hold: 0.2, rise: false }),
+    act("kneel", KNEEL),
     act("crankJack", { ...WORK, side: "right", handle: socket("jack", "handle"), angle: -150 }, { anchor: "lower" }),
-    act("getUp", { from: "low" }),
+    act("getUp", RISE),
     act("walk", { to: WHEEL_MARK, face: 270 }),
-    act("kneel", { kind: "both", hold: 0.2, rise: false }),
+    act("kneel", KNEEL),
     act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08 }),
     act("turnFastener", {
       ...WORK, fastener: socket("fastener", "drive"), wrench: socket("wrench", "drive"),
       side: "right", angle: 90, clearance: 0.045,
     }, { anchor: "tighten" }),
     act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION }),
-    act("getUp", { from: "low" }),
+    act("getUp", RISE),
   ])],
   [
     { ...object("jack", "createServiceJack", undefined, JACK_AT.x, JACK_AT.z, 0, JACK_AT.y, { mass: 4.8 }), fixed: true },

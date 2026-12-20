@@ -48,7 +48,20 @@ function guide(
       seconds: 5,
     }),
     act("stand", { hold: front ? BEAT : 4 * BEAT }),
-    ...(front ? [act("kneel", { kind: "one", rise: false, hold: 4 * BEAT })] : []),
+    ...(front
+      ? [
+          act("kneel", {
+            kind: "one",
+            knee: side > 0 ? "right" : "left",
+            step: BEAT,
+            lower: BEAT,
+            settle: BEAT,
+            rise: false,
+            hold: 4 * BEAT,
+            posture: {},
+          }),
+        ]
+      : []),
   ]);
 }
 

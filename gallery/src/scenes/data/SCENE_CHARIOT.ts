@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetAimed, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
@@ -31,11 +31,15 @@ const MODEL: SceneArchetype.Model = SceneArchetype.model(CHARIOT);
 const DECK: IAutoMovieVector3 = MODEL.affordance("floor").frame.translation;
 const POLE: IAutoMovieVector3 = MODEL.affordance("coupling").frame.translation;
 
-/** Broadside target point to the left (bow-arm side) of the chariot's advance, world metres. */
-const TARGET_POINT: SceneBuild.PointTarget = {
-  kind: "point",
-  at: { x: 8, y: 1.6, z: 6 },
-  frame: "world",
+/** Broadside aim line from the drawing eye to the target to the left of the chariot's advance. */
+const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
+  type: "aimed",
+  at: { type: "site", site: "eyeRight" },
+  toward: {
+    type: "world",
+    transform: { position: { x: 8, y: 1.6, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  },
+  roll: { type: "root" },
 };
 
 /** One harnessed wheel horse matching the pole head's height and route. */
@@ -98,7 +102,8 @@ export const SCENE_CHARIOT: IScene = scene(
               act("drawBow", {
                 bow: "bow",
                 hand: "right",
-                target: TARGET_POINT,
+                line: AIM_LINE,
+                raise: 0.5,
                 draw: 0.9,
                 hold: 0.4,
               }),
@@ -107,8 +112,9 @@ export const SCENE_CHARIOT: IScene = scene(
                 arrow: "arrow",
                 hand: "right",
                 speed: 52,
-                target: TARGET_POINT,
+                line: AIM_LINE,
                 delay: 0.1,
+                release: 0.08,
                 followThrough: 0.35,
               }),
             ],

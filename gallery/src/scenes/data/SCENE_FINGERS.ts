@@ -36,12 +36,13 @@ const READY: IAutoMovieVector3 = { x: -0.035, y: 0.025, z: 0.025 };
 const SCREEN = { type: "site", entity: "phone", site: "screen" } as const satisfies IAutoMovieMotionFrameTargetSite;
 
 /** A short two-note pattern on the stock guitar's third and second strings. */
-const GUITAR: IAutoMovieMotionHumanPlay = {
+const GUITAR: IAutoMovieMotionHumanPlay & { duration: number } = {
   instrument: {
     type: "fretted", prop: "guitar", frets: 20, stop: "left", sound: "strum",
     strings: [64, 59, 55, 50, 45, 40].map((pitch, index) => ({ site: `string${index + 1}`, pitch })),
   },
   support: { type: "lap", side: "left", site: "lap" },
+  duration: 1.4,
   strums: [{ time: 0.8, start: 0.7, end: 1.05 }],
   notes: [
     { pitch: 59, time: 0.8, duration: 0.42, fretTiming: { site: "string3", stop: 0.58, sound: 0.8 } },
@@ -75,10 +76,11 @@ export const SCENE_FINGERS: IScene = scene(
       act("typeText", { keyboard: "keyboard", text: "room twelve" }, { anchor: "typing" }),
     ]),
     person("pia", "f2", -1, 0, 0, [
-      act("everydaySit", { seat: seat("piano-seat"), hold: 0.5 }),
+      act("everydaySit", { seat: seat("piano-seat"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.5 }),
       act("play", {
         instrument: { type: "keys", prop: "piano", travel: PIANO.dimensions.dip! },
         sides: ["right"],
+        duration: 1.7,
         notes: [
           { pitch: 60, time: 0.3, duration: 0.25, side: "right", digit: "indexTip" },
           { pitch: 62, time: 0.72, duration: 0.22, side: "right", digit: "middleTip" },
@@ -87,14 +89,18 @@ export const SCENE_FINGERS: IScene = scene(
       }, { anchor: "piano-phrase" }),
     ]),
     person("gui", "m1", 1, 0, 0, [
-      act("everydaySit", { seat: seat("guitar-seat"), hold: 0.5 }),
+      act("everydaySit", { seat: seat("guitar-seat"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.5 }),
       act("play", GUITAR, { anchor: "guitar-phrase" }),
     ]),
     person("wri", "f1", 3, 0, 0, [
-      act("pickUp", { prop: "pen", handle: "grip", hand: "right" }),
-      act("bring", { hands: { right: { prop: "pen", site: "face", target: {
-        type: "offset", of: PAPER, transform: { position: READY, rotation: { x: 1, y: 0, z: 0, w: 0 } },
-      } } } }),
+      act("pickUp", { prop: "pen", handle: "grip", hand: "right", lift: 0.06 }),
+      act("bring", {
+        width: 0.06,
+        hold: 0.2,
+        hands: { right: { prop: "pen", site: "face", target: {
+          type: "offset", of: PAPER, transform: { position: READY, rotation: { x: 1, y: 0, z: 0, w: 0 } },
+        } } },
+      }),
       act("write", {
         tool: "pen", tip: "face", side: "right", surface: PAPER, ready: READY,
         first: { x: -0.035, z: 0.025 },
@@ -105,15 +111,19 @@ export const SCENE_FINGERS: IScene = scene(
         lifted: { x: 0.007, y: 0.018, z: -0.018 }, approach: 0.2, lift: 0.25,
       }, { anchor: "written-mark" }),
       act("regrasp", { prop: "pen", side: "right", move: { type: "twist", axis: "grip", angle: 25 }, duration: 0.55 }, { anchor: "pen-turn" }),
-      act("putDown", { prop: "pen", to: { x: 2.78, y: BAR_TOP, z: 0.45 } }),
-      act("pickUp", { prop: "phone", handle: "grip", hand: "left" }),
-      act("bring", { hands: { left: { prop: "phone", site: "screen", target: {
-        type: "world",
-        transform: {
-          position: { x: 3.04, y: 1.22, z: 0.39 },
-          rotation: AutoMovieGeometryTransform.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: -1, y: 0, z: 0 }).rotation,
-        },
-      } } } }),
+      act("putDown", { type: "world", prop: "pen", hand: "right", to: { x: 2.78, y: BAR_TOP, z: 0.45 } }),
+      act("pickUp", { prop: "phone", handle: "grip", hand: "left", lift: 0.06 }),
+      act("bring", {
+        width: 0.08,
+        hold: 0.2,
+        hands: { left: { prop: "phone", site: "screen", target: {
+          type: "world",
+          transform: {
+            position: { x: 3.04, y: 1.22, z: 0.39 },
+            rotation: AutoMovieGeometryTransform.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: -1, y: 0, z: 0 }).rotation,
+          },
+        } } },
+      }),
       act("text", {
         held: { prop: "phone", screen: "screen", wrist: { position: { x: 0.088, y: 0.035, z: 0.063 }, rotation: IDENTITY } },
         taps: [tap(0.016, 0.016), tap(0.001, 0.021), tap(0.013, 0.031)],

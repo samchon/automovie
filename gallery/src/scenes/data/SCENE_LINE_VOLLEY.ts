@@ -1,5 +1,7 @@
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import { AutoMovieMotionHumanRifle } from "@automovie/motions";
 
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -45,6 +47,28 @@ function aimPoint(x: number): SceneBuild.PointTarget {
   return { kind: "point", at: { x, y: 1.45, z: 12 }, frame: "world" };
 }
 
+/** Aimed butt frame along the soldier's firing line downrange. */
+function rifleGoal(x: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "aimed",
+    at: { type: "site", site: "shoulderRight" },
+    toward: {
+      type: "world",
+      transform: { position: { x, y: 1.45, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+    roll: { type: "root" },
+  };
+}
+
+/** Recoil frame lifting slightly aft of the firing line. */
+function rifleRecoil(goal: IAutoMovieMotionFrameTarget): IAutoMovieMotionFrameTarget {
+  return {
+    type: "offset",
+    of: goal,
+    transform: { position: { x: 0, y: 0.02, z: -0.04 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
+
 /**
  * Line volley: an elite wing and a militia wing march forward in step to the
  * drum, take up their percussion rifles, halt, make ready, present and fire on
@@ -74,10 +98,10 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
   [
     person("officer", "m1", -4.4, 0.8, 0, [
       act("stand", { hold: 3.1 }),
-      act("gesture", { kind: "point", target: aimPoint(0), hold: 1.0 }, {
+      act("gesture", galleryGestureStroke({ kind: "point", target: aimPoint(0), hold: 1.0 }), {
         sync: { of: "officer", event: "makeReadyCaution" },
       }),
-      act("gesture", { kind: "wave", count: 1 }, {
+      act("gesture", galleryGestureStroke({ kind: "wave", count: 1 }), {
         sync: { of: "officer", event: "fire" },
       }),
     ]),
@@ -86,7 +110,7 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
     ]),
     ...SOLDIERS.map(({ subject, body, x, proficiency }): SceneBuild.Performer => {
       const rifle: string = `rifle-${subject}`;
-      const target: SceneBuild.PointTarget = aimPoint(x);
+      const goal: IAutoMovieMotionFrameTarget = rifleGoal(x);
       return person(
         subject,
         body,
@@ -104,17 +128,29 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
           }),
           act(
             "makeReady",
-            { rifle, hand: "right", target, hold: 0.4 },
+            { rifle, hand: "right", goal, yaw: -25, raise: 0.45, hold: 0.4 },
             { sync: { of: "officer", event: "makeReady", latency: "reaction" } },
           ),
           act(
             "presentRifle",
-            { rifle, hand: "right", target, hold: 0.5 },
+            { rifle, hand: "right", goal, yaw: -25, raise: 0.45, hold: 0.5 },
             { sync: { of: "officer", event: "present", latency: "reaction" } },
           ),
           act(
             "fireRifle",
-            { rifle, hand: "right", target, outcome: VOLLEY.misfires },
+            {
+              rifle,
+              hand: "right",
+              goal,
+              yaw: -25,
+              hold: 0.4,
+              press: 0.12,
+              rise: 0.08,
+              recover: 0.3,
+              recoil: rifleRecoil(goal),
+              outcome: VOLLEY.misfires,
+              misfire: { goal, recover: 0.35 },
+            },
             { sync: { of: "officer", event: "fire", latency: "reaction" } },
           ),
         ],

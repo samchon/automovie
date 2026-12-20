@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
@@ -7,9 +7,33 @@ import { SceneBuild } from "./SceneBuild";
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
 /** A world-space aiming mark downrange of a thrower's lane. */
-function mark(x: number, y: number, z: number): IAutoMovieMotionTarget {
-  return { kind: "point", frame: "world", at: { x, y, z } };
+function mark(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
 }
+
+/** Authored overarm release frame above the right shoulder. */
+const OVERARM_RELEASE: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "shoulderRight" },
+  axes: "heading",
+  x: { metres: -0.08 },
+  y: { shares: { forearm: 0.9 } },
+  z: { shares: { forearm: 0.7 } },
+};
+
+const OVERARM_SWING = {
+  start: "start",
+  point: OVERARM_RELEASE,
+  follow: { metres: 0.35 },
+  end: "end",
+} as const;
+
+const OVERARM_APPROACH = [
+  { name: "deliver", length: 0.45, fixed: true, event: false },
+] as const;
 
 /**
  * Each thrower stands in a 2.4 m lane facing +Z with their props staged on
@@ -52,50 +76,66 @@ export const SCENE_THROWING_WEAPONS: IScene = scene(
       act("pickUp", { prop: "javelin", handle: "grip", hand: "right", lift: 0 }),
       act("throwObject", {
         prop: "javelin",
-        style: "overarm",
-        angle: 32,
+        side: "right",
         attitude: { kind: "velocity" },
-        target: mark(LANES[0], 1.4, 8),
+        aim: { type: "angle", target: mark(LANES[0], 1.4, 8), elevation: 32 },
+        swing: OVERARM_SWING,
+        approach: OVERARM_APPROACH,
+        recover: 0.4,
       }),
       act("pickUp", { prop: "spear", handle: "shaft", hand: "right", lift: 0 }),
       act("throwObject", {
         prop: "spear",
-        style: "overarm",
-        angle: 28,
+        side: "right",
         attitude: { kind: "velocity" },
-        target: mark(LANES[0], 1.4, 7),
+        aim: { type: "angle", target: mark(LANES[0], 1.4, 7), elevation: 28 },
+        swing: OVERARM_SWING,
+        approach: OVERARM_APPROACH,
+        recover: 0.4,
       }),
     ]),
     person("t2", "f1", LANES[1], 0, 0, [
       act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
       act("throwObject", {
         prop: "knife",
-        style: "overarm",
+        side: "right",
         attitude: { kind: "turns" },
-        target: mark(LANES[1], 1.4, 4.5),
+        aim: { type: "angle", target: mark(LANES[1], 1.4, 4.5), elevation: 18 },
+        swing: OVERARM_SWING,
+        approach: OVERARM_APPROACH,
+        recover: 0.4,
       }),
       act("pickUp", { prop: "grenade", handle: "body", hand: "right", lift: 0 }),
       act("throwObject", {
         prop: "grenade",
-        style: "overarm",
-        target: mark(LANES[1], 1.0, 6),
+        side: "right",
+        aim: { type: "angle", target: mark(LANES[1], 1.0, 6), elevation: 35 },
+        swing: OVERARM_SWING,
+        approach: OVERARM_APPROACH,
+        recover: 0.4,
       }),
     ]),
     person("t3", "m2", LANES[2], 0, 0, [
       act("pickUp", { prop: "stone", handle: "body", hand: "right", lift: 0 }),
       act("throwObject", {
         prop: "stone",
-        style: "overarm",
-        target: mark(LANES[2], 1.2, 6),
+        side: "right",
+        aim: { type: "angle", target: mark(LANES[2], 1.2, 6), elevation: 28 },
+        swing: OVERARM_SWING,
+        approach: OVERARM_APPROACH,
+        recover: 0.4,
       }),
     ]),
     person("t4", "f2", LANES[3], 0, 0, [
       act("pickUp", { prop: "sling", handle: "grip", hand: "right", lift: 0 }),
       act("throwObject", {
         prop: "slingStone",
-        style: "overarm",
-        implement: { prop: "sling", point: "pouch" },
-        target: mark(LANES[3], 1.4, 8),
+        side: "right",
+        from: { prop: "sling", point: "pouch" },
+        aim: { type: "angle", target: mark(LANES[3], 1.4, 8), elevation: 24 },
+        swing: OVERARM_SWING,
+        approach: OVERARM_APPROACH,
+        recover: 0.4,
       }),
     ]),
   ],

@@ -1,14 +1,20 @@
+import type { IAutoMovieMotionFrameTargetAimed } from "@automovie/interface";
+
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
 
-/** Target point at the archery butt broadside of the rider's canter track, world metres. */
-const TARGET_POINT: SceneBuild.PointTarget = {
-  kind: "point",
-  at: { x: 24, y: 1.5, z: 12 },
-  frame: "world",
+/** Aim line from the drawing eye to the archery butt broadside of the rider's canter track. */
+const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
+  type: "aimed",
+  at: { type: "site", site: "eyeRight" },
+  toward: {
+    type: "world",
+    transform: { position: { x: 24, y: 1.5, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  },
+  roll: { type: "root" },
 };
 
 /** Horse canter route starting once the rider is seated in the saddle. */
@@ -42,7 +48,11 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
   [
     person("archer", "f1", 0.6, -0.2, 0, [
       act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0 }),
-      act("sitCarried", { seat: seat("horse") }, { anchor: "ma-mount" }),
+      act(
+        "sitCarried",
+        { seat: seat("horse"), descent: 0.6, forward: 0.4, settle: 0.4, hold: 0.5 },
+        { anchor: "ma-mount" },
+      ),
       act(
         "rideSeated",
         { on: "horse", duration: 10.5 },
@@ -64,7 +74,8 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
             act("drawBow", {
               bow: "bow",
               hand: "right",
-              target: TARGET_POINT,
+              line: AIM_LINE,
+              raise: 0.5,
               draw: 0.9,
               hold: 0.4,
             }),
@@ -73,8 +84,9 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
               arrow: "arrow",
               hand: "right",
               speed: 52,
-              target: TARGET_POINT,
+              line: AIM_LINE,
               delay: 0.1,
+              release: 0.08,
               followThrough: 0.35,
             }),
           ],
