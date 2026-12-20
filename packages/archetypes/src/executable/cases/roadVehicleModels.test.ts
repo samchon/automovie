@@ -97,6 +97,28 @@ describe("a car", (): void => {
       );
   });
 
+  test("keeps all four hubs upright at rest and turns them with the tyres", (): void => {
+    for (const kind of AutoMovieArchetypeCar.KINDS) {
+      const car = build({ kind });
+      const scene = requireArchetypeFixture(compiler.model.product(car, { type: "scene" }));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["pose"], sites: [] }));
+      const rolled = requireArchetypeFixture(reader.read({
+        type: "pose",
+        state: { frontLeftSpin: [90], frontRightSpin: [90], rearLeftSpin: [90], rearRightSpin: [90] },
+      }));
+      for (const end of ["front", "rear"])
+        for (const side of ["left", "right"]) {
+          const id = `hub-${end}-${side}`;
+          const index = scene.parts.findIndex((part) => part.id === id);
+          assert.ok(index >= 0, id);
+          const rest = scene.parts[index]!.transform!.rotation;
+          near(Math.abs(rest.w), 1, `${kind} ${id} rest`);
+          const { x, y, z, w } = rolled.parts[index]!.transform!.rotation;
+          near(2 * (y * z + w * x), 1, `${kind} ${id} rolled Y along Z`);
+        }
+    }
+  });
+
   test("steers by Ackermann through its wheel and rolls four road wheels", (): void => {
     for (const kind of AutoMovieArchetypeCar.KINDS) {
       const car = build({ kind }, 7);
