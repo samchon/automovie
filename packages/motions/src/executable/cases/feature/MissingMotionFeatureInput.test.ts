@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
+import { householdFeatures } from "./householdFeatures";
 import { throwFeatures } from "./throwFeatures";
 
 test("absent chest-pass staging fails before any attempt to play the catch", () => {
@@ -17,6 +18,30 @@ test("absent chest-pass staging fails before any attempt to play the catch", () 
       assert.equal(capture.verdicts?.[0]?.name, "missing authored input");
       assert.equal(capture.verdicts?.[0]?.passed, false);
       assert.match(capture.verdicts![0]!.detail, /palm marks/);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("household discovery keeps every action when equipment and lifts are missing", () => {
+  const rows = householdFeatures();
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [action, item] of [
+      ["load-laundry", "cloth"],
+      ["wash-dish", "sponge"],
+      ["chop-on-board", "knife"],
+      ["use-inhaler", "inhaler"],
+      ["take-medicine", "cup"],
+    ] as const) {
+      const row = rows.find((feature) => feature.name === `household-${action}`);
+      assert.ok(row, action);
+      const verdict = checkMotionFeatureCase(compiler, row).verdicts?.[0];
+      assert.ok(verdict);
+      assert.equal(verdict.name, "missing authored input");
+      assert.equal(verdict.passed, false);
+      assert.ok(verdict.detail.endsWith(`Missing ${item} physical declaration and pickup lift.`));
     }
   } finally {
     compiler.close();
