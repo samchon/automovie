@@ -110,7 +110,7 @@ export function prepareGltfAsset(
         ]);
       }
     } else {
-      prepareGltfScene(asset, request, scene, outcomes, errors);
+      prepareGltfScene(asset, request, scene, outcomes, errors, catalog.compiler().film);
       for (const node of scene.nodes)
         place(models.get(node.model)!, node.transform, null, ["scene", scene.id, "placement", node.id]);
     }

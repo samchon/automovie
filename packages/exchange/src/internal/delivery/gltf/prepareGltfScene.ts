@@ -1,4 +1,4 @@
-import { AutoMovieCoreProjection } from "@automovie/core";
+import type { IAutoMovieCompilerFilm } from "@automovie/compiler";
 import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
@@ -32,28 +32,16 @@ export function prepareGltfScene(
   scene: IAutoMovieSceneDisplay,
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
+  film: IAutoMovieCompilerFilm,
 ): void {
   const file: string = `scene.${request.target.format}`;
   const aspect: number | undefined = request.aspectRatio;
   if (request.crop) {
-    try {
-      if (!AutoMovieCoreProjection.deliveryCropNdc(request.crop).whole) {
-        const { left, top, right, bottom } = request.crop;
-        asset.crop = { left, top, right, bottom };
-      }
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      errors.push(
-        exportError(
-          "binding",
-          "crop",
-          scene.id,
-          "A normalized display window",
-          error.message,
-          "Provide the ordered edges of a nonempty window.",
-        ),
-      );
-    }
+    const result: ReturnType<IAutoMovieCompilerFilm["crop"]> = film.crop(request.crop);
+    if (!result.success) {
+      for (const finding of result.errors)
+        errors.push(exportError("binding", "crop", scene.id, finding.expected, finding.reason, finding.fix));
+    } else if (!result.value.whole) asset.crop = { ...result.value.crop };
     if (asset.crop) omit("crop", ["scene", scene.id, "crop"],
       "Standard glTF displays the full projection. Apply the display crop separately.");
   }

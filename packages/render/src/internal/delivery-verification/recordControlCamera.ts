@@ -1,4 +1,4 @@
-import { AutoMovieCoreProjection } from "@automovie/core";
+import { AutoMovieCompiler, type IAutoMovieCompilerFilm } from "@automovie/compiler";
 import type {
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnFilmCameras,
@@ -17,28 +17,30 @@ export function recordControlCamera(
 ): IAutoMovieControlRecordCamera {
   if (cameras === undefined)
     throw new Error(`Control frame ${index} reports no film camera`);
-  return {
-    index,
-    seconds,
-    guide: source(cameras.shown),
-    film: cameras.layers.map(
-      (
-        layer: IAutoMovieDrawnFilmCameras.ILayer,
-      ): IAutoMovieControlRecordCamera.ILayer => ({
-        ...source(layer),
-        weight: layer.weight,
-      }),
-    ),
-  };
-}
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    return {
+      index,
+      seconds,
+      guide: source(cameras.shown),
+      film: cameras.layers.map(
+        (layer: IAutoMovieDrawnFilmCameras.ILayer): IAutoMovieControlRecordCamera.ILayer => ({
+          ...source(layer),
+          weight: layer.weight,
+        }),
+      ),
+    };
+  } finally {
+    compiler.close();
+  }
 
-function source(
-  drawn: IAutoMovieDrawnFilmCameras.ISource,
-): IAutoMovieControlRecordCamera.ISource {
-  return {
-    entry: drawn.entry,
-    shot: drawn.shot,
-    time: drawn.time,
-    camera: AutoMovieCoreProjection.readPinholeCamera(drawn.projection),
-  };
+  function source(drawn: IAutoMovieDrawnFilmCameras.ISource): IAutoMovieControlRecordCamera.ISource {
+    const result: ReturnType<IAutoMovieCompilerFilm["pinhole"]> =
+      compiler.film.pinhole(drawn.projection);
+    if (!result.success)
+      throw new Error(result.errors.map((finding) => finding.reason).join(" "), {
+        cause: result.errors,
+      });
+    return { entry: drawn.entry, shot: drawn.shot, time: drawn.time, camera: result.value };
+  }
 }
