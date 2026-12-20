@@ -7,13 +7,13 @@ import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
 
 /** Height, half breadth and half depth of the trunk, whose ends nearly close. */
 const TRUNK: readonly (readonly [number, number, number])[] = [
-  [0.84, 0.02, 0.02], [0.85, 0.13, 0.08], [0.9, 0.15, 0.095], [1.08, 0.115, 0.075],
-  [1.22, 0.155, 0.115], [1.36, 0.125, 0.08], [1.42, 0.06, 0.055], [1.47, 0.05, 0.05],
+  [0.81, 0.04, 0.02], [0.85, 0.13, 0.08], [0.9, 0.15, 0.095], [1.08, 0.115, 0.075],
+  [1.22, 0.155, 0.115], [1.31, 0.125, 0.08], [1.36, 0.19, 0.08], [1.42, 0.06, 0.055], [1.47, 0.05, 0.05],
   [1.55, 0.07, 0.07], [1.63, 0.06, 0.06], [1.64, 0.01, 0.01],
 ];
 
 /** Top and foot of a leg with its radius and its distance from the midline there. */
-const LEG = { top: [0.86, 0.07, 0.085], foot: [0.075, 0.035, 0.125] } as const;
+const LEG = { top: [0.81, 0.07, 0.085], foot: [0.075, 0.035, 0.125] } as const;
 
 /**
  * Give the tube rig a surface that garments can be measured on and worn by: a
@@ -29,7 +29,7 @@ export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
     const y: number = positions[i + 1]!;
     const side: number = owner.endsWith(".mirror") ? -1 : 1;
     if (owner === "trunk") {
-      const level: number = 1.64 - (1.64 - y) * (1.64 - 0.84) / (1.64 - 0.86);
+      const level: number = 1.64 - (1.64 - y) * (1.64 - LEG.top[0]) / (1.64 - 0.86);
       const above: number = Math.max(1, TRUNK.findIndex(([height]) => height >= level));
       const [low, high] = [TRUNK[above - 1]!, TRUNK[above]!];
       const share: number = (level - low[0]) / (high[0] - low[0]);
@@ -37,6 +37,10 @@ export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
       positions[i]! *= (low[2] + share * (high[2] - low[2])) / radius;
       positions[i + 1] = level;
       positions[i + 2]! *= (low[1] + share * (high[1] - low[1])) / radius;
+    } else if (/^(?:root\.)?arm(?:\.mirror)?$/u.test(owner) && y > 1.22) {
+      // The synthetic sleeves end at the armpit. Only the common shoulder
+      // section continues over both arm joints, as on the measured torso.
+      positions[i + 1] = 1.22 + (y - 1.22) * (1.31 - 1.22) / (1.41 - 1.22);
     } else if (/^(?:band\.)?leg(?:\.mirror)?$/u.test(owner)) {
       // Preserve the ring that both parts share.
       const phase: number = coordinates[i + 2]!;

@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
+import { UNDERWEAR_COVERAGE } from "../../internal/underwear/UNDERWEAR_COVERAGE";
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
@@ -102,6 +103,9 @@ export namespace AutoMovieArchetypeUnderwear {
      */
     readonly spacing?: number;
   }
+
+  /** Both regions required to show an opaque sports set in a capture. */
+  export const COVERAGE: IAutoMovieGarmentStretchSet["coverage"] = UNDERWEAR_COVERAGE;
 
   /** The sports set worn when no underwear is chosen. */
   export const SPORTS: Readonly<IAutoMovieHumanUnderwear> = {

@@ -503,9 +503,29 @@ test.each([
   },
 );
 
+test("an open pelvis refuses measurement and releases the previous layers", () => {
+  const subject = figure(prepareHumanSkinTube(false).skin);
+  const record = blank();
+  const before = capture(subject.instance);
+  try {
+    assert.throws(() => buildHumanDressedMatrix(
+      scene(subject, () => assert.fail("The caller owns the instance after failed measurement.")),
+      subject.centre, subject.size, mounts(record, subject.root),
+    ), /Cannot measure the wearer/u);
+    assert.equal(subject.root.visible, false);
+    assert.deepEqual(record.disposed, ["lashes", "appearance", "paint"]);
+    assert.deepEqual(record.updates, []);
+    restored(subject.instance, before);
+  } finally {
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
+});
+
 test("a wearer the garment cannot cover stays hidden after its refused refit and releases the dressing", async (): Promise<void> => {
-  // The plain tube's open pelvis fails the garment's coverage witnesses.
-  const subject: IFigure = figure(prepareHumanSkinTube(false).skin);
+  // A plain open tube is already refused during measurement. Use a
+  // measurable rest shape and expose a pelvic ridge only after mounting.
+  const subject: IFigure = figure(wearer());
   const { instance, root }: IFigure = subject;
   const record: IRecord = blank();
   const before: ITemplateState = capture(instance);
@@ -515,6 +535,18 @@ test("a wearer the garment cannot cover stays hidden after its refused refit and
     matrix = buildHumanDressedMatrix(
       scene(subject, (): void => { released = true; }), subject.centre, subject.size, mounts(record, root),
     );
+    const body = instance.model.parts.get("body");
+    assert.ok(body instanceof THREE.SkinnedMesh);
+    for (const part of [body, ...body.children]) {
+      if (!(part instanceof THREE.SkinnedMesh)) continue;
+      const read = part.getVertexPosition.bind(part);
+      part.getVertexPosition = (index: number, target: THREE.Vector3): THREE.Vector3 => {
+        read(index, target);
+        if (target.y > 0.91 && target.y < 0.95 && Math.abs(target.z) < 0.01 && target.x > 0)
+          target.x += 0.1;
+        return target;
+      };
+    }
     await assert.rejects(matrix.seek(0), (error: unknown): boolean => {
       assert.ok(error instanceof Error);
       assert.match(error.message, /Garment coverage failed/u);

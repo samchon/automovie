@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFinding,
@@ -23,7 +24,7 @@ export function fitHumanUnderwear(
   const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, underwear);
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const fit = compiler.model.product(dressing, { type: "fit" });
+    const fit = compiler.model.product({ ...dressing, coverage: AutoMovieArchetypeUnderwear.COVERAGE }, { type: "fit" });
     if (!fit.success)
       throw new Error(`Cannot fit the sports set: ${fit.errors.map((error: IAutoMovieCompilerFinding): string =>
         `${error.path}: ${error.reason}`).join(" ")}`, { cause: fit.errors });

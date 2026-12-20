@@ -21,6 +21,13 @@ export function declareHumanUnderwear(
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(skin);
   if (!binding.success)
     throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
+  const { neutral } = binding.value;
+  const vertices: number[] = [];
+  if (neutral.accepts) {
+    for (let vertex = 0; vertex < neutral.positions.length / 3; ++vertex)
+      if (neutral.accepts(vertex)) vertices.push(vertex);
+    if (!vertices.length) throw new Error("Missing garment surface.");
+  }
   const taken: ReturnType<typeof binding.value.measure> = binding.value.measure();
   if (!taken.success)
     throw new Error(`Cannot measure the wearer: ${taken.errors.map(({ path, reason }) =>
@@ -38,10 +45,6 @@ export function declareHumanUnderwear(
   if (posed && !posed.success)
     throw new Error("Invalid fitting stance.", { cause: posed.errors });
   const { accepts, ...surface } = posed?.value ?? binding.value.neutral;
-  const vertices: number[] = [];
-  if (accepts)
-    for (let vertex: number = 0; vertex < surface.positions.length / 3; ++vertex)
-      if (accepts(vertex)) vertices.push(vertex);
   return {
     type: "dressing", id: "underwear", location,
     wearer: { type: "surface", ...surface, sections: { waist }, ...(accepts ? { vertices } : {}) },
