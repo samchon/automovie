@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieShotEventContract } from "../production";
 import type { IAutoMovieScene } from "../scene";
+import type { IAutoMovieEditorialMarker } from "./IAutoMovieEditorialMarker";
 import type {
   IAutoMovieShotBound,
   IAutoMovieShotClearance,
@@ -29,6 +30,8 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly subjects: readonly IAutoMovieShotRegion[];
   /** Source events before trimming, scaling and placing repeated occurrences. */
   readonly events?: readonly IAutoMovieShot.IEvent[];
+  /** Named source points and ranges in shot-local seconds, before trimming. */
+  readonly editorialMarkers?: readonly IAutoMovieEditorialMarker[];
   readonly placement: IAutoMovieShotPlacement;
   readonly solve: IAutoMovieShotSolve;
   readonly lens: IAutoMovieShotLens;

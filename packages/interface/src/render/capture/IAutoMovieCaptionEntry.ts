@@ -17,8 +17,8 @@ export interface IAutoMovieCaptionEntry {
   /** One past the last output frame of the span, exclusive. */
   frameEnd: number;
 
-  /** Id of the beat whose shot is live across the span. */
-  beat: string;
+  /** Live beat id. A gap has null beat, caption and slug. */
+  beat: string | null;
 
   /**
    * The beat node's shot caption, or null when the script has no tree or the

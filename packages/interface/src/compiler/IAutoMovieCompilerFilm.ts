@@ -3,6 +3,7 @@ import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
+  IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerVerdict,
@@ -21,15 +22,18 @@ import type {
   IAutoMovieMotionTakeProvenance,
   IAutoMoviePerformanceReader,
   IAutoMoviePinholeCamera,
+  IAutoMoviePlaybackEditorialMarker,
   IAutoMoviePoseKeypoint,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
   IAutoMovieProductionSoundEvent,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
+  IAutoMovieSequenceRenderTransitionSpan,
   IAutoMovieShot,
   IAutoMovieShotReader,
   IAutoMovieResult,
+  IAutoMovieTransition,
 } from "..";
 
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
@@ -48,6 +52,11 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
+
+  /** Classify continuity on a retained edit, including intervening cuts and source breaks. */
+  boundary(
+    request: IAutoMovieClassifyPlaybackBoundary.IProps,
+  ): IAutoMovieClassifyPlaybackBoundary.IResult;
 
   /** Resolve the complete gate when omitted. Refuse reversed or out-of-gate edges. */
   crop(
@@ -298,6 +307,10 @@ export declare namespace IAutoMovieCompilerFilm {
 
   export interface ISchedule {
     readonly rate: IAutoMovieProductionFrameRate;
+    /** Ordered transition spans on the output clock. */
+    readonly transitionSpans: readonly IAutoMovieSequenceRenderTransitionSpan[];
+    /** One record per retained marker play, including repeated occurrences. */
+    readonly editorialMarkers: readonly IAutoMoviePlaybackEditorialMarker[];
     /** Encoded frames only, in presentation order. */
     readonly frames: readonly IAutoMovieCompilerFilm.IFrame[];
     /** Exact production end for presenting the closing limit. */
@@ -313,10 +326,28 @@ export declare namespace IAutoMovieCompilerFilm {
      */
     readonly index: number;
     readonly productionSecond: number;
+    /** Central play and dominant picture entry ids. Both are null in a gap. */
+    readonly live: string | null;
+    /** Resolve a tie in favor of the live entry. */
+    readonly shown: string | null;
+    /** Present exactly when two plays overlap. */
+    readonly transition: IAutoMovieCompilerFilm.ITransition | null;
     /** One gap or play, or two plays in outgoing and incoming order. */
     readonly entries: readonly [string] | readonly [string, string];
     /** Source times per play. Empty for a gap. */
     readonly sources: readonly IAutoMovieCompilerFilm.ISource[];
+  }
+
+  /** Position of an encoded frame inside a transition. */
+  export interface ITransition {
+    readonly kind: IAutoMovieTransition["kind"];
+    /**
+     * Elapsed fraction of the overlap, independent of the picture weights.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
+    readonly progress: number;
   }
 
   export interface ISource {

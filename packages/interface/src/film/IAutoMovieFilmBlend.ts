@@ -7,6 +7,9 @@ export interface IAutoMovieFilmBlend {
   readonly kind: IAutoMovieTransition["kind"];
   readonly outgoing: IAutoMovieFilmLayer;
   readonly incoming: IAutoMovieFilmLayer;
-  /** Linear picture weights resolved by the compiler, in layer order. */
+  /**
+   * Linear picture weights in layer order. The remainder is black for a
+   * fade, whose midpoint has two zero weights.
+   */
   readonly weights: readonly [outgoing: number, incoming: number];
 }

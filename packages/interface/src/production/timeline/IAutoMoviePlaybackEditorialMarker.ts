@@ -2,7 +2,7 @@ import type { IAutoMovieEditorialMarker } from "../../cinematics/IAutoMovieEdito
 
 /** One retained play of a shot editorial marker on the sequence clock. */
 export interface IAutoMoviePlaybackEditorialMarker extends IAutoMovieEditorialMarker {
-  /** Zero-based index in `sequence.shots`. */
+  /** Zero-based index in the retained layout, including gaps. */
   entry: number;
 
   /** Id of the shot owning the source marker. */

@@ -1,7 +1,6 @@
-import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMoviePlaybackTimeline } from "./IAutoMoviePlaybackTimeline";
+import type { IAutoMovieProductionReader } from "../../film/IAutoMovieProductionReader";
 
 /**
  * The edit relation between two output instants of one cut, with each instant's
@@ -13,11 +12,8 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    * deliberate breaks.
    */
   export interface IProps {
-    /** The cut the layout was built from, already admitted by `cutSequence`. */
-    readonly sequence: IAutoMovieSequenceDisplay;
-
-    /** The layout of `sequence` from `sequenceTimeline`. */
-    readonly timeline: IAutoMoviePlaybackTimeline;
+    /** Retained edit. A gap at an endpoint has no shot clock and refuses. */
+    readonly production: IAutoMovieProductionReader;
 
     /** Earlier output second. */
     readonly before: number;
@@ -44,7 +40,7 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
 
   /** One instant on the live shot's clock. */
   export interface IEndpoint {
-    /** Index of the live entry in `sequence.shots`. */
+    /** Index of the live entry in the retained layout, including gaps. */
     readonly entry: number;
 
     /** Id of the live shot. */

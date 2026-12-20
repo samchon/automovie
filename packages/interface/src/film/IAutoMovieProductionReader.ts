@@ -1,3 +1,4 @@
+import type { IAutoMovieSequenceDisplay } from "../cinematics";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -22,10 +23,22 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   /** The retained edit remains distinct from a lookup by its sequence id. */
   readonly type: "production";
   readonly sequenceId: string;
+  /** Retained occurrence order and active spans. Entry indices include gaps. */
+  readonly layout: IAutoMovieSequenceDisplay;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
   /** Address an encoded frame by integer index without a seconds round trip. */
   frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Sample the selected play for a shutter exposure, independently of the live cut.
+   *
+   * Hold the opening right limit before the active span and the closing left
+   * limit at or after its end. Refuse gaps, unknown plays and nonfinite times.
+   */
+  layer(
+    entryId: string,
+    productionSecond: number,
+  ): IAutoMovieResult<IAutoMovieFilmLayer, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Present an exact limit.
    *
@@ -42,6 +55,10 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
 export namespace IAutoMovieProductionReader {
   export interface IFrame {
     readonly productionSecond: number;
+    /** Entry owning this instant on the central edit, null in a gap. */
+    readonly live: string | null;
+    /** Entry with the greatest picture weight, live on ties and null in a gap. */
+    readonly shown: string | null;
     readonly picture: IAutoMovieFilmLayer | IAutoMovieFilmBlend | IAutoMovieFilmFiller;
   }
 }

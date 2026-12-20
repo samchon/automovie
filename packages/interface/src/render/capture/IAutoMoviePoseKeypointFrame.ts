@@ -19,9 +19,10 @@ export interface IAutoMoviePoseKeypointFrame {
 
   /**
    * Id of the beat whose shot is live on this frame: the shot id without its
-   * `shot:` prefix, or the shot id itself when it has none.
+   * `shot:` prefix, or the shot id itself when it has none. A gap has a null
+   * beat and an empty actor list.
    */
-  beat: string;
+  beat: string | null;
 
   /** Every resolvable performing actor's keypoints on this frame, possibly none. */
   actors: IAutoMoviePoseKeypointActor[];

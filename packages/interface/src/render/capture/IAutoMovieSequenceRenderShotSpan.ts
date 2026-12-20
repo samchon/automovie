@@ -1,8 +1,8 @@
-import type { IAutoMovieTrim } from "../../cinematics/IAutoMovieTrim";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
 
 /** A shot entry resolved onto the sequence output clock. */
 export interface IAutoMovieSequenceRenderShotSpan {
-  /** Index into `sequence.shots`. */
+  /** Index into the retained layout, including gaps. */
   entry: number;
 
   /** Shot id played by this entry. */
@@ -23,8 +23,8 @@ export interface IAutoMovieSequenceRenderShotSpan {
   /** Source shot-local second where playback begins. */
   offset: number;
 
-  /** Trim copied from the sequence entry. */
-  trim: IAutoMovieTrim | null;
+  /** Resolved visible source interval, including any transition handles. */
+  trim: IAutoMovieSequenceDisplay.IRange | null;
 
   /** Source seconds per output second. Absent at the default 1× rate. */
   playbackRate?: number;
