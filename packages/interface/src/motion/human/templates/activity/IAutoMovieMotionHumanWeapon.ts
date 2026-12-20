@@ -109,6 +109,14 @@ export namespace IAutoMovieMotionHumanWeapon {
     outcome: IOutcome;
 
     /**
+     * Allow the meeting parry to carry the held blade aside while its
+     * wielder keeps the grip. Requires a held effector, a choreographed
+     * `land` at the parry, explicit zero `follow` and no return `end`.
+     * The stopped strike alone gives no such permission.
+     */
+    taken?: true;
+
+    /**
      * The effector's peak speed, metres per second, from a novice to an elite
      * on the `speed` axis. A limb strike needs it or `speed`; a head strike
      * reads neither.

@@ -1,6 +1,10 @@
 import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
 
-/** Whether the other action lets the parry that meets it take its blade. */
+/**
+ * Read the explicit `taken` permission of the named action's unique blade
+ * strike. Refuse an absent or ambiguous attack. The parry must still meet
+ * that blade before it can carry it aside.
+ */
 export interface IAutoMovieMotionHumanAgainstTakes {
   readonly type: "takes";
 
