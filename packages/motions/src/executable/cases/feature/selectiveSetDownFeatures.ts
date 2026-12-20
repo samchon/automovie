@@ -1,37 +1,36 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
-
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieBody,
+  IAutoMovieMotionPerformance,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
+import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+
+export interface ISelectiveSetDownStage {
+  table?: Omit<Extract<AutoMovieArchetypeTable.IParams, { kind: "dining" }>, "location" | "kind" | "id"> & {
+    seed?: number;
+  };
+  block?: IAutoMovieBody;
+}
 
 /**
  * One hand gathers two small blocks from a table, rests only the selected one on
  * the mark and keeps the other.
  */
-export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
-  const table = AutoMovieArchetypeTable.create({ location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 17, column: 50 }, kind: "dining" });
-  const top: number = table.affordances.find((a) => a.id === "top")!.frame
-    .translation.y;
-  // Just ahead of the right hand.
-  const z: number = 0.45;
-  const selected: IAutoMovieMotionHumanProp = block("selected", {
-    x: -0.2,
-    y: top,
-    z,
-  });
-  const retained: IAutoMovieMotionHumanProp = block("retained", {
-    x: -0.3,
-    y: top,
-    z,
-  });
+export function selectiveSetDownFeatures(
+  stage: ISelectiveSetDownStage = {},
+): readonly IMotionFeatureCase[] {
   const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
     id: "selectiveSetDown/sort",
-    location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 34, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 33, column: 5 },
     performer: "a",
     hand: "right",
     selected: { prop: "selected", grip: "grip" },
@@ -54,19 +53,39 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "handling-selective-set-down",
-      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 57, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 56, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [
-        AutoMovieMotionHumanObject.prop({
-          id: "table",
-          location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 62, column: 11 },
-          subject: table,
-          frame: { position: { x: -0.4, y: 0, z: 0.7 }, rotation: AutoMovieGeometryQuaternion.identity() },
-          fixed: true,
-        }),
-        selected,
-        retained,
-      ],
+      get placement(): NonNullable<IMotionFeatureCase["placement"]> {
+        const blockBody = need(stage.block, "Selective set-down needs a measured block body.");
+        const { seed, ...tableParams } = need(
+          stage.table,
+          "Selective set-down needs dining table mass and optional dimensions.",
+        );
+        const location = { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 64, column: 9 };
+        const table = AutoMovieArchetypeTable.create(
+          { ...tableParams, kind: "dining", id: "table", location },
+          seed,
+        );
+        // Just ahead of the right hand.
+        const z = 0.45;
+        return {
+          model: table,
+          site: "top",
+          place: (top) => ({
+            props: [
+              AutoMovieMotionHumanObject.prop({
+                id: "table",
+                location,
+                subject: table,
+                frame: { position: { x: -0.4, y: 0, z: 0.7 }, rotation: IDENTITY },
+                fixed: true,
+              }),
+              block("selected", { x: -0.2, y: top.y, z }, blockBody),
+              block("retained", { x: -0.3, y: top.y, z }, blockBody),
+            ],
+          }),
+        };
+      },
       composition: staged,
       promises: [
         {
@@ -112,13 +131,31 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
 function block(
   subject: string,
   at: { x: number; y: number; z: number },
-): IAutoMovieMotionHumanProp {
+  body: IAutoMovieBody,
+): IAutoMovieMotionPerformance.IProp {
   const size = { x: 0.03, y: 0.02, z: 0.03 };
-  return {
+  return rigidCaptureProp(
+    {
+      id: subject,
+      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 138, column: 7 },
+      frame: { position: at, rotation: IDENTITY },
+      points: {},
+    },
     subject,
-    frame: { position: at, rotation: AutoMovieGeometryQuaternion.identity() },
-    points: {},
-    affordances: [
+    body,
+    [
+      {
+        id: "body",
+        material: "wood",
+        transform: {
+          position: { x: 0, y: size.y / 2, z: 0 },
+          rotation: IDENTITY,
+        },
+        kind: "box",
+        halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
+      },
+    ],
+    [
       toolCaseContact(
         "grip",
         "handle",
@@ -128,17 +165,7 @@ function block(
         { grip: "precision", aperture: size.x, length: size.z },
       ),
     ],
-    shapes: [
-      {
-        id: "body",
-        material: "wood",
-        transform: {
-          position: { x: 0, y: size.y / 2, z: 0 },
-          rotation: AutoMovieGeometryQuaternion.identity(),
-        },
-        kind: "box",
-        halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
-      },
-    ],
-  };
+  );
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

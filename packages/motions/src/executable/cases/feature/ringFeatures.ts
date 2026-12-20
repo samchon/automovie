@@ -1,45 +1,55 @@
 import { AutoMovieArchetypeFingerRing } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+export interface IRingStage {
+  ring?: Omit<AutoMovieArchetypeFingerRing.IParams, "location" | "id"> & { seed?: number };
+}
 
 /**
  * A held ring is slid onto the ring finger of a partner's presented left hand
  * and stays on that finger.
  */
-export function ringFeatures(): readonly IMotionFeatureCase[] {
+export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "dress-slip-ring",
-      location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 18, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 23, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
       ],
-      props: [
-        {
-          ...AutoMovieMotionHumanObject.prop({
-            id: "ring",
-            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 27, column: 13 },
-            subject: requireArchetypeFixture(AutoMovieArchetypeFingerRing.create()),
-            frame: { position: { x: 0, y: 1, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
-          }),
-          held: { subject: "a", side: "right", site: "hold" },
-        },
-      ],
+      get props() {
+        const spec = need(stage.ring, "Slipping a ring needs wire diameter, mass and optional circumference.");
+        const { seed, ...rest } = spec;
+        const location = { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 31, column: 9 };
+        return [
+          {
+            ...AutoMovieMotionHumanObject.prop({
+              id: "ring",
+              location,
+              subject: AutoMovieArchetypeFingerRing.create({ ...rest, id: "ring", location }, seed),
+              frame: { position: { x: 0, y: 1, z: 0.2 }, rotation: IDENTITY },
+            }),
+            held: { subject: "a", side: "right", site: "hold" },
+          },
+        ];
+      },
       composition: [
         AutoMovieMotionHumanChain.subject("b").play({
           id: "present",
-          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 37, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 46, column: 11 },
           ...AutoMovieMotionHumanWardrobe.presentHand({ hold: 6 }),
         }),
         AutoMovieMotionHumanChain.subject("a").play({
           id: "slip",
-          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 42, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 51, column: 11 },
           ...AutoMovieMotionHumanWardrobe.slipRing({ prop: "ring", partner: "b" }),
         }),
       ],
@@ -64,3 +74,5 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
     },
   ];
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

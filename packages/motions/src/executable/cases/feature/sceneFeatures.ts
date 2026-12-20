@@ -1,29 +1,34 @@
-import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionHumanScene,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+export interface ISceneStage {
+  cup?: IAutoMovieModelDeclaration;
+}
 
 /**
  * A listener answers a speaker with the response the scene asked for, and a
  * look back from planted feet reaches its target without moving them.
  */
-export function sceneFeatures(): readonly IMotionFeatureCase[] {
+export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "scene-respond-look",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 26, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 31, column: 7 },
       performers: [LISTENER, SPEAKER],
       composition: addressed({ type: "look" }),
       promises: [
@@ -36,7 +41,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "scene-respond-still",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 39, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 44, column: 7 },
       performers: [LISTENER, SPEAKER],
       composition: addressed({ type: "still", hold: 1 }),
       promises: [
@@ -54,18 +59,18 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     {
       // The mug is set down 0.2 m to the side and the hand lets it go.
       name: "scene-clear-mug",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 57, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 62, column: 7 },
       performers: [LISTENER],
-      props: [
-        AutoMovieMotionHumanObject.prop({
-          id: "cup",
-          location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 62, column: 11 },
-          subject: requireArchetypeFixture(
-            AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
-          ),
-          frame: { position: TAKEN, rotation: AutoMovieGeometryQuaternion.identity() },
-        }),
-      ],
+      get props() {
+        return [
+          AutoMovieMotionHumanObject.prop({
+            id: "cup",
+            location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 68, column: 13 },
+            subject: need(stage.cup, "Clearing a mug needs a cup model declaration with a handle site."),
+            frame: { position: TAKEN, rotation: IDENTITY },
+          }),
+        ];
+      },
       composition: AutoMovieMotionHumanScene.clearMug(
         AutoMovieMotionHumanChain.subject("a"),
         {
@@ -96,7 +101,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "scene-look-back-planted",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 99, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 104, column: 7 },
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
       composition: AutoMovieMotionHumanScene.lookBack(
@@ -116,6 +121,8 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
   ];
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Where the mug stands before the body, world metres. */
 const TAKEN: IAutoMovieVector3 = { x: -0.1, y: 0.9, z: 0.35 };
@@ -142,7 +149,7 @@ function standing(
 ): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: name,
-    location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 145, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 151, column: 5 },
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }

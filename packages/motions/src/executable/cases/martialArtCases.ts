@@ -45,13 +45,13 @@ const X_AXIS: IAutoMovieCompilerMotion.IBearing = {
  *
  * - `martial-horseStance`: the feet within 20 mm of two shoulder widths apart
  *   and both knees bent below 165 degrees in the hold via compiler segment tilt;
- * - `martial-chokuZuki`: four punches counted as fist extensions, each fist at
+ * - `martial-chokuZuki`: four punches counted via compiler `distancePeaks` on
+ *   actual `fistLeft`/`fistRight` sites (no palm substitution), each fist at
  *   least 0.85 of its arm's reach from its shoulder at its peak, and each peak
- *   within 400 ms of its punch's start (VencesBrito et al. 2011) — awaiting
- *   compiler peak observation and fist site support;
+ *   within 400 ms of its punch's start (VencesBrito et al. 2011);
  * - `martial-taiChiPush`: the palms at least 0.6 of the arm ahead of their
- *   shoulders at the push's end, and no palm faster than 0.5 m/s — speed
- *   awaiting compiler pair-speed observation.
+ *   shoulders at the push's end, and no palm faster than 0.5 m/s via compiler
+ *   `peakSpeed` at 24 Hz.
  */
 export function* martialArtCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
@@ -109,6 +109,7 @@ export function* martialArtCases(
           const verdicts: IMotionCaptureCase.IVerdict[] = [
             ...everydayVerdicts.standard(playback, "a"),
           ];
+          const diagnostics: unknown[] = [...(played.warnings ?? [])];
           switch (kind) {
             case "horseStance": {
               const shoulderHalfWidth = requireValue(
@@ -145,23 +146,60 @@ export function* martialArtCases(
               break;
             }
             case "chokuZuki": {
+              const upperArm = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "upperArm" }));
+              const forearm = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "forearm" }));
+              const arm = upperArm + forearm;
+              const peaksResult = motion.distancePeaks(reader, {
+                pairs: [
+                  {
+                    first: { type: "site", performer: "a", path: ["fistLeft"] },
+                    second: { type: "joint", performer: "a", path: ["leftUpperArm"] },
+                  },
+                  {
+                    first: { type: "site", performer: "a", path: ["fistRight"] },
+                    second: { type: "joint", performer: "a", path: ["rightUpperArm"] },
+                  },
+                ],
+                at: { interval: { start: ready, end: relax }, rate: { numerator: 96, denominator: 1 } },
+                above: 0.6 * arm,
+              });
+              if (!peaksResult.success) {
+                diagnostics.push(...peaksResult.errors, ...(peaksResult.warnings ?? []));
+                const detail = JSON.stringify(peaksResult.errors);
+                verdicts.push(
+                  { name: "four punches", passed: false, detail },
+                  { name: "fist short of 0.85 reach at its peak", passed: false, detail },
+                  { name: "each punch peaks within 400 ms of its start", passed: false, detail },
+                );
+                break;
+              }
+              diagnostics.push(...(peaksResult.warnings ?? []));
+              const peaks = peaksResult.value;
+              verdicts.push({
+                name: "four punches",
+                passed: peaks.length === 4,
+                detail: `${peaks.length} fist extensions`,
+              });
+              const short = Math.max(0, ...peaks.map((p) => 0.85 * arm - p.value));
               verdicts.push(
-                {
-                  name: "four punches",
-                  passed: false,
-                  detail: "Missing compiler fist-extension peak observation and fist site support.",
-                },
-                {
-                  name: "fist short of 0.85 reach at its peak",
-                  passed: false,
-                  detail: "Missing compiler fist-extension peak observation and fist site support.",
-                },
-                {
-                  name: "each punch peaks within 400 ms of its start",
-                  passed: false,
-                  detail: "Missing compiler fist-extension peak timing observation.",
-                },
+                everydayVerdicts.within("fist short of 0.85 reach at its peak", short, 0, "mm"),
               );
+              const punchStart = (index: number): number => {
+                if (index === 0) return ready;
+                const found = readMotionFeatureInstant(reader, {
+                  type: "event",
+                  action: "martialArt",
+                  subject: "a",
+                  event: `draw${index}`,
+                });
+                return typeof found === "number" ? found : ready;
+              };
+              const late = Math.max(0, ...peaks.map((p, i) => p.filmSecond - punchStart(i)));
+              verdicts.push({
+                name: "each punch peaks within 400 ms of its start",
+                passed: peaks.length > 0 && late <= 0.4,
+                detail: `${(late * 1000).toFixed(0)} ms worst`,
+              });
               break;
             }
             case "taiChiPush": {
@@ -180,25 +218,30 @@ export function* martialArtCases(
                 })).value;
                 ahead = Math.min(ahead, depth);
               }
-              verdicts.push(
-                {
-                  name: "palms 0.6 arm ahead of the shoulders at the push's end",
-                  passed: ahead >= 0.6 * arm,
-                  detail: `${(ahead * 1000).toFixed(1)} mm (want ${(0.6 * arm * 1000).toFixed(1)} mm)`,
-                },
-                {
-                  name: "palms no faster than 0.5 m/s",
-                  passed: false,
-                  detail: "Missing compiler site speed observation across successive frames.",
-                },
-              );
+              verdicts.push({
+                name: "palms 0.6 arm ahead of the shoulders at the push's end",
+                passed: ahead >= 0.6 * arm,
+                detail: `${(ahead * 1000).toFixed(1)} mm (want ${(0.6 * arm * 1000).toFixed(1)} mm)`,
+              });
+              const fastest = requireValue(motion.peakSpeed(reader, {
+                frames: [
+                  { type: "site", performer: "a", path: ["palmLeft"] },
+                  { type: "site", performer: "a", path: ["palmRight"] },
+                ],
+                at: { interval: reader.interval, rate: { numerator: 24, denominator: 1 } },
+              })).value;
+              verdicts.push({
+                name: "palms no faster than 0.5 m/s",
+                passed: fastest <= 0.5,
+                detail: `${fastest.toFixed(2)} m/s`,
+              });
               break;
             }
           }
           yield captureFigures(compiler, reader, cast, {
             name, verdicts,
             times: captureTimes(reader.interval, 0.1, [[ready, "ready"], [relax, "relax"]]),
-            diagnostics: played.warnings ?? [],
+            diagnostics,
           });
         } catch (error) {
           yield {
