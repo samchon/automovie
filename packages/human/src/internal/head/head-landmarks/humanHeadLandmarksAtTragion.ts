@@ -29,6 +29,7 @@ export function humanHeadLandmarksAtTragion(
   const x: number = plan.landmarks.nasion[0] - depth;
   return {
     ...plan,
+    anteriorArch: false,
     tragionFrame: original,
     landmarks: {
       ...plan.landmarks,

@@ -65,8 +65,8 @@ export function deriveHumanLidMargins(
     const second: number = type(b);
     const third: number = type(c);
     if (first !== 2 && second !== 2 && third !== 2) continue;
-    // The triangulator stores the skin-side edge in the host chart. Its
-    // vertices belong to the same fixed boundary as the rest of the strip.
+    // Include the skin-side edge, stored in the host chart. These vertices
+    // are fixed data for the harmonic solve, even at zero lid coverage.
     influence.set(a, 1);
     influence.set(b, 1);
     influence.set(c, 1);
@@ -79,6 +79,17 @@ export function deriveHumanLidMargins(
     } else if (third === 1 && first === 1) {
       connect(c, a);
       connect(a, c);
+    }
+  }
+  if (limits.size !== 0 && stations !== undefined) {
+    // The continuous chart includes the orbital skin above and below
+    // the moving shelf. Return expression control to it by meridian
+    // length, matching the decrease in blink rotation. A fully masked
+    // outer ring pins the brow against the descending forehead.
+    for (const v of influence.keys()) {
+      const owner = mesh.owners[coordinates[3 * v]!]!;
+      const edge = stations[owner]?.anterior;
+      influence.set(v, edge === undefined ? 0 : Math.min(1, coordinates[3 * v + 1]! / edge));
     }
   }
   function z(v: number): number {

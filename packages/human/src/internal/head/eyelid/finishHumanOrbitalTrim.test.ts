@@ -12,7 +12,27 @@ import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMo
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { copyHumanSkinSurface } from "../../skin-rig/copyHumanSkinSurface";
 import { prepareLocateHumanSkinPoint } from "../../skin-rig/prepareLocateHumanSkinPoint";
+import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
+
+test("the upper and lower lids wrap the globe up to its projected silhouette at the pupil", () => {
+  const source = AutoMovieHumanBodyLaw.prepareSources(F_AVERAGE.params).headSource();
+  assert.ok(source.success);
+  const head = source.value;
+  const openings = AutoMovieHumanHeadEyeMargin.prepare(head, head.originals(["head.mass", "nose"]), "master");
+  const root = openings.construction.root;
+  assert.ok(root.type === "trim");
+  const lid = openings.lids.at(-1)!;
+  const [ , y, z ] = lid.globe.centre;
+  const radius: number = AutoMovieHumanEyeGlobe.dimensions.radial;
+  const crossings: number[] = [];
+  for (const [i, a] of root.landmarks.entries()) {
+    const b = root.landmarks[(i + 1) % root.landmarks.length]!;
+    if ((a.z * 1000 < z) === (b.z * 1000 < z)) continue;
+    crossings.push(a.y * 1000 + (b.y - a.y) * (z - a.z * 1000) / (b.z - a.z) - y);
+  }
+  assert.ok(Math.min(...crossings) <= -radius && Math.max(...crossings) >= radius, String(crossings));
+});
 
 test.each(["reference", "master"] as const)("the %s eye pockets share the head wall and clear both optical surfaces after registration", (detail): void => {
   const params = structuredClone(M_AVERAGE.params);

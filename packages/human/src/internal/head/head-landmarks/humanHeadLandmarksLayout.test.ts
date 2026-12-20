@@ -100,6 +100,12 @@ describe("Measured sagittal landmarks", () => {
     const left: number = humanHeadMassPartSideAt(tape.part, y, x, 1)[2];
     const right: number = humanHeadMassPartSideAt(tape.part, y, x, -1)[2];
     assert.ok(nclose(left - right, 144, tolerance));
+    // The wider ear plane continues up to the equally broad vault.
+    // A narrower anterior arch must not pinch the entire temporal wall.
+    const zy: [number, number] = tape.plan.landmarks.zygion;
+    assert.ok(nclose(humanHeadMassPartSideAt(tape.part, zy[1], zy[0], 1)[2], 65.5, tolerance));
+    const width: number = tape.part.side.positive.knots.find((k) => k.station === zy[1])!.value;
+    assert.ok(width >= left - tolerance, `Temporal wall narrowed to ${width} mm`);
   });
 
   test("refuses nonphysical tragion constraints without clamping the forward depth", () => {
@@ -166,6 +172,11 @@ describe("Measured sagittal landmarks", () => {
     assert.ok(nclose(chord(m.labraleInferius, m.stomion), 11.7, tolerance));
     for (const point of [m.labraleSuperius, m.stomion, m.labraleInferius])
       assert.ok(nclose(humanHeadMedianProfileProfileAt(plan, point[1]), point[0], tolerance));
+  });
+
+  test("keeps an unmeasured lip contact on the chord through the supplied borders", () => {
+    const { landmarks: m } = layout({ upperLipProtrusion: 3, lowerLipProtrusion: 4 });
+    assert.ok(nclose(chord(m.labraleSuperius, m.labraleInferius), 16, tolerance));
   });
 
   test("locates stomion on the anterior intersection, retaining the chin chord", () => {

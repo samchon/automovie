@@ -96,9 +96,12 @@ function join(
       from: 0,
       to: 1,
     };
-  // The nasal tip, wing and opening meet within the same strip of skin.
-  // Bound their adjoining fillets by the overlap reserved at the root.
-  const halfExtent: number = feature.part.name.startsWith("nose.")
+  // Adjacent cuts share the host skin. Bound the host fillets by the
+  // overlap reserved at the root, independently of the exposed section.
+  const wing: boolean = feature.part.name.startsWith("nose.ala.");
+  const groove: boolean = feature.part.name === "sulcus.mentolabial" ||
+    feature.part.name === "philtrum";
+  const halfExtent: number = feature.part.name.startsWith("nose.") || groove
     ? Math.min(feature.size.halfExtent, HUMAN_HEAD_INNER_PARTS_INSET)
     : feature.size.halfExtent;
   const width: IAutoMovieConstructionCurvatureWidth = {
@@ -111,6 +114,33 @@ function join(
   const count: number = nose
     ? 2 * HUMAN_HEAD_TREE_COUNT
     : HUMAN_HEAD_TREE_COUNT;
+  const hostWidth: IAutoMovieConstructionCurvatureWidth =
+    lip || groove || wing ? { ...width } : width;
+  if (wing || groove) {
+    // Turn over the exposed flank to the centre of the section while
+    // preserving the narrow host strip alongside the next opening.
+    width.cap = humanSeamUnionWidth(
+      wing ? 2 * HUMAN_HEAD_INNER_PARTS_INSET : feature.size.halfExtent,
+      feature.size.halfExtent,
+    ) * HUMAN_HEAD_TREE_METRES;
+  }
+  if (lip) {
+    // The aperture bounds only the wet margin. On the opposite half
+    // the available material runs from the border to the crest, half a
+    // vermilion chord. Resolve both spans in the lip's section plane.
+    // Keep the skin between the oral seam and the two grooves intact.
+    const outer: number = humanSeamUnionWidth(feature.size.height, halfExtent) *
+      HUMAN_HEAD_TREE_METRES;
+    width.clock = "phase";
+    width.caps = Array.from({ length: count }, (_, i): number => {
+      const facing: number = (upper ? 1 : -1) * Math.cos(2 * Math.PI * i / count);
+      return width.cap + (outer - width.cap) * readHumanQuinticShare(facing);
+    });
+    hostWidth.clock = "phase";
+    hostWidth.caps = width.caps.map((cap) =>
+      Math.min(cap, HUMAN_HEAD_INNER_PARTS_INSET * HUMAN_HEAD_TREE_METRES / 2),
+    );
+  }
   if (nose && feature.elongated === true) {
     // The arc starts under the tip on the midline. Its opposite point is
     // the root by symmetry. Keep the alar half at its own span: narrowing
@@ -156,9 +186,9 @@ function join(
     // The lateral wing spans an internal G2 seam. There the distance
     // to a chart end vanishes even though the host continues. Keep the
     // physical curvature and clearance limits across the entire atlas.
-    hostWidth: feature.part.name.startsWith("nose.ala.")
-      ? { ...width, end: null }
-      : width,
+    hostWidth: wing
+      ? { ...hostWidth, end: null }
+      : hostWidth,
     continuity: "G2",
     // Resolve the root seam also at each half-step: the wing traces
     // across its chords, whose sag falls quadratically with the step.

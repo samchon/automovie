@@ -10,9 +10,23 @@ import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanHeadEarPartsOf } from "../head-ear-parts/humanHeadEarPartsOf";
 import { humanHeadFeaturesPrepare } from "../head-features/humanHeadFeaturesPrepare";
+import { HUMAN_HEAD_INNER_PARTS_INSET } from "../head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadTreeLeaf } from "./humanHeadTreeLeaf";
 import { humanHeadTreeOf } from "./humanHeadTreeOf";
+
+test("the dorsal section reaches the tip overlap and the chin fold is wider than its depth", () => {
+  const head = AutoMovieHumanBodyLaw.prepareSources(M_AVERAGE.params).headSource();
+  assert.ok(head.success);
+  const named = head.value.originals(["nose", "sulcus.mentolabial"]);
+  const { plan } = head.value.source.tapeInvariant;
+  const nose = named.sources.get("nose")!;
+  const tip = nose.front.positive.knots.find((k) => k.station === plan.tip)!;
+  const difference: number = plan.landmarks.pronasale[0] - nose.axis.at(plan.tip).origin[0] - tip.value;
+  const fold = named.parts.find((p) => p.part.name === "sulcus.mentolabial")!;
+  assert.ok(difference > 0 && difference <= HUMAN_HEAD_INNER_PARTS_INSET &&
+    fold.size.height < fold.size.halfExtent, JSON.stringify({ difference, fold: fold.size }));
+});
 
 test.each([M_AVERAGE, F_AVERAGE])("projecting the facial groove anchors onto the original skin leaves them fixed", (person) => {
   const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
@@ -119,6 +133,25 @@ test.each([M_AVERAGE, F_AVERAGE])("the head and neck seat share physical origin 
   ] as const)
     for (const [i, x] of a.entries())
       assert.ok(Math.abs(x - b[i]!) <= 32 * Number.EPSILON, `neck origin component ${i}: ${x} vs ${b[i]}`);
+});
+
+test.each([M_AVERAGE, F_AVERAGE])("the facial grooves clear both vermilion joins", (person) => {
+  const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
+  assert.ok(head.success);
+  const names = ["lip.upper", "lip.lower", "philtrum", "sulcus.mentolabial"];
+  const originals = head.value.originals(names);
+  const tree = humanHeadTreeOf({
+    massView: humanHeadTreeLeaf(originals.sources.get("head.mass")!),
+    parts: originals.parts.map((feature) => ({
+      feature, view: humanHeadTreeLeaf(feature.part), get loft() { return originals.loft(feature.part.name); },
+    })),
+  });
+  const result = AutoMovieGeometryConstruction.realize(tree, {
+    chord: 0.00005, skin: true, sources: originals.sources,
+  });
+  assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 150)]), []);
+  for (const name of names)
+    assert.ok(result.joins.some((join) => join.name === "blend." + name), name);
 });
 
 test.each([M_AVERAGE, F_AVERAGE])("the nasal tip and lips trace closed joins on their material parents", (person) => {

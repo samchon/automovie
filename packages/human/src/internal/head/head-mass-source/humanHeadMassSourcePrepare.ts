@@ -221,12 +221,19 @@ export function humanHeadMassSourcePrepare(
     );
   }
   const jaw: number = support(m.gonion, plan.mandibularWidth);
-  const cheek: number = support(m.zygion, plan.faceWidth);
   const widths: [number, number][] = [
     [m.gonion[1], jaw],
-    [m.zygion[1], cheek],
     [g, plan.breadth / 2],
   ];
+  if (!plan.anteriorArch)
+    widths.splice(1, 0, [m.zygion[1], support(m.zygion, plan.faceWidth)]);
+  else if (plan.tragionFrame && plan.tragionFrame.halfBreadth > plan.breadth / 2) {
+    // A base wider than the vault needs a temporal hollow. Reflect the
+    // excess about the vault caliper, retaining the anterior arch inside.
+    widths.splice(1, 0, [m.zygion[1], Math.max(
+      plan.faceWidth, plan.breadth - plan.tragionFrame.halfBreadth,
+    )]);
+  }
   // Derived: tragion, like zygion, is a side reading at its own X.
   // Only the gonion-to-nasion band shares the invariant face shoulders.
   // Outside it the neck or the tape solve changes the very same section.

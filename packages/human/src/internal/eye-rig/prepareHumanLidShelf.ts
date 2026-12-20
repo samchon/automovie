@@ -97,16 +97,16 @@ export function prepareHumanLidShelf(
         point.lift = first.gap + t * depth - point.gap;
         continue;
       }
-      const f = i <= edge
-        ? 0
-        : (lengths[i]! - lengths[edge]!) / (length - lengths[edge]!);
-      point.turn = first.turn;
-      point.spread = first.spread + f * (first.latitude - point.latitude);
-      point.roll = f * (first.elevation + t * angle - point.elevation);
-      point.lift =
-        first.lift + f * (first.gap + t * depth -
-        point.gap -
-        first.lift);
+      // The continuous chart includes the orbital skin beyond the shelf.
+      // Its depth is not the tarsal thickness. Transport the shelf as one
+      // angular shift and interpolate the shift to zero at the attachment.
+      if (i === arc.length - 1) continue;
+      const share: number = i <= edge
+        ? 1
+        : (length - lengths[i]!) / (length - lengths[edge]!);
+      point.turn = share * first.turn;
+      point.spread = share * first.spread;
+      point.lift = share * first.lift;
     }
   }
 }

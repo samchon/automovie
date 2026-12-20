@@ -169,12 +169,21 @@ export function humanHeadLandmarksLayout(
     );
   const span: number = Math.hypot(snx - pgx, sn - pg);
   const tangent: P2 = [(snx - pgx) / span, (sn - pg) / span];
+  // Derived. With both border offsets and no measured Sto chord, the
+  // straight continuation of Ls-Sto into Sto-Li divides the signed normal
+  // offset in the same ratio as the two vermilion lengths. At fixed Sto
+  // height an X displacement projects onto that normal by tangent.y.
+  const inferred: number = measuredX === undefined &&
+    head.upperLipProtrusion !== undefined && head.lowerLipProtrusion !== undefined
+    ? k * (lowerLip * head.upperLipProtrusion + upperLip * head.lowerLipProtrusion) /
+      (upperLip + lowerLip)
+    : 0;
   const stoPoint: P2 = [
-    measuredX ?? snx + ((pgx - snx) * (sn - sto)) / (sn - pg),
+    measuredX ?? snx + ((pgx - snx) * (sn - sto)) / (sn - pg) + inferred / tangent[1],
     sto,
   ];
   const stoNormal: number = measuredX === undefined
-    ? 0
+    ? inferred
     : (measuredX - snx) * tangent[1] - (sto - sn) * tangent[0];
   // Derived: the change in signed distance from Sn-Pg consumes
   // one leg of the fixed vermilion chord. The other leg points toward the

@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
+import { HUMAN_HEAD_INNER_PARTS_INSET } from "../head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
@@ -203,10 +204,14 @@ function profile(
   angles: readonly number[],
   face: IAutoMovieHumanHeadPrior.IFace,
 ): (y: number) => number {
-  // The tip cap owns pronasale. At its level the buried ridge has the
-  // prior's zero-station height, before combining it with the tip relief.
+  // The prior ridge and tip heights belong to a power-mean union. Here
+  // the lobule is joined to the section directly. Carry the dorsal wall
+  // to within the shared inset of the apex so only the tip roll protrudes.
   const ridge: [number, number] = [
-    humanHeadMedianProfileProfileAt(plan, plan.tip) + plan.noseLead * face.profile[face.profileKnots.indexOf(0)]!,
+    Math.max(
+      humanHeadMedianProfileProfileAt(plan, plan.tip) + plan.noseLead * face.profile[face.profileKnots.indexOf(0)]!,
+      plan.landmarks.pronasale[0] - HUMAN_HEAD_INNER_PARTS_INSET,
+    ),
     plan.tip,
   ];
   const n: [number, number] = plan.landmarks.nasion;
