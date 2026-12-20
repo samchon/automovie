@@ -338,9 +338,19 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Observe a retained release and the requested independent measurements.
+   * Refuse missing or ambiguous releases and unavailable samples. A launch
+   * alone supplies no evidence of the preceding displayed movement.
+   */
+  release(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IReleaseRequest,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRelease, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Compare two frames at one instant or on a regular sampling grid.
    *
-   * Return the earliest sampled maximum. Refuse missing frames, including
+   * Return the earliest sampled extremum. Refuse missing frames, including
    * a missing orientation when the requested measurement depends on it.
    */
   compareFrames(
@@ -592,10 +602,66 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly rate: IAutoMovieProductionFrameRate;
   }
 
+  export interface IReleaseRequest {
+    /** Unique id of a release in the reader's interactions. */
+    readonly interaction: string;
+    /**
+     * Estimate release velocity from the displayed sphere centre at the
+     * incoming limit and one and two steps earlier under the same custody.
+     * Use the derivative of the quadratic through these three observations,
+     * independently of the planned velocity. Refuse collapsed sample times.
+     */
+    readonly incoming?: IAutoMovieCompilerMotion.IIncoming;
+    /**
+     * Point in world metres on the vertical plane perpendicular to the
+     * planned horizontal launch velocity. Require a nonzero horizontal
+     * velocity and a positive sphere-centre crossing on the first free
+     * gravity-only leg. Include the incoming limit at its closing instant.
+     */
+    readonly crossing?: IAutoMovieVector3;
+  }
+
+  export interface IIncoming {
+    /**
+     * Spacing of the incoming observations in film seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly step: number;
+    /** Film second from release through the retained end, inclusive. */
+    readonly until: number;
+    /** Fixed world target in metres for the extrapolated centre. */
+    readonly target: IAutoMovieVector3;
+  }
+
+  export interface IRelease {
+    /** Magnitude of the published world launch velocity in metres per second. */
+    readonly speed: number;
+    /** Signed degrees above horizontal, positive upward. Refuse zero speed. */
+    readonly elevation: number;
+    /** Seconds after launch to the requested crossing. Absent unless requested. */
+    readonly crossing?: number;
+    /** Present exactly when the incoming observations were requested. */
+    readonly incoming?: IAutoMovieCompilerMotion.IIncomingResult;
+  }
+
+  export interface IIncomingResult {
+    /** Estimated world velocity in metres per second. */
+    readonly velocity: IAutoMovieVector3;
+    /** Magnitude of the estimated velocity in metres per second. */
+    readonly speed: number;
+    /** World centre in metres at until under gravity alone, ignoring later impacts. */
+    readonly position: IAutoMovieVector3;
+    /** Distance in metres from that predicted centre to the fixed target. */
+    readonly miss: number;
+  }
+
   /** Compare origins, relative displacement or the directions of two axes. */
   export interface IFrameComparison {
     readonly first: ComparisonFrame;
     readonly second: ComparisonFrame;
+    /** Choose the earliest tied sample. Omission selects the maximum. */
+    readonly extremum?: "minimum" | "maximum";
     /**
      * Linear measures use metres. Distance is spatial, horizontal uses XZ,
      * rise and depth take second minus first along world Y and Z respectively.
