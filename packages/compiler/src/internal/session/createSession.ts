@@ -27,7 +27,14 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   let motion: ReturnType<IServices["motion"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
   function anatomy(request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
-    return (human ??= services.human(registry))(request);
+    let bound: Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> | undefined;
+    function resolve(): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
+      return bound ??= (human ??= services.human(registry))(request);
+    }
+    return {
+      get product(): IAutoMovieCompilerModel["product"] { return resolve().product; },
+      get encodeSkin(): IAutoMovieCompilerModel["encodeSkin"] { return resolve().encodeSkin; },
+    };
   }
   function bind(run: IBinding): IView {
     let modelView: IAutoMovieCompilerModel | undefined;
