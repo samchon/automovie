@@ -1,14 +1,43 @@
 import type {
   IAutoMovieError,
+  IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
-import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ITake } from "../structures/ITake";
+
+type SoftPropDomain = NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
+
+/** Narrow soft-domain shape inspected when preparing take textile tracks. */
+export type TextileSoftDomain =
+  | {
+    readonly type: "lattice";
+    readonly lattice: { readonly columns: number };
+    readonly contact?: { readonly thickness?: number };
+  }
+  | { readonly type: "indexed-cloth" }
+  | { readonly type: "clothFollow"; readonly cloth: TextileSoftDomain }
+  | {
+    readonly type: Exclude<SoftPropDomain["type"], "lattice" | "indexed-cloth" | "clothFollow">;
+  };
+
+/** Minimal built-performance contract required to bind take textile tracks. */
+export interface ITextileSourceInput {
+  readonly textiles?: readonly {
+    readonly id: string;
+    readonly soft?: TextileSoftDomain;
+  }[];
+  readonly performance: {
+    readonly interval: IAutoMoviePerformanceReader["interval"];
+    readonly read: (
+      instant: IAutoMoviePerformanceReader.IInstant,
+    ) => IAutoMovieResult<Pick<IAutoMoviePerformanceReader.ISample, "effects">, IAutoMovieError, null>;
+  };
+}
 
 /**
  * Prepare each admitted native textile once, then bind a new set of tracks to
@@ -16,7 +45,7 @@ import type { ITake } from "../structures/ITake";
  * surfaces directly from `sample.effects` without projecting particles locally.
  */
 export function prepareTakeTextiles(
-  built: PlaygroundPerformance.IBuilt,
+  built: ITextileSourceInput,
   objects: readonly IPlaygroundComposition.IObject[],
   garments: readonly IPlaygroundComposition.IGarment[],
 ): IAutoMovieResult<ITextileSource, IAutoMovieError> {

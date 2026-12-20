@@ -5,11 +5,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
-import { prepareTakeTextiles } from "./prepareTakeTextiles";
+import {
+  type ITextileSourceInput,
+  type TextileSoftDomain,
+  prepareTakeTextiles,
+} from "./prepareTakeTextiles";
 
-function makeSurface(step: number, y: number): IAutoMovieSoftBodySurface {
+function makeSurface(domain: string, step: number, y: number): IAutoMovieSoftBodySurface {
   return {
+    domain,
     step,
     mesh: {
       positions: [0, y, 0, 1, y, 0, 0, y, 1],
@@ -17,19 +21,24 @@ function makeSurface(step: number, y: number): IAutoMovieSoftBodySurface {
       indices: [0, 1, 2],
       uvs: [0, 0, 1, 0, 0, 1],
     },
-  } as unknown as IAutoMovieSoftBodySurface;
+    bounds: {
+      min: { x: 0, y, z: 0 },
+      max: { x: 1, y, z: 1 },
+    },
+  };
 }
 
-function makeLatticeProp(id: string, columns: number, thickness?: number) {
+function makeLatticeProp(
+  id: string,
+  columns: number,
+  thickness?: number,
+): { readonly id: string; readonly soft: TextileSoftDomain } {
   return {
     id,
     soft: {
-      type: "lattice" as const,
-      lattice: { rows: 2, columns },
+      type: "lattice",
+      lattice: { columns },
       ...(thickness === undefined ? {} : { contact: { thickness } }),
-      solver: { fixedStepDuration: 1 / 120, maxSteps: 120 },
-      anchors: [],
-      colliders: [],
     },
   };
 }
@@ -39,21 +48,20 @@ function makeLatticeProp(id: string, columns: number, thickness?: number) {
  *
  * 1. Consumes compiler-provided `cloth` surfaces directly from `sample.effects`
  *    with a single opening probe read across multiple textiles and zero extra
- *    `read` or `soft` calls during frame recording.
+ *    `read` calls during frame recording.
  * 2. Refuses missing compiled cloth surfaces, unsupported soft declarations,
  *    and 1-column cords without physical contact thickness.
  * 3. Throws when a frame sample omits the compiled cloth surface instead of
  *    projecting particles locally.
  */
 describe("prepareTakeTextiles", () => {
-  test("consumes compiler cloth effects directly with one opening probe and zero per-frame soft reads", () => {
+  test("consumes compiler cloth effects directly with one opening probe and zero per-frame reads", () => {
     let readCalls = 0;
-    let softCalls = 0;
     const openingEffects: IAutoMoviePerformanceReader.IEffect[] = [
-      { type: "cloth", subject: "flag", surface: makeSurface(0, 1) },
-      { type: "cloth", subject: "rope", surface: makeSurface(0, 2) },
+      { type: "cloth", subject: "flag", surface: makeSurface("flag", 0, 1) },
+      { type: "cloth", subject: "rope", surface: makeSurface("rope", 0, 2) },
     ];
-    const built = {
+    const built: ITextileSourceInput = {
       textiles: [
         makeLatticeProp("flag", 4, 0.002),
         makeLatticeProp("rope", 1, 0.01),
@@ -62,19 +70,14 @@ describe("prepareTakeTextiles", () => {
         interval: { start: 0, end: 1 },
         read: () => {
           ++readCalls;
-          return { success: true as const, value: { effects: openingEffects }, warnings: [] };
-        },
-        soft: () => {
-          ++softCalls;
-          throw new Error("soft() must not be called when consuming compiled cloth effects");
+          return { success: true, value: { effects: openingEffects }, warnings: [] };
         },
       },
-    } as unknown as PlaygroundPerformance.IBuilt;
+    };
 
     const prepared = prepareTakeTextiles(built, [], []);
     assert.equal(prepared.success, true);
     assert.equal(readCalls, 1, "one shared opening probe across all textiles");
-    assert.equal(softCalls, 0, "no local particle projection calls");
 
     const recorder = prepared.value.record();
     assert.equal(recorder.tracks.length, 2);
@@ -84,12 +87,11 @@ describe("prepareTakeTextiles", () => {
 
     recorder.sample(0, openingEffects);
     recorder.sample(0.5, [
-      { type: "cloth", subject: "flag", surface: makeSurface(60, 1.25) },
-      { type: "cloth", subject: "rope", surface: makeSurface(60, 2.5) },
+      { type: "cloth", subject: "flag", surface: makeSurface("flag", 60, 1.25) },
+      { type: "cloth", subject: "rope", surface: makeSurface("rope", 60, 2.5) },
     ]);
 
     assert.equal(readCalls, 1, "passing sample.effects avoids redundant reader reads");
-    assert.equal(softCalls, 0);
     assert.deepEqual(recorder.tracks[0]!.topology.indices, [0, 1, 2]);
     assert.equal(recorder.tracks[0]!.frames.length, 2);
     assert.equal(recorder.tracks[0]!.frames[1]!.mesh.positions[1], 1.25);
@@ -97,7 +99,7 @@ describe("prepareTakeTextiles", () => {
   });
 
   test("refuses missing opening cloth surface, unsupported soft domains, and radius-less cords", () => {
-    const built = {
+    const built: ITextileSourceInput = {
       textiles: [
         makeLatticeProp("missing-surface", 3),
         makeLatticeProp("thin-cord", 1),
@@ -105,10 +107,9 @@ describe("prepareTakeTextiles", () => {
       ],
       performance: {
         interval: { start: 0, end: 1 },
-        read: () => ({ success: true as const, value: { effects: [] }, warnings: [] }),
-        soft: () => ({ success: true as const, value: [] }),
+        read: () => ({ success: true, value: { effects: [] }, warnings: [] }),
       },
-    } as unknown as PlaygroundPerformance.IBuilt;
+    };
 
     const prepared = prepareTakeTextiles(built, [], []);
     assert.equal(prepared.success, false);
@@ -120,18 +121,15 @@ describe("prepareTakeTextiles", () => {
 
   test("reports missing cloth data during sampling instead of synthesizing a surface", () => {
     const openingEffects: IAutoMoviePerformanceReader.IEffect[] = [
-      { type: "cloth", subject: "flag", surface: makeSurface(0, 1) },
+      { type: "cloth", subject: "flag", surface: makeSurface("flag", 0, 1) },
     ];
-    const built = {
+    const built: ITextileSourceInput = {
       textiles: [makeLatticeProp("flag", 4)],
       performance: {
         interval: { start: 0, end: 1 },
-        read: () => ({ success: true as const, value: { effects: openingEffects }, warnings: [] }),
-        soft: () => {
-          throw new Error("soft() must not be used to synthesize missing cloth surfaces");
-        },
+        read: () => ({ success: true, value: { effects: openingEffects }, warnings: [] }),
       },
-    } as unknown as PlaygroundPerformance.IBuilt;
+    };
 
     const prepared = prepareTakeTextiles(built, [], []);
     assert.equal(prepared.success, true);

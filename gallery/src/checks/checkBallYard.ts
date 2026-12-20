@@ -1,23 +1,24 @@
 import {
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBallPlayHold,
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePerformanceReader,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { contactTimes } from "./contactTimes";
 import { prepareContactTrack } from "./prepareContactTrack";
@@ -60,43 +61,48 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
   assert(aperture !== undefined && aperture > 0, "handball has no diameter");
   const grip = { position: frame.translation, rotation: frame.rotation };
   const decoded = prepareContactTrack(baked);
-  const holds = performance.play("handball").events.filter((event) => event.kind === "hold");
-  const flights = performance.flights("handball").map(({ source, launch, capturedAt }) =>
-    ({ subject: source.subject, launch, capturedAt }));
+  const holds = ballHolds(performance, "handball");
+  const flights = ballFlights(performance, "handball", holds);
   const sources = [
-    { name: "performance", prop: performance.prop("handball") },
+    { name: "performance", prop: readPerformance.prop(performance, "handball") },
     { name: "decoded", prop: decoded.prop("handball") },
   ];
   const atGrip = (root: IAutoMovieRigidTransform) =>
     AutoMovieGeometryRigidTransform.prepareCompose(root)(grip);
+  const end = performance.interval.end;
   for (const { name, prop } of sources)
-    checkTransfers(holds, flights, performance.end, (time) => {
+    checkTransfers(holds, flights, end, (time) => {
       if (name === "decoded") decoded.seek(time);
       return atGrip(prop(time)).position;
     });
-  const cheers = performance.segments("ki").filter(({ name }) => name === "gestureCheer");
+  const cheers = readPerformance.actions(performance, "ki", false).filter(({ program }) => program === "gestureCheer");
   assert.equal(cheers.length, 1, "the kicker cheers once");
-  const { offset: cheer, end: cheered } = cheers[0]!;
+  const { start: cheer, end: cheered } = cheers[0]!.interval;
   for (const { name, prop } of sources)
     checkGrounded(flights[2]!.launch, cheer, cheered, aperture / 2, (time) => {
       if (name === "decoded") decoded.seek(time);
       return atGrip(prop(time)).position;
     }, name);
   for (const hold of holds) {
-    const segments = performance.segments(hold.subject);
-    const body = segments[0]!.context.body;
-    const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-    const demand = new Set(body.colliders.bones.filter((bone) => HAND.test(bone)));
+    const actions = readPerformance.actions(performance, hold.subject, false);
+    const body = readPerformance.bodyOf(composition, hold.subject);
+    const segments = readPerformance.colliderSegments(body, hold.subject);
+    const skeleton = readPerformance.skeleton(body, hold.subject);
+    const place = readPerformance.prepareColliderPlacement(body, hold.subject);
+    const demand = new Set(segments.map(({ bone }) => bone).filter((bone) => HAND.test(bone)));
     demand.add("rightHand");
     if (hold.caught) demand.add("leftHand");
-    const probes = prepareGripProbes(body.colliders.segments.filter(({ bone }) => HAND.test(bone)));
-    const cues = segments.flatMap(({ entryTime, end, offset, motion }) =>
-      [entryTime, end, ...motion.events.map(({ time }) => offset + time)]);
+    const probes = prepareGripProbes(segments.filter(({ bone }) => HAND.test(bone)));
+    const cues = actions.flatMap((action) => [
+      action.entry,
+      action.interval.end,
+      ...action.events.map(({ filmSecond }) => filmSecond),
+    ]);
     for (const { name, prop } of sources) {
       const bones = name === "decoded"
-        ? decoded.bones(hold.subject, body.skeleton.bones, demand)
-        : performance.bones(hold.subject);
-      checkPossession(hold, performance.end, cues, aperture / 2, probes, (time, sides) => {
+        ? decoded.bones(hold.subject, skeleton.bones, demand)
+        : readPerformance.bones(performance, hold.subject);
+      checkPossession(hold, end, cues, aperture / 2, probes, (time, sides) => {
         const pose = bones(time);
         const placed = place(pose);
         const hands: IPossession["hands"] = {};
@@ -111,6 +117,62 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
       }, name);
     }
   }
+}
+
+function ballHolds(
+  performance: IAutoMoviePerformanceReader,
+  prop: string,
+): IAutoMovieMotionHumanBallPlayHold[] {
+  const spans = performance.custody
+    .filter((row) => row.prop === prop)
+    .slice()
+    .sort((a, b) => a.interval.start - b.interval.start);
+  const grouped: IAutoMovieMotionHumanBallPlayHold[] = [];
+  for (const span of spans) {
+    const side: AutoMovieHumanSide =
+      span.site.toLowerCase().includes("left") || span.bone?.startsWith("left") ? "left" : "right";
+    const last = grouped.at(-1);
+    if (last !== undefined && last.subject === span.carrier && span.interval.start <= last.end + CLOCK) {
+      if (!last.hands.includes(side)) last.hands.push(side);
+      last.start = Math.min(last.start, span.interval.start);
+      last.end = Math.max(last.end, span.interval.end);
+      continue;
+    }
+    const action = performance.actions.find(
+      (candidate) =>
+        candidate.performer === span.carrier &&
+        candidate.interval.start <= span.interval.start + CLOCK &&
+        candidate.interval.end >= span.interval.start - CLOCK,
+    );
+    grouped.push({
+      kind: "hold",
+      subject: span.carrier,
+      hands: [side],
+      start: span.interval.start,
+      end: span.interval.end,
+      caught: action?.program === "catchBall",
+    });
+  }
+  return grouped;
+}
+
+function ballFlights(
+  performance: IAutoMoviePerformanceReader,
+  prop: string,
+  holds: readonly IAutoMovieMotionHumanBallPlayHold[],
+): IFlight[] {
+  const releases = performance.interactions
+    .filter((event) => event.kind === "release" && event.object === prop)
+    .slice()
+    .sort((a, b) => a.filmSecond - b.filmSecond);
+  return releases.map((release) => {
+    const nextHold = holds.find((hold) => hold.start >= release.filmSecond - CLOCK && hold.subject !== release.actor);
+    return {
+      subject: release.actor ?? "",
+      launch: release.filmSecond,
+      capturedAt: nextHold?.start,
+    };
+  });
 }
 
 export function prepareGripProbes(
@@ -142,8 +204,8 @@ export function checkGrounded(
   assert(launch < start && start < end, `${source} handball is not let go before the cheer`);
   for (const time of contactTimes(start, end, [])) {
     const gap = center(time).y - radius;
-    assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${source} handball floats ${gap} m over the yard at ${time} s`);
-    assert(gap >= -AutoMovieCoreFilmTolerance.RIGID, `${source} handball sinks ${-gap} m into the yard at ${time} s`);
+    assert(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${source} handball floats ${gap} m over the yard at ${time} s`);
+    assert(gap >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `${source} handball sinks ${-gap} m into the yard at ${time} s`);
   }
 }
 
@@ -179,9 +241,9 @@ export function checkTransfers(
         // release is legal. A position step persists at half the interval.
         const dt = Math.min(CLOCK, (direction < 0 ? time : end - time) / 2) * direction;
         const near = center(time + dt);
-        if (AutoMovieGeometryVector3.distance(at, near) <= AutoMovieCoreFilmTolerance.JUMP) continue;
+        if (AutoMovieGeometryVector3.distance(at, near) <= AutoMovieGeometryFilmToleranceOperations.FILM_JUMP) continue;
         const half = center(time + dt / 2);
-        assert(AutoMovieGeometryVector3.distance(at, half) <= AutoMovieCoreFilmTolerance.JUMP,
+        assert(AutoMovieGeometryVector3.distance(at, half) <= AutoMovieGeometryFilmToleranceOperations.FILM_JUMP,
           `handball jumps at ${time} s`);
       }
     }
@@ -217,7 +279,7 @@ export function checkPossession(
           const probe = probes.get(shape)!;
           const distance = probe.distance(pose)(ball.position, ball.position) - radius;
           gap = Math.min(gap, distance);
-          if (time === hold.start && distance <= AutoMovieCoreFilmTolerance.SITE) {
+          if (time === hold.start && distance <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE) {
             const { point } = probe.nearest(pose, ball.position, ball.position);
             // Capture the same material point in both frames. The initial
             // offset from the sphere stays in the ball frame as it turns.
@@ -228,23 +290,23 @@ export function checkPossession(
             });
           }
         }
-      assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${label} misses ball by ${gap} m`);
-      assert(gap >= -AutoMovieCoreFilmTolerance.RIGID, `${label} penetrates ball by ${-gap} m`);
+      assert(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${label} misses ball by ${gap} m`);
+      assert(gap >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID, `${label} penetrates ball by ${-gap} m`);
       const slip = AutoMovieGeometryVector3.distance(start.local.position, local.position);
-      assert(slip <= AutoMovieCoreFilmTolerance.SLIP, `${label} slips ${slip} m on ball`);
+      assert(slip <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP, `${label} slips ${slip} m on ball`);
       if (time === hold.start) continue;
       for (const contact of start.contacts) {
         const segment = hand.segments[contact.index]!;
         const point = AutoMovieGeometryRigidTransform.preparePoint(segment.pose)(contact.finger);
         const displacement = AutoMovieGeometryVector3.distance(contact.ball, inBall(point));
-        assert(displacement <= AutoMovieCoreFilmTolerance.SLIP,
+        assert(displacement <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
           `${label} ${segment.bone} slips ${displacement} m on ball surface`);
-        assert(AutoMovieGeometryVector3.distance(point, ball.position) - radius <= AutoMovieCoreFilmTolerance.SITE,
+        assert(AutoMovieGeometryVector3.distance(point, ball.position) - radius <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
           `${label} ${segment.bone} lost contact`);
       }
       const turn = AutoMovieGeometryQuaternion.angle(start.local.rotation, local.rotation) /
         AutoMovieGeometryQuaternion.DEG2RAD;
-      assert(turn <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE, `${label} turns ${turn} degrees on ball`);
+      assert(turn <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE, `${label} turns ${turn} degrees on ball`);
     }
   }
 }

@@ -1,27 +1,24 @@
-import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import {
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanVerdicts,
-} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { SceneTrack } from "../scenes/SceneTrack";
+import { readPerformance } from "../takes/package/readPerformance";
 import { certifyTrackClearance } from "./certifyTrackClearance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
@@ -150,12 +147,12 @@ export namespace checkParkourCourse {
       ({ subject: fixed }: certifyTrackClearance.IObstacle): boolean => fixed === prop,
     );
     assert(obstacle, `${prop} is a fixed prop`);
-    const body: IAutoMovieMotionHumanBody = played.performance.segments(subject)[0]!.context.body;
-    const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
+    const body = readPerformance.bodyOf(played.composition, subject);
+    const place = readPerformance.prepareColliderPlacement(body, subject);
     const group: number = played.baked.timeline.tracks.findIndex(
       ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
     );
-    const performed: IAutoMovieResolvedBones = played.performance.bones(subject)(time);
+    const performed: IAutoMovieResolvedBones = readPerformance.bones(played.performance, subject)(time);
     const decoded: IAutoMovieResolvedBones = certifyTrackClearance.resolve(
       SceneTrack.prepare(played.baked.track).sample(time)[group]!,
     );
@@ -185,13 +182,13 @@ function read(played: checkSceneTakes.IPlayed): void {
     const name: string = `${label} ${runner.subject}`;
     if (runner.performed !== null)
       assert(
-        runner.performed.value >= -AutoMovieCoreFilmTolerance.RIGID,
+        runner.performed.value >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
         `${name}: performed ${runner.performed.bone} enters ${runner.performed.other} by ` +
           `${(-runner.performed.value * 1000).toFixed(3)} mm at ${runner.performed.time} s`,
       );
     if (runner.tangle !== null)
       assert(
-        runner.tangle.value <= AutoMovieCoreFilmTolerance.SELF,
+        runner.tangle.value <= AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
         `${name}: ${runner.tangle.bone} crosses ${runner.tangle.other} by ` +
           `${(runner.tangle.value * 1000).toFixed(3)} mm at ${runner.tangle.time} s`,
       );
@@ -231,9 +228,9 @@ function fixedProps(played: checkSceneTakes.IPlayed, lift: number): certifyTrack
     .map((object: IPlaygroundComposition.IObject): certifyTrackClearance.IObstacle => {
       const model: SceneArchetype.Model = SceneArchetype.model(object);
       assert(SceneArchetype.physical(model), `${object.subject} has physical shapes`);
-      const reader: (t: number) => IAutoMovieRigidTransform = played.performance.prop(object.subject);
+      const reader: (t: number) => IAutoMovieRigidTransform = readPerformance.prop(played.performance, object.subject);
       const start: IAutoMovieRigidTransform = reader(0);
-      assert.deepEqual(reader(played.performance.end), start, `${object.subject} stays fixed`);
+      assert.deepEqual(reader(played.performance.interval.end), start, `${object.subject} stays fixed`);
       return {
         subject: object.subject,
         shapes: prepareGalleryModel.solids(model),
@@ -247,59 +244,82 @@ function measureRunner(
   subject: string,
   obstacles: readonly certifyTrackClearance.IObstacle[],
 ): checkParkourCourse.IRunner {
-  const { performance, baked } = played;
-  const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(subject);
-  assert(segments.length > 0, `${subject} performs`);
-  const body: IAutoMovieMotionHumanBody = segments[0]!.context.body;
-  const place: (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] =
-    AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
+  const { composition, performance, baked } = played;
+  const actions = readPerformance.actions(performance, subject, false);
+  assert(actions.length > 0, `${subject} performs`);
+  const body = readPerformance.bodyOf(composition, subject);
+  const colliderSegments = readPerformance.colliderSegments(body, subject);
+  const place = readPerformance.prepareColliderPlacement(body, subject);
+  const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, subject);
   const group: number = baked.timeline.tracks.findIndex(
     ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
   );
   assert(group >= 0, `${subject} has a baked track`);
 
-  const times: number[] = sampleTimes(segments, performance.end);
-  const { performed, tangle } = searchPerformed(body, place, bones, times, obstacles);
+  const times: number[] = sampleTimes(actions, performance.interval.end);
+  const performed = searchPerformed(colliderSegments, place, bones, times, obstacles);
+  const tangle = searchTangle(composition, subject);
   const { key, between } = compareDecoded(baked.track, group, bones);
   const decoded: certifyTrackClearance.IResult = certifyTrackClearance.certify({
     track: baked.track,
     group,
-    segments: body.colliders.segments,
+    segments: colliderSegments,
     place,
     obstacles,
-    allowance: AutoMovieCoreFilmTolerance.RIGID,
+    allowance: AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
   });
   return { subject, performed, tangle, key, between, decoded };
 }
 
+/** Query the compiler's `humanVerdicts` for self-collision on one runner with on-demand shapes/mass. */
+function searchTangle(
+  composition: IPlaygroundComposition,
+  subject: string,
+): checkParkourCourse.IWitness | null {
+  const prepared = PlaygroundPerformance.prepare(composition, undefined, undefined, false, {
+    performers: [subject],
+    keypoints: [subject],
+    shapes: [subject],
+    mass: [subject],
+  });
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const audited = readPerformance.humanVerdicts(prepared.value.performance, checkParkourCourse.RATE);
+  assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
+  let worst: checkParkourCourse.IWitness | null = null;
+  for (const finding of audited.value.findings) {
+    if (finding.subject !== subject || finding.check !== "self") continue;
+    if (worst === null || finding.value > worst.value)
+      worst = { time: finding.time, bone: finding.where, other: "self", value: finding.value };
+  }
+  return worst;
+}
+
 /** A 120 Hz grid over the performance with every action event added. */
-function sampleTimes(segments: readonly IAutoMovieMotionHumanSegment[], end: number): number[] {
+function sampleTimes(actions: readonly IAutoMoviePerformanceReader.IAction[], end: number): number[] {
   const times: Set<number> = new Set();
   for (let i: number = 0; i * (1 / checkParkourCourse.RATE) < end; ++i)
     times.add(i / checkParkourCourse.RATE);
   times.add(end);
-  for (const segment of segments)
-    for (const event of segment.motion.events) {
-      const time: number = segment.offset + event.time;
+  for (const action of actions)
+    for (const event of action.events) {
+      const time: number = event.filmSecond;
       if (time >= 0 && time <= end) times.add(time);
     }
   return [...times].sort((a: number, b: number): number => a - b);
 }
 
 function searchPerformed(
-  body: IAutoMovieMotionHumanBody,
-  place: (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[],
+  segments: readonly { bone: AutoMovieHumanoidBone; shapes: readonly IAutoMovieMotionHumanColliders.IPlaced["shapes"][number][] }[],
+  place: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieMotionHumanColliders.IPlaced[],
   bones: (t: number) => IAutoMovieResolvedBones,
   times: readonly number[],
   obstacles: readonly certifyTrackClearance.IObstacle[],
-): { performed: checkParkourCourse.IWitness | null; tangle: checkParkourCourse.IWitness | null } {
-  const tangles = AutoMovieMotionHumanVerdicts.prepareTangle(body);
+): checkParkourCourse.IWitness | null {
   const pairs: Map<
     IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
     ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>[][]
   > = new Map();
-  for (const segment of body.colliders.segments)
+  for (const segment of segments)
     for (const shape of segment.shapes)
       pairs.set(shape, obstacles.map((obstacle) =>
         obstacle.shapes.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part))));
@@ -320,11 +340,8 @@ function searchPerformed(
     };
   });
   let performed: checkParkourCourse.IWitness | null = null;
-  let tangle: checkParkourCourse.IWitness | null = null;
   for (const time of times) {
     const posed: IAutoMovieResolvedBones = bones(time);
-    for (const { a, b, depth } of tangles(posed))
-      if (tangle === null || depth > tangle.value) tangle = { time, bone: a, other: b, value: depth };
     for (const segment of place(posed))
       for (const [index, obstacle] of obstacles.entries()) {
         const box = boxes[index]!;
@@ -344,7 +361,7 @@ function searchPerformed(
           performed = { time, bone: segment.bone, other: obstacle.subject, value: distance };
       }
   }
-  return { performed, tangle };
+  return performed;
 }
 
 /**

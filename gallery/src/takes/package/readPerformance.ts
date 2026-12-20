@@ -1,16 +1,23 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerMotion,
   IAutoMovieError,
+  IAutoMovieModelProducts,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTarget,
   IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -20,6 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
 /**
  * Thin compiler-SDK readers over an `IAutoMoviePerformanceReader` for gallery
@@ -98,7 +106,7 @@ export namespace readPerformance {
 
   /** Read a prop's world root or named site transform at any film second. */
   export function prop(
-    performance: IAutoMoviePerformanceReader,
+    performance: Pick<IAutoMoviePerformanceReader, "prop">,
     id: string,
     site?: string,
   ): (filmSecond: number) => IAutoMovieRigidTransform {
@@ -112,7 +120,7 @@ export namespace readPerformance {
 
   /** Read a prop's world root or named site result without throwing on refusal. */
   export function site(
-    performance: IAutoMoviePerformanceReader,
+    performance: Pick<IAutoMoviePerformanceReader, "prop">,
     id: string,
     name: string,
   ): (filmSecond: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieError, null> {
@@ -121,7 +129,7 @@ export namespace readPerformance {
 
   /** Read a prop's driven articulation travels at any film second. */
   export function state(
-    performance: IAutoMoviePerformanceReader,
+    performance: Pick<IAutoMoviePerformanceReader, "propPose">,
     id: string,
   ): (filmSecond: number) => Record<string, number> {
     return (filmSecond: number): Record<string, number> => {
@@ -248,6 +256,7 @@ export namespace readPerformance {
     performance: IAutoMoviePerformanceReader,
     fps: number,
     interval?: IAutoMovieMotionInterval,
+    display?: IAutoMovieCompilerMotion.IDisplayedCast,
   ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieError, null> {
     const compiler = new AutoMovieCompiler();
     try {
@@ -255,6 +264,7 @@ export namespace readPerformance {
         performance,
         { numerator: fps, denominator: 1 },
         interval,
+        display,
       );
     } finally {
       compiler.close();
@@ -388,6 +398,88 @@ export namespace readPerformance {
           })(point),
         };
       });
+  }
+
+  /** Resolve a performer's body archetype id from a composition. */
+  export function bodyOf(
+    composition: Pick<IPlaygroundComposition, "performers">,
+    subject: string,
+  ): string {
+    const performer = composition.performers.find((candidate) => candidate.subject === subject);
+    if (performer === undefined)
+      throw new Error(`Missing performer "${subject}" in composition.`);
+    return performer.body;
+  }
+
+  /** Read a body's collider segments grouped by humanoid bone via the compiler model service. */
+  export function colliderSegments(
+    body: string,
+    id: string = body,
+  ): readonly { bone: AutoMovieHumanoidBone; shapes: readonly IAutoMoviePhysicalShape[] }[] {
+    const byBone = solids(body, id);
+    return (Object.entries(byBone) as [AutoMovieHumanoidBone, readonly IAutoMoviePhysicalShape[]][])
+      .filter(([, shapes]) => shapes.length > 0)
+      .map(([bone, shapes]) => ({ bone, shapes }));
+  }
+
+  /** Bind a body's compiler collider segments to place them on any resolved world bones. */
+  export function prepareColliderPlacement(
+    body: string,
+    id: string = body,
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => readonly { bone: AutoMovieHumanoidBone; pose: IAutoMovieRigidTransform; shapes: readonly IAutoMoviePhysicalShape[] }[] {
+    const entries = colliderSegments(body, id).map(({ bone, shapes }) => ({
+      bone,
+      index: AutoMovieGeometryBoneIndex[bone],
+      shapes,
+    }));
+    return (bones: IAutoMovieResolvedBones) => {
+      const placed: {
+        bone: AutoMovieHumanoidBone;
+        pose: IAutoMovieRigidTransform;
+        shapes: readonly IAutoMoviePhysicalShape[];
+      }[] = [];
+      for (const { bone, index, shapes } of entries) {
+        const resolved = bones[index];
+        if (resolved === undefined) continue;
+        placed.push({
+          bone,
+          pose: { position: resolved.worldPosition, rotation: resolved.worldRotation },
+          shapes,
+        });
+      }
+      return placed;
+    };
+  }
+
+  /** Bind a compiler-measured humanoid material site once for repeated world-bone queries. */
+  export function prepareBoneSite(
+    body: string,
+    siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
+    id: string = body,
+  ): {
+    site: IAutoMovieModelProducts.IHumanoidSite;
+    at: (bones: IAutoMovieResolvedBones) => { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
+  } {
+    const site = humanoidSite(body, siteName, id);
+    const index = AutoMovieGeometryBoneIndex[site.bone];
+    return {
+      site,
+      at(bones: IAutoMovieResolvedBones) {
+        const resolved = bones[index];
+        if (resolved === undefined)
+          throw new Error(`Missing resolved bone "${site.bone}" for site "${siteName}".`);
+        const frame: IAutoMovieRigidTransform = {
+          position: resolved.worldPosition,
+          rotation: resolved.worldRotation,
+        };
+        return {
+          point: AutoMovieGeometryRigidTransform.preparePoint(frame)(site.point),
+          normal: AutoMovieGeometryQuaternion.rotateVector(frame.rotation, site.normal),
+        };
+      },
+    };
   }
 
   /** Resolve a cue track or action instant on the performance clock via the compiler SDK. */

@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { SceneArchetype } from "../scenes/package/SceneArchetype";
+import type { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -38,24 +38,29 @@ describe("sceneAffordanceFrame", () => {
     let propReads = 0;
     let poseReads = 0;
     let modelPoseCalls = 0;
+    const tipSite = makeAffordance("tip", 0.25, 0.5, -0.1);
+    const gripSite = makeAffordance("grip", 0, 0.1, 0);
     const sites: Record<string, IAutoMovieAffordance> = {
-      tip: makeAffordance("tip", 0.25, 0.5, -0.1),
-      grip: makeAffordance("grip", 0, 0.1, 0),
+      tip: tipSite,
+      grip: gripSite,
     };
-    const model = {
+    const model: prepareGalleryModel.IPoseable = {
+      archetype: "tool",
+      parts: [],
+      affordances: [tipSite, gripSite],
       affordance: (id: string): IAutoMovieAffordance => sites[id]!,
       reader: {
         read: () => {
           ++modelPoseCalls;
-          return { success: true as const, value: { sites } };
+          return { success: true, value: { parts: [], affordances: [tipSite, gripSite] } };
         },
       },
-    } as unknown as SceneArchetype.Model;
-    const performance = {
+    };
+    const performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose"> = {
       prop: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => {
         ++propReads;
         return {
-          success: true as const,
+          success: true,
           value: {
             position: { x: filmSecond, y: 2, z: -filmSecond },
             rotation: IDENTITY_ROTATION,
@@ -65,7 +70,7 @@ describe("sceneAffordanceFrame", () => {
       propPose: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => {
         ++poseReads;
         return {
-          success: true as const,
+          success: true,
           value: {
             frame: {
               position: { x: filmSecond, y: 2, z: -filmSecond },
@@ -75,7 +80,7 @@ describe("sceneAffordanceFrame", () => {
           },
         };
       },
-    } as unknown as IAutoMoviePerformanceReader;
+    };
 
     const read = sceneAffordanceFrame.prepare(performance, model, "tool");
     assert.equal(propReads, 0);
@@ -96,17 +101,17 @@ describe("sceneAffordanceFrame", () => {
 
   test("poses once per instant across multiple affordances and reflects changed states", () => {
     let modelPoseCalls = 0;
-    const model = {
+    const model: prepareGalleryModel.IPoseable = {
       archetype: "rig",
       parts: [],
       affordances: [],
       affordance: (id: string): IAutoMovieAffordance => makeAffordance(id, 0, 0, 0),
       reader: {
-        read: ({ state }: { type: "pose"; state: Readonly<Record<string, readonly number[]>> }) => {
+        read: ({ state }) => {
           ++modelPoseCalls;
           const slide: number = state.slide?.[0] ?? 0;
           return {
-            success: true as const,
+            success: true,
             value: {
               parts: [],
               affordances: [
@@ -117,17 +122,17 @@ describe("sceneAffordanceFrame", () => {
           };
         },
       },
-    } as unknown as SceneArchetype.Model;
-    const performance = {
+    };
+    const performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose"> = {
       prop: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => ({
-        success: true as const,
+        success: true,
         value: {
           position: { x: 0, y: 1, z: filmSecond },
           rotation: IDENTITY_ROTATION,
         },
       }),
       propPose: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => ({
-        success: true as const,
+        success: true,
         value: {
           frame: {
             position: { x: 0, y: 1, z: filmSecond },
@@ -136,7 +141,7 @@ describe("sceneAffordanceFrame", () => {
           travels: { slide: 0.5 * filmSecond },
         },
       }),
-    } as unknown as IAutoMoviePerformanceReader;
+    };
 
     const read = sceneAffordanceFrame.prepare(performance, model, "rig");
     const first = read(2);

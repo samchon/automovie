@@ -1,9 +1,13 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkParkourCourse } from "./checkParkourCourse";
 import { checkSceneTakes } from "./checkSceneTakes";
 
@@ -21,9 +25,11 @@ function play(index: number): checkSceneTakes.IPlayed {
 
 /** The earliest start and latest end of a runner's named action. */
 function span(played: checkSceneTakes.IPlayed, subject: string, name: string): [number, number] {
-  const action = played.performance.segments(subject).find((segment) => segment.name === name);
+  const action = readPerformance.actions(played.performance, subject, false).find(
+    (segment) => segment.program === name,
+  );
   assert.ok(action, `${subject} performs ${name}`);
-  return [action.offset, action.end];
+  return [action.interval.start, action.interval.end];
 }
 
 describe("checkParkourCourse", () => {
@@ -34,11 +40,11 @@ describe("checkParkourCourse", () => {
     // The vault, its walk and the scramble for ren; the floor work, walk and
     // climb for sol: no action is cut from either chain.
     assert.deepEqual(
-      played.performance.segments("ren").map(({ name }) => name),
+      readPerformance.actions(played.performance, "ren", false).map(({ program }) => program),
       ["parkourVault", "walk", "scramble"],
     );
     assert.deepEqual(
-      played.performance.segments("sol").map(({ name }) => name),
+      readPerformance.actions(played.performance, "sol", false).map(({ program }) => program),
       ["lieDown", "getUp", "walk", "climbLadder"],
     );
     reader!.read(played);
@@ -52,11 +58,11 @@ describe("checkParkourCourse", () => {
     // Same world frame and the same shapes: the performed toes clear the top,
     // and the page must draw what was performed.
     assert.ok(
-      read.performed >= -AutoMovieCoreFilmTolerance.RIGID,
+      read.performed >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       `performed leftToes enter the vault by ${(-read.performed * 1000).toFixed(3)} mm`,
     );
     assert.ok(
-      read.decoded >= -AutoMovieCoreFilmTolerance.RIGID,
+      read.decoded >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       `decoded leftToes enter the vault by ${(-read.decoded * 1000).toFixed(3)} mm where the performed ` +
         `toes keep ${(read.performed * 1000).toFixed(3)} mm, ${(read.joint * 1000).toFixed(3)} mm from the decoded joint`,
     );
@@ -68,7 +74,7 @@ describe("checkParkourCourse", () => {
     const ren = lifted.find(({ subject }) => subject === "ren")!;
     // A runner who clears the top by less than the lift cuts into the raised
     // table, in the performance and in the decoded track alike.
-    assert.ok(ren.performed !== null && ren.performed.value < -AutoMovieCoreFilmTolerance.RIGID);
+    assert.ok(ren.performed !== null && ren.performed.value < -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID);
     assert.equal(ren.performed.other, "vault");
     assert.ok(ren.decoded.penetrations.some(({ subject }) => subject === "vault"));
   }, 600_000);
@@ -85,8 +91,8 @@ describe("checkParkourCourse", () => {
     });
     assert.ok(alone.success, alone.success ? undefined : JSON.stringify(alone.errors));
     const [start, end] = span(played, "ren", "parkourVault");
-    const whole = played.performance.bones("ren");
-    const cut = alone.value.performance.bones("ren");
+    const whole = readPerformance.bones(played.performance, "ren");
+    const cut = readPerformance.bones(alone.value.performance, "ren");
     let worst: number = 0;
     let at: number = start;
     for (let time: number = start; time <= end; time += 1 / checkParkourCourse.RATE)

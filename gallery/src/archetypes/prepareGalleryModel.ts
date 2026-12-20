@@ -3,12 +3,15 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
+  IAutoMovieCompilerFinding,
   IAutoMovieError,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelPoseRequest,
+  IAutoMovieModelPoseSample,
   IAutoMovieModelReader,
-  IAutoMovieResult,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /**
@@ -72,11 +75,28 @@ export namespace prepareGalleryModel {
     }
   }
 
+  /** Narrow poseable model contract sufficient for `prepareGalleryModel.pose`. */
+  export interface IPoseable {
+    readonly archetype: string;
+    readonly parts: IAutoMovieModel["parts"];
+    readonly affordances: IAutoMovieAffordance[];
+    readonly reader: {
+      read(
+        request: IAutoMovieModelPoseRequest,
+      ): IAutoMovieResult<
+        Pick<IAutoMovieModelPoseSample, "parts" | "affordances">,
+        IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
+        null
+      >;
+    };
+    affordance(id: string): IAutoMovieAffordance;
+  }
+
   /** Gallery keys address scalar joints in their authored units. */
-  export function pose(
-    model: IModel,
+  export function pose<Model extends IPoseable>(
+    model: Model,
     state: Readonly<Partial<Record<string, number>>>,
-  ): IAutoMovieResult<IModel, IAutoMovieError, null> {
+  ): IAutoMovieResult<Model, IAutoMovieError, null> {
     const coordinates: Record<string, readonly number[]> = Object.create(null);
     for (const [name, value] of Object.entries(state))
       if (value !== undefined) coordinates[name] = [value];
@@ -86,7 +106,11 @@ export namespace prepareGalleryModel {
   }
 
   /** Keep the parts and contacts of an articulated frame together. */
-  export function frame(model: IModel, parts: IAutoMovieModel["parts"], affordances: IAutoMovieAffordance[]): IModel {
+  export function frame<Model extends Pick<IPoseable, "archetype" | "parts" | "affordances" | "affordance">>(
+    model: Model,
+    parts: IAutoMovieModel["parts"],
+    affordances: IAutoMovieAffordance[],
+  ): Model {
     return { ...model, parts, affordances, affordance: lookup(affordances, model.archetype) };
   }
 }

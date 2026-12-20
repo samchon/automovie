@@ -1,21 +1,19 @@
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieBone,
+  IAutoMovieCompilerMotion,
   IAutoMoviePerformanceReader,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SCENES } from "../scenes/SCENES";
+import { SceneTrack } from "../scenes/SceneTrack";
 import type { IScene } from "../scenes/structures/IScene";
 import { FILM_FPS } from "../takes/FILM_FPS";
 import { describeHumanVerdicts } from "../takes/package/describeHumanVerdicts";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
-import { prepareContactTrack } from "./prepareContactTrack";
+import { canonicalBoneOf, storedFigureToWorld } from "./readStoredFigure";
 
 /**
  * Hold every performer of every published take to the physical bounds that any
@@ -25,8 +23,9 @@ import { prepareContactTrack } from "./prepareContactTrack";
  *
  * Each take is read twice: as the performance moves, at twice the film rate,
  * and with the bones of the stored track as the player decodes and interpolates
- * them. Shapes and mass are requested on demand here rather than during normal
- * take playback.
+ * them via `compiler.motion.humanVerdicts`'s `IDisplayedCast` observation.
+ * Shapes and mass are requested on demand here rather than during normal take
+ * playback.
  */
 export namespace checkHumanMotion {
   /** Every take of every playing scene with a performer. */
@@ -42,28 +41,82 @@ export namespace checkHumanMotion {
   }));
 
   /**
+   * Decode a baked take's stored figures into the compiler's `IDisplayedCast`
+   * observation, reading canonical world bone placements in one `track.seek`
+   * per audit instant without fabricating a performance reader.
+   */
+  export function displayedCast(
+    baked: {
+      readonly track: checkSceneTakes.IPlayed["baked"]["track"];
+      readonly figures: readonly Pick<checkSceneTakes.IPlayed["baked"]["figures"][number], "subject">[];
+    },
+  ): IAutoMovieCompilerMotion.IDisplayedCast {
+    const track = SceneTrack.prepare(baked.track);
+    const subjects = baked.figures.map((figure, group) => {
+      const base = track.offsets[group]!;
+      const order = baked.track.orders[group]!;
+      const slots: { bone: AutoMovieHumanoidBone; offset: number }[] = [];
+      for (let i = 0; i < order.length; ++i) {
+        const bone = canonicalBoneOf(order[i]!);
+        if (bone === undefined) continue;
+        slots.push({ bone, offset: base + i * SceneTrack.STRIDE });
+      }
+      return { subject: figure.subject, slots };
+    });
+    const frame: SceneTrack.ITransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    return {
+      read(seconds: number): readonly IAutoMovieCompilerMotion.IDisplayedSubject[] {
+        track.seek(seconds);
+        return subjects.map(({ subject, slots }) => ({
+          subject,
+          bones: slots.map(({ bone, offset }): IAutoMovieCompilerMotion.IDisplayedBone => {
+            track.read(offset, frame);
+            const world = storedFigureToWorld(frame);
+            return {
+              bone,
+              position: world.position,
+              rotation: world.rotation,
+            };
+          }),
+        }));
+      },
+    };
+  }
+
+  /**
    * Hold one played take to the bounds.
    *
-   * @param played The composition, performance and its decoded track.
+   * @param played The performance, decoded track, and optional composition
+   *   (when present, shapes and mass are requested on demand).
    * @throws AssertionError With every finding when a bound does not hold.
    */
-  export function read(played: Pick<checkSceneTakes.IPlayed, "composition" | "performance" | "baked">): void {
-    const people: string[] = played.composition.performers.map(({ subject }) => subject);
-    const prepared = PlaygroundPerformance.prepare(
-      played.composition,
-      undefined,
-      undefined,
-      false,
-      { keypoints: people, shapes: people, mass: people },
-    );
-    assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-    const live: IAutoMoviePerformanceReader = prepared.value.performance;
+  export function read(
+    played: Pick<checkSceneTakes.IPlayed, "performance" | "baked"> &
+      Partial<Pick<checkSceneTakes.IPlayed, "composition">>,
+  ): void {
+    let live: IAutoMoviePerformanceReader = played.performance;
+    if (played.composition !== undefined) {
+      const people: string[] = played.composition.performers.map(({ subject }) => subject);
+      const prepared = PlaygroundPerformance.prepare(
+        played.composition,
+        undefined,
+        undefined,
+        false,
+        { keypoints: people, shapes: people, mass: people },
+      );
+      assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+      live = prepared.value.performance;
+    }
+    const decoded: IAutoMovieCompilerMotion.IDisplayedCast = displayedCast(played.baked);
     const failures: string[] = [];
-    for (const [source, performance] of [
-      ["performance", live],
-      ["decoded", displayed(live, played.composition, played.baked)],
+    for (const [source, display] of [
+      ["performance", undefined],
+      ["decoded", decoded],
     ] as const) {
-      const audited = readPerformance.humanVerdicts(performance, 2 * FILM_FPS);
+      const audited = readPerformance.humanVerdicts(live, 2 * FILM_FPS, undefined, display);
       if (!audited.success) {
         failures.push(...audited.errors.map(({ reason }) => `${source}: ${reason}`));
         continue;
@@ -77,63 +130,4 @@ export namespace checkHumanMotion {
     }
     assert.equal(failures.length, 0, failures.join("\n"));
   }
-}
-
-/** The performance with the bones the player draws in place of its own. */
-function displayed(
-  performance: IAutoMoviePerformanceReader,
-  composition: checkSceneTakes.IPlayed["composition"],
-  baked: checkSceneTakes.IPlayed["baked"],
-): IAutoMoviePerformanceReader {
-  const track = prepareContactTrack(baked);
-  const readers = new Map<string, (time: number) => IAutoMovieResolvedBones>();
-  for (const { subject, body } of composition.performers) {
-    const rig: readonly IAutoMovieBone[] = readPerformance.skeleton(body, subject).bones;
-    readers.set(
-      subject,
-      track.bones(
-        subject,
-        rig,
-        new Set(rig.map(({ bone }: IAutoMovieBone): AutoMovieHumanoidBone => bone)),
-      ),
-    );
-  }
-  return Object.create(performance, {
-    read: {
-      value: (instant: IAutoMoviePerformanceReader.IInstant) => {
-        const result = performance.read(instant);
-        if (!result.success) return result;
-        const { filmSecond } = instant;
-        return {
-          ...result,
-          value: {
-            ...result.value,
-            performers: result.value.performers.map((actor) => {
-              const readBones = readers.get(actor.id);
-              if (readBones === undefined || actor.bones === null) return actor;
-              const invRoot = AutoMovieGeometryRigidTransform.prepareCompose(
-                AutoMovieGeometryRigidTransform.inverse(actor.root),
-              );
-              const worldBones = readBones(filmSecond);
-              const localBones: IAutoMovieResolvedBones = worldBones.map(
-                (bone: IAutoMovieResolvedBone | undefined): IAutoMovieResolvedBone | undefined => {
-                  if (bone === undefined) return undefined;
-                  const local = invRoot({
-                    position: bone.worldPosition,
-                    rotation: bone.worldRotation,
-                  });
-                  return {
-                    ...bone,
-                    worldPosition: local.position,
-                    worldRotation: local.rotation,
-                  };
-                },
-              );
-              return { ...actor, bones: localBones };
-            }),
-          },
-        };
-      },
-    },
-  });
 }

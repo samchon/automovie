@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
-import type { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { readPerformance } from "../takes/package/readPerformance";
 import { requireSceneResult } from "./requireSceneResult";
 
@@ -24,8 +23,8 @@ import { requireSceneResult } from "./requireSceneResult";
  * @returns The articulated affordance and its world frame in metres.
  */
 export function sceneAffordanceFrame(
-  performance: IAutoMoviePerformanceReader,
-  model: SceneArchetype.Model,
+  performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose">,
+  model: prepareGalleryModel.IPoseable,
   subject: string,
   id: string,
   seconds: number,
@@ -57,8 +56,8 @@ export namespace sceneAffordanceFrame {
    * @returns A reader that binds one film second and resolves affordances by id.
    */
   export function prepare(
-    performance: IAutoMoviePerformanceReader,
-    model: SceneArchetype.Model,
+    performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose">,
+    model: prepareGalleryModel.IPoseable,
     subject: string,
   ): (seconds: number) => AtTime {
     const propAt: (seconds: number) => IAutoMovieRigidTransform =
@@ -73,7 +72,7 @@ export namespace sceneAffordanceFrame {
         empty = false;
         break;
       }
-      const posed: SceneArchetype.Model = empty
+      const posed: prepareGalleryModel.IPoseable = empty
         ? model
         : requireSceneResult(prepareGalleryModel.pose(model, state));
       const base: IAutoMovieTransform = {
