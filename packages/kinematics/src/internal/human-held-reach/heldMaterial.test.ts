@@ -1,0 +1,171 @@
+import { vclose } from "@automovie/config";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import type {
+  IAutoMovieMotionHumanEffectorHeld as Held,
+  IAutoMovieMotionHumanReachGoalStage as Stage,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareHandStage } from "../human-goals/prepareHandStage";
+import { initialCustody } from "../performance/initialCustody";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { Rigs } from "../performance/retainedRigs";
+import { heldMaterial } from "./heldMaterial";
+import { prepareAxisWrist } from "./prepareAxisWrist";
+
+const zero: Vector = { x: 0, y: 0, z: 0 };
+const up: Vector = { ...zero, y: 1 };
+const forward: Vector = { ...zero, z: 1 };
+const origin: Frame = { position: zero, rotation: { ...zero, w: 1 } };
+const socket: Frame = { position: { ...zero, x: 0.5 }, rotation: { ...up, w: 0 } };
+const handle: Frame = { position: { ...zero, x: 1 }, rotation: { ...forward, w: 0 } };
+const edge: Frame = {
+  position: { x: 1, y: 2, z: 1 },
+  rotation: { ...zero, x: Math.SQRT1_2, w: Math.SQRT1_2 },
+};
+const axis: NonNullable<Held["axis"]> = { from: "grip", to: "point", edge: "edge" };
+const tool: Held = { type: "held", prop: "tool" };
+const row: Reader.IAction = {
+  performer: "actor", action: "present", program: "tool", role: null, overlay: null,
+  occurrence: { root: "present", path: [], iterations: [] }, interval: { start: 0, end: 3 },
+  entry: 0, entryBase: "standing", exitBase: "standing", defaults: [], variations: [],
+  instants: [{ name: "arrival", filmSecond: 1 }], events: [], decisive: null, requested: undefined,
+};
+// Roundoff in metre-scale frame products, Drake a09e1934 math/test/rigid_transform_test.cc:462-472.
+const precision: number = 32 * Number.EPSILON;
+
+function context(): IGoalContext {
+  const rigs: Rigs = new Map([["actor", {
+    parents: new Map([["rightHand", null]]), sites: new Map([["gripRight", { bone: "rightHand", frame: socket }]]),
+  }]]);
+  const props: IRetainedProps = {
+    declarations: [{ id: "tool", frame: origin, points: {}, held: { subject: "actor", side: "right", site: "grip" } }],
+    sites: new Map([["tool", new Map([
+      ["grip", handle], ["point", { ...origin, position: { x: 1, y: 4, z: 0 } }], ["edge", edge],
+    ])]]),
+  };
+  const result = initialCustody(props, rigs, row.interval);
+  assert.ok(result.success);
+  return {
+    rigs, props, custody: result.value, terminal: row.interval.end, actors: new Set(["actor"]),
+    declarations: new Map([["tool", props.declarations[0]!]]), driven: new Map(), base: () => undefined,
+  };
+}
+
+function stage(effector: Held): Stage<string> {
+  return { type: "goal", start: "arrival", goal: { effector, target: { type: "world", transform: origin } } };
+}
+
+test("the entered socket and inverse handle place the prop origin and a rotated material site", () => {
+  const ctx: IGoalContext = context();
+  const root = heldMaterial(ctx, row, "right", stage(tool), 1, 2);
+  const face = heldMaterial(ctx, row, "right", stage({ ...tool, site: "edge" }), 1, 2);
+  assert.ok(root.success && face.success);
+  // A half turn about Y after the handle's half turn about Z flips Y and Z.
+  assert.ok(vclose(root.value.position, { ...zero, x: -0.5 }, precision));
+  assert.ok(vclose(Q.rotateVector(root.value.rotation, up), { ...zero, y: -1 }, precision));
+  assert.ok(vclose(face.value.position, { x: 0.5, y: -2, z: -1 }, precision));
+  assert.ok(vclose(Q.rotateVector(face.value.rotation, up), { ...zero, z: -1 }, precision));
+});
+
+test("axis shares select the grip, interior and tip independently of the edge and named site", () => {
+  const ctx: IGoalContext = context();
+  for (const [along, y] of [[0, 0], [0.25, -1], [1, -4]] as const) {
+    const result = heldMaterial(ctx, row, "right", stage({ ...tool, site: "edge", axis, along }), 1, 2);
+    assert.ok(result.success);
+    assert.ok(vclose(result.value.position, { x: 0.5, y, z: 0 }, precision));
+    assert.ok(vclose(Q.rotateVector(result.value.rotation, forward), { ...zero, y: -1 }, precision));
+    assert.ok(vclose(Q.rotateVector(result.value.rotation, up), { ...zero, z: -1 }, precision));
+  }
+  const named = heldMaterial(ctx, row, "right", stage({ ...tool, axis, site: "edge" }), 1, 2);
+  assert.ok(named.success);
+  assert.ok(vclose(named.value.position, { x: 0.5, y: -2, z: -1 }, precision));
+});
+
+test("the hand stage places the offset contact and opposes only the edge normal for contact", () => {
+  const ctx: IGoalContext = context();
+  const request: Stage<string> = stage({ ...tool, axis, along: 0.25 });
+  for (const align of ["frame", "contact"] as const) {
+    const result = prepareHandStage(ctx, new Map(), row, "right", {
+      ...request, goal: { ...request.goal, align, offset: { ...origin, position: up } },
+    }, 1, 2, 0);
+    assert.ok(result.success && result.value.fixed && result.value.contact);
+    const wrist: Frame = result.value.fixed;
+    assert.ok(vclose(Rigid.preparePoint(wrist)(result.value.contact), up, precision));
+    assert.ok(vclose(Q.rotateVector(wrist.rotation, { ...zero, y: -1 }), forward, precision));
+    assert.ok(vclose(Q.rotateVector(wrist.rotation, { ...zero, z: -1 }),
+      { ...zero, y: align === "frame" ? 1 : -1 }, precision));
+  }
+});
+
+test("a free shaft swings from the entered wrist independently of goal roll and read order", () => {
+  const request: Stage<string> = stage({ ...tool, axis: { from: "grip", to: "point" }, along: 1 });
+  const result = heldMaterial(context(), row, "right", request, 1, 2);
+  assert.ok(result.success);
+  const read = prepareAxisWrist(result.value, socket);
+  for (const goal of [origin, handle, origin]) {
+    const wrist: Frame = read(goal);
+    assert.ok(vclose(Rigid.preparePoint(wrist)(result.value.position), goal.position, precision));
+    assert.ok(vclose(Q.rotateVector(wrist.rotation, { ...zero, y: -1 }), forward, precision));
+    assert.ok(vclose(Q.rotateVector(wrist.rotation, { ...zero, x: 1 }), { ...zero, x: -1 }, precision));
+  }
+});
+
+test("custody covers a static pose, the left release limit and the next hand's opening instant", () => {
+  const ctx: IGoalContext = context();
+  const hold: Reader.ICustody = ctx.custody![0]!;
+  const before: Reader.ICustody = { ...hold, interval: { start: 0, end: 2 } };
+  const after: Reader.ICustody = { ...hold, interval: { start: 2, end: 3 }, carrier: "partner" };
+  const transition: IGoalContext = { ...ctx, custody: [after, before] };
+  assert.ok(heldMaterial(transition, row, "right", stage(tool), 1, 2).success);
+  assert.ok(!heldMaterial(transition, row, "right", stage(tool), 2, 2).success);
+  assert.ok(!heldMaterial(transition, row, "right", stage(tool), 1, 3).success);
+  assert.ok(heldMaterial(ctx, row, "right", stage(tool), 3, 3).success);
+  const still: Reader.ICustody = { ...hold, interval: { start: 0, end: 0 } };
+  assert.ok(heldMaterial({ ...ctx, terminal: 0, custody: [still] }, row, "right", stage(tool), 0, 0).success);
+  assert.ok(!heldMaterial({ ...ctx, custody: [still] }, row, "right", stage(tool), 0, 0).success);
+});
+
+test("a prop declaration cannot replace an absent, changing or mismatched held frame", () => {
+  const ctx: IGoalContext = context();
+  const hold: Reader.ICustody = ctx.custody![0]!;
+  const refused: readonly (readonly Reader.ICustody[])[] = [
+    [], [{ ...hold, carrier: "partner" }], [{ ...hold, site: "rightHand" }], [{ ...hold, bone: "leftHand" }],
+    [{ ...hold, prop: "other" }], [{ ...hold, interval: { start: 1, end: 1.5 } }],
+    [{ ...hold, interval: { start: 1.5, end: 2 } }],
+  ];
+  for (const custody of refused) {
+    const result = heldMaterial({ ...ctx, custody }, row, "right", stage(tool), 1, 2);
+    assert.ok(!result.success && result.errors[0]?.kind === "reference");
+  }
+  const duplicate = heldMaterial({ ...ctx, custody: [hold, hold] }, row, "right", stage(tool), 1, 2);
+  assert.ok(!duplicate.success && duplicate.errors[0]?.kind === "conflict");
+  const moving = heldMaterial({ ...ctx, custody: [{ ...hold, moving: true }] }, row, "right", stage(tool), 1, 2);
+  assert.ok(!moving.success && moving.errors[0]?.kind === "service");
+  assert.ok(!heldMaterial({ ...ctx, rigs: new Map() }, row, "right", stage(tool), 1, 2).success);
+  assert.ok(!heldMaterial(ctx, row, "left", stage(tool), 1, 2).success);
+});
+
+test("refuse missing frames, invalid shares and shaft directions that cannot match the edge", () => {
+  const ctx: IGoalContext = context();
+  for (const effector of [
+    { ...tool, site: "missing" }, { ...tool, axis: { ...axis, to: "missing" } },
+    { ...tool, axis: { ...axis, from: "missing" } }, { ...tool, axis: { ...axis, edge: "missing" } },
+  ]) {
+    const result = heldMaterial(ctx, row, "right", stage(effector), 1, 2);
+    assert.ok(!result.success && result.errors[0]?.kind === "reference");
+  }
+  for (const effector of [
+    { ...tool, along: 0 }, { ...tool, axis, along: -1 }, { ...tool, axis, along: 2 },
+    { ...tool, axis: { ...axis, to: "grip" } }, { ...tool, axis: { ...axis, edge: "point" } },
+    { ...tool, axis: { ...axis, to: "edge" } },
+  ]) {
+    const result = heldMaterial(ctx, row, "right", stage(effector), 1, 2);
+    assert.ok(!result.success && result.errors[0]?.kind === "range");
+  }
+});
