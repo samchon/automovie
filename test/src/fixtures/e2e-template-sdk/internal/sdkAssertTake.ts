@@ -98,10 +98,13 @@ export function sdkAssertTake(
   const report: ReturnType<typeof compiler.motion.audit> =
     compiler.motion.audit(take, { numerator: 24, denominator: 1 });
   if (!report.success) assert.fail(JSON.stringify(report.errors));
-  assert.ok(report.value.length > 0, label);
+  for (const subject of subjects)
+    assert.ok(report.value.some(({ condition }) =>
+      condition[0] === "human-balance" && condition[1] === subject,
+    ), label + " missing balance audit for " + subject);
   for (const check of report.value) {
     const verdict: IAutoMovieCompilerMotion.ICheck["verdict"] = check.verdict;
-    assert.deepEqual(check.findings, [], check.condition);
+    assert.deepEqual(check.findings, [], JSON.stringify(check.condition));
     assert.ok(
       verdict.type === "proof" || verdict.type === "sampled",
       JSON.stringify(check),

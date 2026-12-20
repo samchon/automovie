@@ -19,6 +19,7 @@ import type {
   IAutoMovieHumanParameters,
   IAutoMovieCompilerFinding,
   IAutoMovieModel,
+  IAutoMovieModelProducts,
   IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMovieTrack,
@@ -118,8 +119,8 @@ export async function test_sdk_human_export(): Promise<void> {
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
     assert.ok(Math.abs(after.position.z - before.position.z - shift) < 1e-12);
   }
-  const person: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
-    compiler.model.product(edited, { type: "scene" });
+  const person: IAutoMovieResult<IAutoMovieModelProducts.IHumanoid, IAutoMovieCompilerFinding, null> =
+    compiler.model.product(edited, { type: "humanoid" });
   if (!person.success) assert.fail(JSON.stringify(person.errors));
   assert.ok(person.value.skeleton);
   const take: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare({

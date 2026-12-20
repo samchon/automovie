@@ -193,9 +193,9 @@ export namespace preparePhysicalSupportInput {
     profile: IAutoMoviePhysicalProfile,
   ): IStand {
     const { location } = human;
-    const scene = compiler.model.product(human, { type: "scene" });
-    if (!scene.success) throw new Error(JSON.stringify(scene.errors));
-    if (!scene.value.skeleton) throw new Error("Stand requires an articulated skeleton");
+    const humanoid = compiler.model.product(human, { type: "humanoid" });
+    if (!humanoid.success) throw new Error(JSON.stringify(humanoid.errors));
+    if (!humanoid.value.skeleton) throw new Error("Stand requires an articulated skeleton");
     const prepared: ReturnType<typeof compiler.motion.prepare> =
       compiler.motion.prepare({
         type: "performance",
@@ -247,7 +247,7 @@ export namespace preparePhysicalSupportInput {
       seconds,
       settled,
       duration: film.interval.end,
-      clinical: compiler.motion.validatePose(actor.motion.pose, scene.value.skeleton),
+      clinical: compiler.motion.validatePose(actor.motion.pose, humanoid.value.skeleton),
       authored: observePhysicalPose(compiler.motion.inspection, profile, poses),
     };
     const fit: ReturnType<typeof compiler.motion.fitStanding> =
