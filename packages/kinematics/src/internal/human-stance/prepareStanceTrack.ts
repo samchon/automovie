@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as GeometryFilm,
   AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
@@ -16,6 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { thighSocket } from "../human-goals/thighSocket";
+import { digitChains } from "../human-hand/digitChains";
+import { handPreset } from "../human-hand/handPreset";
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { IBearing } from "../human-support/IBearing";
 import type { ISupportInput } from "../human-support/ISupportInput";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
@@ -82,6 +86,7 @@ export function prepareStanceTrack(
   const floorKnees = new Map<IBearing, IStanceTask>();
   const materials = new Map<IBearing, Reader.IContact["material"]>();
   const relative: IStanceTask[] = [];
+  const braces: { task: IStanceTask; open: Joints.Angles }[] = [];
   const contacts: Reader.IContact[] = [];
   for (const [i, goal] of (selfContacts ?? []).entries()) {
     const { effector, on } = goal;
@@ -105,8 +110,11 @@ export function prepareStanceTrack(
       for (let bone: Bone | null = socket.bone; bone && bone !== "hips"; bone = rig.parents.get(bone) ?? null)
         selected.add(bone);
     const part = effector.type === "foot" ? `${effector.side}Foot` as const : `${effector.side}Hand` as const;
-    relative.push({ bearing: { site, part, start: a, end: b }, relative: target,
-      tangent: brace ? "relative" : undefined });
+    const contact: IStanceTask = { bearing: { site, part, start: a, end: b }, relative: target,
+      tangent: brace ? "relative" : undefined };
+    relative.push(contact);
+    if (brace && effector.type === "hand")
+      braces.push({ task: contact, open: handPreset(digitChains(effector.side), "flat") });
     events.add(a).add(b);
     if (goal.role !== "pose") contacts.push({
       performer, action, counterpart: performer, part, start: a, end: b, kind: "bear",
@@ -117,6 +125,7 @@ export function prepareStanceTrack(
   const task = (bearing: IBearing): IStanceTask =>
     floorKnees.get(bearing) ?? { bearing, target: bearing.frame, tangent: tangents.get(bearing) };
   const tucked = new Set<IBearing>();
+  const swings = new Map<number, (progress: number) => IStanceTask>();
   const lunges = new Map<number, Joints.Angles>();
   for (const knee of bearings) {
     if (!knee.part.endsWith("LowerLeg") || knee.frame) continue;
@@ -284,6 +293,29 @@ export function prepareStanceTrack(
         to.support = from.support;
       }
       const launch = launches.get(from) ?? from.frame;
+      if (tucked.size && to.frame && (from.site.startsWith("toe") || to.site.startsWith("toe"))) {
+        // Follow the same material toe on both swings. Rise clear of
+        // the bearing band before horizontal travel and reverse on return.
+        const tip = from.site.startsWith("toe") ? from : to;
+        const entered = world(rigSite(rig, bones, tip.site)!);
+        const landed = tip.frame!;
+        const lift = to.lift!;
+        const wait = (FOOT_BEARING + GeometryFilm.FILM_SLIP) / lift;
+        if (!(wait < 1)) return fail("range", tip.site, "The foot cannot clear its bearing band.", second);
+        const reverse = tip === from;
+        const path = (u: number): IStanceTask => {
+          const p = reverse ? 1 - u : u;
+          const t = Math.max(0, Math.min(1, (p - wait / 2) / (1 - wait)));
+          const position = V.addScaled(entered.position, V.subtract(landed.position, entered.position), rest.share(t));
+          position.y += 4 * lift * p * (1 - p);
+          return { bearing: tip, target: { position, rotation: landed.rotation }, moving: true,
+            tangent: Q.rotateVector(entered.rotation, { x: 0, y: 0, z: 1 }) };
+        };
+        tasks.push(path(0.5));
+        swings.set(second, (u) => path(u / 2));
+        swings.set(to.start, (u) => path((u + 1) / 2));
+        continue;
+      }
       const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
       if (!swing) return fail("range", to.site, "The step cannot clear its endpoints.", second);
       const mid = from.end + (to.start - from.end) / 2;
@@ -335,7 +367,8 @@ export function prepareStanceTrack(
       const through = held.filter((b) => b.start < second).map(task);
       for (const item of relative)
         if (item.bearing.start < second && second <= item.bearing.end) through.push(item);
-      const curve = span(previous, current, through);
+      const swing = swings.get(second);
+      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u)] : undefined);
       if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
       spans.push(curve);
     }
@@ -362,7 +395,24 @@ export function prepareStanceTrack(
       if (knots[mid]! < second || (!left && knots[mid] === second)) lo = mid;
       else hi = mid;
     }
-    return spans[lo]!(second);
+    const pose = spans[lo]!(second);
+    if (!braces.length) return pose;
+    const joints = [...pose.joints];
+    for (const { task, open } of braces) {
+      const { start: a, end: b } = task.bearing;
+      const u = second < a ? (second - start) / (a - start)
+        : second > b ? (input.end - second) / (input.end - b) : 1;
+      const share = rest.share(u);
+      for (const bone of Object.keys(open) as Bone[]) {
+        if (!rig.parents.has(bone)) continue;
+        const from = entry.get(bone);
+        const [x, y, z] = open[bone]!;
+        joints.push({ bone, flexion: (1 - share) * (from?.flexion ?? 0) + share * x,
+          abduction: (1 - share) * (from?.abduction ?? 0) + share * y,
+          twist: (1 - share) * (from?.twist ?? 0) + share * z });
+      }
+    }
+    return { ...pose, joints };
   }
   return { success: true, value: { contacts, footfalls, knots, at } };
 }

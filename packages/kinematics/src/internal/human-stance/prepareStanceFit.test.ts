@@ -149,6 +149,35 @@ test("a floor knee selects the measured shank envelope and reads its new lowest 
   assert.ok(nclose(bottom.y, 0, Film.FILM_REFINEMENT));
 });
 
+test("a tucked forefoot lifts the ankle and selects the proximal shank feature against the same floor", () => {
+  const { rig, root } = hinge(() => {});
+  const skeleton: IAutoMovieSkeleton = { id: "tucked", bones: [...rig.skeleton!.bones,
+    { bone: "rightFoot", parent: "rightLowerLeg", constraint: null,
+      rest: { ...Transform.identity(), translation: { x: 0, y: -0.5, z: 0 } } },
+    { bone: "rightToes", parent: "rightFoot", constraint: null,
+      rest: { ...Transform.identity(), translation: { x: 0, y: 0, z: 0.25 } } },
+  ] };
+  const sites = new Map(rig.sites);
+  sites.set("toeRight", { bone: "rightToes", frame: { ...root, position: { x: 0, y: -0.015, z: 0.05 } } });
+  const body = { ...rig, skeleton, sites, geometry: { joints: [], segments: [
+    { bone: "rightLowerLeg", shapes: [shank] },
+  ] } };
+  const shin = prepareStanceShin(body, "kneeRight", true)!;
+  assert.ok(shin.flexion && shin.flexion.knee > 90);
+  const { knee, ankle, toe } = shin.flexion;
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const bones = K.indexResolvedBones(resolve({ skeleton: skeleton.id, root: null, joints: [
+    { bone: "rightLowerLeg", flexion: knee, abduction: 0, twist: 0 },
+    { bone: "rightFoot", flexion: ankle, abduction: 0, twist: 0 },
+    { bone: "rightToes", flexion: toe, abduction: 0, twist: 0 },
+  ] }));
+  const surface = shin.read(bones);
+  const tip = rigSite(body, bones, "toeRight")!;
+  assert.ok(nclose(surface.position.y, tip.position.y, Film.FILM_REFINEMENT));
+  assert.ok(nclose(shin.lowest(surface), tip.position.y, Film.FILM_REFINEMENT));
+  assert.equal(shin.patch.length, 0);
+});
+
 test("a repeated floor knee binds the measured shank once and retains its supporting edge through seeks", () => {
   let calls = 0, reads = 0;
   const { input, rig } = hinge(() => ++calls);

@@ -49,6 +49,7 @@ export function prepareStanceSpan(
   }
   return function prepare(
     start: IStanceKey, end: IStanceKey, held: readonly IStanceTask[],
+    guide?: (progress: number, tasks: readonly IStanceTask[]) => readonly IStanceTask[],
   ): ((second: number) => ITravelPose) | undefined {
     const duration = end.second - start.second;
     if (!(duration > 0 && duration <= Number.MAX_VALUE) || !held.length) return undefined;
@@ -109,7 +110,7 @@ export function prepareStanceSpan(
           if (!(a.time < time && time < b.time)) return undefined;
           const mid = evaluate(i, 0.5, 0);
           const preferred = mid.slice(0, n);
-          const solved = fit(held, mid[n]!, preferred, preferred, false, false);
+          const solved = fit(guide ? guide(time, held) : held, mid[n]!, preferred, preferred, false, false);
           if (!solved.accepted) return undefined;
           next.push(point(time, { x: solved.x, yaw: mid[n]!, second: time, position: solved.root.position }));
         }

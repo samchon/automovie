@@ -66,10 +66,13 @@ export function prepareStanceFit(
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
     const first = (pin ?? tasks[0])!;
+    const transfer = tasks.some((t) => t.tangent);
+    const feet = transfer ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
+      ? [t.target.position] : []) : [];
     const turn = Q.multiply(root.rotation, yaw(heading));
     const free = soles.filter((name) => !tasks.some((task) => !task.moving && !task.relative &&
       task.bearing.part === (name.endsWith("Left") ? "leftFoot" : "rightFoot")));
-    function read(x: readonly number[]): IReading {
+    function read(x: readonly number[], interior = false): IReading {
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
       const rotation = Q.multiply(Q.multiply(turn, pitch(x[0]!)), roll(x[1]!));
@@ -92,7 +95,7 @@ export function prepareStanceFit(
         const delta = V.subtract(actual.position, goal);
         primary.push(delta.x, delta.y, delta.z);
         let error = V.length(delta);
-        if (!moving) {
+        if (!moving || task.tangent) {
           const normal = Q.rotateVector(actual.rotation, up);
           const face = target ? Q.rotateVector(target.rotation, up) : up;
           const angle = V.scale(V.add(normal, face), lever);
@@ -105,7 +108,7 @@ export function prepareStanceFit(
             primary.push(drift.x, drift.y, drift.z);
             error = Math.max(error, V.length(drift));
           }
-          if (!relative) points.push(goal);
+          if (!relative && !moving) points.push(goal);
           if (shin) {
             // Even a small tilt can put a different solid below the
             // retained feature. Check the actual minimum at every fit.
@@ -122,7 +125,7 @@ export function prepareStanceFit(
               points.push(fixed);
             }
           }
-          if (!relative && (bearing.part === "leftFoot" || bearing.part === "rightFoot")) {
+          if (!relative && !moving && (bearing.part === "leftFoot" || bearing.part === "rightFoot")) {
             const side: string = bearing.part === "leftFoot" ? "Left" : "Right";
             // The heel and ball share the sole datum. The terminal toe
             // can sit above it. A raised toe supplies no bearing area.
@@ -156,7 +159,9 @@ export function prepareStanceFit(
           where = name;
         }
       }
-      const outside: number = equilibrium ? supportBalance(rig, frame, bones, points) ?? Infinity : 0;
+      const outside: number = equilibrium ? supportBalance(rig, frame, bones, points,
+        transfer ? { residual: primary, feet } : undefined,
+        interior ? { margin: precision, residual: primary } : undefined) ?? Infinity : 0;
       primary.push(outside);
       return { primary, secondary: x.map((value, i) => (value - preferred[i]!) * Q.DEG2RAD * lever),
         root: frame, joints, bones, outside, miss, where };
@@ -209,9 +214,22 @@ export function prepareStanceFit(
         if (seeds.slice(0, i).some((s) => s.every((value, j) => value === seed[j]))) continue;
         const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
           primary: read(x).primary, secondary: [],
-        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium,
-          tolerance: () => precision, maxIterations: 50, skipFinalJacobian: true });
+        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium || transfer,
+          tolerance: () => transfer ? precision / 4 : precision, maxIterations: 50, skipFinalJacobian: true });
         const candidate = read(attempt.values);
+        if (candidate.outside > 0 && candidate.outside <= precision && candidate.miss <= precision) {
+          // A metric tolerance is insufficient to establish inclusion.
+          // Continue toward the interior by one refinement before admission.
+          const inset = descend({ start: attempt.values, read: (v) => ({
+            primary: read(v, true).primary, secondary: [],
+          }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
+          const corrected = read(inset.values);
+          if (valid(corrected)) {
+            result = corrected;
+            x = inset.values;
+            break;
+          }
+        }
         const accepted = valid(candidate);
         if (accepted || Math.hypot(...candidate.primary) < Math.hypot(...result.primary)) {
           result = candidate;
