@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { KERB_BANDS } from "../../../internal/street-fixtures/KERB_BANDS";
 import { KERB_UNITS } from "../../../internal/street-fixtures/KERB_UNITS";
 import { createKerb } from "../../../internal/street-fixtures/createKerb";
@@ -38,6 +38,7 @@ export namespace AutoMovieArchetypeKerb {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     /** Which one. */
     kind: Kind;
 
@@ -49,7 +50,7 @@ export namespace AutoMovieArchetypeKerb {
    * A single raised step a foot goes up or over: a road kerb or a free-standing
    * step.
    *
-   * It stands on the ground centred on `X` with its back face at the origin's
+   * The kerb extends below the road to its full 255 mm depth. The block is centred on `X` with its back face at the origin's
    * `Z` and its front face toward `+Z`, the side it is approached from, its top
    * at the drawn height. `top` is the top face, facing up, where a foot lands;
    * `edge` the top's front edge, along `+X` with `+Y` up and `+Z` out of the
@@ -57,13 +58,13 @@ export namespace AutoMovieArchetypeKerb {
    * going across.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Draws within each free dimension's band.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeKerb.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKerb.Affordance,
     AutoMovieArchetypeKerb.Dimension
   > {
@@ -80,6 +81,6 @@ export namespace AutoMovieArchetypeKerb {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = KERB_BANDS;
 }
