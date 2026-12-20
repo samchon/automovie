@@ -201,7 +201,7 @@ test("an occupied hand, a wrong grip and negative intervals refuse independently
   for (const [field, index] of [["hold", 2], ["strokeSeconds", 1]] as const) {
     const negative = prepare(Face.handToFace({ ...wipe, [field]: -0.01 }));
     assert.equal(negative.success, false);
-    assert.ok(negative.errors.some((error) => error.kind === "parameter" &&
+    assert.ok(negative.errors.some((error) => error.kind === "timing" && error.producer === "motion.phase" &&
       error.segments.slice(-3).join(".") === `phases.${index}.length`));
   }
   const play = Face.handToFace(wipe);

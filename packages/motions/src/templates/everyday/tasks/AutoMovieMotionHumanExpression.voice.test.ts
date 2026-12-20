@@ -91,6 +91,6 @@ test("a negative vocal hold refuses at the voiced phase", () => {
     angles: { jaw: [18, 0, 0], head: [4, 0, 0] },
   }));
   assert.equal(result.success, false);
-  assert.ok(result.errors.some((error) => error.kind === "parameter" &&
+  assert.ok(result.errors.some((error) => error.kind === "timing" && error.producer === "motion.phase" &&
     error.segments.slice(-3).join(".") === "phases.1.length"), JSON.stringify(result.errors));
 });

@@ -70,7 +70,7 @@ function prepare(play: Textile.IPlay, props: Prop[]) {
     performers: [humanPerformer(location, "a", [play])],
   }, {
     frames: ["gripLeft", "gripRight"].map((site) => ({
-      type: "site" as const, performer: "a", path: [site],
+      type: "site" as const, performer: "a", path: [site] as const,
     })),
   });
 }

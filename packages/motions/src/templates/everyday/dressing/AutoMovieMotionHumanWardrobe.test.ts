@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeStageJacket,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -42,9 +42,12 @@ function prepare(plays: IHumanPlay[], props: Prop[], partner?: number) {
   const other = partner === undefined ? [] : [humanPerformer(location, "b", [heldPose("wait", 3)], {
     position: { x: 0, y: 0, z: partner }, rotation: IDENTITY,
   })];
+  const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
+  if (partner !== undefined && props.some((item) => item.id === "cuffs"))
+    frames.push({ type: "site", performer: "b", path: ["wristLeft"] });
   return motionSession().motion.prepare({
     type: "performance", location, id: "dressing", props, performers: [...actors, ...other],
-  });
+  }, { frames });
 }
 
 function success(result: ReturnType<typeof prepare>): IAutoMoviePerformanceReader {
@@ -255,9 +258,11 @@ function partnerTransfer(play: Wardrobe.IPlay, prop: Prop, partner: number, at: 
   return reader;
 }
 
-test("the partner takes the ring, linked cuffs and jacket on their respective transfer cues", () => {
-  const held = { subject: "a", side: "right", site: "hold" } as const;
-  const frame = { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY };
+const held = { subject: "a", side: "right", site: "hold" } as const;
+const frame = { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY };
+const common = { ...visit, ...placement, point: "wear", partner: "b", side: "right", hold: 0.5 } as const;
+
+test("the partner takes the ring on the stroke cue", () => {
   const ring = AutoMovieMotionHumanObject.prop({
     id: "ring", location, held,
     frame: { ...frame, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(910) },
@@ -265,8 +270,10 @@ test("the partner takes the ring, linked cuffs and jacket on their respective tr
       location, id: "ring-model", circumference: 0.058, wire: 0.002, mass: 0.005,
     }),
   });
-  const common = { ...visit, ...placement, point: "wear", partner: "b", side: "right", hold: 0.5 } as const;
   partnerTransfer(Wardrobe.dressPartner({ ...common, prop: ring.id, region: "handBackRight" }), ring, 0.4, "stroke");
+});
+
+test("the wrist bond remains attached after the carrying hand releases the cuffs", () => {
   const cuffs = AutoMovieMotionHumanObject.prop({
     id: "cuffs", location, frame, held,
     subject: AutoMovieArchetypeHandcuffs.create({
@@ -278,10 +285,19 @@ test("the partner takes the ring, linked cuffs and jacket on their respective tr
     ...common, prop: cuffs.id, partner, region: "wristRight",
     bond: { to: { type: "site", entity: partner, site: "wristLeft" }, length: 0.12 },
   });
+  assert.equal(prepare([bind("missing")], [cuffs], 0.4).success, false);
   const bound = partnerTransfer(bind("b"), cuffs, 0.4, "stroke");
   assert.ok(bound.contacts.some((item) => item.performer === "b" && item.support.kind === "prop" &&
     item.support.subject === "cuffs"));
-  assert.equal(prepare([bind("missing")], [cuffs], 0.4).success, false);
+  for (const filmSecond of [cue(bound, "stroke"), cue(bound, "relax"), bound.interval.end]) {
+    const wearer = readPerformance(bound, filmSecond).performers.find((item) => item.id === "b")!;
+    const worn = bound.prop("cuffs", { filmSecond }, "wear");
+    if (!worn.success) assert.fail(JSON.stringify(worn.errors));
+    assert.ok(AutoMovieGeometryVector3.distance(worn.value.position, wearer.frames[0]!.world.translation) <= 0.12);
+  }
+});
+
+test("the partner takes the jacket after the collar is ready", () => {
   const coat = AutoMovieMotionHumanObject.prop({
     id: "jacket", location, frame, held: { ...held, site: "backCollar" },
     subject: AutoMovieArchetypeStageJacket.create(jacket),

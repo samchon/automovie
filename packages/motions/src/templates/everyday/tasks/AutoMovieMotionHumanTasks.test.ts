@@ -199,7 +199,8 @@ test("the underbody reach uses only the free arm while the back stays supported"
     item.start <= action.entry && item.end >= action.interval.end));
   const standing = reach([play]);
   assert.equal(standing.success, false);
-  assert.ok(standing.errors.some((error) => error.kind === "base" && error.path.includes("base")));
+  assert.ok(standing.errors.some((error) => error.producer === "motion.entry" &&
+    error.kind === "parameter" && error.value === "a" && error.expected === "a compatible base"));
   const prone = reach([
     AutoMovieMotionHumanFloor.lieDown({ kind: "prone", from: "standing", stage: 1.2, hold: 1 }), play,
   ]);
@@ -246,7 +247,8 @@ test("both palms reach from the supported kneel", () => {
   }
   const standing = reach([play]);
   assert.equal(standing.success, false);
-  assert.ok(standing.errors.some((error) => error.kind === "base" && error.path.includes("base")));
+  assert.ok(standing.errors.some((error) => error.producer === "motion.entry" &&
+    error.kind === "parameter" && error.value === "a" && error.expected === "a compatible base"));
 });
 
 test("the casualty reads the moving press throughout the supported window", () => {
