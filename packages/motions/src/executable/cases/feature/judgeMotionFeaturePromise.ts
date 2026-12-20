@@ -83,6 +83,10 @@ export function judgeMotionFeaturePromise(
       const b = prepareMotionFeaturePoint(promise.b, first);
       const gap = compare(a, b, promise.on === "floor" ? "horizontal" : "distance");
       if (promise.type === "apart") return judgeRange(name, "m", promise, times, gap);
+      if (promise.flat && [a, b].some((frame) =>
+        frame.type === "joint" || frame.type === "root" ||
+        (frame.type === "point" && frame.normal === undefined)))
+        return fail("A flat contact requires two surface normals.");
       const near = judgeRange(name, "m", { maximum: promise.within ?? Tolerance.FILM_SITE }, times, gap);
       return !near.passed || !promise.flat ? near
         : judgeRange(name, "deg", { maximum: Tolerance.FILM_SITE_ATTITUDE }, times, compare(a, b, "opposition"));
@@ -153,8 +157,9 @@ function judgeRange(
       minimum === undefined ? -Infinity : minimum - value,
       maximum === undefined ? -Infinity : value - maximum,
     );
-    // A reading that is no number satisfies no bound.
+    // A nonfinite reading satisfies no bound, even a one-sided one.
     if (
+      !Number.isFinite(value) ||
       !(minimum === undefined || (above ? value > minimum : value >= minimum)) ||
       !(maximum === undefined || value <= maximum)
     )

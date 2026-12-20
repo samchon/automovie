@@ -59,7 +59,10 @@ export namespace everydayVerdicts {
     if (!plants.success)
       checks.push({ name: `${subject} plants`, passed: false, detail: JSON.stringify(plants.errors) });
     else {
-      if (plants.value.slip !== null) record(`${subject} foot slip`, plants.value.slip);
+      const slip = `${subject} foot slip`;
+      if (plants.value.slip === null)
+        checks.push({ name: slip, passed: false, detail: "No foot plant was observed." });
+      else record(slip, plants.value.slip);
       if (ground === "ground") {
         const name = `${subject} planted foot off the floor`;
         if (plants.value.grounded === null)

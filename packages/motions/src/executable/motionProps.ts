@@ -43,6 +43,12 @@ export async function motionProps(): Promise<void> {
   );
   await mkdir(out, { recursive: true });
   for await (const capture of cases) {
+    for (const verdict of capture.verdicts ?? [])
+      if (!verdict.passed) {
+        console.error(`${capture.name}: ${verdict.name}: ${verdict.detail}`);
+        process.exitCode = 1;
+      }
+    if (capture.times.length === 0) continue;
     const file: string = path.join(out, `${capture.name}.json`);
     await writeFile(
       file,
