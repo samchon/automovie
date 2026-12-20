@@ -1,16 +1,16 @@
 import type {
   AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
   IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieCompilerEnvironment } from "./environment";
-import type { IAutoMovieCompilerFilm } from "./film";
 import type { IDatabase } from "./internal/database";
-import type { IAutoMovieCompilerModel } from "./model";
-import type { IAutoMovieCompilerMotion } from "./motion";
 import type {
   IAutoMovieCompilerAdoption,
   IAutoMovieCompilerEdit,

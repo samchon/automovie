@@ -1,7 +1,20 @@
 export { AutoMovieCompiler } from "./AutoMovieCompiler";
-export type { IAutoMovieCompilerEnvironment } from "./environment";
-export type * from "./film";
-export type * from "./inspection";
-export type { IAutoMovieCompilerModel } from "./model";
-export type { IAutoMovieCompilerMotion } from "./motion";
+export type {
+  IAutoMovieCompilerEmpty,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFilmBreakpoint,
+  IAutoMovieCompilerFilmClear,
+  IAutoMovieCompilerFilmFrameSample,
+  IAutoMovieCompilerFilmHit,
+  IAutoMovieCompilerFilmInlineShot,
+  IAutoMovieCompilerFilmOverlap,
+  IAutoMovieCompilerFilmRetainedPlay,
+  IAutoMovieCompilerFilmStartSample,
+  IAutoMovieCompilerFilmTerminal,
+  IAutoMovieCompilerFilmUncertain,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerSampled,
+} from "@automovie/interface";
 export type * from "./session";
