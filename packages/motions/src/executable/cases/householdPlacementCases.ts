@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion as Quaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieBody, IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
@@ -28,40 +29,47 @@ interface IPlacement {
 
 /** Each body has its own work surfaces. No reference body supplies another's heights. */
 export type HouseholdPlacements = Readonly<Record<string, {
+  infant?: Pick<IPlacement, "bench" | "lift"> & { infant: AutoMovieArchetypeInfant.IParams };
   /** Counter height 225 mm below the standing elbow, in metres. */
   laundry?: IPlacement & { counter: number; model: IAutoMovieModelDeclaration };
   /** Course height 100 mm below the waist, in metres. */
   brick?: IPlacement & { course: number; body: IAutoMovieBody };
 }>>;
 
-/** Stand, take the cloth or brick by its grip, seat it and release it. */
+/** Stand and take a prop from the bench before placing or cradling it. */
 export function* householdPlacementCases(
   bodies: readonly string[] = ["m-average"],
   only?: (name: string) => boolean,
   stage?: HouseholdPlacements,
 ): Generator<IMotionCaptureCase> {
   const turn = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const location = { file: "packages/motions/src/executable/cases/householdPlacementCases.ts", line: 63, column: 9 };
+  const location = { file: "packages/motions/src/executable/cases/householdPlacementCases.ts", line: 68, column: 9 };
   for (const body of bodies) {
     const suffix = bodies.length === 1 ? "" : `-${body}`;
-    for (const row of ["laundry", "brick"] as const) {
+    for (const row of ["laundry", "brick", "infant"] as const) {
       const name = `household-${row}${suffix}`;
       if (only && !only(name)) continue;
       const compiler = new AutoMovieCompiler();
       try {
-        const input = row === "laundry" ? stage?.[body]?.laundry : stage?.[body]?.brick;
+        const input = stage?.[body]?.[row];
+        if (!input && row === "infant")
+          throw new Error(`${name} needs measured infant dimensions and masses, bench height and pickup lift.`);
         if (!input)
           throw new Error(`${name} needs its model, surface heights, pickup lift, setback and retreat.`);
-        const { bench, lift, setback, retreat } = input;
+        const { bench, lift } = input;
+        const cradle = "infant" in input;
         const laundry = "counter" in input;
-        if (laundry !== (row === "laundry")) throw new Error(`Wrong surface for ${name}.`);
-        const id = laundry ? "item" : "tool";
+        if (laundry !== (row === "laundry") || cradle !== (row === "infant")) throw new Error(`Wrong surface for ${name}.`);
+        const id = cradle ? "infant" : laundry ? "item" : "tool";
         const frame = {
           position: { x: -0.25, y: bench, z: 0.3 },
-          rotation: laundry ? Quaternion.identity() : turn(90),
+          rotation: laundry || cradle ? Quaternion.identity() : turn(90),
         };
-        const prop = laundry
-          ? AutoMovieMotionHumanObject.prop({ id, location, subject: input.model, frame })
+        const prop = laundry || cradle
+          ? AutoMovieMotionHumanObject.prop({
+              id, location, frame,
+              subject: cradle ? AutoMovieArchetypeInfant.create(input.infant) : input.model,
+            })
           : rigidCaptureProp({ id, location, frame, points: {} }, "brick", input.body, [{
               id: "body", material: "wood", kind: "capsule", radius: 0.02, halfLength: 0.2 / 2 - 0.02,
               transform: { position: { x: 0, y: 0, z: 0 }, rotation: Quaternion.identity() },
@@ -78,33 +86,38 @@ export function* householdPlacementCases(
         const taken = AutoMovieMotionHumanChain.subject("a").play({
           id: "stand", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         }).play({
-          id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ prop: id, handle: "grip", hand: "right", lift }),
+          id: "pickUp", location, ...AutoMovieMotionHumanHandling.pickUp({ prop: id, handle: cradle ? "seat" : "grip", hand: "right", lift }),
         });
-        const asset = requireValue(compiler.model.prepare(model, laundry
+        const asset = requireValue(compiler.model.prepare(model, laundry || cradle
           ? { tables: ["solids"], sites: [] }
           : { tables: ["solids", "site"], sites: ["base"] }));
         const { solids } = requireValue(asset.read({ type: "solids", state: {} }));
         if (!solids.length) throw new Error(`Missing ${row} display shapes.`);
-        const position = laundry
-          ? { x: -0.15, y: input.counter + 0.05, z: 0.4 }
-          : { x: -0.15, y: input.course, z: 0.45 };
-        const composition = laundry
+        const basket = laundry ? { x: -0.15, y: input.counter + 0.05, z: 0.4 } : undefined;
+        const composition = cradle
+          ? taken.play({
+              id: "holdInfant", location,
+              ...AutoMovieMotionHumanTasks.holdInfant({
+                prop: id, approachSeconds: 0.9, holdSeconds: 2, sway: { amplitude: 0.03, period: 1.2 },
+              }),
+            })
+          : laundry
           ? taken.play({
               id: "loadLaundry", location,
               ...AutoMovieMotionHumanHousehold.loadLaundry({
-                bundle: id, side: "right", baseSite: "face", setback, retreat,
-                receiving: { type: "world", transform: { position, rotation: turn(180) } },
+                bundle: id, side: "right", baseSite: "face", setback: input.setback, retreat: input.retreat,
+                receiving: { type: "world", transform: { position: basket!, rotation: turn(180) } },
                 approachSeconds: 0.8, dwellSeconds: 0.3, retractSeconds: 0.6,
               }),
             })
           : taken.play({
               id: "setBrick", location,
               ...AutoMovieMotionHumanTasks.setBrick({
-                brick: id, side: "right", beddingSite: "base", setback, retreat,
+                brick: id, side: "right", beddingSite: "base", setback: input.setback, retreat: input.retreat,
                 course: {
                   type: "world",
                   transform: {
-                    position,
+                    position: { x: -0.15, y: input.course, z: 0.45 },
                     rotation: requireValue(asset.read({
                       type: "site", id: "base", state: {},
                       placement: AutoMovieGeometryTransform.of(frame.position, frame.rotation),
@@ -122,14 +135,14 @@ export function* householdPlacementCases(
         const reader = requireValue(played);
         const verdicts = everydayVerdicts.standard({ motion, reader }, "a");
         const marks: [number, string][] = [];
-        if (laundry) {
+        if (basket) {
           const time = readMotionFeatureInstant(reader, {
             type: "event", subject: "a", action: "loadLaundry", event: "loaded",
           });
           if (typeof time === "string") throw new Error(time);
           marks.push([time, "loaded"]);
           const gap = requireValue(motion.compareFrames(reader, {
-            first: { type: "root", entity: id }, second: { type: "point", point: position },
+            first: { type: "root", entity: id }, second: { type: "point", point: basket },
             measure: "distance", at: { filmSecond: time },
           }));
           verdicts.push(everydayVerdicts.within("prop at its pose at loaded", gap.value, 0.01, "mm"));

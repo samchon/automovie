@@ -6,7 +6,6 @@ import {
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import {
   AutoMovieArchetypeCraftTool,
-  AutoMovieArchetypeInfant,
 } from "@automovie/archetypes";
 
 import type {
@@ -38,7 +37,6 @@ import { toolCaseContact } from "./internal/toolCaseContact";
  * each from quiet standing with its tools first taken up from a bench beside
  * the right hand (the left hand's beside the left), or from lying or kneeling:
  *
- * - `household-infant`: an infant taken up by its seat and cradled, rocked;
  * - `household-paint`: a brush drawn 15 cm along a wall at chest height;
  * - `household-hoe`: a hoe lowered into a bed ahead, pulled 20 cm and lifted;
  * - `household-bandage`: a roll passed 12 cm round a post ahead;
@@ -151,22 +149,6 @@ export function* householdWorkCases(
       params: { kind: "supine", hold: 0.5 },
     });
   const rows: IWorkRow[] = [
-    {
-      row: "infant",
-      props: [
-        AutoMovieMotionHumanObject.prop(
-          "infant",
-          requireArchetypeFixture(AutoMovieArchetypeInfant.create()),
-          { at: right, yaw: 0 },
-        ),
-      ],
-      chain: (c) =>
-        take(stand(c), "infant", "seat", "right").play({
-          name: "holdInfant",
-          template: AutoMovieMotionHumanTasks.holdInfant,
-          params: { prop: "infant", approachSeconds: 0.9, holdSeconds: 2, sway: { amplitude: 0.03, period: 1.2 } },
-        }),
-    },
     {
       row: "paint",
       props: [

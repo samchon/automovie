@@ -12,3 +12,10 @@ test("a missing placement leaves the next selected work surface discoverable", (
     assert.match(row.verdicts![0]!.detail, /pickup lift, setback and retreat/);
   }
 });
+
+test("cradling needs its own measured bundle even when selected alone", () => {
+  const rows = [...householdPlacementCases(undefined, (name) => name === "household-infant")];
+  assert.deepEqual(rows.map(({ name }) => name), ["household-infant"]);
+  assert.equal(rows[0]!.verdicts?.[0]?.passed, false);
+  assert.match(rows[0]!.verdicts![0]!.detail, /infant dimensions and masses, bench height and pickup lift/);
+});
