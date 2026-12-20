@@ -240,3 +240,20 @@ test("aimed movements use measured millimetres and clamp short amplitudes", (): 
     assert.ok(!refusal.success && refusal.errors[0]!.kind === "timing");
   }
 });
+
+test("invalid authored seconds and aliases are parameters, cue shortage retains the nested count", () => {
+  const invalid = preparePhaseClock({ phases: [{ name: "wait", length: -0.1 }] }, { start: 0 });
+  assert.ok(!invalid.success);
+  assert.equal(invalid.errors[0]!.kind, "parameter");
+  assert.equal(invalid.errors[0]!.value, -0.1);
+  const duplicate = preparePhaseClock({ phases: [{ name: "hold", length: 1 }], names: { hold: "hold" } }, { start: 0 });
+  assert.ok(!duplicate.success && duplicate.errors[0]!.kind === "parameter");
+  let lookups = 0;
+  const source = { type: "cues", entity: "drums" } as const;
+  const short = preparePhaseClock({ phases: [{ name: "hit", length: { type: "longest", of: [
+    { type: "beat", source, count: 1, index: 0 }, { type: "beat", source, count: 3, index: 1 },
+  ] } }] }, { start: 0, beats: () => { ++lookups; return [1, 2]; } });
+  assert.ok(!short.success);
+  assert.deepEqual(short.errors[0]!.segments, ["phases", 0, "length", "of", 1, "count"]);
+  assert.equal(lookups, 1);
+});

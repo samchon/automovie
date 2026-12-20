@@ -11,6 +11,7 @@ import { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
+import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
@@ -107,24 +108,49 @@ export function schedulePerformance(
   const measure: typeof clock = (ctx, { input }) => {
     const prior = new Set<Reader.IAction>();
     const beats = new Map<string, number>();
-    function visit(length: typeof input.sequence.phases[number]["length"]): void {
+    let cycle: ReturnType<typeof motionFailure> | undefined;
+    function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
       if (typeof length === "number") return;
-      if (length.type === "until") for (const row of lookup(length.against)) prior.add(row);
-      else if (length.type === "beat" && length.source.type !== "tempo") {
+      if (length.type === "until") {
+        const { performer, action } = length.against;
+        const target = index.get(performer)?.get(action);
+        if (target && active.has(target)) {
+          cycle = motionFailure("motion.schedule", "cycle", action, "an acyclic phase dependency",
+            "This wait returns to an action already being timed.", [...path, "against"]);
+          return;
+        }
+        for (const row of lookup(length.against)) prior.add(row);
+      } else if (length.type === "beat" && length.source.type !== "tempo") {
         const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
-      } else if (length.type === "longest") length.of.forEach(visit);
-      else if (length.type === "entered") visit(length.otherwise);
+      } else if (length.type === "longest") length.of.forEach((l, i) => visit(l, [...path, "of", i]));
+      else if (length.type === "entered") visit(length.otherwise, [...path, "otherwise"]);
     }
-    for (const phase of input.sequence.phases) visit(phase.length);
+    for (const [i, phase] of input.sequence.phases.entries())
+      if (typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
+    if (cycle) return cycle;
     const selected: Reader.ICue[] = [];
     for (const [key, count] of beats) {
       beatIndex ??= indexBeatCues(cues);
-      let taken = 0;
-      for (const cue of beatIndex.get(key) ?? []) {
+      const series = beatIndex.get(key);
+      if (!series || !Number.isSafeInteger(count) || count <= 0) continue;
+      const { rows, ordered } = series;
+      // Authored cues may be out of order. Preserve them for refusal and
+      // seek only within a track known to be chronological.
+      let first = 0;
+      if (ordered) {
+        let end = rows.length;
+        while (first < end) {
+          const mid = Math.floor((first + end) / 2);
+          if (rows[mid]!.filmSecond < input.start) first = mid + 1;
+          else end = mid;
+        }
+      }
+      for (let i = first, taken = 0; i < rows.length && taken < count; ++i) {
+        const cue = rows[i]!;
         if (cue.filmSecond < input.start) continue;
         selected.push(cue);
-        if (++taken === count) break;
+        ++taken;
       }
     }
     return clock(ctx, { type: "content", input: { ...input, prior: [...prior], cues: selected } });

@@ -175,7 +175,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
   });
   const catches = list.calls.flatMap((call) => {
-    const request = interceptRequest(call, 0);
+    const request = interceptRequest(call, 0, context);
     return request.success && request.value ? [request.value] : [];
   });
   return { people, props, catches, animals: [...animals], forces: external ? root.field("forces")?.value : undefined };

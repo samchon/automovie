@@ -15,7 +15,7 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
     start: input.start,
     parameters: input.parameters,
     sizes: input.sizes,
-    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))
+    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>

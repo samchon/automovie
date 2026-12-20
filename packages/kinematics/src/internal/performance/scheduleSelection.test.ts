@@ -350,3 +350,33 @@ test("a zero-span sequence refuses at the declaration while coincident cues can 
     }
   }
 });
+
+test("a phase cycle points to the wait that closes it and never places either participant", () => {
+  function waiting(actor: string, peer: string) {
+    return call(actor, { timing: { phases: [
+      { name: "wait", length: { type: "longest", of: [1, {
+        type: "until", against: { performer: peer, action: "act" }, event: "end",
+      }] } },
+    ] }, groups: { parts: [] } }, 0);
+  }
+  const result = schedulePerformance(context, clock, ["a", "b"], [waiting("a", "b"), waiting("b", "a")], []);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.kind, "cycle");
+  assert.deepEqual(result.errors[0]!.segments.slice(-6), ["phases", 0, "length", "of", 1, "against"]);
+  assert.equal(result.value?.actions.length, 0);
+});
+
+test("late actions seek the same beat track without rescanning expired beats", () => {
+  let reads = 0;
+  const cues = Array.from({ length: 1024 }, (_, index) => ({
+    track: "band", event: "beat", index, get filmSecond() { ++reads; return index; },
+  }));
+  const actors = Array.from({ length: 32 }, (_, i) => "cast" + i);
+  const calls = actors.map((actor, i) => call(actor, { timing: { phases: [
+    { name: "lead", length: { type: "beat", source: { type: "cues", entity: "band" }, count: 2, index: 1 } },
+  ] }, groups: { parts: [] } }, 900 + i));
+  const result = schedulePerformance(context, clock, actors, calls, cues);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.actions.map((a) => a.interval.end), actors.map((_, i) => 901 + i));
+  assert.ok(reads < 3 * cues.length, String(reads));
+});

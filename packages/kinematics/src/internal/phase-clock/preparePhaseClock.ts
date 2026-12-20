@@ -17,7 +17,8 @@ export function preparePhaseClock(
   sequence: Context.IData<Phases.ISequence<string, string>>,
   inputs: IPhaseInputs,
 ): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
-  const beats = prepareBeatSource(inputs);
+  let shortage: { entity: string; event: string; available: number } | undefined;
+  const beats = prepareBeatSource(inputs, (entity, event, available) => { shortage = { entity, event, available }; });
   const spans: number[] = [];
   const instants: Reader.IAnchor[] = [];
   const events: Reader.IAnchor[] = [];
@@ -35,7 +36,7 @@ export function preparePhaseClock(
       "Supply measured phase lengths or a supported pace."));
   function add(name: string, second: number, emit: boolean, path: readonly (string | number)[]): void {
     if (!name || names.has(name)) {
-      errors.push(motionFinding(producer, "duplicate", path, name, "a unique instant name",
+      errors.push(motionFinding(producer, "parameter", path, name, "a unique instant name",
         "An instant must identify one boundary.", "Give the instant an unused name."));
       return;
     }
@@ -57,8 +58,32 @@ export function preparePhaseClock(
     source.add(phase.name);
     mark(phase.name, seconds, phase.event !== false, index);
     const length: typeof phase.length = phase.length;
+    if (typeof length === "number" && !(length >= 0 && Number.isFinite(length))) {
+      errors.push(motionFinding(producer, "parameter", ["phases", index, "length"], length,
+        "finite nonnegative seconds", "A declared duration is invalid.", "Supply a nonnegative duration."));
+      break;
+    }
     const kind: string = typeof length === "number" ? "seconds" : length.type;
     const measured: ReturnType<typeof measurePhase> = measurePhase(length, seconds, inputs, false, beats);
+    if (shortage) {
+      // Recover the authored path only on refusal, including nested alternatives.
+      const { entity, event, available } = shortage;
+      function locate(value: Context.IData<Phases.Length>, path: (number | string)[]): boolean {
+        if (typeof value === "number") return false;
+        if (value.type === "longest") return value.of.some((v, i) => locate(v, [...path, "of", i]));
+        if (value.type === "entered") return locate(value.otherwise, [...path, "otherwise"]);
+        if (value.type !== "beat" || value.source.type === "tempo" || value.source.entity !== entity ||
+            (value.source.event ?? "beat") !== event || value.count <= available) return false;
+        errors.push(motionFinding(producer, "parameter", [...path, "count"], value.count,
+          "at most " + available + " available beats", "The cue track ends before the requested count.",
+          "Provide the missing beats or lower the declared count."));
+        return true;
+      }
+      if (!locate(length, ["phases", index, "length"]))
+        errors.push(motionFinding(producer, "timing", ["phases", index, "length"], kind,
+          "a complete cue track", "The cue track ends before the requested count.", "Provide the missing beats."));
+      break;
+    }
     const pinned: boolean = kind === "at" || kind === "beat" || kind === "cycle" ||
       kind === "film" || kind === "until" || kind === "reaction" || kind === "action-tempo";
     if (measured === "service") {
