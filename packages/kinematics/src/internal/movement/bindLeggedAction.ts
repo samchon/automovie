@@ -37,13 +37,20 @@ export function bindLeggedAction(
   const clock = prepareLeggedKeys(movement, route?.end);
   if (!clock)
     errors.push(movementFinding(occurrence, "keys", movement.type, "Posture intervals and keys must advance in film time."));
-  for (const axis of ["attention", "breath", "twitches"] as const)
+  for (const axis of ["breath", "twitches"] as const)
     if (axis === "breath" ? movement.breath !== undefined : movement[axis]?.length)
       errors.push(movementFinding(occurrence, axis, movement[axis], "This standing overlay is unavailable.", "service"));
   if (!errors.length && clock && model.success && model.value && ground.type === "plane" && route !== null) {
+    let withers: number | undefined;
+    if (clock.keys.some((key) => key.heading)) {
+      const dimensions = request.model.product({ id, target, scope }, { type: "dimensions" });
+      if (!dimensions.success) return { type: "movement", occurrence, value: { success: false, value: null,
+        errors: dimensions.errors.map((error) => movementFinding(occurrence, "model", error.value, error.reason, "parameter", error)) } };
+      withers = dimensions.value.withersHeight;
+    }
     try {
-      const body = prepareStandingBody(structuredClone(model.value), { ...clock, table: movement.table },
-        ground.height, route);
+      const body = prepareStandingBody(structuredClone(model.value), { ...clock, table: movement.table, attention: movement.attention },
+        ground.height, route, withers);
       if (body) return { type: "movement", occurrence, value: { success: true, value: { bodies: [body] } } };
       errors.push(movementFinding(occurrence, "keys", id, "The rig cannot realize these standing contacts or turns.", "service"));
     } catch (error) {

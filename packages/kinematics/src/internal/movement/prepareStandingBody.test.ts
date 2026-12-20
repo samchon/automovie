@@ -87,15 +87,17 @@ test("relative keys require a resolved trajectory and distinct film instants", (
 });
 
 test("a hold shake and an absolute link direction keep their own clocks", () => {
-  const clock = prepareLeggedKeys({ ...act, program: {
+  const clock = prepareLeggedKeys({ ...act, hold: 1, program: {
     type: "keyed", keys: [], shakes: [{ links: ["ear"], axis: "x", amplitude: 90, rate: 1, window: "hold" }],
   } });
   assert.ok(clock);
   const body = prepareStandingBody(animal(), { ...clock, table: subject.table }, 2);
   assert.ok(body);
   const y = { x: 0, y: 1, z: 0 };
-  for (const t of [20.25, 14.25, 12.25])
-    assert.ok(Math.abs(Q.rotateVector(body.pose(t).links.ear!, y).z - (t === 14.25 ? 1 : 0)) < 1e-12);
+  // The raised cosine halves the excursion a quarter of the way through.
+  for (const t of [15.25, 14.25, 12.25, 14.75, 14, 15])
+    assert.ok(Math.abs(Q.rotateVector(body.pose(t).links.ear!, y).z -
+      (t === 14.25 ? Math.SQRT1_2 : t === 14.75 ? -Math.SQRT1_2 : 0)) < 1e-12);
   const direct = prepareStandingBody(animal(), { table: subject.table, keys: [
     { time: 1, posture: "stand" },
     { time: 2, posture: "stand", directions: { ear: { x: 1, y: 0, z: 0 } } },
@@ -103,6 +105,93 @@ test("a hold shake and an absolute link direction keep their own clocks", () => 
   assert.ok(direct);
   direct.pose(2).links.ear!.x = 1;
   assert.ok(Math.abs(Q.rotateVector(direct.pose(3).links.ear!, y).x - 1) < 1e-12);
+});
+
+test("flight interpolates the released joints while gravity sets the root height", () => {
+  const body = prepareStandingBody(animal(), { table: subject.table, keys: [
+    { time: 0, posture: "stand" },
+    { time: 1, posture: "stand", planted: [], turns: { a: [90, 0, 0] } },
+    { time: 2, posture: "stand" },
+  ] }, 2);
+  assert.ok(body);
+  assert.equal(body.pose(1).root.position.y, 2 + 9.80665 / 2);
+  assert.ok(Math.abs(Q.rotateVector(body.pose(1).links.a!, { x: 0, y: 1, z: 0 }).z - 1) < 1e-12);
+  for (const t of [2, 0, 0.5, 1.5, 1])
+    assert.equal(body.root!(t).position.y, body.pose(t).root.position.y);
+  assert.equal(prepareStandingBody(animal(), { table: subject.table, keys: [
+    { time: 0, posture: "stand", planted: [] }, { time: 1, posture: "stand" },
+  ] }, 2), null);
+});
+
+test("trunk roll compensates at the feet and duplicate shake links are rejected", () => {
+  const keys = [{ time: 0, posture: "stand" }, { time: 1, posture: "stand" }] as const;
+  const wave = { start: 0, end: 1, links: ["body"], amplitude: 6, rate: 1 };
+  const body = prepareStandingBody(animal(), { table: subject.table, keys, shakes: [wave] }, 2);
+  assert.ok(body);
+  assert.ok(Math.abs(Q.rotateVector(body.root!(0.25).rotation, { x: 1, y: 0, z: 0 }).y -
+    Math.sin(Math.PI / 60)) < 1e-12);
+  for (const id of ["a", "b"])
+    assert.ok(Math.abs(body.frame("effector", id, 0.25)!.position.y - 2) < 1e-12);
+  assert.equal(prepareStandingBody(animal(), { table: subject.table, keys,
+    shakes: [{ ...wave, links: ["ear", "ear"] }] }, 2), null);
+});
+
+test("an unloaded fold leaves the other limb planted", () => {
+  const body = prepareStandingBody(animal(), { table: subject.table, keys: [
+    { time: 0, posture: "stand" },
+    { time: 1, posture: "stand", planted: ["b"], bears: { a: 0 }, turns: { a: [90, 0, 0] } },
+    { time: 2, posture: "stand" },
+  ] }, 2);
+  assert.ok(body);
+  assert.ok(Math.abs(body.frame("effector", "a", 1)!.position.y - 3) < 1e-12);
+  assert.ok(Math.abs(body.frame("effector", "b", 1)!.position.y - 2) < 1e-12);
+});
+
+test("an attention window faces the target and restores the authored carriage", () => {
+  const body = prepareStandingBody(animal(), { table: subject.table, keys: [
+    { time: 0, posture: "stand" }, { time: 2, posture: "stand" },
+  ], attention: [{ start: 0, end: 2, ease: 0.5, links: ["ear"],
+    target: { type: "world", transform: { position: { x: 1, y: 3, z: 1 }, rotation: Q.identity() } } }] }, 2);
+  assert.ok(body);
+  for (const t of [0, 1, 2, 0.5]) {
+    const ray = Q.rotateVector(body.frame("link", "ear", t)!.rotation, { x: 0, y: 0, z: 1 });
+    assert.ok(Math.abs(ray.x - (t === 0 || t === 2 ? 0 : 1)) < 1e-12);
+  }
+});
+
+test("a turn around the stance transfers feet in successive rounds", () => {
+  const body = prepareStandingBody(animal(), { table: {
+    ...subject.table, order: ["walk"], gaits: { walk: {
+      rows: [{ speed: 1, stride: 1, deviation: 0, stance: 0.5, hindStance: 0.5 }],
+      phases: { a: 0, b: 0.5 }, lift: { fore: 0.1, hind: 0.1 }, fold: { fore: 0, hind: 0 },
+      bob: 0, nod: { timing: "support", range: 0 },
+    } },
+  }, keys: [
+    { time: 0, posture: "stand" },
+    { time: 4, posture: "stand", heading: { about: ["a", "b"], steps: ["a", "b"], degrees: 20, round: 10 } },
+    { time: 5, posture: "stand" },
+  ] }, 2, undefined, 1);
+  assert.ok(body);
+  for (const t of [0.5, 2.5, 1.5, 3.5]) {
+    const foot = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.abs(foot.y - (t % 2 < 1 ? 2.1 : 2)) < 1e-12);
+  }
+  assert.ok(Math.abs(body.frame("effector", "a", 5)!.position.z + Math.sin(Math.PI / 9)) < 1e-12);
+});
+
+test("a muzzle reaches a fixed point without displacing planted feet", () => {
+  const rig = animal();
+  const joint = rig.rig.bones.find((bone) => bone.bone === "ear")!.joint;
+  rig.rig.bones.push({ bone: "nose", parent: "ear", joint, rest: at(0, 0.25, 0.5) });
+  rig.effectors.push({ id: "muzzle", kind: "mouth", chain: ["ear", "nose"], link: "nose",
+    contact: { position: { x: 0, y: -0.25, z: 0.5 }, rotation: Q.identity() } });
+  const body = prepareStandingBody(rig, { table: subject.table, keys: [
+    { time: 0, posture: "stand" }, { time: 1, posture: "stand",
+      reaches: [{ effector: "muzzle", frame: "world", point: { x: 0, y: 3, z: 1.75 } }] },
+  ] }, 2);
+  assert.ok(body);
+  assert.ok(Math.abs(body.frame("effector", "muzzle", 1)!.position.z - 1.75) < 1e-12);
+  assert.ok(Math.abs(body.frame("effector", "a", 1)!.position.z) < 1e-12);
 });
 
 test("a keyed shift preserves the contacts and rejects an unreachable target", () => {
