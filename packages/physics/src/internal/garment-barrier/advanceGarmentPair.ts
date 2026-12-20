@@ -7,6 +7,7 @@ import { readGarmentPair } from "./readGarmentPair";
 const CONSERVATIVE_RESCALING: number = 0.9;
 
 const gradient: Float64Array = new Float64Array(9);
+const startPose: Float64Array = new Float64Array(9);
 const pose: Float64Array = new Float64Array(9);
 const motion: Float64Array = new Float64Array(9);
 
@@ -34,7 +35,7 @@ export function advanceGarmentPair(
   readGarmentPair(edges, vertices, positions, pose);
   const least: number = offset * offset;
   // Outside the offset, so the end points' distance is not needed here.
-  const type: number = classifyGarmentPair(edges, pose);
+  let type: number = classifyGarmentPair(edges, pose);
   let square: number = measureGarmentPair(edges, type, pose);
   if (square <= least) return 0;
   const bound: number = boundMotion(edges, vertices, steps);
@@ -45,19 +46,27 @@ export function advanceGarmentPair(
   // Even the worst possible closing motion cannot consume the initial allowance.
   if (CONSERVATIVE_RESCALING * free > limit * bound * (distance + offset)) return limit;
   readGarmentPair(edges, vertices, steps, motion);
-  // Nearly tangential travel can take thousands of tiny advances.
-  if (separated(edges, type, limit, offset + gap)) return limit;
+  startPose.set(pose);
   let time: number = 0;
   for (;;) {
-    const advance: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
+    // A grazing trajectory may need millions of isotropic advances. Certify
+    // the longer prefix along the current separation before advancing again.
+    const radial: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
+    const remaining: number = limit - time;
+    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap);
+    if (remaining > 0 && prefix >= remaining) return limit;
+    const advance: number = Math.max(radial, prefix);
     if (!(time + advance > time)) return time;
-    for (let i: number = 0; i < 9; ++i) pose[i]! += advance * motion[i]!;
-    square = separate(edges, least);
+    // An individual normal displacement can round away during a long
+    // grazing slide. Evaluate the original linear trajectory at total time.
+    for (let i: number = 0; i < 9; ++i) pose[i] = startPose[i]! + (time + advance) * motion[i]!;
+    type = classifyGarmentPair(edges, pose);
+    square = separate(edges, type, least);
     distance = Math.sqrt(square);
     free = square - least;
     if (time > 0 && free / (distance + offset) < gap) return time;
     time += advance;
-    if (time > limit) return limit;
+    if (time >= limit) return limit;
   }
 }
 
@@ -65,27 +74,33 @@ export function advanceGarmentPair(
  * The gradient in v points along the closest separation. Every difference
  * between vertices projects linearly in time on this fixed axis. If all
  * endpoint projections clear the gap, so do their convex combinations over
- * the entire sweep. Fall back to CCD when roundoff could change the sign.
+ * the entire sweep. Otherwise interpolate the two minima. Their chord
+ * bounds the minimum of linear functions from below until it meets the gap.
  */
-function separated(edges: boolean, type: number, limit: number, gap: number): boolean {
+function projectedAdvance(edges: boolean, type: number, limit: number, gap: number): number {
   differentiateGarmentPair(edges, type, pose, gradient, null);
   const x: number = gradient[6]!, y: number = gradient[7]!, z: number = gradient[8]!;
   const threshold: number = gap * Math.sqrt(x * x + y * y + z * z);
-  if (!(threshold > 0)) return false;
+  if (!(threshold > 0)) return 0;
   let magnitude: number = threshold;
   for (let i: number = 0; i < 9; ++i)
     magnitude += Math.abs(gradient[6 + i % 3]!) * (Math.abs(pose[i]!) + limit * Math.abs(motion[i]!));
   // Bound rounding in the three dot products, their sum and the threshold.
   const guard: number = threshold + 32 * Number.EPSILON * magnitude;
+  let start: number = 0;
   for (let end: number = 0; end < 2; ++end) {
     const t: number = end * limit;
     const u: number = x * (pose[0]! + t * motion[0]!) + y * (pose[1]! + t * motion[1]!) + z * (pose[2]! + t * motion[2]!);
     const w: number = x * (pose[3]! + t * motion[3]!) + y * (pose[4]! + t * motion[4]!) + z * (pose[5]! + t * motion[5]!);
     const v: number = x * (pose[6]! + t * motion[6]!) + y * (pose[7]! + t * motion[7]!) + z * (pose[8]! + t * motion[8]!);
     const least: number = edges ? v + Math.min(0, u) - Math.max(0, w) : v - Math.max(0, u, w);
-    if (!(least > guard)) return false;
+    if (end === 0) {
+      if (!(least > guard)) return 0;
+      start = least;
+    } else if (least <= guard) return limit * ((start - guard) / (start - least));
+    else if (!(least > guard)) return 0;
   }
-  return true;
+  return limit;
 }
 
 /**
@@ -93,8 +108,8 @@ function separated(edges: boolean, type: number, limit: number, gap: number): bo
  * an admitted distance, as the source observes; it then takes the closest
  * end points instead.
  */
-function separate(edges: boolean, least: number): number {
-  const square: number = measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose);
+function separate(edges: boolean, type: number, least: number): number {
+  const square: number = measureGarmentPair(edges, type, pose);
   if (!edges || square - least > 0) return square;
   let ends: number = Infinity;
   for (const type of [0, 1, 3, 4])

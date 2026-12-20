@@ -365,6 +365,12 @@ describe("garmentBarrier", () => {
     const offset: number = 0.5 - 1e-10;
     const slide: number[] = [0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     assert.equal(advanceGarmentPair(false, FIRST, POINTS[0]![1], slide, offset, 1), 1);
+    // A grazing approach only clears a prefix. The radial bound alone
+    // would take millions of iterations before reaching the reserved gap.
+    slide[1] = -5e-9;
+    const grazing: number = advanceGarmentPair(false, FIRST, POINTS[0]![1], slide, offset, 1);
+    assert.ok(grazing > 0.017 && grazing < 0.02);
+    slide[1] = 0;
     slide[3] = 0.1;
     assert.equal(advanceGarmentPair(true, FIRST, EDGES[0]![1], slide, offset, 1), 1);
     slide[7] = 0.25;
