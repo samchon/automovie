@@ -249,7 +249,7 @@ function measureRunner(
   assert(actions.length > 0, `${subject} performs`);
   const body = readPerformance.bodyOf(composition, subject);
   const colliderSegments = readPerformance.colliderSegments(body, subject);
-  const place = readPerformance.prepareColliderPlacement(body, subject);
+  const place = readPerformance.prepareColliderPlacement(body, subject, colliderSegments);
   const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, subject);
   const group: number = baked.timeline.tracks.findIndex(
     ({ subject: tracked }: { subject: string }): boolean => tracked === subject,

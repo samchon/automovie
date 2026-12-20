@@ -45,7 +45,7 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const table = readPerformance.prop(performance, "vault");
   const surfaces = prepareGalleryModel.solids(models.get("vault")!);
   const segments = readPerformance.colliderSegments(ren.body, "ren");
-  const place = readPerformance.prepareColliderPlacement(ren.body, "ren");
+  const place = readPerformance.prepareColliderPlacement(ren.body, "ren", segments);
   const vaultEnd = vault.interval.end;
   const times = [
     2.425,

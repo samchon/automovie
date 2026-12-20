@@ -39,7 +39,7 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
   const pose = readPerformance.prop(performance, "aid");
   const bones = readPerformance.bones(performance, "walker");
   const segmentsOf = readPerformance.colliderSegments(body, "walker");
-  const place = readPerformance.prepareColliderPlacement(body, "walker");
+  const place = readPerformance.prepareColliderPlacement(body, "walker", segmentsOf);
   const at = sceneAffordanceFrame.prepare(performance, model, "aid");
   const palm = readPerformance.prepareBoneSite(body, "palmRight", "walker");
   const parts = prepareGalleryModel.solids(model);
@@ -66,10 +66,11 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
     depths.self <= AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
     `right arm self penetration reaches ${depths.self} m`,
   );
-  const gaps = new Map(segmentsOf.filter(({ bone }) => active.test(bone)).flatMap(
-    ({ shapes }) => shapes.map((shape) => [
-      shape, parts.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part)),
-    ] as const),
+  const gaps = new Map(segmentsOf.filter(({ bone }) => active.test(bone)).map(
+    ({ bone, shapes }) => [
+      bone,
+      shapes.map((shape) => parts.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part))),
+    ] as const,
   ));
   for (const [index, share] of shares.entries()) {
     const t = sampleInstants[index]!;
@@ -77,11 +78,14 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
     const frame = pose(t);
     const segments = place(b).filter(({ bone }) => active.test(bone));
     assert.ok(segments.length > 0);
-    for (const segment of segments)
-      for (const shape of segment.shapes)
-        for (const read of gaps.get(shape)!)
+    for (const segment of segments) {
+      const readers = gaps.get(segment.bone);
+      assert.ok(readers, `missing distance readers for ${segment.bone}`);
+      for (const [shapeIndex] of segment.shapes.entries())
+        for (const read of readers[shapeIndex]!)
           assert.ok(read(segment.pose, frame) >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
             `${segment.bone} penetrates the crutch at ${t}`);
+    }
     if (share < start) continue;
     const actual = palm.at(b).point;
     assert.ok(Math.abs(bar(frame)(actual, actual)) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
