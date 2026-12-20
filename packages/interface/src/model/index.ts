@@ -83,6 +83,8 @@ export type * from "./IAutoMoviePrimitiveGeometry";
 export type * from "./IAutoMoviePrimitiveShape";
 export type * from "./IAutoMovieSkinRollHelper";
 export type * from "./IAutoMovieSphereShape";
+export type * from "./IAutoMovieSuppliedAsset";
 export type * from "./IAutoMovieSuppliedModel";
+export type * from "./IAutoMovieSuppliedRig";
 export type * from "./IAutoMovieVisemeJoint";
 export type * from "./declaration";
