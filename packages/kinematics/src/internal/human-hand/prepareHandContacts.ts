@@ -27,11 +27,12 @@ import { admitHandCustody } from "./admitHandCustody";
 import { handPrecision } from "./handPrecision";
 import { contactHands } from "./contactHands";
 import { prepareHandKeys } from "./prepareHandKeys";
+import { prepareHeldKeys } from "./prepareHeldKeys";
 
 export { contactHands } from "./contactHands";
 export { handSites } from "./handSites";
 
-type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" }>;
+type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "handDriveHeld" }>;
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
 
 interface IHandContacts {
@@ -118,7 +119,8 @@ export function prepareHandContacts(
           }
           continue;
         }
-        if ((part.type !== "handShape" && part.type !== "handSequence") || !sides.has(part.props.side)) continue;
+        if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld") ||
+            !sides.has(part.props.side)) continue;
         consumed.add(part);
         const start = times.get(part.props.start ?? "start");
         if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
@@ -144,7 +146,9 @@ export function prepareHandContacts(
       const keys = part.type === "handSequence" ? part.props.keys : [];
       const actors = new Map<number, Reader.ISubject>();
       let precision: ReturnType<typeof handPrecision> | undefined;
-      const track = prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
+      const track = part.type === "handDriveHeld"
+        ? prepareHeldKeys(context, row, part.props, times, entry, entered)
+        : prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
         const key = keys[index]!;
         const time = times.get(key.time);
         const next = keys[index + 1];

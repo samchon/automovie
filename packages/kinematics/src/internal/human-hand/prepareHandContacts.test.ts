@@ -76,6 +76,41 @@ function prepare(humans: IHumanAction[], base: IGoalContext["base"] = () => acto
   });
 }
 
+test("a held thumb follows its entered pad offset with two site reads for the entire action", () => {
+  const action: IHumanAction = { row, parts: [{ type: "handDriveHeld", props: {
+    side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },
+    start: "start", time: "touch", holdEnd: "release", end: "end",
+  } }] };
+  const sites = new Map(rig.sites);
+  sites.set("gripRight", { bone: "rightHand", frame: root });
+  const reads: number[] = [];
+  const result = prepareHandContacts({ timing: {
+    interval: row.interval, humans: [action], performers: [actor.id], actions: [row],
+    tracks: [], calls: [], cues: [], events: [], interactions: [],
+  } }, {
+    actors: new Set([actor.id]), rigs: new Map([[actor.id, { ...rig, sites }]]), terminal: 4, base: () => actor,
+    declarations: new Map(), driven: new Map(), props: { declarations: [], sites: new Map(), drives: {
+      has: () => true, station: () => undefined, pose: () => undefined, bound: () => null, crankRadius: () => undefined,
+      at(prop, site, instant) {
+        assert.equal(prop, "tool");
+        assert.equal(site, "lever");
+        reads.push(instant.filmSecond);
+        // Rotation around the line through the pad leaves its position fixed.
+        return { position: zero, rotation: instant.filmSecond ? { ...up, w: 0 } : Q.identity() };
+      },
+    } },
+    custody: [{ prop: "tool", carrier: actor.id, interval: row.interval, site: "gripRight",
+      bone: "rightHand", moving: false, frame: root }],
+  });
+  assert.ok(result.success && result.value.apply);
+  for (let i = 100; i >= 0; --i) {
+    const shown: ReturnType<typeof result.value.apply> = result.value.apply({ filmSecond: i / 25 }, actor);
+    assert.ok(shown.success);
+    if (i) assert.equal(shown.value.motion?.pose.joints.length, 3);
+  }
+  assert.deepEqual(reads, [0, 1]);
+});
+
 test("the displayed pad checks its held frame, releases, and retains its exit through a gap", () => {
   const action = tap();
   assert.deepEqual(handSites([action], actor.id), ["thumbPadRight"]);

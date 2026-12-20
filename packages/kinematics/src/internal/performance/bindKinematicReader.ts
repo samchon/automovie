@@ -314,7 +314,8 @@ export function bindKinematicReader(
     }
     const fingers = new Set<string>();
     for (const { row, parts } of timing.humans ?? [])
-      if (parts.some((part) => part.type === "handSequence" && pending.has(part) && !consumed.has(part)))
+      if (parts.some((part) => (part.type === "handSequence" || part.type === "handDriveHeld") &&
+          pending.has(part) && !consumed.has(part)))
         fingers.add(row.performer);
     if (fingers.size) {
       const wrists = fits;

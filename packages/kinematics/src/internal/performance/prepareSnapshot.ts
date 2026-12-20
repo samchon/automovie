@@ -91,7 +91,8 @@ export function prepareSnapshot(
     if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
-    if (part.type === "drive" || part.type === "gripDrive" || part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
+    if (part.type === "drive" || part.type === "gripDrive" || part.type === "handDriveHeld" ||
+        part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();

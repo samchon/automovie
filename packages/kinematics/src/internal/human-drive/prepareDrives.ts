@@ -9,6 +9,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { bindGripMechanism } from "../human-hand/bindGripMechanism";
+import { bindHeldDrive } from "../human-hand/bindHeldDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -21,7 +22,7 @@ import { prepareDriveModel } from "./prepareDriveModel";
 
 interface IOperation {
   readonly row: Reader.IAction;
-  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" }>;
+  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "handDriveHeld" }>;
   readonly path: IDriveInput["path"];
 }
 
@@ -34,8 +35,8 @@ export function prepareDrives(
   const actions: readonly IHumanAction[] = timing.humans ?? [];
   for (const [index, { row, parts }] of actions.entries()) {
     for (const [i, part] of parts.entries()) {
-      if (part.type !== "drive" && part.type !== "gripDrive") continue;
-      const prop = part.type === "drive" ? part.props.prop :
+      if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "handDriveHeld") continue;
+      const prop = part.type !== "gripDrive" ? part.props.prop :
         part.props.target.type === "site" ? part.props.target.entity : undefined;
       if (prop === undefined) continue;
       const rows: IOperation[] = inputs.get(prop) ?? [];
@@ -54,7 +55,7 @@ export function prepareDrives(
     const subject = prop?.subject;
     if (!prop || !subject || !request) {
       const first = operations[0];
-      const path = first ? [...first.path, ...(first.part.type === "drive" ? ["prop"] : ["target", "entity"])]
+      const path = first ? [...first.path, ...(first.part.type !== "gripDrive" ? ["prop"] : ["target", "entity"])]
         : ["props", id, "travels"];
       errors.push(...motionFailure("motion.drive", prop ? "service" : "reference", id,
         "a staged prop with an articulated model", "The drive has no bound model.", path).errors);
@@ -76,6 +77,13 @@ export function prepareDrives(
       if (part.type === "drive") {
         articulation = part.props.articulation;
         input = { row, path, keys: part.props.keys };
+      } else if (part.type === "handDriveHeld") {
+        const bound = bindHeldDrive(model.value, row, part.props, path);
+        if (!bound.success) {
+          errors.push(...bound.errors);
+          continue;
+        }
+        ({ articulation, input } = bound.value);
       } else {
         const bound = bindGripMechanism(model.value, row, part.props, path);
         if (!bound.success) {
