@@ -14,6 +14,7 @@ export type * from "./IAutoMovieCompilerFilmRetainedPlay";
 export type * from "./IAutoMovieCompilerFilmStartSample";
 export type * from "./IAutoMovieCompilerFilmTerminal";
 export type * from "./IAutoMovieCompilerFilmUncertain";
+export type * from "./IAutoMovieCompilerInspection";
 export type * from "./IAutoMovieCompilerLocated";
 export type * from "./IAutoMovieCompilerLocation";
 export type * from "./IAutoMovieCompilerModel";

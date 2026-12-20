@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
@@ -33,6 +34,9 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
 export interface IAutoMovieCompilerMotion {
+  /** Measure independent world observations with the compiler's geometry queries. */
+  readonly inspection: IAutoMovieCompilerInspection;
+
   /**
    * Sample one authored gait for the named skeleton.
    *
