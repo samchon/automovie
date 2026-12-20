@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
 
 /** Public operations for Auto Movie Archetype Toilet. */
@@ -13,14 +14,14 @@ export namespace AutoMovieArchetypeToilet {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeToilet.IParams | undefined = undefined,
+    params: AutoMovieArchetypeToilet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeToilet.Affordance,
-    AutoMovieArchetypeToilet.Dimension
+    AutoMovieArchetypeSanitary.Dimension
   > {
     return createToiletArchetype(params, seed);
   }
@@ -52,6 +53,13 @@ export namespace AutoMovieArchetypeToilet {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    width: number;
+    ring: number;
+    lid: number;
+    openingWidth: number;
+    openingDepth: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

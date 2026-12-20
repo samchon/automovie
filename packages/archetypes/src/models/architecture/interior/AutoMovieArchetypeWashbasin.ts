@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createWashbasinArchetype } from "../../../internal/plumbing-fixtures/createWashbasinArchetype";
 
 /** Public operations for Auto Movie Archetype Washbasin. */
@@ -12,14 +13,14 @@ export namespace AutoMovieArchetypeWashbasin {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeWashbasin.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWashbasin.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWashbasin.Affordance,
-    AutoMovieArchetypeWashbasin.Dimension
+    AutoMovieArchetypeSanitary.Dimension
   > {
     return createWashbasinArchetype(params, seed);
   }
@@ -60,6 +61,14 @@ export namespace AutoMovieArchetypeWashbasin {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    floorThickness: number;
+    tapDiameter: number;
+    spoutDiameter: number;
+    leverWidth: number;
+    leverHeight: number;
+    leverDepth: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

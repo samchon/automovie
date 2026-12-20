@@ -1,9 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ISanitaryConstructionEstimates } from "../../../internal/plumbing-fixtures/ISanitaryConstructionEstimates";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
-import { SANITARY_CONSTRUCTION_ESTIMATES } from "../../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
 import { SANITARY_CONSTRUCTION_LIFT } from "../../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { createSanitaryArchetype } from "../../../internal/plumbing-fixtures/createSanitaryArchetype";
@@ -21,12 +19,12 @@ export namespace AutoMovieArchetypeSanitary {
    *   identifier.
    * @param seed The seed used by the selected producer under the original draw
    *   key.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The selected fixture declaration.
    */
   export function create(
     params: AutoMovieArchetypeSanitary.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSanitary.Affordance,
     AutoMovieArchetypeSanitary.Dimension
   > {
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypeSanitary {
   /**
    * The kinds of plumbing fixture, each built by its own producer:
    *
-   * - `washbasin`: a pedestal washbasin with a mixer tap,
+   * - `washbasin`: a wall-mounted washbasin with a mixer tap,
    *   `AutoMovieArchetypeWashbasin`.
    * - `toilet`: a close-coupled toilet, `AutoMovieArchetypeToilet`.
    * - `bathtub`: a recessed bath, `AutoMovieArchetypeBathtub`.
@@ -102,7 +100,7 @@ export namespace AutoMovieArchetypeSanitary {
    *   seat's out from its wall.
    * - `tankWidth`, `tankDepth`, `tankTop`: a toilet tank's.
    * - `wellLength`, `wellWidth`, `waterDepth`: a bath well's floor and its depth
-   *   of water below the rim.
+   *   of water to the overflow. The wellDepth includes the rim freeboard.
    * - `interior`, `wallHeight`, `threshold`: a shower's inside, square, its
    *   walls' height and its front step.
    * - `control`: a shower valve's height above the floor.
@@ -127,6 +125,7 @@ export namespace AutoMovieArchetypeSanitary {
     | "wellLength"
     | "wellWidth"
     | "waterDepth"
+    | "wellDepth"
     | "interior"
     | "wallHeight"
     | "threshold"
@@ -141,28 +140,17 @@ export namespace AutoMovieArchetypeSanitary {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which fixture. */
-    kind: Kind;
-
-    /** The model's id, unique in a scene; `sanitary` when absent. */
-    id?: string;
-  }
-
+  export type IParams =
+    | ({ kind: "washbasin" } & AutoMovieArchetypeWashbasin.IParams)
+    | ({ kind: "bathtub" } & AutoMovieArchetypeBathtub.IParams)
+    | ({ kind: "shower" } & AutoMovieArchetypeShower.IParams)
+    | ({ kind: "toilet" } & AutoMovieArchetypeToilet.IParams);
   /**
    * A toilet lid's travel, degrees: the quarter turn about its level hinge that
    * lays the lid, upright at rest, flat on the ring.
    */
   export const LIFT: number = SANITARY_CONSTRUCTION_LIFT;
 
-  /**
-   * The construction sizes no source gives, metres, each an estimate that no
-   * act reads: `ring` and `lid`, a toilet seat ring's and lid's thickness;
-   * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
-   * folding seat's thickness.
-   */
-  export const ESTIMATES: Readonly<ISanitaryConstructionEstimates> =
-    SANITARY_CONSTRUCTION_ESTIMATES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
@@ -178,6 +166,6 @@ export namespace AutoMovieArchetypeSanitary {
   } as const satisfies Readonly<
     Record<Kind, (
       ...args: never[]
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
+    ) => IAutoMovieModelDeclaration>
   >;
 }

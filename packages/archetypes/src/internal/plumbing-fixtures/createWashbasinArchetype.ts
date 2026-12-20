@@ -1,16 +1,12 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
-import { TAP_SPOUT } from "./TAP_SPOUT";
 import { drawSanitary } from "./drawSanitary";
 
 /**
@@ -24,109 +20,69 @@ const LIFT: number = 39;
 
 /** A wall-backed washbasin with a rim, tap lever and spout contact. */
 export function createWashbasinArchetype(
-  params: AutoMovieArchetypeWashbasin.IParams = {},
+  params: AutoMovieArchetypeWashbasin.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeWashbasin.Affordance,
-  AutoMovieArchetypeWashbasin.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawSanitary("washbasin", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareWashbasin(dimensions.value, params.id),
-  );
-}
-
-/**
- * The basin block on a pedestal, with a single-lever mixer in the middle of the
- * deck strip between the wall and the opening's back edge, its spout reaching
- * out over the opening.
- */
-function declareWashbasin(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSanitary.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWashbasin.Affordance,
   AutoMovieArchetypeSanitary.Dimension
 > {
-  const {
-    rim,
-    width,
-    depth,
-    basinDepth,
-    bowlWidth,
-    bowlDepth,
-    tapHeight,
-    tapReach,
-    tapOutlet,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSanitary.Dimension, number>
-  >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const deck: number = law(
-    [
-      { factor: 0.25, powers: { depth: 1 } },
-      { factor: -0.25, powers: { bowlDepth: 1 } },
-    ],
-    { depth, bowlDepth },
-  );
-  const mouth: number = law(
-    [
-      { factor: 1, powers: { deck: 1 } },
-      { factor: 1, powers: { tapReach: 1 } },
-    ],
-    { deck, tapReach },
-  );
-  const spoutAxis: number = law(
-    [{ factor: 1, powers: { tapOutlet: 1 } }, { factor: TAP_SPOUT / 2 }],
-    { tapOutlet },
-  );
-
-  /** A place on the mixer, above the deck and out from the basin's back. */
-  const mixer = (y: number, z: number): IAutoMovieModelAnchor => ({
+  const rim = { dimension: "rim" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const basinDepth = { dimension: "basinDepth" } as const;
+  const bowlWidth = { dimension: "bowlWidth" } as const;
+  const bowlDepth = { dimension: "bowlDepth" } as const;
+  const tapHeight = { dimension: "tapHeight" } as const;
+  const tapReach = { dimension: "tapReach" } as const;
+  const tapOutlet = { dimension: "tapOutlet" } as const;
+  const mass = { dimension: "mass" } as const;
+  type D = AutoMovieArchetypeSanitary.Dimension;
+  type Value = IAutoMovieModelDeclaration.IBind<number, D>;
+  const { floorThickness, tapDiameter, spoutDiameter, leverWidth, leverHeight, leverDepth } = params;
+  const half = (right: Value): Value => ({ operator: "*", left: 0.5, right });
+  const deck = half(half({ operator: "-", left: depth, right: bowlDepth }));
+  const mouth: Value = { operator: "+", left: deck, right: tapReach };
+  const spoutAxis: Value = { operator: "+", left: tapOutlet, right: spoutDiameter / 2 };
+  const mixer = (y: Value, z: Value): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D> => ({
     part: "basin",
     align: { y: "max", z: "min" },
     offset: { y, z },
   });
+  // The wall hanger leaves the floor clear. Only the bottom closes the bowl.
+  const rectangle = (w: Value, d: Value) => [
+    { x: { operator: "*", left: -0.5, right: w }, z: { operator: "*", left: -0.5, right: d } },
+    { x: half(w), z: { operator: "*", left: -0.5, right: d } },
+    { x: half(w), z: half(d) },
+    { x: { operator: "*", left: -0.5, right: w }, z: half(d) },
+  ] as const;
+  const section = (w: Value, d: Value) =>
+    [0, basinDepth].map((y) => rectangle(w, d).map((point) => ({ ...point, y })));
   return {
-    id,
+    type: "model",
+    id: params.id ?? "washbasin",
+    location: params.location,
     name: "washbasin",
-    dimensions,
+    draw: drawSanitary("washbasin", params, seed),
     parts: [
       {
         id: "basin",
-        shape: { type: "box", width, height: basinDepth, depth },
+        shape: {
+          type: "loft", closed: true,
+          outer: section(width, depth),
+          inner: section(bowlWidth, bowlDepth),
+        },
         color: CHINA,
       },
       {
-        id: "pedestal",
-        shape: {
-          type: "strut",
-          radius: law([{ factor: 1 / 6, powers: { width: 1 } }], { width }),
-          from: {
-            part: null,
-            offset: {
-              z: law([{ factor: 0.5, powers: { depth: 1 } }], { depth }),
-            },
-          },
-          to: { part: "basin", align: { y: "min" } },
-        },
+        id: "floor",
+        shape: { type: "box", width, height: floorThickness, depth },
         color: CHINA,
       },
       {
         id: "tap-body",
         shape: {
           type: "strut",
-          radius: 0.02,
+          radius: tapDiameter / 2,
           from: mixer(0, deck),
           to: mixer(tapHeight, deck),
         },
@@ -136,19 +92,23 @@ function declareWashbasin(
         id: "tap-spout",
         shape: {
           type: "strut",
-          radius: TAP_SPOUT / 2,
-          from: mixer(spoutAxis, deck),
+          radius: spoutDiameter / 2,
+          from: mixer(spoutAxis, { operator: "+", left: deck, right: tapDiameter / 2 }),
           to: mixer(spoutAxis, mouth),
         },
         color: CHROME,
       },
       {
         id: "tap-lever",
-        shape: { type: "box", width: 0.015, height: 0.012, depth: 0.09 },
+        shape: { type: "box", width: leverWidth, height: leverHeight, depth: leverDepth },
         color: "#b9bcc0",
       },
     ],
     connections: [
+      {
+        parent: { part: "basin", align: { y: "min" } },
+        child: { part: "floor", align: { y: "max" } },
+      },
       {
         parent: { part: null, offset: { y: rim } },
         child: { part: "basin", align: { y: "max", z: "min" } },

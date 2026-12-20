@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
 
 /** Public operations for Auto Movie Archetype Bathtub. */
@@ -13,14 +14,14 @@ export namespace AutoMovieArchetypeBathtub {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeBathtub.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBathtub.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBathtub.Affordance,
-    AutoMovieArchetypeBathtub.Dimension
+    AutoMovieArchetypeSanitary.Dimension
   > {
     return createBathtubArchetype(params, seed);
   }
@@ -62,12 +63,16 @@ export namespace AutoMovieArchetypeBathtub {
     | "mass"
     | "rim"
     | "waterDepth"
+    | "wellDepth"
     | "wellLength"
     | "wellWidth"
     | "width";
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Rim to well floor, including freeboard above the overflow. */
+    wellDepth: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

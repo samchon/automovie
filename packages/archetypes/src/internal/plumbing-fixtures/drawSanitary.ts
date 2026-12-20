@@ -11,10 +11,8 @@ export function drawSanitary(
     Partial<Record<AutoMovieArchetypeSanitary.Dimension, number>>
   >,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeSanitary.Dimension,
-  { kind: AutoMovieArchetypeSanitary.Kind }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeSanitary.Dimension> {
+  const mass = { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed fixture mass" } as const;
   return {
     family: "sanitary",
     units: SANITARY_UNITS,
@@ -24,10 +22,19 @@ export function drawSanitary(
       kind: {
         value: kind,
         options: {
-          washbasin: { bands: SANITARY_BANDS.washbasin },
-          toilet: { bands: SANITARY_BANDS.toilet },
-          bathtub: { bands: SANITARY_BANDS.bathtub },
-          shower: { bands: SANITARY_BANDS.shower },
+          washbasin: { bands: SANITARY_BANDS.washbasin, limits: { mass } },
+          toilet: {
+            bands: SANITARY_BANDS.toilet,
+            limits: { mass, width: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Measured seat width" } },
+          },
+          bathtub: {
+            bands: SANITARY_BANDS.bathtub,
+            limits: { wellDepth: { unit: "m", minimum: "waterDepth", maximum: "rim", open: "both", required: true, source: "Overflow below the rim and a well floor above the slab" } },
+          },
+          shower: {
+            bands: SANITARY_BANDS.shower,
+            limits: { mass, wallHeight: { unit: "m", minimum: "control", maximum: null, open: "minimum", required: true, source: "Control mounted on the shower wall" } },
+          },
         },
       },
     },

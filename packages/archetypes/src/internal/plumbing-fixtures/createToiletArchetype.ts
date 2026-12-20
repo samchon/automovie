@@ -1,14 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
-import { SANITARY_CONSTRUCTION_ESTIMATES as ESTIMATES } from "./SANITARY_CONSTRUCTION_ESTIMATES";
 import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import { drawSanitary } from "./drawSanitary";
 
@@ -17,59 +13,33 @@ const OFF: number = 0.019;
 
 /** A wall-backed toilet with a forward-facing seat and a lowering lid. */
 export function createToiletArchetype(
-  params: AutoMovieArchetypeToilet.IParams = {},
+  params: AutoMovieArchetypeToilet.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeToilet.Affordance,
-  AutoMovieArchetypeToilet.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawSanitary("toilet", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareToilet(dimensions.value, params.id));
-}
-
-/**
- * The bowl as one block up to the seat ring, the ring, the lid standing open at
- * the seat holes, and the tank. The trip lever is not drawn: the sheet does not
- * place it.
- */
-function declareToilet(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSanitary.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeToilet.Affordance,
   AutoMovieArchetypeSanitary.Dimension
 > {
-  const {
-    seat,
-    width,
-    length,
-    seatDepth,
-    tankWidth,
-    tankDepth,
-    tankTop,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSanitary.Dimension, number>
-  >;
-  const { ring, lid } = ESTIMATES;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const bowl: number = law(
-    [{ factor: 1, powers: { seat: 1 } }, { factor: -ring }],
-    { seat },
-  );
+  const seat = { dimension: "seat" } as const;
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const seatDepth = { dimension: "seatDepth" } as const;
+  const tankWidth = { dimension: "tankWidth" } as const;
+  const tankDepth = { dimension: "tankDepth" } as const;
+  const tankTop = { dimension: "tankTop" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { ring, lid, openingWidth, openingDepth } = params;
+  const bowl = { operator: "-", left: seat, right: ring } as const;
+  const outer = {
+    x: { operator: "*", left: 0.5, right: width },
+    z: { operator: "*", left: 0.5, right: seatDepth },
+  } as const;
+  const inner = { x: openingWidth / 2, z: openingDepth / 2 };
   return {
-    id,
+    type: "model",
+    id: params.id ?? "toilet",
+    location: params.location,
     name: "toilet",
-    dimensions,
+    draw: drawSanitary("toilet", params, seed),
     parts: [
       {
         id: "bowl",
@@ -77,16 +47,18 @@ function declareToilet(
           type: "box",
           width,
           height: bowl,
-          depth: law(
-            [{ factor: 1, powers: { length: 1 } }, { factor: -OFF }],
-            { length },
-          ),
+          depth: { operator: "-", left: length, right: OFF },
         },
         color: CHINA,
       },
       {
         id: "ring",
-        shape: { type: "box", width, height: ring, depth: seatDepth },
+        shape: {
+          type: "loft",
+          closed: true,
+          outer: [0, ring].map((y) => ({ y, radius: outer, segments: 32 })),
+          inner: [0, ring].map((y) => ({ y, radius: inner, segments: 32 })),
+        },
         color: CHINA,
       },
       {
@@ -99,13 +71,7 @@ function declareToilet(
         shape: {
           type: "box",
           width: tankWidth,
-          height: law(
-            [
-              { factor: 1, powers: { tankTop: 1 } },
-              { factor: -1, powers: { bowl: 1 } },
-            ],
-            { tankTop, bowl },
-          ),
+          height: { operator: "-", left: tankTop, right: bowl },
           depth: tankDepth,
         },
         color: CHINA,
