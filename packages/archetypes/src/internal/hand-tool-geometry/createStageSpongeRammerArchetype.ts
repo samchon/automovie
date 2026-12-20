@@ -1,23 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
 import { declareStageSpongeRammer } from "./declareStageSpongeRammer";
 import { drawLongImplement } from "./drawLongImplement";
 
-/** Draw and compile a field gun's sponge and rammer. */
+/** Declare a field gun's sponge and rammer. */
 export function createStageSpongeRammerArchetype(
-  params: AutoMovieArchetypeStageSpongeRammer.IParams = {},
+  params: AutoMovieArchetypeStageSpongeRammer.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageSpongeRammer.Affordance,
-  AutoMovieArchetypeStageSpongeRammer.Dimension
+  LongImplementDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("spongeRammer", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageSpongeRammer(dimensions.value, params.id),
-  );
+  return declareStageSpongeRammer(params, drawLongImplement("spongeRammer", params, seed));
 }

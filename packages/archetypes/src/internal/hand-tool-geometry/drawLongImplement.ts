@@ -7,7 +7,6 @@ import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
-import type { LongImplementDrawFigures } from "./LongImplementDrawFigures";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { LongImplementDrawModel } from "./LongImplementDrawModel";
 
@@ -21,46 +20,53 @@ export function drawLongImplement(
     readonly model?: LongImplementDrawModel;
   },
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  LongImplementDrawDimension,
-  { kind: LongImplementDrawKind; model?: LongImplementDrawModel }
-> {
-  const option = (
-    name: LongImplementDrawKind,
-  ): IAutoMovieModelOption<LongImplementDrawDimension> => ({
-    bands: LONG_IMPLEMENT_DRAW_BANDS[name],
-    choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          Object.entries<LongImplementDrawFigures>(
-            LONG_IMPLEMENT_DRAW_MODELS[name] ?? {},
-          ).map(([model, figures]) => [model, { figures }]),
-        ),
+): IAutoMovieModelDraw<LongImplementDrawDimension> {
+  const length = {
+    minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+    source: "Measure this implement in metres.",
+  } as const;
+  const mass = {
+    minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
+    source: "Weigh the complete implement.",
+  } as const;
+  const ground = { length, mass, width: length, shaftDiameter: length };
+  const options: Record<LongImplementDrawKind, IAutoMovieModelOption<LongImplementDrawDimension>> = {
+    broom: { limits: { ...ground, length: { ...length, minimum: 0.08 } } },
+    mop: { limits: { ...ground, length: { ...length, minimum: 0.03 } } },
+    shovel: { limits: {
+      ...ground,
+      length: { ...length, minimum: 0.39 },
+      shaftDiameter: { ...length, maximum: 0.1, open: "both" },
+      crossbar: length,
+    } },
+    fishingRod: {
+      limits: { shaftDiameter: length },
+      choices: {
+        model: {
+          value: params.model,
+          options: Object.fromEntries(Object.entries(LONG_IMPLEMENT_DRAW_MODELS.fishingRod!)
+            .map(([model, figures]) => [model, { figures }])),
+        },
       },
     },
-  });
+    forestAxe: { bands: LONG_IMPLEMENT_DRAW_BANDS.forestAxe },
+    spongeRammer: { bands: LONG_IMPLEMENT_DRAW_BANDS.spongeRammer },
+    worm: { bands: LONG_IMPLEMENT_DRAW_BANDS.worm },
+    trailHandspike: { bands: LONG_IMPLEMENT_DRAW_BANDS.trailHandspike },
+    sling: {
+      bands: LONG_IMPLEMENT_DRAW_BANDS.sling,
+      limits: { mass, loop: length, knot: length },
+    },
+    atlatl: {
+      bands: LONG_IMPLEMENT_DRAW_BANDS.atlatl,
+      limits: { mass, thickness: length },
+    },
+  };
   return {
     family: "longTool",
     units: LONG_IMPLEMENT_DRAW_UNITS,
     seed,
     fixed: params,
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          broom: option("broom"),
-          mop: option("mop"),
-          shovel: option("shovel"),
-          forestAxe: option("forestAxe"),
-          fishingRod: option("fishingRod"),
-          spongeRammer: option("spongeRammer"),
-          worm: option("worm"),
-          trailHandspike: option("trailHandspike"),
-          sling: option("sling"),
-          atlatl: option("atlatl"),
-        },
-      },
-    },
+    choices: { kind: { value: kind, options } },
   };
 }

@@ -1,35 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
-import { combine } from "../model-laws/combine";
 import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
 import { drawLongImplement } from "./drawLongImplement";
 
 /** A fishing rod standing on its butt, gripped there and casting from its tip. */
 export function createFishingRodArchetype(
-  params: AutoMovieArchetypeFishingRod.IParams = {},
+  params: AutoMovieArchetypeFishingRod.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFishingRod.Affordance,
-  AutoMovieArchetypeFishingRod.Dimension
+  LongImplementDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("fishingRod", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeFishingRod.Dimension, number>
-  >;
-  const { length, shaftDiameter, mass } = values;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
-    values,
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const mass = { dimension: "mass" } as const;
+  const shaftDiameter = { dimension: "shaftDiameter" } as const;
+  const length = { dimension: "length" } as const;
+  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
+  return {
+    type: "model",
+    id: params.id ?? "longTool",
+    location: params.location,
     name: "fishingRod",
-    dimensions: dimensions.value,
+    draw: drawLongImplement("fishingRod", params, seed),
     parts: [
       {
         id: "rod",
@@ -50,7 +42,7 @@ export function createFishingRodArchetype(
         at: {
           part: "rod",
           align: { y: "min" },
-          offset: { y: combine([0.5, LONG_IMPLEMENT_DRAW_ROD_GRIP]) },
+          offset: { y: LONG_IMPLEMENT_DRAW_ROD_GRIP / 2 },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",
@@ -65,5 +57,5 @@ export function createFishingRodArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }

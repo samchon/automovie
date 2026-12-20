@@ -26,4 +26,8 @@ export type LongImplementDrawDimension =
   | "width"
   | "spurSetback"
   | "gripSetback"
+  | "loop"
+  | "knot"
+  | "thickness"
+  | "crossbar"
   | "mass";

@@ -1,10 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
-import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { MOP_PAD } from "./MOP_PAD";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
@@ -15,37 +13,28 @@ import { drawLongImplement } from "./drawLongImplement";
  * the pad.
  */
 export function createMopArchetype(
-  params: Pick<
-    ILongImplementDrawParams,
-    "id" | "length" | "shaftDiameter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeMop.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMop.Affordance,
-  AutoMovieArchetypeMop.Dimension
+  LongImplementDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("mop", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeMop.Dimension, number>
-  >;
-  const { shaftDiameter, mass } = values;
+  const mass = { dimension: "mass" } as const;
+  const shaftDiameter = { dimension: "shaftDiameter" } as const;
   const tool = declareGroundTool(
     {
-      width: LONG_IMPLEMENT_DRAW_HEAD_WIDTH,
       height: MOP_PAD,
       depth: 0.12,
       color: "#c9a24a",
       density: 1,
     },
-    values,
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    id: params.id ?? "longTool",
+    location: params.location,
     name: "mop",
-    dimensions: dimensions.value,
+    draw: drawLongImplement("mop", params, seed),
     ...tool,
     sites: [
       ...tool.sites,
@@ -56,7 +45,7 @@ export function createMopArchetype(
         ({
           id,
           share,
-        }): IAutoMovieModelSite<AutoMovieArchetypeMop.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeMop.Affordance>, LongImplementDrawDimension> => ({
           id,
           kind: "handle",
           symmetry: "round",
@@ -71,5 +60,5 @@ export function createMopArchetype(
       ),
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }

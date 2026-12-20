@@ -1,41 +1,33 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
-import { THROWERS_ESTIMATES } from "../handheld-accessories/THROWERS_ESTIMATES";
 
 /** A flat shaft along `+Y` with its handle at the butt and its spur near the end. */
 export function declareStageAtlatl(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageAtlatl.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeStageAtlatl.IParams,
+  draw: IAutoMovieModelDraw<LongImplementDrawDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageAtlatl.Affordance,
-  AutoMovieArchetypeStageAtlatl.Dimension
+  LongImplementDrawDimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageAtlatl.Dimension, number>
-  >;
-  const { length, width, gripSetback, mass } = values;
-  const { thickness } = THROWERS_ESTIMATES;
-  // The hold's middle above the butt, and the spur below the top end.
-  const hold: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { gripSetback: 1 } }] },
-    values,
-  );
-  const spur: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -1, powers: { spurSetback: 1 } }] },
-    values,
-  );
+  const mass = { dimension: "mass" } as const;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const gripSetback = { dimension: "gripSetback" } as const;
+  const spurSetback = { dimension: "spurSetback" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const hold = { operator: "*", left: 0.5, right: gripSetback } as const;
+  const spur = { operator: "*", left: -1, right: spurSetback } as const;
   return {
-    id,
+    type: "model",
+    id: params.id ?? "longTool",
+    location: params.location,
     name: "atlatl",
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",

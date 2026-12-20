@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
-import { combine } from "../model-laws/combine";
 import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
@@ -15,48 +14,38 @@ import { declareStageFieldImplement } from "./declareStageFieldImplement";
  * measured weight, shared by volume, and the staff the rest of the total.
  */
 export function declareStageWorm(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageWorm.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeStageWorm.IParams,
+  draw: IAutoMovieModelDraw<LongImplementDrawDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageWorm.Affordance,
-  AutoMovieArchetypeStageWorm.Dimension
+  LongImplementDrawDimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageWorm.Dimension, number>
-  >;
-  const { mass } = values;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
   const { iron, socket, socketDiameter, circle, wormMass } =
     FIELD_IMPLEMENTS_WORM;
   const staff: IStageImplementRod = {
     id: "staff",
     color: "#c8a874",
-    radius: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
-      values,
-    ),
-    height: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -iron }] },
-      values,
-    ),
+    radius: { operator: "*", left: 0.5, right: { dimension: "shaftDiameter" } },
+    height: { operator: "-", left: length, right: iron },
   };
   return declareStageFieldImplement({
-    id,
+    id: params.id,
+    location: params.location,
     name: "worm",
-    dimensions,
+    draw,
     rods: [
       {
         id: "coil",
         color: "#4a4d52",
-        radius: combine([0.5, circle]),
-        height: combine([1, iron], [-1, socket]),
+        radius: circle / 2,
+        height: iron - socket,
       },
       {
         id: "socket",
         color: "#4a4d52",
-        radius: combine([0.5, socketDiameter]),
+        radius: socketDiameter / 2,
         height: socket,
       },
       staff,

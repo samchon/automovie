@@ -19,5 +19,9 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   width: "m",
   spurSetback: "m",
   gripSetback: "m",
+  loop: "m",
+  knot: "m",
+  thickness: "m",
+  crossbar: "m",
   mass: "kg",
 };

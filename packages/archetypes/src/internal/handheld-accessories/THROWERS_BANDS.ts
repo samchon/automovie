@@ -7,13 +7,13 @@ import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/
 import { THROWERS_BASKETMAKER_SOURCE } from "./THROWERS_BASKETMAKER_SOURCE";
 import { THROWERS_FINNEY_SOURCE } from "./THROWERS_FINNEY_SOURCE";
 
-/** The bands of a sling and an atlatl: read figures, with estimated masses. */
+/** The bands of a sling and an atlatl: measured lengths and widths. */
 export const THROWERS_BANDS: Readonly<{
   sling: Readonly<
-    Record<AutoMovieArchetypeStageSling.Dimension, IAutoMovieModelBand>
+    Partial<Record<AutoMovieArchetypeStageSling.Dimension, IAutoMovieModelBand>>
   >;
   atlatl: Readonly<
-    Record<AutoMovieArchetypeStageAtlatl.Dimension, IAutoMovieModelBand>
+    Partial<Record<AutoMovieArchetypeStageAtlatl.Dimension, IAutoMovieModelBand>>
   >;
 }> = {
   sling: {
@@ -32,13 +32,6 @@ export const THROWERS_BANDS: Readonly<{
       0.04,
       0.04,
       THROWERS_FINNEY_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.05,
-      0.1,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}: an estimate, no sling's weight being read (searched: Finney 2005, Skov 2013; records-sling-atlatl.md)`,
-      true,
     ),
   },
   atlatl: {
@@ -61,13 +54,6 @@ export const THROWERS_BANDS: Readonly<{
       4 * AutoMovieArchetypeUnits.INCH,
       4 * AutoMovieArchetypeUnits.INCH,
       THROWERS_BASKETMAKER_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.1,
-      0.3,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}: an estimate, no Basketmaker atlatl being weighed (searched: Kidder and Guernsey 1919, Museums Victoria's woomeras; records-sling-atlatl.md)`,
-      true,
     ),
   },
 };

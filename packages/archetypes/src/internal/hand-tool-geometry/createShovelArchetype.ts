@@ -1,11 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
-import { combine } from "../model-laws/combine";
-import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "./LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
-import { LONG_IMPLEMENT_DRAW_D_GRIP } from "./LONG_IMPLEMENT_DRAW_D_GRIP";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -14,57 +9,34 @@ import { drawLongImplement } from "./drawLongImplement";
  * cross bar of the D grip, which is held from above.
  */
 export function createShovelArchetype(
-  params: Pick<
-    ILongImplementDrawParams,
-    "id" | "length" | "shaftDiameter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeShovel.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShovel.Affordance,
-  AutoMovieArchetypeShovel.Dimension
+  LongImplementDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("shovel", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeShovel.Dimension, number>
-  >;
-  const { shaftDiameter, mass } = values;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
-    values,
-  );
-  // The cross bar's axis lies a radius under the tool's length, and the yoke
-  // fills what the bar leaves of the D grip's ten centimetres.
-  const bar: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -0.5, powers: { shaftDiameter: 1 } },
-      ],
-    },
-    values,
-  );
-  const yoke: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.1 }, { factor: -1, powers: { shaftDiameter: 1 } }] },
-    values,
-  );
+  const mass = { dimension: "mass" } as const;
+  const shaftDiameter = { dimension: "shaftDiameter" } as const;
+  const length = { dimension: "length" } as const;
+  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
+  const crossbar = { dimension: "crossbar" } as const;
+  const bar = { operator: "-", left: length, right: radius } as const;
+  const yoke = { operator: "-", left: 0.1, right: shaftDiameter } as const;
   const tool = declareGroundTool(
     {
-      width: LONG_IMPLEMENT_DRAW_BLADE_WIDTH,
       height: 0.29,
       depth: 0.004,
       color: "#6c7076",
       density: 8,
     },
-    values,
     0.1,
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    id: params.id ?? "longTool",
+    location: params.location,
     name: "shovel",
-    dimensions: dimensions.value,
+    draw: drawLongImplement("shovel", params, seed),
     parts: [
       ...tool.parts,
       {
@@ -74,11 +46,11 @@ export function createShovelArchetype(
           radius,
           from: {
             part: null,
-            offset: { x: combine([-0.5, LONG_IMPLEMENT_DRAW_D_GRIP]), y: bar },
+            offset: { x: { operator: "*", left: -0.5, right: crossbar }, y: bar },
           },
           to: {
             part: null,
-            offset: { x: combine([0.5, LONG_IMPLEMENT_DRAW_D_GRIP]), y: bar },
+            offset: { x: { operator: "*", left: 0.5, right: crossbar }, y: bar },
           },
         },
         color: "#b98d5b",
@@ -87,7 +59,7 @@ export function createShovelArchetype(
         id: "yoke",
         shape: {
           type: "box",
-          width: 0.12,
+          width: crossbar,
           height: yoke,
           depth: 0.01,
         },
@@ -111,13 +83,13 @@ export function createShovelArchetype(
         at: {
           part: "grip",
           axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power",
         aperture: shaftDiameter,
-        length: LONG_IMPLEMENT_DRAW_D_GRIP,
+        length: crossbar,
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }
