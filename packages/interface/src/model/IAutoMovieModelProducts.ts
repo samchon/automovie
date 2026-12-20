@@ -418,10 +418,18 @@ export namespace IAutoMovieModelProducts {
     readonly inverseBind: IAutoMovieRigidTransform;
   }
 
+  /** Correspondence for one bound mesh before appearance splits its texture seams. */
   export interface IBindMesh {
     readonly mesh: string;
     readonly part: string;
+    /** Construction row for each surviving render vertex, in render order. */
     readonly rows: readonly number[];
+    /**
+     * Construction row of the first surviving vertex for each physical point,
+     * aligned with rows. Explicit aliases share a source domain and id even
+     * when their table indices differ. Keep an unlabelled row distinct in
+     * this binding, including when two surfaces touch.
+     */
     readonly physicalVertices: readonly number[];
     readonly corrections: readonly string[];
   }
