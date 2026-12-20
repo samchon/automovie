@@ -1,0 +1,28 @@
+import type {
+  IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration, IAutoMovieModelElement, IAutoMovieModelEntity,
+  IAutoMovieModelFragment, IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics,
+  IAutoMovieModelSite, IAutoMovieModelVehicle,
+} from "@automovie/interface";
+
+import type { IModelDraw } from "../model-draw/IModelDraw";
+
+export interface IModelInput extends IModelDraw {
+  readonly id: string;
+  readonly name: string;
+  readonly family: string;
+  readonly parts: readonly IAutoMovieModelElement[];
+  readonly connections: readonly IAutoMovieModelConnection[];
+  readonly joints: readonly IAutoMovieModelJoint[];
+  readonly sites: readonly IAutoMovieModelSite[];
+  readonly lines: readonly IAutoMovieModelLine[];
+  readonly materials: readonly IAutoMovieMaterial[];
+  readonly images: readonly IAutoMovieImage[];
+  readonly fragments: readonly IAutoMovieModelFragment[];
+  readonly physics: IAutoMovieModelPhysics | null;
+  readonly stands: boolean;
+  readonly origin?: IAutoMovieModelAnchor;
+  readonly entity?: IAutoMovieModelEntity;
+  readonly runningGear?: IAutoMovieModelVehicle;
+  readonly correction?: IAutoMovieModelDeclaration.IMassBound;
+}

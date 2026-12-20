@@ -1,0 +1,127 @@
+import type {
+  IAutoMovieModelAnchor, IAutoMovieModelProducts, IAutoMovieQuaternion,
+  IAutoMovieTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IModelForm } from "../model-form/IModelForm";
+import { preparePhysicalShapeSupport } from "../physical-shape-reads/preparePhysicalShapeSupport";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { compose } from "../rigid-transforms/transform/compose";
+import { facing } from "../rigid-transforms/transform/facing";
+import { identity } from "../rigid-transforms/transform/identity";
+import { of } from "../rigid-transforms/transform/of";
+import { inverse, multiply, prepareFromEuler, rotateVector } from "../rotation/quaternion";
+import { add, dot, scale, subtract } from "../vectors/vector3";
+import type { IModelPlacement } from "./IModelPlacement";
+import { modelPartName } from "./modelPartName";
+import { placementExtent } from "./placementExtent";
+
+// build123d fce780c8c0 src/build123d/geometry.py (Location, Rotation).
+// Keep the location and the axes separate until the final reach is applied.
+export function modelAnchor(
+  anchor: IAutoMovieModelAnchor,
+  part: (id: string) => IModelPlacement,
+  contact: (id: string) => IAutoMovieTransform,
+  all: () => Iterable<IModelPlacement>,
+): IAutoMovieTransform {
+  const name: string | null = modelPartName(anchor.part);
+  const placed: IModelPlacement | undefined = name === null ? undefined : part(name);
+  let frame: IAutoMovieTransform = placed?.frame ?? identity();
+  let forms: readonly IModelForm[] = placed?.forms ?? [];
+  const feature = typeof anchor.part === "object" && anchor.part ? anchor.part.feature : undefined;
+  if (placed && feature !== undefined) {
+    const i: number | undefined = typeof feature === "number" ? feature : placed.element.features?.[feature];
+    if (i === undefined || !forms[i]) throw new RangeError(`No feature ${feature} on ${name}`);
+    forms = [forms[i]!];
+  }
+  if (forms.length === 1) {
+    frame = compose(frame, forms[0]!.frame);
+    forms = [{ ...forms[0]!, frame: identity() }];
+  }
+  if (anchor.contact !== undefined) frame = contact(anchor.contact);
+  const base: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const bounds = (): IAutoMovieModelProducts.IExtent => placed
+    ? placementExtent([{ ...placed, frame: identity(), forms }]) : placementExtent(all());
+  if (anchor.align) {
+    const { min, max } = bounds();
+    for (const axis of ["x", "y", "z"] as const) {
+      const select = anchor.align[axis];
+      if (select === undefined) continue;
+      if (select === "centroid") {
+        let total: number = 0;
+        for (const form of forms) {
+          const p: IAutoMovieVector3 = preparePoint({
+            position: form.frame.translation, rotation: form.frame.rotation,
+          })(form.centroid);
+          total += form.volume;
+          base[axis] += p[axis] * form.volume;
+        }
+        if (!total) throw new RangeError("An alignment centroid needs a solid");
+        base[axis] /= total;
+      } else {
+        const t: number = select === "min" ? 0 : select === "max" ? 1 : select === "center" ? 0.5 : select.share;
+        if (!(t >= 0 && t <= 1)) throw new RangeError("Alignment share outside the part");
+        base[axis] = min[axis] + t * (max[axis] - min[axis]);
+      }
+    }
+  } else if (anchor.farthest) {
+    let best: number = -Infinity;
+    for (const form of forms) {
+      if (!form.solid) continue;
+      const point: IAutoMovieVector3 = preparePhysicalShapeSupport(form.solid)({
+        position: form.frame.translation, rotation: form.frame.rotation,
+      }, anchor.farthest);
+      const distance: number = dot(point, anchor.farthest);
+      if (distance > best) {
+        best = distance;
+        Object.assign(base, point);
+      }
+    }
+    if (!Number.isFinite(best)) throw new RangeError("A farthest point needs a support shape");
+  } else if (anchor.station && "at" in anchor.station && anchor.station.angle === undefined) {
+    const { min, max } = bounds();
+    base.y = min.y + anchor.station.at * (max.y - min.y);
+  } else if (anchor.station || anchor.cast || anchor.nearest || anchor.limb || anchor.stands || anchor.touch)
+    throw new RangeError("The requested anchor needs a resolved section or surface");
+  let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
+  if (anchor.spread) {
+    const spread = anchor.spread;
+    const { index, count } = spread;
+    if (index === "copy" || !count || index < 0 || index >= count) throw new RangeError("Missing copy index");
+    if ("radius" in spread) {
+      const angle: number = Math.PI * (3 - Math.sqrt(5)) * index;
+      const r: number = spread.radius * Math.sqrt((index + 0.5) / count);
+      position = add(position, rotateVector(frame.rotation, { x: r * Math.cos(angle), y: 0, z: r * Math.sin(angle) }));
+    } else {
+      const mode = "course" in spread ? spread.course.space : spread.space;
+      const t: number = mode === "around" ? (index + 0.5) / count : mode === "evenly" ? (index + 1) / (count + 1)
+        : mode === "start" ? index / count : count > 1 ? index / (count - 1) : 0.5;
+      if ("to" in spread) position = add(position, scale(subtract(resolve(spread.to).translation, position), t));
+      else {
+        const line = spread.course;
+        const distance: number = line.length ?? (spread.spacing ?? 0) * (count - 1);
+        const offset: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+        offset[line.along] = distance * (t - (line.align === "min" ? 0 : line.align === "center" ? 0.5 : 1));
+        position = add(position, rotateVector(frame.rotation, offset));
+      }
+    }
+  }
+  const axes: IAutoMovieQuaternion = anchor.axes === "model" ? identity().rotation : frame.rotation;
+  if (anchor.offset) position = add(position, rotateVector(axes, { x: 0, y: 0, z: 0, ...anchor.offset }));
+  let rotation: IAutoMovieQuaternion = frame.rotation;
+  if (anchor.turn) rotation = multiply(axes, prepareFromEuler()({ x: 0, y: 0, z: 0, ...anchor.turn, order: "XYZ" }));
+  if (anchor.facing) {
+    const { out, along } = anchor.facing;
+    const axis: IAutoMovieVector3 | undefined = !along ? undefined : typeof along === "string"
+      ? { x: Number(along === "x"), y: Number(along === "y"), z: Number(along === "z") }
+      : "to" in along ? rotateVector(inverse(axes), subtract(resolve(along.to).translation, position)) : along;
+    rotation = multiply(axes, facing(base, out, axis).rotation);
+  }
+  if (anchor.until) throw new RangeError("A constrained turn requires a resolved plane");
+  if (anchor.reach) position = add(position, rotateVector(rotation, { x: 0, y: 0, z: 0, ...anchor.reach }));
+  return of(position, rotation);
+
+  function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
+    return modelAnchor(input, part, contact, all);
+  }
+}

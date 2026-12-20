@@ -1,0 +1,168 @@
+import type {
+  IAutoMovieCombinePhysicalMassProperties, IAutoMovieCompiledModel, IAutoMovieModelPhysics,
+  IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { identity } from "../rigid-transforms/transform/identity";
+import { multiply, rotateVector } from "../rotation/quaternion";
+import { add, dot, scale, subtract } from "../vectors/vector3";
+import type { IModelInput } from "./IModelInput";
+import type { IModelPiece } from "./IModelPiece";
+import type { IModelRecord } from "./IModelRecord";
+import type { placeModel } from "./placeModel";
+import { placementExtent } from "./placementExtent";
+
+export function modelMass(
+  input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
+): {
+  masses: IAutoMovieCompiledModel["masses"];
+  properties: IAutoMovieCompiledModel.IMassProperties | null;
+  moments: IModelRecord["moments"];
+} {
+  const physics: IAutoMovieModelPhysics | null = input.physics;
+  const empty = { masses: {}, properties: null, moments: {} };
+  if (!physics) return empty;
+  if (input.correction && (!(input.correction.minimum > 0) || !input.correction.source))
+    throw new RangeError("A mass correction requires a positive bound and a source");
+  const volumes: Map<string, number> = new Map();
+  const weights: Map<string, number> = new Map();
+  const masses: Map<string, number> = new Map();
+  const centers: Map<string, IAutoMovieVector3> = new Map();
+  for (const piece of pieces) {
+    if (piece.element.drawn || !piece.form.volume) continue;
+    const name: string = piece.element.id;
+    volumes.set(name, (volumes.get(name) ?? 0) + piece.form.volume);
+    const center: IAutoMovieVector3 = preparePoint({
+      position: piece.frame.translation, rotation: piece.frame.rotation,
+    })(piece.form.centroid);
+    centers.set(piece.part.id, center);
+  }
+  const piecesPerUnit: number = physics.pieces ?? 1;
+  if (!(piecesPerUnit >= 1 && Number.isSafeInteger(piecesPerUnit)) ||
+    [physics.mass, physics.massPer, physics.density].filter((v) => v !== undefined).length > 1)
+    throw new RangeError("Choose one measured mass basis and a whole number of pieces");
+  let total: number | undefined = physics.mass === undefined ? undefined : physics.mass / piecesPerUnit;
+  if (physics.massPer) {
+    const unit = physics.massPer;
+    const part = layout.placed.get(unit.part);
+    if (!part) throw new RangeError(`Missing measured part ${unit.part}`);
+    const box: IAutoMovieModelProducts.IExtent = placementExtent([{ ...part, frame: identity() }]);
+    const axis = "metre" in unit ? unit.along : unit.across;
+    const distance: number = box.max[axis] - box.min[axis];
+    total = "metre" in unit ? unit.metre * distance : unit.squareMetre * volumes.get(unit.part)! / distance;
+  }
+  const likeness: Map<string, string> = new Map();
+  for (const [id, volume] of volumes) {
+    const { mass, share, density } = layout.placed.get(id)!.element;
+    if ([mass, share, density].filter((v) => v !== undefined).length > 1)
+      throw new RangeError(`Conflicting mass assignments on ${id}`);
+    if (typeof density === "object") {
+      likeness.set(id, density.as);
+      continue;
+    }
+    const weight: number = volume * (density ?? 1);
+    if (!(weight >= 0 && Number.isFinite(weight))) throw new RangeError(`Invalid material density on ${id}`);
+    weights.set(id, weight);
+    if (mass !== undefined) masses.set(id, mass);
+    else if (share !== undefined && !physics.balance) {
+      if (total === undefined) throw new RangeError("A mass share needs a total");
+      masses.set(id, share * total);
+    } else if (physics.density !== undefined) masses.set(id, weight * physics.density);
+    else if (share !== undefined) weights.set(id, share);
+  }
+  for (const group of physics.shares ?? []) {
+    if (new Set(group.parts).size !== group.parts.length ||
+      group.parts.some((id: string): boolean => !layout.placed.has(id)) ||
+      (group.mass !== undefined && group.share !== undefined))
+      throw new RangeError("A mass group needs distinct declared parts and one mass basis");
+    const amount: number | undefined = group.mass ?? (group.share !== undefined && total !== undefined
+      ? total * group.share : undefined);
+    if (amount === undefined) throw new RangeError("Unresolved group mass");
+    distribute(group.parts.filter((id: string): boolean => volumes.has(id)), amount);
+  }
+  for (const [id, other] of likeness) {
+    const reference: number | undefined = masses.get(other);
+    if (reference === undefined) throw new RangeError(`Missing measured density for ${other}`);
+    masses.set(id, reference * volumes.get(id)! / volumes.get(other)!);
+  }
+  const remaining: string[] = [...volumes.keys()].filter((id: string): boolean => !masses.has(id));
+  let allocated: number = 0;
+  for (const value of masses.values()) allocated += value;
+  if (!Number.isFinite(allocated) || (total !== undefined && !(Number.isFinite(total) && total >= 0)))
+    throw new RangeError("Invalid aggregate mass");
+  if (total === undefined && remaining.length)
+    throw new RangeError(`No mass source for ${remaining.join(", ")}`);
+  if (total !== undefined && physics.balance) {
+    const plane: IAutoMovieTransform = layout.anchor(physics.balance.at);
+    const normal: IAutoMovieVector3 = rotateVector(plane.rotation, { x: 0, y: 1, z: 0 });
+    const group: Set<string> = new Set(physics.balance.against);
+    for (const name of group) if (!volumes.has(name)) throw new RangeError(`Unknown balance part ${name}`);
+    const a: string[] = remaining.filter((id: string): boolean => group.has(id));
+    const b: string[] = remaining.filter((id: string): boolean => !group.has(id));
+    const left: number = arm(a, plane.translation, normal);
+    const right: number = arm(b, plane.translation, normal);
+    if (allocated || left * right > 0 || left === right) throw new RangeError("Balance plane cannot separate both groups");
+    const share: number = right / (right - left);
+    distribute(a, share * total);
+    distribute(b, (1 - share) * total);
+  } else if (total !== undefined) {
+    const rest: number = total - allocated;
+    if (remaining.length) distribute(remaining, rest);
+    else if (Math.abs(rest) > (masses.size + 1) * Number.EPSILON * total)
+      throw new RangeError("Part masses do not equal the declared total");
+  }
+  const byPart: Map<string, number> = new Map();
+  const moments: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart> = new Map();
+  let mass: number = 0;
+  let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (const { element, part, form, frame } of pieces) {
+    if (!centers.has(part.id)) continue;
+    const value: number = masses.get(element.id)! * (form.volume / volumes.get(element.id)!);
+    if (!(value >= 0 && Number.isFinite(value))) throw new RangeError(`Invalid mass of ${part.id}`);
+    const m: number = Math.max(value, input.correction?.minimum ?? 0);
+    byPart.set(part.id, m);
+    if (!m) continue;
+    const centerOfMass: IAutoMovieVector3 = centers.get(part.id)!;
+    mass += m;
+    first = add(first, scale(centerOfMass, m));
+    moments.set(part.id, { mass: m, centerOfMass, inertia: scale(form.unit, m),
+      inertiaRotation: multiply(frame.rotation, form.inertiaRotation) });
+  }
+  if (![mass, first.x, first.y, first.z].every(Number.isFinite))
+    throw new RangeError("Nonfinite mass or first moment");
+  if (!mass) return { ...empty, masses: Object.fromEntries(byPart) };
+  const centerOfMass: IAutoMovieVector3 = scale(first, 1 / mass);
+  const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [...moments.values()];
+  const tensor: number[][] = preparePhysicalInertiaTensor(rows)(rows, centerOfMass);
+  if (!tensor.every((row: number[]): boolean => row.every(Number.isFinite))) throw new RangeError("Invalid mass tensor");
+  return { masses: Object.fromEntries(byPart), moments: Object.fromEntries(moments),
+    properties: { mass, centerOfMass, inertia: {
+      xx: tensor[0]![0]!, yy: tensor[1]![1]!, zz: tensor[2]![2]!,
+      xy: tensor[0]![1]!, xz: tensor[0]![2]!, yz: tensor[1]![2]!,
+    } } };
+
+  function distribute(ids: readonly string[], amount: number): void {
+    const sum: number = ids.reduce((s: number, id: string): number => s + weights.get(id)!, 0);
+    if (!(amount >= 0 && Number.isFinite(amount) && Number.isFinite(sum)) || (!sum && amount))
+      throw new RangeError("No mass-bearing material");
+    for (const id of ids) {
+      if (masses.has(id)) throw new RangeError(`Overlapping mass groups for ${id}`);
+      masses.set(id, sum ? weights.get(id)! / sum * amount : 0);
+    }
+  }
+
+  function arm(ids: readonly string[], origin: IAutoMovieVector3, normal: IAutoMovieVector3): number {
+    let moment: number = 0;
+    let sum: number = 0;
+    for (const { element, part, form } of pieces) {
+      if (!ids.includes(element.id)) continue;
+      const weight: number = weights.get(element.id)! * form.volume / volumes.get(element.id)!;
+      moment += weight * dot(subtract(centers.get(part.id)!, origin), normal);
+      sum += weight;
+    }
+    if (!(sum > 0)) throw new RangeError("Balance group has no weight");
+    return moment / sum;
+  }
+}

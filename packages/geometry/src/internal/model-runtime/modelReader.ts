@@ -1,0 +1,139 @@
+import type {
+  IAutoMovieCompilerFinding, IAutoMovieModelProducts, IAutoMovieModelReader,
+  IAutoMovieResult, IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { familyFinding } from "../family/familyFinding";
+import { finiteInputs } from "../family/finiteInputs";
+import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
+import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { length } from "../vectors/vector3";
+import type { IModelRecord } from "./IModelRecord";
+import { invertFrame } from "./invertFrame";
+import { modelAttempt } from "./modelAttempt";
+import { modelSpan } from "./modelSpan";
+import { modelState } from "./modelState";
+import { partSpan } from "./partSpan";
+import { poseModel } from "./poseModel";
+
+export function modelReader(
+  record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation,
+): IAutoMovieModelReader {
+  type Request = IAutoMovieModelReader.IRequest;
+  type Sample = IAutoMovieModelReader.ISample;
+  type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, null>;
+  const tables: Set<Request["type"]> = new Set(preparation.tables);
+  const sites: Set<string> = new Set(preparation.sites);
+  if (tables.size !== preparation.tables.length || sites.size !== preparation.sites.length)
+    throw new RangeError("Duplicate table or site in model preparation");
+  for (const id of sites)
+    if (!record.model.affordances.some((a) => a.id === id)) throw new RangeError(`Missing site ${id}`);
+  const state: ReturnType<typeof modelState> = modelState(record);
+  const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const indexed = record.model.parts.map((part) => ({
+    inverse: invertFrame(part.transform ?? identity()),
+    spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(preparePhysicalShapeSpan),
+  }));
+  const joints: IAutoMovieModelProducts["joints"] = structuredClone(record.joints);
+  freeze(joints);
+  return { read, batch, joints };
+
+  function freeze(value: unknown): void {
+    if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
+    for (const child of Object.values(value)) freeze(child);
+    Object.freeze(value);
+  }
+
+  function read<T extends Request>(request: T): Result<IAutoMovieModelReader.ISampleOf<T>>;
+  function read(request: Request): Result<Sample> {
+    return batch([request])[0];
+  }
+
+  function batch<const T extends readonly Request[]>(requests: T): IAutoMovieModelReader.IBatch<T>;
+  function batch(requests: readonly Request[]): readonly Result<Sample>[] {
+    const poses: Map<string, ReturnType<typeof pose>> = new Map();
+    return requests.map((request: Request): Result<Sample> => {
+      const errors = finiteInputs("model.reader", request);
+      if (errors.length) return { success: false, value: null, errors };
+      if (!tables.has(request.type)) return { success: false, value: null,
+        errors: [familyFinding("model.reader", "reference", ["type"], request.type,
+          "Unprepared table.", "Include this table in the preparation.")] };
+      return modelAttempt("model.reader", (): Sample => structuredClone(sample(request)));
+    });
+
+    function sample(request: Request): Sample {
+      if (request.type === "sweep") {
+        state(request.start);
+        state(request.end);
+        if (!request.obstacles.length) return { type: "sweep", phase: null };
+        throw new RangeError("Uncertified continuous clearance");
+      }
+      if (request.type === "repose") {
+        const contacts = new Map(Object.entries(request.contacts));
+        const affordances = record.model.affordances.map((a) => {
+          const frame = contacts.get(a.id);
+          contacts.delete(a.id);
+          return frame ? { ...a, frame } : a;
+        });
+        if (contacts.size) throw new RangeError("Unknown contact frame");
+        return { type: "repose", model: { ...record.model, affordances } };
+      }
+      const resolved = state(request.state);
+      if (request.type === "state") return { type: "state", state: resolved };
+      const key: string = JSON.stringify(resolved);
+      let posed = poses.get(key);
+      if (!posed) {
+        posed = pose(resolved);
+        poses.set(key, posed);
+      }
+      switch (request.type) {
+        case "pose": return { type: "pose", state: resolved, ...posed };
+        case "site": {
+          if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
+          const site = posed.affordances.find((a) => a.id === request.id)!;
+          return { type: "site", frame: compose(request.placement, site.frame) };
+        }
+        case "extent": {
+          if (!(Math.abs(length(request.along) - 1) <= 8 * Number.EPSILON))
+            throw new RangeError("Directional support requires a unit axis");
+          const names = request.parts && new Set(request.parts);
+          let min: number = Infinity;
+          let max: number = -Infinity;
+          for (const [i, part] of posed.parts.entries()) {
+            if (names && !names.delete(part.id)) continue;
+            const frame: IAutoMovieTransform = part.transform ?? identity();
+            const row = indexed[i]!;
+            if (!row.spans.length) {
+              const [a, b] = partSpan(part.geometry, frame, request.along);
+              min = Math.min(min, a);
+              max = Math.max(max, b);
+            } else {
+              const delta: IAutoMovieTransform = compose(frame, row.inverse);
+              for (const project of row.spans) {
+                const [a, b] = project({ position: delta.translation, rotation: delta.rotation }, request.along);
+                min = Math.min(min, a);
+                max = Math.max(max, b);
+              }
+            }
+          }
+          if (names?.size || !Number.isFinite(min) || !Number.isFinite(max))
+            throw new RangeError("Missing or empty part selection");
+          return { type: "extent", min, max };
+        }
+        case "span": {
+          const line = record.model.spans.find((s) => s.id === request.line);
+          if (!line) throw new RangeError(`Missing line ${request.line}`);
+          return { type: "span", span: modelSpan(line, posed) };
+        }
+        case "broken": {
+          const threshold = record.model.contact?.fracture;
+          if (request.hit.energy < 0) throw new RangeError("Negative impact energy");
+          if (threshold === undefined || request.hit.energy < threshold) return { type: "broken", split: null };
+          throw new RangeError("No certified split for this impact");
+        }
+        case "cavity": throw new RangeError("Uncertified cavity transfer");
+      }
+    }
+  }
+}
