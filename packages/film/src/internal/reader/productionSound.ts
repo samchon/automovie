@@ -21,12 +21,19 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const events: IAutoMovieProductionSoundEvent[] = [];
   const errors: IAutoMovieConstraintError[] = [];
   const source = production.bound.sequence.propagationProfile;
-  const profile: IAutoMovieSoundPropagationProfile | undefined = source && { ...source, assumptions: [...source.assumptions] };
+  const profile: IAutoMovieSoundPropagationProfile | undefined = source && structuredClone(source);
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
   for (const finding of failures) errors.push({ ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile") });
   const indices: Map<string, number> = new Map();
   for (const [i, span] of edit.spans.entries()) indices.set(span.entry.entryId, i);
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;
+  const counts: Map<string, number> = new Map();
+  for (const event of production.events) {
+    if (event.action || event.cue || event.interaction || event.frame === null) continue;
+    const key: string = JSON.stringify([event.entryId, event.id]);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const ordinals: Map<string, number> = new Map();
   for (const event of production.events) {
     if (event.action || event.cue || event.interaction || event.frame === null || failures.length) continue;
     const { frame, shotId: shot, id } = event;
@@ -56,9 +63,21 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
       }
       propagation = arrival.value;
     }
-    events.push({ ...sample, id: `${entry}:${shot}:${id}`, event: id, shot, frame, timeSeconds: displayTime(t),
+    const key: string = JSON.stringify([event.entryId, id]);
+    let soundId: string = `${entry}:${shot}:${id}`;
+    let seedKey: string = `${production.sequenceId}|${entry}|${shot}|${id}|${frame}`;
+    if (counts.get(key)! > 1) {
+      const origin: string = event.footfall ? "footfall" : "event";
+      const group: string = JSON.stringify([origin, entry, shot, id]);
+      const ordinal: number = ordinals.get(group) ?? 0;
+      ordinals.set(group, ordinal + 1);
+      // Generated ids start with a bracket, outside the numeric entry namespace.
+      soundId = JSON.stringify([origin, entry, shot, id, ordinal]);
+      seedKey = JSON.stringify([production.sequenceId, soundId, frame]);
+    }
+    events.push({ ...sample, id: soundId, event: id, shot, frame, timeSeconds: displayTime(t),
       ...(propagation ? { propagation } : {}),
-      seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(`${production.sequenceId}|${entry}|${shot}|${id}|${frame}`),
+      seed: AutoMovieGeometryCounterRandomOperations.hashFnv1a32(seedKey),
     });
   }
   events.sort((a, b): number => a.frame - b.frame || AutoMovieGeometryText.compareCodeUnits(a.id, b.id));

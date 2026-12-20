@@ -44,6 +44,14 @@ export class ProductionReader implements IAutoMovieProductionReader {
     this.duration = bound.edit.display.duration;
   }
 
+  public performance(entryId: string): ReturnType<IAutoMovieProductionReader["performance"]> {
+    const play: IShotReader | undefined = this.plays.get(entryId);
+    if (!play) return refuse("film.performance", "edit", ["entryId"], entryId,
+      "A retained play", "The selected entry has no bound performance.",
+      "Choose a play entry from this production.");
+    return { success: true, value: play.reader };
+  }
+
   public frame(index: number): ReturnType<IAutoMovieProductionReader["frame"]> {
     if (!Number.isSafeInteger(index) || index < 0 || index >= this.bound.edit.count)
       return refuse("film.frame", "clock", ["index"], index, "An encoded frame index",
