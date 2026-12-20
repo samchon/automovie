@@ -7,6 +7,10 @@ const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
 /** Height of the desk surface that bears the shoe, metres. */
 const DESK_TOP: number = 0.73;
+const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
+const THREAD_TIMING = { approach: 0.45, passage: 0.65, recover: 0.4 } as const;
+const ZIP_TIMING = { approach: 0.35, stroke: 0.55, recover: 0.35 } as const;
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /**
  * A rise from the 0.42 m chair, about popliteal height, on the rise law's
@@ -43,13 +47,25 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         }),
         // The carrying hand releases at the collar. The right arm threads
         // first, then the left arm follows.
-        act("jacketOn", { prop: "jacket", hand: "left" }),
-        act("thread", { kind: "sleeveIn", prop: "jacket", side: "right" }),
-        act("thread", { kind: "sleeveIn", prop: "jacket", side: "left" }),
-        act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right" }),
+        act("jacketOn", {
+          prop: "jacket",
+          hand: "left",
+          setback: 0.08,
+          retreat: 0.08,
+          approach: 0.55,
+          recover: 0.45,
+          seat: {
+            type: "offset",
+            of: { type: "site", site: "chest" },
+            transform: { position: { x: 0, y: 0.12, z: -0.02 }, rotation: IDENTITY },
+          },
+        }),
+        act("thread", { kind: "sleeveIn", prop: "jacket", side: "right", ...THREAD_TIMING }),
+        act("thread", { kind: "sleeveIn", prop: "jacket", side: "left", ...THREAD_TIMING }),
+        act("wardrobe", { kind: "closeZip", prop: "jacket", side: "right", ...ZIP_TIMING }),
         // Sit before taking the shoe. The thigh rises through the standing
         // carry position as the knees fold.
-        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
+        act("everydaySit", { seat: seat("chair"), ...SIT_TIMING, hold: 0.8 }),
         act("pickUp", {
           prop: "shoe",
           handle: "hold",
@@ -61,31 +77,36 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           kind: "footwearOn",
           prop: "shoe",
           side: "right",
+          ...THREAD_TIMING,
         }),
         act("rise", RISE),
         act("stand", { hold: 0.35 }),
-        act("everydaySit", { seat: seat("chair"), hold: 0.8 }),
+        act("everydaySit", { seat: seat("chair"), ...SIT_TIMING, hold: 0.8 }),
         act("thread", {
           kind: "footwearOff",
           prop: "shoe",
           side: "right",
+          ...THREAD_TIMING,
         }),
         act("rise", RISE),
         act("putDown", {
+          type: "world",
           prop: "shoe",
           to: { x: 0.43, y: DESK_TOP, z: 0.12 },
           hand: "left",
         }),
-        act("wardrobe", { kind: "openZip", prop: "jacket", side: "right" }),
+        act("wardrobe", { kind: "openZip", prop: "jacket", side: "right", ...ZIP_TIMING }),
         act("thread", {
           kind: "sleeveOut",
           prop: "jacket",
           side: "right",
+          ...THREAD_TIMING,
         }),
         act("thread", {
           kind: "sleeveOut",
           prop: "jacket",
           side: "left",
+          ...THREAD_TIMING,
         }),
         act("pickUp", {
           prop: "jacket",
@@ -94,6 +115,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           lift: 0,
         }),
         act("putDown", {
+          type: "world",
           prop: "jacket",
           to: { x: 0, y: 1.06, z: 0.24 },
           hand: "left",

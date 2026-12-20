@@ -360,7 +360,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("aircraft-climb", "Propeller aircraft climb", "A stock aircraft climbs on a straight course with its propeller turning.", "createAircraft", {
     name: "AutoMovieMotionAircraft.flight",
     params: {
-      propeller: "propeller",
+      propeller: { link: "propeller", unit: "rpm", keys: [{ at: "start", rate: 1800 }] },
       course: {
         start: { time: 0, position: { x: 0, y: 3, z: -12 }, heading: 0, climb: 3, speed: 15 },
         legs: [{ type: "climb", length: 24, angle: 6, speed: 16 }],
@@ -371,7 +371,8 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("aircraft-bank", "Banked aircraft pass", "A powered aircraft banks into a curved pass.", "createAircraft", {
     name: "AutoMovieMotionAircraft.along",
     params: {
-      propeller: "propeller", bank: 30,
+      propeller: { link: "propeller", unit: "rpm", keys: [{ at: "start", rate: 1800 }] },
+      bank: 30,
       trajectory: {
         start: { x: 0, z: -10, heading: 0 }, time: 0, cruise: 8,
         startSpeed: 8, endSpeed: 8, legs: [{ kind: "turn", radius: 16, angle: 65 }],
@@ -550,24 +551,30 @@ export const SCENES_ENTITY: readonly IScene[] = [
     } },
   }, 12),
   study("quadruped-pose", "Quadruped posture keys", "The dog bends its head and returns through declared posture keys.", "createDog", {
-    name: "AutoMovieMotionLegged.pose", params: { keys: [
-      { time: 0, posture: "stand" },
-      { time: 1.5, posture: "stand", turns: { head: [12, 0, 0] } },
-      { time: 3, posture: "stand" },
-    ] },
+    name: "AutoMovieMotionLegged.pose", params: {
+      ground: { type: "plane", height: 0 },
+      keys: [
+        { time: 0, posture: "stand" },
+        { time: 1.5, posture: "stand", turns: { head: [12, 0, 0] } },
+        { time: 3, posture: "stand" },
+      ],
+    },
   }, 3, { params: DOG }),
   study("quadruped-sit", "Dog sits", "The dog settles onto its haunches.", "createDog", {
-    name: "AutoMovieMotionQuadruped.sit", params: { start: 0.25, end: 3.25 },
+    name: "AutoMovieMotionQuadruped.sit", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG }),
   study("quadruped-stand", "Dog stands", "The seated dog rises from its haunches and holds a square stance.", "createDog", {
-    name: "AutoMovieMotionQuadruped.stand", params: { start: 0.25, end: 3.25 },
+    name: "AutoMovieMotionQuadruped.stand", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG }),
   study("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "createDog", {
-    name: "AutoMovieMotionQuadruped.attend", params: { start: 0, cue: 0.5, focused: 1.5, turns: { head: [0, 12, 0] } },
+    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { head: [0, 12, 0] } },
   }, 2, { params: DOG }),
   study("quadruped-shake", "Dog shakes in place", "The dog shakes its head and returns to rest with its feet planted.", "createDog", {
-    name: "AutoMovieMotionQuadruped.shake", params: { window: {
-      start: 0.25, end: 1.5, links: ["head"], rate: 3, amplitude: 9,
-    } },
+    name: "AutoMovieMotionQuadruped.shake", params: {
+      ground: { type: "plane", height: 0 },
+      window: {
+        start: 0.25, end: 1.5, links: ["head"], rate: 3, amplitude: 9,
+      },
+    },
   }, 2, { params: DOG }),
 ];

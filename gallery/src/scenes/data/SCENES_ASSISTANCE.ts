@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanAidWalk } from "@automovie/interface";
+import type { AutoMovieMotionHumanLocomotion } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
@@ -39,7 +40,10 @@ const AIDS: readonly IAidStage[] = [
 ];
 
 /** One route starts, changes heading and comes to a grounded stop. */
-const ROUTE: readonly IAutoMovieMotionHumanAidWalk.IStation[] = [
+const ROUTE: readonly [
+  IAutoMovieMotionHumanAidWalk.IStation,
+  ...IAutoMovieMotionHumanAidWalk.IStation[],
+] = [
   { x: 0, z: 0.18, duration: 0.84 },
   { x: 0.035, z: 0.36, turn: 16, duration: 0.9 },
   { x: 0.095, z: 0.51, turn: 25, duration: 1.05 },
@@ -53,14 +57,24 @@ const WALKER_ROUTE: typeof ROUTE = [
 ];
 
 /** Hold the earlier footstep durations after the aid advances and settles. */
-function bracedStations(route: typeof ROUTE, load: number): IAutoMovieMotionHumanAidWalk.IStation[] {
+function bracedStations(
+  route: typeof ROUTE,
+  load: number,
+): readonly [
+  AutoMovieMotionHumanLocomotion.IStation,
+  ...AutoMovieMotionHumanLocomotion.IStation[],
+] {
   const advance: number = 0.2;
   const settle: number = 0.06;
-  return route.map((station) => ({
+  const mapStation = (
+    station: IAutoMovieMotionHumanAidWalk.IStation,
+  ): AutoMovieMotionHumanLocomotion.IStation => ({
     ...station,
     duration: advance + settle + station.duration,
     brace: { advance, settle, lead: station.duration / 2, load },
-  }));
+  });
+  const [first, ...rest] = route;
+  return [mapStation(first), ...rest.map(mapStation)];
 }
 
 /**
@@ -125,7 +139,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
     [
       person("helper", "m1", -0.14, -0.36, 160, [act("stand", { hold: 0.25 })]),
       person("recipient", "f1", -0.2, -0.72, -90, [
-        act("everydaySit", { seat: seat("chair"), hold: 0.25 }),
+        act("everydaySit", { seat: seat("chair"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.25 }),
       ]),
     ],
     [
@@ -140,7 +154,11 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
           from: { prop: "chair", point: "seat" },
           to: { prop: "bed", point: "rightSide", along: -0.66 },
           clasp: { x: 0.01, y: 0.88, z: -0.68 },
+          hand: "right",
+          lead: "right",
           duration: 0.55,
+          upright: "entered",
+          seated: "entered",
         },
       }),
     ],

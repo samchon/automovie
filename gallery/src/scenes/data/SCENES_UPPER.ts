@@ -1,38 +1,42 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
-/**
- * A world point, as a look's, a point's or a touch's target.
- *
- * @param x To the left of a person facing +Z.
- * @param y Height.
- * @param z Forward.
- * @param normal The point's outward normal, when the target needs one.
- * @returns The target.
- */
-function point(
-  x: number,
-  y: number,
-  z: number,
-  normal?: IAutoMovieVector3,
-): SceneBuild.PointTarget {
-  return {
-    kind: "point",
-    at: { x, y, z },
-    frame: "world",
-    ...(normal === undefined ? {} : { normal }),
-  };
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+/** A world-space frame target facing upward (+Y). */
+function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
 }
 
-/** The bench top's upward normal. */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
 /** The nail the carpenter drives, on the bench top ahead of the right hand. */
-const NAIL: SceneBuild.PointTarget = point(-0.1, SceneBuild.COUNTER_TOP, 0.4);
+const NAIL: IAutoMovieMotionFrameTarget = world(-0.1, SceneBuild.COUNTER_TOP, 0.4);
+
+const NECK_ORBIT = {
+  enter: { duration: 0.35, angles: { head: [10, 12, 0] as const } },
+  peak: { duration: 0.35, angles: { head: [-8, 0, 0] as const } },
+  leave: { duration: 0.4, peak: 0.2, angles: { head: [10, -12, 0] as const } },
+};
+
+const SHOULDER_ORBIT = {
+  enter: {
+    duration: 0.35,
+    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
+  },
+  peak: {
+    duration: 0.35,
+    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
+  },
+  leave: {
+    duration: 0.4,
+    peak: 0.2,
+    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
+  },
+};
 
 /**
  * Upper-body gestures, rests, touches and tool use in four everyday sequences:
@@ -56,11 +60,14 @@ export const SCENES_UPPER: readonly IScene[] = [
       person("sam", "m1", 0, 0, 0, [
         act("gestureWave", { count: 2 }),
         act("gesturePalmsUp", { hold: 0.3 }),
-        act("gesture", {
-          kind: "point",
-          target: point(-0.18, 1.35, 0.45),
-          hand: "right",
-        }),
+        act(
+          "gesture",
+          galleryGestureStroke({
+            kind: "point",
+            target: { kind: "point", at: { x: -0.18, y: 1.35, z: 0.45 }, frame: "world" },
+            hand: "right",
+          }),
+        ),
         act("countOne"),
         act("countTwo"),
         act("countThree"),
@@ -84,31 +91,62 @@ export const SCENES_UPPER: readonly IScene[] = [
     [
       person("lee", "f1", 0, 0, 0, [
         act("wipe", {
-          on: point(-0.18, SceneBuild.COUNTER_TOP, 0.35, UP),
+          on: world(-0.18, SceneBuild.COUNTER_TOP, 0.35),
           hand: "right",
+          count: 1,
+          radius: 0.09,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
         }),
         act("touch", {
-          target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
-          kind: "tap",
-          effector: "palm",
-          hand: "right",
-          count: 2,
+          approach: 0.35,
           hold: 0.2,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "right",
+              surface: "palm",
+              target: world(-0.18, SceneBuild.COUNTER_TOP, 0.3),
+            },
+          ],
         }),
         act("handToFace", {
-          kind: "wipeMouth",
+          approach: 0.35,
+          recover: 0.35,
+          region: "mouth",
+          contact: "wipe",
+          arrival: "atMouth",
           strokeSeconds: 0.6,
           hold: 0,
           hand: "right",
         }),
-        act("selfAction", { kind: "neckRoll", count: 2 }),
-        act("selfAction", { kind: "shoulderRoll", count: 2 }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.25,
+          settle: 0.2,
+          recover: 0.25,
+          orbits: [NECK_ORBIT, NECK_ORBIT],
+        }),
+        act("selfAction", {
+          kind: "shoulderRoll",
+          approach: 0.25,
+          settle: 0.2,
+          recover: 0.25,
+          orbits: [SHOULDER_ORBIT, SHOULDER_ORBIT],
+        }),
         act("rest", { left: "hip", hold: 0.8 }),
         act("touch", {
-          target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
-          kind: "pat",
-          effector: "palm",
-          hand: "right",
+          approach: 0.35,
+          hold: 0.25,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "right",
+              surface: "palm",
+              target: world(-0.18, SceneBuild.COUNTER_TOP, 0.3),
+            },
+          ],
         }),
       ]),
     ],
@@ -127,12 +165,13 @@ export const SCENES_UPPER: readonly IScene[] = [
     "upper-hat",
     [
       person("tai", "f2", 0, 0, 0, [
-        act("look", { target: point(0.18, 1, 0.3), duration: 1 }),
+        act("look", { target: world(0.18, 1, 0.3), rise: 0.3, hold: 0.4, fall: 0.3 }),
         act("rest", { right: "chinRest", hold: 1 }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
           hand: "left",
+          lift: 0.08,
           use: {
             tip: "wear",
             line: "worn",
@@ -140,10 +179,24 @@ export const SCENES_UPPER: readonly IScene[] = [
             round: true,
           },
         }),
-        act("dressHat", { prop: "hat", hand: "left" }),
+        act("dressHat", {
+          prop: "hat",
+          hand: "left",
+          setback: 0.08,
+          retreat: 0.08,
+          approach: 0.5,
+          stroke: 0.45,
+          hold: 0.2,
+          recover: 0.45,
+          ready: {
+            type: "offset",
+            of: { type: "site", site: "crown" },
+            transform: { position: { x: 0, y: 0.14, z: 0.04 }, rotation: IDENTITY },
+          },
+        }),
 
         // A mirror would stand ahead of her: she checks the hat in it.
-        act("look", { target: point(0, 1.6, 1.2), duration: 1 }),
+        act("look", { target: world(0, 1.6, 1.2), rise: 0.3, hold: 0.4, fall: 0.3 }),
         act("rest", { left: "hip", hold: 0.8 }),
         act("gestureChinLift"),
         act("gestureBow", { depth: 20 }),
@@ -183,38 +236,53 @@ export const SCENES_UPPER: readonly IScene[] = [
           prop: "hammer",
           handle: "grip",
           hand: "right",
+          lift: 0.08,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
           tool: "hammer",
           prop: "hammer",
-          hand: "right",
+          side: "right",
           on: NAIL,
           count: 2,
+          cycleSeconds: 0.45,
+          windup: 0.16,
         }),
-        act("look", { target: NAIL, duration: 0.8 }),
+        act("look", { target: NAIL, rise: 0.25, hold: 0.3, fall: 0.25 }),
         act("useTool", {
           tool: "hammer",
           prop: "hammer",
-          hand: "right",
+          side: "right",
           on: NAIL,
           count: 7,
+          cycleSeconds: 0.4,
+          windup: 0.22,
         }),
         act("touch", {
-          target: point(-0.1, SceneBuild.COUNTER_TOP, 0.4, UP),
-          kind: "rub",
-          effector: "palm",
-          hand: "left",
+          approach: 0.35,
+          hold: 0.3,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "left",
+              surface: "palm",
+              target: world(-0.1, SceneBuild.COUNTER_TOP, 0.4),
+            },
+          ],
         }),
         act("useTool", {
           tool: "hammer",
           prop: "hammer",
-          hand: "right",
+          side: "right",
           on: NAIL,
           count: 2,
+          cycleSeconds: 0.45,
+          windup: 0.16,
         }),
         act("putDown", {
+          type: "world",
           prop: "hammer",
+          hand: "right",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
         }),
         act("gestureRubHands"),
