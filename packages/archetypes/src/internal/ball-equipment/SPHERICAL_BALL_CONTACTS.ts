@@ -1,14 +1,12 @@
 import type { IAutoMovieModelPhysics } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
-import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
 import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
 
 /**
- * Each kind's measured contact data.
+ * Contact measurements and nominal rule profiles.
  *
- * Restitution is the square root of a rule's rebound over its drop height, at
- * the midpoint of its band: FIBA 2.4 drops the basketball 1.8 m and takes 1.035
+ * Each nominal rebound uses the midpoint of the rule band. FIBA 2.4 drops the basketball 1.8 m and takes 1.035
  * to 1.085 m back; ITF Rules of Tennis, Appendix I, drops the tennis ball 254
  * cm onto a rigid base and takes 135 to 147 cm back; the FIFA Quality Programme
  * drops the football 2 m and takes 1.35 to 1.65 m back. ITTF Technical Leaflet
@@ -32,24 +30,23 @@ export const SPHERICAL_BALL_CONTACTS: Readonly<
 > = {
   basketball: {
     rests: "rubber",
-    restitution: Math.sqrt(1.06 / 1.8),
+    restitution: { type: "rebound", drop: 1.8, rise: 1.06 },
     outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
   },
-  tennis: { rests: "felt", restitution: Math.sqrt(1.41 / 2.54) },
-  golf: { outcome: { rolling: SPHERICAL_BALL_GREEN } },
+  tennis: { rests: "felt", restitution: { type: "rebound", drop: 2.54, rise: 1.41 } },
   football: {
-    restitution: Math.sqrt(1.5 / 2),
+    restitution: { type: "rebound", drop: 2, rise: 1.5 },
     outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
   },
   tableTennis: {
-    restitution: Math.sqrt(0.2525 / 0.305),
+    restitution: { type: "rebound", drop: 0.305, rise: 0.2525 },
     outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
   },
   futsal: { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } },
   volleyball: { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } },
   handball: { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } },
-  padel: { restitution: Math.sqrt(1.4 / 2.54) },
-  squash: { restitution: Math.sqrt(0.275) },
+  padel: { restitution: { type: "rebound", drop: 2.54, rise: 1.4 } },
+  squash: { restitution: { type: "rebound", drop: 2.54, rise: 0.275 * 2.54 } },
   cricket: { restitution: 0.609 },
   fieldHockey: { restitution: 0.653 },
 };

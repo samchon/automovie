@@ -1,34 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 
 /** A sphere centred on the origin, taken in one hand. */
 export function declareWaterPoloBall(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeWaterPoloBall.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeWaterPoloBall.Dimension>,
+  params: AutoMovieArchetypeWaterPoloBall.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWaterPoloBall.Affordance,
   AutoMovieArchetypeWaterPoloBall.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeWaterPoloBall.Dimension, number>
-  >;
-  const { mass } = values;
+  const mass = { dimension: "mass" } as const;
   /** A share of the drawn circumference, in metres. */
-  const round = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { circumference: 1 } }] },
-      values,
-    );
-  const radius: number = round(1 / (2 * Math.PI));
+  const round = (factor: number) => ({ operator: "*", left: { dimension: "circumference" }, right: factor } as const);
+  const radius = round(1 / (2 * Math.PI));
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "waterPoloBall",
     name: "water polo ball",
-    dimensions,
+    draw,
     parts: [
       { id: "ball", color: "#edc93b", shape: { type: "sphere", radius } },
     ],

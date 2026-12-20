@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMovieArchetypeOvalBall";
@@ -10,39 +9,24 @@ import { declareBallSites } from "./declareBallSites";
 
 /** A round-ended ball resting on the floor, its long axis along X. */
 export function declareOvalBall(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeOvalBall.Dimension,
-    { kind: AutoMovieArchetypeOvalBall.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeOvalBall.Dimension>,
+  params: AutoMovieArchetypeOvalBall.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeOvalBall.Affordance,
   AutoMovieArchetypeOvalBall.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeOvalBall.Dimension, number>
-  >;
-  const { diameter, mass } = values;
-  const kind: AutoMovieArchetypeOvalBall.Kind = dimensions.choices.kind;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    values,
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const kind: AutoMovieArchetypeOvalBall.Kind = (params.kind ?? "rugby");
+  const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 1 / 2 } as const);
   // The round ends' centres stand one radius inside the drawn length's ends.
-  const end = (side: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: side * 0.5, powers: { length: 1 } },
-          { factor: side * -0.5, powers: { diameter: 1 } },
-        ],
-      },
-      values,
-    );
+  const end = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "diameter" }, right: side * -0.5 } } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "ball",
     name: `${kind} ball`,
-    dimensions,
+    draw,
     parts: [
       {
         id: "ball",
@@ -57,7 +41,7 @@ export function declareOvalBall(
       },
     ],
     stands: true,
-    sites: declareBallSites(diameter, diameter),
+    sites: declareBallSites(params.grip, diameter),
     physics: { mass, material: "composite", acoustic: "soft" },
   };
 }

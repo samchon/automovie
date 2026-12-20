@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieArchetypePuck";
@@ -10,23 +9,22 @@ import { declareBallSites } from "./declareBallSites";
 
 /** A rubber disc lying flat on the ice. */
 export function declarePuck(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePuck.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePuck.Dimension>,
+  params: AutoMovieArchetypePuck.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePuck.Affordance,
   AutoMovieArchetypePuck.Dimension
 > {
-  const { diameter, length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePuck.Dimension, number>
-  >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "ball",
     name: "puck",
-    dimensions,
+    draw,
     parts: [
       {
         id: "ball",
@@ -38,7 +36,7 @@ export function declarePuck(
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
     sites: [
-      ...declareBallSites(diameter, length),
+      ...declareBallSites("power", length),
       {
         id: "rim",
         kind: "surface",

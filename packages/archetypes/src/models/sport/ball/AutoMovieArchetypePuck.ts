@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createPuckArchetype } from "../../../internal/ball-equipment/createPuckArchetype";
 import type { AutoMovieArchetypeBall } from "../equipment/AutoMovieArchetypeBall";
 
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePuck {
   export type Affordance = "grip" | "rim" | "top";
 
   /** The identifier, dimensions and choices of this shape. */
-  export type IParams = Pick<
+  export type IParams = { location: IAutoMovieCompilerLocation } & Pick<
     AutoMovieArchetypeBall.IParams,
     "id" | "diameter" | "length" | "mass"
   >;
@@ -38,15 +38,13 @@ export namespace AutoMovieArchetypePuck {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The puck and its local contacts, or independent findings for its
-   *   recipe dimensions.
+   * @param seed The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypePuck.IParams | undefined = undefined,
+    params: AutoMovieArchetypePuck.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePuck.Affordance,
     AutoMovieArchetypePuck.Dimension
   > {
