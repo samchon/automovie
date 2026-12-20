@@ -89,7 +89,7 @@ describe("AutoMovieMotionHumanWeapon", () => {
           end: "end",
         })],
         alongside: [playHumanOperand.compose({
-          phases: AutoMovieMotionHumanWeapon.defend({ against: "blow", movement, recovery: 0.4 }),
+          phases: AutoMovieMotionHumanWeapon.defend({ against: { performer: "b", action: "blow" }, movement, recovery: 0.4 }),
           declare: () => [AutoMovieMotionHumanWeapon.offer({ limb: "leftArm", start: "set", end: "release" })],
         })],
       }),

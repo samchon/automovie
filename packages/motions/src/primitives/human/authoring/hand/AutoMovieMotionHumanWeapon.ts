@@ -1,11 +1,10 @@
 import type {
+  IAutoMovieMotionHumanPhasesReaction,
   IAutoMovieMotionHumanPartOfferLimb,
   IAutoMovieMotionHumanPartStrike,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
-
-import { DEFENCE_READING } from "../../../../internal/striking-timing/DEFENCE_READING";
 
 /**
  * Declares blows, limbs that meet a blow, feints and the timing of a defence.
@@ -80,7 +79,8 @@ export namespace AutoMovieMotionHumanWeapon {
    * @returns The phases `waits`, `read`, `set`, `contact` and `release`.
    */
   export function defend(
-    props: IAutoMovieMotionHumanWeapon.IDefend,
+    props: Omit<IAutoMovieMotionHumanWeapon.IDefend, "against"> &
+      Pick<IAutoMovieMotionHumanPhasesReaction, "against" | "reading">,
   ): IAutoMovieMotionHumanPhases.ISequence<IAutoMovieMotionHumanWeapon.DefencePhase> {
     const { against, movement, recovery, outcome }: typeof props = props;
     return {
@@ -90,7 +90,7 @@ export namespace AutoMovieMotionHumanWeapon {
           length: {
             type: "reaction",
             against,
-            reading: DEFENCE_READING,
+            ...(props.reading === undefined ? {} : { reading: props.reading }),
             movement,
             ...(outcome === undefined ? {} : { outcome }),
           },

@@ -142,6 +142,8 @@ describe("AutoMovieMotionHumanCrossing.prepareVault in a composition", () => {
       const timed = AutoMovieMotionHumanCrossing.prepareVault({
         kind: "vault",
         over: { prop: "bench", point: "surface" },
+        palmDepth: 0.37, footDepth: 0.73, spread: 0.42, clearance: 1.2,
+        landing: { trunk: { pitch: 0 } },
         hand,
       });
       const motion = requireMotionValue(compileTimed(context, timed));
@@ -161,6 +163,8 @@ describe("AutoMovieMotionHumanCrossing.prepareVault in a composition", () => {
     const timed = AutoMovieMotionHumanCrossing.prepareVault({
       kind: "vault",
       over: { prop: "bench", point: "surface" },
+      palmDepth: 0.37, footDepth: 0.73, spread: 0.42, clearance: 1.2,
+      landing: { trunk: { pitch: 0 } },
       hand: "left",
     });
     const refused = compileTimed(motionActionContext(body, {}), timed);
