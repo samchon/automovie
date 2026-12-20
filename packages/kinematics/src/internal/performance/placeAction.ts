@@ -13,6 +13,7 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { supportExit } from "../human-support/supportExit";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
 import { prepareMovementClock } from "../movement/prepareMovementClock";
@@ -113,7 +114,7 @@ export function placeAction(
         return null;
       }
       const { output, clock: phases } = prepared.value;
-      placed.set(occurrence, { parts: prepared.value.parts, travel: prepared.value.travel,
+      placed.set(occurrence, { cues: output.value.value?.cues, parts: prepared.value.parts, travel: prepared.value.travel,
         travelOffset: prepared.value.travelOffset });
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) append(occurrence, cursor + part.end, phases.instants,
@@ -171,6 +172,7 @@ export function placeAction(
     (requested.policy === "maximum" && duration > requested.seconds))))
     return motionFailure("motion.time.realize", "timing", duration, "a feasible action duration",
       "The realized phase clock violates the requested duration.", ["duration"]);
+  const original = new Map(rows.map((row) => [row.occurrence, row.instants]));
   if (action.until) {
     const limit: number | null = action.until.type === "share" ? start + duration * action.until.ratio
       : action.until.type === "proximity" ? null : resolveInstant(prior, action.until);
@@ -191,7 +193,7 @@ export function placeAction(
   }
   const entry = prior.actions.filter((item) => item.performer === performer && item.overlay === null &&
     item.interval.end <= start).sort((a, b) => b.interval.end - a.interval.end)[0];
-  let base = entry?.exitBase ?? "standing";
+  let base: Reader.IAction["exitBase"] = entry ? entry.exitBase : "standing";
   for (const [index, row] of rows.entries()) {
     const human = placed.get(row.occurrence);
     if (!human) continue;
@@ -199,13 +201,26 @@ export function placeAction(
     if (travel && (base !== "standing" || row.overlay !== null))
       return motionFailure("motion.travel", "base", row.action, "a standing walk",
         "Travel requires a standing base without another root controller.");
-    const kind = parts[0]?.type;
-    const exit = kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
+    const internal: Reader.IAction = { ...row, entryBase: base, instants: original.get(row.occurrence)! };
+    const primary = parts[0];
+    const kind = primary?.type;
+    const exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
+      ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
-    const resolved = { ...row, entryBase: base, exitBase: exit,
-      defaults: parts.flatMap((part) => part.type === "add" ? part.defaults ?? [] : []) };
-    rows[index] = resolved;
-    humans.push({ row: resolved, parts, travel, travelOffset });
+    // A pose contribution reports uses of its own. It cannot supply inputs to
+    // a different law (for example a contact tolerance or a placement setback).
+    const defaults: Reader.IAction["defaults"][number][] = [];
+    for (const [index, part] of parts.entries()) if (part.type === "add") {
+      for (const [ordinal, use] of (part.defaults ?? []).entries()) {
+        const { source } = use;
+        if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
+          return motionFailure("motion.action", "service", use.key, "a sourced pose contribution",
+            "The bound default lacks evidence.", ["parts", index, "defaults", ordinal]);
+        defaults.push(use);
+      }
+    }
+    rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
+    humans.push({ row: { ...internal, exitBase: exit }, cues: human.cues, parts, travel, travelOffset });
     base = exit;
   }
   const closing: number = rows[rows.length - 1]?.interval.end ?? start;

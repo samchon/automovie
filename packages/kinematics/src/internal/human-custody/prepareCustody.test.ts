@@ -275,3 +275,23 @@ test("a single entered holder drives only its measured handle", () => {
   assert.ok(vclose(hand(result.value, "right", 2).position, frame(-0.25, 1, 1).position, 1e-12));
   assert.equal(prepare([move("L")], retained).success, false);
 });
+
+test("a placement distance needs one applicable source with a nonempty basis", () => {
+  const request = place.parts[0]!;
+  assert.ok(request.type === "custodyPlace");
+  const direct = { ...request, props: { ...request.props, setback: undefined } };
+  const use: Reader.IAction["defaults"][number] = {
+    key: "place.setback", value: 0, unit: "m", overridden: false,
+    source: { type: "cited", citation: "Fixture with direct docking" },
+  };
+  function placeWith(defaults: Reader.IAction["defaults"]): boolean {
+    return prepare([pickup, secondHand, carry, {
+      row: { ...place.row, defaults },
+      parts: [direct],
+    }]).success;
+  }
+  assert.equal(placeWith([use]), true);
+  assert.equal(placeWith([use, use]), false);
+  assert.equal(placeWith([{ ...use, source: { type: "cited", citation: "  " } }]), false);
+  assert.equal(placeWith([{ ...use, source: { type: "derived", formula: "", from: [] } }]), false);
+});

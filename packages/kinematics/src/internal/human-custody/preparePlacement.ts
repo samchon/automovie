@@ -53,9 +53,13 @@ export function preparePlacement(
     if (typeof value === "number") return value;
     if (value && (!("type" in value) || value.type !== "default" || value.key !== "place.setback" ||
         value.share !== undefined || value.load !== undefined)) return undefined;
-    const use = row.defaults.find((use) => use.key === "place.setback");
-    return use && use.source.type !== "provisional" && use.unit === "m" && typeof use.value === "number"
-      ? use.value : undefined;
+    const matches = row.defaults.filter((use) => use.key === "place.setback");
+    if (matches.length !== 1) return undefined;
+    const use = matches[0]!;
+    const { source } = use;
+    if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
+      return undefined;
+    return use.unit === "m" && typeof use.value === "number" ? use.value : undefined;
   }
   const setback = distance(request.setback);
   const retreat = request.retreat === undefined ? setback : distance(request.retreat);
