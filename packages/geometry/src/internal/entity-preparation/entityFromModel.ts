@@ -74,27 +74,27 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
     if (parts.length !== 0)
       bodies.push({
         link: bone,
-        body: { mass: 0, centerOfMass: null },
+        body: null,
         shapes: [],
         parts: [...parts],
       });
   }
-  const carried: readonly string[] = bodies.flatMap(
-    (body: IAutoMovieLinkBody): string[] => body.parts,
-  );
+  const carried = new Set<string>();
+  for (const body of bodies)
+    for (const id of body.parts) carried.add(id);
   const rootParts: string[] = model.parts
     .filter(
       (part: IAutoMovieModelPart): boolean =>
         part.attachedBone === null &&
         (part.geometry.type !== "mesh" ||
           part.geometry.mesh.partSkin === undefined) &&
-        !carried.includes(part.id),
+        !carried.has(part.id),
     )
     .map((part: IAutoMovieModelPart): string => part.id);
   if (model.body !== null || rootParts.length !== 0)
     bodies.unshift({
       link: root,
-      body: model.body ?? { mass: 0, centerOfMass: null },
+      body: model.body,
       shapes: [],
       parts: rootParts,
     });

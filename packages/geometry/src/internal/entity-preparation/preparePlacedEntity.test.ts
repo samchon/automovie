@@ -50,6 +50,15 @@ const SLIDER_PROP: IAutoMovieModel = {
 describe("preparePlacedEntity, prepareEntity, and prepareEntityDraw", (): void => {
   const entity = entityFromModel(SLIDER_PROP);
 
+  test("carrying parts does not assign independent mass to a driven link", () => {
+    assert.deepEqual(entity.bodies.map(({ link, body }) => [link, body]), [["root", null], ["drawer", null]]);
+    const body = { mass: 3, centerOfMass: null };
+    const weighted = entityFromModel({ ...SLIDER_PROP, body });
+    assert.deepEqual(weighted.bodies.map((part) => part.body), [body, null]);
+    const invalid = entityFromModel({ ...SLIDER_PROP, body: { ...body, mass: 0 } });
+    assert.throws(() => preparePlacedEntity(invalid), /Invalid dynamic mass on root/);
+  });
+
   test("poses one-axis travels and sites, subsets demanded links, and refuses spherical rotation on a prismatic link", (): void => {
     const placed = preparePlacedEntity(entity);
     assert.deepEqual(placed.links, ["root", "drawer"]);
