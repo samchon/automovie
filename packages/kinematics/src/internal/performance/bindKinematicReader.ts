@@ -29,6 +29,7 @@ import { isMount, prepareMount } from "../human-mount/prepareMount";
 import { prepareRide } from "../human-ride/prepareRide";
 import type { IRide, RideRoot } from "../human-ride/IRide";
 import { prepareTrace } from "../human-trace/prepareTrace";
+import { prepareTraceRun } from "../human-trace/prepareTraceRun";
 import { prepareHandContacts } from "../human-hand/prepareHandContacts";
 import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
@@ -168,7 +169,7 @@ export function bindKinematicReader(
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
   const initial = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);
   if (!initial.success) return initial;
-  function context(fits: Fits, prior: Reader): IGoalContext {
+  function context(fits: Fits, prior?: Reader): IGoalContext {
     const fittedCarrier = carrier(fits);
     return {
       actors: new Set(byId.keys()), rigs, custody: held.custody, terminal,
@@ -178,6 +179,7 @@ export function bindKinematicReader(
       props: { ...material, placed: held.placed,
         carrier(id, site, instant, selected) {
           if (byId.has(id)) return fittedCarrier(id, site, instant, selected);
+          prior ??= prepareReader(fits, true);
           const frame = prior.prop(id, instant, site);
           return frame.success ? frame.value : undefined;
         },
@@ -266,11 +268,20 @@ export function bindKinematicReader(
     }
     const traces = timing.humans?.filter(({ parts }) => parts.some((part) => part.type === "traceAlong"))
       .sort((a, b) => a.row.entry - b.row.entry) ?? [];
-    // The next stroke starts on the material point reached by the previous
-    // fit. Freeze each incoming reader before binding its successor.
-    for (const action of traces) {
+    const run = traces.length > 1 && prepareTraceRun(traces, context(fits), (span) => {
+      const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal);
+      if (!bound.success) return undefined;
+      const incoming = fitRiders(roots, rigs, bound.value);
+      return (id, instant) => base(id, instant, incoming);
+    });
+    if (run) {
+      if (!run.success) return run;
+      collect(run.value);
+      const combined = refit();
+      if (!combined.success) return combined;
+    } else for (const action of traces) {
       const trace = prepareTrace({ ...snapshot, timing: { ...timing, humans: [action] } },
-        context(fits, prepareReader(fits, true)));
+        context(fits));
       if (!trace.success) return trace;
       collect(trace.value);
       if (trace.value.arms.length) {

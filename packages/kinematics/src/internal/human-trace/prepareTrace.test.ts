@@ -27,6 +27,7 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareTrace } from "./prepareTrace";
+import { prepareTraceRun } from "./prepareTraceRun";
 
 type Stroke = Extract<IHumanAction.Part, { type: "traceAlong" }>["props"];
 
@@ -268,4 +269,73 @@ test("the placed path refuses collapsed, missing and competing vertex clocks", (
     { ratios: [0, 0.25, 0.5, 0.75, 1] },
     { times: undefined, ratios: [0, 0.25, 0.25, 0.75, 1] },
   ]) assert.ok(!prepare({ ...write, ...invalid }).success);
+});
+
+function strokeRun(count: number) {
+  const { actor, context, hold, entries } = fixture();
+  const terminal = 2 + count * 4;
+  const source: IGoalContext = {
+    ...context, terminal, custody: [{ ...hold, interval: { start: 0, end: terminal } }],
+  };
+  const actions: IHumanAction[] = Array.from({ length: count }, (_, index) => {
+    const entry = 2 + index * 4;
+    return {
+      row: {
+        ...row, action: "paint" + index, entry, interval: { start: entry, end: entry + 4 },
+        instants: times.map((name, i) => ({ name, filmSecond: entry + i })),
+      },
+      parts: [{ type: "traceAlong", props: {
+        ...write, frame: { type: "world", transform: sheet },
+        path: { type: "polyline", points: index % 2 ? [...marks].reverse() : marks },
+      } }],
+    };
+  });
+  const spans: IGoalTrack[] = [];
+  const seams: Reader.IInstant[] = [];
+  function bind(span: IGoalTrack): IGoalContext["base"] {
+    spans.push(span);
+    const fit = prepareGoalFits([span], source.rigs, terminal);
+    assert.ok(fit.success);
+    return (id, instant) => {
+      seams.push(instant);
+      const result = fit.value.get(id)!(instant, actor);
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      return result.value;
+    };
+  }
+  return { actions, source, bind, entries, spans, seams, actor };
+}
+
+test("consecutive strokes bind one incoming wrist and publish independent seekable tracks", () => {
+  const { actions, source, bind, entries, spans, seams, actor } = strokeRun(32);
+  const result = prepareTraceRun(actions, source, bind);
+  assert.ok(result?.success);
+  assert.equal(spans.length, 1);
+  assert.deepEqual(entries, [{ filmSecond: 2, side: "left" }]);
+  assert.deepEqual(seams, actions.slice(1).map(({ row }) => ({ filmSecond: row.entry, side: "left" })));
+  assert.equal(result.value.arms.length, 32);
+  const playback = prepareGoalFits(result.value.arms, source.rigs, source.terminal);
+  assert.ok(playback.success);
+  for (const index of [31, 0, 17, 1, 0]) {
+    const placed = playback.value.get("a")!({ filmSecond: actions[index]!.row.entry, side: "right" }, actor);
+    assert.ok(placed.success);
+    const tip = Rigid.prepareLocalPoint(sheet)(placed.value.limbs[0]!.contacts[0]!.actual);
+    assert.ok(vclose(tip, index % 2 ? lifted : ready, 1 / 1024));
+  }
+  assert.equal(seams.length, 31);
+});
+
+test("a discontinuous tool refuses at the offending stroke and an interrupted grip needs full binding", () => {
+  const { actions, source, bind } = strokeRun(2);
+  const second = actions[1]!;
+  const repeated = { ...second, parts: actions[0]!.parts };
+  const miss = prepareTraceRun([actions[0]!, repeated], source, bind);
+  assert.ok(miss && !miss.success);
+  assert.equal(miss.errors[0]!.kind, "contact");
+  const hold = source.custody![0]!;
+  assert.equal(prepareTraceRun(actions, { ...source, custody: [
+    { ...hold, interval: { start: 0, end: 6 } }, { ...hold, interval: { start: 6, end: 10 } },
+  ] }, () => assert.fail()), undefined);
+  assert.equal(prepareTraceRun([actions[0]!, { ...second, parts: [{ type: "traceAlong", props: write }] }],
+    source, () => assert.fail()), undefined);
 });
