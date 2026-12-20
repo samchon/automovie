@@ -54,7 +54,9 @@ export function supportSites(action: IHumanAction): readonly string[] {
       }
     } else if (part.type === "support") {
       const { contacts, stances } = part.props;
-      const footprint: boolean = coupledStance(part.props);
+      const footprint: boolean = coupledStance(part.props) ||
+        (!!stances && part.props.ends === "standing" &&
+          (action.row.entryBase === "lying" || action.row.entryBase === "seated"));
       for (const { effector, on } of part.props.selfContacts ?? []) {
         const name = supportSite(effector);
         if (name) names.add(name);

@@ -143,6 +143,14 @@ test("a rise from the back crosses the seated stance and recovers standing heigh
   assert.ok(cue(down, "seatContact") < cue(down, "supine"));
   assert.ok(cue(up, "sit") < cue(up, "squat"));
   assert.ok(height(film, cue(up, "standing")) > height(film, cue(down, "settled")) + 0.1);
+  const final = film.read({ filmSecond: cue(up, "standing") });
+  if (!final.success) assert.fail(JSON.stringify(final.errors));
+  assert.deepEqual(final.value.performers[0]!.root, movementRig.ORIGIN);
+  for (const side of ["left", "right"]) {
+    const plant = film.contacts.find((c) => c.action === up.action && c.part === side + "Foot");
+    assert.equal(plant?.start, cue(up, "sit"));
+    assert.equal(plant?.end, cue(up, "standing"));
+  }
 });
 
 test("a turn via the left side and a longitudinal half turn follow a prone entry", () => {
