@@ -3,6 +3,10 @@ import type {
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
+  IAutoMovieFormationPoseTake,
+  IAutoMovieGait,
+  IAutoMovieImportedNodeMotionProps,
+  IAutoMovieMotion,
   IAutoMovieMotionCondition,
   IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
@@ -27,6 +31,23 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
 export interface IAutoMovieCompilerMotion {
+  /**
+   * Sample one authored gait for the named skeleton.
+   *
+   * Require a positive integer sample count. Pose i is at phase i / samples.
+   * Exclude the repeated closing pose.
+   */
+  gait(
+    skeleton: string,
+    gait: IAutoMovieGait,
+    samples: number,
+  ): IAutoMovieResult<IAutoMovieFormationPoseTake, IAutoMovieCompilerFinding, null>;
+
+  /** Convert decoded node tracks to clinical motion under the supplied mapping and error bounds. */
+  adopt(
+    request: IAutoMovieImportedNodeMotionProps,
+  ): IAutoMovieResult<IAutoMovieMotion, IAutoMovieCompilerFinding, null>;
+
   /** A supplied program is local to the call. A string resolves a submitted id. */
   program(
     program: string | IAutoMovieMotionDefinition | IAutoMovieCompilerSelection<"program">,

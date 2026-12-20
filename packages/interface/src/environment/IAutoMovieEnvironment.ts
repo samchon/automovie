@@ -29,6 +29,12 @@ export namespace IAutoMovieEnvironment {
     /** Owning entry before expansion. */
     readonly entryId: string;
 
+    /** Literal segments from the environment root. Embedded slashes remain part of their id. */
+    readonly path: readonly [string, ...string[]];
+
+    /** Zero-based ordinal at each enclosing expansion, outermost first. Empty outside repeats. */
+    readonly iterations: readonly number[];
+
     /** Model or constructed content to world at rest in metres. */
     readonly frame: IAutoMovieRigidTransform;
 
