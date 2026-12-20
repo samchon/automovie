@@ -30,7 +30,8 @@ export function humanKinematics(
   const errors: IAutoMovieHumanError[] = [];
   const channels: Map<string, number> = new Map();
   function collect(value: object, prefix: string): void {
-    for (const [name, field] of Object.entries<unknown>(value)) {
+    for (const [name, entry] of Object.entries(value)) {
+      const field: unknown = entry;
       const path: string = prefix + name;
       if (field === undefined) continue;
       if (typeof field === "object" && field !== null) collect(field, path + ".");
@@ -74,6 +75,9 @@ export function humanKinematics(
   }
   for (const path of channels.keys())
     errors.push(humanParameterError("constraint", "$.pose." + path, "a sourced axis", "No supported range or placement law."));
+  for (const [index, joint] of request.joints?.entries() ?? [])
+    if (!world.has(joint))
+      errors.push(humanParameterError("constraint", "$.joints." + index, "a joint of the selected skeleton", `Missing ${joint}.`));
   return errors.length
     ? { success: false, value: null, errors }
     : { success: true, value: { posed, clamped } };

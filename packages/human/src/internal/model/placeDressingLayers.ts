@@ -27,7 +27,8 @@ import { humanFinding } from "./humanFinding";
  */
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
-  layers: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["layers"]>,
+  layers: readonly Pick<IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>,
+    "id" | "at" | "clearance" | "fabric">[],
   cuts: readonly IAutoMovieGarmentCut[],
   centers: Readonly<Record<string, IAutoMovieVector3>>,
 ): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {

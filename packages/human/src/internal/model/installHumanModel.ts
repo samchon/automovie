@@ -86,6 +86,20 @@ export function installHumanModel(
       return suppliedSection(input.wearer, input.vertices, input.name, input.center);
     },
   });
+  const placement: IQuery<IPlacement, "layers"> = registry.register<IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, "content">({
+    name: "human.layers", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPlacement>): IProjection<"layers"> => {
+      const { neutral, supports, cuts, centers }: IPlacement = key.input;
+      return placeDressingLayers(neutral, supports, cuts, centers);
+    },
+  });
+  const pose: IQuery<IPose, "kinematics"> = registry.register<IPose, IAutoMovieModelProducts["kinematics"], IAutoMovieModelReader.Finding, "content">({
+    name: "human.kinematics", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPose>): IProjection<"kinematics"> => {
+      const { rig, joints, demand }: IPose = key.input;
+      return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
+    },
+  });
   return (request: IAutoMovieCompilerRequest): Omit<IAutoMovieCompilerModel, "tangents"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
@@ -151,7 +165,16 @@ export function installHumanModel(
                 success: false, value: null,
                 errors: [...(cuts.success ? [] : cuts.errors), ...(neutral.success ? [] : neutral.errors)],
               };
-              return placeDressingLayers(neutral.value, layers, cuts.value, surface()?.sections ?? {});
+              const centers: Record<string, IAutoMovieVector3> = {};
+              const sections: ISurface["sections"] = surface()?.sections;
+              for (const { at } of layers)
+                if ("type" in at && at.type === "section" && sections && Object.hasOwn(sections, at.name))
+                  Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
+              return placement(context, { type: "content", input: {
+                neutral: neutral.value, cuts: cuts.value, centers,
+                supports: layers.map((layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>): IPlacement["supports"][number] =>
+                  ({ id: layer.id, at: layer.at, clearance: layer.clearance, fabric: layer.fabric })),
+              } });
             },
             fit: (): IProjection<"fit"> => {
               const placed: IProjection<"layers"> = results.layers!();
@@ -247,7 +270,7 @@ export function installHumanModel(
               if (!rig.success) return rig;
               const joints: IProjection<"jointTable"> = table(context, { type: "content", input: rig.value });
               if (!joints.success) return joints;
-              return humanResult("human.kinematics", humanKinematics(rig.value, joints.value, demand));
+              return pose(context, { type: "content", input: { rig: rig.value, joints: joints.value, demand } });
             },
           };
           function read<Name extends keyof IAutoMovieModelProducts>(name: Name): IProjection<Name> {
@@ -283,6 +306,19 @@ export function installHumanModel(
 }
 
 type ISurface = IAutoMovieCompilerQueryContext.IData<IAutoMovieDressingSurface>;
+
+interface IPlacement {
+  readonly neutral: IAutoMovieModelProducts["wearer"];
+  readonly supports: Parameters<typeof placeDressingLayers>[1];
+  readonly cuts: Parameters<typeof placeDressingLayers>[2];
+  readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
+}
+
+interface IPose {
+  readonly rig: IAutoMovieHumanSharedSkeleton;
+  readonly joints: IAutoMovieHumanJointTable;
+  readonly demand: IAutoMovieCompilerModel.IKinematics;
+}
 
 interface ISection {
   readonly wearer: IAutoMovieModelProducts["wearer"];

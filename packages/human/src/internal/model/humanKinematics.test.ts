@@ -106,3 +106,12 @@ test("a single measured direction does not power its opposite", (): void => {
     joints: [{ ...knee, axes: [{ ...axis, negative: { ...positive, protocol: "reverse test" } }] }],
   }), []);
 });
+
+test("a selected joint must belong to the measured skeleton", (): void => {
+  const table: IAutoMovieHumanJointTable = humanJointTable(skeleton);
+  const result: ReturnType<typeof humanKinematics> = humanKinematics(skeleton, table, {
+    pose: {}, joints: ["hips", "rightFoot"],
+  });
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.path, "$.joints.1");
+});
