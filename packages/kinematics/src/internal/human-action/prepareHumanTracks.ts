@@ -9,6 +9,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareHanging } from "../human-hanging/prepareHanging";
+import { prepareHangingRelease } from "../human-hanging/prepareHangingRelease";
+import { isHanging } from "./isHanging";
 import { isMount } from "../human-mount/isMount";
 import { contactHands } from "../human-hand/handSites";
 import { prepareHandKeys } from "../human-hand/prepareHandKeys";
@@ -120,7 +123,12 @@ export function prepareHumanTracks(
             entered.some(({ bone }) => /Leg|Foot|Toes/.test(bone) || bone === "hips")))
           return motionFailure("motion." + part.type, "base", row.action, "a measured standing pose",
             "The crossing must start in the standing stance.");
-        const result = part.type === "support" || part.type === "footwork"
+        const hanging = isHanging(part);
+        const drop = air && row.entryBase === "hanging" && parts.some((p) => p.type === "flightFall");
+        const result = hanging && part.type === "support"
+          ? prepareHanging(action, part, rig, placement, entered, contacts, fixed)
+          : drop ? prepareHangingRelease(action, rig, placement, entered, contacts, fixed)
+          : part.type === "support" || part.type === "footwork"
           ? prepareSupport(action, part, rig, placement, entered, contacts, fixed)
           : part.type === "stepClimb" && action.climb ? prepareClimbTrack(action.climb, rig, action)
           : part.type === "stepOver" && action.step ? prepareStepTrack(action.step, rig, action)
@@ -143,7 +151,7 @@ export function prepareHumanTracks(
         let bones = rig.resolve(pose);
         for (const limb of chains) {
           const goal = final.limbs[limb];
-          if (!goal && !track.contacts.some((c) => c.part === limb.replace("Leg", "Foot").replace("Arm", "Hand"))) continue;
+          if (!goal && (hanging || (drop && limb.endsWith("Arm")) || !track.contacts.some((c) => c.part === limb.replace("Leg", "Foot").replace("Arm", "Hand")))) continue;
           if (!bindFit(limb)) return motionFailure("motion.support", "reference", limb,
             "a complete support chain", "The bearing limb has no articulated carrier.");
           if (!goal) continue;

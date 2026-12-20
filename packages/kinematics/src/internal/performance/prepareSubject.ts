@@ -36,6 +36,7 @@ import { dressingSites, dressingLinks } from "../human-dressing/dressingSites";
 import { handSites } from "../human-hand/handSites";
 import { traceSites } from "../human-trace/traceSites";
 import { releaseSites } from "../human-release/releaseSites";
+import { isHanging } from "../human-action/isHanging";
 import { supportSites } from "../human-support/supportSites";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
@@ -140,7 +141,11 @@ export function prepareSubject(
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
   for (const action of ownActions) {
-    for (const name of supportSites(action)) names.add(name);
+    const hanging = action.parts.some(isHanging);
+    if (hanging || (action.aerial && action.row.entryBase === "hanging"))
+      names.add("gripLeft").add("gripRight");
+    const supports = hanging ? { ...action, parts: action.parts.filter((p) => !isHanging(p)) } : action;
+    for (const name of supportSites(supports)) names.add(name);
     if (!action.aerial) continue;
     for (const part of action.parts) {
       if (part.type === "flightLand" || part.type === "flightTakeoff" || part.type === "flightFall" ||
