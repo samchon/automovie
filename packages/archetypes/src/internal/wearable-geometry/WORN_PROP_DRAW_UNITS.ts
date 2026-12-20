@@ -10,4 +10,8 @@ export const WORN_PROP_DRAW_UNITS: Readonly<
   depth: "m",
   height: "m",
   mass: "kg",
+  holdShare: "",
+  strapWidth: "m",
+  caseLength: "m",
+  thickness: "m",
 };

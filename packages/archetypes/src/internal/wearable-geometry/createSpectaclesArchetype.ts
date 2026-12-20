@@ -1,9 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
-import type { IWornPropDrawParams } from "./IWornPropDrawParams";
-import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { drawWearable } from "./drawWearable";
 
 /**
@@ -11,48 +7,32 @@ import { drawWearable } from "./drawWearable";
  * temple back from each end of it.
  */
 export function createSpectaclesArchetype(
-  params: Omit<IWornPropDrawParams, "kind"> = {},
+  params: AutoMovieArchetypeSpectacles.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSpectacles.Affordance,
   AutoMovieArchetypeSpectacles.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawWearable("spectacles", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, height, depth, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeSpectacles.Dimension, number>
-  >;
-  // Each temple's outer side is flush with the end of the front.
-  const temple: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { width: 1 } },
-        { factor: -WORN_PROP_DRAW_THIN / 2 },
-      ],
-    },
-    { width },
-  );
-  const rise = (share: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: share, powers: { height: 1 } }] },
-      { height },
-    );
-  const rear: number = -depth;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const temple = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: thickness } } as const;
+  const rear = { operator: "*", left: -1, right: depth } as const;
   const temples = [
     { id: "leftTemple", x: temple },
-    { id: "rightTemple", x: -temple },
+    { id: "rightTemple", x: { operator: "*", left: -1, right: temple } },
   ] as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model", id: params.id ?? "wearable", location: params.location,
     name: "spectacles",
-    dimensions: dimensions.value,
+    draw: drawWearable("spectacles", params, seed),
     parts: [
       {
         id: "front",
-        shape: { type: "box", width, height, depth: WORN_PROP_DRAW_THIN },
-        color: "#1d1f22",
+        shape: { type: "box", width, height, depth: thickness },
+        color: "#1d1f22", opacity: 0.32,
       },
       ...temples.map(
         ({ id, x }) =>
@@ -60,13 +40,13 @@ export function createSpectaclesArchetype(
             id,
             shape: {
               type: "strut",
-              radius: WORN_PROP_DRAW_THIN / 2,
+              radius: { operator: "*", left: 0.5, right: thickness },
               from: {
                 part: "front",
                 align: { y: "min", z: "min" },
-                offset: { x, y: rise(0.7) },
+                offset: { x, y: { operator: "*", left: 0.7, right: height } },
               },
-              to: { part: null, offset: { x, y: rise(0.7), z: rear } },
+              to: { part: null, offset: { x, y: { operator: "*", left: 0.7, right: height }, z: rear } },
             },
             color: "#1d1f22",
           }) as const,
@@ -82,7 +62,7 @@ export function createSpectaclesArchetype(
         symmetry: "none",
         at: { part: "front", facing: { out: { x: 0, y: 0, z: 1 } } },
         grip: "precision",
-        aperture: WORN_PROP_DRAW_THIN,
+        aperture: thickness,
       },
       {
         id: "wear",
@@ -90,11 +70,11 @@ export function createSpectaclesArchetype(
         at: {
           part: "front",
           align: { y: "min", z: "min" },
-          offset: { y: rise(0.4) },
+          offset: { y: { operator: "*", left: 0.4, right: height } },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }
