@@ -233,11 +233,11 @@ catalogs:
       specifier: ^14.3.1
       version: 14.3.1
     '@ttsc/evidence':
-      specifier: ^0.40.3
-      version: 0.40.3
+      specifier: ^0.41.2
+      version: 0.41.2
     '@ttsc/lint':
-      specifier: ^0.40.3
-      version: 0.40.3
+      specifier: ^0.41.2
+      version: 0.41.2
     '@wrtnlabs/evidence':
       specifier: ^0.12.1
       version: 0.12.1
@@ -245,8 +245,8 @@ catalogs:
       specifier: ^3.0.0
       version: 3.0.0
     ttsc:
-      specifier: ^0.40.3
-      version: 0.40.3
+      specifier: ^0.41.2
+      version: 0.41.2
   three:
     '@types/three':
       specifier: ^0.187.0
@@ -256,12 +256,12 @@ catalogs:
       version: 0.187.0
   typescript:
     typescript:
-      specifier: ^7.0.2
-      version: 7.0.2
+      specifier: ^7.1.2
+      version: 7.1.2
   utils:
     '@types/node':
       specifier: ^22.19.17
-      version: 22.19.20
+      version: 22.20.5
     bumpp:
       specifier: ^12.3.0
       version: 12.3.0
@@ -286,7 +286,7 @@ catalogs:
       version: 5.1.2
 
 overrides:
-  '@wrtnlabs/evidence>typia': ^15.6.0
+  '@wrtnlabs/evidence>typia': ^15.7.0
   nextra>zod: 4.1.12
   nextra-theme-docs>zod: 4.1.12
 
@@ -302,7 +302,7 @@ importers:
         version: 22.19.20
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
-        version: 0.12.1(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
       bumpp:
         specifier: catalog:utils
         version: 12.3.0
@@ -311,34 +311,34 @@ importers:
         version: runtime:22.23.2
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
 
   config:
     devDependencies:
       '@ttsc/evidence':
         specifier: catalog:samchon
-        version: 0.40.3(@ttsc/lint@0.40.3(ttsc@0.40.3(typescript@7.0.2)))
+        version: 0.41.2(@ttsc/lint@0.41.2(ttsc@0.41.2(typescript@7.1.2)))
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
-        version: 0.12.1(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
       minimatch:
         specifier: catalog:utils
         version: 10.2.5
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -396,10 +396,10 @@ importers:
         version: 0.187.0
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -436,7 +436,7 @@ importers:
         version: link:../viewer
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -466,10 +466,10 @@ importers:
         version: 0.187.0
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vite:
         specifier: catalog:vite
         version: 7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)
@@ -491,7 +491,7 @@ importers:
         version: link:../host
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
@@ -512,10 +512,10 @@ importers:
         version: 6.1.3
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -543,7 +543,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -555,10 +555,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -580,7 +580,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -592,10 +592,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -607,14 +607,14 @@ importers:
         version: 7.29.7
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
-        version: 0.12.1(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
     devDependencies:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -623,10 +623,10 @@ importers:
         version: 6.1.3
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -663,7 +663,7 @@ importers:
         version: link:../film
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -681,10 +681,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -712,7 +712,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -724,10 +724,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -743,7 +743,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -755,10 +755,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -795,7 +795,7 @@ importers:
         version: link:../render
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -807,10 +807,10 @@ importers:
         version: 6.1.3
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vite:
         specifier: catalog:vite
         version: 7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)
@@ -868,7 +868,7 @@ importers:
         version: 1.0.1
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -895,10 +895,10 @@ importers:
         version: 0.187.0
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vite:
         specifier: catalog:vite
         version: 7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)
@@ -913,7 +913,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -925,10 +925,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -953,7 +953,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -965,10 +965,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -1011,7 +1011,7 @@ importers:
         version: link:../viewer
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -1041,10 +1041,10 @@ importers:
         version: 0.187.0
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vite:
         specifier: catalog:vite
         version: 7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)
@@ -1066,7 +1066,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -1078,10 +1078,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -1124,7 +1124,7 @@ importers:
         version: 4.22.0
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -1139,10 +1139,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -1182,7 +1182,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -1197,10 +1197,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -1225,7 +1225,7 @@ importers:
         version: link:../../config
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
@@ -1252,10 +1252,10 @@ importers:
         version: 1.3.1
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
       vitest:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
@@ -1328,10 +1328,10 @@ importers:
         version: link:../packages/host
       '@ttsc/evidence':
         specifier: catalog:samchon
-        version: 0.40.3(@ttsc/lint@0.40.3(ttsc@0.40.3(typescript@7.0.2)))
+        version: 0.41.2(@ttsc/lint@0.41.2(ttsc@0.41.2(typescript@7.1.2)))
       '@ttsc/lint':
         specifier: catalog:samchon
-        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+        version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
@@ -1352,10 +1352,10 @@ importers:
         version: 1.62.0
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@7.0.2)
+        version: 0.41.2(typescript@7.1.2)
       typescript:
         specifier: catalog:typescript
-        version: 7.0.2
+        version: 7.1.2
 
   website:
     dependencies:
@@ -1452,7 +1452,7 @@ importers:
         version: 9.6.2(typescript@5.9.3)(webpack@5.112.2(esbuild@0.21.5)(postcss@8.5.15)(sharp@0.34.5))
       ttsc:
         specifier: catalog:samchon
-        version: 0.40.3(typescript@5.9.3)
+        version: 0.41.2(typescript@5.9.3)
       typedoc:
         specifier: ^0.28.20
         version: 0.28.20(typescript@5.9.3)
@@ -2742,48 +2742,48 @@ packages:
   '@ts-morph/common@0.28.1':
     resolution: {integrity: sha512-W74iWf7ILp1ZKNYXY5qbddNaml7e9Sedv5lvU1V8lftlitkc9Pq1A+jlH23ltDgWYeZFFEqGCD1Ies9hqu3O+g==}
 
-  '@ttsc/darwin-arm64@0.40.3':
-    resolution: {integrity: sha512-Sj9/uPMe7k6GXAvHe0xdfzZaefV5DR12z9/i/zpdnIerJWIlofq9ZYUb11FAG77zg6Rz3zQ5Ug5SuqePWkkZng==}
+  '@ttsc/darwin-arm64@0.41.2':
+    resolution: {integrity: sha512-IGHLy7tSY14/1y0WS+9rDRSNYPtJMnFEbfDKvhAtqr48CAujqOclatpU0ZDgZYC7sj5dDPKY3PRzA0WjVIMqrg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@ttsc/darwin-x64@0.40.3':
-    resolution: {integrity: sha512-bA5icxOqQDN/WUm0oVLozh3sEUOxfy2RDWsiZ0S7mgVSIU/sYvEYhBwVruGjLfaFkWqZYWMAo3Tv6MIj88pplQ==}
+  '@ttsc/darwin-x64@0.41.2':
+    resolution: {integrity: sha512-DA4lDQnfD3S97xCWMDwV4jVFnOp8mQJYzFH/47hN6WxMPo2eGmaj0cEpGzRrws+g5hukn23n1eZiTTQbQt05ag==}
     cpu: [x64]
     os: [darwin]
 
-  '@ttsc/evidence@0.40.3':
-    resolution: {integrity: sha512-QkTVOCooh4x677E0UNjHFc90CIdNdHPdWynDdPY6dEgjuBP9nrJ3sgBZj8kyQh1BCr6pmNUSx6uU1ouZeKYywA==}
+  '@ttsc/evidence@0.41.2':
+    resolution: {integrity: sha512-x2rHtpSdAefS2RSlrt7Mkfca6LoZn1do9O06hEHhY+Paajx26hnaNezPObaFzUKxyVFp0RwYC/QzAd+ADNeKgA==}
     peerDependencies:
       '@ttsc/lint': '>=0.31.0'
 
-  '@ttsc/lint@0.40.3':
-    resolution: {integrity: sha512-0ACwc5zu7BNi/prar9KR/rq1dvp0yZqMeOOYM7CDI92STeIGrymMRpQJ1eI9lNCgxKT09+ZVmsbsyAAPISYNlg==}
+  '@ttsc/lint@0.41.2':
+    resolution: {integrity: sha512-6pxVbOtzHt9rntHJBnuUbA0cHI+diUkYHVxbefI6tm0P/ubGsywt+fWFfGbAOhuSzNgrlfh5evSHWuE6efVbZA==}
     peerDependencies:
-      ttsc: ^0.40.3
+      ttsc: ^0.41.2
 
-  '@ttsc/linux-arm64@0.40.3':
-    resolution: {integrity: sha512-rQHavSJsIiaHmdzooNWrs9ENYOkFKt4yfocks4mWF2TVjO1XrUFVFdLOzTJLhez7JNr1Nefz0KELUP66JG+Y5A==}
+  '@ttsc/linux-arm64@0.41.2':
+    resolution: {integrity: sha512-7JEzdp5Qn73EnSH25ivArsO+ZdTuUy7l7ohCYkaLReAiokb7PDHH4ltXWgdgmrYgGd1JSHz3gtaSyvmN3qTweA==}
     cpu: [arm64]
     os: [linux]
 
-  '@ttsc/linux-arm@0.40.3':
-    resolution: {integrity: sha512-6lwoztnddD9gb+Z7dEeIr94me2OjFFpFPrmaeo32ny3PA9VvwMyJfkmgQ42RSVA73wlLtbcUXSBnSWat1Faa+Q==}
+  '@ttsc/linux-arm@0.41.2':
+    resolution: {integrity: sha512-NMJ+IvseK73Piu01oIOhQEd2vS8uSW3jkvVhmKvfzmUjrW8Mj5+SfmqPyxo2vhMPYSsmi5yXTCd82sM1f1IXFA==}
     cpu: [arm]
     os: [linux]
 
-  '@ttsc/linux-x64@0.40.3':
-    resolution: {integrity: sha512-BI4qaqoWpHatQ7VJc1igBK1e4vN0JoKmmm3wLS9IKmviDsQM9VcoWsJHhiF5cLPiYne5C/BbjHLKhnEK7LY8lw==}
+  '@ttsc/linux-x64@0.41.2':
+    resolution: {integrity: sha512-K//T6cMigjdaDUYy/akd9Pa6qe/C6xGAPETWtlp20oKSiRCoDS9kxTZtSRbrE5iSmhTHvbXO6tt1Fvdk46oisw==}
     cpu: [x64]
     os: [linux]
 
-  '@ttsc/win32-arm64@0.40.3':
-    resolution: {integrity: sha512-PllCrmXe89yo53fKuZ4pPeE+kSITet/oHeHanR60CJ0AA6Bn62xW5hTJiioHVrKSLsBS2+tPFhU1tKSDtA4Hvw==}
+  '@ttsc/win32-arm64@0.41.2':
+    resolution: {integrity: sha512-dEURj1cvTEqh8tI3BybFAoQt3SksCMG+ollF9tQ/u3rV2k1dyQIOBFWqzkAe72xSMif7FEa0hEoPFUFO0SyNIg==}
     cpu: [arm64]
     os: [win32]
 
-  '@ttsc/win32-x64@0.40.3':
-    resolution: {integrity: sha512-+EYnyeOYIUlr5satVQ2OL/mXxkEWOfGEwC4Y831/e5g6zEbSxyGVt+CEwK1Fx/oXZ6qZSzYum7bNZSICmgPNVw==}
+  '@ttsc/win32-x64@0.41.2':
+    resolution: {integrity: sha512-c9aiif/2R2FB2wT+w7TznJ6cQSCoQLGzEAIiHGQXgbDeu2a7676K49WDFnpOtejRNDUvYS7z4ccJjk+EkP50oQ==}
     cpu: [x64]
     os: [win32]
 
@@ -2984,8 +2984,26 @@ packages:
     cpu: [ppc64]
     os: [aix]
 
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [ppc64]
+    os: [aix]
+
+  '@typescript/typescript-android-arm64@7.1.2':
+    resolution: {integrity: sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [android]
+
   '@typescript/typescript-darwin-arm64@7.0.2':
     resolution: {integrity: sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
@@ -2996,8 +3014,20 @@ packages:
     cpu: [x64]
     os: [darwin]
 
+  '@typescript/typescript-darwin-x64@7.1.2':
+    resolution: {integrity: sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
   '@typescript/typescript-freebsd-arm64@7.0.2':
     resolution: {integrity: sha512-W5NH4y/J0plIIS5b2xvTEkU7JFxyqdMAOgf+Ilhl0vHQXKO5dZoxd+C/jEtq56c4F3wk71RB4BMRQ2XdI+bwYQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [freebsd]
+
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    resolution: {integrity: sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [freebsd]
@@ -3008,8 +3038,20 @@ packages:
     cpu: [x64]
     os: [freebsd]
 
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    resolution: {integrity: sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [freebsd]
+
   '@typescript/typescript-linux-arm64@7.0.2':
     resolution: {integrity: sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
@@ -3020,8 +3062,20 @@ packages:
     cpu: [arm]
     os: [linux]
 
+  '@typescript/typescript-linux-arm@7.1.2':
+    resolution: {integrity: sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm]
+    os: [linux]
+
   '@typescript/typescript-linux-loong64@7.0.2':
     resolution: {integrity: sha512-uEHck9i8hoAzXPiYRib1O7miOnz23SxIeVl6F4LXox+qov1K35jHcEW6VHKvZI+pyvl7fZEP4MCU5LYvIq1GuQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [loong64]
+    os: [linux]
+
+  '@typescript/typescript-linux-loong64@7.1.2':
+    resolution: {integrity: sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==}
     engines: {node: '>=16.20.0'}
     cpu: [loong64]
     os: [linux]
@@ -3032,8 +3086,20 @@ packages:
     cpu: [mips64el]
     os: [linux]
 
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    resolution: {integrity: sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [mips64el]
+    os: [linux]
+
   '@typescript/typescript-linux-ppc64@7.0.2':
     resolution: {integrity: sha512-DORx5b3sd/4S7eayxm4FQv+A7CrkUIGRaHiwI8oiHTAI1fAPWhF4J0vAlkC8biAlHSVVwxMQ3tjZ2/DVbnQiiA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [ppc64]
+    os: [linux]
+
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    resolution: {integrity: sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [linux]
@@ -3044,8 +3110,20 @@ packages:
     cpu: [riscv64]
     os: [linux]
 
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    resolution: {integrity: sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [riscv64]
+    os: [linux]
+
   '@typescript/typescript-linux-s390x@7.0.2':
     resolution: {integrity: sha512-IkwJc3L7yhytWd/ewjyxNDfOmswCm9GWMJT/ue/dU4aZNbwZeYAetq42VyLmsmSjvoX7z74X6ZaYCtzAr0EuGw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [s390x]
+    os: [linux]
+
+  '@typescript/typescript-linux-s390x@7.1.2':
+    resolution: {integrity: sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==}
     engines: {node: '>=16.20.0'}
     cpu: [s390x]
     os: [linux]
@@ -3056,8 +3134,20 @@ packages:
     cpu: [x64]
     os: [linux]
 
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+
   '@typescript/typescript-netbsd-arm64@7.0.2':
     resolution: {integrity: sha512-+polYF4MF04aPpO5FTkHran9yUQDSXqy5GiSDKpsll5jy3l3+g9QLhpf39T+ePtefhXLOGrLl0QIjkQP6VnelA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [netbsd]
+
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [netbsd]
@@ -3068,8 +3158,20 @@ packages:
     cpu: [x64]
     os: [netbsd]
 
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    resolution: {integrity: sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [netbsd]
+
   '@typescript/typescript-openbsd-arm64@7.0.2':
     resolution: {integrity: sha512-APT8+ClYnuYm1u9+kgGXoMj2VzWzcymwh2gNSQVySHfkRDGOTVkoWLjCmOQSaO+PoqQ57B0flRp9SA+7GnnkzQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [openbsd]
+
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [openbsd]
@@ -3080,8 +3182,20 @@ packages:
     cpu: [x64]
     os: [openbsd]
 
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    resolution: {integrity: sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [openbsd]
+
   '@typescript/typescript-sunos-x64@7.0.2':
     resolution: {integrity: sha512-dLJDGaLZ1D4HPQn62u1n8mBDkJREwMsAkCdkwd4Ieqw+x3TUyTsqY0YiBCtE6H6OzzgGk3iuZ3vFWRS+E8/d1g==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [sunos]
+
+  '@typescript/typescript-sunos-x64@7.1.2':
+    resolution: {integrity: sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [sunos]
@@ -3092,8 +3206,20 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
   '@typescript/typescript-win32-x64@7.0.2':
     resolution: {integrity: sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -3106,8 +3232,14 @@ packages:
   '@typia/interface@15.6.0':
     resolution: {integrity: sha512-cmKyCtUn3ChNMK6f9ukrci/OEfmDfqr7Z4Dfn4H0+UCKy204quKbZ3KAoJmxYhLxtBCnXL4nxKPQih+Zz9j6Bw==}
 
+  '@typia/interface@15.7.0':
+    resolution: {integrity: sha512-5sory8tL0tlvcRYG3pCUCvBSveDSkaghCelW8dQAVTsuXX8IVgg4PivAh+LrSQM1Dn6MkbKOuqKYNbD7QUw/MA==}
+
   '@typia/utils@15.6.0':
     resolution: {integrity: sha512-hSJL9e3X+G4I7fopSw+Q6gGfDP2FPvjskwrerLv8BZfn3ibS7QD+jIBc8kfjQvWIFYxtSTIaASeoDSeBFvN+WA==}
+
+  '@typia/utils@15.7.0':
+    resolution: {integrity: sha512-FVhUpuZlz7PJ49iWf7JqFw+2fCvtgB98OgXEVsPU8ck5NklAT7zwK3WCr+7RIMkfu2JEXgjuifOJig71X+Urqw==}
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -5172,12 +5304,12 @@ packages:
   tstl@3.0.0:
     resolution: {integrity: sha512-pR83y6/tbJx6jeGRqGJXk2t/eCUynaHEE6zsOLB0Zga8ej61LXtPfoeiROdhezpoCT15+1QMbqKB1Um5kasSKg==}
 
-  ttsc@0.40.3:
-    resolution: {integrity: sha512-hI1w9Qjcr2XgBTyjRLN/61Exy8fvmI0AuRNQkf6E5ER4Um7isxPiYeqcAHzwTwi6wkrKBOFIZBmGLFxtTV7mLw==}
+  ttsc@0.41.2:
+    resolution: {integrity: sha512-FkSOoklDm6aAXF9DCC25QOjO0L7Qgns8PgfaljLsZiR+QbaO0TZ/1h8UY0Gf53O0KGBccKKsFg7kItX8cAnPJQ==}
     engines: {node: '>=22.15.0'}
     hasBin: true
     peerDependencies:
-      typescript: '>=6.0.0 || >=7.1.0-0'
+      typescript: '>=7.1.0'
 
   twoslash-protocol@0.3.9:
     resolution: {integrity: sha512-9/iwp+CXOnjFMPQuPL5PkuRbZnDoNpBvtJCLs9t8kDYkL3YHujbvnHfZA1i5fApDftVEdBw+T/4F+dH5kIzpYQ==}
@@ -5207,10 +5339,15 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
-  typia@15.6.0:
-    resolution: {integrity: sha512-XHkaJH13Y/xEw+tmM3mC4WJQ3t+QWIqkxh4npom74r5rtcLYiN23HN3kRhgat8En/fIv+PkRhy1cXiX8HggbOQ==}
+  typescript@7.1.2:
+    resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
+
+  typia@15.7.0:
+    resolution: {integrity: sha512-Gt5LErURpGQecxAyToCgHI++Llhdein+cJ/wglnAIUDA8n6QyifY4zbHzEniONesOZJ88tVdyoWdd43gca1scQ==}
     peerDependencies:
-      ttsc: '>=0.40.0'
+      ttsc: '>=0.41.0'
     peerDependenciesMeta:
       ttsc:
         optional: true
@@ -6432,37 +6569,37 @@ snapshots:
       path-browserify: 1.0.1
       tinyglobby: 0.2.17
 
-  '@ttsc/darwin-arm64@0.40.3':
+  '@ttsc/darwin-arm64@0.41.2':
     optional: true
 
-  '@ttsc/darwin-x64@0.40.3':
+  '@ttsc/darwin-x64@0.41.2':
     optional: true
 
-  '@ttsc/evidence@0.40.3(@ttsc/lint@0.40.3(ttsc@0.40.3(typescript@7.0.2)))':
+  '@ttsc/evidence@0.41.2(@ttsc/lint@0.41.2(ttsc@0.41.2(typescript@7.1.2)))':
     dependencies:
       '@prisma/prisma-schema-wasm': 7.10.0-2.d0368e25c88e68caa4d283b5f2d88d1b76ed9356
-      '@ttsc/lint': 0.40.3(ttsc@0.40.3(typescript@7.0.2))
-      '@typia/interface': 15.6.0
-      '@typia/utils': 15.6.0
+      '@ttsc/lint': 0.41.2(ttsc@0.41.2(typescript@7.1.2))
+      '@typia/interface': 15.7.0
+      '@typia/utils': 15.7.0
       yaml: 2.9.0
 
-  '@ttsc/lint@0.40.3(ttsc@0.40.3(typescript@7.0.2))':
+  '@ttsc/lint@0.41.2(ttsc@0.41.2(typescript@7.1.2))':
     dependencies:
-      ttsc: 0.40.3(typescript@7.0.2)
+      ttsc: 0.41.2(typescript@7.1.2)
 
-  '@ttsc/linux-arm64@0.40.3':
+  '@ttsc/linux-arm64@0.41.2':
     optional: true
 
-  '@ttsc/linux-arm@0.40.3':
+  '@ttsc/linux-arm@0.41.2':
     optional: true
 
-  '@ttsc/linux-x64@0.40.3':
+  '@ttsc/linux-x64@0.41.2':
     optional: true
 
-  '@ttsc/win32-arm64@0.40.3':
+  '@ttsc/win32-arm64@0.41.2':
     optional: true
 
-  '@ttsc/win32-x64@0.40.3':
+  '@ttsc/win32-x64@0.41.2':
     optional: true
 
   '@tweenjs/tween.js@23.1.3': {}
@@ -6681,61 +6818,124 @@ snapshots:
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
 
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-android-arm64@7.1.2':
+    optional: true
+
   '@typescript/typescript-darwin-arm64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-darwin-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript-darwin-x64@7.1.2':
+    optional: true
+
   '@typescript/typescript-freebsd-arm64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-freebsd-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-freebsd-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    optional: true
+
   '@typescript/typescript-linux-arm64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-linux-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-arm@7.0.2':
     optional: true
 
+  '@typescript/typescript-linux-arm@7.1.2':
+    optional: true
+
   '@typescript/typescript-linux-loong64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-linux-loong64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-mips64el@7.0.2':
     optional: true
 
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    optional: true
+
   '@typescript/typescript-linux-ppc64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-linux-ppc64@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-riscv64@7.0.2':
     optional: true
 
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    optional: true
+
   '@typescript/typescript-linux-s390x@7.0.2':
+    optional: true
+
+  '@typescript/typescript-linux-s390x@7.1.2':
     optional: true
 
   '@typescript/typescript-linux-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript-linux-x64@7.1.2':
+    optional: true
+
   '@typescript/typescript-netbsd-arm64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-netbsd-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-netbsd-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    optional: true
+
   '@typescript/typescript-openbsd-arm64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-openbsd-arm64@7.1.2':
     optional: true
 
   '@typescript/typescript-openbsd-x64@7.0.2':
     optional: true
 
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    optional: true
+
   '@typescript/typescript-sunos-x64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-sunos-x64@7.1.2':
     optional: true
 
   '@typescript/typescript-win32-arm64@7.0.2':
     optional: true
 
+  '@typescript/typescript-win32-arm64@7.1.2':
+    optional: true
+
   '@typescript/typescript-win32-x64@7.0.2':
+    optional: true
+
+  '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
   '@typescript/vfs@1.6.6(supports-color@7.2.0)(typescript@5.9.3)':
@@ -6747,9 +6947,15 @@ snapshots:
 
   '@typia/interface@15.6.0': {}
 
+  '@typia/interface@15.7.0': {}
+
   '@typia/utils@15.6.0':
     dependencies:
       '@typia/interface': 15.6.0
+
+  '@typia/utils@15.7.0':
+    dependencies:
+      '@typia/interface': 15.7.0
 
   '@ungap/structured-clone@1.4.0': {}
 
@@ -6856,13 +7062,13 @@ snapshots:
 
   '@webgpu/types@0.1.38': {}
 
-  '@wrtnlabs/evidence@0.12.1(ttsc@0.40.3(typescript@7.0.2))':
+  '@wrtnlabs/evidence@0.12.1(ttsc@0.41.2(typescript@7.1.2))':
     dependencies:
       '@prisma/prisma-schema-wasm': 7.10.0-2.d0368e25c88e68caa4d283b5f2d88d1b76ed9356
       '@typia/interface': 15.6.0
       '@typia/utils': 15.6.0
       tstl: 3.0.0
-      typia: 15.6.0(ttsc@0.40.3(typescript@7.0.2))
+      typia: 15.7.0(ttsc@0.41.2(typescript@7.1.2))
       web-tree-sitter: 0.27.0
       yaml: 2.9.0
     transitivePeerDependencies:
@@ -9405,7 +9611,7 @@ snapshots:
 
   tstl@3.0.0: {}
 
-  ttsc@0.40.3(typescript@5.9.3):
+  ttsc@0.41.2(typescript@5.9.3):
     dependencies:
       acorn: 8.16.0
       cjs-module-lexer: 2.2.1
@@ -9413,30 +9619,30 @@ snapshots:
       typescript: 5.9.3
       yaml: 2.9.0
     optionalDependencies:
-      '@ttsc/darwin-arm64': 0.40.3
-      '@ttsc/darwin-x64': 0.40.3
-      '@ttsc/linux-arm': 0.40.3
-      '@ttsc/linux-arm64': 0.40.3
-      '@ttsc/linux-x64': 0.40.3
-      '@ttsc/win32-arm64': 0.40.3
-      '@ttsc/win32-x64': 0.40.3
+      '@ttsc/darwin-arm64': 0.41.2
+      '@ttsc/darwin-x64': 0.41.2
+      '@ttsc/linux-arm': 0.41.2
+      '@ttsc/linux-arm64': 0.41.2
+      '@ttsc/linux-x64': 0.41.2
+      '@ttsc/win32-arm64': 0.41.2
+      '@ttsc/win32-x64': 0.41.2
       fsevents: 2.3.3
 
-  ttsc@0.40.3(typescript@7.0.2):
+  ttsc@0.41.2(typescript@7.1.2):
     dependencies:
       acorn: 8.16.0
       cjs-module-lexer: 2.2.1
       tinyglobby: 0.2.12
-      typescript: 7.0.2
+      typescript: 7.1.2
       yaml: 2.9.0
     optionalDependencies:
-      '@ttsc/darwin-arm64': 0.40.3
-      '@ttsc/darwin-x64': 0.40.3
-      '@ttsc/linux-arm': 0.40.3
-      '@ttsc/linux-arm64': 0.40.3
-      '@ttsc/linux-x64': 0.40.3
-      '@ttsc/win32-arm64': 0.40.3
-      '@ttsc/win32-x64': 0.40.3
+      '@ttsc/darwin-arm64': 0.41.2
+      '@ttsc/darwin-x64': 0.41.2
+      '@ttsc/linux-arm': 0.41.2
+      '@ttsc/linux-arm64': 0.41.2
+      '@ttsc/linux-x64': 0.41.2
+      '@ttsc/win32-arm64': 0.41.2
+      '@ttsc/win32-x64': 0.41.2
       fsevents: 2.3.3
 
   twoslash-protocol@0.3.9: {}
@@ -9485,13 +9691,37 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
 
-  typia@15.6.0(ttsc@0.40.3(typescript@7.0.2)):
+  typescript@7.1.2:
+    optionalDependencies:
+      '@typescript/typescript-aix-ppc64': 7.1.2
+      '@typescript/typescript-android-arm64': 7.1.2
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-darwin-x64': 7.1.2
+      '@typescript/typescript-freebsd-arm64': 7.1.2
+      '@typescript/typescript-freebsd-x64': 7.1.2
+      '@typescript/typescript-linux-arm': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-loong64': 7.1.2
+      '@typescript/typescript-linux-mips64el': 7.1.2
+      '@typescript/typescript-linux-ppc64': 7.1.2
+      '@typescript/typescript-linux-riscv64': 7.1.2
+      '@typescript/typescript-linux-s390x': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-netbsd-arm64': 7.1.2
+      '@typescript/typescript-netbsd-x64': 7.1.2
+      '@typescript/typescript-openbsd-arm64': 7.1.2
+      '@typescript/typescript-openbsd-x64': 7.1.2
+      '@typescript/typescript-sunos-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
+
+  typia@15.7.0(ttsc@0.41.2(typescript@7.1.2)):
     dependencies:
-      '@typia/interface': 15.6.0
-      '@typia/utils': 15.6.0
+      '@typia/interface': 15.7.0
+      '@typia/utils': 15.7.0
       randexp: 0.5.3
     optionalDependencies:
-      ttsc: 0.40.3(typescript@7.0.2)
+      ttsc: 0.41.2(typescript@7.1.2)
 
   uc.micro@2.1.0: {}
 
