@@ -8,6 +8,7 @@ import type { IGarmentPair } from "./IGarmentPair";
 import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
+import { prepareFrozenGarmentTree } from "./prepareFrozenGarmentTree";
 import { readGarmentPair } from "./readGarmentPair";
 
 /**
@@ -75,17 +76,13 @@ export function prepareGarmentContacts(props: {
   };
   const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) + activation;
   const inner: number = thickness + activation;
-  // The trees of a still skin are refitted only once per moment.
+  // Only a moving obstacle needs another refit.
   const skinTree = (
     features: readonly IndexedClothFeature[],
   ): ((mode: "still" | "swept") => IndexedClothSweptQuery) => {
-    const prepare = prepareIndexedClothSweptTree(features, outer);
-    if (moving) {
-      const refit: RefitIndexedClothSweptTree = prepare();
-      return (mode) => refit(moments[mode]);
-    }
-    const queries = { still: prepare()(moments.still), swept: prepare()(moments.swept) };
-    return (mode) => queries[mode];
+    if (!moving) return prepareFrozenGarmentTree(features, outer, positions, ends);
+    const refit: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(features, outer)();
+    return (mode) => refit(moments[mode]);
   };
   const skinFaceTree = skinTree(skinFaces);
   const skinEdgeTree = skinTree(skinEdges);
