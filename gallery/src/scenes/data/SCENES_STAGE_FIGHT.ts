@@ -89,13 +89,13 @@ function flinchCover(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoa
 }
 
 /** Standard contact timing for a stage slap or backhand. */
-const SLAP_TIMING = { approach: 0.3, hold: 0.12, withdraw: 0.35 } as const;
+const SLAP_TIMING = { approach: 0.3, hold: 0.12, withdraw: 0.35, delay: 0.15 } as const;
 
 /** Standard contact timing for a poke. */
-const POKE_TIMING = { approach: 0.3, hold: 0.25, withdraw: 0.3 } as const;
+const POKE_TIMING = { approach: 0.3, hold: 0.25, withdraw: 0.3, delay: 0.15 } as const;
 
 /** Standard contact timing for a shove. */
-const SHOVE_TIMING = { approach: 0.3, hold: 0.25, withdraw: 0.35 } as const;
+const SHOVE_TIMING = { approach: 0.3, hold: 0.25, withdraw: 0.35, delay: 0.15 } as const;
 
 /** Standard contact timing for a single-hand grab. */
 const GRAB_TIMING = { approach: 0.35, hold: 0.4, withdraw: 0.35 } as const;
@@ -367,7 +367,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
         ),
         act(
           "grab",
-          { ...GRAB_TIMING, side: "right", target: site("yan", "upperArmRight") },
+          { ...GRAB_TIMING, side: "right", target: site("yan", "upperArmLeft") },
           { anchor: "ch-grab" },
         ),
         act(
@@ -434,7 +434,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
       person("zak", "m2", 0, 0, 0, [
         act(
           "grab",
-          { ...GRAB_TIMING, side: "right", target: site("abe", "upperArmRight") },
+          { ...GRAB_TIMING, side: "right", target: site("abe", "upperArmLeft") },
           { anchor: "sc-grab" },
         ),
         act("clinch", plumClinch("abe", 1.5), { anchor: "sc-tie" }),

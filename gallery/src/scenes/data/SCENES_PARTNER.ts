@@ -1586,13 +1586,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
     ],
     [
       {
-        ...object("bench", "createTable", "workbench", -0.1, 0.52, 180, 0, {
-          height: 0.9,
+        ...object("bench", "createTable", "workbench", -0.1, 0.38, 180, 0, {
+          height: 0.94,
           mass: 50,
         }),
         fixed: true,
       },
-      { ...tool("driver", "createScrewdriver", -0.18, 0.4, { gripDiameter: 0.028 }), y: 0.9 },
+      { ...tool("driver", "createScrewdriver", -0.18, 0.18, { gripDiameter: 0.028 }), y: 0.94 },
     ],
   ),
 ];

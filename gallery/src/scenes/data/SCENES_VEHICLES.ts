@@ -310,7 +310,7 @@ function twoWheelRide(
     ...(bicycle
       ? { params: {
           wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
-          crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
+          crank: 0.14, stance: 0.16, saddleHeight: 0.62, seatAngle: 67, saddleWidth: 0.145,
           reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
           chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
         } }
@@ -324,25 +324,20 @@ function twoWheelRide(
             forkRise: 0.2, forkBack: 0.3, footrestHeight: 0.275,
           } }),
   };
-  const enter: SceneBuild.Action = bicycle
-    ? act("bikeTransfer", {
-        on: support.subject,
-        mode: "mount",
-        line: { x: 0, z: -0.6, heading: 0 },
-        seat: seatName,
-        feet,
-        pivot: "left",
-        seconds: 2,
-        switchAt: 1,
-        lift: 0.45,
-      })
-    : act("everydaySit", {
-        seat: seat(support.subject, seatName),
-        descent: 0.55,
-        forward: 0.35,
-        settle: 0.4,
-        hold: 0.25,
-      });
+  // Clear the pedal, floorboard or peg surface above the higher swing endpoint
+  // without driving the swinging sole into hip flexion limits.
+  const transferLift: number = 0.12;
+  const enter: SceneBuild.Action = act("bikeTransfer", {
+    on: support.subject,
+    mode: "mount",
+    line: { x: 0, z: -0.6, heading: 0 },
+    seat: seatName,
+    feet,
+    pivot: "left",
+    seconds: 2,
+    switchAt: 1,
+    lift: transferLift,
+  });
   const leave: SceneBuild.Action = act("bikeTransfer", {
     on: support.subject,
     mode: "dismount",
@@ -352,8 +347,8 @@ function twoWheelRide(
     pivot: "left",
     seconds: 2,
     switchAt: 1,
-    lift: 0.45,
-    stance: { x: 0.79, z: 2.21, heading: 15 },
+    lift: transferLift,
+    stance: { x: 0.43, z: 2.08, heading: 15 },
   });
   return scene(
     {
@@ -366,7 +361,7 @@ function twoWheelRide(
     },
     id,
     [
-      person("rider", "m1", bicycle ? 0.6 : 0.25, bicycle ? -0.2 : 0.2, 0, [
+      person("rider", "m1", bicycle ? 0.3 : 0.55, bicycle ? -0.4 : -0.2, 0, [
         enter,
         act("rideSeated", {
           on: support.subject,

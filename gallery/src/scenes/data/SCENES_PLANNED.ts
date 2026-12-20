@@ -165,10 +165,10 @@ const WAIST_LIFT_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   turn: 180,
   pitch: 0,
   legs: [20, 35, 10],
-  clings: ["shoulderLeft", "shoulderRight"],
+  clings: ["shoulderRight", "shoulderLeft"],
   holds: [
-    { grips: { type: "borne", region: "hipLeft" } },
     { grips: { type: "borne", region: "hipRight" } },
+    { grips: { type: "borne", region: "hipLeft" } },
   ],
 };
 
@@ -178,6 +178,7 @@ const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   turn: 90,
   pitch: 80,
   legs: [35, 50, 10],
+  arms: [[80, 20, 15], [80, 20, 15]],
   clings: [null, null],
   holds: [
     null,
@@ -1256,8 +1257,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
           palmDepth: 0.18,
           footDepth: 0.2,
           spread: 0.35,
-          clearance: 0.12,
+          clearance: 1.2,
           landing: "entered",
+          timing: { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1 },
         }),
         act("walk", { to: to(-1.5, 2.34), face: 0 }),
         act("scramble", {

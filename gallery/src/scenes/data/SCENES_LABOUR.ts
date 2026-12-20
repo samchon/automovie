@@ -208,7 +208,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
                   },
                 ],
                 seconds: 0.5,
-                hold: 3.5,
+                hold: 1.5,
               }),
             ],
           },

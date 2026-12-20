@@ -368,26 +368,26 @@ export const SCENES_GESTURES: readonly IScene[] = [
         }),
       ]),
       person("gil", "f1", 0, 2.5, 180, [
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "crossedFingers",
           {},
-          { sync: { of: "sn-shot1", event: "stroke", align: "strokeEnd" } },
+          { sync: { of: "sn-shot1", event: "atCamera", align: "strokeEnd" } },
         ),
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "gesture",
           galleryGestureStroke({ kind: "shrug" }),
           { sync: { of: "sn-no", event: "start", offset: 0.3 } },
         ),
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "victorySign",
           {},
-          { sync: { of: "sn-shot2", event: "stroke", align: "strokeEnd" } },
+          { sync: { of: "sn-shot2", event: "atCamera", align: "strokeEnd" } },
         ),
         act("thumbsUp"),
-        act("stand", { hold: 3 }),
+        act("stand", { hold: 0.2 }),
         act(
           "walk",
           { to: to(0.2, 1.8) },
