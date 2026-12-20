@@ -53,10 +53,10 @@
   },
   "dependencies": {
     "@automovie/geometry": "workspace:^",
-    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
     "rimraf": "catalog:utils",
     "rolldown": "catalog:rolldown",

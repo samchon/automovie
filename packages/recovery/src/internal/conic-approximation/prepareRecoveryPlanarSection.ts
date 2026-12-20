@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryExactPolynomialsOperations,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
-import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -191,7 +191,7 @@ export function prepareRecoveryPlanarSection(
       const c: number = velocity[2]! / scale;
       for (
         const root of
-        AutoMovieCoreConstruction.rootsViewPolynomial([a, 2 * (b - a), a - 2 * b + c])
+        AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial([a, 2 * (b - a), a - 2 * b + c])
       )
         remember(root, true);
     }

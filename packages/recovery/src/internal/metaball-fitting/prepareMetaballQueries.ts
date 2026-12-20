@@ -1,5 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   AutoMovieVector3Tuple as Point,
@@ -57,7 +59,7 @@ export function prepareMetaballQueries(
     };
   });
   // The tree sorts its input. Keep solid-angle additions in original face order.
-  const root: INode = AutoMovieCoreGeometry.buildMeshQueryHierarchy(
+  const root: INode = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
     entries.slice(),
   );
   const diameter: number = Math.hypot(...root.high.map(

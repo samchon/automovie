@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCreateEllipticLoftAtlas,
@@ -66,8 +66,8 @@ export function compileRecoveryImageLoft(
         }),
       ),
     };
-    const realization: ReturnType<typeof AutoMovieCoreGeometry.createEllipticLoftAtlas> =
-      AutoMovieCoreGeometry.createEllipticLoftAtlas({
+    const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas> =
+      AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas({
         loft: scaled,
         topologyDomain: `image-loft:${recipe.objectId}`,
         tolerance: budget.tolerance,

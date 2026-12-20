@@ -1,5 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryConvexSupportLoft } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySupportSectionOperations,
+  AutoMovieGeometryConvexSupportLoft,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMovieCreateSupportSectionQuery,
@@ -91,7 +93,7 @@ export function fitRecoveryImageSupportLoft(
       ),
     ];
     const query: IAutoMovieCreateSupportSectionQuery.Query =
-      AutoMovieCoreGeometry.createSupportSectionQuery({
+      AutoMovieGeometrySupportSectionOperations.createSupportSectionQuery({
         normals,
         minimumDirectionSine: policy.generation.minimumDirectionSine,
       });

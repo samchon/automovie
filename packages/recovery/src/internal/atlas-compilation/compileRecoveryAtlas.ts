@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieGeometryError,
@@ -11,8 +11,8 @@ import type {
 export function compileRecoveryAtlas(
   geometry: IAutoMovieBicubicAtlasGeometry,
 ): IAutoMovieResult<IAutoMovieRecoveryAtlasCompilation, IAutoMovieGeometryError, IAutoMovieRecoveryAtlasCompilation | Pick<IAutoMovieRecoveryAtlasCompilation, "recipeModel">> {
-  const realization: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> =
-    AutoMovieCoreGeometry.realizeBicubicAtlas64(geometry);
+  const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
+    AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(geometry);
   const base: IAutoMovieModel = {
     id: "recovery.atlas",
     name: null,
