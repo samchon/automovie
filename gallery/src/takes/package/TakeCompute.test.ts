@@ -40,7 +40,7 @@ test("editing one figure's bind pose leaves its twin and later takes intact", ()
 test("baked animal parts follow the same moving links as the live ride", (): void => {
   const scene: IPlaygroundComposition = SCENE_CHARIOT_DRIVE.composition!;
   const take: ReturnType<typeof TakeCompute.take> = TakeCompute.take(scene, SCENE_FPS);
-  assert("track" in take);
+  assert("track" in take, "track" in take ? undefined : take.message);
   const baked: ITake = BakedTake.decode(BakedTake.encode(take));
   // Nearest integer packing moves a coordinate by at most half a unit.
   const positionError: number = 0.5 / SceneTrack.POSITION_SCALE + Number.EPSILON * 4;
