@@ -211,6 +211,9 @@ export function prepareReach(
     stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand") &&
     prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&
     back === end && release < end;
+  const closing = props.shape === "fist" && effector?.type === "hand" && effector.surface === "fist" &&
+    target?.type === "offset" && target.of.type === "root" && target.of.entity === undefined &&
+    release === end && back === undefined;
   // A reaction that begins at contact leaves the partner stationary for
   // every delayed approach read. Fit the arm at the two boundaries and
   // blend its joints outside the stroke. The held stroke still tracks
@@ -223,8 +226,7 @@ export function prepareReach(
   // the target before arrival, even when every joint stays in range.
   const away = answering ? ready - (release - ready) / (2 * repeat.count) : ready;
   const free = stages.length === 1 && !elbow && !enteredWrist && !held && start < away &&
-    (answering || (!repeat && (local || offer || world))) &&
-    back === end && start < prepared[0]!.start && release < end;
+    ((closing && !repeat) || ((answering || (!repeat && (local || offer || world))) && back === end && release < end));
   // Outside a single circular stroke the tool leaves and returns to the
   // measured carry. Its path within the stroke remains fully constrained.
   const returning = carry && setup && !elbow && stages.length === 1 &&
