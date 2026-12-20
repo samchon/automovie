@@ -14,8 +14,11 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * It publishes `segments` straight bars of equal run from feature zero, each with
  * `+Y` toward `to`.
  *
- * Follows `WrapEllipsoid` of OpenSim, which wraps a line in a plane, and
- * `mju_wrap` of MuJoCo's `engine_util_misc.c` for the side.
+ * OpenSim 7e60ab548bd7, `WrapEllipsoid.cpp` lines 535–550, illustrates
+ * finding tangent points in a wrapping plane. MuJoCo da8449a12f4c,
+ * `src/engine/engine_util_misc.c` lines 114–169, selects the winding of a
+ * circular arc through a side point. Here the cut supplies the convex
+ * boundary and `toward` selects which way the strap runs around it.
  */
 export interface IAutoMovieModelShapeStrap {
   /** Discriminator. */
