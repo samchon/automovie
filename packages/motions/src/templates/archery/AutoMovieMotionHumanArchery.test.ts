@@ -157,6 +157,7 @@ function arrowProp(held: boolean): Prop {
       affordance: {
         id: "nockGrip",
         kind: "handle",
+        grip: "precision",
         symmetry: "round",
         extent: null,
         frame: { translation: { x: 0, y: 0.04, z: 0 }, rotation: IDENTITY, scale: ONE },
