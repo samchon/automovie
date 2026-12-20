@@ -38,6 +38,7 @@ import { householdFeatures } from "./householdFeatures";
 import { jacketFeatures } from "./jacketFeatures";
 import { jugglingFeatures } from "./jugglingFeatures";
 import { jumpFeatures } from "./jumpFeatures";
+import { leadFeatures } from "./leadFeatures";
 import { mannerFeatures } from "./mannerFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
 import { matFeatures } from "./matFeatures";
@@ -281,6 +282,7 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...golfFeatures(),
     ...jacketFeatures(),
     ...jugglingFeatures(),
+    ...leadFeatures(),
     ...relayFeatures(),
     ...utensilFeatures(),
   ];

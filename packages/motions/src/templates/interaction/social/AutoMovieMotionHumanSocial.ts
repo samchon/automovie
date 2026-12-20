@@ -54,6 +54,8 @@ export namespace AutoMovieMotionHumanSocial {
   export interface IPress extends Timing {
     side: AutoMovieHumanSide;
     target: IAutoMovieMotionFrameTarget;
+    /** Authored live approach reaction delay in seconds when tracking a moving partner. */
+    delay?: number;
   }
 
   /** Two palm strokes to the shoulder and back to the supplied clearance. */
@@ -69,10 +71,12 @@ export namespace AutoMovieMotionHumanSocial {
   function stroke(
     name: string, props: IPress, to: IAutoMovieMotionFrameTarget, count: number, surface: "palm" | "indexPad",
   ): Play {
-    const { side, target } = props;
+    const { side, target, delay } = props;
     const effector = { type: "hand" as const, side, surface };
     return { ...Touch.touch({ ...props, hands: [{
-      side, target, surface, repeat: {
+      side, target, surface,
+      ...(delay === undefined ? {} : { delay }),
+      repeat: {
         count, cycleSeconds: props.hold / count,
         stroke: { type: "between", from: { effector, target }, to: { effector, target: to } },
       },
@@ -83,6 +87,7 @@ export namespace AutoMovieMotionHumanSocial {
   export function comfort(props: IPress): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm",
+      ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name: "comfort" };
   }
 
@@ -90,6 +95,7 @@ export namespace AutoMovieMotionHumanSocial {
   export function firmPress(props: IPress): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm", shape: "flat",
+      ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name: "firmPress" };
   }
 
@@ -140,6 +146,8 @@ export namespace AutoMovieMotionHumanSocial {
   export interface IDuet extends Timing {
     first: Actor;
     second: Actor;
+    /** Authored live approach reaction delay in seconds when tracking a moving partner. */
+    delay?: number;
   }
 
   /** Both partners reach across the upper and lower back. */
@@ -154,13 +162,14 @@ export namespace AutoMovieMotionHumanSocial {
 
   function embrace(props: IDuet, name: "hug" | "shoulderClasp"): Pair {
     const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
+    const delay = props.delay === undefined ? {} : { delay: props.delay };
     function rolePlay(role: string, entity: string): Play {
       const right: Touch.IHand = {
-        side: "right", surface: "palm",
+        side: "right", surface: "palm", ...delay,
         target: { type: "site", entity, site: name === "hug" ? "upperBack" : "shoulderLeft" },
       };
       const left: Touch.IHand = {
-        side: "left", surface: "palm", target: { type: "site", entity, site: "lowerBack" },
+        side: "left", surface: "palm", ...delay, target: { type: "site", entity, site: "lowerBack" },
       };
       const reach = Touch.touch({ ...props, hands: name === "hug" ? [right, left] : [right] });
       return contactPlay(name, props, reach.binding!.groups!.contact!, "ready", "relax", { role, participants });

@@ -19,10 +19,10 @@ type Timing = Pick<AutoMovieMotionHumanSocial.IPartner, "approach" | "hold" | "w
 interface ISocialStage {
   kiss?: Timing;
   whisperOffset?: IAutoMovieRigidTransform;
-  palm?: Timing;
+  palm?: Timing & { delay?: number };
   shoulderPatAway?: IAutoMovieMotionFrameTarget;
   flickOffTo?: IAutoMovieMotionFrameTarget;
-  embrace?: Timing;
+  embrace?: Timing & { delay?: number };
   five?: Timing & { width: number };
   bump?: Timing & { width: number };
   toastOfFour?: Timing & { width: number };
@@ -559,8 +559,8 @@ const DEFAULT_WHISPER_OFFSET: IAutoMovieRigidTransform = {
   rotation: IDENTITY,
 };
 
-/** Synthetic authored palm contact phase timings, seconds. */
-const DEFAULT_PALM: Timing = { approach: 0.5, hold: 0.8, withdraw: 0.4 };
+/** Synthetic authored palm contact phase timings and partner reaction delay, seconds. */
+const DEFAULT_PALM: NonNullable<ISocialStage["palm"]> = { approach: 0.5, hold: 0.8, withdraw: 0.4, delay: 0.15 };
 
 /** Synthetic shoulder-pat lift target above the partner's left shoulder. */
 const DEFAULT_SHOULDER_PAT_AWAY: IAutoMovieMotionFrameTarget = {
@@ -576,8 +576,8 @@ const DEFAULT_FLICK_OFF_TO: IAutoMovieMotionFrameTarget = {
   transform: { position: { x: 0.08, y: 0.04, z: 0 }, rotation: IDENTITY },
 };
 
-/** Synthetic authored mutual embrace phase timings, seconds. */
-const DEFAULT_EMBRACE: Timing = { approach: 0.5, hold: 0.8, withdraw: 0.4 };
+/** Synthetic authored mutual embrace phase timings and partner reaction delay, seconds. */
+const DEFAULT_EMBRACE: NonNullable<ISocialStage["embrace"]> = { approach: 0.5, hold: 0.8, withdraw: 0.4, delay: 0.15 };
 
 /** Synthetic authored hand/fist meeting timing and contact surface width. */
 const DEFAULT_FIVE: NonNullable<ISocialStage["five"]> = {
