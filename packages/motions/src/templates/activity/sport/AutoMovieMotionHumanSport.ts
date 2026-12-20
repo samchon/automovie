@@ -43,7 +43,7 @@ import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke
 import { playImplementAddress } from "../../../internal/racket-stroke/playImplementAddress";
 import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
 import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
-import { playRelayPass } from "../../../internal/relay-pass/playRelayPass";
+import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -774,29 +774,81 @@ export namespace AutoMovieMotionHumanSport {
     return playCourtStroke(context, { ...p, family: "racket" });
   }
 
-  /**
-   * Perform one role of a relay baton pass over the run that carries it.
-   *
-   * Both roles name the same film second `time`. The outgoing hand opens flat
-   * behind the hip, palm back and fingers down (the upsweep), and the incoming
-   * runner pushes the baton, or an empty fist, into that palm at `time`. The run
-   * keeps the legs, the trunk and the other arm.
-   *
-   * Events: `reach` as the arm leaves the swing, `pass` at `time`, `back` as
-   * it returns and `end` when it is back.
-   *
-   * @param context The role, the partner, the second, the palm, the baton and
-   *   the takeover zone.
-   * @returns The pass, decisive at `pass`.
-   */
-  export function relayPass(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playRelayPass(context);
+  /** Each runner names the actual passing hand and the same meeting second. */
+  export type IRelay = IAutoMovieMotionHumanRelayPass.IParams & {
+    hand: AutoMovieHumanSide;
+    /** Seconds at the handover, or the performer's handover.hold when omitted. */
+    hold?: number;
+  };
+
+  /** The outgoing palm faces back with fingers down. The incoming runner follows it live. */
+  export function relayPass(props: IRelay): Play {
+    const { hand: side, partner, time, zone } = props;
+    const receiving = props.role === "outgoing";
+    const other = receiving ? side : props.partnerHand ?? side;
+    const palm = other === "left" ? "palmLeft" : "palmRight";
+    const target: IAutoMovieMotionFrameTarget = receiving ? {
+      type: "proportional", of: { type: "root" },
+      x: { metres: props.palm.x }, y: { shares: { hipHeight: 1 }, metres: props.palm.y },
+      z: { metres: props.palm.z },
+      facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: -1, z: 0 } },
+    } : { type: "site", entity: partner, site: palm };
+    const effector: IAutoMovieMotionHumanEffector =
+      !receiving && props.baton !== undefined && props.end !== undefined
+        ? { type: "held", prop: props.baton, site: props.end }
+        : { type: "hand", side, surface: receiving ? "palm" : "fist" };
+    const travel: IAutoMovieMotionHumanPhases.Length = {
+      type: "transport",
+      reach: {
+        type: "effector", limb: side === "left" ? "leftArm" : "rightArm",
+        side, target, effector,
+      },
+    };
+    const pass: IAutoMovieMotionHumanOperand<string>[] = [
+      Reach.arm({
+        side, start: "reach", back: "end", recourse: [],
+        ...(receiving ? { shape: "flat" } : props.baton === undefined ? { shape: "fist" } : {}),
+        stages: [{
+          type: "goal", start: "pass", end: effector.type === "held" ? "pass" : "back",
+          goal: { effector, target, align: receiving ? "frame" : "contact", track: "live" },
+        }],
+      }),
+    ];
+    if (zone !== undefined) {
+      const world = (position: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
+        type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      });
+      pass.push({
+        type: "stayBetween",
+        props: {
+          target: !receiving && props.baton !== undefined ? { type: "root", entity: props.baton } : target,
+          from: world(zone.from), to: world(zone.to), time: "pass",
+        },
+      });
+    }
+    if (!receiving && props.baton !== undefined)
+      pass.push(Custody.transfer({
+        prop: props.baton, time: "pass", to: { type: "hand", subject: partner, side: other },
+      }));
+    return {
+      name: "relayPass",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "pass", over: ["base"], chained: true }],
+        policy: { decisive: "pass" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "running", event: false, fixed: true, length: { type: "film", time, before: travel } },
+            { name: "reach", length: travel, fixed: true },
+            { name: "pass", length: props.hold ?? { type: "default", key: "handover.hold" }, fixed: true },
+            { name: "back", length: travel, fixed: true },
+          ],
+        },
+        groups: { pass },
+      },
+    };
   }
 
   /**

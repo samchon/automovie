@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.relayPass
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdEach reach uses its measured transport before the shared film second. The open receiving palm faces backward and the incoming hand follows it live. A real baton changes hands at pass, with an optional takeover zone check.
 
-Composes the relay pass run, reach, pass and back phases with an offered or pushed hand goal, optional baton transfer to the partner and zone stay-between condition; the compiler solves the handover timing and reach.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playRelayPass, which writes literal offered or pushed targets from authored palm offsets or partner sites and builds the transport, transfer and zone records, without computing the pass.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.relayPass binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
