@@ -1,6 +1,6 @@
 import type { AutoMovieCompilerSide } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieExportOptions } from "../export";
+import type { IAutoMovieExportOptions, IAutoMovieExportOutcome } from "../export";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
@@ -18,6 +18,13 @@ import type { IAutoMovieFilmDeliveryScene } from "./IAutoMovieFilmDeliveryScene"
  */
 export interface IAutoMovieFilmDeliveryPlan {
   readonly type: "plan";
+  /**
+   * Detached results for projected destination values before file allocation.
+   *
+   * Apply the same source-scoped grants and budgets as final assessment.
+   * Only a receipt from independently decoded output authorizes publication.
+   */
+  readonly outcomes: readonly IAutoMovieExportOutcome[];
   /** Encoded targets and reference values for exchange, before byte conversion. */
   readonly expected: IAutoMovieFilmDeliveryPlan.IContent;
   readonly segments: readonly IAutoMovieFilmDeliveryPlan.ISegment[];
