@@ -60,7 +60,16 @@ export function prepareJerkMove(
     !(Math.abs(speed) > 0 && Math.abs(speed) <= rate) ||
     !(Math.abs(peak) > 0 && Math.abs(peak) <= acceleration) ||
     !(Math.abs(slope) > 0 && Math.abs(slope) <= jerk)
-  ) return { success: false, type: "uncertain", index: 0 };
+  ) {
+    // A rounded algebraic minimum can put a derivative one ulp over its
+    // cap. Only a free clock may stretch. Recheck every cap on the result.
+    if (duration === undefined && (Math.abs(speed) > rate || Math.abs(peak) > acceleration || Math.abs(slope) > jerk)) {
+      const longer = minimum + minimum * Number.EPSILON;
+      if (Number.isFinite(longer) && longer > minimum)
+        return prepareJerkMove({ from, to, rate, acceleration, jerk }, longer);
+    }
+    return { success: false, type: "uncertain", index: 0 };
+  }
   return {
     success: true,
     value: {
