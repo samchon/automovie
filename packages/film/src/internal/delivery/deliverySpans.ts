@@ -36,9 +36,18 @@ export function deliverySpans(
       const last: number = b - 1;
       const start: number | null = clock.seconds(a, edit.frameRate).value;
       const end: number | null = clock.seconds(last, edit.frameRate).value;
-      const localStart: number | null = clock.seconds(a, edit.frameRate, shot.origin, shot.outputStartSeconds).value;
-      const localEnd: number | null = clock.seconds(last, edit.frameRate, shot.origin, shot.outputStartSeconds).value;
-      if (start === null || end === null || localStart === null || localEnd === null ||
+      if (start === null || end === null || !Number.isSafeInteger(shot.origin) || shot.origin < 0 || shot.origin > a)
+        return null;
+      // The manifest reader subtracts the authored opening from display
+      // seconds. A grid-aligned shot keeps the frame difference exact.
+      const opening: number | undefined = shot.outputStartSeconds;
+      if (opening !== undefined && !(opening >= 0 && Number.isFinite(opening))) return null;
+      const localStart: number | null = opening === undefined ? clock.seconds(a, edit.frameRate, shot.origin).value :
+        a === shot.origin ? 0 : start - opening;
+      const localEnd: number | null = opening === undefined ? clock.seconds(last, edit.frameRate, shot.origin).value :
+        last === shot.origin ? 0 : end - opening;
+      if (localStart === null || localEnd === null || (a > shot.origin && localStart <= 0) ||
+        (last > a && localEnd <= localStart) ||
         (clip && localEnd > clip.duration)) return null;
       const origin: number = shot.sourceStartSeconds ?? 0;
       const rate: number = shot.rate ?? 1;

@@ -21,6 +21,8 @@ export function resolveGltfTracks(
   surfaces: ReadonlyMap<string, number>,
   target: IAutoMovieExportOptions["target"],
   snapshot: boolean,
+  start: number,
+  end: number,
   errors: IAutoMovieExportError[],
   plan: (track: IGltfTrack) => void,
 ): IGltfTrack[] {
@@ -70,12 +72,20 @@ export function resolveGltfTracks(
     written.add(index + path);
     const node: IGltfNode = asset.nodes[index]!;
     let last: number = -1;
+    let packed: number = 0;
     for (const time of channel.times) {
       if (!(time >= 0 &&
         time > last &&
         time <= clip.duration))
         return invalid(source);
       last = time;
+      if (time > start && time < end) {
+        const next: number = Math.fround(time - start);
+        if (!(next > packed && Number.isFinite(next)))
+          return exportError("interval", "clips", time, "Strictly increasing FLOAT times",
+            "Two local keys collapse after conversion.", "Split the interval or move the authored key.");
+        packed = next;
+      }
     }
     if (!isGltfNodePath(path)) {
       const optics: IGltfOptics | undefined = resolveGltfOptics(

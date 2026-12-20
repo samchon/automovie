@@ -21,6 +21,7 @@ export function captureDelivery(
   remaining: number,
   options: Omit<IAutoMovieExportOptions, "revision">,
   spatial: boolean = false,
+  priorSamples: number = 0,
 ): IAutoMovieResult<IDeliveryCapture, IAutoMovieCompilerLocated<IAutoMovieExportError>, null> {
   const { clip, entryId, output, source, origin, localStart, localEnd } = span;
   const probes: IAutoMovieFilmDeliveryPlan.IProbe[] = [];
@@ -68,7 +69,7 @@ export function captureDelivery(
       const limit: IAutoMovieExportOptions.IBudget | undefined = options.budgets.find((item): boolean =>
         item.feature === "animation" && item.metric === reader.metric);
       if (!limit || limit.coverage !== "sampled" || !(limit.maximum >= 0 && Number.isFinite(limit.maximum)))
-        return deliveryFailure("A sampled channel requires a finite sampled error budget.", path, "loss", reader.metric);
+        return deliveryFailure("A sampled channel requires a finite sampled error budget.", ["animation"], "loss", reader.metric);
       selection.tolerance = limit.maximum;
       sampled.push(i);
     }
@@ -82,7 +83,7 @@ export function captureDelivery(
       const encoded: number = Math.fround(relative);
       if (!(encoded > last && Number.isFinite(encoded)) ||
         ((track.interpolation === "STEP" || track.interpolation === "CUBICSPLINE") && encoded !== relative))
-        return deliveryFailure("A required knot is not representable.", path, "interval", time);
+        return deliveryFailure("A required knot is not representable.", ["clips"], "interval", time);
       cuts.add(time);
       last = encoded;
     }
@@ -90,7 +91,7 @@ export function captureDelivery(
     if (!snapshot && !(source && track.interpolation === "STEP") &&
       (!(Math.fround(duration) > last && Number.isFinite(Math.fround(duration))) ||
         ((track.interpolation === "STEP" || track.interpolation === "CUBICSPLINE") && duration !== Math.fround(duration))))
-      return deliveryFailure("An encoded interval collapses or displaces an exact key.", path, "interval", localEnd);
+      return deliveryFailure("An encoded interval collapses or displaces an exact key.", ["clips"], "interval", localEnd);
     active.push(selection);
   }
 
@@ -102,7 +103,7 @@ export function captureDelivery(
     bytes += size;
     samples += calls;
     if (Number.isSafeInteger(bytes) && samples <= remaining) return true;
-    refusal = deliveryTrackError("capacity", "limits.samples", samples, "The remaining sample reservation",
+    refusal = deliveryTrackError("capacity", "limits.samples", priorSamples + samples, "The remaining sample reservation",
       "The interval remains unresolved because the capture needs more observations than were reserved.", "Increase the sample limit or reduce the interval.");
     return false;
   }
@@ -136,15 +137,15 @@ export function captureDelivery(
   let previous: readonly Float64Array[] | undefined;
   for (const t of times) {
     const actual: readonly Float64Array[] | null = sample(t);
-    if (!actual) return deliveryFailure(refusal ?? "A source probe was invalid.", [entryId], "binding", t);
+    if (!actual) return deliveryFailure(refusal ?? "A source probe was invalid.", [refusal ? entryId : "sample"], "binding", t);
     for (const side of ["before", "after"] as const) {
       if (side === "before" ? t === localStart : t === localEnd) continue;
       const limit: readonly Float64Array[] | null = sample(t, side);
-      if (!limit) return deliveryFailure(refusal ?? "A source limit was invalid.", [entryId], "binding", t);
+      if (!limit) return deliveryFailure(refusal ?? "A source limit was invalid.", [refusal ? entryId : "sample"], "binding", t);
       for (const [i, track] of tracks.entries()) {
         const reference: readonly Float64Array[] = side === "before" && track.interpolation === "STEP" ? previous! : actual;
         if (trackResidual(track.path, limit[i]!, reference[i]!) !== 0)
-          return deliveryFailure("One-sided limits contradict the channel law.", paths[i], "interval", t);
+          return deliveryFailure("One-sided limits contradict the channel law.", ["clips"], "interval", t);
       }
     }
     for (const [i, track] of tracks.entries()) {
@@ -171,7 +172,12 @@ export function captureDelivery(
     const packed: ReturnType<typeof packDeliveryTrack> = packDeliveryTrack(track.channel,
       { ...bindings[i]!, path: paths[i]! }, keys, (time: number): Float64Array => observations.get(time)![i]!,
       reserve, source !== null, (error): void => { refusal = error; });
-    if (!packed) return deliveryFailure(refusal ?? "A rotation, spline or time cannot be represented.", paths[i]);
+    if (!packed) {
+      if (!refusal && source && track.channel.interpolation === "STEP")
+        return deliveryFailure("The terminal step cannot be represented at its exact instant.",
+          ["clip", "take", ...track.channel.source, track.channel.path], "interval", localEnd);
+      return deliveryFailure(refusal ?? "A rotation, spline or time cannot be represented.", paths[i]);
+    }
     for (const channel of packed) channels.push(channel);
     laws.push({ path: track.channel.path, source: [...track.channel.source], interpolation: track.channel.interpolation,
       times: keys.slice(0, packed[0]!.times.length) });

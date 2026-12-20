@@ -137,8 +137,14 @@ export function prepareGltfBatch(
       );
       continue;
     }
-    const begin: number | null = clock.seconds(start, frameRate, binding.origin, opening).value;
-    const last: number | null = clock.seconds(end - 1, frameRate, binding.origin, opening).value;
+    function localSecond(frame: number): number | null {
+      if (opening === undefined) return clock.seconds(frame, frameRate, binding!.origin).value;
+      if (frame === binding!.origin) return 0;
+      const display: number | null = clock.seconds(frame, frameRate).value;
+      return display === null || display <= opening ? null : display - opening;
+    }
+    const begin: number | null = localSecond(start);
+    const last: number | null = end - 1 === start ? begin : localSecond(end - 1);
     const rate: number = binding.rate ?? 1;
     const sourceStartSeconds: number = binding.sourceStartSeconds ?? 0;
     const clip: IAutoMovieExportSource.IClip | undefined = binding.clip === null
@@ -379,8 +385,13 @@ export function prepareGltfBatch(
       // observations made while measuring this conversion, including the
       // refused track, which has no writable destination.
       if (result.value)
-        for (const outcome of result.value.slice(generation.outcomes.length))
-          outcomes.push(outcome);
+        for (const outcome of result.value.slice(generation.outcomes.length)) {
+          const influence = outcome.feature === "influences" && outcome.source[0] === "influences"
+            ? evaluation.influences[Number(outcome.source[1])] : undefined;
+          const observation = outcome.evidence[0];
+          if (influence && observation?.type === "measured") influence.evidence.push(observation);
+          else outcomes.push(outcome);
+        }
       return;
     }
     if (result.value.influences.length !== evaluation.influences.length) {

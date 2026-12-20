@@ -57,9 +57,16 @@ export function prepareGltfAnimation(
     const entryId: string = pending.origin ?? name;
     const targets: IAutoMovieFilmDeliveryPlan.IBinding[] = [];
     const tracks: IGltfTrack[] = resolveGltfTracks(
-      asset, binding, frames, surfaces, request.target, snapshot, errors,
+      asset, binding, frames, surfaces, request.target, snapshot, span.start, span.end, errors,
       (track: IGltfTrack): void => {
         const property = track.channel.path;
+        if (!snapshot && track.channel.interpolation === "sampled" &&
+          !request.budgets.some((budget) => budget.feature === "animation" &&
+            budget.metric === track.metric && budget.coverage === "sampled")) {
+          errors.push(exportError("loss", "animation", track.metric, "A sampled animation budget",
+            "The sampled channel has no matching budget.", "Provide the channel's sampled error budget."));
+          return;
+        }
         const path: string[] = [entryId, ...track.channel.source, property];
         if (snapshot || track.channel.interpolation === "sampled")
           pending.bakes.push(["clip", name, ...track.channel.source, property]);
