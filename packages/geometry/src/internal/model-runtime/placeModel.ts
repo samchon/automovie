@@ -208,12 +208,12 @@ export function placeModel(
     if (!link && shape.type !== "strut" && shape.type !== "plate" && shape.type !== "oval" &&
       shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft")
       item.frame = copy(element, anchor) ?? item.frame;
-    // Resolve obstacles outside the temporary frames of a hanging group.
-    if (clear) for (const obstacle of clear.parts) place(modelPartName(obstacle)!);
-    placed.set(name, item);
     const members = moving.groups.get(name);
     if (members) {
       try {
+        // Resolve obstacles outside the temporary frames of a hanging group.
+        if (clear) for (const obstacle of clear.parts) place(modelPartName(obstacle)!);
+        placed.set(name, item);
         const group = [item, ...members.map(place)];
         const delta = clear ? modelClearance(group, clear, place)
           : { x: 0, y: -anchor(link!.parent.stands!).translation.y, z: 0 };
@@ -225,9 +225,12 @@ export function placeModel(
           placed.delete(id);
           issues.blocked.add(id);
         }
-        throw error;
+        issues.collect(error, "model.assembly", link
+          ? ["connections", input.connections.indexOf(link), ...(clear ? ["clear"] : ["parent", "stands"])]
+          : ["parts", index, "shape", "clear"]);
+        throw issues;
       }
-    }
+    } else placed.set(name, item);
     return item;
   }
 

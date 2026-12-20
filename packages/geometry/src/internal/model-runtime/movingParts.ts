@@ -34,8 +34,11 @@ export function movingParts(
       owner.set(id, root);
       if (id === root) continue;
       const child = elements.get(id)!.shape;
-      const parent = links.get(id)?.parent;
-      if (parent) attached(parent);
+      const connection = links.get(id);
+      if (connection) {
+        attached(connection.parent);
+        attached(connection.child);
+      }
       else if (child.type === "strut" || child.type === "oval" || child.type === "plate") {
         attached(child.from);
         attached(child.to);
@@ -46,7 +49,8 @@ export function movingParts(
     function attached(at: IAutoMovieModelAnchor): void {
       const name = modelPartName(at.part);
       if (!name || !members.has(name) || at.contact || at.touch || at.cast || at.nearest || at.until ||
-        at.stands || (at.facing?.along && typeof at.facing.along === "object" && "to" in at.facing.along))
+        at.stands || (at.spread && "to" in at.spread) ||
+        (at.facing?.along && typeof at.facing.along === "object" && "to" in at.facing.along))
         throw new RangeError(`A companion of ${root} must translate with it`);
     }
   }
