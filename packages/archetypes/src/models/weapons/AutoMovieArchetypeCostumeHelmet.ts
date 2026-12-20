@@ -30,13 +30,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension =
-    | "depth"
-    | "height"
-    | "mass"
-    | "pad"
-    | "thickness"
-    | "width";
+  export type Dimension = AutoMovieArchetypeArmour.Dimension;
 
   /**
    * The affordance id `wear`: the centre of the head the helmet covers, an

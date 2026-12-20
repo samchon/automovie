@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
-import { HALF } from "../model-laws/HALF";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { FACING_WEARER } from "./FACING_WEARER";
 
 /**
@@ -13,25 +12,23 @@ import { FACING_WEARER } from "./FACING_WEARER";
  * evenly over the mouth.
  */
 export function declareQuiver(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageQuiver.Dimension,
-    object
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeStageQuiver.Affordance,
-  AutoMovieArchetypeStageQuiver.Dimension
+  AutoMovieArchetypeHolster.Affordance,
+  AutoMovieArchetypeHolster.Dimension
 > {
-  const { length, diameter, slots, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageQuiver.Dimension, number>
-  >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: diameter,
-  });
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const slots = { dimension: "slots" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "holster",
     name: "quiver",
-    dimensions,
+    draw,
     parts: [
       {
         id: "tube",
@@ -39,24 +36,29 @@ export function declareQuiver(
         shape: { type: "cylinder", radius, height: length },
       },
     ],
+    repeats: [
+      {
+        course: { type: "offset", offset: {} },
+        count: slots,
+        first: 1,
+        sites: [
+          {
+            id: "slot",
+            kind: "socket",
+            at: {
+              part: "tube",
+              align: { y: "max" },
+              spread: { index: "copy", radius },
+            },
+          },
+        ],
+      },
+    ],
     connections: [
       { parent: { part: null }, child: { part: "tube", align: { y: "min" } } },
     ],
     sites: [
       { id: "socket", kind: "socket", at: { part: "tube", align: { y: "max" } } },
-      ...Array.from(
-        { length: slots },
-        (_, index) =>
-          ({
-            id: `slot${index + 1}`,
-            kind: "socket",
-            at: {
-              part: "tube",
-              align: { y: "max" },
-              spread: { index, count: slots, radius },
-            },
-          }) as const,
-      ),
       {
         id: "belt",
         kind: "hook",

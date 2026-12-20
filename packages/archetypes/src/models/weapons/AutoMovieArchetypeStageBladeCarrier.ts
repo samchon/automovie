@@ -1,26 +1,26 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createStageBladeCarrierArchetype } from "../../internal/costume-fittings/createStageBladeCarrierArchetype";
 import { STAGE_BLADE_CARRIER_KINDS } from "../../internal/stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
-import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
 /** Public operations for Auto Movie Archetype Stage Blade Carrier. */
 export namespace AutoMovieArchetypeStageBladeCarrier {
   /**
    * Worn blade carrier silhouette.
    *
-   * The classic digitized sheath forms stand upright from the base, with a
-   * visible throat and wearer-facing hook. Both place their opening the same
-   * way.
+   * The scabbard and sheath forms stand upright from the chape, with a lipped
+   * metal throat and wearer-facing hook. Both place their opening the same way.
    *
-   * @param params The scene id, optional display dimensions and this carrier's
-   *   own fit options.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Source location, scene id, kind, blade choice and authored
+   *   dimensions.
+   * @param seed Resolves omitted eligible blade selections.
+   * @returns The blade carrier model declaration.
    */
   export function create(
     params: AutoMovieArchetypeStageBladeCarrier.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageBladeCarrier.Affordance,
     AutoMovieArchetypeStageBladeCarrier.Dimension
   > {
@@ -28,10 +28,9 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The shared carrier draw dimensions, in metres unless kilograms or degrees.
    */
-  export type Dimension = "length" | "mass" | "thickness" | "width";
+  export type Dimension = AutoMovieArchetypeHolster.Dimension;
 
   /**
    * The carriers' shared affordance ids, documented on
@@ -46,10 +45,17 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   /** The selected profile within this form. */
   export type Kind = "scabbard" | "sheath";
 
-  /** The model identity, dimensions and this form's catalogue choices. */
+  /** Source location, model identity, dimensions and blade selection. */
   export interface IParams extends Pick<
     AutoMovieArchetypeHolster.IParams,
-    "id" | "length" | "width" | "thickness" | "mass"
+    | "location"
+    | "id"
+    | "length"
+    | "width"
+    | "thickness"
+    | "throat"
+    | "throatLip"
+    | "mass"
   > {
     /** The profile with the required outline. */
     kind: Kind;

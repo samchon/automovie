@@ -9,9 +9,8 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    *
    * A segmented costume piece registered to the chosen hand through its wear
    * frame: a cuff at the wrist end, `+Y`, the back of the hand, mitten fingers
-   * down to their tip and a thumb on the `+Z` side. Its fingers and its thumb
-   * are each also their own model (`AutoMovieArchetypeArmour.IRecord`), worn on
-   * their own bones so they close with the hand.
+   * down to their tip and a thumb on the `+Z` side. Its finger parts map to
+   * their finger bones through `AutoMovieArchetypeArmour.FINGERS`.
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.

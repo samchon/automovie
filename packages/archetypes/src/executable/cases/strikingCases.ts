@@ -1,3 +1,4 @@
+import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
@@ -329,7 +330,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "weapon-rack": {
-    create: () => AutoMovieArchetypeWeaponRack.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeWeaponRack.create(
+        {
+          location: {
+            file: "src/executable/cases/strikingCases.ts",
+            line: 333,
+            column: 7,
+          },
+          ...COSTUME_INPUTS.weaponRack,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the rack stands on the floor",

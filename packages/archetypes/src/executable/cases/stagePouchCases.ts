@@ -1,6 +1,13 @@
 import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
+
+const LOCATION = {
+  file: "src/executable/cases/stagePouchCases.ts",
+  line: 32,
+  column: 19,
+} as const;
 
 /** The named place lies on the box's top. */
 function onTop(site: string): IArchetypePromise {
@@ -30,7 +37,11 @@ function facingWearer(site: string): IArchetypePromise {
 /** The costume cartridge box: places for tokens, its flap and its hooks. */
 export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-pouch-full": {
-    create: () => AutoMovieArchetypeStagePouch.create({}, 3),
+    create: () =>
+      AutoMovieArchetypeStagePouch.create(
+        { location: LOCATION, ...COSTUME_INPUTS.pouch },
+        3,
+      ),
     promises: [
       onTop("slot1"),
       onTop("slot20"),
@@ -50,19 +61,38 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stage-pouch-seven-places": {
-    create: () => AutoMovieArchetypeStagePouch.create({ slots: 7 }, 3),
+    create: () =>
+      AutoMovieArchetypeStagePouch.create(
+        { location: LOCATION, ...COSTUME_INPUTS.pouch, slots: 7 },
+        3,
+      ),
     promises: [onTop("slot7")],
   },
   "stage-pouch-no-places": {
-    create: () => AutoMovieArchetypeStagePouch.create({ slots: 0 }),
+    create: () =>
+      AutoMovieArchetypeStagePouch.create({
+        location: LOCATION,
+        ...COSTUME_INPUTS.pouch,
+        slots: 0,
+      }),
     refused: true,
   },
   "stage-pouch-too-many-places": {
-    create: () => AutoMovieArchetypeStagePouch.create({ slots: 21 }),
+    create: () =>
+      AutoMovieArchetypeStagePouch.create({
+        location: LOCATION,
+        ...COSTUME_INPUTS.pouch,
+        slots: 21,
+      }),
     refused: true,
   },
   "stage-pouch-part-of-a-place": {
-    create: () => AutoMovieArchetypeStagePouch.create({ slots: 2.5 }),
+    create: () =>
+      AutoMovieArchetypeStagePouch.create({
+        location: LOCATION,
+        ...COSTUME_INPUTS.pouch,
+        slots: 2.5,
+      }),
     refused: true,
   },
 };

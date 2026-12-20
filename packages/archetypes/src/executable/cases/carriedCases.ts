@@ -5,6 +5,7 @@ import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovie
 import { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
@@ -214,7 +215,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-holster-low-ride": {
     create: () =>
-      AutoMovieArchetypeHolster.create({ kind: "holster", model: "lowRide" }, 1),
+      AutoMovieArchetypeHolster.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 217,
+            column: 7,
+          },
+          kind: "holster",
+          model: "lowRide",
+          ...COSTUME_INPUTS.holster,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the belt loop hangs at the origin",
@@ -281,7 +294,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-weapon-loop": {
-    create: () => AutoMovieArchetypeWeaponLoop.create({ kind: "belt" }, 1),
+    create: () =>
+      AutoMovieArchetypeWeaponLoop.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 294,
+            column: 7,
+          },
+          kind: "belt",
+          ...COSTUME_INPUTS.beltLoop,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the opening stands at the top facing up",
@@ -350,7 +375,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-blade-carrier": {
     create: () =>
-      AutoMovieArchetypeStageBladeCarrier.create({ kind: "scabbard" }, 1),
+      AutoMovieArchetypeStageBladeCarrier.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 373,
+            column: 7,
+          },
+          kind: "scabbard",
+          ...COSTUME_INPUTS.scabbard,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the scabbard stands on its chape at the origin",
@@ -389,7 +425,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-holster": {
-    create: () => AutoMovieArchetypeStageHolster.create({ model: "lowRide" }, 1),
+    create: () =>
+      AutoMovieArchetypeStageHolster.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 422,
+            column: 7,
+          },
+          model: "lowRide",
+          ...COSTUME_INPUTS.holster,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the belt hook stands at the origin",
@@ -417,7 +465,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-quiver": {
-    create: () => AutoMovieArchetypeStageQuiver.create({}, 3),
+    create: () =>
+      AutoMovieArchetypeStageQuiver.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 460,
+            column: 7,
+          },
+          ...COSTUME_INPUTS.quiver,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the quiver stands on its bottom",

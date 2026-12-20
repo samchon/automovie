@@ -1,67 +1,44 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
 import { FACING_WEARER } from "./FACING_WEARER";
-import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
-import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
 
 /**
  * A scabbard or a sheath standing on its tip at the origin, its body under the
  * lipped metal throat that holds the mouth and the hanger.
  */
 export function declareBladeCarrier(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageBladeCarrier.Dimension,
-    object
-  >,
   kind: AutoMovieArchetypeStageBladeCarrier.Kind,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeStageBladeCarrier.Affordance,
-  AutoMovieArchetypeStageBladeCarrier.Dimension
+  AutoMovieArchetypeHolster.Affordance,
+  AutoMovieArchetypeHolster.Dimension
 > {
-  const { length, width, thickness, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageBladeCarrier.Dimension, number>
-  >;
-  // The body takes the length below the throat, and the throat's lip stands out
-  // past the body's width and thickness.
-  const body: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -HOLSTER_THROAT },
-      ],
-    },
-    { length },
-  );
-  const lipped = {
-    width: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { thickness: 1 } },
-          { factor: HOLSTER_THROAT_LIP },
-        ],
-      },
-      { thickness },
-    ),
-    depth: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { width: 1 } },
-          { factor: HOLSTER_THROAT_LIP },
-        ],
-      },
-      { width },
-    ),
-  };
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const throat = { dimension: "throat" } as const;
+  const throatLip = { dimension: "throatLip" } as const;
+  const mass = { dimension: "mass" } as const;
+  const body = { operator: "-", left: length, right: throat } as const;
+  const lippedWidth = {
+    operator: "+",
+    left: thickness,
+    right: throatLip,
+  } as const;
+  const lippedDepth = { operator: "+", left: width, right: throatLip } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "holster",
     name: kind,
-    dimensions,
+    draw,
     parts: [
       {
         id: "body",
@@ -78,9 +55,9 @@ export function declareBladeCarrier(
         color: "#8a8d91",
         shape: {
           type: "box",
-          width: lipped.width,
-          height: HOLSTER_THROAT,
-          depth: lipped.depth,
+          width: lippedWidth,
+          height: throat,
+          depth: lippedDepth,
         },
       },
     ],

@@ -1,10 +1,12 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { WEAPON_RACK_BANDS } from "../../internal/costume-fittings/WEAPON_RACK_BANDS";
-import { WEAPON_RACK_BASE } from "../../internal/costume-fittings/WEAPON_RACK_BASE";
 import { WEAPON_RACK_MODELS } from "../../internal/costume-fittings/WEAPON_RACK_MODELS";
-import { WEAPON_RACK_POST } from "../../internal/costume-fittings/WEAPON_RACK_POST";
 import { WEAPON_RACK_SLOTS } from "../../internal/costume-fittings/WEAPON_RACK_SLOTS";
 import { WEAPON_RACK_UNITS } from "../../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../../internal/costume-fittings/createWeaponRackArchetype";
@@ -23,33 +25,23 @@ export namespace AutoMovieArchetypeWeaponRack {
    * in the top rail's front, facing `+Z`, against which the weapon leans. A
    * weapon set in a slot keeps its own `grip` for a hand to reach.
    *
-   * @param params The model and any dimension the author fixes.
-   * @param seed The seed that picks the model left free and draws the mass
-   *   inside its band; absent, the first model and the middle of the band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location, optional catalogue stand and authored
+   *   dimensions (`post`, `mass`, and `base` on `gladney`).
+   * @param seed Draws an unspecified eligible stand.
+   * @returns The weapon rack model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeWeaponRack.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWeaponRack.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWeaponRack.Affordance,
     AutoMovieArchetypeWeaponRack.Dimension
   > {
     return createWeaponRackArchetype(params, seed);
   }
 
-  /**
-   * The base's height, metres: Medieval Extreme's read 3 cm, applied to
-   * Gladney's, whose page gives none; an estimate.
-   */
-  export const BASE: number = WEAPON_RACK_BASE;
-
   /** The slots along the base: the makers' six. */
   export const SLOTS: number = WEAPON_RACK_SLOTS;
-
-  /** The posts' and the rail's section, metres: an estimate. */
-  export const POST: number = WEAPON_RACK_POST;
 
   /**
    * The affordance ids:
@@ -73,19 +65,26 @@ export namespace AutoMovieArchetypeWeaponRack {
     | "rail6";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The rack dimensions, metres unless stated:
    *
    * - `width`: the rack's, post to post outside.
    * - `depth`: the base's, front to back.
    * - `height`: the rail's top above the floor.
+   * - `base`: base height; cited at 3 cm on `medievalExtreme`, required on `gladney`.
+   * - `post`: post diameter and top-rail square section.
    * - `mass`: kilograms.
    */
-  export type Dimension = "width" | "depth" | "height" | "mass";
+  export type Dimension =
+    | "width"
+    | "depth"
+    | "height"
+    | "base"
+    | "post"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = WEAPON_RACK_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WEAPON_RACK_UNITS;
 
   /**
    * The read six-slot floor sword stands: `medievalExtreme`, Medieval
@@ -94,18 +93,21 @@ export namespace AutoMovieArchetypeWeaponRack {
   export type Model = "medievalExtreme" | "gladney";
 
   /**
-   * The stands whole, the default first: Medieval Extreme's 66 x 23 cm base and
-   * 84 cm high
+   * The stands whole, the default first: Medieval Extreme's 66 x 23 cm base
+   * (3 cm high) and 84 cm tall
    * (https://medievalextreme.com/medieval-furniture/wooden-sword-display-stand-for-6-swords-6-slot-sword-holder/),
-   * Gladney's 69.5 x 22 x 66 cm
+   * Gladney's 69.5 x 22 x 66 cm (base thickness not published)
    * (https://www.shein.tw/gladney-Adjustable-6-Slot-Floor-Sword-Stand-Bamboo-Rack-Matte-Black-Vertical-Display-For-Katanas-Tantos-Replicas-Up-To-55lbs-p-389724431.html).
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = WEAPON_RACK_MODELS;
 
-  /** The parameters: the model, and the mass fixed to a value inside its band. */
+  /** Source location, model selection and authored rack dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which read stand; picked from the seed when absent. */
     model?: Model;
 
@@ -113,7 +115,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     id?: string;
   }
 
-  /** The band of the dimension a stand leaves. */
+  /** Cited non-provisional bands for weapon racks. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = WEAPON_RACK_BANDS;

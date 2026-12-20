@@ -1,15 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
-import { HALF } from "../model-laws/HALF";
-import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";
-import { WEAPON_RACK_POST } from "./WEAPON_RACK_POST";
 import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
 
 /**
@@ -18,49 +14,44 @@ import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
  * the rail's front.
  */
 export function declareWeaponRack(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeWeaponRack.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeWeaponRack.Dimension>,
+  params: AutoMovieArchetypeWeaponRack.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWeaponRack.Affordance,
   AutoMovieArchetypeWeaponRack.Dimension
 > {
-  const { width, depth, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeWeaponRack.Dimension, number>
-  >;
-  // The bays share the length between the posts, half a step from each.
-  const between: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { width: 1 } },
-        { factor: -2 * WEAPON_RACK_POST },
-      ],
-    },
-    { width },
-  );
-  const bay: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / WEAPON_RACK_SLOTS, powers: { between: 1 } }] },
-    { between },
-  );
-  const stem: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -WEAPON_RACK_BASE },
-      ],
-    },
-    { height },
-  );
-  const post: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: WEAPON_RACK_POST,
-  });
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const base = { dimension: "base" } as const;
+  const post = { dimension: "post" } as const;
+  const mass = { dimension: "mass" } as const;
+  const between = {
+    operator: "-",
+    left: width,
+    right: { operator: "*", left: 2, right: post },
+  } as const;
+  const bay = {
+    operator: "/",
+    left: between,
+    right: WEAPON_RACK_SLOTS,
+  } as const;
+  const stem = { operator: "-", left: height, right: base } as const;
+  const postRadius = { operator: "*", left: 0.5, right: post } as const;
   const posts = [
-    { id: "leftPost", end: "min", inset: post },
-    { id: "rightPost", end: "max", inset: -post },
+    { id: "leftPost", end: "min", inset: postRadius },
+    {
+      id: "rightPost",
+      end: "max",
+      inset: { operator: "*", left: -0.5, right: post } as const,
+    },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "weaponRack",
     name: "weapon rack",
-    dimensions,
+    draw,
     parts: [
       {
         id: "base",
@@ -68,17 +59,22 @@ export function declareWeaponRack(
         shape: {
           type: "box",
           width,
-          height: WEAPON_RACK_BASE,
+          height: base,
           depth,
         },
       },
       ...posts.map(
-        (post): IAutoMovieModelElement => ({
-          id: post.id,
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          AutoMovieArchetypeWeaponRack.Dimension
+        > => ({
+          id: side.id,
           color: "#5a3e2b",
           shape: {
             type: "cylinder",
-            radius: post,
+            radius: postRadius,
             height: stem,
           },
         }),
@@ -89,20 +85,20 @@ export function declareWeaponRack(
         shape: {
           type: "box",
           width,
-          height: WEAPON_RACK_POST,
-          depth: WEAPON_RACK_POST,
+          height: post,
+          depth: post,
         },
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
-      ...posts.map((post) => ({
+      ...posts.map((side) => ({
         parent: {
           part: "base",
-          align: { x: post.end, y: "max" } as const,
-          offset: { x: post.inset },
+          align: { x: side.end, y: "max" } as const,
+          offset: { x: side.inset },
         },
-        child: { part: post.id, align: { y: "min" } as const },
+        child: { part: side.id, align: { y: "min" } as const },
       })),
       {
         parent: { part: null, offset: { y: height } },
@@ -112,7 +108,10 @@ export function declareWeaponRack(
     sites: ([1, 2, 3, 4, 5, 6] as const).flatMap(
       (
         slot,
-      ): IAutoMovieModelSite<AutoMovieArchetypeWeaponRack.Affordance>[] => {
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelSite<AutoMovieArchetypeWeaponRack.Affordance>,
+        AutoMovieArchetypeWeaponRack.Dimension
+      >[] => {
         const spread = {
           index: slot - 1,
           count: WEAPON_RACK_SLOTS,

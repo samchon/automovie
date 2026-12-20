@@ -8,5 +8,8 @@ export const WEAPON_LOOP_UNITS: Readonly<
 > = {
   aperture: "m",
   length: "m",
+  wall: "m",
+  strap: "m",
+  strapWidth: "m",
   mass: "kg",
 };

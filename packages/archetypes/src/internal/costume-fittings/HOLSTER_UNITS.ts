@@ -14,4 +14,11 @@ export const HOLSTER_UNITS: Readonly<
   diameter: "m",
   slots: "",
   mass: "kg",
+  loopThickness: "m",
+  loopHeight: "m",
+  loopWidth: "m",
+  throat: "m",
+  throatLip: "m",
+  flapThickness: "m",
+  flapOpen: "degrees",
 };

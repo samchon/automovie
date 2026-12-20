@@ -1,88 +1,161 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
+import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeWeaponLoop } from "./AutoMovieArchetypeWeaponLoop";
 
-type Loop = Extract<ReturnType<typeof AutoMovieArchetypeWeaponLoop.create>, { success: true }>["value"];
-
 const WALLS: string[] = ["wallFront", "wallBack", "wallLeft", "wallRight"];
+const location: IAutoMovieCompilerLocation = {
+  file: "src/models/weapons/AutoMovieArchetypeWeaponLoop.test.ts",
+  line: 20,
+  column: 18,
+};
 
-function near(got: number, wanted: number, label: string): void {
-  assert.ok(Math.abs(got - wanted) <= 1e-12, `${label}: ${got}, ${wanted} expected`);
+function build(declaration: IAutoMovieModelDeclaration) {
+  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const { model } = publication;
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["extent"],
+      sites: model.model.affordances.map(({ id }) => id),
+    }),
+  );
+  return { publication, model, reader };
 }
 
-function out(loop: Loop, site: "socket" | "belt"): IAutoMovieVector3 {
-  return AutoMovieGeometryQuaternion.rotateVector(loop.affordance(site).frame.rotation, { x: 0, y: 1, z: 0 });
+function near(got: number, wanted: number, label: string): void {
+  assert.ok(
+    Math.abs(got - wanted) <= 1e-12,
+    `${label}: ${got}, ${wanted} expected`,
+  );
+}
+
+function out(
+  built: ReturnType<typeof build>,
+  site: "socket" | "belt",
+): IAutoMovieVector3 {
+  const affordance = built.model.model.affordances.find(({ id }) => id === site)!;
+  return AutoMovieGeometryQuaternion.rotateVector(affordance.frame.rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
 }
 
 /** The opening across between two opposite walls. */
-function bore(loop: Loop, axis: "x" | "z"): number {
-  const [low, high] = axis === "x" ? ["wallRight", "wallLeft"] : ["wallBack", "wallFront"];
-  return archetypeExtent(loop, axis, [high!]).low - archetypeExtent(loop, axis, [low!]).high;
+function bore(built: ReturnType<typeof build>, axis: "x" | "z"): number {
+  const [low, high] =
+    axis === "x" ? ["wallRight", "wallLeft"] : ["wallBack", "wallFront"];
+  return (
+    archetypeExtent(built.reader, axis, [high!]).low -
+    archetypeExtent(built.reader, axis, [low!]).high
+  );
 }
 
 describe("AutoMovieArchetypeWeaponLoop", (): void => {
   test("rings a belt loop's read opening with four walls standing on the origin, under the strap to the belt", (): void => {
     // Rothco's two-ring baton holder: a 1.5 in ring.
-    const loop: Loop = requireArchetypeFixture(AutoMovieArchetypeWeaponLoop.create({ kind: "belt", model: "rothco" }, 3));
-    near(bore(loop, "x"), 1.5 * AutoMovieArchetypeUnits.INCH, "opening across X");
-    near(bore(loop, "z"), 1.5 * AutoMovieArchetypeUnits.INCH, "opening across Z");
-    const walls = archetypeExtent(loop, "y", WALLS);
+    const built = build(
+      AutoMovieArchetypeWeaponLoop.create(
+        { location, kind: "belt", model: "rothco", ...COSTUME_INPUTS.beltLoop },
+        3,
+      ),
+    );
+    near(bore(built, "x"), 1.5 * AutoMovieArchetypeUnits.INCH, "opening across X");
+    near(bore(built, "z"), 1.5 * AutoMovieArchetypeUnits.INCH, "opening across Z");
+    const walls = archetypeExtent(built.reader, "y", WALLS);
     near(walls.low, 0, "walls on the origin");
-    near(walls.size, loop.dimensions.length!, "walls' height");
-    near(loop.body.mass, loop.dimensions.mass!, "mass");
+    near(walls.size, built.model.dimensions.length!, "walls' height");
+    near(built.model.properties!.mass, built.model.dimensions.mass!, "mass");
 
-    const socket = loop.affordance("socket").frame.translation;
+    const socket = built.model.model.affordances.find(({ id }) => id === "socket")!
+      .frame.translation;
     near(socket.x, 0, "socket x");
     near(socket.y, walls.high, "socket at the opening's top");
     near(socket.z, 0, "socket z");
-    near(out(loop, "socket").y, 1, "socket faces up");
+    near(out(built, "socket").y, 1, "socket faces up");
 
-    const strap = { x: archetypeExtent(loop, "x", ["strap"]), y: archetypeExtent(loop, "y", ["strap"]) };
+    const strap = {
+      x: archetypeExtent(built.reader, "x", ["strap"]),
+      y: archetypeExtent(built.reader, "y", ["strap"]),
+    };
     near(strap.y.low, walls.high, "strap rises from the walls' top");
-    near(strap.x.high, archetypeExtent(loop, "x", ["wallRight"]).low, "strap on the wearer's side of the walls");
-    const belt = loop.affordance("belt");
+    near(
+      strap.x.high,
+      archetypeExtent(built.reader, "x", ["wallRight"]).low,
+      "strap on the wearer's side of the walls",
+    );
+    const belt = built.model.model.affordances.find(({ id }) => id === "belt")!;
     near(belt.frame.translation.x, strap.x.low, "belt on the strap's wearer face");
     near(belt.frame.translation.y, strap.y.high, "belt at the strap's top");
-    near(out(loop, "belt").x, -1, "belt faces the wearer");
+    near(out(built, "belt").x, -1, "belt faces the wearer");
+    assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
   });
 
-  test("opens every back sleeve wider than the rules' greatest bat barrel", (): void => {
-    assert.deepEqual(
-      archetypeBandSweep(
-        (["x", "z"] as const).map((axis) => ({
-          name: `back sleeve opening across ${axis}`,
-          // Official Baseball Rules 2024, 3.02(a): a bat is at most 2.61 in across.
-          minimum: 2.61 * AutoMovieArchetypeUnits.INCH,
-          maximum: Infinity,
-          source: "Official Baseball Rules 2024, 3.02(a)",
-          limit: true,
-          tolerance: 0,
-          measure: (seed: number): number =>
-            bore(requireArchetypeFixture(AutoMovieArchetypeWeaponLoop.create({ kind: "back" }, seed)), axis),
-        })),
-      ),
-      [],
-    );
-  });
-
-  test("straps a back sleeve along its middle, inside its own length", (): void => {
-    for (const seed of [0, 5, 9]) {
-      const loop: Loop = requireArchetypeFixture(AutoMovieArchetypeWeaponLoop.create({ kind: "back" }, seed));
-      const walls = archetypeExtent(loop, "y", WALLS);
-      const strap = archetypeExtent(loop, "y", ["strap"]);
-      near(archetypeExtent(loop, "y").high, walls.high, `${seed} nothing above the sleeve`);
-      near((strap.low + strap.high) / 2, (walls.low + walls.high) / 2, `${seed} strap centred`);
-      assert.ok(strap.low >= walls.low && strap.high <= walls.high, `${seed} strap inside the sleeve`);
-      near(loop.affordance("belt").frame.translation.y, (walls.low + walls.high) / 2, `${seed} belt at the middle`);
-      near(out(loop, "belt").x, -1, `${seed} belt faces the wearer`);
+  test("straps a back sleeve along its middle inside its length and enforces the Official Baseball Rules barrel limit", (): void => {
+    // Official Baseball Rules 2024, 3.02(a): a bat is at most 2.61 in across.
+    const maxBatBarrel: number = 2.61 * AutoMovieArchetypeUnits.INCH;
+    for (const aperture of [0.075, 0.08, 0.09]) {
+      const built = build(
+        AutoMovieArchetypeWeaponLoop.create({
+          location,
+          kind: "back",
+          ...COSTUME_INPUTS.backLoop,
+          aperture,
+        }),
+      );
+      near(bore(built, "x"), aperture, `aperture ${aperture} across X`);
+      near(bore(built, "z"), aperture, `aperture ${aperture} across Z`);
+      assert.ok(bore(built, "x") > maxBatBarrel);
+      const walls = archetypeExtent(built.reader, "y", WALLS);
+      const strap = archetypeExtent(built.reader, "y", ["strap"]);
+      near(archetypeExtent(built.reader, "y").high, walls.high, "nothing above the sleeve");
+      near((strap.low + strap.high) / 2, (walls.low + walls.high) / 2, "strap centred");
+      assert.ok(strap.low >= walls.low && strap.high <= walls.high, "strap inside the sleeve");
+      const belt = built.model.model.affordances.find(({ id }) => id === "belt")!;
+      near(belt.frame.translation.y, (walls.low + walls.high) / 2, "belt at the middle");
+      near(out(built, "belt").x, -1, "belt faces the wearer");
+      assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
+
+    assert.ok(
+      !compiler.model.compile(
+        AutoMovieArchetypeWeaponLoop.create({
+          location,
+          kind: "back",
+          ...COSTUME_INPUTS.backLoop,
+          aperture: maxBatBarrel,
+        }),
+      ).success,
+      "aperture at 2.61 in limit is refused",
+    );
+    assert.ok(
+      !compiler.model.compile(
+        AutoMovieArchetypeWeaponLoop.create({
+          location,
+          kind: "back",
+          ...COSTUME_INPUTS.backLoop,
+          strap: COSTUME_INPUTS.backLoop.length + 0.02,
+        }),
+      ).success,
+      "strap longer than back sleeve is refused",
+    );
+    assert.ok(
+      !compiler.model.compile(
+        AutoMovieArchetypeWeaponLoop.create({ location, kind: "belt" }, 1),
+      ).success,
+      "omitted unmeasured belt loop dimensions are refused",
+    );
   });
 });
