@@ -15,6 +15,15 @@ export function placementInput(
   parent: IAutoMovieRigidTransform | null,
 ): IPlacement | null {
   let group: IPlacement["group"] = null;
+  if (placement.type === "single") {
+    const points: IAutoMovieVector3[] | null = regionPoints(inputs, sample, placement.region);
+    if (!points) return null;
+    const { bearing, point, top, bottom } = placement;
+    return {
+      origin: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, parent: null, aim: null,
+      group: { projection, points, single: { bearing, point, top, bottom } },
+    };
+  }
   if (placement.type === "group") {
     const points: IAutoMovieVector3[] = [];
     for (const region of placement.regions) {

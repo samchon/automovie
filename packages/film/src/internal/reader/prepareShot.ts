@@ -44,9 +44,9 @@ export function prepareShot(
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
   }
   if (!(clearance.radius > 0 && Number.isFinite(clearance.radius))) return fault("clearance", "Invalid camera radius.");
-  if (placement.type === "single" || placement.type === "pair" || placement.type === "move")
-    return refuse("film.frame", "service", ["placement"], placement.type, "An evidenced camera law",
-      "No supported solver determines this constrained pose.", "Use fixed, path, aim or fixed-orientation group placement.");
+  if (placement.type === "pair" || placement.type === "move")
+    return refuse("film.frame", "framing", ["placement"], placement.type, "An evidenced camera law",
+      "No supported solver determines this constrained pose.", "Choose a supported placement law.");
   const projection: ReturnType<typeof queries.projection> = queries.projection(request, lens);
   const exposure: ReturnType<typeof queries.exposure> = queries.exposure(request, { settings, focalLength: lens.focalLength });
   if (!projection.success) return projection;
@@ -121,7 +121,9 @@ export function prepareShot(
   if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
   const openingSecond: number = opening.value.filmSecond;
   const initial: IAutoMovieResolvedCamera | null = desired(opening.value);
-  if (!initial) return fault("placement", "A target, path or orientation is degenerate.");
+  if (!initial) return fault("placement", placement.type === "single" ?
+    "A single-region fit needs equal depths, a nonzero vertical span and a target at the midpoint of the requested edges." :
+    "A target, path or orientation is degenerate.");
   const fixed: IAutoMovieResolvedCamera | null = held !== null || placement.type === "fixed" ? initial : null;
   const pushes: IShotReader["pushes"][number][] = [];
   if (clearance.type === "push") {

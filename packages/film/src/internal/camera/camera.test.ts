@@ -7,6 +7,7 @@ import { axialDepth } from "./axialDepth";
 import { blurDiameter } from "./blurDiameter";
 import { exposure } from "./exposure";
 import { fitGroup } from "./fitGroup";
+import { fitSingle } from "./fitSingle";
 import { picturePoint } from "./picturePoint";
 import { projection } from "./projection";
 import { rail } from "./rail";
@@ -34,6 +35,22 @@ test("fits actual limiting points to a shifted gate and rejects behind-camera pr
   assert.equal(picturePoint(view, { x: 1, y: 1, z: 3 }), null);
   assert.equal(fitGroup(camera.rotation, p, [a, a]), null);
   assert.equal(axialDepth(fit, b), 2);
+});
+
+test("frames common-depth sites through the shifted gate and refuses unequal depths", (): void => {
+  const gate = projection(lens)!;
+  const high = { x: 0, y: 2, z: 0 };
+  const low = { x: 0, y: 0, z: 0 };
+  const goal = { top: 0.25, bottom: 0.75, point: { x: 0.25, y: 0.5 }, bearing: { x: 0, y: 0, z: 1 } };
+  const input = { points: [high, low], projection: gate };
+  const pose = fitSingle(input, goal);
+  assert.ok(pose);
+  assert.deepEqual(pose.position, { x: 0, y: 1, z: 4 });
+  assert.deepEqual(picturePoint({ camera: pose, projection: gate }, high), { x: 0.25, y: 0.25 });
+  assert.deepEqual(picturePoint({ camera: pose, projection: gate }, low), { x: 0.25, y: 0.75 });
+  assert.equal(fitSingle({ ...input, points: [high, { ...low, z: 1 }] }, goal), null);
+  assert.equal(fitSingle({ ...input, points: [high, high] }, goal), null);
+  assert.equal(fitSingle({ ...input, projection: projection({ ...lens, focalLength: 40 })! }, goal)?.position.z, 8);
 });
 
 test("separates aperture from gain and measures blur in millimetres", (): void => {
